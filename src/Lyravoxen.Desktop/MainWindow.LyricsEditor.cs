@@ -1,3 +1,4 @@
+using System.Windows.Controls;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -90,6 +91,54 @@ public partial class MainWindow
     {
         LyricsLineCardsList.ItemsSource = _lyricsEditorCards;
         SyncLyricsProjectionModeControl();
+    }
+
+    private void StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues)
+    {
+        if (_currentVideo is null) return;
+        var stagedCues = (cues ?? Enumerable.Empty<LyricCue>())
+            .Select(CloneLyricCue)
+            .OrderBy(cue => cue.Seconds)
+            .ToList();
+        var text = string.IsNullOrWhiteSpace(fullLyrics)
+            ? string.Join(Environment.NewLine, stagedCues.Select(cue => cue.Text))
+            : fullLyrics.Trim();
+
+        var wasLoading = _lyricsEditorLoadingDraft;
+        _lyricsEditorLoadingDraft = true;
+        try
+        {
+            MusicTrackBox.Text = track?.Trim() ?? "";
+            MusicArtistBox.Text = artist?.Trim() ?? "";
+            ManualLyricsBox.Text = text;
+        }
+        finally { _lyricsEditorLoadingDraft = wasLoading; }
+
+        EnsureLyricsEditorDraft();
+        if (_lyricsEditorDraft is null) return;
+        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        _lyricsEditorDraft.FullLyrics = text;
+        _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(text);
+        _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
+        _lyricsEditorDraft.ExecutionOrder = _lyricsStructureDraft.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
+        {
+            SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
+            OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
+            LineOrder = item.LineOrder.ToList()
+        }).ToList();
+        _lyricsEditorDraft.TimelineAdjustments.Clear();
+        _lyricsEditorDraft.Cues = stagedCues.Select(CloneLyricCue).ToList();
+
+        _manualDraftCues.Clear();
+        _manualDraftCues.AddRange(stagedCues.Select(CloneLyricCue));
+        _manualDraftCuesPendingSave = stagedCues.Count > 0;
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        ApplyDraftCueTimesToCards(stagedCues);
+        SetLyricsEditorDirty(stagedCues.Count > 0
+            ? $"Resultado da pesquisa preparado com {stagedCues.Count} frases no rascunho. Ainda não foi salvo."
+            : "Texto da pesquisa preparado no rascunho. Confira e use Salvar cadastro para gravar.");
+        WorkspaceTabs.SelectedItem = ManualSyncTab;
     }
 
     private void UpdateLyricsSaveState()
