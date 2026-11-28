@@ -302,3 +302,12 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - As setas/Enter são a proposta concreta de mapeamento de teclado; o usuário pediu teclado, mas não nomeou teclas. A implementação seguirá esse padrão simples e manterá Space/Ctrl+setas existentes.
 - “RollLyrics” será tratado como referência ao modo de projeção automática do Lyravoxen, sem remover componente externo até confirmar a identificação no código.
 - Nenhum código foi alterado neste checkpoint; próxima fase começa com a Etapa 1.
+
+## 28/11/2026 — Etapa 1 do editor implementada e validada em compilação
+- Commit funcional: `f10663a`; correção estrutural XAML: `3900acd80f2a10919d99595de95f27997079320e`.
+- Adicionado controle Projeção automática no Cadastro de Letras; desmarcado ativa modo manual. Clique em cartão publica o texto pela rota existente `PublishLyric`, usada para janela interna/Holyrics.
+- Teclas: setas ↑/↓ e ←/→ mudam cartão; Enter/F8 projeta; F6/F7 navegam contexto do editor; Space continua marcando; Ctrl+↑/↓ reordena.
+- Sincronização da opção com o modo manual/automático global. Entrar em modo manual encerra reconhecimento cantado sem salvar rascunho.
+- Reduzidos controles sempre visíveis; ações menos usadas em Expander recolhido; removida pesquisa de catálogo duplicada e botão Salvar duplicado. Pesquisa principal preservada.
+- Build #994, run 46182276256, SHA `3900acd80f2a10919d99595de95f27997079320e`: job auxiliar passou; Build WPF e Test cue timeline passaram. No momento do checkpoint, uploads de artefatos ainda estavam em andamento; verificar conclusão depois.
+- Próxima etapa: isolar ajustes em rascunho e remover autosaves de ajuste/ritmo/reconhecimento/sincronização manual; persistir somente no botão Salvar.

@@ -37,24 +37,25 @@
 - [ ] Implementar em etapas com checkpoints/commits e CI.
 - **Proposta não aprovada ainda:** setas ↑/↓ para navegar, Enter/Espaço para projetar. Verificar conflitos com campos de texto e atalhos existentes.
 
-## Estado da inspeção técnica — concluída (28/11/2026)
-- Confirmado: clicar num cartão hoje só atualiza a prévia; não publica na janela/índice Holyrics.
-- Confirmado: ajustes de tempo e ritmo invocam `SaveLyricsEditor_Click` automaticamente, inclusive durante Desfazer, e mutam `_currentVideo.TimelineAdjustments`.
-- Confirmado: reconhecimento automático e sincronização manual ao vivo possuem autosaves no início/encerramento/conclusão.
-- Confirmado: teclas globais atuais F6/F7/F8/F9 atuam na lista de cues salvos; no editor Space marca e Ctrl+↑/↓ reordena.
-- Confirmado: pesquisa duplicada e muitos botões visíveis, dois botões de Salvar.
-- Hipótese ainda aberta: o player em si não foi provado parado por Pause/Stop/Seek; regravar cues enquanto o player está em execução pode deixar o índice automático desatualizado. Validar com teste.
+## Estado da implementação — Etapa 1 concluída (28/11/2026)
+- [x] Modo Projeção automática visível no editor; desmarcar ativa modo manual.
+- [x] Clique em bloco projeta via PublishLyric no telão interno/Holyrics; clique no botão Marcar do cartão continua marcando, sem projetar por acidente.
+- [x] Teclas direcionais navegam; Enter/F8 projeta; F6/F7 navegam no contexto do editor; Space mantém marcação e Ctrl+↑/↓ mantém reordenação.
+- [x] Pesquisa de letras preservada; removida duplicação da pesquisa e do botão Salvar.
+- [x] Ferramentas secundárias recolhidas em Expander para reduzir a quantidade de botões visíveis.
+- [x] CI #994: Build WPF e Test cue timeline passaram no SHA `3900acd80f2a10919d99595de95f27997079320e`. Upload dos pacotes ainda em andamento no último checkpoint.
+- [ ] Executar teste visual/manual dos cliques, teclado e projeção na instalação Windows.
 
-Diagnóstico completo: `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`.
+Diagnóstico e evidências: `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`.
 
-## Próxima ação prioritária
-1. Etapa 1: modo automático/manual, clique no bloco projeta, teclado ↑/↓ + Enter, preservar Space e Ctrl+↑/↓.
-2. Etapa 2: isolar rascunho temporal/estrutural e permitir persistência somente no botão Salvar, cobrindo também reconhecimento/sincronização manual.
-3. Etapa 3: simplificar UI, um botão Salvar, pesquisa única, ferramentas avançadas recolhidas.
-4. Criar e executar testes de regressão a cada etapa; CI antes de empacotar.
-5. Atualizar checkpoint no GitHub depois de cada etapa e antes de iniciar a próxima.
+## Próxima ação prioritária — Etapa 2
+1. Criar rascunho isolado para `TimelineAdjustments`; +/-1s, ritmo, desfazer e ajustes não alteram `_currentVideo` nem biblioteca.
+2. Remover chamadas automáticas a Salvar no ajuste de tempo/ritmo, importação de letra sincronizada, parada do reconhecedor e conclusão de marcação manual; deixar tudo como rascunho.
+3. O botão único **Salvar cadastro** deve confirmar texto, autor/intérprete, ordem, seções, cues e ajustes. Recalcular a frase ativa pelo segundo atual sem comandar Play/Pause/Seek do áudio.
+4. Criar testes de unidade para garantir que ajuste e desfazer não mutam os dados salvos; Commit do rascunho só ocorre no método do botão Salvar.
+5. Executar CI e gravar o resultado como checkpoint antes da Etapa 3.
 
-**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 continua pendente.
+**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 permanece pendente.
 
 ## Limitações conhecidas
 - Sem uma cópia offline válida e identificável, não há áudio local para assumir.
