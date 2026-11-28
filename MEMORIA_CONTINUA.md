@@ -1843,3 +1843,17 @@ Inspeção confirma: seleção de cartão só atualiza prévia; ajuste temporal 
 
 ### Próxima ação de retomada
 Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits nem recomeçar a Etapa 1. A primeira tarefa é fechar a auditoria dos caminhos de rascunho e a cobertura de cancelar/salvar, preservando a pesquisa funcional, projeção clicável, teclado e modo manual já aprovados.
+
+
+## 28/11/2026 — Auditoria dos pedidos, código e áudio do usuário
+- Áudio de 01:57.493 ouvido e transcrito; fonte: `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Reforça: simplificar editor, preservar pesquisa funcional, cartões clicáveis que projetem, navegação por teclado, modo manual e eliminar travamento/autosave ao deslocar cerca de 1 segundo.
+- Auditoria do código #1010: projeção manual/automática, cartões projetáveis, teclado, slider de prévia com mouse/teclas, nudge/rate no rascunho, Continue daqui, pesquisa sem pausar áudio e ranking heurístico PT-BR presentes no código.
+- #1010 passou em ambos os jobs; artefatos Windows `15281958960`, portátil `15282103706`, instalador `15282153776`.
+- Diagnóstico e Relatório foram confirmados como ferramentas úteis e complementares: manter.
+- Limites: PT-BR é heurístico, janela de busca é modal, rate atua somente em tempos posteriores já marcados; Whisper é incremental e não forced alignment prévio.
+- **P0 identificado:** handlers legados `AddCue_Click` e `ImportLyrics_Click` ainda persistem diretamente; revisar demais handlers legados.
+- **P0 identificado:** `PlayLocalAudio` e `CompleteOnlineResumeAsync` podem recarregar cues/draft persistidos durante troca de fonte da mesma gravação e perder alterações ainda não salvas. Preservar o snapshot do rascunho em failover.
+- **P0 identificado:** a sonda `youtube.com/generate_204` pode continuar OK durante buffering/stream parado; acrescentar timeout/observação do estado do player.
+- Testes manuais no roteiro failover continuam todos como Não testado. Não afirmar validação real de troca online/offline, projeção Holyrics ou interface.
+- Relatório completo: `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`. Roteiro atualizado: `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md`.
+- Próxima ação: corrigir os três pontos P0, adicionar testes de integração, CI completo e só depois entregar pacote final para testes no Windows.
