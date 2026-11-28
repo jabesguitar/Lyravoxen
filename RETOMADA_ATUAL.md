@@ -1,49 +1,46 @@
-# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, Etapa 2 — pós-build #1010)
+# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, auditoria pós-build #1010)
 
 **Repositório:** `jabesguitar/Lyravoxen`  
 **Branch:** `feature/lyrics-structure-fast-sync`  
-**HEAD atual da branch:** commit documental posterior ao build #1010, sem alteração de código.  
-**Último commit de código validado:** `3193571507f252787ab6ca722bb1933af00cc8d6` — build #1010 passou.  
-**Último CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), conclusão `success`; jobs `cloud-worker-tests` e `build` aprovados.  
+**Último commit de código validado:** `3193571507f252787ab6ca722bb1933af00cc8d6` — Windows build #1010 passou nos dois jobs.  
 **Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.  
-**Main:** sem merge. Não fazer merge sem autorização.
+**HEAD documental:** os commits posteriores ao #1010 alteram somente documentação; não confundir HEAD documental com código compilado.  
+**Main:** não mesclada; não fazer merge sem autorização.
 
-## Onde paramos
-A correção das três últimas compilações está concluída: #1008/#1009 falharam em C# static checks porque os campos `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` não estavam declarados no partial reconhecido pelo WPF. O #1010 os declarou no arquivo correto `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`, removeu o arquivo solto em `src/Lyravoxen/MainWindow.TapSync.cs` e passou nos dois jobs.
+## Implementado no código
+- Etapa 1: toggle automático/manual, clique no cartão no modo manual projeta, navegação pelo teclado, pesquisa preservada.
+- Etapa 2 principal: `LyricsEditorDraft`, cópia isolada de metadados/texto/cues/seções/ordem/ajustes, testes de isolamento e CommitTo, pesquisa e correção de nomes no draft, timeline/rate/Undo no draft, botão Salvar cadastro.
+- Continue daqui marca o cartão selecionado no segundo atual e prepara a sequência seguinte.
+- Linha do tempo abaixo da prévia, mouse e teclado, com prévia/cancel/apply.
+- Pesquisa não pausa a música, embora a janela de resultado seja modal; ranking PT-BR é heurístico.
+- Failover/retomada, Diagnóstico e Relatório presentes no código.
 
-## Estado da Etapa 2
-**Implementado e compilado no HEAD #1010, mas ainda não validado funcionalmente como etapa final:**
-- Modelo isolado `LyricsEditorDraft`, com cópia de metadata, letra, cues, estrutura, ordem e ajustes.
-- Testes de unidade para independência do modelo salvo antes de `CommitTo` e cópia completa no commit.
-- Importação do catálogo/resultado de pesquisa e correção de título/intérprete direcionadas ao rascunho.
-- Ajustes temporais, ritmo e Undo no rascunho; botão **Salvar cadastro** concentra a persistência e realinha a frase ativa sem comandar o transporte.
-- Marcação manual e reconhecimento incremental preparados como rascunho.
-- Concluir sequência não salva; cancelar desfaz as marcações da sessão e restaura o estado anterior.
+## Pendências P0 encontradas na auditoria
+1. Unificar `AddCue_Click`, `ImportLyrics_Click` e outros handlers legados com regra de salvamento explícito.
+2. Preservar draft/cues temporários quando a mesma gravação troca YouTube ↔ offline; hoje a troca pode recarregar cues salvos e reinicializar o editor.
+3. Acrescentar detecção de buffering/stream parado mesmo quando a sonda `youtube.com/generate_204` ainda responde.
 
-## Pendências imediatas
-1. Auditar todos os caminhos do novo Cadastro de Letras para provar que nenhuma ação grava antes de **Salvar cadastro**.
-2. Rever os controles legados da aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Decidir se continuam separados ou se entram no mesmo rascunho; não remover sem verificar o uso.
-3. `SaveFullLyrics_Click` existe no code-behind, mas não aparece conectado no XAML atual; verificar se é código morto.
-4. Cobrir com testes o cancelar sessão, descartar rascunho, troca de faixa, preservação de rascunho na mesma música online/offline e save durante playback.
-5. Rodar novo CI completo após as correções; somente depois entregar pacote final para teste manual.
+## Limites / não constatado
+- PT-BR é heurístico, não filtro regional exato.
+- Rate 1% só atua em tempos posteriores já marcados.
+- Não houve validação manual de projeção Holyrics, busca em apresentação, failover e retomada.
+- Terceira aba remota de Cadastro de Letras não implementada/identificada.
+- Forced alignment prévio da música inteira não implementado; Whisper é incremental.
 
-## Restrições que permanecem
-- Não reiniciar a Etapa 1 nem reverter projeção clicável, teclado, modo manual/automático ou pesquisa funcional.
-- Não mesclar em `main`.
-- Não confundir aprovação de compilação com teste funcional em palco.
-- Manter solução gratuita e leve; preservar dados e metadados.
-- Manter a pendência do failover offline separada.
+## Próxima ação exata
+Corrigir os três itens P0, criar testes de integração para descarte/troca de fonte/salvar durante playback, rodar CI completo verde e então entregar um único pacote final com roteiro de teste. Não reiniciar Etapa 1 nem mesclar na `main`.
 
-## Arquivos principais
-- [Memória contínua](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/MEMORIA_CONTINUA.md)
-- [Histórico do Cadastro de Letras](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/HISTORICO_CADASTRO_LETRAS.md)
-- [Plano da Etapa 2](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md)
-- [Roteiro de failover offline](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md)
+## Documentos
+- [Auditoria completa](docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md)
+- [Roteiro atualizado de testes](docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md)
+- [Memória contínua](MEMORIA_CONTINUA.md)
+- [Histórico do Cadastro](docs/HISTORICO_CADASTRO_LETRAS.md)
+- [Transcrição do áudio](docs/TRANSCRICAO_AUDIO_2026-11-28.md)
+- [Roteiro failover](docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md)
 
 ---
 
 ## Histórico anterior preservado
-
 ## Limitações conhecidas
 - Sem uma cópia offline válida e identificável, não há áudio local para assumir.
 - Se houver mais de uma cópia do mesmo título e nenhum intérprete identificável, o app não escolhe arbitrariamente.
