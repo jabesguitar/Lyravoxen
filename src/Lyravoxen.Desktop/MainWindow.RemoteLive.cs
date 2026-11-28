@@ -127,9 +127,8 @@ public partial class MainWindow
         var problem = ValidateLyricsText(text, out var cleaned);
         if (problem is not null) return problem;
         ManualLyricsBox.Text = cleaned;
-        _currentVideo.FullLyrics = cleaned;
-        SaveCurrentFullLyrics();
-        return "✅ Letra colada (" + DescribeLyrics(cleaned) + "). Agora toque em Estimar tempos ou Marcar por toque.";
+        StageLegacyCueChanges("Letra colada pelo controle remoto preparada no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: cleaned);
+        return "✅ Letra preparada (" + DescribeLyrics(cleaned) + "). Está no rascunho; use Salvar cadastro no PC para gravar.";
     }
 
     /// <summary>Rascunho de tempos em segundos (ver TapSyncPlanner.EstimateStarts). Se a música está tocando e já passou dos
@@ -151,16 +150,15 @@ public partial class MainWindow
         if (cues.Count == 0) return "Não foi possível estimar.";
 
         if (_tapActive) TapFinish(save: false);
-        _currentVideo.FullLyrics = text;
         _cues.Clear();
         _cues.AddRange(CueTimeline.Normalize(cues));
         RefreshCueList();
         _lastAutomaticCue = -1;
         _manualProjectionMode = false;
         _manualCueIndex = -1;
-        PersistCurrentCues();
+        StageLegacyCueChanges("Tempos estimados pelo controle remoto preparados no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: text);
         var origin = first >= 0 ? "a 1ª estrofe começa em " + TimeSpan.FromSeconds(first).ToString(@"m\:ss") : "introdução estimada";
-        var message = "⏱ Tempos estimados (rascunho): " + _cues.Count + " frases, " + origin + ". Acompanhe e corrija com Frase ◀/▶ ou marque por toque.";
+        var message = "⏱ Tempos estimados (rascunho): " + _cues.Count + " frases, " + origin + ". Ainda não foram gravados; use Salvar cadastro.";
         StatusText.Text = message;
         return message;
     }
