@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private List<string> _manualDraftLines = new();
     private readonly List<LyricCue> _manualDraftCues = new();
     private bool _manualDraftCuesPendingSave;
+    private bool _manualDraftProjectionActive;
     private LiveAudioTranscriptionService? _liveRecognition;
     private readonly BibleReaderService _bibleReader = new();
     private IReadOnlyList<BibleBook> _bibleCatalog = Array.Empty<BibleBook>();
@@ -1479,6 +1480,7 @@ public partial class MainWindow : Window
             .ToList();
         _manualDraftLines = _automaticCardLines.Select(item => item.Line).ToList();
         _manualDraftCues.Clear();
+        _manualDraftProjectionActive = true;
         _liveTranscriptBuffer.Clear();
         _unmatchedTranscriptBlocks = 0;
         _manualDraftIndex = 0;
@@ -1601,6 +1603,7 @@ public partial class MainWindow : Window
 
             _manualDraftCues.AddRange(newSlideCues);
             _manualDraftCues.Sort((left, right) => left.Seconds.CompareTo(right.Seconds));
+            _manualDraftProjectionActive = true;
             SetLyricsEditorDirty($"Reconhecimento preparou {_manualDraftCues.Count} frases. Ainda não salvas.");
             var matchedLine = _automaticCardLines[matchedIndex];
             estimatedSeconds = plannedCues[^1].Seconds;
@@ -1611,8 +1614,12 @@ public partial class MainWindow : Window
             {
                 var activeCueIndex = _manualDraftCues.FindLastIndex(item => item.Seconds <= estimatedSeconds);
                 var block = CueTimeline.BuildProjectionBlock(_manualDraftCues, activeCueIndex, _maxProjectionLines);
-                PublishProjectionOnly(block);
-                QueueHolyricsUpdate(block);
+                ProjectionPreviewText.Text = block;
+                if (!_manualProjectionMode)
+                {
+                    PublishProjectionOnly(block);
+                    QueueHolyricsUpdate(block);
+                }
             }
 
             SecondsBox.Text = estimatedSeconds.ToString("0.00", CultureInfo.InvariantCulture);
@@ -1692,9 +1699,8 @@ public partial class MainWindow : Window
         _manualDraftIndex = 0;
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;
+        _manualDraftProjectionActive = true;
         _manualDraftActive = true;
-        _manualProjectionMode = false;
-        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         LyricTextBox.Text = _manualDraftLines[0];
@@ -1703,8 +1709,6 @@ public partial class MainWindow : Window
         NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[0];
         ManualSyncProgressText.Text = "Sincronização ao vivo iniciada: frase 1 de " + _manualDraftLines.Count + ". A projeção será atualizada somente com as frases desta nova letra.";
         ManualCurrentLineText.Text = _manualDraftLines[0];
-        _manualProjectionMode = true;
-        SyncLyricsProjectionModeControl();
         SetLyricsEditorDirty("Nova sincronização iniciada. As marcações ficarão no rascunho até Salvar cadastro.");
         _ = ClearHolyricsForLiveDraftAsync();
         StatusText.Text = "Nova sincronização iniciada. A projeção anterior foi separada desta letra; marque a primeira frase quando ela for cantada.";
@@ -2594,6 +2598,7 @@ public partial class MainWindow : Window
             var addedCue = new LyricCue { Seconds = cueSeconds, Text = lyric, IsManual = true };
             _manualDraftCues.Add(addedCue);
             _manualDraftCuesPendingSave = true;
+            _manualDraftProjectionActive = true;
             SetLyricsEditorDirty($"Marcação adicionada em {cueSeconds:0.00}s. A sincronização está no rascunho.");
 
             var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
@@ -2614,8 +2619,6 @@ public partial class MainWindow : Window
             else
             {
                 _manualDraftActive = false;
-                _manualProjectionMode = true;
-                SyncLyricsProjectionModeControl();
                 LyricTextBox.Clear();
                 ManualCurrentLineText.Text = "Sincronização concluída no rascunho. Clique em Salvar cadastro para gravar.";
                 ManualSyncProgressText.Text = $"{_manualDraftCues.Count} frases preparadas. A biblioteca ainda não foi alterada.";
@@ -3899,7 +3902,7 @@ public partial class MainWindow : Window
         var seconds = LocalAudioPlayer.Position.TotalSeconds;
         _lastKnownPlaybackSeconds = seconds;
         PersistCurrentPlaybackPosition(seconds);
-        if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive) return;
+        if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
         var cueIndex = FindActiveCue(seconds);
         if (cueIndex == _lastAutomaticCue) return;
         _lastAutomaticCue = cueIndex;

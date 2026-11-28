@@ -159,7 +159,6 @@ public partial class MainWindow
 
         _tapMarkedCards.Clear();
         _tapActive = false;
-        _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         UpdateTapUi();

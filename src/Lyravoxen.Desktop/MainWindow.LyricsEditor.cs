@@ -153,6 +153,7 @@ public partial class MainWindow
         _lyricsTimelineDraftOwner = _currentVideo;
         _lyricsEditorHasUnsavedChanges = false;
         _manualDraftCuesPendingSave = false;
+        _manualDraftProjectionActive = false;
         _manualDraftCues.Clear();
         UpdateLyricsSaveState();
     }
@@ -212,6 +213,7 @@ public partial class MainWindow
         _manualDraftCues.Clear();
         _manualDraftIndex = 0;
         _manualDraftCuesPendingSave = false;
+        _manualDraftProjectionActive = false;
         ResetLyricsEditorDraftFromCurrentVideo();
         if (_currentVideo is null) return;
 
@@ -1014,6 +1016,7 @@ public partial class MainWindow
 
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;
+        _manualDraftProjectionActive = false;
         _manualDraftLines.Clear();
         _manualDraftIndex = 0;
         _lyricsEditorHasUnsavedChanges = false;
