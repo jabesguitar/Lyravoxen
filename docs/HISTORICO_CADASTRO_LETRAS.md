@@ -311,3 +311,15 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - Reduzidos controles sempre visíveis; ações menos usadas em Expander recolhido; removida pesquisa de catálogo duplicada e botão Salvar duplicado. Pesquisa principal preservada.
 - Build #994, run 46182276256, SHA `3900acd80f2a10919d99595de95f27997079320e`: job auxiliar passou; Build WPF e Test cue timeline passaram. No momento do checkpoint, uploads de artefatos ainda estavam em andamento; verificar conclusão depois.
 - Próxima etapa: isolar ajustes em rascunho e remover autosaves de ajuste/ritmo/reconhecimento/sincronização manual; persistir somente no botão Salvar.
+
+
+## 28/11/2026 — Checkpoint Etapa 2: rascunho e salvamento explícito
+
+- Fonte do usuário: áudio WhatsApp de 01:57.493; transcrição integral correspondente em docs/TRANSCRICAO_AUDIO_2026-11-28.md.
+- Etapa 1 de projeção manual dos blocos e navegação por teclado foi implementada e validada no build #994 (SHA 3900acd80f2a10919d99595de95f27997079320e); ambos os jobs passaram. Artefatos: Windows 15278705209, portátil 15278019383, instalador 15278640060.
+- HEAD atual cb4fbc270b08bb85caf9d8eb5b2270d34b31859a contém início da etapa de salvamento explícito, mas o CI #995 (run 46183688898) falhou em C# static checks: _manualDraftCuesPendingSave, SetLyricsEditorDirty e ConfirmDiscardLyricsEditorChanges sem declaração/definição. Build WPF foi ignorado.
+- Auditoria identificou autosaves remanescentes: ajuste/ritmo/Undo; pesquisa integrada LRCLIB; fim da marcação manual; perda de foco dos metadados; conclusão da marcação por toque.
+- Decisão funcional registrada: todos esses caminhos devem alterar somente o rascunho e continuar projetando normalmente; apenas Salvar cadastro grava permanentemente.
+- Testes planejados: preview/apply/undo sem mutar modelo persistido; pesquisa só preencher rascunho; cues Whisper e marcação manual não persistirem até Save; Save copiar campos/ordem/seções/cues/ajustes e realinhar projeção sem comandar transporte.
+- Documento técnico completo: docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md. Main continua intocada. Etapa do failover offline (#992) permanece separada.
+

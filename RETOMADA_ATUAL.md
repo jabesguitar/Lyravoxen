@@ -1,61 +1,47 @@
-# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, failover offline corrigido e build #992 aprovado)
+# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, Cadastro de Letras — Etapa 2)
 
 **Repositório:** jabesguitar/Lyravoxen  
 **Branch ativa:** feature/lyrics-structure-fast-sync  
-**Commit de código aprovado:** 0287a44d05da0f8d76f7a4ae71b6f1bf3af99161  
-**Build:** [Windows build #992](https://github.com/jabesguitar/Lyravoxen/actions/runs/46178529269) — ambos os jobs aprovados.  
-**Artefatos:** Windows x64 15275724729; ZIP portátil 15276283376; instalador 15276926788.  
-**Main:** intocada; não fazer merge sem autorização.
+**HEAD atual (não validado):** cb4fbc270b08bb85caf9d8eb5b2270d34b31859a  
+**Último build completo aprovado:** [#994](https://github.com/jabesguitar/Lyravoxen/actions/runs/46182276256), SHA 3900acd80f2a10919d99595de95f27997079320e. Ambos os jobs passaram.  
+**Artefatos #994:** Windows x64 15278705209; portátil 15278019383; instalador 15278640060.  
+**Último build #995:** [run 46183688898](https://github.com/jabesguitar/Lyravoxen/actions/runs/46183688898) falhou em C# static checks; WPF foi ignorado. Não distribuir o commit cb4fbc2.
 
-## O que foi corrigido após o teste do usuário
-- A sonda do YouTube agora converte timeout/exceção em falha contável; duas falhas consecutivas acionam o fallback em vez de serem ignoradas silenciosamente.
-- O fallback aceita cópia offline com ID exato ou correspondência única usando título e intérprete. O parser também limpa sufixos como “Play Back”, “Ao Vivo” e “Legendado” e separa nomes `Intérprete - Música`.
-- Arquivos vencidos/inexistentes são excluídos. Duas cópias igualmente ambíguas sem intérprete não são escolhidas aleatoriamente.
-- O áudio local espera `MediaOpened`, aplica `Position` e somente depois chama `Play()`.
-- A cópia offline recebe os cues atuais em memória, preserva a projeção e retoma a frase correspondente ao segundo salvo.
-- `LastPlaybackPositionSeconds` é persistido na biblioteca durante a reprodução, no pause e ao fechar. Reabrir offline usa esse ponto; selecionar a mesma música em execução não reinicia o player.
-- No retorno da internet, a cópia local continua até o YouTube confirmar que começou no segundo atual; falha de retomada mantém o áudio local e tenta novamente.
-- Diagnóstico testa YouTube, LRCLIB, reserva offline e carga real do Whisper; Relatório inclui logs e estado de reprodução/failover.
+## Fonte e solicitação do usuário
+Transcrição integral confirmada em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Preservar a pesquisa que já funciona; manter os blocos clicáveis/projetáveis, teclado e modo manual; impedir travamento/auto-save ao ajustar aproximadamente 1 segundo; só gravar no botão Salvar cadastro.
 
-## Botões: manter os dois
-- **Diagnóstico:** teste ativo de Holyrics, microfone, modelo, biblioteca Whisper nativa, monitores, LRCLIB, YouTube, reprodução atual e reserva offline.
-- **Relatório:** copia logs recentes e retrato técnico da faixa, segundo, cues, sonda do YouTube e arquivo local correspondente. Use depois de uma falha.
+## Estado confirmado
+- Etapa 1: concluída e compilada no #994. Modo manual/automático, clique projeta, setas navegam, Enter/F8 projeta, Space marca, Ctrl+setas reordena, pesquisa preservada, ações avançadas recolhidas.
+- Etapa 2: incompleta. O commit cb4fbc começou a mudar o reconhecimento para rascunho, mas não implementou `_manualDraftCuesPendingSave`, `SetLyricsEditorDirty` e `ConfirmDiscardLyricsEditorChanges`.
+- Auditoria encontrou autosave ainda ativo no ajuste fino/ritmo/Undo, importação integrada, término de sincronização manual, saída do campo de metadados e conclusão da marcação sequencial.
+- Diagnóstico e plano detalhado: `docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md`.
 
-## CI
-- #988 falhou por falta de `using System.IO` no matcher; corrigido.
-- #989 passou compilação e testes principais do failover.
-- #990 falhou na checagem estática por método legado de normalização redundante; removido.
-- #991 cancelado por atualização subsequente; não é resultado final.
-- **#992 aprovado integralmente:** jobs auxiliares e Windows concluídos; compilação WPF, testes de timeline/offline, nome de arquivo com sufixo de playback e diagnóstico Whisper aprovados.
+## Regra central de implementação
+**Editar/ajustar/marcar/importar/reconhecer = rascunho. Botão Salvar cadastro = único commit definitivo.**
+- Ajustes de tempo/ritmo e Undo não alteram `_currentVideo`, `_library`, `_permanentLyrics` nem chamam métodos de persistência.
+- Reconhecimento e marcação manual continuam projetando na sessão, mas os cues permanecem em draft.
+- Pesquisa mantém endpoint, ranking, resultados e preview, mas a opção de uso só atualiza campos/cartões do editor.
+- Concluir sequência encerra a marcação; não salva.
+- Salvar grava metadados, texto, seções, execução, cues e timeline adjustments, então recalcula a frase ativa pelo tempo atual sem controlar o transporte do player.
+- Troca de faixa com rascunho pede Salvar/Descartar/Continuar; mudança de fonte online/offline da mesma gravação não perde o rascunho.
 
-## Áudio de WhatsApp transcrito — nova prioridade (28/11/2026)
+## Próximas ações
+1. Criar implementação declarada para estado/dirty flag, owner, pending cues e confirmação de descarte.
+2. Isolar `TimelineAdjustments` e os valores dos cartões em rascunho; remover todos os Save implícitos dos callbacks de Apply/Undo/Rate.
+3. Mover importação da pesquisa, marcação manual e Whisper para o mesmo rascunho.
+4. Fazer Save aplicar todos os dados uma única vez e alinhar a projeção ao ponto atual sem Play/Pause/Stop/Seek.
+5. Adicionar testes puros para imutabilidade antes do Commit e persistência completa após Commit.
+6. CI completo (#build e #cloud-worker-tests) verde. Só então entregar um pacote para teste manual.
 
-- [x] Transcrição integral em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`.
-- [x] Pedido extraído: simplificar Cadastro de Letras; preservar pesquisa; clicar em bloco projeta; navegar blocos por teclado; modo manual desliga projeção automática; corrigir travamento ao mover cerca de 1 segundo; salvar somente no botão Salvar.
-- [ ] Mapear handlers, estados e persistência atuais antes de alterar.
-- [ ] Criar testes de regressão para projeção, modo manual, teclado, ajuste temporal sem travar e fluxo Salvar/Cancelar.
-- [ ] Implementar em etapas com checkpoints/commits e CI.
-- **Proposta não aprovada ainda:** setas ↑/↓ para navegar, Enter/Espaço para projetar. Verificar conflitos com campos de texto e atalhos existentes.
+## Não mexer
+- Não remover nem reescrever a pesquisa funcional.
+- Não desfazer modo manual, clique para projetar, teclado e Expander da Etapa 1.
+- Não misturar a pendência do failover offline com esta etapa; manter sua pendência separada.
+- Não mesclar na main sem autorização.
 
-## Estado da implementação — Etapa 1 concluída (28/11/2026)
-- [x] Modo Projeção automática visível no editor; desmarcar ativa modo manual.
-- [x] Clique em bloco projeta via PublishLyric no telão interno/Holyrics; clique no botão Marcar do cartão continua marcando, sem projetar por acidente.
-- [x] Teclas direcionais navegam; Enter/F8 projeta; F6/F7 navegam no contexto do editor; Space mantém marcação e Ctrl+↑/↓ mantém reordenação.
-- [x] Pesquisa de letras preservada; removida duplicação da pesquisa e do botão Salvar.
-- [x] Ferramentas secundárias recolhidas em Expander para reduzir a quantidade de botões visíveis.
-- [x] CI #994: Build WPF e Test cue timeline passaram no SHA `3900acd80f2a10919d99595de95f27997079320e`. Upload dos pacotes ainda em andamento no último checkpoint.
-- [ ] Executar teste visual/manual dos cliques, teclado e projeção na instalação Windows.
+---
 
-Diagnóstico e evidências: `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`.
-
-## Próxima ação prioritária — Etapa 2
-1. Criar rascunho isolado para `TimelineAdjustments`; +/-1s, ritmo, desfazer e ajustes não alteram `_currentVideo` nem biblioteca.
-2. Remover chamadas automáticas a Salvar no ajuste de tempo/ritmo, importação de letra sincronizada, parada do reconhecedor e conclusão de marcação manual; deixar tudo como rascunho.
-3. O botão único **Salvar cadastro** deve confirmar texto, autor/intérprete, ordem, seções, cues e ajustes. Recalcular a frase ativa pelo segundo atual sem comandar Play/Pause/Seek do áudio.
-4. Criar testes de unidade para garantir que ajuste e desfazer não mutam os dados salvos; Commit do rascunho só ocorre no método do botão Salvar.
-5. Executar CI e gravar o resultado como checkpoint antes da Etapa 3.
-
-**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 permanece pendente.
+## Histórico anterior preservado
 
 ## Limitações conhecidas
 - Sem uma cópia offline válida e identificável, não há áudio local para assumir.
