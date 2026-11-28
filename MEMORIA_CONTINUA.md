@@ -1857,3 +1857,17 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Testes manuais no roteiro failover continuam todos como Não testado. Não afirmar validação real de troca online/offline, projeção Holyrics ou interface.
 - Relatório completo: `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`. Roteiro atualizado: `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md`.
 - Próxima ação: corrigir os três pontos P0, adicionar testes de integração, CI completo e só depois entregar pacote final para testes no Windows.
+
+
+## 28/11/2026 — Correções P0 concluídas em código e CI #1012 aprovado
+- Continuidade: partiu do código #1010 (`3193571`) e da auditoria dos três riscos P0. Não houve reinício nem merge na main.
+- Commit `a47057d14dd12bd057c0f43d31bff30f4196aaa9`: centraliza ações legadas de edição no rascunho; adiciona captura de snapshot do editor nas duas direções de troca de fonte; adiciona `YouTubePlaybackHealthMonitor` e testes de buffering/tempo parado.
+- CI #1011 falhou legitimamente no check estático por uma referência de `SaveCurrentFullLyrics()` ainda presente no `MainWindow.RemoteLive.cs`. Não gerou artefatos; erro foi corrigido no commit seguinte.
+- Commit `c4524bb8ee1e3ee7ca754c135b25b5b1693f8fec`: controle remoto de colar letra atual e estimar tempos agora também prepara rascunho, sem persistir diretamente. A ação da próxima música permanece separada.
+- CI #1012, run `46200679524`: **cloud-worker-tests SUCCESS e build SUCCESS**. Passaram biblioteca offline, Help, C# static checks, Worker, formulário público, página remota mobile, restore, Rust/native adblock, build WPF, uBlock Origin Lite, Test cue timeline, ZIP portátil, pacote Windows, instalador Inno Setup e upload de todos os artefatos.
+- Teste da timeline imprimiu: “Todos os testes de timeline, projeção, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.”
+- Artefatos #1012: installer `15285765963`; pacote Windows `15285732252`; portátil `15285339480`.
+- Auditoria estática pós-build: MainWindow.xaml.cs com 0 chamadas diretas a `PersistCurrentCues()`; MainWindow.LyricsEditor.cs com 1 chamada no fluxo explícito de Save; RemoteLive.cs sem chamadas diretas de persistência de cues ou helper SaveCurrentFullLyrics.
+- Correções P0 agora estão implementadas e passam CI. **Ainda falta teste manual real:** queda de rede/WebView2, buffering, retorno ao online, Holyrics e preservação do rascunho em uma apresentação.
+- Criado `docs/EXECUCAO_CORRECOES_P0_2026-11-28.md` e `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`; os roteiros #1010 e #992 ficam como histórico.
+- Próximo passo: usuário instala #1012 e executa o roteiro em Windows; após receber resultados/Relatório, corrigir o que falhar. Não começar outra remodelagem nem mesclar na main antes dessa validação.
