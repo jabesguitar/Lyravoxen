@@ -999,23 +999,55 @@ public partial class MainWindow
             _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
         }
 
-        var marked = _manualDraftCuesPendingSave && _manualDraftCues.Count > 0
-            ? _manualDraftCues.Select(CloneLyricCue).OrderBy(cue => cue.Seconds).ToList()
-            : _lyricsEditorCards
-                .Where(card => card.Seconds.HasValue)
-                .Select(card => new LyricCue
+        var marked = _lyricsEditorCards
+            .Where(card => card.Seconds.HasValue)
+            .Select(card => new LyricCue
+            {
+                Seconds = card.Seconds!.Value,
+                Text = card.Text,
+                SectionId = card.SectionId,
+                OccurrenceIndex = card.OccurrenceIndex,
+                SourceLineIndex = card.SourceLineIndex,
+                Confidence = card.Confidence,
+                NeedsReview = card.NeedsReview,
+                IsManual = card.IsManual
+            })
+            .OrderBy(cue => cue.Seconds)
+            .ToList();
+
+        if (_manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
+        {
+            var represented = new bool[marked.Count];
+            foreach (var draftCue in _manualDraftCues.OrderBy(cue => cue.Seconds))
+            {
+                var matchIndex = -1;
+                for (var i = 0; i < marked.Count; i++)
                 {
-                    Seconds = card.Seconds!.Value,
-                    Text = card.Text,
-                    SectionId = card.SectionId,
-                    OccurrenceIndex = card.OccurrenceIndex,
-                    SourceLineIndex = card.SourceLineIndex,
-                    Confidence = card.Confidence,
-                    NeedsReview = card.NeedsReview,
-                    IsManual = card.IsManual
-                })
-                .OrderBy(cue => cue.Seconds)
-                .ToList();
+                    if (represented[i]) continue;
+                    var savedDraftCue = marked[i];
+                    var sameIdentity = !string.IsNullOrWhiteSpace(draftCue.SectionId) &&
+                        savedDraftCue.SectionId == draftCue.SectionId &&
+                        savedDraftCue.OccurrenceIndex == draftCue.OccurrenceIndex &&
+                        savedDraftCue.SourceLineIndex == draftCue.SourceLineIndex;
+                    var firstCardLine = savedDraftCue.Text
+                        .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                        .FirstOrDefault()?.Trim() ?? "";
+                    var sameText = NormalizeMusicText(draftCue.Text) == NormalizeMusicText(firstCardLine) ||
+                        NormalizeMusicText(draftCue.Text) == NormalizeMusicText(savedDraftCue.Text);
+                    if (sameIdentity || sameText)
+                    {
+                        matchIndex = i;
+                        break;
+                    }
+                }
+
+                if (matchIndex >= 0)
+                    represented[matchIndex] = true;
+                else
+                    marked.Add(CloneLyricCue(draftCue));
+            }
+            marked = marked.OrderBy(cue => cue.Seconds).ToList();
+        }
 
         _lyricsEditorDraft.Cues = marked;
         _lyricsEditorDraft.CommitTo(_currentVideo);

@@ -1682,6 +1682,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_lyricsEditorCards.Count == 0)
+            BuildLyricsCards_Click(this, new RoutedEventArgs());
+
         _manualDraftLines = ManualLyricsBox.Text
             .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
@@ -1698,6 +1701,14 @@ public partial class MainWindow : Window
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;
         _manualDraftProjectionActive = true;
+        foreach (var card in _lyricsEditorCards)
+        {
+            card.Seconds = null;
+            card.Confidence = null;
+            card.NeedsReview = false;
+            card.IsManual = false;
+            card.PendingOffsetSeconds = 0;
+        }
         _manualDraftActive = true;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
@@ -2599,6 +2610,17 @@ public partial class MainWindow : Window
             _manualDraftCues.Add(addedCue);
             _manualDraftCuesPendingSave = true;
             _manualDraftProjectionActive = true;
+            var normalizedLine = NormalizeMusicText(lyric);
+            var matchingCard = _lyricsEditorCards.FirstOrDefault(card => !card.Seconds.HasValue &&
+                card.Text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(line => NormalizeMusicText(line) == normalizedLine));
+            if (matchingCard is not null)
+            {
+                matchingCard.Seconds = cueSeconds;
+                matchingCard.Confidence = 1.0;
+                matchingCard.NeedsReview = false;
+                matchingCard.IsManual = true;
+            }
             SetLyricsEditorDirty($"Marcação adicionada em {cueSeconds:0.00}s. A sincronização está no rascunho.");
 
             var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
