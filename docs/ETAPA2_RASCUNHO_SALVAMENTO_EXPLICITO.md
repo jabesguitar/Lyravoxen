@@ -83,3 +83,14 @@ Build #994, run `46182276256`, SHA `3900acd80f2a10919d99595de95f27997079320e`: j
 - `SaveFullLyrics_Click` permanece no code-behind sem referência de evento identificada no XAML atual; revisar como código legado.
 
 **Estado:** Etapa 2 implementada em seus caminhos principais e compilada no #1010; auditoria final e testes de integração pendentes. Não fornecer #1010 como pacote final de validação do usuário.
+
+
+## Auditoria pós-build #1010 — 28/11/2026
+- Etapa 1 está implementada/compilada: toggle automático/manual, projeção por clique, teclado e pesquisa preservada. Uso real pendente.
+- Etapa 2 tem `LyricsEditorDraft`, testes de isolamento/CommitTo, pesquisa/metadados no draft, timeline/rate/Undo no draft, Save explícito e Continue daqui.
+- Linha do tempo abaixo da prévia: mouse, setas 0,1s, Shift+setas 0,5s, Page Up/Down 1s, preview/cancel/apply. Apply muda draft; Save persiste.
+- Rate 1% só altera tempos posteriores já marcados; não muda velocidade do áudio nem preenche cartões sem tempo.
+- Resultado inicial de catálogo é selecionado e botões são atualizados; letra temporizada permanece indisponível se o resultado não traz cues.
+- Pesquisa durante playback não pausa o áudio, mas usa janela modal.
+- **P0:** handlers legados AddCue/ImportLyrics ainda persistem diretamente; troca de fonte da mesma gravação pode descartar rascunho; sonda HTTP não detecta todos os casos de buffering.
+- Ver auditoria `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`. Não fechar Etapa 2 até corrigir P0 e rodar CI completo.
