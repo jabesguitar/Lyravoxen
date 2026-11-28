@@ -337,7 +337,7 @@
       <TextBlock Text="Pesquise a música, confira a letra-fonte e marque cada cartão no momento em que a frase começa." Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
      </StackPanel>
      <Border Grid.Column="1" Background="{DynamicResource Brush_0B2D56}" CornerRadius="10" Padding="9,5" VerticalAlignment="Center">
-      <TextBlock Text="AUTOSAVE APÓS SALVAR" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/>
+      <TextBlock Text="SALVAMENTO MANUAL" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/>
      </Border>
     </Grid>
     <Grid Grid.Row="1" Margin="2,0,2,9">
@@ -363,7 +363,6 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="116"/></Grid.RowDefinitions>
         <WrapPanel Grid.Row="0" Margin="0,0,0,5">
          <Button Content="Colar e limpar" Click="PasteCleanLyrics_Click" MinHeight="26" FontSize="10" Padding="9,3" Margin="0,0,5,0"/>
-         <Button Content="Buscar no catálogo" Click="SearchLyricsCatalog_Click" MinHeight="26" FontSize="10" Padding="9,3" Margin="0,0,5,0"/>
          <Button Content="Pesquisar na web" Click="OpenLyricsWebSearches_Click" MinHeight="26" FontSize="10" Padding="9,3"/>
         </WrapPanel>
         <TextBox x:Name="ManualLyricsBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
@@ -377,16 +376,26 @@
         <TextBlock Text="CARTÕES DA SEQUÊNCIA" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="12"/>
         <TextBlock x:Name="LyricsEditorStatus" Text="Cole uma letra e clique em Criar cartões para organizar a sequência." Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/>
        </StackPanel>
-       <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-        <Button Content="↶ Desfazer" Click="UndoLyricsMark_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
-        <Button Content="＋ Repetir bloco" Click="RepeatLyricsBlock_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
-        <Button Content="↑" Click="MoveLyricsCardUp_Click" MinHeight="27" Width="31" FontSize="12" Padding="3" Margin="2" ToolTip="Mover cartão para cima"/>
-        <Button Content="↓" Click="MoveLyricsCardDown_Click" MinHeight="27" Width="31" FontSize="12" Padding="3" Margin="2" ToolTip="Mover cartão para baixo"/>
-       </WrapPanel>
+       <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Projeção automática" IsChecked="True"
+                  Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked"
+                  Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" FontWeight="Bold"
+                  ToolTip="Desmarque para entrar no modo manual: clicar em um cartão projeta esse bloco." Margin="3,0,3,5"/>
+        <Expander Header="Ações dos blocos" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10">
+         <WrapPanel>
+          <Button Content="↶ Desfazer" Click="UndoLyricsMark_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
+          <Button Content="＋ Repetir bloco" Click="RepeatLyricsBlock_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
+          <Button Content="↑ Mover" Click="MoveLyricsCardUp_Click" MinHeight="27" FontSize="10" Padding="6,3" Margin="2" ToolTip="Mover cartão para cima"/>
+          <Button Content="↓ Mover" Click="MoveLyricsCardDown_Click" MinHeight="27" FontSize="10" Padding="6,3" Margin="2" ToolTip="Mover cartão para baixo"/>
+         </WrapPanel>
+        </Expander>
+       </StackPanel>
       </Grid>
       <Border Grid.Row="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="8">
        <ListBox x:Name="LyricsLineCardsList" Background="Transparent" BorderThickness="0" SelectionMode="Single"
                 SelectionChanged="LyricsLineCardsList_SelectionChanged" KeyDown="LyricsLineCardsList_KeyDown"
+                PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown"
+                PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp"
                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemsPanel>
          <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -450,10 +459,16 @@
         <WrapPanel HorizontalAlignment="Center" Margin="0,6,0,0">
          <Button Content="▶ Iniciar sequência" Click="TapStart_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2"/>
          <Button Content="Marcar próxima · Espaço" Click="TapMark_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
-         <Button Content="↪ Continuar daqui" Click="TapContinueFromHere_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2" Background="{DynamicResource Brush_087F9E}" ToolTip="Marca o cartão selecionado no instante atual e segue para as próximas frases"/>
+
+        </WrapPanel>
+        <Expander Header="Mais ações da sequência" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,3,0,0">
+         <WrapPanel>         <Button Content="↪ Continuar daqui" Click="TapContinueFromHere_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2" Background="{DynamicResource Brush_087F9E}" ToolTip="Marca o cartão selecionado no instante atual e segue para as próximas frases"/>
          <Button Content="Concluir sequência" Click="TapFinish_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2"/>
          <Button Content="Cancelar sequência" Click="TapCancel_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2"/>
-        </WrapPanel>
+   
+         </WrapPanel>
+        </Expander>
+        <Expander Header="Ajustes avançados de tempo e ritmo" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,6,0,0">
         <TextBlock Text="AJUSTE FINO · CORRIGE ESTE CARTÃO E TODAS AS FRASES SEGUINTES" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="2,7,2,2"/>
         <WrapPanel HorizontalAlignment="Center">
          <Button Content="−0,5 s" Click="NudgeLyricsEarlier05_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2"/>
@@ -466,6 +481,7 @@
          <Button Content="Acelerar 1%" Click="AccelerateLyricsRate_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2" ToolTip="Aproxima progressivamente os tempos a partir do cartão selecionado"/>
          <Button Content="Desacelerar 1%" Click="DecelerateLyricsRate_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2" ToolTip="Afasta progressivamente os tempos a partir do cartão selecionado"/>
         </WrapPanel>
+        </Expander>
         <Button x:Name="AutoRecognitionButton" Content="⚡ Reconhecer cantado (gratuito/offline)" Click="ToggleAutoRecognition_Click"
                 MinHeight="35" FontSize="11" Margin="0,6,0,0"/>
         <TextBlock x:Name="ManualSyncProgressText" Text="O modo automático reconhece a letra durante a reprodução. Revise os cartões sem confiança." Foreground="{DynamicResource TextMuted}"
@@ -518,7 +534,7 @@
       </Border>
       <WrapPanel Grid.Row="2" HorizontalAlignment="Center">
        <Button Content="Desfazer última marcação" Click="TapUndo_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
-       <Button Content="Concluir e salvar" Click="SaveLyricsEditor_Click" MinHeight="27" FontSize="10" Padding="9,3" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
+       
       </WrapPanel>
      </Grid>
     </Grid>

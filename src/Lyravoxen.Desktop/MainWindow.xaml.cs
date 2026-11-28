@@ -1472,6 +1472,7 @@ public partial class MainWindow : Window
         _automaticLyricsActive = true;
         _manualDraftActive = false;
         _manualProjectionMode = false;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         ManualCurrentLineText.Text = _manualDraftLines[0];
@@ -1690,6 +1691,7 @@ public partial class MainWindow : Window
         _manualDraftCues.Clear();
         _manualDraftActive = true;
         _manualProjectionMode = false;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         LyricTextBox.Text = _manualDraftLines[0];
@@ -2844,6 +2846,7 @@ public partial class MainWindow : Window
         {
             PublishProjectionOnly("");
             _manualProjectionMode = false;
+            SyncLyricsProjectionModeControl();
             _manualCueIndex = -1;
             _lastAutomaticCue = -1;
             if (_projection is { IsVisible: true }) _projection.ShowLyric("");
@@ -2863,6 +2866,25 @@ public partial class MainWindow : Window
             System.Windows.Controls.Primitives.TextBoxBase or
             Microsoft.Web.WebView2.Wpf.WebView2)
             return;
+
+        if (ManualSyncTab.IsSelected)
+        {
+            switch (e.Key)
+            {
+                case System.Windows.Input.Key.F6:
+                    NavigateLyricsEditorBlock(-1);
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F7:
+                    NavigateLyricsEditorBlock(1);
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F8:
+                    ProjectSelectedLyricsEditorCard();
+                    e.Handled = true;
+                    return;
+            }
+        }
 
         switch (e.Key)
         {
@@ -2892,6 +2914,7 @@ public partial class MainWindow : Window
     {
         if (_cues.Count == 0) { StatusText.Text = "Nenhuma frase cadastrada."; return; }
         _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
         var current = _manualCueIndex >= 0
             ? _manualCueIndex
             : CueList.SelectedItem is LyricCue selected
@@ -2917,6 +2940,7 @@ public partial class MainWindow : Window
     {
         if (CueList.SelectedItem is not LyricCue cue) { StatusText.Text = "Selecione uma frase para projetar."; return; }
         _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = _cues.IndexOf(cue);
         PublishCueBlock(_manualCueIndex);
         StatusText.Text = $"Projeção manual: frase {_manualCueIndex + 1} de {_cues.Count}. A sincronização automática está pausada até retomar o modo automático.";
@@ -2925,6 +2949,7 @@ public partial class MainWindow : Window
     private void ResumeAutomaticProjection_Click(object sender, RoutedEventArgs e)
     {
         _manualProjectionMode = false;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         var currentIndex = FindActiveCue(GetPlaybackSeconds());
@@ -3792,6 +3817,7 @@ public partial class MainWindow : Window
 
             _lastAutomaticCue = -1;
             _manualProjectionMode = false;
+            SyncLyricsProjectionModeControl();
             _manualCueIndex = -1;
             _lastKnownPlaybackSeconds = targetSeconds;
             MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
@@ -3911,6 +3937,7 @@ public partial class MainWindow : Window
         _isLocalAudioPlaying = false;
         if (_liveRecognition is not null) _ = StopAutoRecognitionAsync(savePartial: true);
         _manualProjectionMode = false;
+        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         PublishProjectionOnly("");

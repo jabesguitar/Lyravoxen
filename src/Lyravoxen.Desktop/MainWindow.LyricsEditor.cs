@@ -77,12 +77,130 @@ public partial class MainWindow
     private LyricsStructureAnalysis? _lyricsStructureDraft;
     private readonly Stack<Action> _lyricsEditorUndo = new();
     private bool _updatingLyricsTimelineSlider;
+    private bool _updatingLyricsProjectionToggle;
+    private bool _lyricsCardMousePressed;
     private List<LyricsEditorCard> _automaticCardSequence = new();
     private List<(LyricsEditorCard Card, string Line, int CardIndex, int LineIndex)> _automaticCardLines = new();
 
     private void InitializeLyricsEditor()
     {
         LyricsLineCardsList.ItemsSource = _lyricsEditorCards;
+        SyncLyricsProjectionModeControl();
+    }
+
+    private void SyncLyricsProjectionModeControl()
+    {
+        if (AutoLyricsProjectionToggle is null) return;
+        _updatingLyricsProjectionToggle = true;
+        try { AutoLyricsProjectionToggle.IsChecked = !_manualProjectionMode; }
+        finally { _updatingLyricsProjectionToggle = false; }
+    }
+
+    private void LyricsProjectionMode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_updatingLyricsProjectionToggle) return;
+        _manualProjectionMode = false;
+        _manualCueIndex = -1;
+        _lastAutomaticCue = -1;
+        if (_cues.Count > 0)
+        {
+            var activeIndex = FindActiveCue(GetPlaybackSeconds());
+            _lastAutomaticCue = activeIndex;
+            if (activeIndex >= 0) PublishCueBlock(activeIndex);
+        }
+        StatusText.Text = "Projeção automática ativada e alinhada ao ponto atual da música.";
+    }
+
+    private async void LyricsProjectionMode_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (_updatingLyricsProjectionToggle) return;
+        _manualProjectionMode = true;
+        _manualCueIndex = -1;
+        if (_liveRecognition is not null)
+            await StopAutoRecognitionAsync(savePartial: false);
+        StatusText.Text = "Modo manual ativado. Clique em um bloco para projetá-lo; ↑/↓ mudam a seleção e Enter projeta.";
+    }
+
+    private void ProjectSelectedLyricsEditorCard()
+    {
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card)
+        {
+            StatusText.Text = "Selecione um bloco de letra para projetar.";
+            return;
+        }
+        ProjectLyricsEditorCard(card);
+    }
+
+    private void ProjectLyricsEditorCard(LyricsEditorCard card)
+    {
+        var text = card.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+
+        _manualProjectionMode = true;
+        _manualCueIndex = -1;
+        SyncLyricsProjectionModeControl();
+        if (_liveRecognition is not null)
+            _ = StopAutoRecognitionAsync(savePartial: false);
+
+        PublishLyric(text);
+        var index = _lyricsEditorCards.IndexOf(card);
+        NextProjectionPreviewText.Text = index >= 0 && index + 1 < _lyricsEditorCards.Count
+            ? "Próximo bloco: " + _lyricsEditorCards[index + 1].Text
+            : "Fim da sequência cadastrada.";
+        ManualCurrentLineText.Text = text;
+        StatusText.Text = $"Bloco {index + 1} de {_lyricsEditorCards.Count} projetado manualmente. A música continua no mesmo ponto.";
+    }
+
+    private void NavigateLyricsEditorBlock(int direction)
+    {
+        if (_lyricsEditorCards.Count == 0)
+        {
+            StatusText.Text = "Crie os cartões da letra antes de navegar pelos blocos.";
+            return;
+        }
+
+        var current = LyricsLineCardsList.SelectedIndex;
+        if (current < 0) current = direction > 0 ? -1 : 0;
+        var next = Math.Clamp(current + Math.Sign(direction), 0, _lyricsEditorCards.Count - 1);
+        LyricsLineCardsList.SelectedIndex = next;
+        LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+        if (_manualProjectionMode && LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
+            ProjectLyricsEditorCard(card);
+        else if (LyricsLineCardsList.SelectedItem is not null)
+            StatusText.Text = $"Bloco {next + 1} de {_lyricsEditorCards.Count} selecionado. Desmarque Projeção automática para projetar por clique.";
+    }
+
+    private void LyricsLineCardsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _lyricsCardMousePressed = true;
+    }
+
+    private void LyricsLineCardsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var wasPressed = _lyricsCardMousePressed;
+        _lyricsCardMousePressed = false;
+        if (!wasPressed || !_manualProjectionMode) return;
+
+        var source = e.OriginalSource as DependencyObject;
+        if (FindLyricsVisualAncestor<System.Windows.Controls.Primitives.ButtonBase>(source) is not null)
+            return; // O botão MARCAR mantém sua função original e não projeta por acidente.
+
+        var container = FindLyricsVisualAncestor<ListBoxItem>(source);
+        if (container?.DataContext is LyricsEditorCard card)
+            ProjectLyricsEditorCard(card);
+    }
+
+    private static T? FindLyricsVisualAncestor<T>(DependencyObject? source) where T : DependencyObject
+    {
+        while (source is not null)
+        {
+            if (source is T match) return match;
+            if (source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D)
+                source = System.Windows.Media.VisualTreeHelper.GetParent(source);
+            else
+                source = LogicalTreeHelper.GetParent(source);
+        }
+        return null;
     }
 
     private void BuildLyricsCards_Click(object sender, RoutedEventArgs e)
@@ -624,6 +742,21 @@ public partial class MainWindow
         else if (e.Key == Key.Down && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             MoveSelectedLyricsCard(1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            ProjectSelectedLyricsEditorCard();
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Up or Key.Left)
+        {
+            NavigateLyricsEditorBlock(-1);
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Down or Key.Right)
+        {
+            NavigateLyricsEditorBlock(1);
             e.Handled = true;
         }
     }
