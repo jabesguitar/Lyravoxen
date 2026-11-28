@@ -1,21 +1,62 @@
-# LYRAVOXEN — ESTADO ATUAL E RETOMADA (28/11/2026)
+# LYRAVOXEN — MEMÓRIA CONTÍNUA E ESTADO ATUAL
+**Atualização:** 28/11/2026 — 19:40 (America/Maceio)
 
+**Repositório:** `jabesguitar/Lyravoxen`  
 **Branch ativa:** `feature/lyrics-structure-fast-sync`  
-**HEAD atual:** `cb4fbc270b08bb85caf9d8eb5b2270d34b31859a` — commit de salvamento explícito ainda não validado.  
-**Último código validado:** `3900acd80f2a10919d99595de95f27997079320e`, build #994 — [run 46182276256](https://github.com/jabesguitar/Lyravoxen/actions/runs/46182276256), ambos os jobs passaram. Artifacts: Windows x64 `15278705209`, ZIP portátil `15278019383`, instalador `15278640060`.  
-**Último CI:** #995 — [run 46183688898](https://github.com/jabesguitar/Lyravoxen/actions/runs/46183688898), falhou em C# static checks por referências de rascunho ainda não implementadas; build Windows ignorado.  
-**Main:** intocada; não fazer merge sem autorização.
+**HEAD atual:** `3193571507f252787ab6ca722bb1933af00cc8d6`  
+**Último build validado por CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406) — ambos os jobs passaram.  
+**Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776` (não expirados na consulta).  
+**Main:** sem merge; não mesclar sem autorização.
 
-## Prioridade atual — Etapa 2: rascunho e salvamento explícito
-- Fonte: transcrição do áudio WhatsApp em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`.
-- Etapa 1 já implementada/aprovada no #994: modo manual/automático, clique para projetar, teclado, pesquisa preservada, controles secundários recolhidos.
-- Etapa 2 em andamento: eliminar autosaves de ajustes de tempo/ritmo, pesquisa/importação, marcação manual, reconhecimento e metadados do editor. Só **Salvar cadastro** deve gravar definitivamente.
-- Diagnóstico, decisões e critérios: `docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md`.
-- Não instalar/testar builds intermediários; testar uma versão final depois do CI verde.
+## Estado de continuidade
+- **Etapa 1 do Cadastro de Letras:** implementada e compilada no #994; projeção clicável, navegação por teclado, modo manual/automático e pesquisa preservada.
+- **Etapa 2 — rascunho e salvamento explícito:** modelo `LyricsEditorDraft`, integração principal de pesquisa/metadata/ajustes/marcação/reconhecimento e ação explícita **Salvar cadastro** estão no código do HEAD #1010 e passaram pelo CI. A etapa ainda não está encerrada: faltam auditoria final de rotas, testes de cancelar/trocar faixa e validação funcional final.
+- **Última sequência de CI:** #1008 e #1009 falharam no static check pelos dois campos de estado da sessão de toque sem declaração; #1010 corrigiu o local das declarações e passou integralmente.
+- **Regra permanente:** não pedir teste de build intermediário; entregar uma única versão após CI completo verde e revisão final. Não reiniciar o projeto, não perder commits e não mesclar na `main`.
+- **Failover offline:** correções aprovadas no CI #992; teste manual real de queda/retorno ainda pendente, separado da Etapa 2.
 
-## Failover offline — etapa anterior
-Build #992 aprovado; correções de detecção de rede, associação de MP3/WAV por ID/nome e retomada após MediaOpened concluídas no CI. Teste manual de queda/retorno real ainda pendente e documentado em `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
 
+## 28/11/2026 — 19:40 (America/Maceio) — Verificação das compilações #1008–#1010 e retomada da Etapa 2
+
+### Estado do repositório conferido
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch ativa: `feature/lyrics-structure-fast-sync`.
+- HEAD: `3193571507f252787ab6ca722bb1933af00cc8d6`.
+- O commit `3193571` é o HEAD atual da branch e corresponde ao Windows build #1010.
+- A branch `main` não foi mesclada nem alterada por este checkpoint. Não fazer merge sem autorização do usuário.
+
+### Auditoria das três últimas execuções
+- **#1008** — run [46192022749](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192022749), commit `fa0d9d9`: falhou no job `cloud-worker-tests`, etapa `C# static checks`. O log apontou `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` sem declaração em `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`. O job `build` foi ignorado.
+- **#1009** — run [46192122669](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192122669), commit `fc6952a`: repetiu a mesma falha estática para os dois campos. O job `build` foi ignorado.
+- **#1010** — run [46192287406](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), commit `3193571`: **ambos os jobs concluídos com sucesso**. O job `cloud-worker-tests` passou por testes de mídia offline, Help coverage, C# static checks, Worker e página remota/mobile. O job `build` passou por Restore, Rust, build WPF, bundle, `Test cue timeline`, ZIP portátil e instalador.
+- Correção do #1010: os dois campos de sessão foram declarados no partial WPF efetivo `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`; o arquivo indevido `src/Lyravoxen/MainWindow.TapSync.cs` foi removido.
+- Artefatos do #1010, não expirados na consulta: Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.
+
+### Implementação da Etapa 2 encontrada no HEAD #1010
+- Existe `src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs`. O modelo faz cópias independentes de metadados, letra completa, cues, seções, ordem de execução e ajustes de timeline; `CommitTo` transfere o snapshot ao modelo-alvo.
+- `tests/Lyravoxen.TimelineTests/Program.cs` contém testes para comprovar que alterações no rascunho não alteram a biblioteca antes do commit e que o objeto salvo permanece independente de edições posteriores. O teste foi executado no #1010.
+- `MainWindow.LyricsEditor.cs` contém o estado de alterações pendentes, descarte/restauração, importação de resultado de catálogo para rascunho, ajustes temporais/ritmo com Undo no rascunho e o handler explícito `SaveLyricsEditor_Click`.
+- O handler `SaveLyricsEditor_Click` monta os cues a partir dos cartões e das marcações pendentes, chama `LyricsEditorDraft.CommitTo`, persiste a ficha e reinicializa o rascunho. Depois recalcula a frase ativa sem enviar Play/Pause/Stop/Seek ao player.
+- `MainWindow.LinkLyrics.cs` direciona correções de título/intérprete e seleção de letra para o rascunho.
+- `MainWindow.TapSync.cs`: concluir a sequência apenas marca o editor como alterado; cancelar desfaz as marcações desta sessão e restaura os estados anteriores de projeção e dirty flag.
+- A marcação manual e o encerramento do reconhecimento incremental também atualizam cues pendentes/dirty state, sem persistir automaticamente por esses caminhos do novo editor.
+- **Limite da evidência:** o #1010 prova compilação e testes automatizados configurados. Não prova, por si só, os fluxos WPF reais de salvar, cancelar, trocar música e continuar a projeção durante uma apresentação.
+
+### Pendências para fechar a Etapa 2
+1. Fazer uma auditoria final dos caminhos do novo editor: pesquisa/importação, metadados, marcação manual, Whisper incremental, ajuste fino, ritmo, Undo, concluir/cancelar e troca de faixa. Confirmar que nenhum deles persiste antes de **Salvar cadastro**.
+2. Existem ferramentas legadas separadas na aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Não confundir com os handlers do novo Cadastro de Letras. Decidir na implementação se essas ferramentas permanecem como fluxo separado ou se devem respeitar a mesma regra de rascunho; não removê-las silenciosamente.
+3. `SaveFullLyrics_Click` permanece no code-behind, mas não foi encontrado como handler conectado no XAML atual. Verificar se é código legado sem uso e removê-lo apenas em uma limpeza controlada, ou conectá-lo ao fluxo explícito correto.
+4. Acrescentar/confirmar testes de integração para Cancelar sequência, Descartar rascunho, confirmar Salvar antes de trocar de música, manter o rascunho na mesma faixa online/offline e salvar durante playback sem comandos de transporte.
+5. Depois das correções, exigir CI completo verde e só então fornecer um pacote final para a rodada de teste manual do usuário. Não solicitar teste de build intermediário.
+
+### Pendência paralela que não deve ser misturada
+- O teste manual real do failover YouTube/arquivo local do build #992 continua pendente e separado desta Etapa 2; roteiro: `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
+
+### Próxima ação de retomada
+Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits nem recomeçar a Etapa 1. A primeira tarefa é fechar a auditoria dos caminhos de rascunho e a cobertura de cancelar/salvar, preservando a pesquisa funcional, projeção clicável, teclado e modo manual já aprovados.
+
+
+---
 # Etapa 2 — rascunho isolado e salvamento explícito
 
 **Data:** 28/11/2026  
@@ -1760,3 +1801,44 @@ Inspeção confirma: seleção de cartão só atualiza prévia; ajuste temporal 
 - Reduzidos controles sempre visíveis; ações menos usadas em Expander recolhido; removida pesquisa de catálogo duplicada e botão Salvar duplicado. Pesquisa principal preservada.
 - Build #994, run 46182276256, SHA `3900acd80f2a10919d99595de95f27997079320e`: job auxiliar passou; Build WPF e Test cue timeline passaram. No momento do checkpoint, uploads de artefatos ainda estavam em andamento; verificar conclusão depois.
 - Próxima etapa: isolar ajustes em rascunho e remover autosaves de ajuste/ritmo/reconhecimento/sincronização manual; persistir somente no botão Salvar.
+
+
+
+## 28/11/2026 — 19:40 (America/Maceio) — Verificação das compilações #1008–#1010 e retomada da Etapa 2
+
+### Estado do repositório conferido
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch ativa: `feature/lyrics-structure-fast-sync`.
+- HEAD: `3193571507f252787ab6ca722bb1933af00cc8d6`.
+- O commit `3193571` é o HEAD atual da branch e corresponde ao Windows build #1010.
+- A branch `main` não foi mesclada nem alterada por este checkpoint. Não fazer merge sem autorização do usuário.
+
+### Auditoria das três últimas execuções
+- **#1008** — run [46192022749](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192022749), commit `fa0d9d9`: falhou no job `cloud-worker-tests`, etapa `C# static checks`. O log apontou `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` sem declaração em `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`. O job `build` foi ignorado.
+- **#1009** — run [46192122669](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192122669), commit `fc6952a`: repetiu a mesma falha estática para os dois campos. O job `build` foi ignorado.
+- **#1010** — run [46192287406](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), commit `3193571`: **ambos os jobs concluídos com sucesso**. O job `cloud-worker-tests` passou por testes de mídia offline, Help coverage, C# static checks, Worker e página remota/mobile. O job `build` passou por Restore, Rust, build WPF, bundle, `Test cue timeline`, ZIP portátil e instalador.
+- Correção do #1010: os dois campos de sessão foram declarados no partial WPF efetivo `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`; o arquivo indevido `src/Lyravoxen/MainWindow.TapSync.cs` foi removido.
+- Artefatos do #1010, não expirados na consulta: Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.
+
+### Implementação da Etapa 2 encontrada no HEAD #1010
+- Existe `src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs`. O modelo faz cópias independentes de metadados, letra completa, cues, seções, ordem de execução e ajustes de timeline; `CommitTo` transfere o snapshot ao modelo-alvo.
+- `tests/Lyravoxen.TimelineTests/Program.cs` contém testes para comprovar que alterações no rascunho não alteram a biblioteca antes do commit e que o objeto salvo permanece independente de edições posteriores. O teste foi executado no #1010.
+- `MainWindow.LyricsEditor.cs` contém o estado de alterações pendentes, descarte/restauração, importação de resultado de catálogo para rascunho, ajustes temporais/ritmo com Undo no rascunho e o handler explícito `SaveLyricsEditor_Click`.
+- O handler `SaveLyricsEditor_Click` monta os cues a partir dos cartões e das marcações pendentes, chama `LyricsEditorDraft.CommitTo`, persiste a ficha e reinicializa o rascunho. Depois recalcula a frase ativa sem enviar Play/Pause/Stop/Seek ao player.
+- `MainWindow.LinkLyrics.cs` direciona correções de título/intérprete e seleção de letra para o rascunho.
+- `MainWindow.TapSync.cs`: concluir a sequência apenas marca o editor como alterado; cancelar desfaz as marcações desta sessão e restaura os estados anteriores de projeção e dirty flag.
+- A marcação manual e o encerramento do reconhecimento incremental também atualizam cues pendentes/dirty state, sem persistir automaticamente por esses caminhos do novo editor.
+- **Limite da evidência:** o #1010 prova compilação e testes automatizados configurados. Não prova, por si só, os fluxos WPF reais de salvar, cancelar, trocar música e continuar a projeção durante uma apresentação.
+
+### Pendências para fechar a Etapa 2
+1. Fazer uma auditoria final dos caminhos do novo editor: pesquisa/importação, metadados, marcação manual, Whisper incremental, ajuste fino, ritmo, Undo, concluir/cancelar e troca de faixa. Confirmar que nenhum deles persiste antes de **Salvar cadastro**.
+2. Existem ferramentas legadas separadas na aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Não confundir com os handlers do novo Cadastro de Letras. Decidir na implementação se essas ferramentas permanecem como fluxo separado ou se devem respeitar a mesma regra de rascunho; não removê-las silenciosamente.
+3. `SaveFullLyrics_Click` permanece no code-behind, mas não foi encontrado como handler conectado no XAML atual. Verificar se é código legado sem uso e removê-lo apenas em uma limpeza controlada, ou conectá-lo ao fluxo explícito correto.
+4. Acrescentar/confirmar testes de integração para Cancelar sequência, Descartar rascunho, confirmar Salvar antes de trocar de música, manter o rascunho na mesma faixa online/offline e salvar durante playback sem comandos de transporte.
+5. Depois das correções, exigir CI completo verde e só então fornecer um pacote final para a rodada de teste manual do usuário. Não solicitar teste de build intermediário.
+
+### Pendência paralela que não deve ser misturada
+- O teste manual real do failover YouTube/arquivo local do build #992 continua pendente e separado desta Etapa 2; roteiro: `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
+
+### Próxima ação de retomada
+Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits nem recomeçar a Etapa 1. A primeira tarefa é fechar a auditoria dos caminhos de rascunho e a cobertura de cancelar/salvar, preservando a pesquisa funcional, projeção clicável, teclado e modo manual já aprovados.
