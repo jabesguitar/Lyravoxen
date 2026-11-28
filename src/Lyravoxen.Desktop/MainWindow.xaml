@@ -466,10 +466,12 @@
          <Button Content="Concluir sequência" Click="TapFinish_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2"/>
          <Button Content="Cancelar sequência" Click="TapCancel_Click" MinHeight="29" FontSize="10" Padding="8,3" Margin="2"/>
    
-         </WrapPanel>
+                   <Button Content="Desfazer última marcação" Click="TapUndo_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
+</WrapPanel>
         </Expander>
         <Expander Header="Ajustes avançados de tempo e ritmo" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,6,0,0">
-        <TextBlock Text="AJUSTE FINO · CORRIGE ESTE CARTÃO E TODAS AS FRASES SEGUINTES" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="2,7,2,2"/>
+                 <StackPanel>
+<TextBlock Text="AJUSTE FINO · CORRIGE ESTE CARTÃO E TODAS AS FRASES SEGUINTES" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="2,7,2,2"/>
         <WrapPanel HorizontalAlignment="Center">
          <Button Content="−0,5 s" Click="NudgeLyricsEarlier05_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2"/>
          <Button Content="−0,1 s" Click="NudgeLyricsEarlier01_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2"/>
@@ -481,6 +483,8 @@
          <Button Content="Acelerar 1%" Click="AccelerateLyricsRate_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2" ToolTip="Aproxima progressivamente os tempos a partir do cartão selecionado"/>
          <Button Content="Desacelerar 1%" Click="DecelerateLyricsRate_Click" MinHeight="25" FontSize="9" Padding="7,2" Margin="2" ToolTip="Afasta progressivamente os tempos a partir do cartão selecionado"/>
         </WrapPanel>
+         </StackPanel>
+
         </Expander>
         <Button x:Name="AutoRecognitionButton" Content="⚡ Reconhecer cantado (gratuito/offline)" Click="ToggleAutoRecognition_Click"
                 MinHeight="35" FontSize="11" Margin="0,6,0,0"/>
@@ -532,10 +536,7 @@
         </Border>
        </Grid>
       </Border>
-      <WrapPanel Grid.Row="2" HorizontalAlignment="Center">
-       <Button Content="Desfazer última marcação" Click="TapUndo_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
-       
-      </WrapPanel>
+      
      </Grid>
     </Grid>
    </Grid>
