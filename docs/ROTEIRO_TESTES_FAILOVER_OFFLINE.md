@@ -103,3 +103,7 @@ Ao relatar, informe o título da música, o segundo aproximado em que caiu a con
 - O build #992 passou na compilação e nos testes configurados, mas a troca durante perda real de internet ainda depende desta rodada manual.
 - O erro de carregamento nativo Whisper do relatório enviado afeta o recurso de reconhecimento cantado; não é a causa da reprodução de MP3 nem da projeção por cues já temporizados.
 - AVX2 indisponível sozinho não identifica a causa da falha Whisper; o Diagnóstico agora testa diretamente a carga do motor.
+
+
+## Atualização para o build #1012 — 28/11/2026
+Use o roteiro atual `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md` para os testes de apresentação. O código #1012 acrescentou detecção de buffering contínuo por 7 segundos e ausência de avanço de posição por 12 segundos. Essa lógica passou na suíte automatizada, mas precisa ser verificada em uma rede real.
