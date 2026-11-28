@@ -61,3 +61,25 @@ Build #994, run `46182276256`, SHA `3900acd80f2a10919d99595de95f27997079320e`: j
 ## Pendências paralelas
 - Teste real de queda/retorno YouTube/offline do build #992 ainda não foi executado pelo usuário.
 - Não reverter o modo manual, clique para projetar, navegação por teclado nem a pesquisa funcional da Etapa 1.
+
+
+
+## Atualização de progresso — 28/11/2026 após Windows build #1010
+
+**HEAD conferido:** `3193571507f252787ab6ca722bb1933af00cc8d6`.  
+**CI:** [#1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), ambos os jobs passaram. #1008 e #1009 falharam apenas em C# static checks pelos campos de estado da sessão de toque sem declaração no partial WPF correto; #1010 declarou os dois campos em `src/Lyravoxen.Desktop/MainWindow.TapSync.cs` e removeu o arquivo paralelo fora de `src/Lyravoxen.Desktop`.
+
+### Implementação presente no HEAD
+- Modelo isolado `LyricsEditorDraft` e `CommitTo` para metadata, texto, cues, seções, ordem de execução e ajustes.
+- Teste automatizado de imutabilidade antes do commit e cópia independente depois do commit.
+- Pesquisa/importação do catálogo, correção de metadados, ajustes/ritmo/Undo, marcação manual e reconhecimento incremental encaminhados ao rascunho.
+- A ação `SaveLyricsEditor_Click` concentra a gravação; após persistir, recalcula a frase ativa sem comandos de transporte.
+- Concluir sequência não grava; Cancelar desfaz as marcações da sessão e restaura flags anteriores.
+
+### Ainda não comprovado
+- A compilação não substitui o teste real da interface WPF e da projeção em reprodução.
+- Criar testes de cancelamento, descarte, troca de faixa, manutenção de draft durante troca online/offline da mesma música e salvar sem reiniciar/rebuscar o player.
+- `AddCue_Click` e `ImportLyrics_Click` na aba separada Controles manuais ainda usam `PersistCurrentCues` diretamente. Decidir se permanecem um fluxo legado separado ou se também serão integrados ao rascunho.
+- `SaveFullLyrics_Click` permanece no code-behind sem referência de evento identificada no XAML atual; revisar como código legado.
+
+**Estado:** Etapa 2 implementada em seus caminhos principais e compilada no #1010; auditoria final e testes de integração pendentes. Não fornecer #1010 como pacote final de validação do usuário.
