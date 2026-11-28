@@ -348,3 +348,14 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - Failover e retomada ainda não foram testados manualmente; o roteiro marca os cenários como Não testado.
 - Terceira aba remota completa e forced alignment prévio não foram encontrados no código.
 - Relatório detalhado: `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`; roteiro atualizado: `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md`.
+
+
+## 28/11/2026 — Correções P0 e build #1012
+- Centralizadas as operações legadas de adicionar/importar/editar/excluir/mover frases no rascunho; removeram-se persistências diretas desses handlers.
+- Controle remoto da música atual: colar letra e estimar tempos agora preparam draft, sem persistir direto.
+- Snapshot completo do rascunho (metadados, texto, cues, seções e ordem) é capturado antes das trocas de fonte e reutilizado nas transições YouTube/offline/YouTube da mesma gravação.
+- Novo monitor verifica estado de buffering e ausência de avanço de tempo, com testes puros para pausa, recuperação e travamento; failover usa o ponto atual.
+- CI #1011 falhou pelo helper antigo ainda chamado no RemoteLive; corrigido em `c4524bb`.
+- CI #1012 (`46200679524`) passou nos dois jobs, incluindo WPF, Test cue timeline, pacote portátil e instalador.
+- Artefatos: installer `15285765963`; Windows `15285732252`; portable `15285339480`.
+- Testes reais de queda de internet, retorno e projeção Holyrics ainda precisam ser feitos no Windows. Ver `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`.
