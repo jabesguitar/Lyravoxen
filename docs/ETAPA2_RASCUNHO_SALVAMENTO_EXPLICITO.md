@@ -94,3 +94,13 @@ Build #994, run `46182276256`, SHA `3900acd80f2a10919d99595de95f27997079320e`: j
 - Pesquisa durante playback não pausa o áudio, mas usa janela modal.
 - **P0:** handlers legados AddCue/ImportLyrics ainda persistem diretamente; troca de fonte da mesma gravação pode descartar rascunho; sonda HTTP não detecta todos os casos de buffering.
 - Ver auditoria `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`. Não fechar Etapa 2 até corrigir P0 e rodar CI completo.
+
+
+## Correções P0 concluídas — build #1012 (28/11/2026)
+- Os handlers antigos de edição de cues passaram a preparar o draft em vez de chamar persistência direta.
+- A rotina remota de colar letra e estimar tempo também respeita o botão de salvar.
+- A única chamada a `PersistCurrentCues()` remanescente no fluxo do editor está dentro da ação explícita de Save.
+- O editor agora captura seu snapshot completo antes da troca de fonte e preserva cues/estado do draft ao voltar de local para YouTube na mesma gravação.
+- A nova classe `YouTubePlaybackHealthMonitor` detecta buffering por 7 s e posição sem avanço por 12 s; estados pausado/encerrado/erro não disparam failover.
+- Testes automatizados do monitor adicionados à suíte `Lyravoxen.TimelineTests`.
+- CI #1012 passou nos dois jobs. Isso fecha as correções P0 em código/compilação. A validação em apresentação real segue pendente.
