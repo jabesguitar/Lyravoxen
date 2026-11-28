@@ -323,3 +323,15 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - Testes planejados: preview/apply/undo sem mutar modelo persistido; pesquisa só preencher rascunho; cues Whisper e marcação manual não persistirem até Save; Save copiar campos/ordem/seções/cues/ajustes e realinhar projeção sem comandar transporte.
 - Documento técnico completo: docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md. Main continua intocada. Etapa do failover offline (#992) permanece separada.
 
+
+
+
+## 28/11/2026 — 19:40 (America/Maceio) — Build #1010 aprovado; implementação de rascunho conferida
+- Branch `feature/lyrics-structure-fast-sync`, HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`.
+- #1008 e #1009 falharam na etapa `C# static checks` porque `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` não estavam declarados no partial WPF incluído no projeto; o job de build foi ignorado.
+- #1010 moveu as declarações para `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`, excluiu o arquivo solto no diretório `src/Lyravoxen` e passou nos jobs `cloud-worker-tests` e `build`.
+- Testes automatizados do modelo `LyricsEditorDraft` conferem que a edição de metadados, letra, cues, seções, ordem e ajustes não altera `LibraryVideo` antes de `CommitTo`; commit transfere uma cópia completa. O step `Test cue timeline` passou no #1010.
+- Artefatos #1010: Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.
+- Revisão de código confirma que o novo Cadastro direciona pesquisa, marcação, ajustes e reconhecimento ao rascunho e que **Salvar cadastro** é a rota explícita de persistência.
+- Pendências: testar/automatizar cancelamento e troca de faixa; revisar os handlers legados `AddCue_Click` e `ImportLyrics_Click` da aba Controles manuais, que ainda persistem diretamente; confirmar código legado `SaveFullLyrics_Click` sem handler XAML. Não declarar Etapa 2 funcionalmente concluída só pela compilação.
+- Sem alteração de código neste checkpoint; apenas documentação e atualização de continuidade. Main não mesclada.
