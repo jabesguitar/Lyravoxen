@@ -1143,7 +1143,7 @@ public partial class MainWindow : Window
             PublishProjectionOnly("");
             _audioTimer.Stop(); _isLocalAudioPlaying = false; LocalAudioPlayer.Stop(); LocalAudioPlayer.Visibility = Visibility.Collapsed; YoutubePlayer.Visibility = Visibility.Visible;
             _playerReady = false; _lastPlayerState = -1; _playerDurationSeconds = 0; _lastKnownPlaybackSeconds = 0; _lastAutomaticCue = -1;
-            _manualProjectionMode = false; _manualCueIndex = -1;
+            _manualCueIndex = -1;
 
             // Pré-carrega as frases salvas para este vídeo antes de inicializar o player.
             var preparedVideo = _library.SelectMany(folder => folder.Videos)
@@ -1486,8 +1486,6 @@ public partial class MainWindow : Window
         _manualDraftIndex = 0;
         _automaticLyricsActive = true;
         _manualDraftActive = false;
-        _manualProjectionMode = false;
-        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         ManualCurrentLineText.Text = _manualDraftLines[0];
@@ -3805,8 +3803,6 @@ public partial class MainWindow : Window
             LocalAudioPlayer.Volume = OfflineVolumeSlider.Value;
 
             _lastAutomaticCue = -1;
-            _manualProjectionMode = false;
-            SyncLyricsProjectionModeControl();
             _manualCueIndex = -1;
             _lastKnownPlaybackSeconds = targetSeconds;
             if (!keepSameSongDraft)
@@ -3929,8 +3925,6 @@ public partial class MainWindow : Window
         _audioTimer.Stop();
         _isLocalAudioPlaying = false;
         if (_liveRecognition is not null) _ = StopAutoRecognitionAsync(savePartial: true);
-        _manualProjectionMode = false;
-        SyncLyricsProjectionModeControl();
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
         PublishProjectionOnly("");
