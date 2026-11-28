@@ -1676,3 +1676,6 @@ A partir desta etapa, em trabalhos do Lyravoxen: salvar um checkpoint cronológi
 
 ## 28/11/2026 — Áudio transcrito: requisitos do editor de letras
 Transcrição completa salva em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Pesquisa foi elogiada pelo usuário e deve ser preservada. Solicitações: reduzir botões, clique em bloco projeta, navegação por teclas, modo manual desliga projeção automática, corrigir travamento no ajuste de ~1s e impedir autosave; persistir somente pelo botão Salvar. Mapeamento de teclas sugerido (setas e Enter/Espaço) ainda é proposta, não decisão aprovada. Nenhum código alterado nesta etapa.
+
+## 28/11/2026 — Diagnóstico do Cadastro de Letras concluído, sem alterações de código
+Inspeção confirma: seleção de cartão só atualiza prévia; ajuste temporal e de ritmo chamam `SaveLyricsEditor_Click` automaticamente e alteram `TimelineAdjustments` no vídeo; reconhecimento e sincronização manual também têm rotas de autosave; há dois botões de salvar e pesquisa duplicada. O diagnóstico e o plano por etapas estão em `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`. Nenhum código alterado. Próximo: Etapa 1, bloco clicável + modo manual + teclado, mantendo pesquisa.

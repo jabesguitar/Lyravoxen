@@ -37,15 +37,24 @@
 - [ ] Implementar em etapas com checkpoints/commits e CI.
 - **Proposta não aprovada ainda:** setas ↑/↓ para navegar, Enter/Espaço para projetar. Verificar conflitos com campos de texto e atalhos existentes.
 
-## Próxima ação prioritária
-1. Inspecionar Cadastro de Letras: XAML, handlers de blocos, modo automático, projeção, atalhos, ajuste de tempo e salvamento.
-2. Documentar o fluxo atual e identificar qualquer persistência antes do clique em Salvar.
-3. Escrever testes de regressão antes da implementação.
-4. Implementar simplificação da UI e bloco clicável/manual; depois teclado; depois correção do ajuste temporal e confirmação Salvar/Cancelar.
-5. Executar análise estática, testes e build Windows; atualizar a memória após cada etapa.
-6. Preservar a pesquisa de letras.
+## Estado da inspeção técnica — concluída (28/11/2026)
+- Confirmado: clicar num cartão hoje só atualiza a prévia; não publica na janela/índice Holyrics.
+- Confirmado: ajustes de tempo e ritmo invocam `SaveLyricsEditor_Click` automaticamente, inclusive durante Desfazer, e mutam `_currentVideo.TimelineAdjustments`.
+- Confirmado: reconhecimento automático e sincronização manual ao vivo possuem autosaves no início/encerramento/conclusão.
+- Confirmado: teclas globais atuais F6/F7/F8/F9 atuam na lista de cues salvos; no editor Space marca e Ctrl+↑/↓ reordena.
+- Confirmado: pesquisa duplicada e muitos botões visíveis, dois botões de Salvar.
+- Hipótese ainda aberta: o player em si não foi provado parado por Pause/Stop/Seek; regravar cues enquanto o player está em execução pode deixar o índice automático desatualizado. Validar com teste.
 
-**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 ainda não realizado.
+Diagnóstico completo: `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`.
+
+## Próxima ação prioritária
+1. Etapa 1: modo automático/manual, clique no bloco projeta, teclado ↑/↓ + Enter, preservar Space e Ctrl+↑/↓.
+2. Etapa 2: isolar rascunho temporal/estrutural e permitir persistência somente no botão Salvar, cobrindo também reconhecimento/sincronização manual.
+3. Etapa 3: simplificar UI, um botão Salvar, pesquisa única, ferramentas avançadas recolhidas.
+4. Criar e executar testes de regressão a cada etapa; CI antes de empacotar.
+5. Atualizar checkpoint no GitHub depois de cada etapa e antes de iniciar a próxima.
+
+**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 continua pendente.
 
 ## Limitações conhecidas
 - Sem uma cópia offline válida e identificável, não há áudio local para assumir.
