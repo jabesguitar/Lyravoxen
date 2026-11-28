@@ -188,7 +188,8 @@ public partial class MainWindow
     {
         if (_currentVideo is null || _currentCatalogLyrics is not { } found) return;
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
-        StageLyricsCatalogResult(found.FoundTrack, found.FoundArtist, found.PlainText, found.Cues);
+        if (!StageLyricsCatalogResult(found.FoundTrack, found.FoundArtist, found.PlainText, found.Cues))
+            return;
         var message = found.Cues.Count >= 2
             ? $"Letra sincronizada preparada ({found.Cues.Count} frases). Confira e clique em Salvar cadastro."
             : "Texto importado para o Cadastro de Letras. Confira e marque antes de salvar.";

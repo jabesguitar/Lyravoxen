@@ -1927,7 +1927,8 @@ public partial class MainWindow : Window
                     plainDialog.ShowDialog();
                     if (plainDialog.Choice == MusicMatchChoice.Yes)
                     {
-                        StageLyricsCatalogResult(plain.Track, plain.Artist, plain.Text, Array.Empty<LyricCue>());
+                        if (!StageLyricsCatalogResult(plain.Track, plain.Artist, plain.Text, Array.Empty<LyricCue>()))
+                            return;
                         StatusText.Text = "Letra de texto carregada no rascunho. Confira e clique em Salvar cadastro quando estiver pronta.";
                     }
                     else if (plainDialog.Choice == MusicMatchChoice.Create)
@@ -1974,11 +1975,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            StageLyricsCatalogResult(
+            if (!StageLyricsCatalogResult(
                 selected.Track,
                 selected.Artist,
                 string.Join(Environment.NewLine, selected.Cues.Select(cue => cue.Text)),
-                selected.Cues);
+                selected.Cues))
+                return;
             StatusText.Text = $"Letra sincronizada de {selected.Track} — {selected.Artist} carregada no rascunho. Clique em Salvar cadastro para gravar.";
         }
         catch (TaskCanceledException) { StatusText.Text = "A busca de letras excedeu o tempo limite."; }
