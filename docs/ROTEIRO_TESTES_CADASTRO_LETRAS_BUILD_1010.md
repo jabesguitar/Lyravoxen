@@ -1,3 +1,14 @@
+# Roteiro de testes — build #1010 (histórico)
+
+O roteiro abaixo foi preservado como referência da versão #1010. **Não use como roteiro atual.**
+
+Roteiro atual: [ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md](ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md)  
+Registro da execução: [EXECUCAO_CORRECOES_P0_2026-11-28.md](EXECUCAO_CORRECOES_P0_2026-11-28.md)
+
+---
+
+## Conteúdo histórico do build #1010
+
 # Roteiro atualizado de testes — Cadastro de Letras e sincronização
 **Branch:** `feature/lyrics-structure-fast-sync`  
 **Código de referência:** `3193571507f252787ab6ca722bb1933af00cc8d6`  
