@@ -1,3 +1,14 @@
+# Roteiro de testes do Cadastro de Letras — arquivo histórico
+
+O roteiro abaixo foi escrito para o build #986 e permanece preservado como histórico. Ele não deve ser usado como roteiro atual para o código #1010.
+
+**Roteiro atual:** [ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md](ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md)  
+**Auditoria de estado:** [AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md](AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md)
+
+---
+
+## Roteiro histórico da versão #986 (mantido integralmente)
+
 # Roteiro de testes — Cadastro de Letras e sincronização
 
 **Versão de referência:** Windows build #986, commit `899ed86f1a56f7962b5b89279374b5974f35f74e`  
