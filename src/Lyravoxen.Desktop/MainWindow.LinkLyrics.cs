@@ -72,10 +72,7 @@ public partial class MainWindow
                 {
                     MusicTrackBox.Text = track;
                     MusicArtistBox.Text = artist;
-                    _currentVideo.TrackName = track;
-                    _currentVideo.Artist = artist;
-                    UpdateCurrentHistoryMetadata();
-                    SaveCurrentVideoMetadata();
+                    SetLyricsEditorDirty("Pesquisa refinou título/intérprete no rascunho. Salve no Cadastro de Letras para gravar.");
                 }
             }
         }
@@ -99,11 +96,8 @@ public partial class MainWindow
         var parsed = TrackTitleParser.Parse(title, channel, KnownArtists());
         MusicTrackBox.Text = parsed.Track;
         MusicArtistBox.Text = parsed.Artist;
-        _currentVideo.TrackName = parsed.Track;
-        _currentVideo.Artist = parsed.Artist;
-        UpdateCurrentHistoryMetadata();
-        SaveCurrentVideoMetadata();
-        StatusText.Text = "Nomes corrigidos: " + parsed.Artist + " — " + parsed.Track;
+        SetLyricsEditorDirty("Nomes corrigidos no rascunho. Clique em Salvar cadastro para gravar.");
+        StatusText.Text = "Nomes corrigidos no rascunho: " + parsed.Artist + " — " + parsed.Track;
         if (!parsed.Confident) await RefineNamesAsync(_currentVideo.VideoId, parsed);
         else await CheckCurrentVideoLyricsAsync(_currentVideo.VideoId);
     }
@@ -194,44 +188,13 @@ public partial class MainWindow
     {
         if (_currentVideo is null || _currentCatalogLyrics is not { } found) return;
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
-
-        var sourceText = string.IsNullOrWhiteSpace(found.PlainText)
-            ? string.Join(Environment.NewLine, found.Cues.Select(cue => cue.Text))
-            : found.PlainText;
-        ManualLyricsBox.Text = LyricsTextCleaner.Clean(sourceText);
-        EnsureLyricsEditorDraft();
-        if (_lyricsEditorDraft is null) return;
-        _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
-        if (!string.IsNullOrWhiteSpace(found.FoundTrack)) MusicTrackBox.Text = found.FoundTrack;
-        if (!string.IsNullOrWhiteSpace(found.FoundArtist)) MusicArtistBox.Text = found.FoundArtist;
-        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
-        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
-        _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(ManualLyricsBox.Text);
-        _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
-        _lyricsEditorDraft.ExecutionOrder = _lyricsStructureDraft.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
-        {
-            SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
-            OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
-            LineOrder = item.LineOrder.ToList()
-        }).ToList();
-        _lyricsEditorDraft.TimelineAdjustments.Clear();
-
-        _manualDraftCues.Clear();
-        _manualDraftCues.AddRange(found.Cues.Select(CloneLyricCue));
-        _manualDraftCuesPendingSave = _manualDraftCues.Count > 1;
-        _lyricsEditorDraft.Cues = _manualDraftCues.Select(CloneLyricCue).ToList();
-        BuildLyricsCards_Click(this, new RoutedEventArgs());
-        ApplyDraftCueTimesToCards(_manualDraftCues);
-        SetLyricsEditorDirty(_manualDraftCuesPendingSave
-            ? $"Letra sincronizada preparada com {_manualDraftCues.Count} tempos. Ainda não foi salva."
-            : "Texto da letra importado para o rascunho. Clique em Salvar cadastro depois de revisar.");
-        var message = _manualDraftCuesPendingSave
-            ? $"Letra sincronizada preparada ({_manualDraftCues.Count} frases). Confira e clique em Salvar cadastro."
+        StageLyricsCatalogResult(found.FoundTrack, found.FoundArtist, found.PlainText, found.Cues);
+        var message = found.Cues.Count >= 2
+            ? $"Letra sincronizada preparada ({found.Cues.Count} frases). Confira e clique em Salvar cadastro."
             : "Texto importado para o Cadastro de Letras. Confira e marque antes de salvar.";
         LinkLyricsStatusText.Text = message;
         UrlLyricsHintText.Text = message;
         StatusText.Text = message;
-        WorkspaceTabs.SelectedItem = ManualSyncTab;
     }
 
     // ----- cadastro rápido de letra -----
