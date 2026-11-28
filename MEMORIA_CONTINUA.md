@@ -3,7 +3,8 @@
 
 **Repositório:** `jabesguitar/Lyravoxen`  
 **Branch ativa:** `feature/lyrics-structure-fast-sync`  
-**HEAD atual:** `3193571507f252787ab6ca722bb1933af00cc8d6`  
+**HEAD atual da branch:** `ecb61947d151d1aed8581fe212118549ea49f7ed` (checkpoint documental, sem alteração de código).  
+**Último commit de código compilado:** `3193571507f252787ab6ca722bb1933af00cc8d6` — Windows build #1010 aprovado.  
 **Último build validado por CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406) — ambos os jobs passaram.  
 **Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776` (não expirados na consulta).  
 **Main:** sem merge; não mesclar sem autorização.
@@ -21,7 +22,7 @@
 ### Estado do repositório conferido
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch ativa: `feature/lyrics-structure-fast-sync`.
-- HEAD: `3193571507f252787ab6ca722bb1933af00cc8d6`.
+- Commit de código auditado: `3193571507f252787ab6ca722bb1933af00cc8d6`; após atualizar os registros, o HEAD da branch passou a `ecb61947d151d1aed8581fe212118549ea49f7ed` por commits exclusivamente documentais.
 - O commit `3193571` é o HEAD atual da branch e corresponde ao Windows build #1010.
 - A branch `main` não foi mesclada nem alterada por este checkpoint. Não fazer merge sem autorização do usuário.
 
