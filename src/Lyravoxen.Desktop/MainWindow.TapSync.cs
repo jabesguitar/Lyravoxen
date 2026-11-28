@@ -47,27 +47,28 @@ public partial class MainWindow
             StatusText.Text = "Cole ou pesquise a letra e crie os cartões antes de iniciar a marcação.";
             return false;
         }
-        if (_liveRecognition is not null)
-            await StopAutoRecognitionAsync(savePartial: false);
-
-        _autoSyncPending = false;
-        _manualDraftActive = false;
-        _tapMarkedCards.Clear();
-        _tapActive = true;
-        _manualProjectionMode = true;
-        _manualCueIndex = -1;
-        _lastAutomaticCue = -1;
 
         var start = preferredCard is not null && _lyricsEditorCards.Contains(preferredCard)
             ? preferredCard
             : _lyricsEditorCards.FirstOrDefault(item => !item.Seconds.HasValue);
         if (start is null)
         {
-            _tapActive = false;
-            UpdateTapUi();
             StatusText.Text = "Todos os cartões já têm tempo. Selecione um cartão específico para remarcar.";
             return false;
         }
+        if (_liveRecognition is not null)
+            await StopAutoRecognitionAsync(savePartial: false);
+
+        _tapSessionPreviousDirty = _lyricsEditorHasUnsavedChanges;
+        _tapSessionPreviousDraftProjectionActive = _manualDraftProjectionActive;
+        _manualDraftProjectionActive = true;
+        _autoSyncPending = false;
+        _manualDraftActive = false;
+        _tapMarkedCards.Clear();
+        _tapActive = true;
+        _manualCueIndex = -1;
+        _lastAutomaticCue = -1;
+
         LyricsLineCardsList.SelectedItem = start;
         LyricsLineCardsList.Focus();
         UpdateTapUi();
@@ -103,7 +104,7 @@ public partial class MainWindow
 
         if (card is null)
         {
-            StatusText.Text = "Todos os cartões já têm marcação. Conclua e salve a sequência.";
+            StatusText.Text = "Todos os cartões já têm marcação. Conclua a sequência e use Salvar cadastro para gravar.";
             UpdateTapUi();
             return;
         }
@@ -149,6 +150,9 @@ public partial class MainWindow
         {
             while (_tapMarkedCards.Count > 0)
                 UndoLyricsMark_Click(this, new RoutedEventArgs());
+            _manualDraftProjectionActive = _tapSessionPreviousDraftProjectionActive;
+            _lyricsEditorHasUnsavedChanges = _tapSessionPreviousDirty;
+            UpdateLyricsSaveState();
             StatusText.Text = "Marcação sequencial cancelada. Os tempos feitos nesta sessão foram desfeitos.";
         }
         else
@@ -177,7 +181,7 @@ public partial class MainWindow
         var next = _lyricsEditorCards.FirstOrDefault(card => !card.Seconds.HasValue);
         LyricsEditorStatus.Text = $"MARCAÇÃO SEQUENCIAL · {completed} de {total} cartões com tempo.";
         ManualSyncProgressText.Text = next is null
-            ? "Todos os cartões estão marcados. Clique em Concluir sequência e salvar."
+            ? "Todos os cartões estão marcados. Conclua a sequência e depois clique em Salvar cadastro."
             : "Próximo cartão: " + next.SectionLabel + " — " + next.Text + " · Espaço marca o selecionado.";
     }
 }
