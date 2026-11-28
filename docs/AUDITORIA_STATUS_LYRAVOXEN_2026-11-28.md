@@ -87,3 +87,18 @@ Continuar a partir do código #1010, sem reiniciar a Etapa 1. Corrigir P0, acres
 
 ## 7. Áudio do usuário
 O áudio de 01:57.493 foi transcrito em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Ele reforça: simplificar o editor, manter a pesquisa, cartões clicáveis/projetáveis, teclado, modo manual e eliminar travamento/autosave ao ajustar aproximadamente 1 segundo.
+
+
+## 28/11/2026 — Reauditoria após correções P0 e build #1012
+**Correções de código:** concluídas nos commits `a47057d` e `c4524bb`.  
+**Validação:** [Windows build #1012](https://github.com/jabesguitar/Lyravoxen/actions/runs/46200679524) — ambos os jobs SUCCESS.
+
+- Salvamento legado: adicionar/importar/atualizar/excluir/mover, colar letra remota para a faixa atual e estimar tempos remotos agora preparam rascunho. Persistência de cues foi retirada dos handlers antigos; a gravação do editor fica no botão Salvar cadastro.
+- Preservação do draft: snapshot de metadados/texto/cues/seções/ordem capturado antes do failover e reutilizado na cópia local e no retorno ao YouTube da mesma gravação.
+- Buffering: novo `YouTubePlaybackHealthMonitor` observa os estados do player e a progressão do tempo. Buffering contínuo por 7 s ou ausência de avanço por 12 s dispara a tentativa de failover quando playback online está intencionalmente ativo.
+- Static check pós-build: 0 chamadas diretas a PersistCurrentCues no MainWindow.xaml.cs; 1 chamada no MainWindow.LyricsEditor.cs, no fluxo de Save; RemoteLive sem persistência direta de cues nem SaveCurrentFullLyrics.
+- Test cue timeline passou com os casos novos de playback health. WPF build, motor native, uBlock Origin Lite, ZIP portátil, pacote Windows e instalador também passaram.
+- Artefatos: installer `15285765963`, pacote Windows `15285732252`, portátil `15285339480`.
+- **Limite:** nenhum CI consegue certificar a queda real de internet da máquina do usuário, o player WebView2 durante uma apresentação ou a projeção física no Holyrics. Esses testes permanecem pendentes.
+
+A auditoria anterior descrevia esses pontos como P0 abertos; este apêndice a supersede quanto à implementação e CI. O estado atual é: P0 corrigidos e compilados; validação manual real pendente.
