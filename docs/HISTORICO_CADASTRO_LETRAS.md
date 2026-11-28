@@ -200,3 +200,11 @@ Obter uma transcrição fiel do áudio. O Descript foi sugerido como opção de 
 
 ### Regra de continuidade solicitada
 A partir desta etapa, em trabalhos do Lyravoxen: salvar um checkpoint cronológico nos arquivos de memória/histórico antes de avançar para a próxima etapa, registrar alterações e resultados reais, não tratar sugestões como decisões aprovadas e atualizar o registro compacto de retomada. Não afirmar que uma etapa foi salva sem confirmar a atualização do GitHub.
+
+
+## 28/11/2026 — Áudio WhatsApp transcrito e requisitos do Cadastro de Letras
+- Transcrição integral, com marcações de tempo, salva em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`.
+- Usuário considera a pesquisa de letras funcional; preservar esse fluxo.
+- Solicita menos botões, blocos que projetam ao clicar, navegação por teclado, modo manual que desative a projeção automática, correção do travamento ao deslocar cerca de um segundo e salvamento exclusivamente pelo botão Salvar.
+- A combinação exata de teclas ainda não foi definida; setas para navegar e Enter/Espaço para projetar é proposta, não decisão aprovada.
+- Nenhum código foi alterado. Próxima etapa: mapear o fluxo atual e criar testes de regressão antes da implementação.

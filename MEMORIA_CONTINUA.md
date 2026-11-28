@@ -5,8 +5,8 @@
 **Build de referência atual:** Windows build #992 — [run 46178529269](https://github.com/jabesguitar/Lyravoxen/actions/runs/46178529269), concluído com sucesso nos dois jobs. Artefatos: Windows x64 `15275724729`, ZIP portátil `15276283376`, instalador `15276926788`.  
 **Main:** não houve merge nem alteração na `main`.
 
-## Prioridade atual
-Corrigir a troca automática YouTube/offline e a retomada pelo ponto salvo. O código foi compilado e passou no CI; falta teste manual de queda/retorno de internet no Windows com cópia local válida. Consulte `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
+## Prioridade atual — editor de letras (feedback de áudio, 28/11/2026)
+Simplificar a interface, preservando a pesquisa que o usuário confirmou estar funcionando; tornar os blocos clicáveis/projetáveis e oferecer modo manual; permitir navegação por teclado; corrigir travamento em ajuste de cerca de 1 segundo; garantir que apenas o botão Salvar persista. Transcrição integral e requisitos: `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Primeiro mapear código e criar testes de regressão. O teste manual do failover offline do build #992 permanece como pendência paralela.
 
 ## Diagnóstico e Relatório
 Os dois botões são úteis e permanecem. O Diagnóstico agora testa a sonda real do YouTube e a carga nativa do Whisper, além de informar a reserva offline. O Relatório copia os logs e um retrato da reprodução/failover.
@@ -1673,3 +1673,6 @@ Obter uma transcrição fiel do áudio. O Descript foi sugerido como opção de 
 
 ### Regra de continuidade solicitada
 A partir desta etapa, em trabalhos do Lyravoxen: salvar um checkpoint cronológico nos arquivos de memória/histórico antes de avançar para a próxima etapa, registrar alterações e resultados reais, não tratar sugestões como decisões aprovadas e atualizar o registro compacto de retomada. Não afirmar que uma etapa foi salva sem confirmar a atualização do GitHub.
+
+## 28/11/2026 — Áudio transcrito: requisitos do editor de letras
+Transcrição completa salva em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Pesquisa foi elogiada pelo usuário e deve ser preservada. Solicitações: reduzir botões, clique em bloco projeta, navegação por teclas, modo manual desliga projeção automática, corrigir travamento no ajuste de ~1s e impedir autosave; persistir somente pelo botão Salvar. Mapeamento de teclas sugerido (setas e Enter/Espaço) ainda é proposta, não decisão aprovada. Nenhum código alterado nesta etapa.

@@ -28,21 +28,24 @@
 - #991 cancelado por atualização subsequente; não é resultado final.
 - **#992 aprovado integralmente:** jobs auxiliares e Windows concluídos; compilação WPF, testes de timeline/offline, nome de arquivo com sufixo de playback e diagnóstico Whisper aprovados.
 
-## Nova prioridade recebida — áudio de WhatsApp (28/11/2026)
+## Áudio de WhatsApp transcrito — nova prioridade (28/11/2026)
 
-- Anexo: `WhatsApp Ptt 2026-11-28 at 15.38.00.ogg`, 1m57.493s, OGG/Opus, mono, 48 kHz.
-- Usuário pediu identificar o que o áudio diz sobre o Lyravoxen e salvar cada etapa.
-- Arquivo aberto e dividido em trechos para inspeção; ainda não há transcrição textual confiável. Não inferir requisitos nem alterar o código com base em conteúdo não confirmado.
-- Descript foi localizado como opção de transcrição, mas não está conectado. A conexão depende de ação/autorização do usuário; alternativa: fornecer a transcrição exportada.
-- Próxima etapa: obter transcrição integral, extrair ideias/solicitações/decisões e só depois propor ou implementar mudanças. Preservar distinção entre sugestão e decisão aprovada.
-- Checkpoint desta etapa salvo em MEMORIA_CONTINUA.md e HISTORICO_CADASTRO_LETRAS.md.
+- [x] Transcrição integral em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`.
+- [x] Pedido extraído: simplificar Cadastro de Letras; preservar pesquisa; clicar em bloco projeta; navegar blocos por teclado; modo manual desliga projeção automática; corrigir travamento ao mover cerca de 1 segundo; salvar somente no botão Salvar.
+- [ ] Mapear handlers, estados e persistência atuais antes de alterar.
+- [ ] Criar testes de regressão para projeção, modo manual, teclado, ajuste temporal sem travar e fluxo Salvar/Cancelar.
+- [ ] Implementar em etapas com checkpoints/commits e CI.
+- **Proposta não aprovada ainda:** setas ↑/↓ para navegar, Enter/Espaço para projetar. Verificar conflitos com campos de texto e atalhos existentes.
 
-## Próxima ação obrigatória
-1. Baixar e instalar o artefato #992.
-2. Abrir Diagnóstico; confirmar se aparece “Cópia offline correspondente: SIM” para a faixa e se informa o método (ID ou título/intérprete).
-3. Executar `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`: iniciar online, cortar internet, verificar troca no mesmo segundo e letra, restaurar internet e verificar retorno ao YouTube.
-4. Testar seleção manual da mesma faixa na Biblioteca Offline, pause/fechamento/reabertura e retomada do último ponto.
-5. Colar o Relatório se algo falhar. Só após teste manual registrar failover em uso real como concluído.
+## Próxima ação prioritária
+1. Inspecionar Cadastro de Letras: XAML, handlers de blocos, modo automático, projeção, atalhos, ajuste de tempo e salvamento.
+2. Documentar o fluxo atual e identificar qualquer persistência antes do clique em Salvar.
+3. Escrever testes de regressão antes da implementação.
+4. Implementar simplificação da UI e bloco clicável/manual; depois teclado; depois correção do ajuste temporal e confirmação Salvar/Cancelar.
+5. Executar análise estática, testes e build Windows; atualizar a memória após cada etapa.
+6. Preservar a pesquisa de letras.
+
+**Pendência paralela:** teste manual de queda/retorno YouTube/offline do build #992 ainda não realizado.
 
 ## Limitações conhecidas
 - Sem uma cópia offline válida e identificável, não há áudio local para assumir.

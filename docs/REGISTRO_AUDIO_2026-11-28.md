@@ -22,3 +22,7 @@ Conectar uma ferramenta de transcrição autorizada ou fornecer uma transcriçã
 
 ## Regra solicitada pelo usuário
 Salvar cada etapa no histórico do projeto antes de avançar. Distinguir solicitações, propostas, decisões aprovadas/rejeitadas e itens pendentes. Não declarar uma etapa salva sem confirmar que o arquivo foi efetivamente atualizado no GitHub.
+
+
+## Transcrição concluída
+Em 28/11/2026, o áudio foi transcrito integralmente pelo Descript. Consulte `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. O arquivo completo contém timecodes, solicitações explícitas, propostas pendentes e próxima etapa.
