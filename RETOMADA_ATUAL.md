@@ -1,3 +1,43 @@
+# RETOMADA ATUAL — LYRAVOXEN (28/11/2026, build #1012 aprovado)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Último código aprovado:** `c4524bb8ee1e3ee7ca754c135b25b5b1693f8fec`  
+**Build:** [Windows build #1012](https://github.com/jabesguitar/Lyravoxen/actions/runs/46200679524) — ambos os jobs passaram.  
+**Artefatos:** instalador `15285765963`; pacote Windows `15285732252`; portátil `15285339480`.  
+**Main:** sem merge; manter branch de trabalho.
+
+## Implementações concluídas e compiladas
+- Etapa 1 permanece: modo automático/manual, cartões projetáveis, teclas de navegação e pesquisa preservada.
+- Etapa 2: rascunho e salvamento explícito no editor; operações legadas e ações remotas da música atual agora também preparam draft, sem autosave.
+- A única chamada a `PersistCurrentCues()` no fluxo do editor ficou dentro do Save explícito.
+- Snapshot de metadados, texto, cues, seções e ordem é capturado antes das trocas de fonte; mesma gravação mantém o draft em YouTube → offline → YouTube.
+- Novo `YouTubePlaybackHealthMonitor`: buffering >=7 s ou ausência de progresso >=12 s tentam failover offline. Pausado/encerrado/erro são ignorados.
+- CI #1012 passou em testes offline, static C#, Worker, formulário/página mobile, WPF build, Test cue timeline, Rust/native adblock, uBlock Origin Lite, portable, Windows package e installer.
+
+## Ainda depende de teste real no computador
+1. Pesquisa de letra durante música tocando, sem parar o áudio.
+2. Cartões, teclas e projeção Holyrics.
+3. Linha do tempo mouse/teclado, Cancelar, Aplicar, Desfazer e Salvar.
+4. Editar pelo caminho legado/controle remoto e confirmar que só Save cadastra definitivamente.
+5. Criar um rascunho, provocar YouTube → offline → YouTube e conferir que ele não é perdido.
+6. Desconectar internet e testar buffering/posição parada; verificar a troca automática e o retorno ao online.
+7. Retomar uma faixa offline do último segundo salvo.
+
+## Próxima ação exata
+Instalar um dos artefatos #1012 e seguir `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`. Antes de failover, Diagnóstico deve indicar **Cópia offline correspondente: SIM**. Depois de qualquer falha, executar Diagnóstico e Relatório e enviar o texto copiado. Não reiniciar Etapa 1 nem mesclar na main.
+
+## Registros
+- [Execução das correções P0 e CI #1012](docs/EXECUCAO_CORRECOES_P0_2026-11-28.md)
+- [Roteiro atual de testes #1012](docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md)
+- [Auditoria completa](docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md)
+- [Memória contínua](MEMORIA_CONTINUA.md)
+- [Histórico do Cadastro](docs/HISTORICO_CADASTRO_LETRAS.md)
+- [Transcrição do áudio](docs/TRANSCRICAO_AUDIO_2026-11-28.md)
+
+---
+
+## Retomada anterior preservada
 # RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, auditoria pós-build #1010)
 
 **Repositório:** `jabesguitar/Lyravoxen`  
