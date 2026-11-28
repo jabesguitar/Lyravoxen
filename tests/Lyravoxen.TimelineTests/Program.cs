@@ -528,4 +528,17 @@ Check(Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
       savedDraftTarget.Sections[0].Lines[0] == "Verso em revisão",
     "editor draft: committed LibraryVideo remains independent from subsequent draft edits");
 
-Console.WriteLine("Todos os testes de timeline, projeção, referências bíblicas, voz, toque e biblioteca offline passaram.");
+var healthStart = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
+var playerHealth = new YouTubePlaybackHealthMonitor();
+playerHealth.Observe(1, 0.0, healthStart);
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(10)), "player health: playback start is not immediately classified as stalled");
+playerHealth.Observe(3, 0.0, healthStart.AddSeconds(4));
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(10)), "player health: short buffering does not trigger offline fallback");
+Check(playerHealth.IsStalled(healthStart.AddSeconds(12)), "player health: sustained buffering triggers stalled detection");
+playerHealth.Observe(1, 0.5, healthStart.AddSeconds(13));
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(23)), "player health: resumed time progress clears buffering stall");
+Check(playerHealth.IsStalled(healthStart.AddSeconds(26)), "player health: unchanged playback position is detected without a buffering event");
+playerHealth.Observe(2, 0.5, healthStart.AddSeconds(27));
+Check(!playerHealth.IsStalled(healthStart.AddDays(1)), "player health: paused playback is never classified as stalled");
+
+Console.WriteLine("Todos os testes de timeline, projeção, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");

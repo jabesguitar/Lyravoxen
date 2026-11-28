@@ -16,6 +16,7 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private readonly DispatcherTimer _mediaConnectivityTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+    private readonly YouTubePlaybackHealthMonitor _youtubePlaybackHealth = new();
     private bool _mediaConnectivityMonitorInitialized;
     private int _connectivityProbeInFlight;
     private int _consecutiveNetworkFailures;
@@ -53,6 +54,7 @@ public partial class MainWindow
         _wasAutomaticallySwitchedToOffline = false;
         _consecutiveNetworkFailures = 0;
         _retryOnlineAfterUtc = DateTime.MinValue;
+        _youtubePlaybackHealth.Reset();
         CancelPendingOnlineResume();
     }
 
@@ -277,6 +279,14 @@ public partial class MainWindow
             if (!checkOnline && !checkReturn) { _consecutiveNetworkFailures = 0; return; }
             if (checkOnline && DateTime.UtcNow < _retryOnlineAfterUtc) return;
 
+            if (checkOnline && _youtubePlaybackHealth.IsStalled(DateTime.UtcNow))
+            {
+                AppLog.Error($"O player YouTube permaneceu em buffering ou sem avanço de tempo; posição={TimeSpan.FromSeconds(GetPlaybackSeconds()):mm\\:ss}. Tentando a reserva offline.");
+                _consecutiveNetworkFailures = 0;
+                await SwitchToOfflineAtCurrentPositionAsync();
+                return;
+            }
+
             // A sonda converte timeout/HTTP exceptions em false; perda de rede conta como falha,
             // em vez de cair silenciosamente no catch externo.
             var online = await IsYoutubeReachableAsync();
@@ -369,6 +379,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(videoId)) return;
         try
         {
+            CaptureLyricsEditorDraftBeforeMediaTransition();
             _pendingOnlineResume = true;
             _onlineResumeCompleting = false;
             _pendingOnlineResumeVideo = CreateOnlinePlaybackCopy(_currentVideo);
@@ -432,18 +443,32 @@ public partial class MainWindow
         }
         if (!_pendingOnlineResume || _pendingOnlineResumeVideo is null) return;
         var onlineVersion = CreateOnlinePlaybackCopy(_pendingOnlineResumeVideo);
+        var preserveEditorDraft = _lyricsEditorHasUnsavedChanges && _lyricsEditorDraft is not null &&
+            OfflineLibraryMatcher.AreSameRecording(_currentVideo, onlineVersion);
+        if (preserveEditorDraft) CaptureLyricsEditorDraftBeforeMediaTransition();
+
         LocalAudioPlayer.Pause();
         _isLocalAudioPlaying = false;
         _audioTimer.Stop();
         _currentVideo = onlineVersion;
-        MusicTrackBox.Text = onlineVersion.TrackName;
-        MusicArtistBox.Text = onlineVersion.Artist;
-        ManualLyricsBox.Text = onlineVersion.FullLyrics ?? "";
-        _cues.Clear();
-        _cues.AddRange(CueTimeline.Normalize(onlineVersion.Cues));
+        if (preserveEditorDraft)
+        {
+            _lyricsTimelineDraftOwner = onlineVersion;
+            _cues.Clear();
+            _cues.AddRange(CueTimeline.Normalize(_lyricsEditorDraft!.Cues));
+        }
+        else
+        {
+            MusicTrackBox.Text = onlineVersion.TrackName;
+            MusicArtistBox.Text = onlineVersion.Artist;
+            ManualLyricsBox.Text = onlineVersion.FullLyrics ?? "";
+            _cues.Clear();
+            _cues.AddRange(CueTimeline.Normalize(onlineVersion.Cues));
+        }
         CueList.ItemsSource = null;
         CueList.ItemsSource = _cues;
-        ReloadLyricsCardsFromCurrentVideo();
+        if (!preserveEditorDraft) ReloadLyricsCardsFromCurrentVideo();
+        else UpdateLyricsSaveState();
         _pendingOnlineResume = false;
         _onlineResumeCompleting = false;
         _pendingOnlineResumeVideo = null;

@@ -1360,32 +1360,23 @@ public partial class MainWindow : Window
         StatusText.Text = "Não encontrei uma letra sincronizada no catálogo. Abri pesquisas internas em Cifra Club, Vagalume, Letras.mus.br, Ouvir Música, Letras.com e catálogos de hinos. Copie a letra encontrada e use Cadastrar letra para salvar e sincronizar.";
     }
 
-    private async void SaveFullLyrics_Click(object sender, RoutedEventArgs e)
+    private void SaveFullLyrics_Click(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null)
         {
-            StatusText.Text = "Carregue primeiro a música na aba Ao vivo para vincular e salvar esta letra.";
+            StatusText.Text = "Carregue primeiro a música na aba Ao vivo para vincular esta letra.";
             WorkspaceTabs.SelectedIndex = 0;
             return;
         }
         var fullLyrics = ManualLyricsBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(fullLyrics))
         {
-            StatusText.Text = "Cole ou digite a letra completa antes de salvar.";
+            StatusText.Text = "Cole ou digite a letra completa antes de preparar o rascunho.";
             return;
         }
-        var lyricsChanged = !string.Equals(_currentVideo.FullLyrics?.Trim(), fullLyrics, StringComparison.Ordinal);
-        _currentVideo.FullLyrics = fullLyrics;
-        SaveCurrentFullLyrics();
-        ManualSyncProgressText.Text = "Letra completa salva e vinculada a esta música. Você poderá reutilizá-la nas próximas reproduções.";
-        StatusText.Text = "Letra completa salva na biblioteca local para: " + MusicTrackBox.Text;
-
-        // Letra nova (ou música ainda sem tempos): sincroniza sozinha, sem outro clique.
-        if (lyricsChanged || _cues.Count == 0)
-        {
-            try { await BeginAutomaticSyncAfterSaveAsync(lyricsChanged); }
-            catch (Exception ex) { StatusText.Text = "Letra salva, mas a sincronização automática não pôde iniciar: " + ex.Message; }
-        }
+        if (!CanBeginLegacyCueEdit()) return;
+        StageLegacyCueChanges("Letra completa preparada no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: fullLyrics);
+        StatusText.Text = "Letra completa preparada. A biblioteca não foi alterada; use Salvar cadastro no Estúdio de Letras.";
     }
 
     private async Task BeginAutomaticSyncAfterSaveAsync(bool lyricsChanged)
@@ -1426,14 +1417,6 @@ public partial class MainWindow : Window
         }
 
         await StartAutoRecognitionAsync();
-    }
-
-    private void SaveCurrentFullLyrics()
-    {
-        if (_currentVideo is null) return;
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        // PersistCurrentCues also creates the synchronized-library entry when this is the first save.
-        PersistCurrentCues();
     }
 
     private async void ToggleAutoRecognition_Click(object sender, RoutedEventArgs e)
@@ -2240,6 +2223,7 @@ public partial class MainWindow : Window
                 var playerState = root.TryGetProperty("state", out var stateValue) ? stateValue.GetInt32() : -1;
                 Dispatcher.Invoke(() =>
                 {
+                    _youtubePlaybackHealth.Observe(playerState, GetPlaybackSeconds(), DateTime.UtcNow);
                     if (playerState == 1)
                     {
                         if (_pendingOnlineResume)
@@ -2268,7 +2252,9 @@ public partial class MainWindow : Window
                         EndPlayback("Reprodução do YouTube finalizada. Projeção encerrada automaticamente.");
                         if (firstEnd) MaybeAutoAdvance();
                     }
-                    else StatusText.Text = playerState == 1 ? "YouTube tocando." : playerState == 2 ? "YouTube pausado." : "YouTube aguardando.";
+                    else StatusText.Text = playerState == 1 ? "YouTube tocando." :
+                        playerState == 2 ? "YouTube pausado." :
+                        playerState == 3 ? "YouTube carregando áudio (buffering)..." : "YouTube aguardando.";
                 });
                 return;
             }
@@ -2279,6 +2265,7 @@ public partial class MainWindow : Window
             _lastKnownPlaybackSeconds = seconds;
             PersistCurrentPlaybackPosition(seconds);
             var state = root.TryGetProperty("state", out var stateElement) ? stateElement.GetInt32() : -1;
+            _youtubePlaybackHealth.Observe(state, seconds, DateTime.UtcNow);
             if (state == 1) _youtubePlaybackIntended = true;
             else if (state == 2 && !(_isLocalAudioPlaying && _wasAutomaticallySwitchedToOffline)) _youtubePlaybackIntended = false;
             if (root.TryGetProperty("duration", out var durationElement) && durationElement.TryGetDouble(out var durationValue)) _playerDurationSeconds = durationValue;
@@ -2296,6 +2283,7 @@ public partial class MainWindow : Window
                 }
                 if (state == 1) Dispatcher.Invoke(() => StatusText.Text = !_playerReady ? "YouTube tocando; aguardando confirmação do player." : _cues.Count > 0 ? "YouTube tocando. Sincronização de letras ativa." : "YouTube tocando. Nenhuma letra sincronizada foi carregada.");
                 else if (state == 2) Dispatcher.Invoke(() => StatusText.Text = "YouTube pausado.");
+                else if (state == 3) Dispatcher.Invoke(() => StatusText.Text = "YouTube em buffering...");
                 else if (state == 0) Dispatcher.Invoke(() =>
                 {
                     var firstEnd = !_playbackEnded;
@@ -2671,14 +2659,13 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Informe o tempo em segundos (ex.: 12.5) e o texto da frase.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        _cues.Add(new LyricCue { Seconds = seconds, Text = LyricTextBox.Text.Trim() });
+        if (!CanBeginLegacyCueEdit()) return;
+        _cues.Add(new LyricCue { Seconds = seconds, Text = LyricTextBox.Text.Trim(), IsManual = true });
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
-        CueList.ItemsSource = null;
-        CueList.ItemsSource = _cues;
+        RefreshCueList();
         LyricTextBox.Clear();
         _lastAutomaticCue = -1;
-        PersistCurrentCues();
-        StatusText.Text = $"Frase adicionada em {seconds:0.0}s. Total: {_cues.Count}.";
+        StageLegacyCueChanges($"Frase adicionada em {seconds:0.0}s. Alteração pendente de Salvar cadastro.");
     }
 
     private void ImportLyrics_Click(object sender, RoutedEventArgs e)
@@ -2688,6 +2675,7 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Carregue primeiro um vídeo do YouTube ou selecione uma música offline.", "Importar letra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (!CanBeginLegacyCueEdit()) return;
 
         using var dialog = new System.Windows.Forms.OpenFileDialog
         {
@@ -2709,11 +2697,13 @@ public partial class MainWindow : Window
             _manualDraftIndex = 0;
             _cues.Clear();
             _cues.AddRange(imported.OrderBy(cue => cue.Seconds));
-            CueList.ItemsSource = null;
-            CueList.ItemsSource = _cues;
+            RefreshCueList();
             _lastAutomaticCue = -1;
-            PersistCurrentCues();
-            StatusText.Text = $"Letra importada e preparada: {_cues.Count} frases sincronizadas.";
+            var importedLyrics = string.Join(Environment.NewLine, _cues.Select(cue => cue.Text));
+            StageLegacyCueChanges(
+                $"Letra importada: {_cues.Count} frases preparadas no rascunho. Clique em Salvar cadastro para gravar.",
+                replacementLyrics: importedLyrics);
+            StatusText.Text = $"Letra importada e preparada: {_cues.Count} frases. Ainda não foi gravada na biblioteca.";
         }
         catch (Exception ex)
         {
@@ -2764,6 +2754,58 @@ public partial class MainWindow : Window
         return result;
     }
 
+    private bool CanBeginLegacyCueEdit()
+    {
+        if (_currentVideo is null) return false;
+        if (!_lyricsEditorHasUnsavedChanges || _legacyCueDraftPendingSave) return true;
+        System.Windows.MessageBox.Show(this,
+            "Há alterações não salvas no Estúdio de Letras. Salve ou descarte esse rascunho antes de editar pela lista antiga de frases.",
+            "Cadastro de Letras — rascunho pendente",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        return false;
+    }
+
+    private void StageLegacyCueChanges(string message, string? replacementLyrics = null)
+    {
+        if (_currentVideo is null) return;
+        EnsureLyricsEditorDraft();
+        if (_lyricsEditorDraft is null) return;
+
+        if (replacementLyrics is not null)
+        {
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try { ManualLyricsBox.Text = replacementLyrics; }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+
+            _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(replacementLyrics);
+            _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
+            _lyricsEditorDraft.ExecutionOrder = _lyricsStructureDraft.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
+            {
+                SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
+                OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
+                LineOrder = item.LineOrder.ToList()
+            }).ToList();
+        }
+
+        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
+        _lyricsEditorDraft.Cues = _cues.Select(CloneLyricCue).OrderBy(cue => cue.Seconds).ToList();
+        _manualDraftCues.Clear();
+        _manualDraftCues.AddRange(_cues.Select(CloneLyricCue));
+        _manualDraftCuesPendingSave = _manualDraftCues.Count > 0;
+        _manualDraftProjectionActive = false;
+        _lyricsEditorCards.Clear();
+        _lyricsEditorUndo.Clear();
+        LyricsLineCardsList.SelectedIndex = -1;
+        _legacyCueDraftPendingSave = false;
+        SetLyricsEditorDirty(message);
+        _legacyCueDraftPendingSave = true;
+        LyricsEditorStatus.Text = message;
+        UpdateLyricsSaveState();
+    }
+
     private void CueList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (CueList.SelectedItem is not LyricCue cue) return;
@@ -2794,13 +2836,15 @@ public partial class MainWindow : Window
             StatusText.Text = "Selecione uma frase e informe um tempo e texto válidos.";
             return;
         }
+        if (!CanBeginLegacyCueEdit()) return;
         selected.Seconds = seconds;
         selected.Text = LyricTextBox.Text.Trim();
+        selected.IsManual = true;
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
         RefreshCueList(selected);
-        PersistCurrentCues();
+        StageLegacyCueChanges("Frase atualizada no rascunho. Clique em Salvar cadastro para gravar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = "Frase atualizada e salva na biblioteca.";
+        StatusText.Text = "Frase atualizada no rascunho; a biblioteca ainda não foi alterada.";
     }
 
     private void DeleteCue_Click(object sender, RoutedEventArgs e)
@@ -2810,13 +2854,14 @@ public partial class MainWindow : Window
             StatusText.Text = "Selecione uma frase para excluir.";
             return;
         }
-        if (System.Windows.MessageBox.Show("Excluir esta frase sincronizada?", "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!CanBeginLegacyCueEdit()) return;
+        if (System.Windows.MessageBox.Show("Excluir esta frase sincronizada do rascunho?", "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         _cues.Remove(selected);
         RefreshCueList();
-        PersistCurrentCues();
+        StageLegacyCueChanges("Frase excluída do rascunho. Clique em Salvar cadastro para confirmar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = "Frase excluída.";
+        StatusText.Text = "Frase excluída do rascunho; a biblioteca ainda não foi alterada.";
     }
 
     private void MoveCue_Click(object sender, RoutedEventArgs e)
@@ -2834,16 +2879,18 @@ public partial class MainWindow : Window
             StatusText.Text = direction < 0 ? "A frase já está no início." : "A frase já está no final.";
             return;
         }
-        // A ordem temporal permanece coerente; reordenar significa ajustar o tempo para trocar as posições.
+        if (!CanBeginLegacyCueEdit()) return;
         var other = _cues[target];
         var temp = selected.Seconds;
         selected.Seconds = other.Seconds;
         other.Seconds = temp;
         _cues.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
         RefreshCueList(selected);
-        PersistCurrentCues();
+        StageLegacyCueChanges(direction < 0
+            ? "Frase movida para cima no rascunho. Clique em Salvar cadastro para gravar."
+            : "Frase movida para baixo no rascunho. Clique em Salvar cadastro para gravar.");
         _lastAutomaticCue = -1;
-        StatusText.Text = direction < 0 ? "Frase movida para cima no tempo." : "Frase movida para baixo no tempo.";
+        StatusText.Text = direction < 0 ? "Frase movida para cima no rascunho." : "Frase movida para baixo no rascunho.";
     }
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -3794,9 +3841,10 @@ public partial class MainWindow : Window
     private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false)
     {
         var keepSameSongDraft = _lyricsEditorHasUnsavedChanges && _currentVideo is not null &&
-            OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
+            _lyricsEditorDraft is not null && OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
         if (_lyricsEditorHasUnsavedChanges && !keepSameSongDraft &&
             !ConfirmDiscardLyricsEditorChanges("trocar de música")) return;
+        if (keepSameSongDraft) CaptureLyricsEditorDraftBeforeMediaTransition();
         try
         {
             if (string.IsNullOrWhiteSpace(video.LocalPath) || !File.Exists(video.LocalPath))
@@ -3836,12 +3884,13 @@ public partial class MainWindow : Window
                     ? "Esta música ainda não tem letra completa salva."
                     : "Letra completa carregada da biblioteca.";
             }
+            var activeCues = keepSameSongDraft && _lyricsEditorDraft is not null ? _lyricsEditorDraft.Cues : video.Cues;
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(video.Cues));
+            _cues.AddRange(CueTimeline.Normalize(activeCues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            if (!keepSameSongDraft)
-                ReloadLyricsCardsFromCurrentVideo();
+            if (!keepSameSongDraft) ReloadLyricsCardsFromCurrentVideo();
+            else UpdateLyricsSaveState();
 
             // A posição só é aplicada depois de MediaOpened; Play() acontece no evento, após o seek.
             LocalAudioPlayer.Source = new Uri(video.LocalPath);

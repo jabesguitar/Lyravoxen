@@ -84,6 +84,7 @@ public partial class MainWindow
     private bool _updatingLyricsTimelineSlider;
     private bool _updatingLyricsProjectionToggle;
     private bool _lyricsCardMousePressed;
+    private bool _legacyCueDraftPendingSave;
     private List<LyricsEditorCard> _automaticCardSequence = new();
     private List<(LyricsEditorCard Card, string Line, int CardIndex, int LineIndex)> _automaticCardLines = new();
 
@@ -162,6 +163,7 @@ public partial class MainWindow
         _lyricsEditorDraft = _currentVideo is null ? null : LyricsEditorDraft.From(_currentVideo);
         _lyricsTimelineDraftOwner = _currentVideo;
         _lyricsEditorHasUnsavedChanges = false;
+        _legacyCueDraftPendingSave = false;
         _manualDraftCuesPendingSave = false;
         _manualDraftProjectionActive = false;
         _manualDraftCues.Clear();
@@ -180,6 +182,7 @@ public partial class MainWindow
     {
         if (_lyricsEditorLoadingDraft || _currentVideo is null) return;
         EnsureLyricsEditorDraft();
+        _legacyCueDraftPendingSave = false;
         _lyricsEditorHasUnsavedChanges = true;
         UpdateLyricsSaveState();
         if (!string.IsNullOrWhiteSpace(reason) && LyricsEditorStatus is not null)
@@ -977,78 +980,34 @@ public partial class MainWindow
         _automaticLyricsActive = false;
         _manualDraftActive = false;
 
-        if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text) &&
-            _manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
-            ManualLyricsBox.Text = string.Join(Environment.NewLine, _manualDraftCues.Select(cue => cue.Text));
-
-        if (_lyricsEditorCards.Count == 0 || string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+        if (!_legacyCueDraftPendingSave)
         {
-            BuildLyricsCards_Click(sender, e);
-            if (_lyricsEditorCards.Count == 0 && !_manualDraftCuesPendingSave) return;
+            if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text) &&
+                _manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
+                ManualLyricsBox.Text = string.Join(Environment.NewLine, _manualDraftCues.Select(cue => cue.Text));
+
+            if (_lyricsEditorCards.Count == 0 || string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            {
+                BuildLyricsCards_Click(sender, new RoutedEventArgs());
+                if (_lyricsEditorCards.Count == 0 && !_manualDraftCuesPendingSave) return;
+            }
         }
 
         EnsureLyricsEditorDraft();
         if (_lyricsEditorDraft is null) return;
-        _lyricsStructureDraft ??= LyricsStructureAnalyzer.Analyze(ManualLyricsBox.Text);
         _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
         _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
         _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
-        if (_lyricsStructureDraft is not null && _lyricsEditorCards.Count > 0)
+        if (!_legacyCueDraftPendingSave)
         {
-            _lyricsEditorDraft.ExecutionOrder = BuildExecutionOrderFromCards();
-            _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
-        }
-
-        var marked = _lyricsEditorCards
-            .Where(card => card.Seconds.HasValue)
-            .Select(card => new LyricCue
+            _lyricsStructureDraft ??= LyricsStructureAnalyzer.Analyze(ManualLyricsBox.Text);
+            if (_lyricsStructureDraft is not null && _lyricsEditorCards.Count > 0)
             {
-                Seconds = card.Seconds!.Value,
-                Text = card.Text,
-                SectionId = card.SectionId,
-                OccurrenceIndex = card.OccurrenceIndex,
-                SourceLineIndex = card.SourceLineIndex,
-                Confidence = card.Confidence,
-                NeedsReview = card.NeedsReview,
-                IsManual = card.IsManual
-            })
-            .OrderBy(cue => cue.Seconds)
-            .ToList();
-
-        if (_manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
-        {
-            var represented = new bool[marked.Count];
-            foreach (var draftCue in _manualDraftCues.OrderBy(cue => cue.Seconds))
-            {
-                var matchIndex = -1;
-                for (var i = 0; i < marked.Count; i++)
-                {
-                    if (represented[i]) continue;
-                    var savedDraftCue = marked[i];
-                    var sameIdentity = !string.IsNullOrWhiteSpace(draftCue.SectionId) &&
-                        savedDraftCue.SectionId == draftCue.SectionId &&
-                        savedDraftCue.OccurrenceIndex == draftCue.OccurrenceIndex &&
-                        savedDraftCue.SourceLineIndex == draftCue.SourceLineIndex;
-                    var firstCardLine = savedDraftCue.Text
-                        .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-                        .FirstOrDefault()?.Trim() ?? "";
-                    var sameText = NormalizeMusicText(draftCue.Text) == NormalizeMusicText(firstCardLine) ||
-                        NormalizeMusicText(draftCue.Text) == NormalizeMusicText(savedDraftCue.Text);
-                    if (sameIdentity || sameText)
-                    {
-                        matchIndex = i;
-                        break;
-                    }
-                }
-
-                if (matchIndex >= 0)
-                    represented[matchIndex] = true;
-                else
-                    marked.Add(CloneLyricCue(draftCue));
+                _lyricsEditorDraft.ExecutionOrder = BuildExecutionOrderFromCards();
+                _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
             }
-            marked = marked.OrderBy(cue => cue.Seconds).ToList();
         }
-
+        var marked = BuildCurrentLyricsDraftCues();
         _lyricsEditorDraft.Cues = marked;
         _lyricsEditorDraft.CommitTo(_currentVideo);
         _cues.Clear();
@@ -1058,6 +1017,7 @@ public partial class MainWindow
 
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;
+        _legacyCueDraftPendingSave = false;
         _manualDraftProjectionActive = false;
         _manualDraftLines.Clear();
         _manualDraftIndex = 0;
@@ -1083,6 +1043,60 @@ public partial class MainWindow
         StatusText.Text = $"Cadastro salvo para {MusicTrackBox.Text}: {_cues.Count} frases. A música continuou no mesmo ponto.";
     }
 
+
+    private List<LyricCue> BuildCurrentLyricsDraftCues()
+    {
+        if (_legacyCueDraftPendingSave && _lyricsEditorDraft is not null)
+            return _lyricsEditorDraft.Cues.Select(CloneLyricCue).OrderBy(cue => cue.Seconds).ToList();
+
+        var marked = _lyricsEditorCards.Where(card => card.Seconds.HasValue)
+            .Select(card => new LyricCue
+            {
+                Seconds = card.Seconds!.Value, Text = card.Text, SectionId = card.SectionId,
+                OccurrenceIndex = card.OccurrenceIndex, SourceLineIndex = card.SourceLineIndex,
+                Confidence = card.Confidence, NeedsReview = card.NeedsReview, IsManual = card.IsManual
+            }).OrderBy(cue => cue.Seconds).ToList();
+
+        if (_manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
+        {
+            var represented = new bool[marked.Count];
+            foreach (var draftCue in _manualDraftCues.OrderBy(cue => cue.Seconds))
+            {
+                var matchIndex = -1;
+                for (var i = 0; i < marked.Count; i++)
+                {
+                    if (represented[i]) continue;
+                    var savedDraftCue = marked[i];
+                    var sameIdentity = !string.IsNullOrWhiteSpace(draftCue.SectionId) &&
+                        savedDraftCue.SectionId == draftCue.SectionId &&
+                        savedDraftCue.OccurrenceIndex == draftCue.OccurrenceIndex &&
+                        savedDraftCue.SourceLineIndex == draftCue.SourceLineIndex;
+                    var firstCardLine = savedDraftCue.Text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
+                    var sameText = NormalizeMusicText(draftCue.Text) == NormalizeMusicText(firstCardLine) ||
+                        NormalizeMusicText(draftCue.Text) == NormalizeMusicText(savedDraftCue.Text);
+                    if (sameIdentity || sameText) { matchIndex = i; break; }
+                }
+                if (matchIndex >= 0) represented[matchIndex] = true;
+                else marked.Add(CloneLyricCue(draftCue));
+            }
+            marked = marked.OrderBy(cue => cue.Seconds).ToList();
+        }
+        return marked;
+    }
+
+    private void CaptureLyricsEditorDraftBeforeMediaTransition()
+    {
+        if (!_lyricsEditorHasUnsavedChanges || _lyricsEditorDraft is null) return;
+        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
+        if (!_legacyCueDraftPendingSave && _lyricsStructureDraft is not null && _lyricsEditorCards.Count > 0)
+        {
+            _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
+            _lyricsEditorDraft.ExecutionOrder = BuildExecutionOrderFromCards();
+        }
+        _lyricsEditorDraft.Cues = BuildCurrentLyricsDraftCues();
+    }
 
     private List<LyricsExecutionOccurrence> BuildExecutionOrderFromCards()
     {
