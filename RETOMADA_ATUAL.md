@@ -1,43 +1,43 @@
-# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, Cadastro de Letras — Etapa 2)
+# RETOMADA PRIORITÁRIA — LYRAVOXEN (28/11/2026, Etapa 2 — pós-build #1010)
 
-**Repositório:** jabesguitar/Lyravoxen  
-**Branch ativa:** feature/lyrics-structure-fast-sync  
-**HEAD atual (não validado):** cb4fbc270b08bb85caf9d8eb5b2270d34b31859a  
-**Último build completo aprovado:** [#994](https://github.com/jabesguitar/Lyravoxen/actions/runs/46182276256), SHA 3900acd80f2a10919d99595de95f27997079320e. Ambos os jobs passaram.  
-**Artefatos #994:** Windows x64 15278705209; portátil 15278019383; instalador 15278640060.  
-**Último build #995:** [run 46183688898](https://github.com/jabesguitar/Lyravoxen/actions/runs/46183688898) falhou em C# static checks; WPF foi ignorado. Não distribuir o commit cb4fbc2.
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**HEAD atual:** `3193571507f252787ab6ca722bb1933af00cc8d6` — build #1010 passou.  
+**Último CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), conclusão `success`; jobs `cloud-worker-tests` e `build` aprovados.  
+**Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.  
+**Main:** sem merge. Não fazer merge sem autorização.
 
-## Fonte e solicitação do usuário
-Transcrição integral confirmada em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Preservar a pesquisa que já funciona; manter os blocos clicáveis/projetáveis, teclado e modo manual; impedir travamento/auto-save ao ajustar aproximadamente 1 segundo; só gravar no botão Salvar cadastro.
+## Onde paramos
+A correção das três últimas compilações está concluída: #1008/#1009 falharam em C# static checks porque os campos `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` não estavam declarados no partial reconhecido pelo WPF. O #1010 os declarou no arquivo correto `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`, removeu o arquivo solto em `src/Lyravoxen/MainWindow.TapSync.cs` e passou nos dois jobs.
 
-## Estado confirmado
-- Etapa 1: concluída e compilada no #994. Modo manual/automático, clique projeta, setas navegam, Enter/F8 projeta, Space marca, Ctrl+setas reordena, pesquisa preservada, ações avançadas recolhidas.
-- Etapa 2: incompleta. O commit cb4fbc começou a mudar o reconhecimento para rascunho, mas não implementou `_manualDraftCuesPendingSave`, `SetLyricsEditorDirty` e `ConfirmDiscardLyricsEditorChanges`.
-- Auditoria encontrou autosave ainda ativo no ajuste fino/ritmo/Undo, importação integrada, término de sincronização manual, saída do campo de metadados e conclusão da marcação sequencial.
-- Diagnóstico e plano detalhado: `docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md`.
+## Estado da Etapa 2
+**Implementado e compilado no HEAD #1010, mas ainda não validado funcionalmente como etapa final:**
+- Modelo isolado `LyricsEditorDraft`, com cópia de metadata, letra, cues, estrutura, ordem e ajustes.
+- Testes de unidade para independência do modelo salvo antes de `CommitTo` e cópia completa no commit.
+- Importação do catálogo/resultado de pesquisa e correção de título/intérprete direcionadas ao rascunho.
+- Ajustes temporais, ritmo e Undo no rascunho; botão **Salvar cadastro** concentra a persistência e realinha a frase ativa sem comandar o transporte.
+- Marcação manual e reconhecimento incremental preparados como rascunho.
+- Concluir sequência não salva; cancelar desfaz as marcações da sessão e restaura o estado anterior.
 
-## Regra central de implementação
-**Editar/ajustar/marcar/importar/reconhecer = rascunho. Botão Salvar cadastro = único commit definitivo.**
-- Ajustes de tempo/ritmo e Undo não alteram `_currentVideo`, `_library`, `_permanentLyrics` nem chamam métodos de persistência.
-- Reconhecimento e marcação manual continuam projetando na sessão, mas os cues permanecem em draft.
-- Pesquisa mantém endpoint, ranking, resultados e preview, mas a opção de uso só atualiza campos/cartões do editor.
-- Concluir sequência encerra a marcação; não salva.
-- Salvar grava metadados, texto, seções, execução, cues e timeline adjustments, então recalcula a frase ativa pelo tempo atual sem controlar o transporte do player.
-- Troca de faixa com rascunho pede Salvar/Descartar/Continuar; mudança de fonte online/offline da mesma gravação não perde o rascunho.
+## Pendências imediatas
+1. Auditar todos os caminhos do novo Cadastro de Letras para provar que nenhuma ação grava antes de **Salvar cadastro**.
+2. Rever os controles legados da aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Decidir se continuam separados ou se entram no mesmo rascunho; não remover sem verificar o uso.
+3. `SaveFullLyrics_Click` existe no code-behind, mas não aparece conectado no XAML atual; verificar se é código morto.
+4. Cobrir com testes o cancelar sessão, descartar rascunho, troca de faixa, preservação de rascunho na mesma música online/offline e save durante playback.
+5. Rodar novo CI completo após as correções; somente depois entregar pacote final para teste manual.
 
-## Próximas ações
-1. Criar implementação declarada para estado/dirty flag, owner, pending cues e confirmação de descarte.
-2. Isolar `TimelineAdjustments` e os valores dos cartões em rascunho; remover todos os Save implícitos dos callbacks de Apply/Undo/Rate.
-3. Mover importação da pesquisa, marcação manual e Whisper para o mesmo rascunho.
-4. Fazer Save aplicar todos os dados uma única vez e alinhar a projeção ao ponto atual sem Play/Pause/Stop/Seek.
-5. Adicionar testes puros para imutabilidade antes do Commit e persistência completa após Commit.
-6. CI completo (#build e #cloud-worker-tests) verde. Só então entregar um pacote para teste manual.
+## Restrições que permanecem
+- Não reiniciar a Etapa 1 nem reverter projeção clicável, teclado, modo manual/automático ou pesquisa funcional.
+- Não mesclar em `main`.
+- Não confundir aprovação de compilação com teste funcional em palco.
+- Manter solução gratuita e leve; preservar dados e metadados.
+- Manter a pendência do failover offline separada.
 
-## Não mexer
-- Não remover nem reescrever a pesquisa funcional.
-- Não desfazer modo manual, clique para projetar, teclado e Expander da Etapa 1.
-- Não misturar a pendência do failover offline com esta etapa; manter sua pendência separada.
-- Não mesclar na main sem autorização.
+## Arquivos principais
+- [Memória contínua](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/MEMORIA_CONTINUA.md)
+- [Histórico do Cadastro de Letras](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/HISTORICO_CADASTRO_LETRAS.md)
+- [Plano da Etapa 2](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/ETAPA2_RASCUNHO_SALVAMENTO_EXPLICITO.md)
+- [Roteiro de failover offline](https://github.com/jabesguitar/Lyravoxen/blob/feature/lyrics-structure-fast-sync/docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md)
 
 ---
 
