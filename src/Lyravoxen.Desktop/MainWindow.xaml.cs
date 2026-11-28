@@ -1809,7 +1809,6 @@ public partial class MainWindow : Window
                     CueList.ItemsSource = null;
                     CueList.ItemsSource = _cues;
                     _lastAutomaticCue = -1;
-                    PersistCurrentCues();
                     StatusText.Text = "Letra recuperada da biblioteca local: " + localMatch.TrackName + " — " + localMatch.Artist;
                     return;
                 }
@@ -1920,12 +1919,12 @@ public partial class MainWindow : Window
                         "Vídeo carregado: " + (_currentVideo?.Title ?? "") +
                         "\nFaixa encontrada: " + plain.Track + "\nAutor / intérprete: " + plain.Artist + plainAlbum +
                         "\n\nPrévia da letra:\n" + plainPreview +
-                        "\n\nSim: colocar esta letra na caixa, salvar e sincronizar com a música.\nNão: não usar.\nCriar: só colocar a letra na caixa para eu revisar antes.") { Owner = this };
+                        "\n\nSim: colocar esta letra no rascunho para revisar. Use Salvar cadastro para gravar.\nNão: não usar.\nCriar: só colocar a letra na caixa para eu revisar antes.") { Owner = this };
                     plainDialog.ShowDialog();
                     if (plainDialog.Choice == MusicMatchChoice.Yes)
                     {
-                        OpenManualLyricsEditor(plain.Text);
-                        SaveFullLyrics_Click(this, new RoutedEventArgs());
+                        StageLyricsCatalogResult(plain.Track, plain.Artist, plain.Text, Array.Empty<LyricCue>());
+                        StatusText.Text = "Letra de texto carregada no rascunho. Confira e clique em Salvar cadastro quando estiver pronta.";
                     }
                     else if (plainDialog.Choice == MusicMatchChoice.Create)
                     {
@@ -1971,16 +1970,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _manualDraftActive = false;
-            _manualDraftLines.Clear();
-            _manualDraftIndex = 0;
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(selected.Cues));
-            CueList.ItemsSource = null;
-            CueList.ItemsSource = _cues;
-            _lastAutomaticCue = -1;
-            PersistCurrentCues();
-            StatusText.Text = "Letra sincronizada confirmada: " + selected.Track + " — " + selected.Artist + ". Confira a sincronia com a gravação.";
+            StageLyricsCatalogResult(
+                selected.Track,
+                selected.Artist,
+                string.Join(Environment.NewLine, selected.Cues.Select(cue => cue.Text)),
+                selected.Cues);
+            StatusText.Text = $"Letra sincronizada de {selected.Track} — {selected.Artist} carregada no rascunho. Clique em Salvar cadastro para gravar.";
         }
         catch (TaskCanceledException) { StatusText.Text = "A busca de letras excedeu o tempo limite."; }
         catch (HttpRequestException ex) { StatusText.Text = "Falha na busca de letras: " + ex.Message; }
