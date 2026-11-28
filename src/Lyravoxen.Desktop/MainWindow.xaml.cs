@@ -1096,6 +1096,13 @@ public partial class MainWindow : Window
 
     private async Task<bool> LoadVideoAsync(string url, bool addToHistory)
     {
+        var incomingVideoId = YouTubeLink.TryGetVideoId(url);
+        var keepEditorDraftForSameSong = _lyricsEditorHasUnsavedChanges &&
+            !string.IsNullOrWhiteSpace(incomingVideoId) &&
+            string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
+        if (_lyricsEditorHasUnsavedChanges && !keepEditorDraftForSameSong &&
+            !ConfirmDiscardLyricsEditorChanges("trocar de música")) return false;
+
         if (_isLoadingVideo) return false;
         var videoId = YouTubeLink.TryGetVideoId(url);
         if (videoId is null)
@@ -1162,6 +1169,7 @@ public partial class MainWindow : Window
                 Composer = _history.FirstOrDefault(v => v.VideoId == videoId)?.Composer ?? "",
                 Artist = _history.FirstOrDefault(v => v.VideoId == videoId)?.Artist ?? ""
             });
+            if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
             // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
             if (offlineBackupVideo is not null)
             {
@@ -1450,10 +1458,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        _currentVideo.ExecutionOrder = BuildExecutionOrderFromCards();
-        _currentVideo.Sections = CloneLyricsSections(_lyricsStructureDraft?.Sections);
-        SaveCurrentFullLyrics();
+        _manualDraftCuesPendingSave = false;
 
         // Reconhecimento segue a sequência de execução (inclui retornos do coro),
         // não apenas o texto-fonte que pode conter o refrão uma única vez.
@@ -1635,23 +1640,11 @@ public partial class MainWindow : Window
 
         if (savePartial && _manualDraftCues.Count > 0)
         {
-            if (_automaticCardSequence.Count > 0 && _lyricsEditorCards.Count > 0)
-            {
-                SaveLyricsEditor_Click(this, new RoutedEventArgs());
-            }
-            else
-            {
-                _cues.Clear();
-                _cues.AddRange(CueTimeline.Normalize(_manualDraftCues));
-                RefreshCueList();
-                PersistCurrentCues();
-                if (_currentVideo is not null)
-                {
-                    _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-                    SaveCurrentFullLyrics();
-                }
-            }
             _lastAutomaticCue = -1;
+            if (_automaticCardSequence.Count == 0 || _lyricsEditorCards.Count == 0)
+                _manualDraftCuesPendingSave = true;
+            SetLyricsEditorDirty($"Reconhecimento encerrado com {_manualDraftCues.Count} frase(s) no rascunho.");
+            ManualSyncProgressText.Text = $"Reconhecimento concluído/parcial: {_manualDraftCues.Count} frases preparadas. Clique em Salvar cadastro para gravar.";
         }
 
         if (AutoRecognitionButton is not null)
@@ -1689,6 +1682,7 @@ public partial class MainWindow : Window
 
         _manualDraftIndex = 0;
         _manualDraftCues.Clear();
+        _manualDraftCuesPendingSave = false;
         _manualDraftActive = true;
         _manualProjectionMode = false;
         SyncLyricsProjectionModeControl();
@@ -3789,6 +3783,10 @@ public partial class MainWindow : Window
 
     private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false)
     {
+        var keepSameSongDraft = _lyricsEditorHasUnsavedChanges && _currentVideo is not null &&
+            OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
+        if (_lyricsEditorHasUnsavedChanges && !keepSameSongDraft &&
+            !ConfirmDiscardLyricsEditorChanges("trocar de música")) return;
         try
         {
             if (string.IsNullOrWhiteSpace(video.LocalPath) || !File.Exists(video.LocalPath))
@@ -3810,6 +3808,7 @@ public partial class MainWindow : Window
             OfflinePlaybackTitle.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
 
             _currentVideo = video;
+            if (keepSameSongDraft) _lyricsTimelineDraftOwner = video;
             SetPendingLocalPlaybackStart(targetSeconds);
             LocalAudioPlayer.Stop();
             LocalAudioPlayer.Source = null;
