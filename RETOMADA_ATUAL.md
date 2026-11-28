@@ -2,7 +2,7 @@
 
 **Repositório:** `jabesguitar/Lyravoxen`  
 **Branch:** `feature/lyrics-structure-fast-sync`  
-**HEAD atual da branch:** `ecb61947d151d1aed8581fe212118549ea49f7ed` — commit documental, sem alteração de código.  
+**HEAD atual da branch:** commit documental posterior ao build #1010, sem alteração de código.  
 **Último commit de código validado:** `3193571507f252787ab6ca722bb1933af00cc8d6` — build #1010 passou.  
 **Último CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), conclusão `success`; jobs `cloud-worker-tests` e `build` aprovados.  
 **Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.  
