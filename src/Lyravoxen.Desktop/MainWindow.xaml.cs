@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly List<LyricCue> _cues = new();
     private List<string> _manualDraftLines = new();
     private readonly List<LyricCue> _manualDraftCues = new();
+    private bool _manualDraftCuesPendingSave;
     private LiveAudioTranscriptionService? _liveRecognition;
     private readonly BibleReaderService _bibleReader = new();
     private IReadOnlyList<BibleBook> _bibleCatalog = Array.Empty<BibleBook>();
@@ -1122,7 +1123,7 @@ public partial class MainWindow : Window
         try
         {
             if (_liveRecognition is not null)
-                await StopAutoRecognitionAsync(savePartial: true);
+                await StopAutoRecognitionAsync(savePartial: false);
             CancelPendingOnlineResume();
             ResetMediaFailoverState();
             _playerSessionId = Guid.NewGuid().ToString("N");
@@ -1131,9 +1132,12 @@ public partial class MainWindow : Window
             _manualDraftActive = false;
             _manualDraftLines.Clear();
             _manualDraftIndex = 0;
-            ManualLyricsBox.Clear();
-            MusicTrackBox.Clear();
-            MusicArtistBox.Clear();
+            if (!keepEditorDraftForSameSong)
+            {
+                ManualLyricsBox.Clear();
+                MusicTrackBox.Clear();
+                MusicArtistBox.Clear();
+            }
             StatusText.Text = "Preparando vídeo e procurando letra já cadastrada...";
             PublishProjectionOnly("");
             _audioTimer.Stop(); _isLocalAudioPlaying = false; LocalAudioPlayer.Stop(); LocalAudioPlayer.Visibility = Visibility.Collapsed; YoutubePlayer.Visibility = Visibility.Visible;
@@ -1201,9 +1205,12 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(_currentVideo.TrackName)) _currentVideo.TrackName = historyMetadata?.TrackName ?? "";
             if (string.IsNullOrWhiteSpace(_currentVideo.Composer)) _currentVideo.Composer = historyMetadata?.Composer ?? "";
             if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = historyMetadata?.Artist ?? "";
-            MusicTrackBox.Text = _currentVideo.TrackName;
-            MusicArtistBox.Text = _currentVideo.Artist;
-            ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+            if (!keepEditorDraftForSameSong)
+            {
+                MusicTrackBox.Text = _currentVideo.TrackName;
+                MusicArtistBox.Text = _currentVideo.Artist;
+                ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+            }
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
                 ? "Esta música ainda não tem letra completa salva."
                 : "Letra completa carregada da biblioteca. Edite se necessário e salve para atualizar.";
@@ -1211,7 +1218,8 @@ public partial class MainWindow : Window
             _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            ReloadLyricsCardsFromCurrentVideo();
+            if (!keepEditorDraftForSameSong)
+                ReloadLyricsCardsFromCurrentVideo();
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
                 ? $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
@@ -1593,6 +1601,7 @@ public partial class MainWindow : Window
 
             _manualDraftCues.AddRange(newSlideCues);
             _manualDraftCues.Sort((left, right) => left.Seconds.CompareTo(right.Seconds));
+            SetLyricsEditorDirty($"Reconhecimento preparou {_manualDraftCues.Count} frases. Ainda não salvas.");
             var matchedLine = _automaticCardLines[matchedIndex];
             estimatedSeconds = plannedCues[^1].Seconds;
             _manualDraftIndex = matchedIndex + 1;
@@ -1694,6 +1703,9 @@ public partial class MainWindow : Window
         NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[0];
         ManualSyncProgressText.Text = "Sincronização ao vivo iniciada: frase 1 de " + _manualDraftLines.Count + ". A projeção será atualizada somente com as frases desta nova letra.";
         ManualCurrentLineText.Text = _manualDraftLines[0];
+        _manualProjectionMode = true;
+        SyncLyricsProjectionModeControl();
+        SetLyricsEditorDirty("Nova sincronização iniciada. As marcações ficarão no rascunho até Salvar cadastro.");
         _ = ClearHolyricsForLiveDraftAsync();
         StatusText.Text = "Nova sincronização iniciada. A projeção anterior foi separada desta letra; marque a primeira frase quando ela for cantada.";
     }
@@ -2578,62 +2590,43 @@ public partial class MainWindow : Window
             }
 
             var cueSeconds = Math.Max(0, currentSeconds);
-            var addedCue = new LyricCue { Seconds = cueSeconds, Text = lyric };
-
-            if (_manualDraftActive)
+            if (_manualDraftCues.Count > 0 && cueSeconds <= _manualDraftCues[^1].Seconds)
             {
-                // A sincronização ao vivo trabalha numa linha do tempo isolada:
-                // nenhuma frase antiga da música anterior pode entrar no bloco enviado.
-                if (_manualDraftCues.Count > 0 && cueSeconds <= _manualDraftCues[^1].Seconds)
-                {
-                    StatusText.Text = "O tempo atual precisa ser posterior à última frase marcada. Retome a música e marque novamente.";
-                    return;
-                }
-
-                _manualDraftCues.Add(addedCue);
-                var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
-                _currentProjectedLyric = draftBlock;
-                ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(draftBlock) ? "Aguardando a próxima frase..." : draftBlock;
-                QueueHolyricsUpdate(draftBlock);
-
-                SecondsBox.Text = cueSeconds.ToString("0.00", CultureInfo.InvariantCulture);
-                _manualDraftIndex++;
-                if (_manualDraftIndex < _manualDraftLines.Count)
-                {
-                    LyricTextBox.Text = _manualDraftLines[_manualDraftIndex];
-                    ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
-                    NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
-                    ManualSyncProgressText.Text = $"Sincronização ao vivo: frase {_manualDraftIndex + 1} de {_manualDraftLines.Count}. Última marcação: {cueSeconds:0.00}s.";
-                    StatusText.Text = $"Frase {_manualDraftIndex} marcada em {cueSeconds:0.00}s. Próxima frase pronta.";
-                }
-                else
-                {
-                    _manualDraftActive = false;
-                    _cues.Clear();
-                    _cues.AddRange(CueTimeline.Normalize(_manualDraftCues));
-                    RefreshCueList();
-                    PersistCurrentCues();
-                    _lastAutomaticCue = -1;
-                    LyricTextBox.Clear();
-                    ManualCurrentLineText.Text = "Sincronização concluída. A nova letra foi salva na biblioteca local.";
-                    ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} frases sincronizadas e salvas para {MusicTrackBox.Text}.";
-                    NextProjectionPreviewText.Text = "Próxima: —";
-                    StatusText.Text = $"Letra concluída: {_manualDraftCues.Count} frases foram sincronizadas e salvas. A projeção utilizou somente esta nova letra.";
-                }
+                StatusText.Text = "O tempo atual precisa ser posterior à última frase marcada. Retome a música e marque novamente.";
                 return;
             }
 
-            _cues.RemoveAll(c => string.Equals(c.Text, lyric, StringComparison.OrdinalIgnoreCase));
-            _cues.Add(addedCue);
-            _cues.Sort((a,b) => a.Seconds.CompareTo(b.Seconds));
-            var markedCueIndex = _cues.IndexOf(addedCue);
-            _lastAutomaticCue = markedCueIndex;
-            PublishCueBlock(markedCueIndex);
-            RefreshCueList(addedCue);
-            PersistCurrentCues();
+            var addedCue = new LyricCue { Seconds = cueSeconds, Text = lyric, IsManual = true };
+            _manualDraftCues.Add(addedCue);
+            _manualDraftCuesPendingSave = true;
+            SetLyricsEditorDirty($"Marcação adicionada em {cueSeconds:0.00}s. A sincronização está no rascunho.");
+
+            var draftBlock = CueTimeline.BuildProjectionBlock(_manualDraftCues, _manualDraftCues.Count - 1, _maxProjectionLines);
+            _currentProjectedLyric = draftBlock;
+            ProjectionPreviewText.Text = string.IsNullOrWhiteSpace(draftBlock) ? "Aguardando a próxima frase..." : draftBlock;
+            PublishLyric(draftBlock);
+
             SecondsBox.Text = cueSeconds.ToString("0.00", CultureInfo.InvariantCulture);
-            LyricTextBox.Clear();
-            StatusText.Text = "Frase registrada em " + cueSeconds.ToString("0.00", CultureInfo.InvariantCulture) + "s.";
+            _manualDraftIndex++;
+            if (_manualDraftActive && _manualDraftIndex < _manualDraftLines.Count)
+            {
+                LyricTextBox.Text = _manualDraftLines[_manualDraftIndex];
+                ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
+                NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
+                ManualSyncProgressText.Text = $"Sincronização ao vivo: frase {_manualDraftIndex + 1} de {_manualDraftLines.Count}. Última marcação: {cueSeconds:0.00}s.";
+                StatusText.Text = $"Frase {_manualDraftIndex} marcada em {cueSeconds:0.00}s. Próxima frase pronta.";
+            }
+            else
+            {
+                _manualDraftActive = false;
+                _manualProjectionMode = true;
+                SyncLyricsProjectionModeControl();
+                LyricTextBox.Clear();
+                ManualCurrentLineText.Text = "Sincronização concluída no rascunho. Clique em Salvar cadastro para gravar.";
+                ManualSyncProgressText.Text = $"{_manualDraftCues.Count} frases preparadas. A biblioteca ainda não foi alterada.";
+                NextProjectionPreviewText.Text = "Próxima: —";
+                StatusText.Text = $"Sincronização preparada com {_manualDraftCues.Count} frases. A música continuou no mesmo ponto; clique em Salvar cadastro para gravar.";
+            }
         }
         catch (Exception ex)
         {
@@ -2962,10 +2955,7 @@ public partial class MainWindow : Window
     private void MusicMetadata_LostFocus(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null) return;
-        _currentVideo.TrackName = MusicTrackBox.Text.Trim();
-        _currentVideo.Artist = MusicArtistBox.Text.Trim();
-        UpdateCurrentHistoryMetadata();
-        SaveCurrentVideoMetadata();
+        SetLyricsEditorDirty("Título/intérprete alterado no rascunho. Clique em Salvar cadastro para gravar.");
     }
 
     private void UpdateCurrentHistoryMetadata()
@@ -3799,7 +3789,7 @@ public partial class MainWindow : Window
             _manualDraftActive = false;
             _manualDraftLines.Clear();
             _manualDraftIndex = 0;
-            ManualLyricsBox.Clear();
+            if (!keepSameSongDraft) ManualLyricsBox.Clear();
             if (!preserveProjection) PublishProjectionOnly("");
 
             YoutubePlayer.Visibility = Visibility.Collapsed;
@@ -3819,17 +3809,21 @@ public partial class MainWindow : Window
             SyncLyricsProjectionModeControl();
             _manualCueIndex = -1;
             _lastKnownPlaybackSeconds = targetSeconds;
-            MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
-            MusicArtistBox.Text = video.Artist;
-            ManualLyricsBox.Text = video.FullLyrics ?? "";
-            ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
-                ? "Esta música ainda não tem letra completa salva."
-                : "Letra completa carregada da biblioteca.";
+            if (!keepSameSongDraft)
+            {
+                MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+                MusicArtistBox.Text = video.Artist;
+                ManualLyricsBox.Text = video.FullLyrics ?? "";
+                ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
+                    ? "Esta música ainda não tem letra completa salva."
+                    : "Letra completa carregada da biblioteca.";
+            }
             _cues.Clear();
             _cues.AddRange(CueTimeline.Normalize(video.Cues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            ReloadLyricsCardsFromCurrentVideo();
+            if (!keepSameSongDraft)
+                ReloadLyricsCardsFromCurrentVideo();
 
             // A posição só é aplicada depois de MediaOpened; Play() acontece no evento, após o seek.
             LocalAudioPlayer.Source = new Uri(video.LocalPath);
