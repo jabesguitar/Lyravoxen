@@ -7,6 +7,8 @@ namespace Lyravoxen;
 public partial class MainWindow
 {
     private bool _tapActive;
+    private bool _tapSessionPreviousDraftProjectionActive;
+    private bool _tapSessionPreviousDirty;
     private readonly List<LyricsEditorCard> _tapMarkedCards = new();
 
     private async void TapStart_Click(object sender, RoutedEventArgs e)
