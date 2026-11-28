@@ -469,4 +469,63 @@ try
 }
 finally { if (File.Exists(offlineTestPath)) File.Delete(offlineTestPath); }
 
+
+ // Editor draft must be independent of the saved library until explicit CommitTo.
+var draftSource = new LibraryVideo
+{
+    TrackName = "Canção original",
+    Artist = "Intérprete original",
+    FullLyrics = "Verso original\nCoro original",
+    Cues = new List<LyricCue>
+    {
+        new() { Seconds = 10, Text = "Verso original", SectionId = "v1", OccurrenceIndex = 1, SourceLineIndex = 0, IsManual = true }
+    },
+    Sections = new List<LyricsSectionBlock>
+    {
+        new() { SectionId = "v1", Label = "Verso", Kind = LyricsSectionKind.Verse, Lines = new List<string> { "Verso original" }, OccurrenceCount = 1 }
+    },
+    ExecutionOrder = new List<LyricsExecutionOccurrence>
+    {
+        new() { SectionId = "v1", Label = "Verso", Kind = LyricsSectionKind.Verse, OccurrenceIndex = 1, SourceIndex = 0, LineOrder = new List<int> { 0 } }
+    },
+    TimelineAdjustments = new List<LyricsTimelineAdjustment>
+    {
+        new() { SectionId = "v1", OccurrenceIndex = 1, SourceLineIndex = 0, AnchorOrderIndex = 0, DeltaSeconds = 0.25 }
+    }
+};
+var editorDraft = LyricsEditorDraft.From(draftSource);
+editorDraft.TrackName = "Título editado";
+editorDraft.Artist = "Artista editado";
+editorDraft.FullLyrics = "Letra em revisão";
+editorDraft.Cues[0].Seconds = 11;
+editorDraft.Cues[0].Text = "Frase em revisão";
+editorDraft.Sections[0].Lines[0] = "Verso em revisão";
+editorDraft.ExecutionOrder[0].LineOrder[0] = 5;
+editorDraft.TimelineAdjustments[0].DeltaSeconds = 1.0;
+Check(draftSource.TrackName == "Canção original" &&
+      draftSource.Artist == "Intérprete original" &&
+      draftSource.FullLyrics == "Verso original\nCoro original" &&
+      Math.Abs(draftSource.Cues[0].Seconds - 10) < 0.001 &&
+      draftSource.Cues[0].Text == "Verso original" &&
+      draftSource.Sections[0].Lines[0] == "Verso original" &&
+      draftSource.ExecutionOrder[0].LineOrder[0] == 0 &&
+      Math.Abs(draftSource.TimelineAdjustments[0].DeltaSeconds - 0.25) < 0.001,
+    "editor draft: edits to metadata/text/cues/sections/order/adjustments do not mutate saved LibraryVideo before Save");
+var savedDraftTarget = new LibraryVideo { VideoId = "draft-target" };
+editorDraft.CommitTo(savedDraftTarget);
+Check(savedDraftTarget.TrackName == "Título editado" &&
+      savedDraftTarget.Artist == "Artista editado" &&
+      savedDraftTarget.FullLyrics == "Letra em revisão" &&
+      Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
+      savedDraftTarget.Cues[0].Text == "Frase em revisão" &&
+      savedDraftTarget.Sections[0].Lines[0] == "Verso em revisão" &&
+      savedDraftTarget.ExecutionOrder[0].LineOrder[0] == 5 &&
+      Math.Abs(savedDraftTarget.TimelineAdjustments[0].DeltaSeconds - 1.0) < 0.001,
+    "editor draft: explicit CommitTo writes the full editor snapshot");
+editorDraft.Cues[0].Seconds = 12;
+editorDraft.Sections[0].Lines[0] = "Rascunho posterior";
+Check(Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
+      savedDraftTarget.Sections[0].Lines[0] == "Verso em revisão",
+    "editor draft: committed LibraryVideo remains independent from subsequent draft edits");
+
 Console.WriteLine("Todos os testes de timeline, projeção, referências bíblicas, voz, toque e biblioteca offline passaram.");
