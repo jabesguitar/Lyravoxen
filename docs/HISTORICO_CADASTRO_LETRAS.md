@@ -335,3 +335,16 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - Revisão de código confirma que o novo Cadastro direciona pesquisa, marcação, ajustes e reconhecimento ao rascunho e que **Salvar cadastro** é a rota explícita de persistência.
 - Pendências: testar/automatizar cancelamento e troca de faixa; revisar os handlers legados `AddCue_Click` e `ImportLyrics_Click` da aba Controles manuais, que ainda persistem diretamente; confirmar código legado `SaveFullLyrics_Click` sem handler XAML. Não declarar Etapa 2 funcionalmente concluída só pela compilação.
 - Sem alteração de código neste checkpoint; apenas documentação e atualização de continuidade. Main não mesclada.
+
+
+## 28/11/2026 — Auditoria pós-build #1010
+- Reouvido/transcrito áudio de 01:57.493: editor com botões demais; pesquisa está boa; blocos devem projetar no clique; teclado e modo manual; ajuste de aproximadamente 1 segundo não pode travar nem salvar sozinho.
+- Conferido código #1010: toggle de projeção, cards clicáveis no manual, teclado, linha do tempo com mouse/setas/preview, rate 1%, Continue daqui, busca durante playback, ranking heurístico BR e draft/save explícito.
+- A pesquisa usa janela modal: música continua, mas janela principal fica bloqueada até fechar.
+- Diagnóstico e Relatório são úteis e devem permanecer.
+- Encontrados handlers legados `AddCue_Click` e `ImportLyrics_Click` que ainda chamam persistência diretamente.
+- Encontrado risco de rascunho não salvo ser sobrescrito durante troca online/offline da mesma gravação.
+- A sonda HTTP do YouTube não cobre todos os casos de buffering/stream parado.
+- Failover e retomada ainda não foram testados manualmente; o roteiro marca os cenários como Não testado.
+- Terceira aba remota completa e forced alignment prévio não foram encontrados no código.
+- Relatório detalhado: `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`; roteiro atualizado: `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md`.
