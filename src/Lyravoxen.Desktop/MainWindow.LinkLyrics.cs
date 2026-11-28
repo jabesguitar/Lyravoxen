@@ -172,9 +172,7 @@ public partial class MainWindow
             {
                 // Intérprete que o título do vídeo não trazia: usa o do catálogo.
                 MusicArtistBox.Text = preview.FoundArtist;
-                _currentVideo.Artist = preview.FoundArtist;
-                UpdateCurrentHistoryMetadata();
-                SaveCurrentVideoMetadata();
+                SetLyricsEditorDirty("Intérprete sugerido pela pesquisa. Confira e salve no Cadastro de Letras.");
             }
             if (found)
             {
@@ -197,31 +195,43 @@ public partial class MainWindow
         if (_currentVideo is null || _currentCatalogLyrics is not { } found) return;
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
 
-        if (found.Cues.Count >= 2)
+        var sourceText = string.IsNullOrWhiteSpace(found.PlainText)
+            ? string.Join(Environment.NewLine, found.Cues.Select(cue => cue.Text))
+            : found.PlainText;
+        ManualLyricsBox.Text = LyricsTextCleaner.Clean(sourceText);
+        EnsureLyricsEditorDraft();
+        if (_lyricsEditorDraft is null) return;
+        _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
+        if (!string.IsNullOrWhiteSpace(found.FoundTrack)) MusicTrackBox.Text = found.FoundTrack;
+        if (!string.IsNullOrWhiteSpace(found.FoundArtist)) MusicArtistBox.Text = found.FoundArtist;
+        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(ManualLyricsBox.Text);
+        _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
+        _lyricsEditorDraft.ExecutionOrder = _lyricsStructureDraft.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
         {
-            _manualDraftActive = false;
-            _manualDraftLines.Clear();
-            _manualDraftIndex = 0;
-            ManualLyricsBox.Text = found.PlainText;
-            _currentVideo.FullLyrics = found.PlainText;
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(found.Cues));
-            CueList.ItemsSource = null;
-            CueList.ItemsSource = _cues;
-            _lastAutomaticCue = -1;
-            PersistCurrentCues();
-            var done = "✅ Letra sincronizada aplicada (" + _cues.Count + " frases). Confira a sincronia com a gravação.";
-            LinkLyricsStatusText.Text = done;
-            UrlLyricsHintText.Text = done;
-            StatusText.Text = done;
-            return;
-        }
+            SectionId = item.SectionId, Label = item.Label, Kind = item.Kind,
+            OccurrenceIndex = item.OccurrenceIndex, SourceIndex = item.SourceIndex,
+            LineOrder = item.LineOrder.ToList()
+        }).ToList();
+        _lyricsEditorDraft.TimelineAdjustments.Clear();
 
-        ManualLyricsBox.Text = LyricsTextCleaner.Clean(found.PlainText);
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        SaveCurrentFullLyrics();
+        _manualDraftCues.Clear();
+        _manualDraftCues.AddRange(found.Cues.Select(CloneLyricCue));
+        _manualDraftCuesPendingSave = _manualDraftCues.Count > 1;
+        _lyricsEditorDraft.Cues = _manualDraftCues.Select(CloneLyricCue).ToList();
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        ApplyDraftCueTimesToCards(_manualDraftCues);
+        SetLyricsEditorDirty(_manualDraftCuesPendingSave
+            ? $"Letra sincronizada preparada com {_manualDraftCues.Count} tempos. Ainda não foi salva."
+            : "Texto da letra importado para o rascunho. Clique em Salvar cadastro depois de revisar.");
+        var message = _manualDraftCuesPendingSave
+            ? $"Letra sincronizada preparada ({_manualDraftCues.Count} frases). Confira e clique em Salvar cadastro."
+            : "Texto importado para o Cadastro de Letras. Confira e marque antes de salvar.";
+        LinkLyricsStatusText.Text = message;
+        UrlLyricsHintText.Text = message;
+        StatusText.Text = message;
         WorkspaceTabs.SelectedItem = ManualSyncTab;
-        StatusText.Text = "Texto da letra colocado na aba Cadastrar letra. Clique em ⚡ Cadastro rápido para marcar por toque.";
     }
 
     // ----- cadastro rápido de letra -----
@@ -296,10 +306,15 @@ public partial class MainWindow
         }
 
         WorkspaceTabs.SelectedItem = ManualSyncTab;
-        _currentVideo.TrackName = MusicTrackBox.Text.Trim();
-        _currentVideo.Artist = MusicArtistBox.Text.Trim();
-        _currentVideo.FullLyrics = ManualLyricsBox.Text.Trim();
-        SaveCurrentFullLyrics();
+        EnsureLyricsEditorDraft();
+        if (_lyricsEditorDraft is not null)
+        {
+            _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+            _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+            _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
+        }
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        SetLyricsEditorDirty("Cadastro rápido preparado no rascunho. Clique em Salvar cadastro para gravar.");
 
         await RestartPlaybackFromStartAsync();
         for (var i = 0; i < 24 && !(_isLocalAudioPlaying || _lastPlayerState == 1); i++) await Task.Delay(250);

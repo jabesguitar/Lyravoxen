@@ -153,8 +153,8 @@ public partial class MainWindow
         }
         else
         {
-            SaveLyricsEditor_Click(this, new RoutedEventArgs());
-            StatusText.Text = $"Marcação sequencial concluída: {markedCount} cartões marcados nesta sessão.";
+            SetLyricsEditorDirty($"Marcação sequencial concluída: {markedCount} cartões preparados no rascunho. Clique em Salvar cadastro para gravar.");
+            StatusText.Text = $"Marcação sequencial concluída: {markedCount} cartões preparados. O cadastro ainda não foi salvo.";
         }
 
         _tapMarkedCards.Clear();
