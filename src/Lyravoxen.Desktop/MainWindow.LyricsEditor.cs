@@ -93,9 +93,16 @@ public partial class MainWindow
         SyncLyricsProjectionModeControl();
     }
 
-    private void StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues)
+    private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues)
     {
-        if (_currentVideo is null) return;
+        if (_currentVideo is null) return false;
+        if (_lyricsEditorHasUnsavedChanges &&
+            !ConfirmDiscardLyricsEditorChanges("substituir o rascunho pela letra encontrada"))
+            return false;
+
+        if (_liveRecognition is not null)
+            _ = StopAutoRecognitionAsync(savePartial: false);
+
         var stagedCues = (cues ?? Enumerable.Empty<LyricCue>())
             .Select(CloneLyricCue)
             .OrderBy(cue => cue.Seconds)
@@ -103,21 +110,23 @@ public partial class MainWindow
         var text = string.IsNullOrWhiteSpace(fullLyrics)
             ? string.Join(Environment.NewLine, stagedCues.Select(cue => cue.Text))
             : fullLyrics.Trim();
+        var resolvedTrack = string.IsNullOrWhiteSpace(track) ? MusicTrackBox.Text.Trim() : track.Trim();
+        var resolvedArtist = string.IsNullOrWhiteSpace(artist) ? MusicArtistBox.Text.Trim() : artist.Trim();
 
         var wasLoading = _lyricsEditorLoadingDraft;
         _lyricsEditorLoadingDraft = true;
         try
         {
-            MusicTrackBox.Text = track?.Trim() ?? "";
-            MusicArtistBox.Text = artist?.Trim() ?? "";
+            MusicTrackBox.Text = resolvedTrack;
+            MusicArtistBox.Text = resolvedArtist;
             ManualLyricsBox.Text = text;
         }
         finally { _lyricsEditorLoadingDraft = wasLoading; }
 
         EnsureLyricsEditorDraft();
-        if (_lyricsEditorDraft is null) return;
-        _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
-        _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
+        if (_lyricsEditorDraft is null) return false;
+        _lyricsEditorDraft.TrackName = resolvedTrack;
+        _lyricsEditorDraft.Artist = resolvedArtist;
         _lyricsEditorDraft.FullLyrics = text;
         _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(text);
         _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
@@ -139,6 +148,7 @@ public partial class MainWindow
             ? $"Resultado da pesquisa preparado com {stagedCues.Count} frases no rascunho. Ainda não foi salvo."
             : "Texto da pesquisa preparado no rascunho. Confira e use Salvar cadastro para gravar.");
         WorkspaceTabs.SelectedItem = ManualSyncTab;
+        return true;
     }
 
     private void UpdateLyricsSaveState()
