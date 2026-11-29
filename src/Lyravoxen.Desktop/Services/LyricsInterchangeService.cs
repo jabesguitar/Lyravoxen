@@ -9,7 +9,11 @@ using Lyravoxen.Models;
 namespace Lyravoxen.Services;
 
 public sealed record LyricsInterchangeDocument(
-    string Title, string Composer, string Artist, string FullLyrics, List<LyricCue> Cues);
+    string Title, string Composer, string Artist, string FullLyrics, List<LyricCue> Cues)
+{
+    public string CopyrightNotice { get; init; } = "";
+    public string CcliSongNumber { get; init; } = "";
+}
 
 /// <summary>Intercâmbio aberto: OpenLyrics XML, OpenSong XML, LRC, SRT e TXT.</summary>
 public static class LyricsInterchangeService
@@ -44,10 +48,195 @@ public static class LyricsInterchangeService
         {
             ".lrc" => ImportLrc(content),
             ".srt" => ImportSrt(content),
+            ".usr" or ".bin" => ImportCcliUsr(content),
+            ".txt" when LooksLikeCcliText(content) => ImportCcliText(content),
             ".txt" => new LyricsInterchangeDocument("", "", "", NormalizeText(content), new List<LyricCue>()),
             ".json" => ImportPublicDomainJson(content, requestedTrack, requestedArtist),
-            _ => throw new NotSupportedException("Use OpenLyrics/OpenSong XML, LRC, SRT ou TXT.")
+            _ => throw new NotSupportedException("Use OpenLyrics/OpenSong XML, SongSelect .USR/.BIN/.TXT, LRC, SRT ou TXT.")
         };
+    }
+
+    /// <summary>Interpreta um arquivo oficial CCLI SongSelect USR/BIN, sem login ou download automatizado.</summary>
+    public static LyricsInterchangeDocument ImportCcliUsr(string content)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var text = (content ?? "").TrimStart('\uFEFF').Replace("\r\n", "\n").Replace('\r', '\n');
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            var separator = line.IndexOf('=');
+            if (separator <= 0) continue;
+            var key = line[..separator].Trim();
+            if (key is "Title" or "Author" or "Copyright" or "Admin" or "Fields" or "Words" or "Themes")
+                values[key] = line[(separator + 1)..].Trim();
+        }
+
+        string Read(string key) => values.TryGetValue(key, out var value) ? value : "";
+        var title = Read("Title");
+        var author = Read("Author");
+        var copyright = Read("Copyright");
+        var fieldsRaw = Read("Fields");
+        var wordsRaw = Read("Words");
+        var ccliMatch = Regex.Match(text, @"(?m)^\[S\s+A?(?<number>\d+)\]\s*$");
+        var ccliNumber = ccliMatch.Success ? ccliMatch.Groups["number"].Value : "";
+
+        if (title.Length == 0 || fieldsRaw.Length == 0 || wordsRaw.Length == 0)
+            throw new InvalidDataException("O arquivo SongSelect .USR/.BIN está incompleto: precisa conter Title, Fields e Words.");
+
+        var fields = SplitCcliParts(fieldsRaw);
+        var words = SplitCcliParts(wordsRaw);
+        if (fields.Count == 0 || words.Count == 0)
+            throw new InvalidDataException("O arquivo SongSelect não contém estrofes/versos importáveis.");
+
+        var sections = new List<string>();
+        var count = Math.Min(fields.Count, words.Count);
+        for (var index = 0; index < count; index++)
+        {
+            var label = NormalizeCcliSection(fields[index]);
+            var verseText = DecodeCcliLyrics(words[index]);
+            if (verseText.Length == 0) continue;
+
+            // Alguns USR antigos colocam um marcador entre parênteses na primeira linha.
+            var firstLine = verseText.Split('\n', 2)[0].Trim();
+            if (firstLine.StartsWith("(PRE-CHORUS", StringComparison.OrdinalIgnoreCase))
+            {
+                label = "Pré-refrão";
+                verseText = verseText.Contains('\n') ? verseText[(verseText.IndexOf('\n') + 1)..].Trim() : "";
+            }
+            else if (firstLine.StartsWith("(BRIDGE", StringComparison.OrdinalIgnoreCase))
+            {
+                label = "Ponte";
+                verseText = verseText.Contains('\n') ? verseText[(verseText.IndexOf('\n') + 1)..].Trim() : "";
+            }
+            else if (firstLine.StartsWith('(') && verseText.Contains('\n'))
+            {
+                verseText = verseText[(verseText.IndexOf('\n') + 1)..].Trim();
+            }
+
+            if (verseText.Length == 0) continue;
+            sections.Add("[" + label + "]" + Environment.NewLine + verseText);
+        }
+
+        if (sections.Count == 0)
+            throw new InvalidDataException("Não consegui extrair os versos do arquivo SongSelect.");
+
+        return new LyricsInterchangeDocument(title, author, "", string.Join(Environment.NewLine + Environment.NewLine, sections),
+            new List<LyricCue>())
+        {
+            CopyrightNotice = copyright,
+            CcliSongNumber = ccliNumber
+        };
+    }
+
+    /// <summary>Importa o TXT oficial do SongSelect: título, descritores de seção, letra e rodapé de direitos.</summary>
+    public static LyricsInterchangeDocument ImportCcliText(string content)
+    {
+        var lines = (content ?? "").TrimStart('\uFEFF').Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n').Select(line => line.Trim()).ToList();
+        while (lines.Count > 0 && lines[0].Length == 0) lines.RemoveAt(0);
+        if (lines.Count < 3) throw new InvalidDataException("O TXT SongSelect não contém título e seções suficientes.");
+
+        var title = lines[0];
+        var footerIndex = lines.FindIndex(1, line => line.StartsWith("CCLI", StringComparison.OrdinalIgnoreCase));
+        if (footerIndex < 0) footerIndex = lines.Count;
+
+        var sections = new List<string>();
+        var cursor = 1;
+        while (cursor < footerIndex)
+        {
+            while (cursor < footerIndex && lines[cursor].Length == 0) cursor++;
+            if (cursor >= footerIndex) break;
+
+            var heading = lines[cursor++];
+            if (heading.StartsWith("CCLI", StringComparison.OrdinalIgnoreCase)) break;
+
+            // Formato oficial usa Verse 1 / Chorus 1 / Bridge 1; mantém também rótulos localizados.
+            var label = NormalizeCcliSection(heading);
+            var body = new List<string>();
+            while (cursor < footerIndex && lines[cursor].Length > 0)
+                body.Add(lines[cursor++]);
+            if (body.Count > 0)
+                sections.Add("[" + label + "]" + Environment.NewLine + string.Join(Environment.NewLine, body));
+        }
+
+        var footer = lines.Skip(Math.Min(footerIndex, lines.Count))
+            .Where(line => line.Length > 0)
+            .ToList();
+        var number = footer.FirstOrDefault(line => line.StartsWith("CCLI", StringComparison.OrdinalIgnoreCase)) ?? "";
+        var ccliMatch = Regex.Match(number, @"(?i)CCLI[^0-9]*(?<number>\d+)");
+        var ccliNumber = ccliMatch.Success ? ccliMatch.Groups["number"].Value : "";
+
+        var metadata = footer.Where(line => !line.StartsWith("CCLI", StringComparison.OrdinalIgnoreCase) &&
+                                            !line.Contains("All rights reserved", StringComparison.OrdinalIgnoreCase) &&
+                                            !line.Contains("For use solely", StringComparison.OrdinalIgnoreCase) &&
+                                            !line.Contains("SongSelect Terms", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var copyright = "";
+        var author = "";
+        if (metadata.Count > 0 && (metadata[0].StartsWith("©", StringComparison.Ordinal) ||
+            metadata[0].StartsWith("(c)", StringComparison.OrdinalIgnoreCase)))
+        {
+            copyright = metadata[0];
+            if (metadata.Count > 1) author = metadata[1];
+        }
+        else
+        {
+            if (metadata.Count > 0) author = metadata[0];
+            if (metadata.Count > 1) copyright = metadata[1];
+        }
+
+        if (sections.Count == 0)
+            throw new InvalidDataException("Não encontrei os blocos de letra no TXT SongSelect.");
+        return new LyricsInterchangeDocument(title, author, "", string.Join(Environment.NewLine + Environment.NewLine, sections),
+            new List<LyricCue>())
+        {
+            CopyrightNotice = copyright,
+            CcliSongNumber = ccliNumber
+        };
+    }
+
+    private static bool LooksLikeCcliText(string content)
+    {
+        var lines = (content ?? "").Replace("\r", "").Split('\n');
+        return lines.Any(line => line.TrimStart().StartsWith("CCLI", StringComparison.OrdinalIgnoreCase)) &&
+               lines.Any(line => Regex.IsMatch(line.Trim(), @"^(Verse|Vers|Chorus|Ch|Bridge|Br|Pre-Chorus|Pré-refrão)\b",
+                   RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+    }
+
+    private static List<string> SplitCcliParts(string value)
+    {
+        // Official SongSelect USR encodes field separators as /t; tolerate real tabs too.
+        return Regex.Split(value ?? "", @"/t|\t", RegexOptions.IgnoreCase)
+            .Select(part => part.Trim())
+            .ToList();
+    }
+
+    private static string DecodeCcliLyrics(string value) =>
+        (value ?? "").Replace("/n/t", "\n", StringComparison.OrdinalIgnoreCase)
+            .Replace("/n", "\n", StringComparison.OrdinalIgnoreCase)
+            .Replace(" | ", "\n")
+            .Replace("\\n", "\n")
+            .Trim();
+
+    private static string NormalizeCcliSection(string raw)
+    {
+        var value = (raw ?? "").Trim().Trim('[', ']', ':');
+        var normalized = Regex.Replace(value.Normalize(NormalizationForm.FormD), @"\p{Mn}", "")
+            .ToLowerInvariant();
+        var number = Regex.Match(normalized, @"\d+").Value;
+        if (normalized.StartsWith("pre-chorus") || normalized.StartsWith("pre chorus") ||
+            normalized.StartsWith("pre-refrao") || normalized.StartsWith("pre refrao"))
+            return "Pré-refrão";
+        if (normalized.StartsWith("chorus") || normalized.StartsWith("ch") || normalized.StartsWith("coro") || normalized.StartsWith("refrao"))
+            return "Coro";
+        if (normalized.StartsWith("bridge") || normalized.StartsWith("br") || normalized.StartsWith("ponte"))
+            return "Ponte";
+        if (normalized.StartsWith("verse") || normalized.StartsWith("vers") || normalized.StartsWith("estrofe"))
+            return "Verso " + (number.Length > 0 ? number : "");
+        if (normalized.StartsWith("intro")) return "Introdução";
+        if (normalized.StartsWith("outro") || normalized.StartsWith("ending") || normalized.StartsWith("final"))
+            return "Final";
+        return value.Length > 0 ? value : "Parte";
     }
 
     /// <summary>Importa um registo ou um conjunto JSON de letras por correspondência com a música atual.</summary>
