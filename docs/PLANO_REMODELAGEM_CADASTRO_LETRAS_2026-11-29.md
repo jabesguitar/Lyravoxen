@@ -1,0 +1,92 @@
+> **Protocolo de continuidade:** leia [AGENTS.md](../AGENTS.md), [MEMORIA_CONTINUA.md](../MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](../RETOMADA_ATUAL.md), [histórico](HISTORICO_CADASTRO_LETRAS.md) e [escopo](ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de continuar.
+
+# Plano de remodelagem funcional — 29/11/2026
+
+## 1. Pedido atual do usuário
+- A captura da nova aba Estúdio de Letras foi rejeitada: continua confusa e difícil de operar, semelhante à versão anterior.
+- Reconstruir a experiência de Cadastro de Letras novamente, do zero na camada visual/fluxo, usando as opções e referências anteriormente indicadas e novas comparações com projetos open source.
+- Continuar a pesquisa de letras que o usuário já havia considerado funcional; não regredir nem substituir essa integração sem necessidade.
+- Fazer os blocos funcionarem claramente para seleção e projeção; manter modo manual/automático e atalhos.
+- Fazer a versão equivalente no controle remoto.
+- Atualizar a Ajuda com os novos nomes e procedimentos.
+- Preservar todas as áreas que já funcionam e não foram autorizadas para mudança.
+- Gerar uma cópia/backup antes de alterar o que já foi feito.
+- Na tela Ao vivo, manter somente os campos **Título da música** e **Intérprete**. O campo Autor/Compositor, acrescentado em commit anterior, não deve ser exigido nem aparecer na interface de pesquisa.
+
+## 2. Auditoria da captura e do histórico
+- A captura de 29/11 mostra o Estúdio com três sub-etapas navegáveis, metadados em três colunas, campo de busca separado, grande editor vazio e várias funções fora da área inicial. Mesmo com a intenção de simplificar, a experiência ainda exige que o operador entenda muitas áreas e troque de etapa.
+- A aba Ao vivo na branch atual mostra os campos Intérprete, Autor/Compositor e Título da música.
+- O commit cffb6ccfcffa744b4c0f17074d10ec1f3f9b5d38 (Separate composer, performer and song title fields in lyric editor, 16/11/2026) introduziu Autor/Compositor em MainWindow.xaml, acima dos campos Intérprete/Título.
+- O código usa MusicComposerBox para manter metadados em LyricsEditorDraft, LibraryVideo, histórico e importação/exportação. A decisão de implementação é esconder/remover o campo da interface de operação, não apagar esse dado do modelo nem descartar autores trazidos por arquivos/catálogos.
+- A busca LRCLIB já faz fallback para MusicTrackBox + MusicArtistBox quando o campo secundário de consulta está vazio. Portanto, a interface pode pesquisar diretamente com Título + Intérprete, sem exigir Autor/Compositor.
+- Backup de código criado antes desta etapa: branch backup/pre-cadastro-rebuild-2026-11-29, SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
+- CI #1118 (run 46222241004) concluiu success nos dois jobs. Artefatos: Windows x64 15294024787, portátil 15294621451, instalador 15293958390.
+
+## 3. Pesquisa comparativa renovada
+### Padrões que serão adaptados
+- FreeShow Quick Lyrics: um campo de texto para colar a letra; rótulos [Verse], [Chorus] e outros criam grupos; opção de atribuição automática; máximo de linhas por slide. Lição: entrada em texto único e organização sem preencher cartão por cartão. Não copiar código GPL-3.0.
+- ProPresenter Reflow Editor: editar texto linear e dividir/juntar slides por tecla/ação; ajustar quebras enquanto se vê a prévia. Lição: texto e resultado de projeção precisam estar próximos. Produto proprietário; somente padrão de uso.
+- OpenLP: conteúdo de versos/refrão fica separado da ordem de exibição (ex.: V1 C1 V2 C1). Lição: repetir uma ocorrência por referência, sem copiar novamente a letra. Código GPL-3.0-or-later; não copiar sem compatibilidade formal.
+- Quelea: editor de sequência permite adicionar/remover/reordenar seções por arrastar, duplo clique ou setas e conserva uma única definição por seção. Lição: sequência visual simples e reordenável. Projeto GPLv3; não importar código.
+- Holyrics: biblioteca, descrição de slides, ordenação da sequência sem duplicar o texto e controle móvel; comentários podem ficar restritos à tela de retorno. Lição: operação em culto precisa ser direta e a ordem não deve obrigar a reescrever a letra.
+- EasyWorship: modos Words/Slides, Ctrl+Enter para dividir slides, distinção entre salvar a cópia do roteiro e a biblioteca. Lição: divisão simples e salvamento explícito.
+- WorshipTools Presenter: desktop preparado localmente continua funcionando sem internet; a versão móvel tem funções/níveis de acesso próprios. Lição: controle remoto precisa ser enxuto e a apresentação não pode depender de rede.
+- SongSelect/CCLI: pesquisa e importação de letras sujeitas à licença; preservar número CCLI/copyright quando vierem na fonte. Não contornar autenticação ou direitos.
+- Letras.mus.br: usar como referência de pesquisa manual; não fazer scraping ou extração automatizada proibida pelos termos.
+
+### Fontes verificadas em 29/11/2026
+- FreeShow Quick Lyrics: https://freeshow.app/docs/show
+- FreeShow edição de texto/slides: https://freeshow.app/docs/editing
+- FreeShow licenciamento: https://github.com/ChurchApps/FreeShow
+- ProPresenter Reflow: https://support.renewedvision.com/hc/en-us/articles/34513457866899-How-to-Use-Reflow-Editor-in-ProPresenter
+- OpenLP Song Editor e ordem: https://manual.openlp.org/songs.html
+- OpenLP licença: https://gitlab.com/openlp/openlp/-/blob/master/LICENSE
+- Quelea sequência de músicas: https://quelea-projection.github.io/docs/Song_sequences.html
+- Quelea repositório: https://github.com/quelea-projection/Quelea
+- Holyrics recursos: https://holyrics.com.br/tips/features.html
+- Holyrics tutoriais: https://holyrics.com.br/tutorial.php
+- EasyWorship edição: https://help.easyworship.com/EditaSong.html
+- WorshipTools Presenter: https://www.worshiptools.com/pt-br/presenter
+
+## 4. Direção funcional desta implementação
+Uma única bancada de trabalho, sem as três sub-etapas/telas internas navegáveis. Identificação e pesquisa, letra original, sequência, prévia e projeção devem ficar visíveis no mesmo contexto.
+1. Identificação e pesquisa: apenas Título da música e Intérprete visíveis; um botão de busca LRCLIB usa esses dois campos. Preservar a pesquisa existente, resultados, prévia e as escolhas Usar letra + tempos e Usar texto para revisar.
+2. Letra original: um campo amplo para colar/editar o texto. Uma ação primária Montar sequência divide o texto por parágrafos e reconhece rótulos explícitos. Ferramentas de fonte/arquivo ficam em Mais opções.
+3. Sequência: lista visível ao lado da letra/prévia, agrupada por seção/ocorrência; selecionar um bloco deixa sua prévia evidente. Mover/repetir deve atuar sobre a ocorrência inteira, preservando seus slides.
+4. Projeção: prévia grande e controles diretos Auto/Manual, anterior/próximo, projetar selecionado e marcar início. O clique em bloco no modo manual continua projetando pelo mecanismo existente.
+5. Salvar: Salvar e Cancelar sempre visíveis; nenhuma alteração temporal pode persistir sem Salvar.
+6. Avançado: Whisper local, timeline/nudges/ritmo, importação/exportação, fontes externas e sincronização entre computadores em painéis recolhidos. Não remover essas funções.
+7. Controle remoto: manter apenas a área Letras; prioridade a prévia, Auto/Manual, anterior/próximo, projeção, salvar/descartar e operações de sequência úteis no telefone.
+8. Ajuda: explicar a nova tela, busca por Título + Intérprete, seleção/projeção, sequência, marcação, atalhos, salvar/cancelar e controles no celular.
+
+## 5. Proteção de escopo
+Não alterar Próxima Música, player/transporte global, Biblioteca Offline, Pedidos, Bíblia, temas, navegação global, janela de projeção compartilhada ou integração Holyrics compartilhada. O campo interno de compositor permanece preservado em dados existentes/importados, embora não apareça como input na pesquisa.
+
+## 6. Arquivos planejados
+- src/Lyravoxen.Desktop/MainWindow.xaml: remodelar somente ManualSyncTab; na área Ao vivo, retirar a apresentação visual do campo Autor/Compositor, conservando o controle interno oculto para compatibilidade.
+- src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs: só ajustar a origem da pesquisa, sincronização de estado ou seleção/projeção se a nova tela exigir; evitar reescrever parser/serviços sem teste de necessidade.
+- src/Lyravoxen.Desktop/MainWindow.Help.cs: atualizar somente RegisterHelp.
+- src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs e src/Lyravoxen.Desktop/Services/RemoteControlServer.cs: só área/HTML/estado p-lyrics.
+- tests/Lyravoxen.TimelineTests/Program.cs, tests/js/phone.test.mjs, tests/help_coverage.py: testes diretamente relacionados.
+- docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md, docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md, docs/STATUS_ATUAL_CADASTRO_LETRAS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md.
+
+## 7. Critérios de aceite
+- Um operador entende a ação seguinte sem trocar entre três abas internas.
+- Só aparecem Título e Intérprete como campos de busca/identificação.
+- A pesquisa conhecida como funcional continua disponível e continua aplicando letra sincronizada ou texto para revisar.
+- Texto-fonte e sequência ficam acessíveis em uma mesma tela.
+- Seleção em manual projeta o bloco; lista/atalhos mantêm sequência previsível.
+- Repetir/mover preserva a ocorrência inteira.
+- Edição de tempo continua não destrutiva até Salvar.
+- Cancelar restaura o último cadastro sem comandar o player.
+- As funções avançadas continuam acessíveis, mas recolhidas.
+- Área Letras remota e Ajuda correspondem ao comportamento novo.
+- CI Windows, timeline, Help coverage, C# static, Worker, Playwright e três artefatos completam com sucesso.
+- Diff comprova que todas as áreas protegidas permaneceram intactas.
+- Testes manuais com música/projetor/Holyrics permanecem identificados como pendentes até execução real.
+
+## 8. Classificação das decisões
+- Pedido do usuário: reconstruir do zero a experiência do Cadastro de Letras; pesquisa deve continuar funcional; controle remoto e Ajuda; preservar o que funciona; somente Título e Intérprete visíveis na pesquisa.
+- Decisão do usuário: ocultar Autor/Compositor na interface da área Ao vivo/pesquisa.
+- Decisão técnica de preservação: manter o valor de compositor em dados importados/salvos, sem input visível, para não apagar metadados antigos.
+- Direção técnica executável: bancada de uma página, texto-fonte + sequência + prévia simultâneos e recursos avançados recolhidos. Esta composição implementa o pedido amplo de remodelagem, mas detalhes visuais continuam sujeitos à validação do usuário.
