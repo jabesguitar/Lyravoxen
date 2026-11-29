@@ -238,6 +238,7 @@ public partial class MainWindow
             new HelpItem("Avanço automático", "Quando marcado, usa os tempos salvos ou o reconhecimento local incremental durante a reprodução. Isso não é alinhamento completo antecipado de toda a música."),
             new HelpItem("Manual", "Desativa o avanço automático. Nesse modo, selecionar/clicar um bloco projeta-o; a música continua no ponto atual."),
             new HelpItem("◀ Anterior / Próximo ▶", "Navega pelo roteiro. No modo Manual, o bloco alcançado é enviado ao telão; no modo automático, a navegação apenas seleciona o bloco para conferência."),
+            new HelpItem("⏱ Marcar início do bloco", "No controle remoto, registra o instante atual como início do bloco selecionado. Só fica habilitado quando há música tocando e um bloco selecionado; a marcação aguarda Salvar cadastro."),
             new HelpItem("Marcar início", "Registra o segundo atual como início do cartão selecionado. A marcação fica no rascunho até Salvar cadastro."),
             new HelpItem("Marcar próxima · Espaço", "Registra o início da próxima frase pendente e avança a seleção. O atalho Espaço executa a mesma ação quando a lista está focada."),
             new HelpItem("Atalhos do teclado", "Setas para cima/baixo ou esquerda/direita navegam entre blocos; Enter projeta o selecionado; Espaço marca a frase; Ctrl + seta para cima/baixo move a ocorrência inteira."),
@@ -260,7 +261,7 @@ public partial class MainWindow
             new HelpItem("Sincronizar biblioteca entre computadores", "A sincronização atual compartilha cadastros salvos associados a vídeos do YouTube quando os computadores usam o mesmo Worker e ADMIN_TOKEN. Não envia áudio, caminhos locais nem rascunhos; fichas MP3/WAV locais ainda não estão incluídas."),
             new HelpItem("Ativar sincronização dos cadastros desta instalação", "Permite participar da sincronização opcional entre computadores com o mesmo Worker e ADMIN_TOKEN."),
             new HelpItem("⇄ Sincronizar agora", "Executa uma rodada imediata de envio e recebimento das revisões salvas."),
-            new HelpItem("Pelo celular", "A aba Letras do controle permite alternar Auto/Manual, navegar, selecionar e projetar blocos, repetir/mover ocorrências, colar a letra e salvar ou descartar o rascunho. Importação de arquivos e edição longa continuam no desktop.")
+            new HelpItem("Pelo celular", "A aba Letras do controle permite alternar Auto/Manual, navegar, selecionar/projetar blocos, marcar o início do bloco selecionado durante a música, repetir/mover ocorrências, colar a letra e salvar ou descartar o rascunho. O telefone mostra título e intérprete; importação de arquivos e edição longa continuam no desktop.")
         });
 
     private static readonly HelpPage NextSongHelp = new(
