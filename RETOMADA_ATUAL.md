@@ -3622,3 +3622,7 @@ Regras:
 
 ## Próximo ajuste registrado — Help coverage
 CI #1106 está falhando porque RegisterHelp não menciona quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”. O próximo commit deve alterar somente RegisterHelp em MainWindow.Help.cs; depois rodar CI completo.
+
+
+## Próximo ajuste registrado — Playwright #1108
+O teste `phone.test.mjs:202` selecionou texto oculto do painel Letras porque a nova descrição inclui “Projetar”. O próximo patch altera só a frase de orientação dentro de `p-lyrics`, trocando por “enviar ao telão”. Rotas e outras áreas ficam inalteradas.

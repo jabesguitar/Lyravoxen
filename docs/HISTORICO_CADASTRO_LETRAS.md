@@ -480,3 +480,9 @@ Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
 - CI #1106 (run 46220139688) parou em Help coverage; faltam menções a quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”.
 - Intenção da próxima alteração: modificar somente `src/Lyravoxen/MainWindow.Help.cs` (seção `RegisterHelp`), sem alterar código de UI, handlers ou outras abas. Acrescentar explicações contextuais para os quatro controles, preservando o fluxo simplificado.
 - Depois executar `tests/help_coverage.py` pelo CI e verificar se o job avança para C# static, Worker, mobile e Windows.
+
+
+## 28/11/2026 — Registro prévio: corrigir colisão de texto no Playwright móvel
+- CI #1108 (run 46220331814) passou em continuidade, offline media, Help coverage, C# static, Worker e formulário; falhou no Playwright da página móvel na linha 202 do teste `phone.test.mjs`.
+- Causa: a descrição textual adicionada em `p-lyrics` contém o termo “Projetar”; um teste antigo usa `text=Projetar` e resolve primeiro o texto do painel Letras oculto, em vez do botão visível de outra área.
+- Próxima alteração autorizada: alterar somente a frase de orientação dentro do HTML `p-lyrics` em `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, substituindo “projetar” por “enviar ao telão”; não mudar botões, rotas ou outras áreas. Depois repetir Playwright e CI Windows.
