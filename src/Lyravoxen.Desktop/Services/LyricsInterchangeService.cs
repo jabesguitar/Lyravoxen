@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 using Lyravoxen.Models;
@@ -19,7 +20,7 @@ public static class LyricsInterchangeService
         @"(?m)^\s*(?:\d+\s*\r?\n)?(?<start>\d{2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(?<end>\d{2}:\d{2}:\d{2}[,.]\d{3})[^\r\n]*\r?\n(?<text>.*?)(?=\r?\n\s*\r?\n|\z)",
         RegexOptions.Compiled | RegexOptions.Singleline);
 
-    public static LyricsInterchangeDocument Import(string path, string content)
+    public static LyricsInterchangeDocument Import(string path, string content, string requestedTrack = "", string requestedArtist = "")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(content);
@@ -44,8 +45,65 @@ public static class LyricsInterchangeService
             ".lrc" => ImportLrc(content),
             ".srt" => ImportSrt(content),
             ".txt" => new LyricsInterchangeDocument("", "", "", NormalizeText(content), new List<LyricCue>()),
+            ".json" => ImportPublicDomainJson(content, requestedTrack, requestedArtist),
             _ => throw new NotSupportedException("Use OpenLyrics/OpenSong XML, LRC, SRT ou TXT.")
         };
+    }
+
+    /// <summary>Importa um registo ou um conjunto JSON de letras por correspondência com a música atual.</summary>
+    public static LyricsInterchangeDocument ImportPublicDomainJson(string content, string requestedTrack, string requestedArtist = "")
+    {
+        using var document = JsonDocument.Parse(content ?? "");
+        var root = document.RootElement;
+        var candidates = new List<(int Score, int ArtistScore, string Title, string Author, string Lyrics)>();
+
+        IEnumerable<JsonElement> Items()
+        {
+            if (root.ValueKind == JsonValueKind.Array) return root.EnumerateArray().ToArray();
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("songs", out var songs) && songs.ValueKind == JsonValueKind.Array)
+                return songs.EnumerateArray().ToArray();
+            if (root.ValueKind == JsonValueKind.Object) return new[] { root };
+            return Array.Empty<JsonElement>();
+        }
+
+        foreach (var item in Items())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            string Read(string key) =>
+                item.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
+                    ? value.GetString() ?? "" : "";
+            var title = Read("title");
+            var author = Read("author");
+            var lyrics = Read("lyrics");
+            if (title.Length == 0 || lyrics.Length == 0) continue;
+            var score = LyricsCatalogRanking.GetNameMatchScore(requestedTrack, title);
+            var artistScore = string.IsNullOrWhiteSpace(requestedArtist)
+                ? 0 : LyricsCatalogRanking.GetNameMatchScore(requestedArtist, author);
+            candidates.Add((score, artistScore, title, author, lyrics.Trim()));
+        }
+
+        if (candidates.Count == 0)
+            throw new InvalidDataException("O arquivo JSON não contém músicas com título, autor e letra.");
+
+        if (string.IsNullOrWhiteSpace(requestedTrack))
+        {
+            if (candidates.Count != 1)
+                throw new InvalidDataException("Este arquivo contém várias músicas. Carregue a música desejada e informe o título no Cadastro de Letras antes de importar o catálogo.");
+            var single = candidates[0];
+            return new LyricsInterchangeDocument(single.Title, "", single.Author, single.Lyrics, new List<LyricCue>());
+        }
+
+        var ranked = candidates.OrderByDescending(item => item.Score)
+            .ThenByDescending(item => item.ArtistScore)
+            .ToList();
+        var best = ranked[0];
+        if (best.Score < 65)
+            throw new InvalidDataException("Não encontrei uma correspondência confiável para '" + requestedTrack + "' neste JSON. Confira o título ou pesquise a música no próprio repositório.");
+        var ties = ranked.Where(item => item.Score == best.Score && item.ArtistScore == best.ArtistScore).ToList();
+        if (ties.Count > 1)
+            throw new InvalidDataException("Encontrei mais de uma música com título parecido neste JSON. Refine o título ou o intérprete antes de importar.");
+        return new LyricsInterchangeDocument(best.Title, "", best.Author, best.Lyrics, new List<LyricCue>());
     }
 
     public static LyricsInterchangeDocument ImportLrc(string content)
