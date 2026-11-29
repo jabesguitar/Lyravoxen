@@ -1224,7 +1224,10 @@ public partial class MainWindow : Window
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             if (!keepEditorDraftForSameSong)
+            {
                 ReloadLyricsCardsFromCurrentVideo();
+                UpdateLyricsRightsStatus();
+            }
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
                 ? $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
