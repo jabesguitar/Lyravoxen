@@ -45,3 +45,9 @@ Substituir a interface de três etapas rejeitada por uma bancada única, mais di
 
 ## Próxima ação
 O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a usabilidade da bancada, busca por título/intérprete, teclas, projeção/Auto/Manual, marcação remota, salvamento/cancelamento e integração Holyrics. Registrar qualquer correção após o retorno do usuário.
+
+## Nova etapa de usabilidade — 29/11/2026
+- Captura do usuário identificou ausência visual da lista de blocos, navegação por setas sem foco previsível e prévia horizontal pequena.
+- Backup criado: `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`).
+- Em andamento: reservar altura para lista, mostrar cartões individualmente sem agrupamento colapsável, prévia 4:3/quase quadrada com anterior/próximo lateral, foco explícito no mouse e atalhos de navegação/salvamento.
+- Código/CI desta etapa ainda pendentes; áreas protegidas permanecem fora do escopo.
