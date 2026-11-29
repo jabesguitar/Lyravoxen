@@ -1,3 +1,7 @@
+# PRIORIDADE ATUAL
+
+**PROTOCOLO obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre no GitHub qualquer próxima etapa antes de implementar.
+
 undefined
 
 ## 28/11/2026 — Registro prévio: corrigir cenário de limite no teste mobile Letras
