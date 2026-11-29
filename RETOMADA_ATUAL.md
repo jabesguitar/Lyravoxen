@@ -3618,3 +3618,7 @@ Regras:
 - Persistência para reabrir a música com a estrutura/sincronização preservada.
 - Versão equivalente no controle pelo celular.
 - Botões precisam executar ações reais; remover apenas controles comprovadamente sem uso, sem apagar funções úteis.
+
+
+## Próximo ajuste registrado — Help coverage
+CI #1106 está falhando porque RegisterHelp não menciona quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”. O próximo commit deve alterar somente RegisterHelp em MainWindow.Help.cs; depois rodar CI completo.

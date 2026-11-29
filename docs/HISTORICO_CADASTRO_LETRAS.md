@@ -474,3 +474,9 @@ Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
 - Auditoria: draft e Save explícito são preserváveis; mover atual desloca cartão individual; Remote Letras não salva/descarta draft no telefone.
 - Arquitetura em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md antes do primeiro commit de UI.
 - Próxima fase: reconstruir somente ManualSyncTab, mover ocorrências inteiras, atualizar somente p-lyrics e RegisterHelp, adicionar testes. Próxima Música e demais áreas seguem protegidas.
+
+
+## 28/11/2026 — Registro prévio: completar Help coverage após o novo Estúdio
+- CI #1106 (run 46220139688) parou em Help coverage; faltam menções a quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”.
+- Intenção da próxima alteração: modificar somente `src/Lyravoxen/MainWindow.Help.cs` (seção `RegisterHelp`), sem alterar código de UI, handlers ou outras abas. Acrescentar explicações contextuais para os quatro controles, preservando o fluxo simplificado.
+- Depois executar `tests/help_coverage.py` pelo CI e verificar se o job avança para C# static, Worker, mobile e Windows.

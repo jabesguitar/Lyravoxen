@@ -1989,3 +1989,9 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Artefatos #1014: installer 15288415291; portable 15288380272; Windows 15288320460.
 - WPF deixou warnings não bloqueantes: using duplicado, nullable e chamadas async não aguardadas.
 - Validação manual ainda pendente para diálogo, cancel edit, Holyrics, Auto/Manual, mobile Letras, pedido Offline, queda de internet e retorno YouTube. Ver docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1014.md.
+
+
+## 28/11/2026 — Registro prévio: completar Help coverage após o novo Estúdio
+- CI #1106 (run 46220139688) parou em Help coverage; faltam menções a quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”.
+- Intenção da próxima alteração: modificar somente `src/Lyravoxen/MainWindow.Help.cs` (seção `RegisterHelp`), sem alterar código de UI, handlers ou outras abas. Acrescentar explicações contextuais para os quatro controles, preservando o fluxo simplificado.
+- Depois executar `tests/help_coverage.py` pelo CI e verificar se o job avança para C# static, Worker, mobile e Windows.
