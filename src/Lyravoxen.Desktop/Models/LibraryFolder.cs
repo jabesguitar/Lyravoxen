@@ -16,6 +16,10 @@ public sealed class LibraryVideo
     public string TrackName { get; set; } = "";
     public string Artist { get; set; } = "";
     public string Composer { get; set; } = "";
+    /// <summary>Copyright e editora informados pela fonte, especialmente CCLI SongSelect.</summary>
+    public string CopyrightNotice { get; set; } = "";
+    /// <summary>Número CCLI associado ao texto importado, quando existe.</summary>
+    public string CcliSongNumber { get; set; } = "";
     public string Url { get; set; } = "";
     public bool IsOffline { get; set; }
     public string? LocalPath { get; set; }
