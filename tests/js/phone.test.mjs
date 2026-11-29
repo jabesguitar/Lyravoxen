@@ -20,6 +20,8 @@ function handle(c,a){
   S.log.push([c,a]);
   switch(c){
    case 'lyricsstate':return JSON.stringify(S.lyricsState);
+   case 'lyricssearch':S.lyricsSearchArgument=a;return JSON.stringify({query:'Canção de teste Grupo teste',message:'2 versões encontradas.',results:[{index:0,title:'Canção de teste',artist:'Grupo teste',album:'Ao Vivo',duration:'03:20',timedCount:12,hasTimed:true,preview:'Primeira linha\\nSegunda linha'},{index:1,title:'Canção de teste (estúdio)',artist:'Grupo teste',album:'Estúdio',duration:'03:18',timedCount:0,hasTimed:false,preview:'Letra sem tempos'}]});
+   case 'lyricsuse':S.lyricsUseArgument=a;S.lyricsState.unsaved=true;return '✅ Letra importada para o rascunho.';
    case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
    case 'lyricsmark':S.lyricsState.unsaved=true;S.log.push(['lyricsmark','']);return 'Início da frase marcado.';
    case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
@@ -334,6 +336,17 @@ S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
 await page.click('#t-lyrics');
 await page.waitForSelector('#lyricslist .lyric-block');
 ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
+ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
+await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
+await page.click('#b-lyrics-search'); await page.waitForSelector('#lyrics-search-results .lyric-result');
+ok(lastCall('lyricssearch')[1]===JSON.stringify({title:'Canção de teste',artist:'Grupo teste'}),'controle envia título e intérprete à pesquisa online LRCLIB');
+ok(await page.locator('#lyrics-search-results .lyric-result').count()===2&&(await text('lyrics-search-status')).includes('2 versões'),'controle mostra prévias e versões encontradas');
+await page.locator('#lyrics-search-results .lyric-result').first().locator('button:has-text("Importar letra + tempos")').click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsuse')[1]==='0|timed','importar letra com tempos envia a versão escolhida ao computador');
+ok((await text('lyrics-search-status')).includes('✅'),'resultado importado aparece no rascunho');
+await page.click('#b-lyrics-search'); await page.waitForSelector('#lyrics-search-results .lyric-result');
+await page.locator('#lyrics-search-results .lyric-result').nth(1).locator('button:has-text("Importar texto")').click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsuse')[1]==='1|text','importar somente texto envia a versão escolhida ao computador');
 ok((await text('lyricsposition'))==='Bloco 1 de 2 · toque em qualquer cartão para voltar a ele.','Remote mostra a posição do bloco selecionado e a quantidade total');
 ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
