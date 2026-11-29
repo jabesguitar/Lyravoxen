@@ -11,6 +11,22 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
+    private void UpdateLyricsRightsStatus(string? copyrightNotice = null, string? ccliSongNumber = null)
+    {
+        if (LyricsRightsStatusText is null) return;
+        var copyright = copyrightNotice ?? _lyricsEditorDraft?.CopyrightNotice ?? _currentVideo?.CopyrightNotice ?? "";
+        var ccli = ccliSongNumber ?? _lyricsEditorDraft?.CcliSongNumber ?? _currentVideo?.CcliSongNumber ?? "";
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(ccli)) parts.Add("CCLI " + ccli);
+        if (!string.IsNullOrWhiteSpace(copyright)) parts.Add(copyright);
+        LyricsRightsStatusText.Text = parts.Count == 0
+            ? ""
+            : "DIREITOS / FONTE: " + string.Join(" · ", parts);
+        LyricsRightsStatusText.Visibility = parts.Count == 0
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
     private void ImportLyricsFile_Click(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null)
@@ -37,6 +53,7 @@ public partial class MainWindow
             var composer = string.IsNullOrWhiteSpace(imported.Composer) ? MusicComposerBox.Text : imported.Composer;
             var artist = string.IsNullOrWhiteSpace(imported.Artist) ? MusicArtistBox.Text : imported.Artist;
             if (!StageLyricsCatalogResult(track, artist, imported.FullLyrics, imported.Cues, composer, imported.CopyrightNotice, imported.CcliSongNumber)) return;
+            UpdateLyricsRightsStatus(imported.CopyrightNotice, imported.CcliSongNumber);
 
             var timed = imported.Cues.Count;
             var rightsInfo = string.IsNullOrWhiteSpace(imported.CopyrightNotice)
