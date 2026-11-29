@@ -247,7 +247,7 @@ public partial class MainWindow
             new HelpItem("↪ Continuar daqui", "Começa no bloco selecionado e continua a partir do segundo atual, sem reiniciar a música."),
             new HelpItem("Concluir", "Encerra a sessão de marcação e mantém os tempos no rascunho. Use Salvar cadastro para gravá-los."),
             new HelpItem("Cancelar marcação", "Descarta somente as marcações feitas na sessão atual, sem alterar tempos que já estavam salvos."),
-            new HelpItem("↶ Desfazer", "Reverte a última marcação/alteração da sessão atual no rascunho."),
+            new HelpItem("↶ Desfazer marcação", "Reverte a última marcação/alteração da sessão atual no rascunho. Use quando precisar corrigir a última frase marcada."),
             new HelpItem("Reconhecer cantado (offline)", "Usa Whisper local durante a reprodução. Frases com baixa confiança devem ser revisadas; o reconhecimento não analisa toda a música antecipadamente."),
             new HelpItem("Ajuste fino de tempo", "Abre os ajustes de sincronização menos frequentes. As mudanças ficam no rascunho até salvar."),
             new HelpItem("−0,5 s / −0,1 s / +0,1 s / +0,5 s", "Ajusta o tempo do cartão selecionado e dos próximos cartões marcados. O áudio não é pausado, reiniciado ou reposicionado."),
