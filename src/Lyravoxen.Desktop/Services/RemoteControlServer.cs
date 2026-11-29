@@ -432,8 +432,8 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  <div class="card">
   <h2>🔎 Pesquisar letra online</h2>
   <div class="dim">Busca gratuita no LRCLIB. Informe o título e, se souber, o intérprete. Escolha a versão e importe para o rascunho do computador.</div>
-  <input id="lyrics-search-title" placeholder="Título da música" autocomplete="off">
-  <input id="lyrics-search-artist" placeholder="Intérprete (opcional)" autocomplete="off">
+  <input id="lyrics-search-title" placeholder="Título da música" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()">
+  <input id="lyrics-search-artist" placeholder="Intérprete (opcional)" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()">
   <button class="main" id="b-lyrics-search" onclick="searchRemoteLyrics()">🔍 Pesquisar letras</button>
   <div class="dim" id="lyrics-search-status" aria-live="polite">A pesquisa não pausa nem reposiciona a música.</div>
   <div id="lyrics-search-results"></div>
