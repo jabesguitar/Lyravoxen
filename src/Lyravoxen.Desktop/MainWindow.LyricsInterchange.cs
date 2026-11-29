@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Xml;
 using System.Windows;
+using System.Windows.Controls;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 using Microsoft.Win32;
@@ -65,52 +66,57 @@ public partial class MainWindow
             return;
         }
 
-        var dialog = new SaveFileDialog
-        {
-            Title = "Exportar cadastro de letra",
-            FileName = SafeLyricsFileName(MusicTrackBox.Text, MusicArtistBox.Text),
-            AddExtension = true,
-            OverwritePrompt = true
-        };
-        var format = LyricsExportFormatBox.SelectedItem is ComboBoxItem selectedFormat
-            ? selectedFormat.Tag?.ToString()?.ToLowerInvariant() ?? "xml"
-            : "xml";
-        var exportCues = BuildCurrentLyricsDraftCues();
-        string content;
-        switch (format)
-        {
-            case "lrc":
-                dialog.Filter = "Letra sincronizada LRC|*.lrc";
-                dialog.DefaultExt = ".lrc";
-                content = LyricsInterchangeService.ExportLrc(exportCues, MusicTrackBox.Text, MusicArtistBox.Text, MusicComposerBox.Text);
-                break;
-            case "srt":
-                dialog.Filter = "Legendas SubRip|*.srt";
-                dialog.DefaultExt = ".srt";
-                content = LyricsInterchangeService.ExportSrt(exportCues);
-                break;
-            case "txt":
-                dialog.Filter = "Texto simples|*.txt";
-                dialog.DefaultExt = ".txt";
-                content = LyricsInterchangeService.ExportText(ManualLyricsBox.Text);
-                break;
-            default:
-                dialog.Filter = "OpenLyrics XML|*.xml";
-                dialog.DefaultExt = ".xml";
-                content = LyricsInterchangeService.ExportOpenLyrics(
-                    MusicTrackBox.Text, MusicComposerBox.Text, MusicArtistBox.Text, ManualLyricsBox.Text);
-                break;
-        }
-
-        if (dialog.ShowDialog(this) != true) return;
         try
         {
+            var dialog = new SaveFileDialog
+            {
+                Title = "Exportar cadastro de letra",
+                FileName = SafeLyricsFileName(MusicTrackBox.Text, MusicArtistBox.Text),
+                AddExtension = true,
+                OverwritePrompt = true
+            };
+            var format = LyricsExportFormatBox.SelectedItem is ComboBoxItem selectedFormat
+                ? selectedFormat.Tag?.ToString()?.ToLowerInvariant() ?? "xml"
+                : "xml";
+            var exportCues = BuildCurrentLyricsDraftCues();
+            string content;
+            switch (format)
+            {
+                case "lrc":
+                    dialog.Filter = "Letra sincronizada LRC|*.lrc";
+                    dialog.DefaultExt = ".lrc";
+                    content = LyricsInterchangeService.ExportLrc(exportCues, MusicTrackBox.Text, MusicArtistBox.Text, MusicComposerBox.Text);
+                    break;
+                case "srt":
+                    dialog.Filter = "Legendas SubRip|*.srt";
+                    dialog.DefaultExt = ".srt";
+                    content = LyricsInterchangeService.ExportSrt(exportCues);
+                    break;
+                case "txt":
+                    dialog.Filter = "Texto simples|*.txt";
+                    dialog.DefaultExt = ".txt";
+                    content = LyricsInterchangeService.ExportText(ManualLyricsBox.Text);
+                    break;
+                default:
+                    dialog.Filter = "OpenLyrics XML|*.xml";
+                    dialog.DefaultExt = ".xml";
+                    content = LyricsInterchangeService.ExportOpenLyrics(
+                        MusicTrackBox.Text, MusicComposerBox.Text, MusicArtistBox.Text, ManualLyricsBox.Text,
+                        BuildExecutionOrderFromCards());
+                    break;
+            }
+
+            if (dialog.ShowDialog(this) != true) return;
             File.WriteAllText(dialog.FileName, content, new UTF8Encoding(false));
             StatusText.Text = "Letra exportada em " + Path.GetFileName(dialog.FileName) + ".";
         }
+        catch (InvalidDataException ex)
+        {
+            StatusText.Text = ex.Message;
+        }
         catch (Exception ex)
         {
-            StatusText.Text = "Não foi possível salvar o arquivo exportado: " + ex.Message;
+            StatusText.Text = "Não foi possível exportar a letra: " + ex.Message;
             AppLog.Error("Exportação de letra falhou", ex);
         }
     }
