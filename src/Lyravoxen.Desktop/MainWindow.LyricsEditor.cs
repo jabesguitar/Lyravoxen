@@ -90,6 +90,7 @@ public partial class MainWindow
     private bool _legacyCueDraftPendingSave;
     private System.Windows.Threading.DispatcherTimer? _lyricsCardsBuildTimer;
     private string _lyricsEditorBuiltFromText = "";
+    private bool _lyricsCardsNeedRebuild;
     private List<LyricsEditorCard> _automaticCardSequence = new();
     private List<(LyricsEditorCard Card, string Line, int CardIndex, int LineIndex)> _automaticCardLines = new();
 
@@ -283,6 +284,9 @@ public partial class MainWindow
         var source = ManualLyricsBox.Text;
         if (string.IsNullOrWhiteSpace(source))
         {
+            _lyricsCardsNeedRebuild = false;
+            _lyricsStructureDraft = null;
+            _lyricsCardsNeedRebuild = false;
             _lyricsEditorBuiltFromText = "";
             _lyricsEditorCards.Clear();
             LyricsLineCardsList.SelectedIndex = -1;
@@ -296,8 +300,9 @@ public partial class MainWindow
             return;
         }
 
-        LyricsBlocksCountText.Text = "Organizando automaticamente os blocos…";
-        LyricsEditorStatus.Text = "A letra será dividida em cartões assim que você terminar de colar ou editar.";
+        _lyricsCardsNeedRebuild = true;
+        LyricsBlocksCountText.Text = "Atualizando cartões automaticamente…";
+        LyricsEditorStatus.Text = "A sequência anterior ficará desatualizada até esta montagem terminar. Salvar também força a atualização.";
         _lyricsCardsBuildTimer?.Start();
     }
 
@@ -605,6 +610,7 @@ public partial class MainWindow
         }
 
         _lyricsEditorBuiltFromText = source;
+        _lyricsCardsNeedRebuild = false;
         LyricsEditorStatus.Text = _lyricsEditorCards.Count > 0
             ? $"{_lyricsEditorCards.Count} cartões selecionáveis · {_lyricsStructureDraft.Sections.Count} blocos-fonte."
             : "Não foi possível dividir o texto em blocos. Separe as estrofes com uma linha em branco e tente novamente.";
@@ -1211,7 +1217,10 @@ public partial class MainWindow
                 _manualDraftCuesPendingSave && _manualDraftCues.Count > 0)
                 ManualLyricsBox.Text = string.Join(Environment.NewLine, _manualDraftCues.Select(cue => cue.Text));
 
-            if (_lyricsEditorCards.Count == 0 || string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            if (_lyricsCardsNeedRebuild ||
+                _lyricsEditorCards.Count == 0 ||
+                string.IsNullOrWhiteSpace(ManualLyricsBox.Text) ||
+                !string.Equals(_lyricsEditorBuiltFromText, ManualLyricsBox.Text.Trim(), StringComparison.Ordinal))
             {
                 BuildLyricsCards_Click(sender, new RoutedEventArgs());
                 if (_lyricsEditorCards.Count == 0 && !_manualDraftCuesPendingSave) return;
