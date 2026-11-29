@@ -1211,6 +1211,7 @@ public partial class MainWindow : Window
             if (!keepEditorDraftForSameSong)
             {
                 MusicTrackBox.Text = _currentVideo.TrackName;
+                MusicComposerBox.Text = _currentVideo.Composer;
                 MusicArtistBox.Text = _currentVideo.Artist;
                 ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
             }
@@ -2086,11 +2087,12 @@ public partial class MainWindow : Window
         {
             existing.Title = displayTitle;
             existing.TrackName = MusicTrackBox.Text.Trim();
+            existing.Composer = MusicComposerBox.Text.Trim();
             existing.Artist = MusicArtistBox.Text.Trim();
             existing.Url = url;
             existing.LastUsed = DateTime.Now;
         }
-        else _history.Insert(0, new VideoHistoryItem { VideoId = videoId, Title = displayTitle, TrackName = MusicTrackBox.Text.Trim(), Artist = MusicArtistBox.Text.Trim(), Url = url, LastUsed = DateTime.Now });
+        else _history.Insert(0, new VideoHistoryItem { VideoId = videoId, Title = displayTitle, TrackName = MusicTrackBox.Text.Trim(), Composer = MusicComposerBox.Text.Trim(), Artist = MusicArtistBox.Text.Trim(), Url = url, LastUsed = DateTime.Now });
         _history.Sort((a, b) => b.LastUsed.CompareTo(a.LastUsed));
         SaveHistory();
         RefreshHistory();
@@ -3074,7 +3076,7 @@ public partial class MainWindow : Window
     private void MusicMetadata_LostFocus(object sender, RoutedEventArgs e)
     {
         if (_currentVideo is null) return;
-        SetLyricsEditorDirty("Título/intérprete alterado no rascunho. Clique em Salvar cadastro para gravar.");
+        SetLyricsEditorDirty("Título, autor ou intérprete alterado no rascunho. Clique em Salvar cadastro para gravar.");
     }
 
     private void UpdateCurrentHistoryMetadata()
@@ -3083,6 +3085,7 @@ public partial class MainWindow : Window
         var item = _history.FirstOrDefault(entry => entry.VideoId == _currentVideo.VideoId);
         if (item is null) return;
         item.TrackName = MusicTrackBox.Text.Trim();
+        item.Composer = MusicComposerBox.Text.Trim();
         item.Artist = MusicArtistBox.Text.Trim();
         item.LastUsed = DateTime.Now;
         _history.Sort((a, b) => b.LastUsed.CompareTo(a.LastUsed));
@@ -3093,6 +3096,9 @@ public partial class MainWindow : Window
     private void SaveCurrentVideoMetadata()
     {
         if (_currentVideo is null) return;
+        _currentVideo.TrackName = MusicTrackBox.Text.Trim();
+        _currentVideo.Composer = MusicComposerBox.Text.Trim();
+        _currentVideo.Artist = MusicArtistBox.Text.Trim();
         foreach (var saved in _library.SelectMany(folder => folder.Videos)
             .Where(item => item.IsOffline == _currentVideo.IsOffline &&
                 (item.IsOffline
