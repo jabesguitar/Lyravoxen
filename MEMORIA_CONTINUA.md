@@ -29,6 +29,61 @@
 - **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
 
 
+# PRIORIDADE ATUAL
+
+**PROTOCOLO obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre no GitHub qualquer próxima etapa antes de implementar.
+
+# ESTADO ATUAL — TERCEIRA RODADA DO CADASTRO DE LETRAS CONCLUÍDA (29/11/2026)
+
+## CI #1183 — conclusão final da terceira rodada (29/11/2026)
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
+- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
+- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
+- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
+- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
+- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
+- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
+- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
+- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
+- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
+
+### Implementação entregue
+- Três zonas na bancada: texto-fonte, cartões visíveis/selecionáveis e prévia 4:3/quase quadrada com navegação lateral.
+- Mouse e setas navegam; foco é restaurado na lista; Enter projeta; Espaço marca; Ctrl+S salva; Ctrl+seta move ocorrência.
+- Remote Letras pesquisa LRCLIB por título/intérprete, mostra versões e prévias, importa texto ou tempos, seleciona/projeta cartões, marca início e salva/descarta.
+- Título/intérprete digitados pelo operador são preservados; Enter dispara pesquisa.
+- Ajuda e Playwright atualizados; 132/132 testes mobile.
+
+## PRÓXIMA PRIORIDADE
+O código e os três pacotes estão aprovados. Aguardar apenas o teste manual do usuário com faixa real, projetor e Holyrics. Não modificar outras abas; corrigir somente problemas reproduzidos e não fazer merge em main sem ordem explícita.
+
+# ESTADO ATUAL — NOVA BANCADA ÚNICA (29/11/2026)
+
+
+## 29/11/2026 — Segunda reconstrução: bancada única e marcação no Remote
+- A UI de três etapas foi rejeitada pelo usuário; a nova `ManualSyncTab` agora é uma bancada única com letra-fonte, sequência, prévia, Auto/Manual e salvar/cancelar no mesmo contexto.
+- Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. O modelo Composer continua preservado internamente e em importações; controles correspondentes estão ocultos.
+- A busca principal usa `SearchLyricsForCurrentTrack_Click` para limpar a query alternativa e chamar o fluxo LRCLIB existente, que combina MusicTrackBox + MusicArtistBox.
+- Remote `p-lyrics` recebeu comando `lyricsmark` para marcar a ocorrência selecionada; habilitado apenas quando a música toca e há seleção. A marcação fica em rascunho.
+- Ajuda `RegisterHelp` refeita para os controles novos e atalhos. Teste `phone.test.mjs` cobre ação e habilitação/desabilitação de Marcar início.
+- Arquivos de código nesta etapa: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, `MainWindow.Help.cs`, `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`.
+- Documentos atualizados: pesquisa (inclui Quelea/licença GPLv3 e atalhos), arquitetura, escopo e plano de remodelagem.
+- CI da nova versão ainda pendente. Teste real de palco/Holyrics permanece pendente do usuário.
+
+
+# PRIORIDADE EXECUTIVA — NOVA RECONSTRUÇÃO DO ESTÚDIO (29/11/2026)
+
+## 29/11/2026 — Registro prévio: nova reconstrução funcional após rejeição do Estúdio
+- **Pedido do usuário:** rejeitou a primeira bancada de três etapas porque continua difícil de operar; ordenou nova remodelagem do zero, com pesquisa de referências/aplicativos e projetos open source, execução e correção de erros; preservar pesquisa já funcional, criar versão remota, atualizar Ajuda, não alterar o que funciona e manter apenas Título + Intérprete na busca. Pediu cópia de segurança antes de mexer.
+- **Backup confirmado:** branch backup/pre-cadastro-rebuild-2026-11-29 criada no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
+- **CI-base:** #1118 (run 46222241004) SUCCESS nos jobs auxiliares e Windows. Artefatos: Windows 15294024787; portátil 15294621451; instalador 15293958390.
+- **Auditoria do campo extra:** commit cffb6ccfcffa744b4c0f17074d10ec1f3f9b5d38, em 16/11/2026, adicionou Autor/Compositor à área de sincronização. MusicComposerBox também alimenta metadados internos/histórico/exportação. Plano: ocultar o campo da interface, manter seu valor interno e metadados antigos/importados.
+- **Pesquisa renovada:** FreeShow Quick Lyrics, ProPresenter Reflow, OpenLP Song Editor/Verse Order, Quelea Song Sequence, Holyrics, EasyWorship, WorshipTools Presenter e SongSelect comparados; fontes e licenças registradas em docs/PLANO_REMODELAGEM_CADASTRO_LETRAS_2026-11-29.md.
+- **Intenção antes do código:** substituir somente a composição da ManualSyncTab por uma bancada de uma página com identificação/pesquisa por título+intérprete, texto original, sequência, prévia e controles de projeção simultâneos; recolher ferramentas avançadas sem removê-las; atualizar somente área Letras remota e RegisterHelp; preservar todas as áreas proibidas no AGENTS.md.
+- **Arquivos planejados:** MainWindow.xaml, MainWindow.LyricsEditor.cs (somente se necessário para pesquisa/estado), MainWindow.Help.cs, MainWindow.RemoteLive.cs, RemoteControlServer.cs, testes diretamente ligados e documentos.
+- **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
+
+
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
 # MARCO — CI #1103 VERDE E ARQUITETURA DO NOVO ESTÚDIO (28/11/2026)
@@ -2070,3 +2125,16 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Arquivos previstos para completar esta parte: `MainWindow.LyricsEditor.cs` (reutilizar catálogo/estagiar resultado), `MainWindow.Remote.cs` (comandos assíncronos restritos à área Letras), `MainWindow.RemoteLive.cs` se necessário (estado/seleção), `Services/RemoteControlServer.cs` (UI mobile), `tests/js/phone.test.mjs`, `MainWindow.Help.cs` (RegisterHelp) e documentos de continuidade.
 - Não criar endpoint/fluxo de busca dentro da área Próxima Música; não tocar em player/transportes. Selecionar/projetar e marcar são comandos da área `p-lyrics` do controle.
 - Estado ao registrar: busca desktop LRCLIB já funciona; Remote já tinha lista, seleção/projeção, marcação, salvar/descartar. Falta adicionar busca e importação LRCLIB pelo celular e cobrir ponta a ponta nos testes.
+
+## 29/11/2026 — Fechamento da terceira rodada
+## CI #1183 — conclusão final da terceira rodada (29/11/2026)
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
+- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
+- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
+- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
+- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
+- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
+- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
+- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
+- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
+- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
