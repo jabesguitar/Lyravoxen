@@ -145,3 +145,11 @@ Esta proposta não está aprovada como design final. A próxima fase deve audita
 - A sequência e a prévia precisam ficar visíveis ao mesmo tempo para evitar troca constante entre etapas.
 - Os atalhos devem refletir a operação no palco: setas navegam, Enter projeta e Espaço marca o início quando a lista do editor está focada. No Remote, a seleção precisa expor uma ação explícita de marcar o bloco atual.
 - Não importar código GPL-3.0/GPL-3.0-or-later para o repositório Lyravoxen sem resolver previamente compatibilidade e obrigações de distribuição.
+
+## Rechecagem aplicada à falha de cartões vazios — 29/11/2026
+- **FreeShow Quick Lyrics/Edit:** texto colado, cabeçalhos de grupo entre colchetes, linhas vazias separam slides; os grupos podem ser atribuídos automaticamente. Inspiração aplicada: gerar cartões automaticamente depois da edição/colagem e manter ação manual de regeneração. <https://freeshow.app/docs/show> · <https://freeshow.app/docs/editing>
+- **Quelea:** texto/fonte e sequência de apresentação são entidades separadas; seções são adicionadas/reordenadas por drag/drop, duplo clique ou setas; Espaço envia o item ao vivo. Inspiração aplicada: `LyricsCardSequenceBuilder` produz cartões da sequência sem duplicar a definição de seção. <https://quelea-projection.github.io/docs/Song_sequences.html> · <https://quelea-projection.github.io/docs/Shortcuts_and_other_things_that_are_good_to_know.html>
+- **OpenLP:** seções V1/C1 e ordem de verso são separadas; uma ordem salva não deve ocultar partes que não foram listadas. Inspiração aplicada: o builder recupera seções ausentes em ordem parcial/desatualizada. <https://manual.openlp.org/songs.html>
+- **EasyWorship:** edição Words/Slides mantém a distinção texto-fonte/slide e divisão explícita por atalho. <https://support.easyworship.com/support/solutions/articles/24000020402-adding-and-editing-songs>
+- **ProPresenter Reflow:** editar, dividir, juntar e conferir quebras com prévia. <https://support.renewedvision.com/hc/en-us/articles/34513457866899-How-to-Use-Reflow-Editor-in-ProPresenter>
+- Esses produtos confirmam que o fluxo desejado já é uma prática real de software de projeção. O Lyravoxen aproveitou padrões, não copiou código. A licença GPL-3.0 de Quelea/FreeShow não foi importada.
