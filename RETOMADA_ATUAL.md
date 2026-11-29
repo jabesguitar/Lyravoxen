@@ -1,46 +1,36 @@
-# RETOMADA PRIORITÁRIA — NOVA BANCADA DE LETRAS (29/11/2026)
+# RETOMADA PRIORITÁRIA — BLOCOS VISÍVEIS E NAVEGAÇÃO (29/11/2026)
 
 ## Objetivo ativo
-Concluir e validar a reconstrução do Cadastro de Letras como bancada única, após rejeição da experiência em três etapas. Mostrar apenas Título e Intérprete nos campos de identificação; manter letra original, sequência, prévia e projeção juntos. Atualizar apenas Remote Letras e RegisterHelp; preservar todas as áreas protegidas.
+Corrigir a terceira rodada da experiência de Cadastro de Letras após a captura real: mostrar blocos/cartões continuamente, permitir seleção com mouse, percorrer com setas em ambas as direções, manter prévia quase quadrada e controles de navegação na lateral. Preservar transporte e todas as áreas não autorizadas.
 
-## Backup e base
-- Backup confirmado: backup/pre-cadastro-rebuild-2026-11-29.
-- SHA preservado: b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
-- CI-base #1118: SUCCESS nos jobs auxiliares e Windows; artefatos Windows 15294024787, portable 15294621451 e installer 15293958390.
-- Branch ativa: feature/lyrics-structure-fast-sync. Não fazer merge em main.
+## Backup
+- Branch: backup/pre-block-navigation-preview-2026-11-29
+- SHA: cef9e90ab9739a465afbf421d334a28d599c02dc
 
-## Implementado e validado no CI #1148
-- ManualSyncTab substituída por uma bancada única: letra original à esquerda; sequência, prévia e controles de projeção à direita; salvar/cancelar sempre visíveis.
-- Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. Composer permanece oculto em controles internos para preservar metadados antigos/importados.
-- Pesquisa principal conectada ao fluxo LRCLIB existente usando Título + Intérprete; pesquisa personalizada ficou em Mais opções.
-- Ajuda RegisterHelp atualizada para a bancada, sequência, atalhos, salvar/cancelar e Remote.
-- Remote Letras: selecionar/projetar blocos, anterior/próximo, repetir/mover ocorrência, salvar/descartar e marcar início do bloco selecionado durante reprodução.
-- Teste Playwright phone.test.mjs atualizado para marcar o bloco pelo celular e verificar quando o botão fica habilitado.
-- Pesquisa comparativa atualizada com Quelea, FreeShow, OpenLP e ProPresenter; arquitetura, escopo, plano e status atual foram atualizados.
+## Estado de partida
+- CI #1148 e #1153 aprovaram a versão anterior da bancada única.
+- Captura do usuário: painel de texto tem letra, prévia funciona, mas a lista para selecionar blocos não está visível. O expansor avançado aberto ocupa grande parte da altura.
+- `BuildLyricsCards_Click` já popula `_lyricsEditorCards`; `InitializeLyricsEditor` define `ItemsSource`. A principal suspeita é a linha `1.2*` comprimida pelos controles Auto/expandidos e o GroupStyle.
+- O KeyDown das setas existe apenas no ListBox; o foco não é devolvido explicitamente à lista depois da interação com mouse/edição.
 
-## CI #1148 — aprovado
-- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
-- Jobs auxiliares e Windows: SUCCESS; Help coverage, C# static, mídia offline, Worker, formulários, Playwright, Build WPF, timeline e installer.
-- Playwright: 124 ok, 0 falhas; Worker: 54 ok, 0 falhas; formulários: 25 ok, 0 falhas.
-- Artefatos: Windows x64 15296001299; portable 15296225365; installer 15295762465.
+## Implementação aprovada nesta rodada
+- Bancada com 3 zonas: letra original; lista de cartões sempre visível e sem agrupamento colapsável; prévia 4:3/quase quadrada com Anterior e Próximo em coluna lateral.
+- Manter estado de seleção evidente e mostrar seção, ocorrência, texto, tempo e estado em cada cartão.
+- Mouse seleciona e, em modo Manual, projeta o cartão; foco é devolvido à lista para que as setas funcionem.
+- Setas esquerda/direita e cima/baixo percorrem cartões; Enter projeta o selecionado; Espaço marca início quando aplicável; Ctrl+S salva fora de campos de texto. Não interceptar digitação nem o slider.
+- Ferramentas avançadas permanecem disponíveis, mas sua expansão não pode reduzir a área da lista; limitar altura e permitir rolagem interna.
+- Remote mantém sequência e navegação, com indicação de posição/total quando pertinente; Ajuda descreve o novo comportamento.
+
+## Arquivos planejados
+MainWindow.xaml (somente ManualSyncTab); MainWindow.LyricsEditor.cs; RemoteLive/RemoteControlServer apenas na área Letras, se necessário; MainWindow.Help.cs somente RegisterHelp; testes dedicados; documentos de continuidade.
 
 ## Próxima ação
-1. Disponibilizar ao usuário o run #1148 e os artefatos Windows.
-2. Fazer o teste manual em 30/11/2026 com música real, teclado, projeção e Holyrics.
-3. Registrar feedback visual/funcional e corrigir somente problemas reproduzidos, mantendo o backup e áreas protegidas.
-4. Não fazer merge em main sem ordem explícita.
+Implementar em commits pequenos; validar que os cartões aparecem e podem ser selecionados; verificar setas/mouse/prévia quadrada/atalho de salvar; atualizar teste móvel e Help coverage; executar build Windows, timeline, Worker, Playwright e gerar os três artefatos. Conferir diff contra o backup.
 
-## Pendências e limitações
-- CI #1148 aprovado; teste manual de palco ainda pendente.
-- Teste manual do usuário com projetor/Holyrics não foi realizado; permanece pendente.
-- Whisper é incremental durante playback; análise automática de seções é heurística e requer revisão.
-- Sync cloud ainda não cobre fichas MP3/WAV puramente locais.
-
-## Arquivo compacto de estado
-docs/STATUS_ATUAL_CADASTRO_LETRAS.md.
-
-## Nota de preservação
-A versão histórica completa foi restaurada da revisão anterior desta retomada; todo o conteúdo abaixo deste ponto é preservado como cronologia e não deve ser removido.
+## Pendências
+- Nova implementação e CI ainda não executados.
+- Teste manual com música/projetor/Holyrics continuará necessário após o CI.
+- Não fazer merge em main.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
