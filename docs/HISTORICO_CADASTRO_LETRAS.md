@@ -538,3 +538,17 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - A versão anterior íntegra foi recuperada do commit bcd3f7afc351e03385eb7b98bfea367a76f8989e.
 - O resumo do topo foi atualizado para a bancada única, e o histórico integral anterior foi mantido após o marcador de protocolo.
 - Nenhuma informação histórica foi descartada por intenção; a nova revisão preserva o conteúdo antigo.
+
+
+## 29/11/2026 — CI #1148 aprovado: bancada única e Remote Letras
+## CI #1148 — validação concluída
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
+- Commit validado: 71c9add2e0b60a4ada9ced01d49d760e37332220.
+- Jobs cloud-worker-tests e build: SUCCESS.
+- Continuidade: SUCCESS; serviço de mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok, 0 falhas; formulário público: 25 ok, 0 falhas; Playwright mobile: 124 ok, 0 falhas.
+- Windows: motor nativo Rust, Build WPF, Test cue timeline, ZIP portátil, upload Windows x64, upload portable, criação e upload do instalador: SUCCESS.
+- Artefatos: Windows x64 15296001299 (86,692,378 bytes); portable 15296225365 (86,686,360 bytes); installer 15295762465 (61,828,824 bytes).
+- O primeiro Playwright da rodada #1147 teve uma única falha por manter uma expectativa antiga de exibir Autor/Compositor no telefone. A asserção foi corrigida para exigir somente intérprete e a reexecução #1148 passou com 124/124.
+- Corrigida no commit 71c9add a expectativa antiga do teste móvel que ainda exigia exibir Autor/Compositor; a interface remota passou a validar somente intérprete. O Playwright final passou 124/124.
+- Revisão de escopo: alterações de código limitadas ao Cadastro de Letras, metadados ocultos de Ao Vivo, área p-lyrics/dispatcher, Ajuda e teste mobile. Áreas protegidas não foram alteradas.
+- Teste manual real com projetor/Holyrics permanece pendente do usuário em 30/11/2026.
