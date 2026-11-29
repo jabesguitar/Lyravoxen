@@ -365,7 +365,7 @@
      <TextBox x:Name="LyricsArtistNameBox" Text="{Binding Text, ElementName=MusicArtistBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="36" FontSize="13" Padding="9,5" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus"/>
     </StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
-     <Button Content="🔍 Buscar letra" Click="SearchLyricsCatalog_Click" MinHeight="36" Padding="15,5" Margin="3,0,3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+     <Button Content="🔍 Buscar letra" Click="SearchLyricsForCurrentTrack_Click" MinHeight="36" Padding="15,5" Margin="3,0,3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
      <Button Content="Outras fontes" Click="OpenLyricsWebSearches_Click" MinHeight="36" Padding="12,5" Margin="3,0,0,0" ToolTip="Abrir fontes externas na janela interna."/>
     </StackPanel>
     <TextBox x:Name="LyricsComposerNameBox" Text="{Binding Text, ElementName=MusicComposerBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" IsTabStop="False"/>
