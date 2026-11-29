@@ -1116,6 +1116,7 @@ public partial class MainWindow
         _lyricsTimelineDraftOwner = _currentVideo;
         _lyricsEditorDraft = LyricsEditorDraft.From(_currentVideo);
         UpdateLyricsSaveState();
+        UpdateLyricsRightsStatus();
 
         // Recalcula somente a frase ativa da letra. Não envia Play/Pause/Stop/Seek ao player.
         if (!_manualProjectionMode && !_automaticLyricsActive)
