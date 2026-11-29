@@ -131,6 +131,14 @@ internal sealed class LyricsCloudSyncService
         }
     }
 
+    /// <summary>Evita reenviar uma revisão que acabou de chegar do Worker para este mesmo catálogo.</summary>
+    public void AcknowledgePulled(LyricsCloudSyncItem item)
+    {
+        if (string.IsNullOrWhiteSpace(item.VideoId) || string.IsNullOrWhiteSpace(item.Revision)) return;
+        _state.PushedRevisions[item.VideoId] = item.Revision;
+        SaveState();
+    }
+
     public void CommitCursor(string cursor)
     {
         _state.Cursor = cursor ?? "";
