@@ -90,3 +90,12 @@ Não alterar Próxima Música, player/transporte global, Biblioteca Offline, Ped
 - Decisão do usuário: ocultar Autor/Compositor na interface da área Ao vivo/pesquisa.
 - Decisão técnica de preservação: manter o valor de compositor em dados importados/salvos, sem input visível, para não apagar metadados antigos.
 - Direção técnica executável: bancada de uma página, texto-fonte + sequência + prévia simultâneos e recursos avançados recolhidos. Esta composição implementa o pedido amplo de remodelagem, mas detalhes visuais continuam sujeitos à validação do usuário.
+## Resultado da implementação inicial — 29/11/2026
+
+- Backup backup/pre-cadastro-rebuild-2026-11-29 preserva o estado anterior.
+- ManualSyncTab foi substituída por uma bancada de uma página; não há mais três sub-abas internas.
+- Campos visíveis na bancada e na aba Ao Vivo ficaram restritos a Título e Intérprete. Autor/Compositor permanece em controles ocultos para preservar metadados antigos/importados.
+- A busca principal foi ligada ao fallback LRCLIB por Título + Intérprete; a pesquisa alternativa continua em Mais opções.
+- RegisterHelp foi reescrita para refletir a nova bancada.
+- Remote Letras: a marcação de início do bloco selecionado foi adicionada como ação explícita; o comando exige bloco selecionado e música em reprodução, e a marcação fica no rascunho.
+- Testes adicionados/atualizados para cobrir marcação remota; CI ainda pendente nesta etapa.
