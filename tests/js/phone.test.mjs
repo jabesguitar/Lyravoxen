@@ -338,7 +338,7 @@ await page.waitForSelector('#lyricslist .lyric-block');
 ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
 ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
 await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
-await page.click('#b-lyrics-search'); await page.waitForSelector('#lyrics-search-results .lyric-result');
+await page.press('#lyrics-search-title','Enter'); await page.waitForSelector('#lyrics-search-results .lyric-result');
 ok(lastCall('lyricssearch')[1]===JSON.stringify({title:'Canção de teste',artist:'Grupo teste'}),'controle envia título e intérprete à pesquisa online LRCLIB');
 ok(await page.locator('#lyrics-search-results .lyric-result').count()===2&&(await text('lyrics-search-status')).includes('2 versões'),'controle mostra prévias e versões encontradas');
 await page.locator('#lyrics-search-results .lyric-result').first().locator('button:has-text("Importar letra + tempos")').click(); await page.waitForTimeout(250);
