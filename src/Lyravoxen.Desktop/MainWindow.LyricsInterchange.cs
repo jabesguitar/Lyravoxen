@@ -63,8 +63,8 @@ public partial class MainWindow
                 ? ""
                 : " · CCLI " + imported.CcliSongNumber;
             StatusText.Text = timed > 0
-                ? $"Importação preparada: {Path.GetFileName(dialog.FileName)} · {timed} frases com tempo. Revise e clique em Salvar cadastro."
-                : $"Importação preparada: {Path.GetFileName(dialog.FileName)}. Organize os cartões e clique em Salvar cadastro.";
+                ? $"Importação preparada: {Path.GetFileName(dialog.FileName)} · {timed} frases com tempo. Revise e clique em Salvar cadastro.{rightsInfo}{songNumberInfo}"
+                : $"Importação preparada: {Path.GetFileName(dialog.FileName)}. Organize os cartões e clique em Salvar cadastro.{rightsInfo}{songNumberInfo}";
             LyricsEditorStatus.Text = timed > 0
                 ? $"Arquivo importado com {timed} marcações temporais. A importação está no rascunho, ainda não salva."
                 : "Arquivo importado. Confira os títulos das seções, a ordem e as repetições antes de salvar.";
