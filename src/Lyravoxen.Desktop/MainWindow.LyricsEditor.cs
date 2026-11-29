@@ -1472,6 +1472,8 @@ public partial class MainWindow
             if (_lyricsEditorDraft is null) return;
             _lyricsEditorDraft.TrackName = selected.Track;
             _lyricsEditorDraft.Artist = selected.Artist;
+            _lyricsEditorDraft.CopyrightNotice = "";
+            _lyricsEditorDraft.CcliSongNumber = "";
             _lyricsEditorDraft.FullLyrics = sourceText;
             _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(sourceText);
             _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
@@ -1494,6 +1496,7 @@ public partial class MainWindow
             LyricsEditorStatus.Text = importTimed
                 ? $"Letra importada com {selected.TimedCues.Count} marcações do catálogo · ainda não salva."
                 : "Texto importado sem tempos · ainda não salvo.";
+            UpdateLyricsRightsStatus("", "");
             StatusText.Text = (_isLocalAudioPlaying || _lastPlayerState == 1)
                 ? "Letra carregada no rascunho durante a reprodução. A música não foi interrompida; salve quando terminar a revisão."
                 : "Letra encontrada no catálogo gratuito e colocada no rascunho. Confira a versão antes de salvar.";
