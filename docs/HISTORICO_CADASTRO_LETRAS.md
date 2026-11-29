@@ -530,3 +530,11 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - Arquivos de código nesta etapa: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, `MainWindow.Help.cs`, `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`.
 - Documentos atualizados: pesquisa (inclui Quelea/licença GPLv3 e atalhos), arquitetura, escopo e plano de remodelagem.
 - CI da nova versão ainda pendente. Teste real de palco/Holyrics permanece pendente do usuário.
+
+
+
+## 29/11/2026 — Correção de continuidade: restauração integral de RETOMADA_ATUAL
+- A revisão 354d65f tinha reduzido RETOMADA_ATUAL.md ao resumo compacto, removendo o corpo cronológico de 3.672 linhas.
+- A versão anterior íntegra foi recuperada do commit bcd3f7afc351e03385eb7b98bfea367a76f8989e.
+- O resumo do topo foi atualizado para a bancada única, e o histórico integral anterior foi mantido após o marcador de protocolo.
+- Nenhuma informação histórica foi descartada por intenção; a nova revisão preserva o conteúdo antigo.
