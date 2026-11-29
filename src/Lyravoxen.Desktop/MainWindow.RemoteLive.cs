@@ -224,6 +224,7 @@ public partial class MainWindow
             mode = _manualProjectionMode ? "manual" : "automatic",
             selected,
             preview = current,
+            canMark = playing && selected >= 0,
             unsaved = _lyricsEditorHasUnsavedChanges,
             items
         });
