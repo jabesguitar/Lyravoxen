@@ -107,3 +107,11 @@ Ao relatar, informe o título da música, o segundo aproximado em que caiu a con
 
 ## Atualização para o build #1012 — 28/11/2026
 Use o roteiro atual `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md` para os testes de apresentação. O código #1012 acrescentou detecção de buffering contínuo por 7 segundos e ausência de avanço de posição por 12 segundos. Essa lógica passou na suíte automatizada, mas precisa ser verificada em uma rede real.
+
+
+## Atualização build #1014 — 29/11/2026
+- Monitor executa a cada 1 segundo.
+- Buffering contínuo a partir de 3 segundos e posição sem avanço a partir de 5 segundos disparam tentativa de troca para offline.
+- Retorno YouTube usa backoff 2, 4, 8 e 12 s e só interrompe o local depois que WebView2 confirmar estado playing e posição com diferença <=1,5 s.
+- Se YouTube não confirmar, o áudio offline continua.
+- CI #1014 aprovou as funções e a build. Teste em rede real ainda é necessário; tempo de abrir o player/arquivo não é determinado apenas pelos limiares.

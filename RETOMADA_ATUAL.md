@@ -1,3 +1,47 @@
+# RETOMADA ATUAL — LYRAVOXEN (29/11/2026, build #1014 aprovado)
+
+Repositório: jabesguitar/Lyravoxen
+Branch: feature/lyrics-structure-fast-sync
+Último código aprovado: dfb008b03aba57fd46ae7947cbfcfd676a2aba0e
+Workflow: https://github.com/jabesguitar/Lyravoxen/actions/runs/46206127793
+Resultado: cloud-worker-tests SUCCESS; build SUCCESS.
+Artefatos: instalador 15288415291; portátil 15288380272; pacote Windows 15288320460.
+Main: sem merge.
+
+## Implementado e compilado
+- Diálogo de substituição: Sim salva e aplica; Não descarta e cancela substituição mantendo tela; Cancelar mantém draft.
+- Botão Cancelar edição restaura última versão salva, sem gravar e sem reiniciar a música.
+- Editor simplificado, source recolhido, cartões verticais full-width, modos Auto/Manual explícitos.
+- Auto usa cues salvos; se texto existe e faltam tempos, inicia Whisper incremental ao ativar ou ao começar playback.
+- Manual projeta cartão selecionado.
+- Navegação circular no desktop e remote, com testes.
+- Controle remoto tem aba Letras (estado, cartões, projeção, Auto/Manual, anterior/próximo).
+- Pedidos mobile têm botão Offline que reutiliza o importador desktop e sua validade.
+- Failover: timer 1s, buffering 3s, sem progresso 5s; retorno YouTube só após state=1 e posição dentro de 1,5s, retry 2/4/8/12s.
+
+## Pendências de teste real no Windows/telefone
+1. Sim/Não/Cancelar; confirmar que Não não abre a aba Letras.
+2. Cancelar edição e restaurar texto, metadados, cartões e cues.
+3. Projetar blocos no Holyrics no modo Manual e navegar circularmente.
+4. Automático com texto mas sem tempos; sem texto, procurar/colar primeiro.
+5. Nova aba Letras no telefone real.
+6. Botão Offline do pedido, confirmação no PC, validade e arquivo.
+7. Queda real de internet, troca rápida e retorno YouTube com posição correta.
+8. Diagnóstico e Relatório depois de falhas.
+
+## Limites
+- Whisper é incremental, não forced alignment prévio.
+- Pesquisa de catálogo completa no telefone é futura; o remote atual projeta blocos atuais e mantém colar letra.
+- CI não comprova rede real, WebView2 ou Holyrics.
+- WPF build mantém warnings não bloqueantes: using duplicado, nullable, async calls não aguardadas.
+
+## Próxima ação
+Instalar #1014 e seguir docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1014.md. Não reiniciar Etapa 1 e não mesclar main.
+
+---
+
+## Snapshot integral anterior (#1012)
+
 # RETOMADA ATUAL — LYRAVOXEN (28/11/2026, build #1012 aprovado)
 
 **Repositório:** `jabesguitar/Lyravoxen`  

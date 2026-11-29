@@ -102,3 +102,16 @@ O áudio de 01:57.493 foi transcrito em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. 
 - **Limite:** nenhum CI consegue certificar a queda real de internet da máquina do usuário, o player WebView2 durante uma apresentação ou a projeção física no Holyrics. Esses testes permanecem pendentes.
 
 A auditoria anterior descrevia esses pontos como P0 abertos; este apêndice a supersede quanto à implementação e CI. O estado atual é: P0 corrigidos e compilados; validação manual real pendente.
+
+
+## Reauditoria 29/11/2026 — build #1014
+**Resultado:** ambos os jobs SUCCESS em https://github.com/jabesguitar/Lyravoxen/actions/runs/46206127793.
+
+- Correção do diálogo de substituição e Cancelar edição.
+- Editor vertical mais simples com Auto/Manual; Auto chama Whisper incremental quando há texto e faltam tempos; Manual projeta bloco selecionado.
+- Nova navegação circular testada.
+- Mobile remote: aba Letras e botão Offline em pedidos. Playwright mobile passou.
+- Failover monitor 1s, buffering 3s, sem avanço 5s; retorno YouTube exige confirmação state=1 e posição dentro de 1,5s, backoff 2/4/8/12s.
+- Artefatos: installer 15288415291, portable 15288380272, Windows 15288320460.
+- Avisos WPF não bloqueantes mantidos; ver log CI.
+- Teste real de rede, WebView2, Holyrics, telefone e download continua pendente.

@@ -359,3 +359,16 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - CI #1012 (`46200679524`) passou nos dois jobs, incluindo WPF, Test cue timeline, pacote portátil e instalador.
 - Artefatos: installer `15285765963`; Windows `15285732252`; portable `15285339480`.
 - Testes reais de queda de internet, retorno e projeção Holyrics ainda precisam ser feitos no Windows. Ver `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`.
+
+
+## 29/11/2026 — Revisão de UX e build #1014
+- Dialog de letra encontrada: Sim salva e segue; Não descarta e cancela a substituição mantendo tela; Cancelar mantém draft.
+- Botão Cancelar edição restaura a última versão salva sem gravar as alterações.
+- UI simplificada com texto-fonte recolhido, cartões verticais full-width, modos Auto/Manual explícitos.
+- Auto usa cues existentes ou inicia Whisper incremental quando há texto e faltam tempos; Manual projeta cartão selecionado.
+- Navegação circular implementada e testada.
+- Controle remoto com aba Letras e comandos de projeção; botão Offline adicionado aos pedidos móveis.
+- Failover 1s/3s/5s; retorno online só após confirmação do estado/posição, backoff 2/4/8/12s.
+- CI #1014 (run 46206127793) passou nos dois jobs; WPF, Test cue timeline e Playwright mobile passaram.
+- Artefatos: installer 15288415291, portable 15288380272, Windows package 15288320460.
+- Teste manual real em Holyrics, celular, download e internet continua pendente.

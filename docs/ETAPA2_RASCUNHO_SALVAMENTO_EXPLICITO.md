@@ -104,3 +104,13 @@ Build #994, run `46182276256`, SHA `3900acd80f2a10919d99595de95f27997079320e`: j
 - A nova classe `YouTubePlaybackHealthMonitor` detecta buffering por 7 s e posição sem avanço por 12 s; estados pausado/encerrado/erro não disparam failover.
 - Testes automatizados do monitor adicionados à suíte `Lyravoxen.TimelineTests`.
 - CI #1012 passou nos dois jobs. Isso fecha as correções P0 em código/compilação. A validação em apresentação real segue pendente.
+
+
+## Revisão 29/11/2026 — build #1014
+- Diálogo Sim/Não/Cancelar corrigido para substituição de letra; Não descarta e interrompe essa substituição sem navegar para a aba Letras.
+- Botão Cancelar edição restaura registro e cues salvos, sem persistência nem transporte de áudio.
+- Cartões verticais, source recolhido, modo Manual visível; Auto inicia reconhecimento incremental quando texto existe e tempos faltam.
+- Navegação circular por helper testado.
+- Controle remoto ganhou aba Letras e pedidos ganharam botão Offline.
+- Failover monitor 1s, buffering 3s, posição sem avanço 5s; retorno YouTube exige confirmação de estado playing e posição a <=1.5s do local, tentativas 2/4/8/12s.
+- CI #1014 passou nos dois jobs. Testes reais continuam pendentes.

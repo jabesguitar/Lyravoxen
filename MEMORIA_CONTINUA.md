@@ -1871,3 +1871,20 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Correções P0 agora estão implementadas e passam CI. **Ainda falta teste manual real:** queda de rede/WebView2, buffering, retorno ao online, Holyrics e preservação do rascunho em uma apresentação.
 - Criado `docs/EXECUCAO_CORRECOES_P0_2026-11-28.md` e `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`; os roteiros #1010 e #992 ficam como histórico.
 - Próximo passo: usuário instala #1012 e executa o roteiro em Windows; após receber resultados/Relatório, corrigir o que falhar. Não começar outra remodelagem nem mesclar na main antes dessa validação.
+
+
+## 29/11/2026 — Revisão do editor, controle remoto e failover; build #1014
+- Continuidade a partir do build #1012; sem reiniciar e sem merge na main.
+- Corrigido o diálogo específico de substituição por letra encontrada: Sim salva e aplica resultado; Não descarta e cancela a substituição, mantendo a tela atual; Cancelar mantém draft.
+- Adicionado botão Cancelar edição; com confirmação, restaura versão salva e cues sem persistir nem parar/reiniciar a música.
+- Editor reorganizado: source recolhido por padrão, lista vertical full-width, instruções Auto/Manual, atalho manual.
+- Auto: com texto e tempos incompletos inicia Whisper incremental ao ativar ou iniciar playback; sem texto o usuário pesquisa/cola primeiro.
+- Manual: selecionar cartão projeta diretamente; navegação circular desktop via LyricsNavigation.WrapIndex e testes adicionados.
+- Controle remoto mobile ganhou aba Letras, seleção/projeção de bloco, Auto/Manual e Anterior/Próximo circular. Pesquisa completa LRCLIB pelo telefone fica futura.
+- Pedidos no telefone ganharam Offline reutilizando ImportOfflineForRequest do desktop e a validade existente.
+- Failover: timer 1s, buffering 3s, sem avanço 5s; retorno online exige state=1 e posição <=1.5s da posição local, backoff 2/4/8/12s. Se não confirmar, offline continua tocando.
+- CI #1013 (run 46205778122) inicialmente falhou por Help coverage e falta de System.IO em MainWindow.NextLyrics.cs; ambos corrigidos.
+- CI #1014 (run 46206127793), commit dfb008b03aba57fd46ae7947cbfcfd676a2aba0e: dois jobs SUCCESS. WPF, Test cue timeline, mobile Playwright, worker, offline, portable, Windows package e instalador passaram.
+- Artefatos #1014: installer 15288415291; portable 15288380272; Windows 15288320460.
+- WPF deixou warnings não bloqueantes: using duplicado, nullable e chamadas async não aguardadas.
+- Validação manual ainda pendente para diálogo, cancel edit, Holyrics, Auto/Manual, mobile Letras, pedido Offline, queda de internet e retorno YouTube. Ver docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1014.md.
