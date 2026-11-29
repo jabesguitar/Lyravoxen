@@ -1077,6 +1077,7 @@ public partial class MainWindow
         EnsureLyricsEditorDraft();
         if (_lyricsEditorDraft is null) return;
         _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Composer = MusicComposerBox.Text.Trim();
         _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
         _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
         if (!_legacyCueDraftPendingSave)
@@ -1169,6 +1170,7 @@ public partial class MainWindow
     {
         if (!_lyricsEditorHasUnsavedChanges || _lyricsEditorDraft is null) return;
         _lyricsEditorDraft.TrackName = MusicTrackBox.Text.Trim();
+        _lyricsEditorDraft.Composer = MusicComposerBox.Text.Trim();
         _lyricsEditorDraft.Artist = MusicArtistBox.Text.Trim();
         _lyricsEditorDraft.FullLyrics = ManualLyricsBox.Text.Trim();
         if (!_legacyCueDraftPendingSave && _lyricsStructureDraft is not null && _lyricsEditorCards.Count > 0)
