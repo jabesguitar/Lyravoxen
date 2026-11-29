@@ -15,6 +15,8 @@ public sealed class LyricsCloudSyncItem
     public string TrackName { get; set; } = "";
     public string Artist { get; set; } = "";
     public string Composer { get; set; } = "";
+    public string CopyrightNotice { get; set; } = "";
+    public string CcliSongNumber { get; set; } = "";
     public string FullLyrics { get; set; } = "";
     public string Revision { get; set; } = "";
     public string ModifiedAtUtc { get; set; } = "";
@@ -155,6 +157,8 @@ internal sealed class LyricsCloudSyncService
             TrackName = video.TrackName,
             Artist = video.Artist,
             Composer = video.Composer,
+            CopyrightNotice = video.CopyrightNotice,
+            CcliSongNumber = video.CcliSongNumber,
             FullLyrics = video.FullLyrics,
             Revision = video.LyricsRevision,
             ModifiedAtUtc = (video.LyricsModifiedAtUtc ?? DateTime.UtcNow).ToUniversalTime()
