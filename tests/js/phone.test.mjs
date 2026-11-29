@@ -26,7 +26,7 @@ function handle(c,a){
    case 'lyricssave':S.lyricsState.unsaved=false;S.log.push(['lyricssave','']);return 'Cadastro salvo.';
    case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
    case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
-   case 'lyricsmove':S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
+   case 'lyricsmove':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
    case 'livejson': return JSON.stringify(live());
    case 'reqpick':{const [id,rep]=a.split('|');const r=S.requests.find(x=>x.id===id);if(!r)return 'Esse pedido não está mais na lista.';
@@ -338,8 +338,10 @@ await page.locator('#lyricslist .lyric-block').first().click(); await page.waitF
 ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
 await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
 ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
+await page.locator('#lyricslist .lyric-block').nth(1).click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsproject')[1]==='1' && await page.isEnabled('#b-lyrics-up'),'selecionar o segundo bloco habilita mover para cima');
 await page.click('#b-lyrics-up'); await page.waitForTimeout(250);
-ok(lastCall('lyricsmove')[1]==='-1','mover bloco para cima envia comando');
+ok(lastCall('lyricsmove')[1]==='-1','mover bloco para cima envia comando e atualiza a seleção');
 await page.click('#b-lyrics-down'); await page.waitForTimeout(250);
 ok(lastCall('lyricsmove')[1]==='1','mover bloco para baixo envia comando');
 await page.click('#b-lyrics-save'); await page.waitForTimeout(400);
