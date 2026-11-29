@@ -219,7 +219,7 @@ public partial class MainWindow
             new HelpItem("Usar letra + tempos", "Na prévia dos resultados da pesquisa, esta opção aplica a versão que já vem sincronizada com tempos. Confira título, intérprete e duração antes de aplicar ao rascunho."),
             new HelpItem("Usar texto para revisar", "Na prévia dos resultados, esta opção importa apenas o texto da letra, sem tempos. Depois organize os blocos e marque ou reconheça os inícios das frases."),
             new HelpItem("{Binding MarkButtonText}", "O botão em cada cartão mostra MARCAR AGORA quando o bloco ainda não tem tempo e REMARCAR quando já existe uma marcação. Use-o no instante em que a frase começa; a alteração fica no rascunho."),
-            new HelpItem("🧪 Testar chave", "No ajuste da fonte Vagalume, Testar chave verifica se a chave gratuita da API ainda responde. A chave é opcional; sem ela, continuam disponíveis a pesquisa LRCLIB, colagem e importação de arquivos.")
+            new HelpItem("🧪 Testar chave", "No ajuste da fonte Vagalume, Testar chave verifica se a chave gratuita da API ainda responde. A chave é opcional; sem ela, continuam disponíveis a pesquisa LRCLIB, colagem e importação de arquivos."),
             new HelpItem("Colar e limpar", "Cole a letra completa. A limpeza remove cifras e ruídos comuns sem substituir o texto que você revisa no editor."),
             new HelpItem("＋ Criar estrutura", "Analisa o texto-fonte e propõe grupos como verso, coro, ponte e introdução. Cabeçalhos explícitos e repetições ajudam a classificar; partes incertas ficam marcadas para revisão."),
             new HelpItem("Pesquisar na web", "Abre a fonte externa selecionada numa única aba interna reutilizada. Use como pesquisa manual; confira versão, autoria e permissões."),
