@@ -668,6 +668,66 @@ var srtAgain = LyricsInterchangeService.ImportSrt(LyricsInterchangeService.Expor
 Check(srtAgain.Cues.Count == 2 && srtAgain.Cues[0].Text == "Primeira frase",
     "SRT: exportação e reimportação preservam frases");
 
+
+var ccliUsrSample = """
+[File]
+Type=SongSelect Import File
+Version=3.0
+[S A2672885]
+Title=Canção CCLI de Teste
+Author=LeBlanc, Lenny | Baloche, Paul
+Copyright=1999 Editora Teste | Publicadora Exemplo
+Admin=Editora Teste
+Themes=Adoração/tLouvor
+Keys=A
+Fields=Vers 1/tChorus 1/tBridge 1
+Words=Primeira linha/nSegunda linha/tCoro começa aqui | coro continua/tPonte da canção
+""";
+var ccliUsr = LyricsInterchangeService.Import("canção.usr", ccliUsrSample);
+Check(ccliUsr.Title == "Canção CCLI de Teste" &&
+      ccliUsr.Composer.Contains("LeBlanc", StringComparison.Ordinal) &&
+      ccliUsr.CcliSongNumber == "2672885" &&
+      ccliUsr.CopyrightNotice.Contains("Editora Teste", StringComparison.Ordinal),
+    "CCLI USR: importa título, autores, número da música e copyright");
+Check(ccliUsr.FullLyrics.Contains("[Verso 1]", StringComparison.Ordinal) &&
+      ccliUsr.FullLyrics.Contains("[Coro]", StringComparison.Ordinal) &&
+      ccliUsr.FullLyrics.Contains("[Ponte]", StringComparison.Ordinal) &&
+      ccliUsr.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
+    "CCLI USR: preserva blocos e linhas codificadas");
+
+var ccliTxtSample = """
+Amazing Grace
+
+Verse 1
+Amazing grace, how sweet the sound
+That saved a wretch like me.
+
+Chorus 1
+My chains are gone, I've been set free
+My God, my Savior has ransomed me.
+
+CCLI Number: 1234567
+© 1779 John Newton
+John Newton | Traditional
+For use solely with the SongSelect Terms of Use.
+All rights Reserved. www.ccli.com
+CCLI License No. 123456
+""";
+var ccliTxt = LyricsInterchangeService.Import("amazing-grace.txt", ccliTxtSample);
+Check(ccliTxt.Title == "Amazing Grace" &&
+      ccliTxt.CcliSongNumber == "1234567" &&
+      ccliTxt.CopyrightNotice.StartsWith("©", StringComparison.Ordinal) &&
+      ccliTxt.Composer.Contains("John Newton", StringComparison.Ordinal),
+    "CCLI TXT: recupera título, número, copyright e autores");
+Check(ccliTxt.FullLyrics.Contains("[Verso 1]", StringComparison.Ordinal) &&
+      ccliTxt.FullLyrics.Contains("[Coro]", StringComparison.Ordinal) &&
+      ccliTxt.FullLyrics.Contains("ransomed me", StringComparison.Ordinal),
+    "CCLI TXT: importa letras com seções sem incluir o rodapé de licença na letra");
+
+var ccliBin = LyricsInterchangeService.Import("download.bin", ccliUsrSample);
+Check(ccliBin.CcliSongNumber == "2672885" && ccliBin.Title == ccliUsr.Title,
+    "CCLI BIN: aceita o formato binário-textual usado por algumas versões do SongSelect");
+
 var publicDomainJson = """
 [
   {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\\nThat saved a wretch like me."},
