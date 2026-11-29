@@ -236,6 +236,7 @@ public partial class MainWindow
             selected,
             preview = current,
             canMark = playing && selected >= 0,
+            hasSourceText = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text),
             unsaved = _lyricsEditorHasUnsavedChanges,
             items
         });
