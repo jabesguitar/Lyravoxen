@@ -137,3 +137,18 @@ O teste manual com música real/projetor/Holyrics continua pendente para 30/11/2
 - Arquivos previstos para completar esta parte: `MainWindow.LyricsEditor.cs` (reutilizar catálogo/estagiar resultado), `MainWindow.Remote.cs` (comandos assíncronos restritos à área Letras), `MainWindow.RemoteLive.cs` se necessário (estado/seleção), `Services/RemoteControlServer.cs` (UI mobile), `tests/js/phone.test.mjs`, `MainWindow.Help.cs` (RegisterHelp) e documentos de continuidade.
 - Não criar endpoint/fluxo de busca dentro da área Próxima Música; não tocar em player/transportes. Selecionar/projetar e marcar são comandos da área `p-lyrics` do controle.
 - Estado ao registrar: busca desktop LRCLIB já funciona; Remote já tinha lista, seleção/projeção, marcação, salvar/descartar. Falta adicionar busca e importação LRCLIB pelo celular e cobrir ponta a ponta nos testes.
+
+## Fechamento e CI #1183
+## CI #1183 — conclusão final da terceira rodada (29/11/2026)
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
+- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
+- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
+- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
+- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
+- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
+- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
+- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
+- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
+- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
+- A pesquisa online no Remote reutiliza LRCLIB gratuito; não exige chave/API paga.
+- O teste real com música e projetor permanece pendente do usuário.
