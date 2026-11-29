@@ -100,3 +100,23 @@ Comparar diff antes/depois de cada commit. Se uma dependência exigir mudança e
 - **Pedido do usuário:** reconstruir só Cadastro de Letras, estudar referências, atualizar Remote Letras e Ajuda, preservar o restante e registrar antes de agir.
 - **Direção técnica do agente:** três etapas, reordenação por ocorrência inteira e controles móveis de salvar/descartar. É uma proposta de implementação derivada da autorização, não uma citação literal do pedido.
 - **Fora do escopo:** qualquer mudança em Próxima Música e áreas protegidas.
+
+## Atualização de arquitetura — bancada única após feedback de 29/11/2026
+
+**Estado:** segunda remodelagem visual implementada na branch, validação automatizada pendente no CI.
+
+### Motivo da revisão
+O usuário rejeitou a primeira versão de três etapas: apesar de mais organizada no código, a tela ainda exigia navegar por sub-abas e procurar as ações. A captura real mostrou uma entrada de texto ampla, sequência fora do contexto imediato e metadados Autor/Compositor adicionais que o usuário não queria na busca.
+
+### Nova composição
+- Uma única bancada: identificação/pesquisa no topo; letra original à esquerda; sequência, prévia e projeção à direita; salvamento sempre visível.
+- Busca principal usa Título + Intérprete, preservando a pesquisa LRCLIB, prévia e importação de texto ou letra temporizada.
+- Ações avançadas (fontes externas, arquivos, Whisper, ajuste fino, sync) continuam disponíveis em expansores recolhidos; não foram removidas.
+- Autor/Compositor não aparece como campo no Ao Vivo nem no Estúdio. O MusicComposerBox e LyricsComposerNameBox permanecem ocultos para manter compatibilidade com modelos, histórico e metadados recebidos/importados.
+- O Remote Letras mostra Título e Intérprete e agora também permite marcar o início do bloco selecionado enquanto há música tocando.
+- Ajuda foi atualizada para explicar a bancada única, a busca com dois campos, navegação, projeção, marcação remota e salvamento.
+
+### Pendências de validação
+- CI Windows completo, Test cue timeline, Help coverage, C# static, Worker e mobile Playwright.
+- Verificar o clique em bloco, teclas, modo Auto/Manual, marcação no telefone, save/discard e preservação do transporte da música.
+- Teste manual de palco com mídia real e Holyrics permanece pendente do usuário; não é substituído por Playwright.
