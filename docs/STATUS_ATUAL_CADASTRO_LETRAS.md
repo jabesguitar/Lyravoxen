@@ -57,3 +57,24 @@ O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a u
 - Adicionar pesquisa LRCLIB online no telefone com Título + Intérprete, prévia dos resultados e importação de texto ou de letra temporizada para o rascunho.
 - Fluxo remoto: selecionar cartão projeta; marcar início do cartão selecionado durante a reprodução; salvar/descartar permanece explícito.
 - Implementação e testes remotos ainda pendentes.
+
+
+## Terceira rodada — implementação e validação concluídas (CI #1183)
+- Cartões sempre visíveis/selecionáveis, lista sem grupos colapsáveis e espaço reservado.
+- Prévia quase quadrada com anterior/próximo lateral.
+- Mouse, setas, Enter, Espaço e Ctrl+S conectados; teclas não interceptam os campos de texto nem a linha do tempo.
+- Remote Letras inclui LRCLIB online, prévia e importação de texto/tempos; selecionar cartão projeta e marcar início registra o tempo no rascunho; Enter dispara pesquisa.
+- Preserva título/intérprete digitados pelo operador e atualiza apenas o que faltava.
+## CI #1183 — conclusão final da terceira rodada (29/11/2026)
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
+- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
+- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
+- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
+- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
+- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
+- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
+- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
+- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
+- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
+## Estado atual / pendência manual
+- Código e artefatos aprovados no CI #1183. Teste físico com música, projetor e Holyrics ainda não foi executado nesta sessão e deve ser feito pelo usuário. Não modificar áreas protegidas.
