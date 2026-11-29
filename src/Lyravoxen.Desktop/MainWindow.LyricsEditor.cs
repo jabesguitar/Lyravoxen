@@ -94,7 +94,8 @@ public partial class MainWindow
         SyncLyricsProjectionModeControl();
     }
 
-    private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues, string? composer = null)
+    private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues,
+        string? composer = null, string? copyrightNotice = null, string? ccliSongNumber = null)
     {
         if (_currentVideo is null) return false;
         if (_lyricsEditorHasUnsavedChanges)
@@ -135,6 +136,8 @@ public partial class MainWindow
         var resolvedTrack = string.IsNullOrWhiteSpace(track) ? MusicTrackBox.Text.Trim() : track.Trim();
         var resolvedArtist = string.IsNullOrWhiteSpace(artist) ? MusicArtistBox.Text.Trim() : artist.Trim();
         var resolvedComposer = string.IsNullOrWhiteSpace(composer) ? MusicComposerBox.Text.Trim() : composer.Trim();
+        var resolvedCopyright = copyrightNotice ?? _lyricsEditorDraft?.CopyrightNotice ?? _currentVideo.CopyrightNotice;
+        var resolvedCcliNumber = ccliSongNumber ?? _lyricsEditorDraft?.CcliSongNumber ?? _currentVideo.CcliSongNumber;
 
         var wasLoading = _lyricsEditorLoadingDraft;
         _lyricsEditorLoadingDraft = true;
@@ -152,6 +155,8 @@ public partial class MainWindow
         _lyricsEditorDraft.TrackName = resolvedTrack;
         _lyricsEditorDraft.Composer = resolvedComposer;
         _lyricsEditorDraft.Artist = resolvedArtist;
+        _lyricsEditorDraft.CopyrightNotice = resolvedCopyright;
+        _lyricsEditorDraft.CcliSongNumber = resolvedCcliNumber;
         _lyricsEditorDraft.FullLyrics = text;
         _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(text);
         _lyricsEditorDraft.Sections = CloneLyricsSections(_lyricsStructureDraft.Sections);
