@@ -566,7 +566,7 @@ Check(importedOpenLyrics.Title == "Canção de teste" &&
       importedOpenLyrics.FullLyrics.Contains("[Coro]", StringComparison.Ordinal) &&
       importedOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2,
     "OpenLyrics: importa título, intérprete e ordem com refrão repetido");
-var exportedOpenLyrics = LyricsInterchangeService.ExportOpenLyrics("Canção de teste", "Grupo de Louvor",
+var exportedOpenLyrics = LyricsInterchangeService.ExportOpenLyrics("Canção de teste", "Autor da letra", "Grupo de Louvor",
     "[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois\n\n[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois");
 var roundTripOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(exportedOpenLyrics);
 Check(roundTripOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2 &&
@@ -584,6 +584,48 @@ Check(lrcRoundTrip.Cues.Count == 2 && lrcRoundTrip.Cues[1].Text == "Segunda fras
 Check(LyricsInterchangeService.Import("letra.txt", " linha 1 \n\n linha 2 ").FullLyrics ==
       "linha 1" + Environment.NewLine + "" + Environment.NewLine + "linha 2",
     "TXT: normaliza texto sem apagar separação de estrofes");
+
+
+Check(roundTripOpenLyrics.Composer == "Autor da letra" &&
+      roundTripOpenLyrics.Artist == "Grupo de Louvor",
+    "OpenLyrics: exportação conserva autor da letra e intérprete em campos separados");
+
+var openSongExample = """
+<song>
+  <title>Hino OpenSong</title>
+  <author>Autor do hino</author>
+  <lyrics><![CDATA[[V1]
+ Primeira estrofe
+ Segunda linha
+[C]
+ Refrão principal
+ Outra linha
+]]></lyrics>
+</song>
+""";
+var importedOpenSong = LyricsInterchangeService.ImportOpenSong(openSongExample);
+Check(importedOpenSong.Title == "Hino OpenSong" &&
+      importedOpenSong.Composer == "Autor do hino" &&
+      importedOpenSong.FullLyrics.Contains("[Verso 1]", StringComparison.Ordinal) &&
+      importedOpenSong.FullLyrics.Contains("[Coro]", StringComparison.Ordinal),
+    "OpenSong: importa títulos, autoria e seções");
+
+var importedSrt = LyricsInterchangeService.ImportSrt("""
+1
+00:00:01,250 --> 00:00:03,000
+Primeira frase
+
+2
+00:00:03,500 --> 00:00:05,000
+Segunda frase
+""");
+Check(importedSrt.Cues.Count == 2 &&
+      Math.Abs(importedSrt.Cues[0].Seconds - 1.25) < 0.001 &&
+      importedSrt.Cues[1].Text == "Segunda frase",
+    "SRT: importa tempos e texto");
+var srtAgain = LyricsInterchangeService.ImportSrt(LyricsInterchangeService.ExportSrt(importedSrt.Cues));
+Check(srtAgain.Cues.Count == 2 && srtAgain.Cues[0].Text == "Primeira frase",
+    "SRT: exportação e reimportação preservam frases");
 
 var syncLocal = new LibraryVideo
 {
