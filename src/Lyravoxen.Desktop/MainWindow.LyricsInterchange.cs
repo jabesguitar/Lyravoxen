@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Xml;
 using System.Windows;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
@@ -72,18 +73,19 @@ public partial class MainWindow
             OverwritePrompt = true
         };
         var format = (sender as FrameworkElement)?.Tag?.ToString()?.ToLowerInvariant() ?? "xml";
+        var exportCues = BuildCurrentLyricsDraftCues();
         string content;
         switch (format)
         {
             case "lrc":
                 dialog.Filter = "Letra sincronizada LRC|*.lrc";
                 dialog.DefaultExt = ".lrc";
-                content = LyricsInterchangeService.ExportLrc(_currentVideo.Cues, MusicTrackBox.Text, MusicArtistBox.Text, MusicComposerBox.Text);
+                content = LyricsInterchangeService.ExportLrc(exportCues, MusicTrackBox.Text, MusicArtistBox.Text, MusicComposerBox.Text);
                 break;
             case "srt":
                 dialog.Filter = "Legendas SubRip|*.srt";
                 dialog.DefaultExt = ".srt";
-                content = LyricsInterchangeService.ExportSrt(_currentVideo.Cues);
+                content = LyricsInterchangeService.ExportSrt(exportCues);
                 break;
             case "txt":
                 dialog.Filter = "Texto simples|*.txt";
@@ -120,37 +122,9 @@ public partial class MainWindow
         return safe.Length > 100 ? safe[..100] : safe;
     }
 
-    private void OpenLyricsRepository_Click(object sender, RoutedEventArgs e)
+    private async void OpenLyricsRepository_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            var view = BrowserTabs.Items.OfType<TabItem>()
-                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Repositório Gospel", StringComparison.Ordinal));
-            Microsoft.Web.WebView2.Wpf.WebView2 browser;
-            if (view?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
-                browser = existing;
-            else
-            {
-                browser = new Microsoft.Web.WebView2.Wpf.WebView2();
-                view = new TabItem { Header = "Repositório Gospel", Content = browser, Tag = "lyrics-source" };
-                BrowserTabs.Items.Add(view);
-            }
-            _ = InitializeBrowserViewAsync(browser).ContinueWith(task => Dispatcher.Invoke(() =>
-            {
-                if (task.IsFaulted)
-                {
-                    StatusText.Text = "Não foi possível abrir o repositório gospel.";
-                    return;
-                }
-                browser.CoreWebView2.Navigate("https://github.com/damarals/letras/releases/latest");
-                WorkspaceTabs.SelectedIndex = 2;
-                BrowserTabs.SelectedItem = view;
-                StatusText.Text = "Repositório gospel aberto. Baixe o pacote OpenLyrics XML ou TXT e importe o arquivo da música atual.";
-            }), TaskScheduler.Default);
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = "Não foi possível abrir o repositório gospel: " + ex.Message;
-        }
+        await OpenLyricsRepositoryInBrowserAsync();
     }
+}
 }
