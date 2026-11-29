@@ -9,7 +9,7 @@ Concluir e validar a reconstrução do Cadastro de Letras como bancada única, a
 - CI-base #1118: SUCCESS nos jobs auxiliares e Windows; artefatos Windows 15294024787, portable 15294621451 e installer 15293958390.
 - Branch ativa: feature/lyrics-structure-fast-sync. Não fazer merge em main.
 
-## Implementado nesta rodada — aguarda CI
+## Implementado e validado no CI #1148
 - ManualSyncTab substituída por uma bancada única: letra original à esquerda; sequência, prévia e controles de projeção à direita; salvar/cancelar sempre visíveis.
 - Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. Composer permanece oculto em controles internos para preservar metadados antigos/importados.
 - Pesquisa principal conectada ao fluxo LRCLIB existente usando Título + Intérprete; pesquisa personalizada ficou em Mais opções.
@@ -18,15 +18,20 @@ Concluir e validar a reconstrução do Cadastro de Letras como bancada única, a
 - Teste Playwright phone.test.mjs atualizado para marcar o bloco pelo celular e verificar quando o botão fica habilitado.
 - Pesquisa comparativa atualizada com Quelea, FreeShow, OpenLP e ProPresenter; arquitetura, escopo, plano e status atual foram atualizados.
 
+## CI #1148 — aprovado
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
+- Jobs auxiliares e Windows: SUCCESS; Help coverage, C# static, mídia offline, Worker, formulários, Playwright, Build WPF, timeline e installer.
+- Playwright: 124 ok, 0 falhas; Worker: 54 ok, 0 falhas; formulários: 25 ok, 0 falhas.
+- Artefatos: Windows x64 15296001299; portable 15296225365; installer 15295762465.
+
 ## Próxima ação
-1. Validar o CI mais recente: Help coverage, C# static, Worker, Playwright, Build WPF, Test cue timeline e artefatos.
-2. Corrigir qualquer falha pela causa exata do log e repetir CI após o último patch.
-3. Comparar o diff com o backup e confirmar que Próxima Música, player, Offline, Pedidos, Bíblia, temas, navegação global e integração Holyrics compartilhada permaneceram intactos.
-4. Entregar Windows x64, portátil e instalador após CI verde.
-5. Preparar roteiro curto para o usuário testar amanhã com música real, teclado, projeção e Holyrics.
+1. Disponibilizar ao usuário o run #1148 e os artefatos Windows.
+2. Fazer o teste manual em 30/11/2026 com música real, teclado, projeção e Holyrics.
+3. Registrar feedback visual/funcional e corrigir somente problemas reproduzidos, mantendo o backup e áreas protegidas.
+4. Não fazer merge em main sem ordem explícita.
 
 ## Pendências e limitações
-- O CI da nova bancada ainda não foi confirmado como verde nesta retomada.
+- CI #1148 aprovado; teste manual de palco ainda pendente.
 - Teste manual do usuário com projetor/Holyrics não foi realizado; permanece pendente.
 - Whisper é incremental durante playback; análise automática de seções é heurística e requer revisão.
 - Sync cloud ainda não cobre fichas MP3/WAV puramente locais.
