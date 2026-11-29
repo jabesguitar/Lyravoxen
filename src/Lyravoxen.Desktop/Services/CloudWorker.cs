@@ -52,6 +52,10 @@ ATUALIZAÇÃO PARA QUEM JÁ TEM O WORKER CRIADO
 - NÃO apague nem recrie o namespace KV PEDIDOS e NÃO troque o ADMIN_TOKEN. Assim os pedidos existentes permanecem salvos.
 - Esta atualização é necessária para registrar o IP público, mostrar o IP na lista e bloquear/desbloquear pela internet; sem ela, o bloqueio continuará funcionando apenas para pedidos recebidos diretamente na rede local.
 - O Worker atualizado limita cada IP a 5 envios por janela de 10 minutos e mantém o limite global de 150 pedidos pendentes.
+- O mesmo Worker também atende a sincronização privada de letras. Em cada computador Lyravoxen, informe o mesmo endereço HTTPS e a mesma senha ADMIN_TOKEN em Pedidos pela internet e marque "Sincronizar esta biblioteca entre aparelhos" no Cadastro de letras.
+- O Lyravoxen envia somente letras salvas, metadados musicais, estrutura dos blocos e tempos. Áudio, arquivos offline e rascunhos não são enviados. Desmarcar a opção interrompe a sincronização.
+- Revisões são gravadas como eventos independentes no prefixo lyrics:event:, sem reutilizar nem apagar chaves dos pedidos. Reenvios são idempotentes. Se dois computadores editarem a mesma música, todos escolhem a mesma revisão pela data UTC e desempate estável pelo identificador do aparelho.
+- Workers KV é eventualmente consistente: atualizações podem demorar cerca de 60 segundos ou mais para aparecer em outras regiões. A sincronização é automática e repetida; não prometa atualização instantânea.
 - O formulário informa às pessoas que o IP público e o horário são registrados para prevenção de abuso. Endereço MAC não é coletado nem pode ser identificado pelo site.
 
 COMO USAR
@@ -204,6 +208,95 @@ async function confirmar(request, env) {
   return json({ ok: true, n: ids.length });
 }
 
+
+// Sincronização privada de letras entre instalações do Lyravoxen.
+// Cada revisão ocupa uma chave imutável: gravações simultâneas não substituem o evento uma da outra.
+async function lyricsSync(request, env, url) {
+  if (request.method === "POST") {
+    var data = await request.json();
+    var deviceId = String(data && data.deviceId || "");
+    var batch = data && Array.isArray(data.items) ? data.items : [];
+    if (!/^[a-f0-9]{32}$/i.test(deviceId)) return json({ ok: false, status: "Identificador do aparelho inválido." }, 400);
+    if (batch.length < 1 || batch.length > 15) return json({ ok: false, status: "Envie entre 1 e 15 músicas por lote." }, 400);
+
+    var accepted = 0, skipped = 0;
+    for (var i = 0; i < batch.length; i++) {
+      var item = batch[i] || {};
+      var videoId = String(item.videoId || "");
+      var revision = String(item.revision || "");
+      var changedAt = String(item.modifiedAtUtc || "");
+      var fullLyrics = String(item.fullLyrics || "");
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(videoId) ||
+          !/^[a-f0-9]{16,64}$/i.test(revision) ||
+          !Number.isFinite(Date.parse(changedAt)) ||
+          fullLyrics.length > 50000) {
+        return json({ ok: false, status: "Uma música contém metadados inválidos ou letra grande demais." }, 400);
+      }
+      var serialized = JSON.stringify(item);
+      if (serialized.length > 180000) return json({ ok: false, status: "O cadastro de uma música ultrapassa o limite permitido." }, 413);
+      var device = String(item.deviceId || deviceId);
+      if (!/^[a-f0-9]{32}$/i.test(device)) device = deviceId;
+      var stamp = String(Date.parse(changedAt)).padStart(13, "0");
+      var key = "lyrics:event:" + stamp + ":" + device + ":" + revision;
+      if (await env.PEDIDOS.get(key)) {
+        skipped++;
+        continue;
+      }
+      var stored = Object.assign({}, item, { deviceId: device, eventKey: key });
+      await env.PEDIDOS.put(key, JSON.stringify(stored));
+      accepted++;
+    }
+    return json({ ok: true, accepted: accepted, skipped: skipped });
+  }
+
+  if (request.method === "GET") {
+    var after = url.searchParams.get("after") || "";
+    var requested = parseInt(url.searchParams.get("limit") || "100", 10);
+    var limit = Math.max(1, Math.min(Number.isFinite(requested) ? requested : 100, 100));
+    var foundAfter = after.length === 0;
+    var output = [];
+    var nextAfter = after;
+    var listCursor = "";
+    var pages = 0;
+
+    // Recomeça a listagem ordenada e avança até o cursor do cliente.
+    // Isso permite mais de 1.000 revisões sem guardar offsets frágeis entre chamadas.
+    while (pages < 100) {
+      var options = { prefix: "lyrics:event:", limit: 1000 };
+      if (listCursor) options.cursor = listCursor;
+      var listed = await env.PEDIDOS.list(options);
+      for (var j = 0; j < listed.keys.length; j++) {
+        var name = listed.keys[j].name;
+        if (!foundAfter) {
+          if (name === after) foundAfter = true;
+          continue;
+        }
+        if (output.length >= limit) break;
+        var raw = await env.PEDIDOS.get(name);
+        if (!raw) return json({ ok: false, status: "Uma revisão ainda está se propagando. Tente sincronizar novamente." }, 503);
+        try {
+          var event = JSON.parse(raw);
+          event.eventKey = name;
+          output.push(event);
+          nextAfter = name;
+        } catch (e) {
+          return json({ ok: false, status: "Uma revisão armazenada está inválida; nenhum cursor foi avançado." }, 503);
+        }
+      }
+      if (output.length >= limit || listed.list_complete) break;
+      if (!listed.cursor) break;
+      listCursor = listed.cursor;
+      pages++;
+    }
+    if (!foundAfter && after.length > 0) {
+      // Cursor antigo/inexistente: reinicia do início, e o cliente descarta revisões antigas por versão.
+      return json({ ok: true, items: [], after: after, reset: true });
+    }
+    return json({ ok: true, items: output, after: nextAfter, more: output.length >= limit });
+  }
+  return json({ ok: false, status: "Método não permitido." }, 405);
+}
+
 export default {
   async fetch(request, env) {
     try {
@@ -220,6 +313,9 @@ export default {
       }
       if (path === "/bloqueios" && (request.method === "GET" || request.method === "POST")) {
         return authorized(request, env) ? await bloqueios(request, env) : json({ ok: false, status: "Senha incorreta." }, 401);
+      }
+      if ((path === "/lyrics/sync/push" && request.method === "POST") || (path === "/lyrics/sync/pull" && request.method === "GET")) {
+        return authorized(request, env) ? await lyricsSync(request, env, url) : json({ ok: false, status: "Senha incorreta." }, 401);
       }
       if (path === "/confirmar" && request.method === "POST") {
         return authorized(request, env) ? await confirmar(request, env) : json({ ok: false, status: "Senha incorreta." }, 401);
