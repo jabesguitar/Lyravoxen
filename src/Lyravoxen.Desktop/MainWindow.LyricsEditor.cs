@@ -449,6 +449,18 @@ public partial class MainWindow
             StatusText.Text = $"Bloco {next + 1} de {_lyricsEditorCards.Count} selecionado. Desmarque Projeção automática para projetar por clique.";
     }
 
+    private void NavigateLyricsEditorPrevious_Click(object sender, RoutedEventArgs e) => NavigateLyricsEditorBlock(-1);
+
+    private void NavigateLyricsEditorNext_Click(object sender, RoutedEventArgs e) => NavigateLyricsEditorBlock(1);
+
+    private void SearchLyricsForCurrentTrack_Click(object sender, RoutedEventArgs e)
+    {
+        // Busca principal sempre utiliza os dois campos que permanecem visíveis: título e intérprete.
+        if (LyricsCatalogSearchBox is not null)
+            LyricsCatalogSearchBox.Clear();
+        SearchLyricsCatalog_Click(sender, e);
+    }
+
     private void LyricsLineCardsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _lyricsCardMousePressed = true;
