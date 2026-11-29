@@ -7,25 +7,44 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-public sealed record LyricsInterchangeDocument(string Title, string Artist, string FullLyrics, List<LyricCue> Cues);
+public sealed record LyricsInterchangeDocument(
+    string Title, string Composer, string Artist, string FullLyrics, List<LyricCue> Cues);
 
-/// <summary>Importa/exporta OpenLyrics XML, LRC e TXT sem dependências externas.</summary>
+/// <summary>Intercâmbio aberto: OpenLyrics XML, OpenSong XML, LRC, SRT e TXT.</summary>
 public static class LyricsInterchangeService
 {
     public const string OpenLyricsNamespace = "http://openlyrics.info/namespace/2009/song";
     private static readonly Regex LrcTimestamp = new(@"\[(?<minute>\d{1,3}):(?<second>\d{1,2}(?:[.,]\d{1,3})?)\]", RegexOptions.Compiled);
+    private static readonly Regex SrtBlock = new(
+        @"(?m)^\s*(?:\d+\s*\r?\n)?(?<start>\d{2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(?<end>\d{2}:\d{2}:\d{2}[,.]\d{3})[^\r\n]*\r?\n(?<text>.*?)(?=\r?\n\s*\r?\n|\z)",
+        RegexOptions.Compiled | RegexOptions.Singleline);
 
     public static LyricsInterchangeDocument Import(string path, string content)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(content);
         var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension == ".xml" || extension == ".song")
+        {
+            using var stringReader = new StringReader(content);
+            using var reader = XmlReader.Create(stringReader, new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            });
+            var root = XDocument.Load(reader).Root
+                ?? throw new InvalidDataException("O arquivo XML não contém uma música.");
+            return root.Elements().Any(element => element.Name.LocalName == "properties")
+                ? ImportOpenLyricsDocument(root)
+                : ImportOpenSongDocument(root);
+        }
+
         return extension switch
         {
             ".lrc" => ImportLrc(content),
-            ".xml" => ImportOpenLyrics(content),
-            ".txt" => new LyricsInterchangeDocument("", "", NormalizeText(content), new List<LyricCue>()),
-            _ => throw new NotSupportedException("Formato não suportado. Use OpenLyrics (.xml), LRC (.lrc) ou texto (.txt).")
+            ".srt" => ImportSrt(content),
+            ".txt" => new LyricsInterchangeDocument("", "", "", NormalizeText(content), new List<LyricCue>()),
+            _ => throw new NotSupportedException("Use OpenLyrics/OpenSong XML, LRC, SRT ou TXT.")
         };
     }
 
@@ -34,6 +53,7 @@ public static class LyricsInterchangeService
         var cues = new List<LyricCue>();
         var title = "";
         var artist = "";
+        var composer = "";
         foreach (var raw in (content ?? "").Replace("\r", "").Split('\n'))
         {
             var trimmed = raw.Trim();
@@ -47,6 +67,11 @@ public static class LyricsInterchangeService
                 artist = trimmed[4..].TrimEnd(']');
                 continue;
             }
+            if (trimmed.StartsWith("[au:", StringComparison.OrdinalIgnoreCase))
+            {
+                composer = trimmed[4..].TrimEnd(']');
+                continue;
+            }
             var tags = LrcTimestamp.Matches(raw);
             if (tags.Count == 0) continue;
             var lyric = LrcTimestamp.Replace(raw, "").Trim();
@@ -56,34 +81,64 @@ public static class LyricsInterchangeService
                 var minutes = int.Parse(tag.Groups["minute"].Value, CultureInfo.InvariantCulture);
                 var seconds = double.Parse(tag.Groups["second"].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
                 if (seconds >= 60) continue;
-                cues.Add(new LyricCue
-                {
-                    Seconds = minutes * 60 + seconds,
-                    Text = lyric,
-                    IsManual = false
-                });
+                cues.Add(new LyricCue { Seconds = minutes * 60 + seconds, Text = lyric, IsManual = false });
             }
         }
+
         cues = cues.OrderBy(cue => cue.Seconds).ToList();
         var full = cues.Count > 0
             ? string.Join(Environment.NewLine, cues.Select(cue => cue.Text))
             : NormalizeText(content);
-        return new LyricsInterchangeDocument(title, artist, full, cues);
+        return new LyricsInterchangeDocument(title, composer, artist, full, cues);
+    }
+
+    public static LyricsInterchangeDocument ImportSrt(string content)
+    {
+        var cues = new List<LyricCue>();
+        foreach (Match match in SrtBlock.Matches((content ?? "").Replace("\r\n", "\n").Replace('\r', '\n')))
+        {
+            if (!TimeSpan.TryParseExact(match.Groups["start"].Value.Replace(',', '.'),
+                    @"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture, out var start))
+                continue;
+            var text = string.Join(Environment.NewLine,
+                match.Groups["text"].Value.Split('\n')
+                    .Select(line => Regex.Replace(line, "<[^>]+>", "").Trim())
+                    .Where(line => line.Length > 0));
+            if (text.Length == 0) continue;
+            cues.Add(new LyricCue { Seconds = start.TotalSeconds, Text = text, IsManual = false });
+        }
+        cues = cues.OrderBy(cue => cue.Seconds).ToList();
+        return new LyricsInterchangeDocument("", "", "",
+            string.Join(Environment.NewLine, cues.Select(cue => cue.Text)), cues);
     }
 
     public static LyricsInterchangeDocument ImportOpenLyrics(string content)
     {
-        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
         using var stringReader = new StringReader(content ?? "");
-        using var xmlReader = XmlReader.Create(stringReader, settings);
-        var document = XDocument.Load(xmlReader, LoadOptions.None);
-        var root = document.Root ?? throw new InvalidDataException("O XML não contém uma música OpenLyrics.");
+        using var reader = XmlReader.Create(stringReader, new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null
+        });
+        var root = XDocument.Load(reader, LoadOptions.None).Root
+            ?? throw new InvalidDataException("O XML não contém uma música OpenLyrics.");
+        return ImportOpenLyricsDocument(root);
+    }
+
+    private static LyricsInterchangeDocument ImportOpenLyricsDocument(XElement root)
+    {
         if (!root.Name.LocalName.Equals("song", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("O arquivo XML não parece ser uma música OpenLyrics.");
 
         var properties = root.Elements().FirstOrDefault(element => element.Name.LocalName == "properties");
         var title = properties?.Descendants().FirstOrDefault(element => element.Name.LocalName == "title")?.Value.Trim() ?? "";
-        var artist = properties?.Descendants().FirstOrDefault(element => element.Name.LocalName == "comment" &&
+        string Author(string type) => properties?.Descendants()
+            .FirstOrDefault(element => element.Name.LocalName == "author" &&
+                string.Equals((string?)element.Attribute("type"), type, StringComparison.OrdinalIgnoreCase))?.Value.Trim() ?? "";
+        var composer = Author("words");
+        if (composer.Length == 0) composer = Author("music");
+        var artist = properties?.Descendants().FirstOrDefault(element =>
+            element.Name.LocalName == "comment" &&
             element.Value.Trim().StartsWith("Intérprete:", StringComparison.OrdinalIgnoreCase))?.Value.Trim() ?? "";
         if (artist.StartsWith("Intérprete:", StringComparison.OrdinalIgnoreCase))
             artist = artist["Intérprete:".Length..].Trim();
@@ -121,10 +176,79 @@ public static class LyricsInterchangeService
             sections.Add(label.Length == 0 ? block.Text : "[" + label + "]" + Environment.NewLine + block.Text);
         }
 
-        return new LyricsInterchangeDocument(title, artist, string.Join(Environment.NewLine + Environment.NewLine, sections), new List<LyricCue>());
+        return new LyricsInterchangeDocument(title, composer, artist,
+            string.Join(Environment.NewLine + Environment.NewLine, sections), new List<LyricCue>());
     }
 
-    public static string ExportOpenLyrics(string title, string artist, string fullLyrics)
+    public static LyricsInterchangeDocument ImportOpenSong(string content)
+    {
+        using var stringReader = new StringReader(content ?? "");
+        using var reader = XmlReader.Create(stringReader, new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null
+        });
+        var root = XDocument.Load(reader, LoadOptions.None).Root
+            ?? throw new InvalidDataException("O arquivo XML não contém uma música OpenSong.");
+        return ImportOpenSongDocument(root);
+    }
+
+    private static LyricsInterchangeDocument ImportOpenSongDocument(XElement root)
+    {
+        if (!root.Name.LocalName.Equals("song", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("O XML não parece ser uma música OpenSong.");
+        var title = root.Elements().FirstOrDefault(element => element.Name.LocalName == "title")?.Value.Trim() ?? "";
+        var composer = root.Elements().FirstOrDefault(element => element.Name.LocalName == "author")?.Value.Trim() ?? "";
+        var lyrics = root.Elements().FirstOrDefault(element => element.Name.LocalName == "lyrics")?.Value ?? "";
+        if (string.IsNullOrWhiteSpace(lyrics))
+            throw new InvalidDataException("O OpenSong não contém letra.");
+
+        var normalized = lyrics.Replace("\r\n", "\n").Replace('\r', '\n');
+        var output = new List<string>();
+        var current = new List<string>();
+        void Flush()
+        {
+            if (current.Count == 0) return;
+            output.Add(string.Join(Environment.NewLine, current));
+            current.Clear();
+        }
+
+        foreach (var raw in normalized.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line == "||")
+            {
+                Flush();
+                continue;
+            }
+            if (line.StartsWith("[", StringComparison.Ordinal) && line.EndsWith("]", StringComparison.Ordinal))
+            {
+                Flush();
+                var code = line[1..^1].Trim().ToLowerInvariant();
+                var label = code switch
+                {
+                    "c" => "Coro",
+                    "b" => "Ponte",
+                    "p" => "Pré-refrão",
+                    "t" => "Final",
+                    "i" => "Introdução",
+                    "v" => "Verso",
+                    _ when int.TryParse(code, out _) => "Verso " + code,
+                    _ => code
+                };
+                if (label.Length > 0) output.Add("[" + label + "]");
+                continue;
+            }
+            // Linhas de cifra OpenSong começam com ponto e não devem virar parte da letra.
+            if (line.StartsWith(".", StringComparison.Ordinal)) continue;
+            if (line.Length > 0) current.Add(line);
+        }
+        Flush();
+        return new LyricsInterchangeDocument(title, "", composer,
+            string.Join(Environment.NewLine + Environment.NewLine, output), new List<LyricCue>());
+    }
+
+    public static string ExportOpenLyrics(string title, string composer, string artist, string fullLyrics)
     {
         var analysis = LyricsStructureAnalyzer.Analyze(fullLyrics);
         if (analysis.Sections.Count == 0)
@@ -133,6 +257,9 @@ public static class LyricsInterchangeService
         var safeTitle = string.IsNullOrWhiteSpace(title) ? "Sem título" : title.Trim();
         var properties = new XElement(ns + "properties",
             new XElement(ns + "titles", new XElement(ns + "title", safeTitle)));
+        if (!string.IsNullOrWhiteSpace(composer))
+            properties.Add(new XElement(ns + "authors", new XElement(ns + "author",
+                new XAttribute("type", "words"), composer.Trim())));
         if (!string.IsNullOrWhiteSpace(artist))
             properties.Add(new XElement(ns + "comments",
                 new XElement(ns + "comment", "Intérprete: " + artist.Trim())));
@@ -170,10 +297,9 @@ public static class LyricsInterchangeService
                 if (index > 0) lineNodes.Add(new XElement(ns + "br"));
                 lineNodes.Add(new XText(section.Lines[index]));
             }
-            var lineElement = new XElement(ns + "lines", lineNodes);
             lyricNodes.Add(new XElement(ns + "verse",
                 new XAttribute("name", names[section.SectionId]),
-                lineElement));
+                new XElement(ns + "lines", lineNodes)));
         }
 
         var song = new XElement(ns + "song",
@@ -184,11 +310,10 @@ public static class LyricsInterchangeService
             new XAttribute("modifiedDate", DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)),
             properties,
             new XElement(ns + "lyrics", lyricNodes));
-        var document = new XDocument(new XDeclaration("1.0", "utf-8", "yes"), song);
-        return document.ToString();
+        return new XDocument(new XDeclaration("1.0", "utf-8", "yes"), song).ToString();
     }
 
-    public static string ExportLrc(IEnumerable<LyricCue> cues)
+    public static string ExportLrc(IEnumerable<LyricCue> cues, string title = "", string artist = "", string composer = "")
     {
         var ordered = (cues ?? Enumerable.Empty<LyricCue>())
             .Where(cue => cue.Seconds >= 0 && !string.IsNullOrWhiteSpace(cue.Text))
@@ -196,15 +321,16 @@ public static class LyricsInterchangeService
             .ToList();
         if (ordered.Count == 0) throw new InvalidDataException("Ainda não existem frases com tempo para exportar em LRC.");
         var output = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(title)) output.AppendLine("[ti:" + title.Trim() + "]");
+        if (!string.IsNullOrWhiteSpace(artist)) output.AppendLine("[ar:" + artist.Trim() + "]");
+        if (!string.IsNullOrWhiteSpace(composer)) output.AppendLine("[au:" + composer.Trim() + "]");
         foreach (var cue in ordered)
         {
-            var totalCentiseconds = (long)Math.Round(cue.Seconds * 100, MidpointRounding.AwayFromZero);
-            var minutes = totalCentiseconds / 6000;
-            var seconds = totalCentiseconds % 6000 / 100d;
+            var centiseconds = (long)Math.Round(cue.Seconds * 100, MidpointRounding.AwayFromZero);
             output.Append('[')
-                .Append(minutes.ToString("00", CultureInfo.InvariantCulture))
+                .Append((centiseconds / 6000).ToString("00", CultureInfo.InvariantCulture))
                 .Append(':')
-                .Append(seconds.ToString("00.00", CultureInfo.InvariantCulture))
+                .Append((centiseconds % 6000 / 100d).ToString("00.00", CultureInfo.InvariantCulture))
                 .Append(']')
                 .Append(cue.Text.Replace("\r", "").Replace("\n", " / "))
                 .AppendLine();
@@ -212,7 +338,33 @@ public static class LyricsInterchangeService
         return output.ToString();
     }
 
+    public static string ExportSrt(IEnumerable<LyricCue> cues)
+    {
+        var ordered = (cues ?? Enumerable.Empty<LyricCue>())
+            .Where(cue => cue.Seconds >= 0 && !string.IsNullOrWhiteSpace(cue.Text))
+            .OrderBy(cue => cue.Seconds)
+            .ToList();
+        if (ordered.Count == 0) throw new InvalidDataException("Ainda não existem frases com tempo para exportar em SRT.");
+        var output = new StringBuilder();
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            var start = TimeSpan.FromSeconds(ordered[index].Seconds);
+            var endSeconds = index + 1 < ordered.Count
+                ? Math.Max(ordered[index].Seconds + 0.5, ordered[index + 1].Seconds - 0.05)
+                : ordered[index].Seconds + 3.0;
+            var end = TimeSpan.FromSeconds(endSeconds);
+            output.AppendLine((index + 1).ToString(CultureInfo.InvariantCulture));
+            output.Append(FormatSrtTime(start)).Append(" --> ").AppendLine(FormatSrtTime(end));
+            output.AppendLine(ordered[index].Text);
+            output.AppendLine();
+        }
+        return output.ToString();
+    }
+
     public static string ExportText(string fullLyrics) => NormalizeText(fullLyrics);
+
+    private static string FormatSrtTime(TimeSpan time) =>
+        $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00},{time.Milliseconds:000}";
 
     private static IEnumerable<string> ReadOpenLines(XElement element)
     {
@@ -226,10 +378,7 @@ public static class LyricsInterchangeService
         }
         foreach (var node in element.Nodes())
         {
-            if (node is XElement child && child.Name.LocalName == "br")
-            {
-                Flush();
-            }
+            if (node is XElement child && child.Name.LocalName == "br") Flush();
             else if (node is XText text)
             {
                 var parts = text.Value.Replace("\r", "").Split('\n');
@@ -264,5 +413,6 @@ public static class LyricsInterchangeService
         string.Join(Environment.NewLine,
             (value ?? "").Replace("\r\n", "\n").Replace('\r', '\n')
                 .Split('\n').Select(line => line.Trim())).Trim();
+
     private sealed record OpenVerse(string Name, string Text);
 }
