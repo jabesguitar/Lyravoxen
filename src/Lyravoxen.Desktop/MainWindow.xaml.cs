@@ -1214,6 +1214,7 @@ public partial class MainWindow : Window
                 MusicComposerBox.Text = _currentVideo.Composer;
                 MusicArtistBox.Text = _currentVideo.Artist;
                 ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+                UpdateLyricsRightsStatus();
             }
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
                 ? "Esta música ainda não tem letra completa salva."
