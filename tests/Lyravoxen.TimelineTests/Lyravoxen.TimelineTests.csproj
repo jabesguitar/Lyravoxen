@@ -19,6 +19,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs" Link="LyricsEditorDraft.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/OfflineLibraryMatcher.cs" Link="OfflineLibraryMatcher.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/YouTubePlaybackHealthMonitor.cs" Link="YouTubePlaybackHealthMonitor.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricsNavigation.cs" Link="LyricsNavigation.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsTextCleaner.cs" Link="LyricsTextCleaner.cs" />

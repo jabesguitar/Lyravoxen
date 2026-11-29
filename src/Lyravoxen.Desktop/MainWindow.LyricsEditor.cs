@@ -97,9 +97,30 @@ public partial class MainWindow
     private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues)
     {
         if (_currentVideo is null) return false;
-        if (_lyricsEditorHasUnsavedChanges &&
-            !ConfirmDiscardLyricsEditorChanges("substituir o rascunho pela letra encontrada"))
-            return false;
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            var choice = System.Windows.MessageBox.Show(
+                this,
+                "Há alterações não salvas no Cadastro de Letras.\n\n" +
+                "Sim: salvar o rascunho atual e depois usar a letra encontrada.\n" +
+                "Não: descartar o rascunho e cancelar esta substituição.\n" +
+                "Cancelar: manter o rascunho e continuar editando.",
+                "Cadastro de Letras — substituir letra",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Warning);
+            if (choice == MessageBoxResult.No)
+            {
+                DiscardLyricsEditorDraft();
+                StatusText.Text = "Rascunho descartado. A letra encontrada não foi aplicada; música e tela atual foram mantidas.";
+                return false;
+            }
+            if (choice == MessageBoxResult.Cancel) return false;
+            if (choice == MessageBoxResult.Yes)
+            {
+                SaveLyricsEditor_Click(this, new RoutedEventArgs());
+                if (_lyricsEditorHasUnsavedChanges) return false;
+            }
+        }
 
         if (_liveRecognition is not null)
             _ = StopAutoRecognitionAsync(savePartial: false);
@@ -156,6 +177,29 @@ public partial class MainWindow
     {
         if (LyricsSaveStateText is not null)
             LyricsSaveStateText.Text = _lyricsEditorHasUnsavedChanges ? "ALTERAÇÕES NÃO SALVAS" : "SALVAMENTO MANUAL";
+        if (CancelLyricsEditButton is not null)
+            CancelLyricsEditButton.IsEnabled = _lyricsEditorHasUnsavedChanges;
+    }
+
+    private void CancelLyricsEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_lyricsEditorHasUnsavedChanges) return;
+        var choice = System.Windows.MessageBox.Show(
+            this,
+            "Descartar todas as alterações ainda não salvas desta música?\n\n" +
+            "Sim: cancelar a edição e restaurar o último cadastro salvo.\n" +
+            "Não: continuar editando.",
+            "Cancelar edição — Cadastro de Letras",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (choice != MessageBoxResult.Yes) return;
+
+        DiscardLyricsEditorDraft();
+        var activeIndex = FindActiveCue(GetPlaybackSeconds());
+        _lastAutomaticCue = activeIndex;
+        if (activeIndex >= 0) PublishCueBlock(activeIndex);
+        else PublishProjectionOnly("");
+        StatusText.Text = "Edição cancelada. A versão salva foi restaurada sem gravar as alterações descartadas.";
     }
 
     private void ResetLyricsEditorDraftFromCurrentVideo()
@@ -290,7 +334,36 @@ public partial class MainWindow
             _lastAutomaticCue = activeIndex;
             if (activeIndex >= 0) PublishCueBlock(activeIndex);
         }
-        StatusText.Text = "Projeção automática ativada e alinhada ao ponto atual da música.";
+
+        if (!string.IsNullOrWhiteSpace(ManualLyricsBox.Text) &&
+            (_cues.Count == 0 || _lyricsEditorCards.Any(card => !card.Seconds.HasValue)))
+        {
+            if (_lyricsEditorCards.Count == 0)
+                BuildLyricsCards_Click(this, new RoutedEventArgs());
+            if (_isLocalAudioPlaying || _lastPlayerState == 1)
+            {
+                _ = StartAutoRecognitionAsync();
+                StatusText.Text = "Modo automático: reconhecendo a voz e sincronizando os blocos durante a reprodução.";
+            }
+            else
+            {
+                _autoSyncPending = true;
+                StatusText.Text = "Modo automático preparado. A sincronização começa quando a música tocar.";
+            }
+        }
+        else
+        {
+            StatusText.Text = "Modo automático ativado e alinhado aos tempos já salvos.";
+        }
+    }
+
+    private void SetLyricsManualMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (AutoLyricsProjectionToggle is not null)
+            AutoLyricsProjectionToggle.IsChecked = false;
+        else
+            _manualProjectionMode = true;
+        StatusText.Text = "Modo manual ativado. Selecione um cartão para projetá-lo.";
     }
 
     private async void LyricsProjectionMode_Unchecked(object sender, RoutedEventArgs e)
@@ -301,6 +374,14 @@ public partial class MainWindow
         if (_liveRecognition is not null)
             await StopAutoRecognitionAsync(savePartial: false);
         StatusText.Text = "Modo manual ativado. Clique em um bloco para projetá-lo; ↑/↓ mudam a seleção e Enter projeta.";
+    }
+
+    private void SetLyricsAutomaticMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (AutoLyricsProjectionToggle is not null)
+            AutoLyricsProjectionToggle.IsChecked = true;
+        else
+            LyricsProjectionMode_Checked(this, new RoutedEventArgs());
     }
 
     private void ProjectSelectedLyricsEditorCard()
@@ -326,9 +407,10 @@ public partial class MainWindow
 
         PublishLyric(text);
         var index = _lyricsEditorCards.IndexOf(card);
-        NextProjectionPreviewText.Text = index >= 0 && index + 1 < _lyricsEditorCards.Count
-            ? "Próximo bloco: " + _lyricsEditorCards[index + 1].Text
-            : "Fim da sequência cadastrada.";
+        var nextIndex = LyricsNavigation.WrapIndex(index, 1, _lyricsEditorCards.Count);
+        NextProjectionPreviewText.Text = nextIndex >= 0
+            ? "Próximo bloco: " + _lyricsEditorCards[nextIndex].Text
+            : "Próximo bloco: —";
         ManualCurrentLineText.Text = text;
         StatusText.Text = $"Bloco {index + 1} de {_lyricsEditorCards.Count} projetado manualmente. A música continua no mesmo ponto.";
     }
@@ -342,8 +424,7 @@ public partial class MainWindow
         }
 
         var current = LyricsLineCardsList.SelectedIndex;
-        if (current < 0) current = direction > 0 ? -1 : 0;
-        var next = Math.Clamp(current + Math.Sign(direction), 0, _lyricsEditorCards.Count - 1);
+        var next = LyricsNavigation.WrapIndex(current, direction, _lyricsEditorCards.Count);
         LyricsLineCardsList.SelectedIndex = next;
         LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
         if (_manualProjectionMode && LyricsLineCardsList.SelectedItem is LyricsEditorCard card)

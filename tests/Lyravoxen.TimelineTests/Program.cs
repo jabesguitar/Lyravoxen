@@ -528,6 +528,12 @@ Check(Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
       savedDraftTarget.Sections[0].Lines[0] == "Verso em revisão",
     "editor draft: committed LibraryVideo remains independent from subsequent draft edits");
 
+Check(LyricsNavigation.WrapIndex(2, 1, 3) == 0, "lyrics navigation: next from last block wraps to first");
+Check(LyricsNavigation.WrapIndex(0, -1, 3) == 2, "lyrics navigation: previous from first block wraps to last");
+Check(LyricsNavigation.WrapIndex(-1, 1, 3) == 0, "lyrics navigation: forward with no selection starts at first");
+Check(LyricsNavigation.WrapIndex(-1, -1, 3) == 2, "lyrics navigation: backward with no selection starts at last");
+Check(LyricsNavigation.WrapIndex(0, 1, 0) == -1, "lyrics navigation: empty list has no selected index");
+
 var healthStart = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
 var playerHealth = new YouTubePlaybackHealthMonitor();
 playerHealth.Observe(1, 0.0, healthStart);

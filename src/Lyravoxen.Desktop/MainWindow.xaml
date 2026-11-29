@@ -334,25 +334,26 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel>
       <TextBlock Text="ESTÚDIO DE LETRAS" Foreground="{DynamicResource Accent}" FontSize="20" FontWeight="Bold"/>
-      <TextBlock Text="Pesquise a música, confira a letra-fonte e marque cada cartão no momento em que a frase começa." Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+      <TextBlock Text="Automático: usa tempos salvos ou reconhece a voz durante a música. Manual: escolha um bloco e ele vai direto ao telão." Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
      </StackPanel>
      <Border Grid.Column="1" Background="{DynamicResource Brush_0B2D56}" CornerRadius="10" Padding="9,5" VerticalAlignment="Center">
       <TextBlock x:Name="LyricsSaveStateText" Text="SALVAMENTO MANUAL" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/>
      </Border>
     </Grid>
     <Grid Grid.Row="1" Margin="2,0,2,9">
-     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <TextBox x:Name="LyricsCatalogSearchBox" Grid.Column="0" Height="34" FontSize="13" Padding="10,6" VerticalContentAlignment="Center"
               ToolTip="Pesquise pelo título da música, intérprete ou álbum no catálogo gratuito"/>
      <Button Grid.Column="1" Content="⌕ Pesquisar letras" Click="SearchLyricsCatalog_Click" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_087F9E}"/>
      <Button Grid.Column="2" Content="＋ Criar cartões" Click="BuildLyricsCards_Click" Margin="5,0,0,0" Padding="12,5" MinHeight="34"/>
-     <Button Grid.Column="3" Content="Salvar cadastro" Click="SaveLyricsEditor_Click" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+     <Button x:Name="CancelLyricsEditButton" Grid.Column="3" Content="Cancelar edição" Click="CancelLyricsEdit_Click" IsEnabled="False" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_0B2450}" ToolTip="Descarta o rascunho e restaura a última versão salva, sem gravar alterações."/>
+     <Button Grid.Column="4" Content="Salvar cadastro" Click="SaveLyricsEditor_Click" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
     </Grid>
     <Grid Grid.Row="2">
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="0.92*"/></Grid.ColumnDefinitions>
      <Grid Grid.Column="0" Margin="0,0,9,0">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <Expander Grid.Row="0" IsExpanded="True" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+      <Expander Grid.Row="0" IsExpanded="False" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" Padding="8" Margin="0,0,0,8">
        <Expander.Header>
         <DockPanel>
          <TextBlock Text="TEXTO-FONTE DA MÚSICA" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="11"/>
@@ -377,10 +378,11 @@
         <TextBlock x:Name="LyricsEditorStatus" Text="Cole uma letra e clique em Criar cartões para organizar a sequência." Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/>
        </StackPanel>
        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Projeção automática" IsChecked="True"
+        <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Modo automático" IsChecked="True"
                   Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked"
                   Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" FontWeight="Bold"
-                  ToolTip="Desmarque para entrar no modo manual: clicar em um cartão projeta esse bloco." Margin="3,0,3,5"/>
+                  ToolTip="Automático usa tempos salvos ou reconhecimento cantado. Desmarque para selecionar e projetar os blocos manualmente." Margin="3,0,3,5"/>
+        <Button Content="✋ Modo manual" Click="SetLyricsManualMode_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2,0,2,5"/>
         <Expander Header="Ações dos blocos" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10">
          <WrapPanel>
           <Button Content="↶ Desfazer" Click="UndoLyricsMark_Click" MinHeight="27" FontSize="10" Padding="8,3" Margin="2"/>
@@ -398,7 +400,7 @@
                 PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp"
                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemsPanel>
-         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+         <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
         </ListBox.ItemsPanel>
         <ListBox.ItemContainerStyle>
          <Style TargetType="{x:Type ListBoxItem}">
@@ -413,7 +415,7 @@
            <Setter.Value>
             <ControlTemplate TargetType="{x:Type ListBoxItem}">
              <Border x:Name="CardBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Padding="9" Width="220" MinHeight="132">
+                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Padding="11" MinHeight="88" HorizontalAlignment="Stretch">
               <ContentPresenter/>
              </Border>
              <ControlTemplate.Triggers>
