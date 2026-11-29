@@ -122,3 +122,8 @@ Antes de cada commit de implementação, registrar no histórico a lista exata d
 ## 9. Pesquisa comparativa e próximo patch
 
 A análise das referências está em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md. FreeShow e OpenLP têm código open source com GPL; o Lyravoxen não declara licença de código na raiz. Portanto, a orientação é adaptar padrões de interação e não copiar código até haver análise de compatibilidade. O próximo patch técnico está limitado ao importador OpenSong e ao teste do parser. Nenhuma interface será modificada nesse patch.
+
+
+## 10. Arquitetura técnica após CI #1103
+
+Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em três etapas; unidade de sequência é a ocorrência inteira; Remote Letras recebe operações de draft adequadas ao telefone; RegisterHelp será reescrita. A implementação ainda não começou. NextMusicTab e demais áreas continuam protegidas.

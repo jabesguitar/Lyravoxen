@@ -1,3 +1,38 @@
+> **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
+
+# RETOMADA ATUAL — após CI #1103 aprovado
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**Código com testes verdes:** b614ad860e0c5c94036ffdf9149e31970f7aa707  
+**CI:** https://github.com/jabesguitar/Lyravoxen/actions/runs/46218829199  
+**Main:** sem merge.
+
+## Resultado confirmado
+- Ambos os jobs SUCCESS; WPF publish, Test cue timeline, Help coverage, C# static, Worker, offline e mobile Playwright passaram.
+- Windows x64 artifact 15293192480.
+- Portable ZIP artifact 15293162504.
+- Installer artifact 15293450018.
+
+## Etapa atual
+Pesquisa concluída. Arquitetura técnica em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md.
+A nova interface ainda não foi implementada; a interface anterior foi rejeitada.
+Auditoria: o mover atual move cartão individual, não ocorrência inteira; Remote Letras ainda não salva/descarta o rascunho no telefone.
+
+## Próxima ação exata
+1. Implementar nova UX somente no Cadastro: Encontrar/Importar, Organizar, Sincronizar/Projetar.
+2. Fazer a ocorrência inteira (todos os seus slides) ser a unidade de reordenação.
+3. Atualizar apenas p-lyrics no Remote; adicionar save/discard e ações pertinentes.
+4. Reescrever somente RegisterHelp.
+5. Adicionar testes de parser, sequência, draft/save/cancel e Playwright mobile.
+6. Rever diff para provar que NextMusicTab e áreas protegidas não foram tocadas.
+
+## Registros
+AGENTS.md; docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md; docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md; docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md; MEMORIA_CONTINUA.md; docs/HISTORICO_CADASTRO_LETRAS.md.
+
+---
+
+## Retomada anterior preservada
 > **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
 
 # RETOMADA ATUAL — 28/11/2026, 23:59 (America/Maceio)

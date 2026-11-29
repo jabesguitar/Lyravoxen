@@ -464,3 +464,13 @@ Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
 - CI #1099 e #1100: build WPF passou; testes OpenLyrics, LRC, TXT e modelo passaram; falha permaneceu em OpenSong [V1]. Diagnóstico: parser não reconhece prefixo com número; o código cai no fallback [v1].
 - Próximo patch pré-design está limitado ao serviço LyricsInterchangeService.cs e Program.cs, com testes de V1, C1, B1, P1, I1 e T1; preservar casos de uma letra só.
 - Nova interface não iniciada; a proposta do agente segue não aprovada. Próxima Música continua protegida.
+
+
+## 28/11/2026 — CI #1103 verde, auditoria técnica e arquitetura registrada
+
+- #1103 (run 46218829199), commit b614ad860e0c5c94036ffdf9149e31970f7aa707: job auxiliar SUCCESS; WPF publish SUCCESS; motor Rust SUCCESS; Test cue timeline SUCCESS; portable ZIP e package Windows gerados; installer gerado e enviado.
+- Artefatos: installer 15293450018; Windows x64 15293192480; portable ZIP 15293162504.
+- OpenSong com marcadores V2/C1/B1/P1/I1/T1 foi corrigido e passou.
+- Auditoria: draft e Save explícito são preserváveis; mover atual desloca cartão individual; Remote Letras não salva/descarta draft no telefone.
+- Arquitetura em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md antes do primeiro commit de UI.
+- Próxima fase: reconstruir somente ManualSyncTab, mover ocorrências inteiras, atualizar somente p-lyrics e RegisterHelp, adicionar testes. Próxima Música e demais áreas seguem protegidas.

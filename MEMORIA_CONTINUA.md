@@ -1,3 +1,16 @@
+> **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
+
+# MARCO — CI #1103 VERDE E ARQUITETURA DO NOVO ESTÚDIO (28/11/2026)
+
+- #1103 (run 46218829199) passou nos dois jobs: WPF, motor nativo, timeline, Help coverage, Worker, offline e mobile Playwright.
+- Artefatos: installer 15293450018; Windows x64 15293192480; portable ZIP 15293162504.
+- OpenSong V2/C1/B1/P1/I1/T1 corrigido e validado.
+- Auditoria: draft e Save explícito preserváveis; mover atual desloca cartão individual; Remote Letras não salva/descarta draft no telefone.
+- Arquitetura em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Próximo trabalho: UI em três etapas, mover ocorrência inteira, Remote Letras save/discard e Help reescrita.
+- Próxima Música e demais áreas protegidas não serão alteradas.
+
+---
+
 > **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
 
 # MARCO — PESQUISA COMPARATIVA CONCLUÍDA (28/11/2026)
