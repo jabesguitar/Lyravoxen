@@ -123,6 +123,7 @@ public partial class MainWindow
                     }
                     case "lyricsstate": return BuildRemoteLyricsStateJson();
                     case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
+                    case "lyricsmark": return MarkRemoteLyricsCard();
                     case "lyricsstep": return StepRemoteLyricsBlock(argument);
                     case "lyricsmode": return await SetRemoteLyricsModeAsync(argument);
                     case "lyricssave": return SaveRemoteLyricsDraft();
