@@ -1287,6 +1287,16 @@ public partial class MainWindow
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd("Lyravoxen/1.0 (https://github.com/jabesguitar/Lyravoxen)");
             using var response = await MetadataHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            if ((int)response.StatusCode == 429)
+            {
+                var retryAfter = response.Headers.RetryAfter?.Delta ??
+                    (response.Headers.RetryAfter?.Date is DateTimeOffset retryDate
+                        ? retryDate - DateTimeOffset.UtcNow
+                        : TimeSpan.FromSeconds(60));
+                var seconds = Math.Clamp((int)Math.Ceiling(retryAfter.TotalSeconds), 1, 300);
+                StatusText.Text = $"O LRCLIB limitou temporariamente as consultas. Aguarde {seconds} segundos e tente novamente; a pesquisa web continua disponível.";
+                return;
+            }
             response.EnsureSuccessStatusCode();
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             if (document.RootElement.ValueKind != JsonValueKind.Array)
