@@ -37,9 +37,9 @@ public sealed class YouTubePlaybackHealthMonitor
     public bool IsStalled(DateTime nowUtc)
     {
         if (!_playbackActive) return false;
-        if (_bufferingSinceUtc.HasValue && nowUtc - _bufferingSinceUtc.Value >= TimeSpan.FromSeconds(7))
+        if (_bufferingSinceUtc.HasValue && nowUtc - _bufferingSinceUtc.Value >= TimeSpan.FromSeconds(3))
             return true;
-        return _lastProgressUtc.HasValue && nowUtc - _lastProgressUtc.Value >= TimeSpan.FromSeconds(12);
+        return _lastProgressUtc.HasValue && nowUtc - _lastProgressUtc.Value >= TimeSpan.FromSeconds(5);
     }
 
     public void Reset()

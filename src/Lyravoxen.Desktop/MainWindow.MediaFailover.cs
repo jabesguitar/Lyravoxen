@@ -15,7 +15,7 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _mediaConnectivityTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _mediaConnectivityTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
     private readonly YouTubePlaybackHealthMonitor _youtubePlaybackHealth = new();
     private bool _mediaConnectivityMonitorInitialized;
     private int _connectivityProbeInFlight;
@@ -26,6 +26,7 @@ public partial class MainWindow
     private bool _onlineResumeCompleting;
     private LibraryVideo? _pendingOnlineResumeVideo;
     private DateTime _retryOnlineAfterUtc;
+    private int _onlineResumeRetryCount;
     private CancellationTokenSource? _onlineResumeTimeout;
     private bool _pendingLocalSeek;
     private double _pendingLocalPlaybackStartSeconds;
@@ -54,6 +55,7 @@ public partial class MainWindow
         _wasAutomaticallySwitchedToOffline = false;
         _consecutiveNetworkFailures = 0;
         _retryOnlineAfterUtc = DateTime.MinValue;
+        _onlineResumeRetryCount = 0;
         _youtubePlaybackHealth.Reset();
         CancelPendingOnlineResume();
     }
@@ -433,12 +435,17 @@ public partial class MainWindow
         var position = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
         try
         {
-            var seconds = position.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            await YoutubePlayer.CoreWebView2.ExecuteScriptAsync("if(typeof player !== 'undefined' && player){player.seekTo(" + seconds + ", true);player.playVideo();}");
+            var confirmed = await ConfirmOnlinePlayerAtLocalPositionAsync();
+            if (!confirmed)
+            {
+                HandleOnlineResumeFailure("O player carregou, mas não confirmou reprodução no segundo atual. O áudio offline foi mantido.", permanent: false);
+                return;
+            }
+            position = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
         }
         catch (Exception ex)
         {
-            HandleOnlineResumeFailure("Não foi possível alinhar o player online: " + ex.Message, permanent: false);
+            HandleOnlineResumeFailure("Não foi possível confirmar o alinhamento do player online: " + ex.Message, permanent: false);
             return;
         }
         if (!_pendingOnlineResume || _pendingOnlineResumeVideo is null) return;
@@ -476,6 +483,8 @@ public partial class MainWindow
         _onlineResumeTimeout?.Dispose();
         _onlineResumeTimeout = null;
         _wasAutomaticallySwitchedToOffline = false;
+        _onlineResumeRetryCount = 0;
+        _retryOnlineAfterUtc = DateTime.MinValue;
         _youtubePlaybackIntended = true;
         _lastPlayerState = 1;
         _lastKnownPlaybackSeconds = position;
@@ -487,6 +496,53 @@ public partial class MainWindow
         OfflinePlaybackBar.Visibility = Visibility.Collapsed;
         if (_lastAutomaticCue >= 0) PublishCueBlock(_lastAutomaticCue);
         StatusText.Text = $"Internet restabelecida. Vídeo online retomado em {TimeSpan.FromSeconds(position).ToString(@"mm\:ss")}; sincronização preservada.";
+    }
+
+    private async Task<bool> ConfirmOnlinePlayerAtLocalPositionAsync()
+    {
+        if (YoutubePlayer.CoreWebView2 is null) return false;
+        var initial = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds)
+            .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(
+            "if(typeof player !== 'undefined' && player){" +
+            "player.seekTo(" + initial + ", true);player.playVideo();}");
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            await Task.Delay(250);
+            if (!_pendingOnlineResume || YoutubePlayer.CoreWebView2 is null) return false;
+
+            var localSeconds = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
+            var script = "JSON.stringify({state:(typeof player !== 'undefined' && player)?player.getPlayerState():-1," +
+                "seconds:(typeof player !== 'undefined' && player)?player.getCurrentTime():-1})";
+            var encoded = await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(script);
+            using var outer = System.Text.Json.JsonDocument.Parse(encoded);
+            var payload = outer.RootElement.ValueKind == System.Text.Json.JsonValueKind.String
+                ? outer.RootElement.GetString()
+                : encoded;
+            if (string.IsNullOrWhiteSpace(payload)) continue;
+
+            using var stateDoc = System.Text.Json.JsonDocument.Parse(payload);
+            var root = stateDoc.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+            var state = root.TryGetProperty("state", out var stateNode) ? stateNode.GetInt32() : -1;
+            var remoteSeconds = root.TryGetProperty("seconds", out var timeNode) ? timeNode.GetDouble() : -1;
+            if (state == 1 && double.IsFinite(remoteSeconds) && remoteSeconds >= 0 &&
+                Math.Abs(remoteSeconds - localSeconds) <= 1.5)
+                return true;
+
+            // YouTube can acknowledge playback before applying the seek. Re-align once,
+            // using the latest local position, then require another real state/time confirmation.
+            if (attempt == 4)
+            {
+                var latest = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds)
+                    .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+                await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(
+                    "if(typeof player !== 'undefined' && player){" +
+                    "player.seekTo(" + latest + ", true);player.playVideo();}");
+            }
+        }
+        return false;
     }
 
     private void HandleOnlineResumeFailure(string explanation, bool permanent)
@@ -511,7 +567,9 @@ public partial class MainWindow
         else
         {
             _wasAutomaticallySwitchedToOffline = true;
-            _retryOnlineAfterUtc = DateTime.UtcNow.AddSeconds(10);
+            _onlineResumeRetryCount = Math.Min(_onlineResumeRetryCount + 1, 4);
+            var retryDelaySeconds = _onlineResumeRetryCount switch { 1 => 2, 2 => 4, 3 => 8, _ => 12 };
+            _retryOnlineAfterUtc = DateTime.UtcNow.AddSeconds(retryDelaySeconds);
         }
         StatusText.Text = "A tentativa de voltar ao YouTube não concluiu (" + explanation + "). A cópia offline continua tocando.";
     }
