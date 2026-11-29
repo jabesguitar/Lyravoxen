@@ -72,7 +72,9 @@ public partial class MainWindow
             AddExtension = true,
             OverwritePrompt = true
         };
-        var format = (sender as FrameworkElement)?.Tag?.ToString()?.ToLowerInvariant() ?? "xml";
+        var format = LyricsExportFormatBox.SelectedItem is ComboBoxItem selectedFormat
+            ? selectedFormat.Tag?.ToString()?.ToLowerInvariant() ?? "xml"
+            : "xml";
         var exportCues = BuildCurrentLyricsDraftCues();
         string content;
         switch (format)
@@ -126,5 +128,4 @@ public partial class MainWindow
     {
         await OpenLyricsRepositoryInBrowserAsync();
     }
-}
 }
