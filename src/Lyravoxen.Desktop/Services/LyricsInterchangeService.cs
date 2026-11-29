@@ -263,6 +263,6 @@ public static class LyricsInterchangeService
     private static string NormalizeText(string? value) =>
         string.Join(Environment.NewLine,
             (value ?? "").Replace("\r\n", "\n").Replace('\r', '\n')
-                .Split('\n').Select(line => line.TrimEnd())).Trim();
+                .Split('\n').Select(line => line.Trim())).Trim();
     private sealed record OpenVerse(string Name, string Text);
 }
