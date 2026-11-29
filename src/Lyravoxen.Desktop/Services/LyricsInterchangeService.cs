@@ -130,8 +130,9 @@ public static class LyricsInterchangeService
         if (analysis.Sections.Count == 0)
             throw new InvalidDataException("Digite a letra antes de exportar.");
         var ns = XNamespace.Get(OpenLyricsNamespace);
+        var safeTitle = string.IsNullOrWhiteSpace(title) ? "Sem título" : title.Trim();
         var properties = new XElement(ns + "properties",
-            new XElement(ns + "titles", new XElement(ns + "title", title?.Trim() ?? "")));
+            new XElement(ns + "titles", new XElement(ns + "title", safeTitle)));
         if (!string.IsNullOrWhiteSpace(artist))
             properties.Add(new XElement(ns + "comments",
                 new XElement(ns + "comment", "Intérprete: " + artist.Trim())));
@@ -163,8 +164,12 @@ public static class LyricsInterchangeService
         var lyricNodes = new List<XElement>();
         foreach (var section in analysis.Sections)
         {
-            var lineNodes = section.Lines.Select((line, index) =>
-                index == 0 ? (XNode)new XText(line) : new XElement(ns + "br"));
+            var lineNodes = new List<object>();
+            for (var index = 0; index < section.Lines.Count; index++)
+            {
+                if (index > 0) lineNodes.Add(new XElement(ns + "br"));
+                lineNodes.Add(new XText(section.Lines[index]));
+            }
             var lineElement = new XElement(ns + "lines", lineNodes);
             lyricNodes.Add(new XElement(ns + "verse",
                 new XAttribute("name", names[section.SectionId]),
