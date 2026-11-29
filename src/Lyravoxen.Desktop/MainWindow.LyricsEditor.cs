@@ -90,8 +90,8 @@ public partial class MainWindow
     private void InitializeLyricsEditor()
     {
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_lyricsEditorCards);
-        if (view.GroupDescriptions.Count == 0)
-            view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LyricsEditorCard.SectionLabel)));
+        // Mostra cada cartão como item selecionável; seção/ocorrência aparecem no próprio cartão.
+        view.GroupDescriptions.Clear();
         LyricsLineCardsList.ItemsSource = view;
         SyncLyricsProjectionModeControl();
     }
@@ -435,7 +435,7 @@ public partial class MainWindow
     {
         if (_lyricsEditorCards.Count == 0)
         {
-            StatusText.Text = "Crie os cartões da letra antes de navegar pelos blocos.";
+            StatusText.Text = "Monte os blocos da letra antes de navegar.";
             return;
         }
 
@@ -443,10 +443,13 @@ public partial class MainWindow
         var next = LyricsNavigation.WrapIndex(current, direction, _lyricsEditorCards.Count);
         LyricsLineCardsList.SelectedIndex = next;
         LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+        LyricsLineCardsList.Focus();
+        Keyboard.Focus(LyricsLineCardsList);
+        UpdateLyricsSelectedBlockLabel();
         if (_manualProjectionMode && LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
             ProjectLyricsEditorCard(card);
         else if (LyricsLineCardsList.SelectedItem is not null)
-            StatusText.Text = $"Bloco {next + 1} de {_lyricsEditorCards.Count} selecionado. Desmarque Projeção automática para projetar por clique.";
+            StatusText.Text = $"Bloco {next + 1} de {_lyricsEditorCards.Count} selecionado. Pressione Enter para projetar ou ative Manual para projetar ao selecionar.";
     }
 
     private void NavigateLyricsEditorPrevious_Click(object sender, RoutedEventArgs e) => NavigateLyricsEditorBlock(-1);
@@ -464,21 +467,29 @@ public partial class MainWindow
     private void LyricsLineCardsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _lyricsCardMousePressed = true;
+        LyricsLineCardsList.Focus();
     }
 
     private void LyricsLineCardsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         var wasPressed = _lyricsCardMousePressed;
         _lyricsCardMousePressed = false;
-        if (!wasPressed || !_manualProjectionMode) return;
+        if (!wasPressed) return;
 
         var source = e.OriginalSource as DependencyObject;
         if (FindLyricsVisualAncestor<System.Windows.Controls.Primitives.ButtonBase>(source) is not null)
-            return; // O botão MARCAR mantém sua função original e não projeta por acidente.
+            return; // O botão de marcação mantém sua ação sem projetar por acidente.
 
         var container = FindLyricsVisualAncestor<ListBoxItem>(source);
         if (container?.DataContext is LyricsEditorCard card)
-            ProjectLyricsEditorCard(card);
+        {
+            LyricsLineCardsList.SelectedItem = card;
+            LyricsLineCardsList.ScrollIntoView(card);
+            LyricsLineCardsList.Focus();
+            Keyboard.Focus(LyricsLineCardsList);
+            if (_manualProjectionMode)
+                ProjectLyricsEditorCard(card);
+        }
     }
 
     private static T? FindLyricsVisualAncestor<T>(DependencyObject? source) where T : DependencyObject
@@ -517,6 +528,19 @@ public partial class MainWindow
             savedOrder.Count == _currentVideo?.ExecutionOrder.Count
                 ? savedOrder
                 : _lyricsStructureDraft.ExecutionOrder;
+        // Seções reconhecidas nunca devem desaparecer por falta de uma ordem serializada.
+        if (execution.Count == 0 && _lyricsStructureDraft.Sections.Count > 0)
+        {
+            execution = _lyricsStructureDraft.Sections.Select(section => new LyricsExecutionOccurrence
+            {
+                SectionId = section.SectionId,
+                Label = section.Label,
+                Kind = section.Kind,
+                OccurrenceIndex = 1,
+                SourceIndex = section.SourceIndex,
+                LineOrder = new List<int>()
+            }).ToList();
+        }
         var linesPerSlide = Math.Clamp(_maxProjectionLines, 1, 10);
         foreach (var occurrence in execution)
         {
@@ -544,10 +568,20 @@ public partial class MainWindow
             }
         }
 
-        LyricsEditorStatus.Text = $"{_lyricsEditorCards.Count} cartões criados · {_lyricsStructureDraft.Sections.Count} blocos-fonte. Selecione uma linha e marque no instante em que ela começa.";
-        ManualSyncProgressText.Text = "Cartões prontos. Toque em MARCAR AGORA no início de cada frase ou use o assistente automático.";
+        LyricsEditorStatus.Text = _lyricsEditorCards.Count > 0
+            ? $"{_lyricsEditorCards.Count} cartões selecionáveis · {_lyricsStructureDraft.Sections.Count} blocos-fonte."
+            : "Nenhum cartão foi gerado. Confira se o texto-fonte contém linhas de letra separadas por espaços/estrofes.";
+        LyricsBlocksCountText.Text = _lyricsEditorCards.Count > 0
+            ? $"{_lyricsEditorCards.Count} cartões · {_lyricsStructureDraft.Sections.Count} seções"
+            : "Nenhum cartão criado — revise o texto-fonte.";
+        ManualSyncProgressText.Text = _lyricsEditorCards.Count > 0
+            ? "Clique em um cartão ou use ← / →. Em modo Manual, o cartão selecionado vai ao telão."
+            : "Cole a letra e clique em Montar blocos para gerar cartões selecionáveis.";
         ManualCurrentLineText.Text = _lyricsEditorCards.FirstOrDefault()?.Text ?? "Nenhuma linha disponível.";
         LyricsLineCardsList.SelectedIndex = _lyricsEditorCards.Count > 0 ? 0 : -1;
+        if (_lyricsEditorCards.Count > 0)
+            LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+        UpdateLyricsSelectedBlockLabel();
         ApplySavedCueTimesToCards();
         ApplyStoredTimelineAdjustmentsToCards();
         if (!_lyricsEditorLoadingDraft)
@@ -623,14 +657,32 @@ public partial class MainWindow
 
     private void LyricsLineCardsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card) return;
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card)
+        {
+            UpdateLyricsSelectedBlockLabel();
+            return;
+        }
         ProjectionPreviewText.Text = card.Text;
         var nextIndex = LyricsLineCardsList.SelectedIndex + 1;
         NextProjectionPreviewText.Text = nextIndex >= 0 && nextIndex < _lyricsEditorCards.Count
-            ? "Próxima frase: " + _lyricsEditorCards[nextIndex].Text
+            ? "Próximo bloco: " + _lyricsEditorCards[nextIndex].Text
             : "Fim da sequência cadastrada.";
         ManualCurrentLineText.Text = card.Text;
+        UpdateLyricsSelectedBlockLabel();
         UpdateLyricsTimelineSliderForSelection(card);
+    }
+
+    private void UpdateLyricsSelectedBlockLabel()
+    {
+        if (LyricsSelectedBlockText is null) return;
+        if (LyricsLineCardsList?.SelectedItem is not LyricsEditorCard selected)
+        {
+            LyricsSelectedBlockText.Text = "SELECIONE UM BLOCO";
+            return;
+        }
+
+        var index = LyricsLineCardsList.SelectedIndex + 1;
+        LyricsSelectedBlockText.Text = $"BLOCO {index:00}/{_lyricsEditorCards.Count:00} · {selected.SectionLabel}";
     }
 
     private void UpdateLyricsTimelineSliderForSelection(LyricsEditorCard? card)
@@ -793,12 +845,12 @@ public partial class MainWindow
     {
         if (sender is FrameworkElement element && element.DataContext is LyricsEditorCard card)
         {
+            LyricsLineCardsList.SelectedItem = card;
+            LyricsLineCardsList.Focus();
             if (_tapActive)
-            {
-                LyricsLineCardsList.SelectedItem = card;
                 TapMarkStanza();
-            }
-            else MarkLyricsCard(card);
+            else
+                MarkLyricsCard(card);
         }
     }
 
@@ -1040,37 +1092,56 @@ public partial class MainWindow
         SetLyricsEditorDirty("Ocorrência inteira movida no rascunho. Todos os slides do bloco permaneceram juntos; ainda não foi salva.");
     }
 
-    private void LyricsLineCardsList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void LyricsEditorNavigation_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == Key.Space && LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
+        // Ctrl+S salva rapidamente, inclusive durante a edição do texto-fonte.
+        if (e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
-            if (_tapActive) TapMarkStanza();
-            else MarkLyricsCard(card);
+            SaveLyricsEditor_Click(this, new RoutedEventArgs());
             e.Handled = true;
+            return;
         }
-        else if (e.Key == Key.Up && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        var editingText = FindLyricsVisualAncestor<System.Windows.Controls.Primitives.TextBoxBase>(focused) is not null ||
+            FindLyricsVisualAncestor<ComboBox>(focused) is not null ||
+            FindLyricsVisualAncestor<Slider>(focused) is not null;
+        if (editingText) return;
+
+        if (e.Key == Key.Up && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             MoveSelectedLyricsCard(-1);
             e.Handled = true;
+            return;
         }
-        else if (e.Key == Key.Down && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (e.Key == Key.Down && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             MoveSelectedLyricsCard(1);
             e.Handled = true;
+            return;
         }
-        else if (e.Key == Key.Enter)
-        {
-            ProjectSelectedLyricsEditorCard();
-            e.Handled = true;
-        }
-        else if (e.Key is Key.Up or Key.Left)
+
+        if (e.Key is Key.Left or Key.Up)
         {
             NavigateLyricsEditorBlock(-1);
             e.Handled = true;
         }
-        else if (e.Key is Key.Down or Key.Right)
+        else if (e.Key is Key.Right or Key.Down)
         {
             NavigateLyricsEditorBlock(1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter &&
+                 (LyricsLineCardsList.IsKeyboardFocusWithin || LyricsPreviewPanel.IsKeyboardFocusWithin))
+        {
+            ProjectSelectedLyricsEditorCard();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Space && LyricsLineCardsList.IsKeyboardFocusWithin &&
+                 LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
+        {
+            if (_tapActive) TapMarkStanza();
+            else MarkLyricsCard(card);
             e.Handled = true;
         }
     }
