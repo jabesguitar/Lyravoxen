@@ -3,6 +3,7 @@ using System.Windows;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
+using System.IO;
 namespace Lyravoxen;
 
 // 🔎 Prévia de letra: confere, ainda na espera, se a próxima música (e cada pedido) já tem letra,
