@@ -217,6 +217,9 @@ public partial class MainWindow
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             track = _currentVideo is null ? "" : LibraryLabel(_currentVideo),
+            title = _lyricsEditorDraft?.TrackName ?? "",
+            composer = _lyricsEditorDraft?.Composer ?? "",
+            artist = _lyricsEditorDraft?.Artist ?? "",
             playing,
             mode = _manualProjectionMode ? "manual" : "automatic",
             selected,
@@ -305,4 +308,39 @@ public partial class MainWindow
         .Take(8)
         .Select(video => new { id = video.VideoId, title = LibraryLabel(video), lyrics = video.Cues.Count > 0 ? "sync" : "text" })
         .ToList();
+
+    private string SaveRemoteLyricsDraft()
+    {
+        if (_currentVideo is null) return "Carregue uma música antes de salvar a letra.";
+        if (!_lyricsEditorHasUnsavedChanges) return "Não há alterações pendentes no Cadastro de Letras.";
+        SaveLyricsEditor_Click(this, new System.Windows.RoutedEventArgs());
+        return StatusText.Text;
+    }
+
+    private string DiscardRemoteLyricsDraft()
+    {
+        if (!_lyricsEditorHasUnsavedChanges) return "Não há rascunho pendente para descartar.";
+        DiscardLyricsEditorDraft();
+        return "Rascunho descartado. " + StatusText.Text;
+    }
+
+    private string RepeatRemoteLyricsOccurrence()
+    {
+        EnsureRemoteLyricsCards();
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
+            return "Selecione um bloco antes de repetir.";
+        RepeatLyricsBlock_Click(this, new System.Windows.RoutedEventArgs());
+        return StatusText.Text;
+    }
+
+    private string MoveRemoteLyricsOccurrence(string argument)
+    {
+        EnsureRemoteLyricsCards();
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
+            return "Selecione um bloco antes de mover.";
+        var direction = int.TryParse(argument, out var value) && value < 0 ? -1 : 1;
+        MoveSelectedLyricsCard(direction);
+        return StatusText.Text;
+    }
+
 }

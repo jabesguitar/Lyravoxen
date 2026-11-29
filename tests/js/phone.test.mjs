@@ -10,7 +10,7 @@ const page_html=fs.readFileSync('./phone_page.html','utf8');
 const S={pin:'1234',now:null,next:null,manual:false,lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
- log:[],checkingUntil:0,tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
+ log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
 const live=()=>({queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
  next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
@@ -19,6 +19,14 @@ const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='s
 function handle(c,a){
   S.log.push([c,a]);
   switch(c){
+   case 'lyricsstate':return JSON.stringify(S.lyricsState);
+   case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
+   case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
+   case 'lyricsmode':S.lyricsState.mode=a;S.log.push(['lyricsmode',a]);return 'Modo atualizado.';
+   case 'lyricssave':S.lyricsState.unsaved=false;S.log.push(['lyricssave','']);return 'Cadastro salvo.';
+   case 'lyricsdiscard':S.lyricsState.unsaved=false;S.log.push(['lyricsdiscard','']);return 'Rascunho descartado.';
+   case 'lyricsrepeat':S.lyricsState.unsaved=true;S.log.push(['lyricsrepeat','']);return 'Ocorrência repetida.';
+   case 'lyricsmove':S.lyricsState.unsaved=true;S.log.push(['lyricsmove',a]);return 'Ocorrência movida.';
    case 'state': return 'Bíblia: pronta\n▶ Próxima: '+(S.next?'preparada':'nenhuma preparada')+' · 📥 '+S.requests.length+' pedidos';
    case 'livejson': return JSON.stringify(live());
    case 'reqpick':{const [id,rep]=a.split('|');const r=S.requests.find(x=>x.id===id);if(!r)return 'Esse pedido não está mais na lista.';
@@ -319,6 +327,28 @@ ok((await text('qrlink')).includes('lyravoxen-pedidos.ferkt319.workers.dev/pedid
 await page.waitForFunction(()=>document.getElementById('qrimg').complete&&document.getElementById('qrimg').naturalWidth>0); ok((S.qrRequested||0)>=1,'a imagem do QR code é pedida ao computador (com o PIN)');
 await page.click('#qrover'); await page.waitForFunction(()=>document.getElementById('qrover').style.display==='none'); ok(true,'tocar fecha o QR code');
 S.pin='0000'; await page.click('text=📲 QR code dos pedidos online'); await page.waitForTimeout(500); ok((await page.evaluate(()=>document.getElementById('qrover').style.display))!=='block','PIN errado: o QR code NÃO abre (e nada fica por cima da tela)'); S.pin='1234'; await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show();});
+
+// 12f) fluxo completo de letras pelo controle remoto
+S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
+await page.click('#t-lyrics');
+await page.waitForSelector('#lyricslist .lyric-block');
+ok((await text('lyricsdetails')).includes('Autor teste')&&(await text('lyricsdetails')).includes('Grupo teste'),'Letras remotas mostram autor e intérprete separados');
+ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
+await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
+ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
+await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
+ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
+await page.click('#b-lyrics-up'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmove')[1]==='-1','mover bloco para cima envia comando');
+await page.click('#b-lyrics-down'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmove')[1]==='1','mover bloco para baixo envia comando');
+await page.click('#b-lyrics-save'); await page.waitForTimeout(400);
+ok(lastCall('lyricssave')!==undefined,'salvar cadastro conclui o rascunho no PC');
+await page.waitForFunction(()=>document.getElementById('b-lyrics-save').disabled,null,{timeout:5000});
+S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('b-lyrics-discard').disabled,null,{timeout:5000});
+dialogs.length=0; await page.click('#b-lyrics-discard'); await page.waitForTimeout(400);
+ok(dialogs.some(d=>d.includes('Descartar todas as alterações'))&&lastCall('lyricsdiscard')!==undefined,'descartar rascunho pede confirmação e restaura a versão salva');
 
 // 13) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});

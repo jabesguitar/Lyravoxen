@@ -125,6 +125,10 @@ public partial class MainWindow
                     case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
                     case "lyricsstep": return StepRemoteLyricsBlock(argument);
                     case "lyricsmode": return await SetRemoteLyricsModeAsync(argument);
+                    case "lyricssave": return SaveRemoteLyricsDraft();
+                    case "lyricsdiscard": return DiscardRemoteLyricsDraft();
+                    case "lyricsrepeat": return RepeatRemoteLyricsOccurrence();
+                    case "lyricsmove": return MoveRemoteLyricsOccurrence(argument);
                     case "libsearch": return LibrarySearchJson(argument);
                     case "libpick": return LibraryPickForRemote(argument);
                     case "toggle": return await ToggleLivePlaybackAsync() + "\n" + LiveStateText();

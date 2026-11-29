@@ -426,16 +426,19 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="p-lyrics" style="display:none">
  <div class="card">
   <h2>♫ Letras — música atual</h2>
+  <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
+  <div id="lyricsdetails" class="dim"></div>
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
-  <div class="dim" id="lyricsmeta">A letra acompanha a música que está tocando no computador.</div>
   <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
+  <div class="row"><button id="b-lyrics-save" class="main" onclick="act('lyricssave')">💾 Salvar cadastro</button><button id="b-lyrics-discard" class="warn" onclick="ask('lyricsdiscard','Descartar todas as alterações não salvas da letra?')">✖ Descartar rascunho</button></div>
   <div class="dim" id="lyricsstatus"></div>
  </div>
  <div class="card">
-  <h2>Blocos da letra</h2>
-  <div class="dim">Toque em um bloco para projetá-lo. Anterior/próximo circulam pela sequência inteira, inclusive depois do último bloco.</div>
+  <h2>Sequência da letra</h2>
+  <div class="dim">Toque em um slide para projetar. Repetir e mover atuam na ocorrência inteira, mantendo os slides do bloco juntos.</div>
   <div id="lyricslist" class="dim">Carregando letras…</div>
+  <div class="row"><button id="b-lyrics-repeat" onclick="act('lyricsrepeat')">＋ Repetir bloco</button><button id="b-lyrics-up" onclick="act('lyricsmove','-1')">↑ Mover bloco</button><button id="b-lyrics-down" onclick="act('lyricsmove','1')">↓ Mover bloco</button></div>
   <button class="gap" onclick="openPaste('now')">✎ Colar ou substituir letra da música atual</button>
  </div>
 </div>
@@ -605,9 +608,16 @@ async function libSearch(){
  }catch(e){$('liblist').textContent='Não foi possível buscar agora.';}
 }
 function renderLyricsState(s){
- $('lyricsmeta').textContent=(s.track||'')+(s.track?(s.playing?' · tocando':' · pausada'):'')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho não salvo':'');
+ $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho pendente':' · salvo');
+ $('lyricsdetails').textContent=[s.composer,s.artist].filter(Boolean).join(' · ');
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
- $('lyricsstatus').textContent=s.unsaved?'Há alterações não salvas. Use Salvar cadastro no PC ou cancele a edição no aplicativo.':'';
+ $('lyricsstatus').textContent=s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
+ $('b-lyrics-save').disabled=!s.unsaved;
+ $('b-lyrics-discard').disabled=!s.unsaved;
+ var hasItems=!!(s.items&&s.items.length);
+ $('b-lyrics-repeat').disabled=!hasItems;
+ $('b-lyrics-up').disabled=!hasItems||s.selected<=0;
+ $('b-lyrics-down').disabled=!hasItems||s.selected>=s.items.length-1;
  fillRows($('lyricslist'),'lyrics',s.items,'Nenhum bloco de letra disponível para esta música.',function(item){
   var b=el('button','lyric-block'+(item.selected?' active':''),(item.section?item.section+' · ':'')+item.text);
   b.appendChild(el('small','lyric-meta',(item.time||'')+' · '+(item.status||'')));
