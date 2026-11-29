@@ -473,7 +473,7 @@ public static class LyricsInterchangeService
             {
                 Flush();
                 var code = line[1..^1].Trim().ToLowerInvariant();
-                var marker = Regex.Match(code, @"^(?<type>[a-z]+)\\s*(?<number>\\d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var marker = Regex.Match(code, @"^(?<type>[a-z]+)\s*(?<number>\d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 var markerType = marker.Success ? marker.Groups["type"].Value.ToLowerInvariant() : code;
                 var markerNumber = marker.Success ? marker.Groups["number"].Value : "";
                 string WithNumber(string name) => markerNumber.Length == 0 ? name : name + " " + markerNumber;
