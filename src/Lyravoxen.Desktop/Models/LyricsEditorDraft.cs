@@ -7,6 +7,8 @@ public sealed class LyricsEditorDraft
 {
     public string TrackName { get; set; } = "";
     public string Composer { get; set; } = "";
+    public string CopyrightNotice { get; set; } = "";
+    public string CcliSongNumber { get; set; } = "";
     public string Artist { get; set; } = "";
     public string FullLyrics { get; set; } = "";
     public List<LyricCue> Cues { get; set; } = new();
@@ -21,6 +23,8 @@ public sealed class LyricsEditorDraft
         {
             TrackName = source.TrackName ?? "",
             Composer = source.Composer ?? "",
+            CopyrightNotice = source.CopyrightNotice ?? "",
+            CcliSongNumber = source.CcliSongNumber ?? "",
             Artist = source.Artist ?? "",
             FullLyrics = source.FullLyrics ?? "",
             Cues = source.Cues.Select(CloneCue).ToList(),
@@ -36,6 +40,8 @@ public sealed class LyricsEditorDraft
         ArgumentNullException.ThrowIfNull(target);
         target.TrackName = TrackName ?? "";
         target.Composer = Composer ?? "";
+        target.CopyrightNotice = CopyrightNotice ?? "";
+        target.CcliSongNumber = CcliSongNumber ?? "";
         target.Artist = Artist ?? "";
         target.FullLyrics = FullLyrics ?? "";
         target.Cues = Cues.Select(CloneCue).ToList();
