@@ -263,6 +263,8 @@ public partial class MainWindow
         target.TrackName = incoming.TrackName;
         target.Artist = incoming.Artist;
         target.Composer = incoming.Composer;
+        target.CopyrightNotice = incoming.CopyrightNotice;
+        target.CcliSongNumber = incoming.CcliSongNumber;
         target.FullLyrics = incoming.FullLyrics;
         target.LyricsRevision = incoming.Revision;
         target.LyricsModifiedAtUtc = DateTime.TryParse(incoming.ModifiedAtUtc, out var changed)
