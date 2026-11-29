@@ -340,6 +340,11 @@ ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco seleciona
 ok(await page.isEnabled('#b-lyrics-mark'),'bloco selecionado com música tocando habilita marcar início');
 await page.click('#b-lyrics-mark'); await page.waitForTimeout(250);
 ok(lastCall('lyricsmark')!==undefined,'marcar início do bloco envia comando ao computador');
+S.lyricsState.canMark=false; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>document.getElementById('b-lyrics-mark').disabled);
+ok(true,'marcar início fica desabilitado quando não há reprodução/bloco marcável');
+S.lyricsState.canMark=true; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('b-lyrics-mark').disabled);
 await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
 ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
 await page.locator('#lyricslist .lyric-block').nth(1).click(); await page.waitForTimeout(250);
