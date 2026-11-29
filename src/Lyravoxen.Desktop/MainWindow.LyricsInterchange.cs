@@ -22,7 +22,7 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             Title = "Importar letra para a música atual",
-            Filter = "Arquivos de letra|*.xml;*.song;*.lrc;*.srt;*.txt|OpenLyrics / OpenSong XML|*.xml;*.song|LRC sincronizado|*.lrc|SubRip sincronizado|*.srt|Texto simples|*.txt|Todos os arquivos|*.*",
+            Filter = "Arquivos de letra|*.xml;*.song;*.lrc;*.srt;*.txt;*.json|OpenLyrics / OpenSong XML|*.xml;*.song|LRC sincronizado|*.lrc|SubRip sincronizado|*.srt|Texto simples|*.txt|Catálogo público / CC0 JSON|*.json|Todos os arquivos|*.*",
             CheckFileExists = true,
             Multiselect = false
         };
@@ -31,7 +31,7 @@ public partial class MainWindow
         try
         {
             var content = File.ReadAllText(dialog.FileName, Encoding.UTF8);
-            var imported = LyricsInterchangeService.Import(dialog.FileName, content);
+            var imported = LyricsInterchangeService.Import(dialog.FileName, content, MusicTrackBox.Text.Trim(), MusicArtistBox.Text.Trim());
             var track = string.IsNullOrWhiteSpace(imported.Title) ? MusicTrackBox.Text : imported.Title;
             var composer = string.IsNullOrWhiteSpace(imported.Composer) ? MusicComposerBox.Text : imported.Composer;
             var artist = string.IsNullOrWhiteSpace(imported.Artist) ? MusicArtistBox.Text : imported.Artist;
