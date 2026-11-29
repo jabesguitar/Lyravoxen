@@ -282,6 +282,7 @@ public partial class MainWindow
         try
         {
             MusicTrackBox.Text = _currentVideo.TrackName;
+            MusicComposerBox.Text = _currentVideo.Composer;
             MusicArtistBox.Text = _currentVideo.Artist;
             ManualLyricsBox.Text = _currentVideo.FullLyrics;
             _cues.Clear();
