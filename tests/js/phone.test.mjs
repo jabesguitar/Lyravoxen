@@ -333,7 +333,7 @@ S.pin='0000'; await page.click('text=📲 QR code dos pedidos online'); await pa
 S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
 await page.click('#t-lyrics');
 await page.waitForSelector('#lyricslist .lyric-block');
-ok((await text('lyricsdetails')).includes('Autor teste')&&(await text('lyricsdetails')).includes('Grupo teste'),'Letras remotas mostram autor e intérprete separados');
+ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
 ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
 ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
