@@ -431,6 +431,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
   <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
+  <div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button></div>
   <div class="row"><button id="b-lyrics-save" class="main" onclick="act('lyricssave')">💾 Salvar cadastro</button><button id="b-lyrics-discard" class="warn" onclick="ask('lyricsdiscard','Descartar todas as alterações não salvas da letra?')">✖ Descartar rascunho</button></div>
   <div class="dim" id="lyricsstatus"></div>
  </div>
@@ -616,6 +617,7 @@ function renderLyricsState(s){
  $('b-lyrics-discard').disabled=!s.unsaved;
  var hasItems=!!(s.items&&s.items.length);
  $('b-lyrics-repeat').disabled=!hasItems;
+ $('b-lyrics-mark').disabled=!s.canMark;
  $('b-lyrics-up').disabled=!hasItems||s.selected<=0;
  $('b-lyrics-down').disabled=!hasItems||s.selected>=s.items.length-1;
  fillRows($('lyricslist'),'lyrics',s.items,'Nenhum bloco de letra disponível para esta música.',function(item){
