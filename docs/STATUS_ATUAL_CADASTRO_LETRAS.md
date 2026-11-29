@@ -113,3 +113,12 @@ O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a u
 - **Diff contra o backup:** 16 arquivos, todos em Cadastro de Letras, builder de cartões, área `p-lyrics`, Ajuda, testes e documentação. `MainWindow.Remote.cs` recebeu apenas a rota `lyricsbuild`; nenhum comando de outra aba foi alterado. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas e projeção compartilhada não aparecem no diff.
 - **Não foi feito merge em `main`.**
 - **Limite honesto:** build, parser/builder e controles passaram nos testes automatizados; não houve execução visual do WPF no computador do usuário nem teste real de projetor/Holyrics nesta sessão. Essa conferência física permanece pendente.
+
+
+## Atualização adicional — Controle remoto com pesquisa externa e colagem (29/11/2026)
+- **Estado:** implementado e CI aprovado no commit [`9e6062b`](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1).
+- A aba Letras do Controle permite pesquisar externamente por título/intérprete, copiar manualmente, colar em um campo dedicado e enviar para geração automática de cartões no Estúdio do computador.
+- O comando `lyricspaste` reaproveita o builder atual, mantém o texto como rascunho, protege alterações pendentes e não salva automaticamente. LRCLIB e colagem legada Ao Vivo continuam disponíveis.
+- Testes: móvel 140/140; Worker 54/54; pedidos 25/25; Help coverage, C# static, WPF, timeline e pacotes: SUCCESS. [CI #46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756).
+- **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
+- **Pendente:** validar manualmente a operação no celular real e a saída do projetor/Holyrics. Não fazer merge em `main` sem autorização.

@@ -643,3 +643,20 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Arquivos previstos:** `MainWindow.Remote.cs`, `MainWindow.LyricsEditor.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs` e documento específico do fluxo.
 - **Estado deste registro:** pedido e plano registrados; nenhuma alteração de código realizada ainda. CI #1213 estava verde na base; a nova alteração exige CI próprio.
 
+
+## 29/11/2026 — Pesquisa externa e colagem remota integradas à geração automática de blocos (IMPLEMENTADO)
+- **Solicitação do usuário:** disponibilizar no Controle uma forma de pesquisar letra externamente, copiar/colar em um campo da aba Letras e gerar blocos para projeção na TV, sem montar cartão por cartão.
+- **Implementação:** commit [`9e6062b`](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1) na branch `feature/lyrics-structure-fast-sync`.
+- **Pesquisa externa:** botão na aba Letras abre uma pesquisa no navegador móvel usando Título + Intérprete + “letra”. A cópia é feita manualmente pelo operador; não há scraping/extração automática.
+- **Colagem dedicada:** novo campo de texto na aba Letras, com validação entre 20 e 20.000 caracteres, ação para limpar e botão “Gerar blocos no editor”.
+- **Integração:** novo comando remoto `lyricspaste` encaminha o texto à janela principal; reaproveita `StageLyricsCatalogResult`, `LyricsStructureAnalyzer` e `BuildLyricsCards_Click` do Estúdio existente. O conteúdo é preparado como rascunho e abre a bancada de letras no computador.
+- **Proteção:** rejeita operação sem música carregada, recusa substituição com alterações não salvas, mantém o fluxo LRCLIB e a colagem legada da aba Ao Vivo, não salva na biblioteca automaticamente.
+- **Ajuda e testes:** Ajuda atualizada; Playwright móvel cobre pesquisa externa, texto curto recusado, preservação das quebras de linha, geração e habilitação do salvamento após conferência.
+- **Arquivos alterados pelo commit de código:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs`, `tests/js/phone.test.mjs`.
+- **CI:** [workflow #46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) — conclusão SUCCESS; jobs `cloud-worker-tests` e `build`: SUCCESS.
+- **Resultados:** controle móvel 140/140; Worker 54/54; formulário de pedidos 25/25; offline, Help coverage e C# static: SUCCESS; build WPF, motor Rust nativo, timeline, ZIP portátil, pacote Windows x64 e instalador: SUCCESS.
+- **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
+- **Backup pré-código:** `backup/remote-lyrics-paste-2026-11-29`, apontando para `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`.
+- **Fora do que foi validado:** ainda não ocorreu teste físico do Controle no celular real nem conferência do telão/Holyrics na máquina do usuário. O teste de CI não substitui essa validação prática.
+- **Próxima ação:** instalar/abrir o build recém-publicado, conectar o celular ao Controle, selecionar uma música, pesquisar externamente, colar, gerar cartões, revisar, salvar e testar a projeção real. Não fazer merge em `main` sem autorização expressa.
+

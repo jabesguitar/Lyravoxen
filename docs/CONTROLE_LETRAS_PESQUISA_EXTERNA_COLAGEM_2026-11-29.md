@@ -54,3 +54,27 @@ Próxima Música, player/transporte, biblioteca offline, Pedidos, Bíblia, temas
 - CI completo: continuidade, Help coverage, C# static, Worker, formulário, Playwright, Build WPF, timeline, ZIP portátil, pacote Windows e instalador.
 - Revisar a diff e confirmar que apenas os arquivos/áreas autorizados mudaram.
 - O teste físico com projetor/Holyrics continua sendo uma validação separada; CI não o substitui.
+
+
+## Implementação e validação final — 29/11/2026
+
+**Estado:** IMPLEMENTADO E APROVADO PELO CI.  
+**Commit:** [`9e6062b4c0a76a45fb0c1836f12340cc45a893e1`](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1)  
+**Workflow:** [#46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) — ambos os jobs SUCCESS.
+
+### Arquivos efetivamente alterados
+- `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`
+- `src/Lyravoxen.Desktop/MainWindow.Remote.cs`
+- `src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs`
+- `src/Lyravoxen.Desktop/MainWindow.Help.cs`
+- `tests/js/phone.test.mjs`
+
+### Resultados
+- Playwright móvel: **140 ok, 0 falhas**.
+- Cloudflare Worker: **54 ok, 0 falhas**.
+- Formulário de pedidos: **25 ok, 0 falhas**.
+- Serviço offline, Help coverage e C# static: SUCCESS.
+- Restore, toolchain Rust, motor nativo, Build WPF, integração nativa, extensão oficial, timeline, ZIP portátil, pacote x64 e instalador: SUCCESS.
+- **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
+### Teste ainda pendente
+Nenhum teste físico foi executado no aparelho do usuário ou no projetor/Holyrics real nesta sessão. O procedimento de aceite é: abrir Controle no celular, selecionar música no PC, pesquisar externamente, copiar a letra, colar, gerar blocos, revisar, salvar e conferir a projeção real.

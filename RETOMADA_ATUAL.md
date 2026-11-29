@@ -1,4 +1,45 @@
-# RETOMADA ATUAL — CONTROLE REMOTO COM COLAGEM EXTERNA (29/11/2026)
+# RETOMADA ATUAL — PESQUISA EXTERNA E GERAÇÃO DE BLOCOS NO CONTROLE (29/11/2026)
+
+> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch ativa:** `feature/lyrics-structure-fast-sync`  
+**Commit de código:** [`9e6062b4c0a76a45fb0c1836f12340cc45a893e1`](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1)  
+**CI completo:** [Windows build #1213 / run 46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) — `cloud-worker-tests`: SUCCESS; `build`: SUCCESS.  
+**Backup pré-código:** `backup/remote-lyrics-paste-2026-11-29` (base `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`).
+
+## Estado atual
+A implementação está concluída e compilada. Na aba Letras do Controle existe pesquisa externa por título/intérprete, campo de colagem e botão para enviar a letra ao computador e gerar cartões com o builder estrutural atual. A letra é criada como rascunho; o operador confere e aciona **Salvar cadastro**.
+
+## Etapas concluídas
+- [x] Ler documentação e regras de continuidade antes de modificar código.
+- [x] Criar backup da base antes da implementação.
+- [x] Registrar pedido/escopo antes do código.
+- [x] Adicionar busca externa no navegador móvel (cópia manual; sem scraping).
+- [x] Adicionar textarea dedicada na aba Letras e comando remoto `lyricspaste`.
+- [x] Reaproveitar `StageLyricsCatalogResult` e `BuildLyricsCards_Click` para gerar os cartões existentes.
+- [x] Proteger rascunhos pendentes e impedir salvamento automático na biblioteca.
+- [x] Atualizar Ajuda e testes Playwright.
+- [x] Revisar diff: apenas cinco arquivos de código/teste previstos foram alterados.
+- [x] CI completo verde; artefatos Windows enviados.
+- [ ] Teste físico do celular com o computador na mesma rede e da projeção real no telão/Holyrics.
+
+## Resultado dos testes
+| Teste | Resultado |
+|---|---:|
+| Controle móvel / Playwright | 140 ok, 0 falhas |
+| Cloudflare Worker | 54 ok, 0 falhas |
+| Formulário de pedidos | 25 ok, 0 falhas |
+| Serviço offline, Help coverage, C# static | SUCCESS |
+| WPF build, motor Rust, timeline e pacotes Windows | SUCCESS |
+
+- **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
+## Próxima ação
+Testar o Controle no telefone real: abrir a aba Letras, pesquisar externamente, copiar uma letra, colar no campo novo, tocar em Gerar blocos no editor, revisar cartões e então salvar. Repetir com o projetor/Holyrics para confirmar visualmente a saída. Não mesclar em `main` sem ordem expressa.
+
+---
+
+## Registro anterior — plano pré-implementação (preservado para cronologia)
 
 > **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
 
