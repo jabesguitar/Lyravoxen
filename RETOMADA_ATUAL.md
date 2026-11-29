@@ -1,36 +1,31 @@
-# RETOMADA PRIORITÁRIA — BLOCOS VISÍVEIS E NAVEGAÇÃO (29/11/2026)
+# RETOMADA PRIORITÁRIA — BLOCOS, TECLADO E PESQUISA REMOTA (29/11/2026)
 
 ## Objetivo ativo
-Corrigir a terceira rodada da experiência de Cadastro de Letras após a captura real: mostrar blocos/cartões continuamente, permitir seleção com mouse, percorrer com setas em ambas as direções, manter prévia quase quadrada e controles de navegação na lateral. Preservar transporte e todas as áreas não autorizadas.
+Concluir a terceira rodada do Cadastro de Letras: cartões sempre visíveis, seleção por mouse, setas esquerda/direita e cima/baixo, prévia quase quadrada com navegação lateral, salvamento Ctrl+S e pesquisa/importação LRCLIB pelo celular. No Remote, selecionar cartão projeta, marcar início do cartão selecionado e salvar/descartar o rascunho.
 
 ## Backup
-- Branch: backup/pre-block-navigation-preview-2026-11-29
-- SHA: cef9e90ab9739a465afbf421d334a28d599c02dc
+- `backup/pre-block-navigation-preview-2026-11-29`
+- SHA base `cef9e90ab9739a465afbf421d334a28d599c02dc`.
 
-## Estado de partida
-- CI #1148 e #1153 aprovaram a versão anterior da bancada única.
-- Captura do usuário: painel de texto tem letra, prévia funciona, mas a lista para selecionar blocos não está visível. O expansor avançado aberto ocupa grande parte da altura.
-- `BuildLyricsCards_Click` já popula `_lyricsEditorCards`; `InitializeLyricsEditor` define `ItemsSource`. A principal suspeita é a linha `1.2*` comprimida pelos controles Auto/expandidos e o GroupStyle.
-- O KeyDown das setas existe apenas no ListBox; o foco não é devolvido explicitamente à lista depois da interação com mouse/edição.
+## Já implementado nesta rodada
+- XAML da bancada redesenhado em três zonas: letra-fonte, cartões em coluna dedicada e prévia 4:3/quase quadrada com Anterior/Próximo lateral.
+- Lista sem GroupStyle; seção e ocorrência passam a aparecer em cada cartão; altura mínima reservada para cartões.
+- Código do editor: fallback de ordem para seções reconhecidas; contagem/posição do cartão; foco restaurado na lista depois do mouse; navegação por setas e Ctrl+S.
+- Remote: indicador de posição `Bloco n de total` criado e teste Playwright adicionado.
+- Ajuda atualizada para cartões visíveis, prévia, botões laterais e atalhos.
 
-## Implementação aprovada nesta rodada
-- Bancada com 3 zonas: letra original; lista de cartões sempre visível e sem agrupamento colapsável; prévia 4:3/quase quadrada com Anterior e Próximo em coluna lateral.
-- Manter estado de seleção evidente e mostrar seção, ocorrência, texto, tempo e estado em cada cartão.
-- Mouse seleciona e, em modo Manual, projeta o cartão; foco é devolvido à lista para que as setas funcionem.
-- Setas esquerda/direita e cima/baixo percorrem cartões; Enter projeta o selecionado; Espaço marca início quando aplicável; Ctrl+S salva fora de campos de texto. Não interceptar digitação nem o slider.
-- Ferramentas avançadas permanecem disponíveis, mas sua expansão não pode reduzir a área da lista; limitar altura e permitir rolagem interna.
-- Remote mantém sequência e navegação, com indicação de posição/total quando pertinente; Ajuda descreve o novo comportamento.
+## Complemento de implementação em curso
+- Pesquisa remota LRCLIB online por Título + Intérprete (sem API paga), com lista de resultados e prévia.
+- Importação de texto ou letra + tempos para o rascunho da música atual.
+- Ações de cartão: selecionar projeta, marcar início do cartão selecionado durante reprodução e salvar/descartar.
+- Testar pesquisa sem resultados, seleção de versão, importação e projeção/marcação pelo telefone.
 
-## Arquivos planejados
-MainWindow.xaml (somente ManualSyncTab); MainWindow.LyricsEditor.cs; RemoteLive/RemoteControlServer apenas na área Letras, se necessário; MainWindow.Help.cs somente RegisterHelp; testes dedicados; documentos de continuidade.
+## Backup/branch ativa
+- Branch `feature/lyrics-structure-fast-sync`; backup criado em `backup/pre-block-navigation-preview-2026-11-29`.
+- Não fazer merge em `main`.
 
 ## Próxima ação
-Implementar em commits pequenos; validar que os cartões aparecem e podem ser selecionados; verificar setas/mouse/prévia quadrada/atalho de salvar; atualizar teste móvel e Help coverage; executar build Windows, timeline, Worker, Playwright e gerar os três artefatos. Conferir diff contra o backup.
-
-## Pendências
-- Nova implementação e CI ainda não executados.
-- Teste manual com música/projetor/Holyrics continuará necessário após o CI.
-- Não fazer merge em main.
+Terminar backend e interface mobile de pesquisa/importação; executar testes Playwright; validar build WPF, timeline, Worker, Help coverage e artefatos; revisar diff contra backup e áreas protegidas. Depois entregar o run e roteiro de teste manual.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
