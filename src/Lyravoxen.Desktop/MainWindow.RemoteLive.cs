@@ -198,6 +198,17 @@ public partial class MainWindow
             BuildLyricsCards_Click(this, new RoutedEventArgs());
     }
 
+    private string RebuildRemoteLyricsCards()
+    {
+        if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            return "Cole ou pesquise uma letra no computador antes de gerar os cartões.";
+
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        return _lyricsEditorCards.Count > 0
+            ? $"{_lyricsEditorCards.Count} cartões atualizados no computador. Selecione um cartão para projetar ou marque seu início durante a reprodução."
+            : "Não consegui dividir esta letra em cartões. Separe as partes com linhas em branco e tente novamente.";
+    }
+
     private string BuildRemoteLyricsStateJson()
     {
         EnsureRemoteLyricsCards();
