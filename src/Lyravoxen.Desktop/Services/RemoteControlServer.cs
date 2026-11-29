@@ -444,6 +444,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div id="lyricsdetails" class="dim"></div>
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
   <div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div>
+  <div class="row"><button class="main" id="b-lyrics-build" onclick="act('lyricsbuild')">↻ Gerar/atualizar cartões</button></div>
   <div class="dim">Toque num cartão para selecioná-lo e projetá-lo. Com a música tocando, use Marcar início para gravar o tempo desse cartão no rascunho.</div>
   <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
@@ -686,6 +687,7 @@ function renderLyricsState(s){
  $('b-lyrics-discard').disabled=!s.unsaved;
  var hasItems=!!(s.items&&s.items.length);
  $('b-lyrics-repeat').disabled=!hasItems;
+ $('b-lyrics-build').disabled=!s.hasSourceText;
  $('b-lyrics-mark').disabled=!s.canMark;
  $('b-lyrics-up').disabled=!hasItems||s.selected<=0;
  $('b-lyrics-down').disabled=!hasItems||s.selected>=s.items.length-1;
