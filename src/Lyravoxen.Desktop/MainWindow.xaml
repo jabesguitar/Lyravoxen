@@ -343,7 +343,7 @@
      </Border>
     </Grid>
     <Border Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="8" Margin="2,0,2,9">
-     <Grid>
+     <StackPanel><Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0" Margin="3,0,7,0">
        <TextBlock Text="TÍTULO DA MÚSICA" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="2,0,0,3"/>
@@ -358,6 +358,10 @@
        <TextBox x:Name="LyricsArtistNameBox" Text="{Binding Text, ElementName=MusicArtistBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="31" FontSize="12" Padding="8,4" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus" ToolTip="Cantor, grupo ou conjunto que interpreta esta gravação."/>
       </StackPanel>
      </Grid>
+     <TextBlock x:Name="LyricsRightsStatusText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="8"
+                TextWrapping="Wrap" Margin="4,5,4,0" Visibility="Collapsed"
+                ToolTip="Aviso de copyright/editoria e número CCLI recebido do arquivo original. Confira os termos de licença antes de projetar."/>
+    </StackPanel>
     </Border>
     <Grid Grid.Row="2" Margin="2,0,2,9">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
