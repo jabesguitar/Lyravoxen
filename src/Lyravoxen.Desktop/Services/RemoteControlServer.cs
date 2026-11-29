@@ -609,7 +609,7 @@ async function libSearch(){
 }
 function renderLyricsState(s){
  $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho pendente':' · salvo');
- $('lyricsdetails').textContent=[s.composer,s.artist].filter(Boolean).join(' · ');
+ $('lyricsdetails').textContent=s.artist||'';
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
  $('lyricsstatus').textContent=s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
  $('b-lyrics-save').disabled=!s.unsaved;
