@@ -102,3 +102,15 @@ Não alterar Próxima Música, player/transporte global, Biblioteca Offline, Ped
 
 ## Estado compacto desta implementação
 Ver [STATUS_ATUAL_CADASTRO_LETRAS.md](STATUS_ATUAL_CADASTRO_LETRAS.md). Código alterado, novo CI pendente e teste manual com Holyrics/projetor a ser feito pelo usuário.
+
+
+## Validação CI #1148
+## CI #1148 — validação concluída
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
+- Commit validado: 71c9add2e0b60a4ada9ced01d49d760e37332220.
+- Jobs cloud-worker-tests e build: SUCCESS.
+- Continuidade: SUCCESS; serviço de mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok, 0 falhas; formulário público: 25 ok, 0 falhas; Playwright mobile: 124 ok, 0 falhas.
+- Windows: motor nativo Rust, Build WPF, Test cue timeline, ZIP portátil, upload Windows x64, upload portable, criação e upload do instalador: SUCCESS.
+- Artefatos: Windows x64 15296001299 (86,692,378 bytes); portable 15296225365 (86,686,360 bytes); installer 15295762465 (61,828,824 bytes).
+- O primeiro Playwright da rodada #1147 teve uma única falha por manter uma expectativa antiga de exibir Autor/Compositor no telefone. A asserção foi corrigida para exigir somente intérprete e a reexecução #1148 passou com 124/124.
+O teste manual com música real/projetor/Holyrics continua pendente para 30/11/2026.
