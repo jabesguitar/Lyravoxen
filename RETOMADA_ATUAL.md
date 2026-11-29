@@ -1,34 +1,31 @@
-# RETOMADA PRIORITÁRIA — CARTÕES AUTOMÁTICOS VISÍVEIS (29/11/2026)
+# RETOMADA PRIORITÁRIA — CARTÕES GERADOS AUTOMATICAMENTE (29/11/2026)
 
-## Objetivo ativo
-Eliminar o problema comprovado da captura: a letra-fonte pode ser colada sem produzir cartões até o operador encontrar o botão. Gerar a sequência automaticamente após pausa na edição, manter botão de regeneração sempre visível, exibir estado vazio útil e garantir que seções nunca sumam por ordem salva desatualizada. Atualizar o controle remoto e Ajuda.
+## Objetivo
+Corrigir a tela comprovadamente vazia: colar/digitar a letra gera cartões automaticamente após pausa, botão manual de atualização fica visível, estado vazio explica o que fazer, salvar nunca usa cartões de texto anterior e o Remote permite regenerar cartões.
 
-## Backup antes da correção
-- Branch: `backup/cadastro-letras-empty-cards-2026-11-29`.
-- SHA: `f394996454a5ba7f37cb632e67a581e0fde22667`.
+## Backup
+- `backup/cadastro-letras-empty-cards-2026-11-29` — SHA `f394996454a5ba7f37cb632e67a581e0fde22667`.
 
-## Diagnóstico confirmado
-- `ManualLyricsBox_TextChanged` só chama `SetLyricsEditorDirty`; não gera cartões.
-- `BuildLyricsCards_Click` só roda no clique manual, no carregamento de cadastro ou no `EnsureRemoteLyricsCards` do Remote.
-- O botão de montar está no último filho de `DockPanel LastChildFill=True`, comprimindo a área de ações.
-- O analisador reconhece parágrafos separados por linhas vazias; a letra da captura satisfaz esse formato.
+## Implementado e validado
+- `LyricsCardSequenceBuilder` puro converte análise+ordem em cartões e recupera blocos ausentes.
+- DispatcherTimer debounce 650 ms gera/atualiza após colagem/edição. Empty-state reseta ao limpar letra.
+- Cabeçalho usa Grid/WrapPanel; `↻ Atualizar blocos` sempre visível. Lista vazia tem orientação e `Gerar cartões agora`.
+- Salvar força rebuild quando o texto-fonte atual diverge da última montagem.
+- Remote Letras: `↻ Gerar/atualizar cartões`, comando `lyricsbuild`, seleção/projeção, marcação e save/discard preservados.
+- Ajuda atualizada com os novos rótulos.
+- Teste com letra exata da captura: 4 blocos-fonte → 5 cartões (máximo 3 linhas); ordem salva parcial e índices inválidos são recuperados.
 
-## Próxima implementação
-1. `LyricsCardSequenceBuilder` puro e testável para converter análise+ordem em cartões sem perder seções.
-2. Debounce de 600–700 ms no TextChanged: gerar/atualizar cartões automaticamente ao colar/digitar e parar.
-3. Layout Grid para cabeçalho do texto, botões em largura natural, estado vazio explicativo e ação de regenerar.
-4. Preview/contador/seleção sincronizados automaticamente.
-5. Remote Letras: botão explícito para regerar cartões, status claro; selecionar projeta, marcar registra início, salvar/descartar continua.
-6. Ajuda exata, testes da letra da captura e Playwright remoto.
+## CI #1206 — aprovado
+- https://github.com/jabesguitar/Lyravoxen/actions/runs/46302040247
+- Commit `5915d55a5ae769513df391da156611c8605ae8e3`.
+- Dois jobs SUCCESS; Help coverage, C# static, offline, Worker 54/54, formulário 25/25, Playwright 134/134, Build WPF, timeline e três artefatos Windows passaram.
+- Artefatos: Installer `15326806218`; x64 `15326795506`; portable `15325774464`.
 
-## Critérios de aceite
-Texto exato da captura deve gerar cartões sem clique manual; lista nunca permanece preta sem explicação; botões visíveis; nenhuma seção some; teclado/mouse, projeção, marcação e salvamento continuam; CI Windows/Playwright/Help verde; diff de áreas protegidas vazio.
+## Próxima ação
+Usuário instalar o pacote novo, reabrir a mesma música, colar/editar e confirmar se os cartões surgem sem clicar. Conferir se o botão `↻ Atualizar blocos` está inteiro e se o empty-state desaparece. Testar Remote e projeção real/Holyrics. Registrar somente bugs reproduzidos.
 
-## Estado
-Backup criado. Causa confirmada. Registro prévio feito antes do código. Implementação pendente.
-
-## Documentação detalhada
-`docs/AUDITORIA_BLOCOS_VAZIOS_2026-11-29.md`.
+## Limites
+CI e testes automatizados passaram, mas esta sessão não executou visualmente o WPF no computador do usuário nem conectou um projetor/Holyrics real. Não fazer merge em `main` sem ordem.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
