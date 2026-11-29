@@ -1,0 +1,40 @@
+> **Protocolo obrigatório:** antes de alterar qualquer arquivo, leia [AGENTS.md](../AGENTS.md), [MEMORIA_CONTINUA.md](../MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](../RETOMADA_ATUAL.md), [HISTORICO_CADASTRO_LETRAS.md](HISTORICO_CADASTRO_LETRAS.md) e [ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md](ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre a intenção no GitHub antes de implementar.
+
+# Estado atual — Cadastro de Letras
+
+**Data:** 29/11/2026  
+**Branch:** feature/lyrics-structure-fast-sync  
+**Backup anterior:** backup/pre-cadastro-rebuild-2026-11-29 (SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0)
+
+## Objetivo ativo
+Substituir a interface de três etapas rejeitada por uma bancada única, mais direta, em que Título + Intérprete localizam a música, letra original e sequência ficam no mesmo contexto e seleção/prévia/projeção são imediatas. Preservar dados e serviços existentes; atualizar somente Remote Letras e RegisterHelp.
+
+## Implementado nesta rodada (código no GitHub; ainda aguardando CI)
+- ManualSyncTab convertida em uma página de trabalho. A letra original fica à esquerda; sequência, prévia e projeção ficam à direita; salvar/cancelar permanece sempre visível.
+- Pesquisa principal conectada a Título + Intérprete, reutilizando o método LRCLIB e as escolhas existentes de importar texto ou letra com tempos. A pesquisa alternativa está recolhida em Mais opções.
+- Ao Vivo e Cadastro exibem somente Título e Intérprete como campos de identificação. Autor/Compositor foi ocultado, mas MusicComposerBox e LyricsComposerNameBox continuam vinculados e ocultos para preservar dados existentes/importados.
+- Ferramentas avançadas continuam disponíveis em expansores: fontes e arquivos, Whisper local, marcação, ajustes temporais, timeline e sincronização. Não foram removidas.
+- RegisterHelp reescrita para a bancada única, pesquisa por dois campos, sequência, Auto/Manual, projeção, atalhos, rascunho/salvamento e operação móvel.
+- Remote Letras mostra título/intérprete, permite selecionar/projetar, navegar, repetir/mover, salvar/descartar e marcar o início do bloco selecionado enquanto há música tocando.
+- Teste Playwright do controle remoto atualizado para marcar o bloco selecionado e verificar disponibilidade do botão.
+
+## Pesquisa comparativa concluída
+- FreeShow Quick Lyrics: colagem em um campo, agrupamento por [Verse]/[Chorus], auto assignment e limite de linhas por slide.
+- OpenLP: texto-fonte/seções separados da ordem de execução, repetição por referência.
+- ProPresenter Reflow: texto e slides ajustados em contexto, dividir/combinar slides com atalhos.
+- Quelea: ordem de seções separada, drag/drop, setas, Espaço para mover o item ao vivo; licença GPL-3.0 confirmada.
+- EasyWorship, WorshipTools, SongSelect, Letras.mus.br e Holyrics mantêm análise/limitações registradas no relatório de pesquisa.
+- Código GPL/proprietário de terceiros não foi copiado; foram adaptados princípios de fluxo.
+
+## CI e validação
+- CI-base #1118: SUCCESS nos dois jobs e três artefatos gerados; é a base anterior, antes desta nova remodelagem.
+- **CI da nova bancada/Remote:** ainda não iniciado/concluído nesta anotação. Esperar os jobs Windows, timeline, Help coverage, C# static e Playwright.
+- **Teste manual do usuário:** pendente. Amanhã, testar com música real, projetor/Holyrics, teclado, marcação móvel, salvar/cancelar e ajuste temporal. Não afirmar sucesso manual antecipadamente.
+
+## Limites conhecidos que permanecem
+- Whisper continua sendo reconhecimento incremental local durante playback, não forced alignment integral antecipado.
+- Identificação automática de seções é heurística e exige revisão onde houver ambiguidade.
+- Sync cloud ainda cobre cadastros associados a vídeos YouTube; fichas MP3/WAV puramente locais permanecem fora da sincronização.
+
+## Próxima ação
+Executar e corrigir o CI completo; conferir diff contra o backup e confirmar que Próxima Música, player, Offline, Pedidos, Bíblia, temas, navegação e integração Holyrics compartilhada ficaram intocados. Depois entregar o pacote e um roteiro curto para o teste manual.
