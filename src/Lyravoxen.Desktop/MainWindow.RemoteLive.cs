@@ -310,6 +310,17 @@ public partial class MainWindow
         .Select(video => new { id = video.VideoId, title = LibraryLabel(video), lyrics = video.Cues.Count > 0 ? "sync" : "text" })
         .ToList();
 
+    private string MarkRemoteLyricsCard()
+    {
+        EnsureRemoteLyricsCards();
+        if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card)
+            return "Selecione um bloco antes de marcar o início.";
+        if (!_isLocalAudioPlaying && _lastPlayerState != 1)
+            return "Dê play na música antes de marcar o início da frase.";
+        MarkLyricsCard(card);
+        return StatusText.Text;
+    }
+
     private string SaveRemoteLyricsDraft()
     {
         if (_currentVideo is null) return "Carregue uma música antes de salvar a letra.";
