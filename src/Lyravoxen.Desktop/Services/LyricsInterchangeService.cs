@@ -244,7 +244,7 @@ public static class LyricsInterchangeService
             if (line.Length > 0) current.Add(line);
         }
         Flush();
-        return new LyricsInterchangeDocument(title, "", composer,
+        return new LyricsInterchangeDocument(title, composer, "",
             string.Join(Environment.NewLine + Environment.NewLine, output), new List<LyricCue>());
     }
 
