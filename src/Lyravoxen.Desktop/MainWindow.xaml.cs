@@ -1313,12 +1313,25 @@ public partial class MainWindow : Window
             ["harpa"] = "ogospel.com.br/harpa-crista",
             ["hinoteca"] = "hinoteca.com.br",
             ["songselect"] = "songselect.ccli.com",
-            ["hymnary"] = "hymnary.org"
+            ["hymnary"] = "hymnary.org",
+            ["openhymnal"] = "openhymnal.org"
         };
 
         if (source == "repository")
         {
             await OpenLyricsRepositoryInBrowserAsync();
+            return;
+        }
+        if (source == "openhymnal")
+        {
+            await OpenLyricsSourceInBrowserAsync("https://openhymnal.org/alllyrics.html", "Open Hymnal",
+                "Open Hymnal apresenta hinários cristãos majoritariamente em inglês e identifica cada hino como domínio público ou livremente distribuível. Copie a letra desejada e use Colar e limpar; confirme os direitos e a adaptação ao português.");
+            return;
+        }
+        if (source == "publicdomain")
+        {
+            await OpenLyricsSourceInBrowserAsync("https://kennethyork.github.io/PubDomainOnly/", "Domínio Público / CC0",
+                "Catálogo comunitário com dados JSON. Pesquise a música, baixe lyrics_data.json ou cc0_lyrics_data.json e use Importar; o Lyravoxen tentará localizar o título da música atual, sem escolher um registro aleatório.");
             return;
         }
 
@@ -1364,13 +1377,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task OpenLyricsRepositoryInBrowserAsync()
+    private Task OpenLyricsRepositoryInBrowserAsync() =>
+        OpenLyricsSourceInBrowserAsync("https://github.com/damarals/letras/releases/latest", "Repositório Gospel",
+            "Repositório gospel em português aberto. Baixe o release OpenLyrics XML ou TXT e importe o arquivo correspondente à música atual.");
+
+    private async Task OpenLyricsSourceInBrowserAsync(string url, string tabTitle, string readyMessage)
     {
-        const string url = "https://github.com/damarals/letras/releases/latest";
         try
         {
             var tab = BrowserTabs.Items.OfType<TabItem>()
-                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Repositório Gospel", StringComparison.Ordinal));
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), tabTitle, StringComparison.Ordinal));
             Microsoft.Web.WebView2.Wpf.WebView2 view;
             if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
             {
@@ -1380,18 +1396,18 @@ public partial class MainWindow : Window
             else
             {
                 view = new Microsoft.Web.WebView2.Wpf.WebView2();
-                tab = new TabItem { Header = "Repositório Gospel", Content = view, Tag = "lyrics-source" };
+                tab = new TabItem { Header = tabTitle, Content = view, Tag = "lyrics-source" };
                 BrowserTabs.Items.Add(tab);
                 await InitializeBrowserViewAsync(view);
             }
             view.CoreWebView2.Navigate(url);
             WorkspaceTabs.SelectedIndex = 2;
             BrowserTabs.SelectedItem = tab;
-            StatusText.Text = "Repositório gospel aberto. Baixe o pacote OpenLyrics XML ou TXT e importe o arquivo correspondente à música atual.";
+            StatusText.Text = readyMessage;
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Não foi possível abrir o repositório gospel: " + ex.Message;
+            StatusText.Text = "Não foi possível abrir " + tabTitle + ": " + ex.Message;
             AppLog.Error("Abertura do repositório gospel falhou", ex);
         }
     }
