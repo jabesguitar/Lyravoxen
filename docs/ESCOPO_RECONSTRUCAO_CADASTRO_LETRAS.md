@@ -127,3 +127,11 @@ A análise das referências está em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.m
 ## 10. Arquitetura técnica após CI #1103
 
 Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em três etapas; unidade de sequência é a ocorrência inteira; Remote Letras recebe operações de draft adequadas ao telefone; RegisterHelp será reescrita. A implementação ainda não começou. NextMusicTab e demais áreas continuam protegidas.
+
+## 11. Atualização de escopo após nova rejeição — 29/11/2026
+- A tela de três etapas foi rejeitada pelo usuário como ainda difícil. O desenho de referência anterior não é aprovado como interface final.
+- Nova direção executável: bancada de uma página com letra-fonte, sequência, prévia e controles de projeção simultâneos; ferramentas avançadas recolhidas, não removidas.
+- Somente Título e Intérprete ficam visíveis como campos de identificação/pesquisa. Autor/Compositor é preservado como metadado interno oculto para não apagar conteúdo já salvo/importado.
+- A área Letras remota passa a permitir marcar o início do bloco selecionado durante a reprodução, além de selecionar/projetar, navegar, repetir/mover e salvar/descartar.
+- O backup foi criado antes da remodelagem: backup/pre-cadastro-rebuild-2026-11-29 no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
+- A implementação e os testes automatizados estão em andamento; só o CI verde e os testes manuais futuros podem confirmar a entrega. Todas as áreas protegidas da seção 6 permanecem fora do diff.
