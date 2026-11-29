@@ -1,3 +1,35 @@
+# RETOMADA ATUAL — 28/11/2026 (após falha Windows #1097)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Último commit visto:** `210d8cd961a5fe2dfb0f126833df973366d80839`  
+**Main:** sem merge.
+
+## Estado
+- Erros originais CS0246 (HttpClient) e CS0105 (using Controls duplicado) foram corrigidos.
+- XAML completo da aba Cadastro de Letras foi reorganizado; todos os controles/eventos antigos foram preservados na auditoria.
+- CI #1097: job auxiliar passou; build Windows falhou em `dotnet publish` por ausência de `System.IO` em dois serviços e diálogos WPF/WinForms ambíguos.
+- Patch corrente adiciona `System.IO` a `LyricsInterchangeService.cs` e `LyricsCloudSyncService.cs`, e aliases `Microsoft.Win32.OpenFileDialog/SaveFileDialog` em `MainWindow.LyricsInterchange.cs`.
+- Aguardar novo CI; não entregar instalador até WPF e cue timeline passarem.
+
+## Limite de sincronização
+Sincroniza cadastros de vídeos do YouTube. Música MP3/WAV exclusivamente local ainda não está incluída. Não envia áudio, caminhos nem rascunhos.
+
+## Próxima ação
+1. Verificar Actions do commit seguinte e a nova execução.
+2. Se falhar, usar o log do job Windows e corrigir o erro exato.
+3. Confirmar WPF, cue timeline, pacote Windows, ZIP portátil e instalador.
+4. Depois realizar teste manual de projeção Holyrics e sincronização em dois computadores.
+5. Não mesclar na main.
+
+## Registros
+- `docs/GUIA_USO_ESTUDIO_DE_LETRAS.md`
+- `docs/RECONSTRUCAO_VISUAL_CADASTRO_LETRAS_2026-11-28.md`
+- `docs/HISTORICO_CADASTRO_LETRAS.md`
+- `MEMORIA_CONTINUA.md`
+
+---
+
 # RETOMADA ATUAL — 28/11/2026, 23:45 (America/Maceio)
 
 **Repo:** `jabesguitar/Lyravoxen`  

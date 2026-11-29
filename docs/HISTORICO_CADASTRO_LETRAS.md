@@ -395,3 +395,16 @@ A implementação atual sincroniza letras cadastradas em vídeos do YouTube. Mú
 
 ### Próximos testes
 WPF publish, timeline tests, Windows package, portable ZIP, installer, Holyrics/projetor real e sync entre dois PCs.
+
+
+## 28/11/2026 — Diagnóstico completo da falha Windows #1097
+
+- Job auxiliar de #1097 passou por completo.
+- Job Windows passou Restore e compilação nativa Rust/adblock, mas falhou no primeiro `dotnet publish`.
+- Causas:
+  1. `LyricsInterchangeService.cs` sem `System.IO`: ausentes `Path`, `StringReader`, `InvalidDataException`; erros de switch/string derivaram do `Path` não resolvido.
+  2. `LyricsCloudSyncService.cs` sem `System.IO`: ausentes `Path`, `File`, `Directory`.
+  3. `MainWindow.LyricsInterchange.cs` usava `OpenFileDialog` e `SaveFileDialog` sem qualificação em projeto que referencia WPF e WinForms.
+- Patch em andamento: imports explícitos e aliases `OpenFileDialog = Microsoft.Win32.OpenFileDialog`, `SaveFileDialog = Microsoft.Win32.SaveFileDialog`.
+- Warning nullable em `MainWindow.LyricsEditor.cs(656,84)` permanece não bloqueante e deve ser avaliado separadamente, sem misturar com os erros de build.
+- Nova compilação obrigatória antes de fechar esta etapa.

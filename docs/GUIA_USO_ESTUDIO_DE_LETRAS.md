@@ -33,3 +33,7 @@ A sincronização atual envia cadastros salvos associados a vídeos do YouTube, 
 
 O controle remoto móvel é diferente da sincronização cloud entre instalações.
 
+
+
+## Diagnóstico recente de compilação
+A compilação #1097 identificou namespaces IO ausentes nos serviços de intercâmbio/sincronização e colisão entre os diálogos WinForms/WPF. O patch acrescenta `System.IO` e aliases explícitos para os diálogos WPF. Aguarde o CI seguinte antes de instalar a versão.

@@ -5,7 +5,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
-using Microsoft.Win32;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 
 namespace Lyravoxen;
 

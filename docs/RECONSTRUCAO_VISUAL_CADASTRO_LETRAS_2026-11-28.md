@@ -32,3 +32,7 @@ A auditoria não substitui compilação WPF nem teste físico de projeção.
 #1093 falhou com CS0246/CS0105. No #1097, o job auxiliar passou; Windows estava no `Build native adblock engine` quando consultado. A aprovação de WPF, timeline e pacotes permanece pendente.
 
 A sync atual cobre letras associadas a vídeos do YouTube; MP3/WAV exclusivamente locais ainda não estão incluídos. Teste real com Holyrics/projetor e dois computadores ainda necessário.
+
+
+## Diagnóstico complementar do CI #1097
+A nova tela passou no job auxiliar: Help coverage, C# static checks, Worker, formulário e Playwright móvel foram aprovados. O job Windows passou Restore e cargo/adblock, mas o WPF falhou na etapa `dotnet publish` por falta de `System.IO` nos serviços e ambiguidade de `OpenFileDialog/SaveFileDialog`. Patch de namespaces/aliases foi preparado. A interface ainda aguarda uma compilação WPF verde.

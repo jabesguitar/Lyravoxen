@@ -1,3 +1,28 @@
+## SNAPSHOT ATUAL — 28/11/2026, atualização após CI #1097
+
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Head anterior ao patch:** `210d8cd961a5fe2dfb0f126833df973366d80839`
+
+### Código e interface
+- Correção original CS0246: `System.Net.Http` explícito em `LyricsCloudSyncService.cs`.
+- Warning CS0105: removido o segundo `using System.Windows.Controls;` em `MainWindow.LyricsEditor.cs`.
+- Cadastro de Letras foi reorganizado visualmente em quatro zonas. Auditoria XAML encontrou zero controles nomeados perdidos, zero duplicações e zero eventos removidos.
+- Ajuda, memória, retomada e guia da nova tela estão registrados nos arquivos MD do repositório.
+
+### CI #1097
+- Job auxiliar `cloud-worker-tests`: SUCCESS completo (offline media, help coverage, C# static checks, Worker, formulário e Playwright mobile).
+- Job Windows: Rust/adblock passou, Restore passou, mas `dotnet publish` falhou com novos erros de namespaces em arquivos que passaram a usar APIs de IO:
+  - `LyricsInterchangeService.cs`: faltava `System.IO` para `Path`, `StringReader` e `InvalidDataException`; o erro de tipo int/string em `extension` era consequência de `Path` não resolvido.
+  - `LyricsCloudSyncService.cs`: faltava `System.IO` para `Path`, `File` e `Directory`.
+  - `MainWindow.LyricsInterchange.cs`: `OpenFileDialog` e `SaveFileDialog` ambíguos entre WinForms e WPF.
+- Patch atual: adiciona `using System.IO;` aos dois serviços e usa aliases explícitos `Microsoft.Win32` para os dois diálogos.
+- Não declarar build Windows aprovado até novo CI terminar.
+
+### Sincronização (limite confirmado)
+A versão atual sincroniza cadastros salvos associados a vídeos do YouTube. MP3/WAV exclusivamente locais ainda não sincronizam. Não envia áudio, caminhos locais ou rascunhos. Polling automático de 5 minutos; KV tem consistência eventual e é compartilhado com Pedidos.
+
+### Próxima ação
+Confirmar o novo CI (WPF, cue timeline e pacotes), corrigir pelo próximo log se houver falha e só então orientar teste físico no Windows/Holyrics.
 ## SNAPSHOT ATUAL — 28/11/2026, 23:45 (America/Maceio)
 
 **Branch:** `feature/lyrics-structure-fast-sync`  
