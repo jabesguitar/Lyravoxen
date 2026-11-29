@@ -632,3 +632,14 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Diff contra o backup:** 16 arquivos, todos em Cadastro de Letras, builder de cartões, área `p-lyrics`, Ajuda, testes e documentação. `MainWindow.Remote.cs` recebeu apenas a rota `lyricsbuild`; nenhum comando de outra aba foi alterado. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas e projeção compartilhada não aparecem no diff.
 - **Não foi feito merge em `main`.**
 - **Limite honesto:** build, parser/builder e controles passaram nos testes automatizados; não houve execução visual do WPF no computador do usuário nem teste real de projetor/Holyrics nesta sessão. Essa conferência física permanece pendente.
+
+
+## 29/11/2026 — Controle remoto: pesquisa externa e colagem direta para gerar cartões (pré-implementação)
+- **Pedido do usuário:** no Controle, pesquisar letras em fontes externas, copiar/colar o texto em um espaço da área Letras e gerar blocos para projetar na TV.
+- **Auditoria do estado anterior:** `p-lyrics` já tinha LRCLIB `lyricssearch`/`lyricsuse`. O botão genérico de colagem do Controle usava `openPaste('now')` e enviava `lyricsnow`, fluxo legado de Ao Vivo; não apresentava uma ação inequívoca para entregar o texto ao rascunho do Estúdio estrutural.
+- **Reuso identificado:** `StageLyricsCatalogResult` no desktop já preserva o modelo, grava texto no rascunho, analisa a estrutura, chama `BuildLyricsCards_Click` e atualiza cartões/prévia. A implementação deve reutilizar esse caminho, não criar parser paralelo.
+- **Backup anterior ao código:** `backup/remote-lyrics-paste-2026-11-29`, base `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`.
+- **Plano:** manter LRCLIB; abrir pesquisa externa no navegador móvel com título/intérprete; disponibilizar textarea em `p-lyrics`; enviar via novo comando `lyricspaste`; importar no rascunho, gerar cartões e exigir conferência + **Salvar cadastro**. Preservar dados não salvos e não efetuar scraping.
+- **Arquivos previstos:** `MainWindow.Remote.cs`, `MainWindow.LyricsEditor.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs` e documento específico do fluxo.
+- **Estado deste registro:** pedido e plano registrados; nenhuma alteração de código realizada ainda. CI #1213 estava verde na base; a nova alteração exige CI próprio.
+

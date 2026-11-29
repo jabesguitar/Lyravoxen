@@ -2172,3 +2172,15 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Diff contra o backup:** 16 arquivos, todos em Cadastro de Letras, builder de cartões, área `p-lyrics`, Ajuda, testes e documentação. `MainWindow.Remote.cs` recebeu apenas a rota `lyricsbuild`; nenhum comando de outra aba foi alterado. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas e projeção compartilhada não aparecem no diff.
 - **Não foi feito merge em `main`.**
 - **Limite honesto:** build, parser/builder e controles passaram nos testes automatizados; não houve execução visual do WPF no computador do usuário nem teste real de projetor/Holyrics nesta sessão. Essa conferência física permanece pendente.
+
+
+## 29/11/2026 — Controle remoto: colagem de letra externa integrada ao Estúdio (registro prévio)
+- **Pedido do usuário:** acrescentar ao Controle a possibilidade de pesquisar letras externamente, copiar o texto, colar no espaço da área Letras e gerar blocos para projeção na TV, sem montagem cartão por cartão.
+- **Base conferida:** branch `feature/lyrics-structure-fast-sync`, HEAD `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`; workflow #1213/run 46302747231 concluído com sucesso nos jobs `cloud-worker-tests` e `build`.
+- **Backup:** branch `backup/remote-lyrics-paste-2026-11-29` criada apontando para o HEAD acima, antes de qualquer alteração de código.
+- **Diagnóstico:** LRCLIB e importação de resultados já existem no remoto; o botão de colagem visível usava o painel genérico e o comando legado `lyricsnow`, não um comando próprio para preparar o rascunho do novo Estúdio de Letras. O desktop já contém `StageLyricsCatalogResult` e `BuildLyricsCards_Click`, que devem ser reutilizados.
+- **Plano proposto para esta implementação:** adicionar pesquisa web externa (aberta no navegador, com cópia manual), campo de colagem em `p-lyrics` e comando `lyricspaste`; importar para o rascunho atual, gerar cartões pelo builder existente, preservar metadados, bloquear substituição silenciosa de rascunho pendente e não salvar automaticamente.
+- **Limites:** não fazer scraping; preservar pesquisa LRCLIB e fluxo legado Ao Vivo; não alterar abas/serviços fora do Cadastro de Letras/Remote Letras/Ajuda/testes; não mesclar em `main`.
+- **Arquivos planejados:** `MainWindow.Remote.cs`, `MainWindow.LyricsEditor.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, `docs/CONTROLE_LETRAS_PESQUISA_EXTERNA_COLAGEM_2026-11-29.md` e documentos de continuidade.
+- **Estado ao registrar:** documentação e backup preparados; implementação de código ainda não iniciada. Próxima ação: aplicar o fluxo dedicado, atualizar Ajuda/testes, executar CI e revisar a diff.
+

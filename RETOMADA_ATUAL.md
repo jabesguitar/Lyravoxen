@@ -1,3 +1,47 @@
+# RETOMADA ATUAL — CONTROLE REMOTO COM COLAGEM EXTERNA (29/11/2026)
+
+> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch ativa:** `feature/lyrics-structure-fast-sync`  
+**HEAD-base:** `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`  
+**CI-base:** [Windows build #1213](https://github.com/jabesguitar/Lyravoxen/actions/runs/46302747231) — jobs `cloud-worker-tests` e `build`: SUCCESS.  
+**Backup pré-código:** `backup/remote-lyrics-paste-2026-11-29` (base `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`).
+
+## Objetivo imediato
+No Controle, o operador deve conseguir pesquisar em sites externos, copiar uma letra, colar em um campo da aba Letras e enviar o texto ao editor do computador para gerar os cartões automaticamente. A busca LRCLIB existente permanece disponível.
+
+## Diagnóstico confirmado
+- O painel `p-lyrics` possui pesquisa LRCLIB e importação de texto/tempos.
+- O botão antigo de colagem remota usa o painel genérico e o comando `lyricsnow`, não um comando específico para importar o texto no rascunho estrutural do Estúdio.
+- O desktop tem `StageLyricsCatalogResult` + `BuildLyricsCards_Click`; reutilizar esse fluxo para evitar segundo parser.
+
+## Etapa registrada — ainda não implementada
+- [x] Ler protocolo, memória, retomada, histórico, escopo e pesquisa de referências.
+- [x] Conferir HEAD e CI #1213.
+- [x] Criar backup antes do código.
+- [x] Registrar pedido, diagnóstico e arquivos planejados.
+- [ ] Adicionar pesquisa externa no navegador e campo de colagem dedicado em `p-lyrics`.
+- [ ] Adicionar comando `lyricspaste` para importar no rascunho e gerar cartões.
+- [ ] Atualizar Ajuda e testes Playwright móveis.
+- [ ] Executar CI completo, revisar diffs e registrar resultados.
+
+## Arquivos previstos
+`src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs`, `tests/js/phone.test.mjs`, `docs/CONTROLE_LETRAS_PESQUISA_EXTERNA_COLAGEM_2026-11-29.md` e estes documentos de continuidade.
+
+## Critérios de segurança e aceite
+- Preservar Título/Intérprete e texto com suas quebras de linha.
+- Não sobrescrever rascunho pendente silenciosamente; orientar salvar/descartar antes de substituir.
+- Gerar cartões no computador, mas não salvar automaticamente na biblioteca.
+- Manter seleção/projeção, marcação, salvar/descartar e LRCLIB.
+- Não fazer scraping ou extração automática de sites externos.
+- Não alterar Próxima Música, player, Offline, Pedidos, Bíblia, temas, projeção compartilhada ou outras abas.
+- Não fazer merge em `main`.
+
+---
+
+## Retomadas anteriores preservadas integralmente
+
 # RETOMADA PRIORITÁRIA — CARTÕES GERADOS AUTOMATICAMENTE (29/11/2026)
 
 ## Objetivo
