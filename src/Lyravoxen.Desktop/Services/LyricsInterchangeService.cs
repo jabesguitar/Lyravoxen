@@ -306,11 +306,21 @@ public static class LyricsInterchangeService
             string.Join(Environment.NewLine + Environment.NewLine, output), new List<LyricCue>());
     }
 
-    public static string ExportOpenLyrics(string title, string composer, string artist, string fullLyrics)
+    public static string ExportOpenLyrics(
+        string title, string composer, string artist, string fullLyrics,
+        IEnumerable<LyricsExecutionOccurrence>? customExecutionOrder = null)
     {
         var analysis = LyricsStructureAnalyzer.Analyze(fullLyrics);
         if (analysis.Sections.Count == 0)
             throw new InvalidDataException("Digite a letra antes de exportar.");
+
+        var sections = analysis.Sections.ToDictionary(section => section.SectionId, StringComparer.Ordinal);
+        var execution = (customExecutionOrder ?? analysis.ExecutionOrder)
+            .Where(item => sections.ContainsKey(item.SectionId))
+            .ToList();
+        if (execution.Count == 0)
+            execution = analysis.ExecutionOrder.Where(item => sections.ContainsKey(item.SectionId)).ToList();
+
         var ns = XNamespace.Get(OpenLyricsNamespace);
         var safeTitle = string.IsNullOrWhiteSpace(title) ? "Sem título" : title.Trim();
         var properties = new XElement(ns + "properties",
@@ -322,10 +332,12 @@ public static class LyricsInterchangeService
             properties.Add(new XElement(ns + "comments",
                 new XElement(ns + "comment", "Intérprete: " + artist.Trim())));
 
-        var names = new Dictionary<string, string>(StringComparer.Ordinal);
         var counters = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var section in analysis.Sections)
+        var lyricNodes = new List<XElement>();
+        var verseOrder = new List<string>();
+        foreach (var occurrence in execution)
         {
+            var section = sections[occurrence.SectionId];
             var code = section.Kind switch
             {
                 LyricsSectionKind.Intro => "i",
@@ -338,28 +350,44 @@ public static class LyricsInterchangeService
             counters.TryGetValue(code, out var count);
             count++;
             counters[code] = count;
-            names[section.SectionId] = code + count.ToString(CultureInfo.InvariantCulture);
-        }
+            var verseName = code + count.ToString(CultureInfo.InvariantCulture);
+            verseOrder.Add(verseName);
 
-        var verseOrder = analysis.ExecutionOrder
-            .Where(item => names.ContainsKey(item.SectionId))
-            .Select(item => names[item.SectionId]);
-        properties.Add(new XElement(ns + "verseOrder", string.Join(" ", verseOrder)));
+            var orderedLines = new List<string>();
+            var starts = occurrence.LineOrder
+                .Where(index => index >= 0 && index < section.Lines.Count)
+                .Distinct()
+                .ToList();
+            if (starts.Count == 0)
+            {
+                orderedLines.AddRange(section.Lines);
+            }
+            else
+            {
+                var boundaries = starts.Append(section.Lines.Count).Distinct().OrderBy(index => index).ToList();
+                var chunks = new Dictionary<int, List<string>>();
+                for (var index = 0; index < boundaries.Count - 1; index++)
+                {
+                    var from = boundaries[index];
+                    var to = boundaries[index + 1];
+                    chunks[from] = section.Lines.Skip(from).Take(Math.Max(0, to - from)).ToList();
+                }
+                foreach (var from in starts)
+                    if (chunks.TryGetValue(from, out var chunk)) orderedLines.AddRange(chunk);
+            }
 
-        var lyricNodes = new List<XElement>();
-        foreach (var section in analysis.Sections)
-        {
             var lineNodes = new List<object>();
-            for (var index = 0; index < section.Lines.Count; index++)
+            for (var index = 0; index < orderedLines.Count; index++)
             {
                 if (index > 0) lineNodes.Add(new XElement(ns + "br"));
-                lineNodes.Add(new XText(section.Lines[index]));
+                lineNodes.Add(new XText(orderedLines[index]));
             }
             lyricNodes.Add(new XElement(ns + "verse",
-                new XAttribute("name", names[section.SectionId]),
+                new XAttribute("name", verseName),
                 new XElement(ns + "lines", lineNodes)));
         }
 
+        properties.Add(new XElement(ns + "verseOrder", string.Join(" ", verseOrder)));
         var song = new XElement(ns + "song",
             new XAttribute("version", "0.9"),
             new XAttribute(XNamespace.Xml + "lang", "pt-BR"),
