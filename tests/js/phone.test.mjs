@@ -21,6 +21,7 @@ function handle(c,a){
   switch(c){
    case 'lyricsstate':return JSON.stringify(S.lyricsState);
    case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
+   case 'lyricsmark':S.lyricsState.unsaved=true;S.log.push(['lyricsmark','']);return 'Início da frase marcado.';
    case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
    case 'lyricsmode':S.lyricsState.mode=a;S.log.push(['lyricsmode',a]);return 'Modo atualizado.';
    case 'lyricssave':S.lyricsState.unsaved=false;S.log.push(['lyricssave','']);return 'Cadastro salvo.';
@@ -336,6 +337,9 @@ ok((await text('lyricsdetails')).includes('Autor teste')&&(await text('lyricsdet
 ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
 ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
+ok(await page.isEnabled('#b-lyrics-mark'),'bloco selecionado com música tocando habilita marcar início');
+await page.click('#b-lyrics-mark'); await page.waitForTimeout(250);
+ok(lastCall('lyricsmark')!==undefined,'marcar início do bloco envia comando ao computador');
 await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
 ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
 await page.locator('#lyricslist .lyric-block').nth(1).click(); await page.waitForTimeout(250);
