@@ -352,6 +352,55 @@ Check(inferredLyrics.Sections.Any(section => section.NeedsReview),
 var plainVerse = LyricsStructureAnalyzer.Analyze("Uma parte sem rótulo\nOutra linha");
 Check(plainVerse.ExecutionOrder.Count == 1 && plainVerse.ExecutionOrder[0].Kind == LyricsSectionKind.Unknown,
     "estrutura: não inventa que um bloco único é estrofe sem evidência");
+// Regra de geração de cartões reproduzindo a letra da captura real do usuário.
+var screenshotLyrics = string.Join("\n", new[]
+{
+    "E é por isso que eu Te Amo Cristo",
+    "É por isso que Te amo Senhor",
+    "Mudaste minha vida e meu coração",
+    "E uma nova criatura eu sou",
+    "",
+    "Por isso Senhor eu Te louvo",
+    "E por isso Eu te exaltarei",
+    "Me deste amor, quando ninguém queria me amar",
+    "",
+    "Tornas-te meu pranto e o meu lamento em gozo",
+    "Todos os meus sonhos se tornaram realidade",
+    "",
+    "Tu me olhaste, com olhar de amor e ternura",
+    "Me deste amor quando ninguém queria me amar"
+});
+var screenshotAnalysis = LyricsStructureAnalyzer.Analyze(screenshotLyrics);
+var screenshotCards = LyricsCardSequenceBuilder.Build(screenshotAnalysis, linesPerSlide: 3);
+Check(screenshotAnalysis.Sections.Count == 4, "cards: exemplo da captura vira quatro blocos-fonte");
+Check(screenshotAnalysis.ExecutionOrder.Count == 4, "cards: exemplo da captura mantém as quatro ocorrências na ordem");
+Check(screenshotCards.Count == 5, "cards: exemplo da captura gera cinco cartões com limite de três linhas");
+Check(screenshotCards[0].Text == string.Join(Environment.NewLine, new[]
+{
+    "E é por isso que eu Te Amo Cristo",
+    "É por isso que Te amo Senhor",
+    "Mudaste minha vida e meu coração"
+}), "cards: primeiro cartão preserva texto e ordem da captura");
+Check(screenshotCards.All(card => !string.IsNullOrWhiteSpace(card.Text)), "cards: nenhum cartão gerado fica vazio");
+var firstSavedOccurrence = screenshotAnalysis.ExecutionOrder.Take(1).ToList();
+var repairedSavedOrder = LyricsCardSequenceBuilder.Build(
+    screenshotAnalysis, firstSavedOccurrence, savedExecutionOrderCount: 1, linesPerSlide: 3);
+Check(repairedSavedOrder.Count == screenshotCards.Count,
+    "cards: ordem salva parcial não oculta as seções que faltam");
+var staleLineOrder = screenshotAnalysis.ExecutionOrder.Select(item => new LyricsExecutionOccurrence
+{
+    SectionId = item.SectionId,
+    Label = item.Label,
+    Kind = item.Kind,
+    OccurrenceIndex = item.OccurrenceIndex,
+    SourceIndex = item.SourceIndex,
+    LineOrder = new List<int> { 999 }
+}).ToList();
+var repairedLineOrder = LyricsCardSequenceBuilder.Build(
+    screenshotAnalysis, staleLineOrder, savedExecutionOrderCount: 4, linesPerSlide: 3);
+Check(repairedLineOrder.Count == screenshotCards.Count,
+    "cards: índices salvos inválidos recuperam a divisão automática em slides");
+
 var groupedCards = new List<(string Section, int Occurrence, string Slide)>
 {
     ("verse", 1, "A-1"), ("verse", 1, "A-2"),
