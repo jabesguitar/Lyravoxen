@@ -223,7 +223,7 @@ public partial class MainWindow
             new HelpItem("🧪 Testar chave", "No painel de fontes, verifica se a chave opcional da API Vagalume responde. Sem ela, a busca LRCLIB, colagem e importação de arquivos continuam disponíveis."),
             new HelpItem("1. LETRA ORIGINAL", "Cole a letra completa neste campo. Prefira separar estrofes por linha em branco e, quando souber, use cabeçalhos como [Verso], [Refrão] e [Ponte]."),
             new HelpItem("Colar e limpar", "Cola o texto copiado e remove cifras e ruídos comuns. Revise o resultado antes de montar a sequência."),
-            new HelpItem("Montar sequência", "Analisa o texto-fonte e monta os blocos de projeção. Rótulos explícitos e linhas em branco são pistas; trechos incertos precisam de conferência."),
+            new HelpItem("Montar blocos", "Analisa o texto-fonte e monta cartões individuais. Cada cartão fica visível na coluna BLOCOS PARA SELECIONAR; rótulos explícitos e linhas em branco são pistas, e trechos incertos precisam de conferência."),
             new HelpItem("Mais opções de letra e arquivos", "Reúne busca alternativa, fontes externas, importação/exportação e repositório. Essas ferramentas ficam recolhidas para deixar a operação principal simples."),
             new HelpItem("Pesquisa alternativa (opcional)", "Quando expandida, permite pesquisar por outro termo em vez de usar a combinação Título + Intérprete."),
             new HelpItem("Pesquisar este termo", "Executa a busca LRCLIB com o texto alternativo informado no painel Mais opções."),
@@ -231,17 +231,20 @@ public partial class MainWindow
             new HelpItem("Exportar o rascunho:", "Escolha OpenLyrics XML, LRC, SRT ou TXT e exporte a versão que está sendo editada. Tempos ausentes permanecem ausentes; o programa não inventa sincronização."),
             new HelpItem("Exportar", "Grava o rascunho no formato selecionado."),
             new HelpItem("📚 Repositório gospel", "Abre uma coleção comunitária de arquivos. A licença do repositório não garante que cada letra esteja livre; verifique a situação de cada música."),
-            new HelpItem("2. SEQUÊNCIA DA MÚSICA", "Mostra os blocos organizados por seção e ocorrência. A letra-fonte e a ordem de execução são separadas; uma repetição pode apontar para o mesmo texto sem duplicá-lo."),
+            new HelpItem("2. BLOCOS PARA SELECIONAR", "A lista tem altura reservada e mostra cada cartão individualmente, com seção, ocorrência, texto, tempo e estado. Clique em um cartão para selecioná-lo; em modo Manual, o clique também projeta."),
             new HelpItem("＋ Repetir", "Adiciona outra ocorrência do bloco selecionado à sequência. O texto original não é duplicado."),
             new HelpItem("↑ Mover ocorrência / ↓ Mover ocorrência", "Move a ocorrência inteira com todos os seus slides; não separa os cartões que pertencem à mesma parte."),
-            new HelpItem("Projetar selecionado", "Envia o bloco selecionado ao telão/Holyrics pela integração de projeção já existente. Não comanda Play, Pause, Stop ou Seek."),
+            new HelpItem("3. PRÉVIA E PROJEÇÃO", "A prévia tem proporção mais próxima de 4:3/quadrada e os controles Anterior/Próximo ficam ao lado. O cartão selecionado é identificado com sua posição na sequência."),
+            new HelpItem("Projetar selecionado · Enter", "Envia o bloco selecionado ao telão/Holyrics pela integração de projeção existente. Não comanda Play, Pause, Stop ou Seek."),
             new HelpItem("Avanço automático", "Quando marcado, usa os tempos salvos ou o reconhecimento local incremental durante a reprodução. Isso não é alinhamento completo antecipado de toda a música."),
             new HelpItem("Manual", "Desativa o avanço automático. Nesse modo, selecionar/clicar um bloco projeta-o; a música continua no ponto atual."),
-            new HelpItem("◀ Anterior / Próximo ▶", "Navega pelo roteiro. No modo Manual, o bloco alcançado é enviado ao telão; no modo automático, a navegação apenas seleciona o bloco para conferência."),
+            new HelpItem("Anterior / Próximo", "Os botões ficam na lateral da prévia. No modo Manual, o bloco alcançado é enviado ao telão; no modo automático, a navegação seleciona para conferência. As setas ← / → e ↑ / ↓ fazem o mesmo percurso sem precisar clicar nos botões."),
             new HelpItem("⏱ Marcar início do bloco", "No controle remoto, registra o instante atual como início do bloco selecionado. Só fica habilitado quando há música tocando e um bloco selecionado; a marcação aguarda Salvar cadastro."),
             new HelpItem("Marcar início", "Registra o segundo atual como início do cartão selecionado. A marcação fica no rascunho até Salvar cadastro."),
             new HelpItem("Marcar próxima · Espaço", "Registra o início da próxima frase pendente e avança a seleção. O atalho Espaço executa a mesma ação quando a lista está focada."),
-            new HelpItem("Atalhos do teclado", "Setas para cima/baixo ou esquerda/direita navegam entre blocos; Enter projeta o selecionado; Espaço marca a frase; Ctrl + seta para cima/baixo move a ocorrência inteira."),
+            new HelpItem("Atalhos do teclado", "Quando o foco está na lista/prévia: ← / ↑ volta um cartão; → / ↓ avança; Enter projeta o selecionado; Espaço marca o início da frase quando a música toca; Ctrl + ↑ / ↓ move a ocorrência inteira. Ctrl + S salva o cadastro rapidamente, inclusive enquanto você está digitando a letra. As setas não são interceptadas dentro dos campos de texto nem na linha do tempo."),
+            new HelpItem("Ctrl+S", "Salva imediatamente o rascunho do Cadastro de Letras, sem precisar mover o mouse até o botão Salvar cadastro."),
+            new HelpItem("↑ Mover / ↓ Mover", "Move a ocorrência inteira para cima ou para baixo na lista, mantendo todos os cartões da mesma ocorrência juntos."),
             new HelpItem("Mais controles de sincronização", "Reúne marcação por sequência, reconhecimento local, repetição/movimento e ferramentas menos usadas. Expanda apenas quando precisar delas."),
             new HelpItem("▶ Iniciar marcação", "Inicia a sessão de marcação manual. Dê play na música e marque cada frase quando ela começar."),
             new HelpItem("↪ Continuar daqui", "Começa no bloco selecionado e continua a partir do segundo atual, sem reiniciar a música."),
@@ -261,7 +264,7 @@ public partial class MainWindow
             new HelpItem("Sincronizar biblioteca entre computadores", "A sincronização atual compartilha cadastros salvos associados a vídeos do YouTube quando os computadores usam o mesmo Worker e ADMIN_TOKEN. Não envia áudio, caminhos locais nem rascunhos; fichas MP3/WAV locais ainda não estão incluídas."),
             new HelpItem("Ativar sincronização dos cadastros desta instalação", "Permite participar da sincronização opcional entre computadores com o mesmo Worker e ADMIN_TOKEN."),
             new HelpItem("⇄ Sincronizar agora", "Executa uma rodada imediata de envio e recebimento das revisões salvas."),
-            new HelpItem("Pelo celular", "A aba Letras do controle permite alternar Auto/Manual, navegar, selecionar/projetar blocos, marcar o início do bloco selecionado durante a música, repetir/mover ocorrências, colar a letra e salvar ou descartar o rascunho. O telefone mostra título e intérprete; importação de arquivos e edição longa continuam no desktop.")
+            new HelpItem("Pelo celular", "A aba Letras do controle permite alternar Auto/Manual, navegar, selecionar/projetar blocos, ver a posição do cartão selecionado (ex.: Bloco 2 de 8), marcar o início do bloco durante a música, repetir/mover ocorrências e salvar ou descartar o rascunho. O telefone mostra título e intérprete; importação de arquivos e edição longa continuam no desktop.")
         });
 
     private static readonly HelpPage NextSongHelp = new(
