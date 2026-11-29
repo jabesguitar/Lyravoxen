@@ -101,6 +101,9 @@ public sealed class PermanentLyricsArchive
             SectionId = item.SectionId, OccurrenceIndex = item.OccurrenceIndex,
             SourceLineIndex = item.SourceLineIndex, AnchorOrderIndex = item.AnchorOrderIndex,
             DeltaSeconds = item.DeltaSeconds
-        }).ToList()
+        }).ToList(),
+        LyricsRevision = v.LyricsRevision,
+        LyricsModifiedAtUtc = v.LyricsModifiedAtUtc,
+        LyricsModifiedByDevice = v.LyricsModifiedByDevice
     };
 }
