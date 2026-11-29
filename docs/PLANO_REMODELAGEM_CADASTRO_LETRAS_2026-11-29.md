@@ -99,3 +99,6 @@ Não alterar Próxima Música, player/transporte global, Biblioteca Offline, Ped
 - RegisterHelp foi reescrita para refletir a nova bancada.
 - Remote Letras: a marcação de início do bloco selecionado foi adicionada como ação explícita; o comando exige bloco selecionado e música em reprodução, e a marcação fica no rascunho.
 - Testes adicionados/atualizados para cobrir marcação remota; CI ainda pendente nesta etapa.
+
+## Estado compacto desta implementação
+Ver [STATUS_ATUAL_CADASTRO_LETRAS.md](STATUS_ATUAL_CADASTRO_LETRAS.md). Código alterado, novo CI pendente e teste manual com Holyrics/projetor a ser feito pelo usuário.
