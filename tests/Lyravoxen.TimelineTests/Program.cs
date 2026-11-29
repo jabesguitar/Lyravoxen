@@ -475,6 +475,8 @@ var draftSource = new LibraryVideo
 {
     TrackName = "Canção original",
     Composer = "Autor original",
+    CopyrightNotice = "© 2026 Editora Teste",
+    CcliSongNumber = "987654",
     Artist = "Intérprete original",
     FullLyrics = "Verso original\nCoro original",
     Cues = new List<LyricCue>
@@ -497,6 +499,8 @@ var draftSource = new LibraryVideo
 var editorDraft = LyricsEditorDraft.From(draftSource);
 editorDraft.TrackName = "Título editado";
 editorDraft.Composer = "Compositor editado";
+editorDraft.CopyrightNotice = "© 2026 Editora Revisada";
+editorDraft.CcliSongNumber = "654321";
 editorDraft.Artist = "Artista editado";
 editorDraft.FullLyrics = "Letra em revisão";
 editorDraft.Cues[0].Seconds = 11;
@@ -506,6 +510,8 @@ editorDraft.ExecutionOrder[0].LineOrder[0] = 5;
 editorDraft.TimelineAdjustments[0].DeltaSeconds = 1.0;
 Check(draftSource.TrackName == "Canção original" &&
       draftSource.Composer == "Autor original" &&
+      draftSource.CopyrightNotice == "© 2026 Editora Teste" &&
+      draftSource.CcliSongNumber == "987654" &&
       draftSource.Artist == "Intérprete original" &&
       draftSource.FullLyrics == "Verso original\nCoro original" &&
       Math.Abs(draftSource.Cues[0].Seconds - 10) < 0.001 &&
@@ -518,6 +524,8 @@ var savedDraftTarget = new LibraryVideo { VideoId = "draft-target" };
 editorDraft.CommitTo(savedDraftTarget);
 Check(savedDraftTarget.TrackName == "Título editado" &&
       savedDraftTarget.Composer == "Compositor editado" &&
+      savedDraftTarget.CopyrightNotice == "© 2026 Editora Revisada" &&
+      savedDraftTarget.CcliSongNumber == "654321" &&
       savedDraftTarget.Artist == "Artista editado" &&
       savedDraftTarget.FullLyrics == "Letra em revisão" &&
       Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
