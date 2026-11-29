@@ -112,6 +112,7 @@ public partial class MainWindow
         if (artist.Length > 0) video.Artist = artist;
         video.FullLyrics = cleaned;
         video.SavedAt = DateTime.Now;
+        MarkLyricsRevision(video);
         SaveLibrary();
         RefreshLibrarySongs();
         _nextRejectedVideoId = null;
