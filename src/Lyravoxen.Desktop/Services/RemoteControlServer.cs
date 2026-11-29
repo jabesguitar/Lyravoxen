@@ -436,7 +436,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  </div>
  <div class="card">
   <h2>Sequência da letra</h2>
-  <div class="dim">Toque em um slide para projetar. Repetir e mover atuam na ocorrência inteira, mantendo os slides do bloco juntos.</div>
+  <div class="dim">Toque em um slide para enviar ao telão. Repetir e mover atuam na ocorrência inteira, mantendo os slides do bloco juntos.</div>
   <div id="lyricslist" class="dim">Carregando letras…</div>
   <div class="row"><button id="b-lyrics-repeat" onclick="act('lyricsrepeat')">＋ Repetir bloco</button><button id="b-lyrics-up" onclick="act('lyricsmove','-1')">↑ Mover bloco</button><button id="b-lyrics-down" onclick="act('lyricsmove','1')">↓ Mover bloco</button></div>
   <button class="gap" onclick="openPaste('now')">✎ Colar ou substituir letra da música atual</button>
