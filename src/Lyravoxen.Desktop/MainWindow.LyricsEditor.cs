@@ -76,6 +76,8 @@ public partial class MainWindow
     private readonly ObservableCollection<LyricsEditorCard> _lyricsEditorCards = new();
     private readonly List<LyricsCatalogResult> _remoteLyricsCatalogResults = new();
     private string _remoteLyricsCatalogQuery = "";
+    private string _remoteLyricsCatalogTrack = "";
+    private string _remoteLyricsCatalogArtist = "";
     private LyricsStructureAnalysis? _lyricsStructureDraft;
     private LyricsEditorDraft? _lyricsEditorDraft;
     private LibraryVideo? _lyricsTimelineDraftOwner;
@@ -1366,6 +1368,8 @@ public partial class MainWindow
 
         var query = (title + " " + artist).Trim();
         _remoteLyricsCatalogQuery = query;
+        _remoteLyricsCatalogTrack = title;
+        _remoteLyricsCatalogArtist = artist;
         _remoteLyricsCatalogResults.Clear();
 
         var url = "https://lrclib.net/api/search?q=" + Uri.EscapeDataString(query);
@@ -1464,7 +1468,11 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(sourceText))
             return "A versão escolhida não contém texto utilizável.";
 
-        if (!StageLyricsCatalogResult(selected.Track, selected.Artist, sourceText, importedCues))
+        // Preserve exatamente o título/intérprete digitados pelo operador no celular.
+        // Só completa o intérprete com o catálogo quando o campo foi deixado vazio.
+        var trackToSave = string.IsNullOrWhiteSpace(_remoteLyricsCatalogTrack) ? selected.Track : _remoteLyricsCatalogTrack;
+        var artistToSave = string.IsNullOrWhiteSpace(_remoteLyricsCatalogArtist) ? selected.Artist : _remoteLyricsCatalogArtist;
+        if (!StageLyricsCatalogResult(trackToSave, artistToSave, sourceText, importedCues))
             return StatusText.Text;
 
         return useTimed
