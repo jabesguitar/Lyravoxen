@@ -3108,6 +3108,8 @@ public partial class MainWindow : Window
             saved.Title = _currentVideo.Title;
             saved.TrackName = _currentVideo.TrackName;
             saved.Composer = _currentVideo.Composer;
+            saved.CopyrightNotice = _currentVideo.CopyrightNotice;
+            saved.CcliSongNumber = _currentVideo.CcliSongNumber;
             saved.Artist = _currentVideo.Artist;
             saved.Url = _currentVideo.Url;
             saved.FullLyrics = _currentVideo.FullLyrics;
@@ -3176,6 +3178,8 @@ public partial class MainWindow : Window
                 Title = _currentVideo.Title,
                 TrackName = _currentVideo.TrackName,
                 Composer = _currentVideo.Composer,
+                CopyrightNotice = _currentVideo.CopyrightNotice,
+                CcliSongNumber = _currentVideo.CcliSongNumber,
                 Artist = _currentVideo.Artist,
                 Url = _currentVideo.Url,
                 IsOffline = _currentVideo.IsOffline,
@@ -3200,6 +3204,8 @@ public partial class MainWindow : Window
                 saved.Title = _currentVideo.Title;
                 saved.TrackName = _currentVideo.TrackName;
                 saved.Composer = _currentVideo.Composer;
+                saved.CopyrightNotice = _currentVideo.CopyrightNotice;
+                saved.CcliSongNumber = _currentVideo.CcliSongNumber;
                 saved.Artist = _currentVideo.Artist;
                 saved.Url = _currentVideo.Url;
                 saved.FullLyrics = _currentVideo.FullLyrics;
