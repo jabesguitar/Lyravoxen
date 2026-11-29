@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         InitializeBackup();
         InitializeRemote();
         InitializeRequests();
+        InitializeLyricsCloudSync();
         InitializeNextLyrics();
         InitializeHelp();
         LoadOfflineStorageSettings();
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
             PersistCurrentPlaybackPosition(GetPlaybackSeconds(), force: true);
             _offlineCleanupTimer.Stop();
             StopMediaConnectivityMonitor();
+            StopLyricsCloudSync();
             _offlineMedia.Dispose();
             if (_liveRecognition is not null) await StopAutoRecognitionAsync(savePartial: false);
             _micService?.Dispose();
@@ -3089,7 +3091,9 @@ public partial class MainWindow : Window
     {
         if (_currentVideo is null) return;
         _currentVideo.TrackName = MusicTrackBox.Text.Trim();
+        _currentVideo.Composer = MusicComposerBox.Text.Trim();
         _currentVideo.Artist = MusicArtistBox.Text.Trim();
+        MarkLyricsRevision(_currentVideo);
         UpdateCurrentHistoryMetadata();
         _currentVideo.Cues = _cues.Select(cue => CloneLyricCue(cue)).ToList();
 
@@ -3126,7 +3130,10 @@ public partial class MainWindow : Window
                 Cues = _currentVideo.Cues.Select(cue => CloneLyricCue(cue)).ToList(),
                 Sections = CloneLyricsSections(_currentVideo.Sections),
                 ExecutionOrder = CloneLyricsExecutionOrder(_currentVideo.ExecutionOrder),
-                TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments)
+                TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments),
+                LyricsRevision = _currentVideo.LyricsRevision,
+                LyricsModifiedAtUtc = _currentVideo.LyricsModifiedAtUtc,
+                LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice
             });
         }
         else
@@ -3144,6 +3151,9 @@ public partial class MainWindow : Window
                 saved.Sections = CloneLyricsSections(_currentVideo.Sections);
                 saved.ExecutionOrder = CloneLyricsExecutionOrder(_currentVideo.ExecutionOrder);
                 saved.TimelineAdjustments = CloneLyricsTimelineAdjustments(_currentVideo.TimelineAdjustments);
+                saved.LyricsRevision = _currentVideo.LyricsRevision;
+                saved.LyricsModifiedAtUtc = _currentVideo.LyricsModifiedAtUtc;
+                saved.LyricsModifiedByDevice = _currentVideo.LyricsModifiedByDevice;
             }
         }
         SaveLibrary();
