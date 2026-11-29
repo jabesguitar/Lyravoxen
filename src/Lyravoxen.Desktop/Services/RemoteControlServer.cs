@@ -317,6 +317,11 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .lyric-block{display:block;width:100%;text-align:left;margin:5px 0;padding:12px;border:1px solid rgba(49,113,164,.55);border-radius:12px;background:#091e3e;color:var(--text)}
 .lyric-block.active{border:2px solid var(--cyan);background:rgba(0,217,245,.11)}
 .lyric-meta{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.lyric-result{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--panel)}
+.lyric-result-title{font-weight:700;color:var(--text);font-size:14px}
+.lyric-result-preview{font-size:12px;color:var(--muted);white-space:pre-wrap;margin:7px 0;max-height:112px;overflow:auto}
+.lyric-result-actions{display:flex;gap:7px;flex-wrap:wrap}
+.lyric-result-actions button{flex:1;min-width:115px}
 .tabs button{font-weight:750}
 #pinbox{max-width:760px;margin:0 auto 14px;padding:16px;border:1px solid rgba(0,217,245,.28);border-radius:17px;background:rgba(8,29,62,.9)}
 #pinbox:before{content:"ACESSO PROTEGIDO";display:block;color:var(--cyan);font-size:10px;letter-spacing:.18em;font-weight:800;margin-bottom:7px}
@@ -425,11 +430,21 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 
 <div id="p-lyrics" style="display:none">
  <div class="card">
+  <h2>🔎 Pesquisar letra online</h2>
+  <div class="dim">Busca gratuita no LRCLIB. Informe o título e, se souber, o intérprete. Escolha a versão e importe para o rascunho do computador.</div>
+  <input id="lyrics-search-title" placeholder="Título da música" autocomplete="off">
+  <input id="lyrics-search-artist" placeholder="Intérprete (opcional)" autocomplete="off">
+  <button class="main" id="b-lyrics-search" onclick="searchRemoteLyrics()">🔍 Pesquisar letras</button>
+  <div class="dim" id="lyrics-search-status" aria-live="polite">A pesquisa não pausa nem reposiciona a música.</div>
+  <div id="lyrics-search-results"></div>
+ </div>
+ <div class="card">
   <h2>♫ Letras — música atual</h2>
   <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
   <div id="lyricsdetails" class="dim"></div>
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
   <div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div>
+  <div class="dim">Toque num cartão para selecioná-lo e projetá-lo. Com a música tocando, use Marcar início para gravar o tempo desse cartão no rascunho.</div>
   <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
   <div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button></div>
@@ -609,7 +624,58 @@ async function libSearch(){
   list.forEach(function(m){box.appendChild(libRow(m));});
  }catch(e){$('liblist').textContent='Não foi possível buscar agora.';}
 }
+function renderRemoteLyricsSearch(result){
+ var box=$('lyrics-search-results');
+ box.textContent='';
+ var list=result&&result.results||[];
+ $('lyrics-search-status').textContent=result&&result.message||'Pesquisa concluída.';
+ if(!list.length){return;}
+ list.forEach(function(item){
+  var card=el('div','lyric-result');
+  var title=el('div','lyric-result-title',item.title||'Música sem título');
+  var meta=el('div','lyric-meta',(item.artist||'Intérprete não informado')+(item.album?' · '+item.album:'')+(item.duration?' · '+item.duration:'')+' · '+(item.hasTimed?(item.timedCount+' tempos disponíveis'):'somente texto'));
+  var preview=el('div','lyric-result-preview',item.preview||'Prévia não disponível.');
+  var actions=el('div','lyric-result-actions');
+  var useText=el('button','small main','Importar texto');
+  useText.onclick=function(){useRemoteLyricsResult(item.index,'text');};
+  actions.appendChild(useText);
+  if(item.hasTimed){
+   var useTimed=el('button','small','Importar letra + tempos');
+   useTimed.onclick=function(){useRemoteLyricsResult(item.index,'timed');};
+   actions.appendChild(useTimed);
+  }
+  card.appendChild(title);card.appendChild(meta);card.appendChild(preview);card.appendChild(actions);
+  box.appendChild(card);
+ });
+}
+async function searchRemoteLyrics(){
+ var title=$('lyrics-search-title').value.trim();
+ var artist=$('lyrics-search-artist').value.trim();
+ if(!title){$('lyrics-search-status').textContent='Informe o título da música.';return;}
+ $('lyrics-search-status').textContent='Pesquisando no catálogo online…';
+ $('lyrics-search-results').textContent='';
+ $('b-lyrics-search').disabled=true;
+ try{
+  var j=await api('lyricssearch',JSON.stringify({title:title,artist:artist}));
+  if(!j.ok){$('lyrics-search-status').textContent=j.error||'Não foi possível pesquisar.';return;}
+  var result=JSON.parse(j.status||'{}');
+  renderRemoteLyricsSearch(result);
+ }catch(e){$('lyrics-search-status').textContent='Falha na pesquisa online. Confira a conexão e tente novamente.';}
+ finally{$('b-lyrics-search').disabled=false;}
+}
+async function useRemoteLyricsResult(index,mode){
+ $('lyrics-search-status').textContent='Importando a versão escolhida para o rascunho…';
+ try{
+  var j=await api('lyricsuse',String(index)+'|'+mode);
+  var message=j.status||j.error||'Importação concluída.';
+  $('lyrics-search-status').textContent=message;
+  $('st').textContent=message;
+  if(message.indexOf('✅')===0){$('lyrics-search-results').textContent='';await pollLive();}
+ }catch(e){$('lyrics-search-status').textContent='Não foi possível importar esta versão.';}
+}
 function renderLyricsState(s){
+ if(!$('lyrics-search-title').value&&s.title){$('lyrics-search-title').value=s.title;}
+ if(!$('lyrics-search-artist').value&&s.artist){$('lyrics-search-artist').value=s.artist;}
  $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho pendente':' · salvo');
  $('lyricsdetails').textContent=s.artist||'';
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
