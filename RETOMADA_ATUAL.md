@@ -1,21 +1,36 @@
-# RETOMADA PRIORITÁRIA
+# RETOMADA PRIORITÁRIA — 29/11/2026
 
 ## Objetivo ativo
-Reconstruir somente a aba Cadastro de Letras, atualizar somente a área Letras do controle remoto e a seção RegisterHelp da Ajuda. Preservar Próxima Música e todas as demais áreas funcionais e protegidas.
+Nova reconstrução do Cadastro de Letras após rejeição explícita da tela em três etapas. Criar uma única bancada de trabalho mais simples, manter pesquisa LRCLIB, texto original, sequência de ocorrência, prévia/projeção e salvamento explícito no mesmo contexto. Na área Ao vivo e no Cadastro, mostrar somente Título e Intérprete; preservar Composer internamente sem input visível. Atualizar apenas Remote Letras e RegisterHelp.
+
+## Backup e base
+- Backup: branch backup/pre-cadastro-rebuild-2026-11-29
+- SHA de backup/base: b0b1d25582753c13bac8ff884c1e50014fe6a7d0
+- CI-base #1118 SUCCESS (ambos os jobs); artefatos Windows 15294024787, portable 15294621451, installer 15293958390.
+- Branch ativa: feature/lyrics-structure-fast-sync. Não fazer merge em main.
 
 ## Próxima ação
-1. Restaurar os três arquivos de continuidade a partir do histórico íntegro do Git e registrar a sequência de falhas #1105–#1113.
-2. Corrigir somente a vírgula ausente em src/Lyravoxen.Desktop/MainWindow.Help.cs, linha 222.
-3. Executar novamente o CI completo; conferir a compilação WPF, os testes da timeline, o teste móvel, Help coverage e os artefatos Windows.
-4. Auditar a diff para comprovar que nenhuma área fora de Cadastro de Letras foi modificada.
+1. Implementar a nova bancada de uma página em MainWindow.xaml, preservando controles/handlers e recolhendo ferramentas avançadas.
+2. Ocultar Autor/Compositor na UI Ao vivo e no cadastro, sem apagar o valor interno importado/salvo.
+3. Atualizar somente p-lyrics no controle remoto e RegisterHelp.
+4. Rodar build/testes completos; corrigir cada falha lendo o log.
+5. Revisar diff para provar que Próxima Música, player, Offline, Pedidos, Bíblia, temas, navegação e integração Holyrics compartilhada não mudaram.
+6. Atualizar o relatório compacto de estado e o roteiro de teste manual.
 
-## Problemas conhecidos
-- CI #1113: erro de sintaxe CS1003 em MainWindow.Help.cs(222,245), vírgula ausente após o item “🧪 Testar chave”.
-- A versão atual dos documentos de continuidade continha a palavra undefined e perdeu o texto histórico; a restauração foi planejada a partir do commit 7a958db.
-- A correção ainda não está validada por um novo CI.
+## Decisões e limites
+- Pedido do usuário: reconstruir porque a tela atual ainda é difícil; preservar a pesquisa; Título e Intérprete como únicos campos visíveis de busca; controle remoto e Ajuda devem acompanhar.
+- Preservar o compositor como metadado interno de fichas existentes e importadas; ocultar do formulário.
+- Manter Auto/Manual, projetar bloco, marcação, repetição, mover ocorrência, ajustes de tempo, Whisper, importação/exportação e sync disponíveis; avançados recolhidos, não removidos.
+- Áreas protegidas conforme AGENTS.md.
 
-## Próxima etapa de desenvolvimento funcional
-Concluir a auditoria do fluxo atual de Cadastro de Letras (modelo, rascunho, importação, estrutura/ocorrências, marcação temporal, projeção, serviços de fonte, remote e Ajuda), separar funções preservadas de melhorias planejadas e só então continuar a reconstrução progressiva. A proposta visual não deve ser tratada como aprovação final do usuário.
+## Problemas e pendências
+- A nova bancada ainda não foi implementada/testada.
+- A busca LRCLIB usa fallback Título + Intérprete quando a caixa de query está vazia.
+- O teste manual com canção real, projetor e Holyrics ainda depende do usuário; CI não substitui esse teste.
+- Sincronização cloud de MP3/WAV locais continua fora do escopo/limitação conhecida.
+
+## Documentos
+docs/PLANO_REMODELAGEM_CADASTRO_LETRAS_2026-11-29.md, docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md, docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md, docs/HISTORICO_CADASTRO_LETRAS.md, docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
