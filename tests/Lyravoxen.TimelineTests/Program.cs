@@ -659,6 +659,33 @@ Check(importedOpenSong.Title == "Hino OpenSong" &&
       importedOpenSong.FullLyrics.Contains("[Coro]", StringComparison.Ordinal),
     "OpenSong: importa títulos, autoria e seções");
 
+var numberedOpenSong = LyricsInterchangeService.ImportOpenSong("""
+<song>
+  <title>Marcadores numerados</title>
+  <author>Autoria</author>
+  <lyrics><![CDATA[[V2]
+Verso dois
+[C1]
+Coro um
+[B1]
+Ponte um
+[P1]
+Pré-refrão um
+[I1]
+Introdução um
+[T1]
+Final um
+]]></lyrics>
+</song>
+""");
+Check(numberedOpenSong.FullLyrics.Contains("[Verso 2]", StringComparison.Ordinal) &&
+      numberedOpenSong.FullLyrics.Contains("[Coro 1]", StringComparison.Ordinal) &&
+      numberedOpenSong.FullLyrics.Contains("[Ponte 1]", StringComparison.Ordinal) &&
+      numberedOpenSong.FullLyrics.Contains("[Pré-refrão 1]", StringComparison.Ordinal) &&
+      numberedOpenSong.FullLyrics.Contains("[Introdução 1]", StringComparison.Ordinal) &&
+      numberedOpenSong.FullLyrics.Contains("[Final 1]", StringComparison.Ordinal),
+    "OpenSong: normaliza códigos de seção com número");
+
 var importedSrt = LyricsInterchangeService.ImportSrt("""
 1
 00:00:01,250 --> 00:00:03,000

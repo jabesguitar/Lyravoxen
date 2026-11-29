@@ -473,14 +473,18 @@ public static class LyricsInterchangeService
             {
                 Flush();
                 var code = line[1..^1].Trim().ToLowerInvariant();
-                var label = code switch
+                var marker = Regex.Match(code, @"^(?<type>[a-z]+)\\s*(?<number>\\d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var markerType = marker.Success ? marker.Groups["type"].Value.ToLowerInvariant() : code;
+                var markerNumber = marker.Success ? marker.Groups["number"].Value : "";
+                string WithNumber(string name) => markerNumber.Length == 0 ? name : name + " " + markerNumber;
+                var label = markerType switch
                 {
-                    "c" => "Coro",
-                    "b" => "Ponte",
-                    "p" => "Pré-refrão",
-                    "t" => "Final",
-                    "i" => "Introdução",
-                    "v" => "Verso",
+                    "c" or "chorus" => WithNumber("Coro"),
+                    "b" or "bridge" => WithNumber("Ponte"),
+                    "p" or "prechorus" or "pre-chorus" => WithNumber("Pré-refrão"),
+                    "t" or "tag" or "e" or "ending" => WithNumber("Final"),
+                    "i" or "intro" or "introduction" => WithNumber("Introdução"),
+                    "v" or "verse" => WithNumber("Verso"),
                     _ when int.TryParse(code, out _) => "Verso " + code,
                     _ => code
                 };
