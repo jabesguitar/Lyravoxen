@@ -125,3 +125,23 @@ Esta proposta não está aprovada como design final. A próxima fase deve audita
 - Correção OpenSong: planejada e registrada; código ainda não alterado.
 - Redesenho da interface: não iniciado.
 - Auditoria integral do editor/controle/Help: pendente.
+
+## Atualização comparativa — 29/11/2026: Quelea e atalhos operacionais
+
+### Quelea — sequência e operação pelo teclado
+- O manual oficial explica que a sequência de uma música é separada do texto armazenado: as seções ficam disponíveis à esquerda e a ordem escolhida à direita. A pessoa pode inserir por arrastar/soltar ou duplo clique, mover por arrastar ou setas e retirar seções. A apresentação usa essa sequência na prévia e no painel ao vivo.
+- O manual de atalhos também documenta teclas de setas para navegar entre seções/slides/itens e Espaço para enviar o item selecionado ao painel ao vivo.
+- O repositório oficial identifica a licença GNU GPL v3 (GPL-3.0). O Lyravoxen não declara licença própria na raiz; portanto, a referência é comportamental, não uma fonte de código a incorporar.
+- Fontes: https://quelea-projection.github.io/docs/Song_sequences.html ; https://quelea-projection.github.io/docs/Shortcuts_and_other_things_that_are_good_to_know.html ; https://github.com/quelea-projection/Quelea/blob/master/LICENSE
+
+### Revalidação das outras referências
+- FreeShow Quick Lyrics: o manual atual explica que seções entre colchetes viram grupos; Auto assign groups pode inferir as seções quando os cabeçalhos não existem; Max lines per slide divide blocos grandes. O editor também usa linhas em branco para separar slides e [Group name] para nomear grupos. Fontes: https://freeshow.app/docs/show ; https://freeshow.app/docs/editing
+- OpenLP: a documentação atual mantém a separação entre seções V1/C1 e ordem de exibição, com exemplos de repetição de refrão sem duplicar o texto. Fonte: https://manual.openlp.org/songs.html
+- ProPresenter Reflow: a documentação atual confirma dividir slides com Option + Return, combinar com Delete e ajustar quebras de linha enquanto confere a prévia. Fonte: https://support.renewedvision.com/hc/en-us/articles/34513457866899-How-to-Use-Reflow-Editor-in-ProPresenter
+
+### Consequência para o Lyravoxen
+- A entrada da letra deve ser livre e central: colar ou editar o texto uma única vez.
+- O grupo/seção deve ser distinto da ocorrência na ordem de execução; uma repetição aponta para a mesma definição.
+- A sequência e a prévia precisam ficar visíveis ao mesmo tempo para evitar troca constante entre etapas.
+- Os atalhos devem refletir a operação no palco: setas navegam, Enter projeta e Espaço marca o início quando a lista do editor está focada. No Remote, a seleção precisa expor uma ação explícita de marcar o bloco atual.
+- Não importar código GPL-3.0/GPL-3.0-or-later para o repositório Lyravoxen sem resolver previamente compatibilidade e obrigações de distribuição.
