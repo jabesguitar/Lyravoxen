@@ -576,6 +576,43 @@ var roundTripOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(exportedOpen
 Check(roundTripOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2 &&
       roundTripOpenLyrics.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
     "OpenLyrics: exportação e reimportação preservam linhas e repetições");
+var sequenceSource = """
+[Verso 1]
+Linha um
+Linha dois
+Linha três
+Linha quatro
+
+[Coro]
+Refrão da canção
+Resposta do povo
+""";
+var sequenceAnalysis = LyricsStructureAnalyzer.Analyze(sequenceSource);
+var customOrder = sequenceAnalysis.ExecutionOrder.AsEnumerable().Reverse().ToList();
+var customOpenLyrics = LyricsInterchangeService.ExportOpenLyrics(
+    "Ordem alterada", "Autor", "Intérprete", sequenceSource, customOrder);
+var customOpenLyricsImport = LyricsInterchangeService.ImportOpenLyrics(customOpenLyrics);
+Check(customOpenLyricsImport.FullLyrics.IndexOf("[Coro]", StringComparison.Ordinal) <
+      customOpenLyricsImport.FullLyrics.IndexOf("[Verso 1]", StringComparison.Ordinal),
+    "OpenLyrics: exporta ordem personalizada de blocos, não apenas a ordem original do texto");
+
+var verseSection = sequenceAnalysis.Sections.First(section => section.Kind == LyricsSectionKind.Verse);
+var reorderedVerse = new LyricsExecutionOccurrence
+{
+    SectionId = verseSection.SectionId,
+    Label = verseSection.Label,
+    Kind = verseSection.Kind,
+    OccurrenceIndex = 1,
+    SourceIndex = verseSection.SourceIndex,
+    LineOrder = new List<int> { 2, 0 }
+};
+var reorderedVerseXml = LyricsInterchangeService.ExportOpenLyrics(
+    "Cartões reordenados", "Autor", "Intérprete", sequenceSource, new[] { reorderedVerse });
+var reorderedVerseImport = LyricsInterchangeService.ImportOpenLyrics(reorderedVerseXml);
+Check(reorderedVerseImport.FullLyrics.IndexOf("Linha três", StringComparison.Ordinal) <
+      reorderedVerseImport.FullLyrics.IndexOf("Linha um", StringComparison.Ordinal),
+    "OpenLyrics: preserva a ordem visual personalizada dos cartões da mesma estrofe");
+
 var importedLrc = LyricsInterchangeService.ImportLrc("[ti:Louvor]\n[ar:Grupo]\n[00:01.25]Primeira frase\n[00:03.50]Segunda frase");
 Check(importedLrc.Title == "Louvor" && importedLrc.Artist == "Grupo" &&
       importedLrc.Cues.Count == 2 && Math.Abs(importedLrc.Cues[0].Seconds - 1.25) < 0.001,
