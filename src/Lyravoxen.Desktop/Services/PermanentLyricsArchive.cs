@@ -75,7 +75,7 @@ public sealed class PermanentLyricsArchive
     private static LibraryVideo Clone(LibraryVideo v) => new()
     {
         VideoId = v.VideoId, Title = v.Title, TrackName = v.TrackName, Artist = v.Artist,
-        Composer = v.Composer, Url = v.Url, IsOffline = false, LocalPath = null, Format = null,
+        Composer = v.Composer, CopyrightNotice = v.CopyrightNotice, CcliSongNumber = v.CcliSongNumber, Url = v.Url, IsOffline = false, LocalPath = null, Format = null,
         FullLyrics = v.FullLyrics, SavedAt = v.SavedAt,
         Cues = v.Cues.Select(c => new LyricCue
         {
