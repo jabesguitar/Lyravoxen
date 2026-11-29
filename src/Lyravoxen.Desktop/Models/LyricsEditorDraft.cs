@@ -6,6 +6,7 @@ namespace Lyravoxen.Models;
 public sealed class LyricsEditorDraft
 {
     public string TrackName { get; set; } = "";
+    public string Composer { get; set; } = "";
     public string Artist { get; set; } = "";
     public string FullLyrics { get; set; } = "";
     public List<LyricCue> Cues { get; set; } = new();
@@ -19,6 +20,7 @@ public sealed class LyricsEditorDraft
         return new LyricsEditorDraft
         {
             TrackName = source.TrackName ?? "",
+            Composer = source.Composer ?? "",
             Artist = source.Artist ?? "",
             FullLyrics = source.FullLyrics ?? "",
             Cues = source.Cues.Select(CloneCue).ToList(),
@@ -33,6 +35,7 @@ public sealed class LyricsEditorDraft
     {
         ArgumentNullException.ThrowIfNull(target);
         target.TrackName = TrackName ?? "";
+        target.Composer = Composer ?? "";
         target.Artist = Artist ?? "";
         target.FullLyrics = FullLyrics ?? "";
         target.Cues = Cues.Select(CloneCue).ToList();
