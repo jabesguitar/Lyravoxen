@@ -374,10 +374,10 @@
   </Border>
 
   <!-- Bancada principal: texto-fonte, sequência e prévia simultâneos -->
-  <Grid Grid.Row="2">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.18*"/></Grid.ColumnDefinitions>
+    <Grid Grid.Row="2" PreviewKeyDown="LyricsEditorNavigation_PreviewKeyDown">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="0.96*"/><ColumnDefinition Width="1.14*"/></Grid.ColumnDefinitions>
 
-   <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,8,0">
+   <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,7,0">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <DockPanel Grid.Row="0" Margin="1,0,1,7">
@@ -386,176 +386,180 @@
        <TextBlock Text="Cole a letra completa. Separe as partes com uma linha em branco ou use [Verso], [Refrão] e [Ponte]." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-       <Button Content="Colar e limpar" Click="PasteCleanLyrics_Click" MinHeight="30" Padding="9,3" Margin="2"/>
-       <Button Content="Montar sequência" Click="BuildLyricsCards_Click" MinHeight="32" Padding="12,3" Margin="2" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+       <Button Content="Colar e limpar" Click="PasteCleanLyrics_Click" MinHeight="30" Padding="8,3" Margin="2"/>
+       <Button Content="Montar blocos" Click="BuildLyricsCards_Click" MinHeight="32" Padding="10,3" Margin="2" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
       </StackPanel>
      </DockPanel>
      <TextBox x:Name="ManualLyricsBox" Grid.Row="1" AcceptsReturn="True" TextChanged="ManualLyricsBox_TextChanged" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontSize="14" Padding="12" VerticalContentAlignment="Top" ToolTip="Cole a letra original. Cabeçalhos de seção e linhas em branco ajudam a organizar automaticamente." MinHeight="160"/>
-     <Expander Grid.Row="2" Header="Mais opções de letra e arquivos" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,7,0,0">
-      <Border Background="{DynamicResource Brush_0B2450}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8">
-       <StackPanel>
-        <TextBlock Text="Busca alternativa (opcional)" Foreground="{DynamicResource TextMuted}" FontSize="9" Margin="2,0,0,0"/>
-        <Grid Margin="0,2,0,5">
-         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-         <TextBox x:Name="LyricsCatalogSearchBox" Grid.Column="0" Height="31" FontSize="11" Padding="8,4" VerticalContentAlignment="Center" ToolTip="Quando preenchido, substitui temporariamente a busca por Título + Intérprete."/>
-         <Button Grid.Column="1" Content="Pesquisar este termo" Click="SearchLyricsCatalog_Click" MinHeight="31" Padding="9,3" Margin="4,0,0,0"/>
-        </Grid>
-        <Grid>
-         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-         <TextBlock Text="Fonte externa" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center" Margin="0,0,7,0"/>
-         <ComboBox x:Name="LyricsWebSourceBox" Grid.Column="1" Height="31" FontSize="10" SelectedIndex="0">
-          <ComboBoxItem Content="Busca ampla" Tag="all"/>
-          <ComboBoxItem Content="Cifra Club" Tag="cifra"/>
-          <ComboBoxItem Content="Vagalume" Tag="vagalume"/>
-          <ComboBoxItem Content="Letras.mus.br" Tag="letras"/>
-          <ComboBoxItem Content="Letras.com" Tag="letrascom"/>
-          <ComboBoxItem Content="Harpa Cristã" Tag="harpa"/>
-          <ComboBoxItem Content="Hinoteca / hinários" Tag="hinoteca"/>
-          <ComboBoxItem Content="CCLI SongSelect (licença)" Tag="songselect"/>
-          <ComboBoxItem Content="Hymnary (ver direitos)" Tag="hymnary"/>
-          <ComboBoxItem Content="Open Hymnal (hinos)" Tag="openhymnal"/>
-          <ComboBoxItem Content="Domínio público / CC0 (JSON)" Tag="publicdomain"/>
-         </ComboBox>
-         <Button Grid.Column="2" Content="📂 Importar arquivo" Click="ImportLyricsFile_Click" MinHeight="31" Padding="9,3" Margin="5,0,0,0"/>
-        </Grid>
-        <Grid Margin="0,5,0,0">
-         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-         <TextBlock Text="Exportar o rascunho:" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center"/>
-         <ComboBox x:Name="LyricsExportFormatBox" Grid.Column="1" Width="120" Height="30" FontSize="10" SelectedIndex="0">
-          <ComboBoxItem Content="OpenLyrics XML" Tag="xml"/>
-          <ComboBoxItem Content="LRC sincronizado" Tag="lrc"/>
-          <ComboBoxItem Content="SRT legendas" Tag="srt"/>
-          <ComboBoxItem Content="TXT texto" Tag="txt"/>
-         </ComboBox>
-         <Button Grid.Column="2" Content="Exportar" Click="ExportLyricsFile_Click" MinHeight="30" Padding="10,3" Margin="5,0,0,0"/>
-        </Grid>
-        <Button Content="📚 Repositório gospel" Click="OpenLyricsRepository_Click" HorizontalAlignment="Left" MinHeight="29" Padding="10,3" Margin="0,5,0,0"/>
-       </StackPanel>
-      </Border>
+     <Expander Grid.Row="2" Header="Mais opções de letra e arquivos" IsExpanded="False" MaxHeight="125" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,7,0,0">
+      <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <Border Background="{DynamicResource Brush_0B2450}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8">
+        <StackPanel>
+         <TextBlock Text="Busca alternativa (opcional)" Foreground="{DynamicResource TextMuted}" FontSize="9" Margin="2,0,0,0"/>
+         <Grid Margin="0,2,0,5">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox x:Name="LyricsCatalogSearchBox" Grid.Column="0" Height="31" FontSize="11" Padding="8,4" VerticalContentAlignment="Center" ToolTip="Quando preenchido, substitui temporariamente a busca por Título + Intérprete."/>
+          <Button Grid.Column="1" Content="Pesquisar este termo" Click="SearchLyricsCatalog_Click" MinHeight="31" Padding="8,3" Margin="4,0,0,0"/>
+         </Grid>
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="Fonte externa" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <ComboBox x:Name="LyricsWebSourceBox" Grid.Column="1" Height="31" FontSize="10" SelectedIndex="0">
+           <ComboBoxItem Content="Busca ampla" Tag="all"/><ComboBoxItem Content="Cifra Club" Tag="cifra"/><ComboBoxItem Content="Vagalume" Tag="vagalume"/><ComboBoxItem Content="Letras.mus.br" Tag="letras"/><ComboBoxItem Content="Letras.com" Tag="letrascom"/><ComboBoxItem Content="Harpa Cristã" Tag="harpa"/><ComboBoxItem Content="Hinoteca / hinários" Tag="hinoteca"/><ComboBoxItem Content="CCLI SongSelect (licença)" Tag="songselect"/><ComboBoxItem Content="Hymnary (ver direitos)" Tag="hymnary"/><ComboBoxItem Content="Open Hymnal (hinos)" Tag="openhymnal"/><ComboBoxItem Content="Domínio público / CC0 (JSON)" Tag="publicdomain"/>
+          </ComboBox>
+          <Button Grid.Column="2" Content="📂 Importar arquivo" Click="ImportLyricsFile_Click" MinHeight="31" Padding="8,3" Margin="5,0,0,0"/>
+         </Grid>
+         <Grid Margin="0,5,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="Exportar o rascunho:" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center"/>
+          <ComboBox x:Name="LyricsExportFormatBox" Grid.Column="1" Width="120" Height="30" FontSize="10" SelectedIndex="0"><ComboBoxItem Content="OpenLyrics XML" Tag="xml"/><ComboBoxItem Content="LRC sincronizado" Tag="lrc"/><ComboBoxItem Content="SRT legendas" Tag="srt"/><ComboBoxItem Content="TXT texto" Tag="txt"/></ComboBox>
+          <Button Grid.Column="2" Content="Exportar" Click="ExportLyricsFile_Click" MinHeight="30" Padding="9,3" Margin="5,0,0,0"/>
+         </Grid>
+         <Button Content="📚 Repositório gospel" Click="OpenLyricsRepository_Click" HorizontalAlignment="Left" MinHeight="29" Padding="9,3" Margin="0,5,0,0"/>
+        </StackPanel>
+       </Border>
+      </ScrollViewer>
      </Expander>
     </Grid>
    </Border>
 
-   <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9">
+   <!-- A lista recebe sua própria coluna e sempre conserva altura para os cartões. -->
+   <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="12" Padding="8" Margin="0,0,7,0">
     <Grid>
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="1.2*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Grid Grid.Row="0" Margin="0,0,0,6">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="180"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid Grid.Row="0" Margin="1,0,1,5">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel>
-       <TextBlock Text="2. SEQUÊNCIA DA MÚSICA" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
-       <TextBlock x:Name="LyricsEditorStatus" Text="Depois de montar a sequência, selecione um bloco para conferir e projetar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
+       <TextBlock Text="2. BLOCOS PARA SELECIONAR" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
+       <TextBlock x:Name="LyricsBlocksCountText" Text="Monte os blocos para começar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
       </StackPanel>
-      <Button Grid.Column="1" Content="＋ Repetir" Click="RepeatLyricsBlock_Click" MinHeight="30" Padding="10,3" Margin="4,0,0,0" ToolTip="Adicionar outra ocorrência do bloco selecionado sem duplicar a letra original."/>
+      <Button Grid.Column="1" Content="＋ Repetir" Click="RepeatLyricsBlock_Click" MinHeight="30" Padding="8,3" Margin="3,0,0,0" ToolTip="Repetir a ocorrência selecionada sem duplicar o texto-fonte."/>
      </Grid>
-
-     <ListBox x:Name="LyricsLineCardsList" Grid.Row="1" Background="Transparent" BorderThickness="0" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" KeyDown="LyricsLineCardsList_KeyDown" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="150">
+     <ListBox x:Name="LyricsLineCardsList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="180" Padding="4" Focusable="True" IsTabStop="True" ToolTip="Clique em um bloco; depois use as setas para percorrer a sequência." KeyboardNavigation.DirectionalNavigation="Contained">
       <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
       <ListBox.ItemContainerStyle>
        <Style TargetType="{x:Type ListBoxItem}">
         <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="3"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush_245B88}"/>
-        <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/>
+        <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource Brush_245B88}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Focusable" Value="True"/>
         <Setter Property="Template">
          <Setter.Value>
           <ControlTemplate TargetType="{x:Type ListBoxItem}">
-           <Border x:Name="CardBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="9"><ContentPresenter/></Border>
-           <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="CardBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers>
+           <Border x:Name="CardBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="8"><ContentPresenter/></Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="CardBorder" Property="BorderThickness" Value="2"/><Setter Property="Background" Value="{DynamicResource Brush_0B2D56}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+           </ControlTemplate.Triggers>
           </ControlTemplate>
          </Setter.Value>
         </Setter>
        </Style>
       </ListBox.ItemContainerStyle>
-      <ListBox.GroupStyle>
-       <GroupStyle>
-        <GroupStyle.HeaderTemplate><DataTemplate><Border Background="{DynamicResource Brush_0B2D56}" CornerRadius="7" Padding="7,4" Margin="2,4,2,2"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="10"/></Border></DataTemplate></GroupStyle.HeaderTemplate>
-        <GroupStyle.Panel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></GroupStyle.Panel>
-       </GroupStyle>
-      </ListBox.GroupStyle>
       <ListBox.ItemTemplate>
        <DataTemplate>
         <StackPanel>
-         <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,1,0,4"/>
-         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding TimeLabel}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" FontWeight="Bold"/>
-          <StackPanel Grid.Column="1" Orientation="Horizontal">
-           <TextBlock Text="{Binding StatusLabel}" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center" Margin="0,0,8,0"/>
-           <Button Content="{Binding MarkButtonText}" Click="MarkLyricsLine_Click" MinHeight="27" FontSize="9" Padding="8,2" Background="{DynamicResource Brush_087F9E}" VerticalAlignment="Center"/>
-          </StackPanel>
+         <DockPanel LastChildFill="True">
+          <TextBlock Text="{Binding TimeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold" Margin="6,0,0,0"/>
+          <TextBlock Text="{Binding SectionLabel}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+         </DockPanel>
+         <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,5"/>
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding StatusLabel}" Foreground="{DynamicResource TextMuted}" FontSize="8" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Content="{Binding MarkButtonText}" Click="MarkLyricsLine_Click" MinHeight="25" FontSize="8" Padding="7,2" Background="{DynamicResource Brush_087F9E}" VerticalAlignment="Center" Margin="3,0,0,0"/>
          </Grid>
         </StackPanel>
        </DataTemplate>
       </ListBox.ItemTemplate>
      </ListBox>
+     <Grid Grid.Row="2" Margin="0,6,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Button Grid.Column="0" Content="↑ Mover" Click="MoveLyricsCardUp_Click" MinHeight="30" Padding="7,3" Margin="2"/>
+      <Button Grid.Column="1" Content="↓ Mover" Click="MoveLyricsCardDown_Click" MinHeight="30" Padding="7,3" Margin="2"/>
+     </Grid>
+    </Grid>
+   </Border>
 
-     <Border Grid.Row="2" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,7,0,0" MinHeight="105">
-      <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <TextBlock Grid.Row="0" Text="PRÉVIA DO BLOCO SELECIONADO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/>
-       <TextBlock Grid.Row="1" Text="{Binding Text, ElementName=ProjectionPreviewText}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="20" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="5"/>
-       <TextBlock Grid.Row="2" Text="{Binding Text, ElementName=NextProjectionPreviewText}" Foreground="{DynamicResource TextMuted}" FontSize="9" TextAlignment="Center" TextWrapping="Wrap"/>
-      </Grid>
-     </Border>
-
-     <StackPanel Grid.Row="3" Margin="0,7,0,0">
-      <WrapPanel HorizontalAlignment="Center">
-       <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Avanço automático" IsChecked="True" Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked" FontSize="10" Margin="2,0"/>
-       <Button Content="Manual" Click="SetLyricsManualMode_Click" MinHeight="31" Padding="11,3" Margin="3,0"/>
-       <Button Content="◀ Anterior" Click="NavigateLyricsEditorPrevious_Click" MinHeight="31" Padding="10,3" Margin="3,0"/>
-       <Button Content="Próximo ▶" Click="NavigateLyricsEditorNext_Click" MinHeight="31" Padding="10,3" Margin="3,0"/>
-       <Button Content="Projetar selecionado" Click="ProjectSelectedLyricsCard_Click" MinHeight="31" Padding="12,3" Margin="3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
-      </WrapPanel>
-      <TextBlock x:Name="ManualCurrentLineText" Text="Selecione um bloco na sequência." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" TextWrapping="Wrap" Margin="3,5,3,0"/>
-      <TextBlock x:Name="ManualSyncProgressText" Text="A marcação/ajuste fica no rascunho até salvar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="3,2,3,0"/>
-      <Expander Header="Mais controles de sincronização" IsExpanded="False" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="9" Margin="0,5,0,0">
-       <Border Background="{DynamicResource Brush_0B2450}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="8">
+   <Border Grid.Column="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="8">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <StackPanel Grid.Row="0" Margin="1,0,1,6">
+      <TextBlock Text="3. PRÉVIA E PROJEÇÃO" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
+      <TextBlock Text="Confira o bloco e volte rapidamente ao refrão ou verso desejado." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
+     </StackPanel>
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Border x:Name="LyricsPreviewPanel" Grid.Column="0" Height="205" MinHeight="190" MaxHeight="215" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1.5" CornerRadius="11" Padding="9" Margin="0,0,6,0">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock x:Name="LyricsSelectedBlockText" Grid.Row="0" Text="SELECIONE UM BLOCO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+        <TextBlock Grid.Row="1" Text="{Binding Text, ElementName=ProjectionPreviewText}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4"/>
+        <TextBlock Grid.Row="2" Text="{Binding Text, ElementName=NextProjectionPreviewText}" Foreground="{DynamicResource TextMuted}" FontSize="8" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="34"/>
+       </Grid>
+      </Border>
+      <StackPanel Grid.Column="1" Width="70" VerticalAlignment="Stretch">
+       <Button Click="NavigateLyricsEditorPrevious_Click" MinHeight="76" Padding="4,5" Margin="0,0,0,5" ToolTip="Anterior — seta esquerda ou para cima">
+        <StackPanel HorizontalAlignment="Center"><TextBlock Text="◀" FontSize="20" HorizontalAlignment="Center"/><TextBlock Text="Anterior" FontSize="9" HorizontalAlignment="Center"/></StackPanel>
+       </Button>
+       <Button Click="NavigateLyricsEditorNext_Click" MinHeight="76" Padding="4,5" Margin="0,0,0,5" ToolTip="Próximo — seta direita ou para baixo">
+        <StackPanel HorizontalAlignment="Center"><TextBlock Text="▶" FontSize="20" HorizontalAlignment="Center"/><TextBlock Text="Próximo" FontSize="9" HorizontalAlignment="Center"/></StackPanel>
+       </Button>
+      </StackPanel>
+     </Grid>
+     <WrapPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,6,0,0">
+      <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Avanço automático" IsChecked="True" Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked" FontSize="9" Margin="2,3"/>
+      <Button Content="Manual" Click="SetLyricsManualMode_Click" MinHeight="29" Padding="8,2" Margin="2"/>
+      <Button Content="Projetar selecionado · Enter" Click="ProjectSelectedLyricsCard_Click" MinHeight="29" Padding="8,2" Margin="2" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+      <Button Content="Marcar início · Espaço" Click="MarkSelectedLyricsLine_Click" MinHeight="29" Padding="8,2" Margin="2"/>
+     </WrapPanel>
+     <StackPanel Grid.Row="3" Margin="2,4,2,0">
+      <TextBlock x:Name="ManualCurrentLineText" Text="Selecione um bloco na sequência." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="9" TextWrapping="Wrap" MaxHeight="36"/>
+      <TextBlock x:Name="ManualSyncProgressText" Text="A marcação fica no rascunho até salvar. Ctrl+S salva imediatamente." Foreground="{DynamicResource TextMuted}" FontSize="8" TextWrapping="Wrap" Margin="0,2,0,0"/>
+     </StackPanel>
+     <Expander Grid.Row="4" Header="Mais controles de sincronização" IsExpanded="False" MaxHeight="116" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="9" Margin="0,5,0,0">
+      <ScrollViewer MaxHeight="88" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <Border Background="{DynamicResource Brush_0B2450}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="7">
         <StackPanel>
          <WrapPanel HorizontalAlignment="Center">
-          <Button Content="Marcar início" Click="MarkSelectedLyricsLine_Click" MinHeight="29" Padding="9,3" Margin="2"/>
-          <Button Content="▶ Iniciar marcação" Click="TapStart_Click" MinHeight="29" Padding="9,3" Margin="2"/>
-          <Button Content="Marcar próxima · Espaço" Click="TapMark_Click" MinHeight="29" Padding="9,3" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
-          <Button Content="↪ Continuar daqui" Click="TapContinueFromHere_Click" MinHeight="29" Padding="9,3" Margin="2"/>
-          <Button Content="Concluir" Click="TapFinish_Click" MinHeight="29" Padding="9,3" Margin="2"/>
-          <Button Content="Cancelar marcação" Click="TapCancel_Click" MinHeight="29" Padding="9,3" Margin="2"/>
-          <Button Content="↶ Desfazer" Click="TapUndo_Click" MinHeight="29" Padding="9,3" Margin="2"/>
+          <Button Content="▶ Iniciar marcação" Click="TapStart_Click" MinHeight="27" Padding="7,2" Margin="2"/>
+          <Button Content="Marcar próxima · Espaço" Click="TapMark_Click" MinHeight="27" Padding="7,2" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
+          <Button Content="↪ Continuar daqui" Click="TapContinueFromHere_Click" MinHeight="27" Padding="7,2" Margin="2"/>
+          <Button Content="Concluir" Click="TapFinish_Click" MinHeight="27" Padding="7,2" Margin="2"/>
+          <Button Content="Cancelar marcação" Click="TapCancel_Click" MinHeight="27" Padding="7,2" Margin="2"/>
+          <Button Content="↶ Desfazer" Click="TapUndo_Click" MinHeight="27" Padding="7,2" Margin="2"/>
          </WrapPanel>
-         <Button x:Name="AutoRecognitionButton" Content="Reconhecer cantado (offline)" Click="ToggleAutoRecognition_Click" MinHeight="30" FontSize="10" Margin="2,5,2,2"/>
-         <Expander Header="Ajuste fino de tempo" IsExpanded="False" Foreground="{DynamicResource Accent}" FontSize="9" Margin="2,5,2,0">
+         <Button x:Name="AutoRecognitionButton" Content="Reconhecer cantado (offline)" Click="ToggleAutoRecognition_Click" MinHeight="28" FontSize="9" Margin="2,5,2,2"/>
+         <Expander Header="Ajuste fino de tempo" IsExpanded="False" Foreground="{DynamicResource Accent}" FontSize="9" Margin="2,4,2,0">
           <StackPanel Margin="2,4">
            <WrapPanel HorizontalAlignment="Center">
-            <Button Content="−0,5 s" Click="NudgeLyricsEarlier05_Click" MinHeight="26" Padding="7,2" Margin="2"/>
-            <Button Content="−0,1 s" Click="NudgeLyricsEarlier01_Click" MinHeight="26" Padding="7,2" Margin="2"/>
-            <Button Content="+0,1 s" Click="NudgeLyricsLater01_Click" MinHeight="26" Padding="7,2" Margin="2"/>
-            <Button Content="+0,5 s" Click="NudgeLyricsLater05_Click" MinHeight="26" Padding="7,2" Margin="2"/>
-            <Button Content="Acelerar 1%" Click="AccelerateLyricsRate_Click" MinHeight="26" Padding="7,2" Margin="2"/>
-            <Button Content="Desacelerar 1%" Click="DecelerateLyricsRate_Click" MinHeight="26" Padding="7,2" Margin="2"/>
+            <Button Content="−0,5 s" Click="NudgeLyricsEarlier05_Click" MinHeight="25" Padding="6,2" Margin="2"/>
+            <Button Content="−0,1 s" Click="NudgeLyricsEarlier01_Click" MinHeight="25" Padding="6,2" Margin="2"/>
+            <Button Content="+0,1 s" Click="NudgeLyricsLater01_Click" MinHeight="25" Padding="6,2" Margin="2"/>
+            <Button Content="+0,5 s" Click="NudgeLyricsLater05_Click" MinHeight="25" Padding="6,2" Margin="2"/>
+            <Button Content="Acelerar 1%" Click="AccelerateLyricsRate_Click" MinHeight="25" Padding="6,2" Margin="2"/>
+            <Button Content="Desacelerar 1%" Click="DecelerateLyricsRate_Click" MinHeight="25" Padding="6,2" Margin="2"/>
            </WrapPanel>
-           <DockPanel LastChildFill="True" Margin="0,6,0,0">
+           <DockPanel LastChildFill="True" Margin="0,5,0,0">
             <TextBlock Text="LINHA DO TEMPO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/>
             <TextBlock x:Name="TimelineAdjustmentCurrentLabel" DockPanel.Dock="Right" Text="00:00.0" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" FontWeight="Bold"/>
            </DockPanel>
-           <Slider x:Name="TimelineAdjustmentSlider" Minimum="0" Maximum="60" Value="0" SmallChange="0.1" LargeChange="0.5" TickFrequency="10" TickPlacement="BottomRight" IsSnapToTickEnabled="False" IsEnabled="False" MinHeight="25" ValueChanged="TimelineAdjustmentSlider_ValueChanged" PreviewKeyDown="TimelineAdjustmentSlider_PreviewKeyDown"/>
+           <Slider x:Name="TimelineAdjustmentSlider" Minimum="0" Maximum="60" Value="0" SmallChange="0.1" LargeChange="0.5" TickFrequency="10" TickPlacement="BottomRight" IsSnapToTickEnabled="False" IsEnabled="False" MinHeight="24" ValueChanged="TimelineAdjustmentSlider_ValueChanged" PreviewKeyDown="TimelineAdjustmentSlider_PreviewKeyDown"/>
            <Grid Margin="2,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="TimelineAdjustmentStartLabel" Grid.Column="0" Text="00:00" Foreground="{DynamicResource TextMuted}" FontSize="9"/>
             <TextBlock x:Name="TimelineAdjustmentEndLabel" Grid.Column="1" Text="01:00" Foreground="{DynamicResource TextMuted}" FontSize="9" HorizontalAlignment="Right"/>
            </Grid>
            <TextBlock x:Name="TimelinePreviewReadout" Text="Marque uma frase para habilitar a linha do tempo." Foreground="{DynamicResource Brush_B8CAD5}" FontSize="9" TextWrapping="Wrap" Margin="2,3,2,4"/>
            <WrapPanel HorizontalAlignment="Right">
-            <Button x:Name="TimelineAdjustmentApplyButton" Content="Aplicar ajuste" Click="ApplyTimelineAdjustmentPreview_Click" IsEnabled="False" MinHeight="27" Padding="10,3" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
-            <Button x:Name="TimelineAdjustmentCancelButton" Content="Cancelar prévia" Click="CancelTimelineAdjustmentPreview_Click" IsEnabled="False" MinHeight="27" Padding="10,3" Margin="2"/>
+            <Button x:Name="TimelineAdjustmentApplyButton" Content="Aplicar ajuste" Click="ApplyTimelineAdjustmentPreview_Click" IsEnabled="False" MinHeight="26" Padding="8,2" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
+            <Button x:Name="TimelineAdjustmentCancelButton" Content="Cancelar prévia" Click="CancelTimelineAdjustmentPreview_Click" IsEnabled="False" MinHeight="26" Padding="8,2" Margin="2"/>
            </WrapPanel>
           </StackPanel>
          </Expander>
-         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
-          <Button Content="↑ Mover ocorrência" Click="MoveLyricsCardUp_Click" MinHeight="28" Padding="9,2" Margin="2"/>
-          <Button Content="↓ Mover ocorrência" Click="MoveLyricsCardDown_Click" MinHeight="28" Padding="9,2" Margin="2"/>
-          <Button Content="↶ Desfazer marcação" Click="UndoLyricsMark_Click" MinHeight="28" Padding="9,2" Margin="2"/>
-         </StackPanel>
         </StackPanel>
        </Border>
-      </Expander>
-     </StackPanel>
+      </ScrollViewer>
+     </Expander>
     </Grid>
    </Border>
   </Grid>
