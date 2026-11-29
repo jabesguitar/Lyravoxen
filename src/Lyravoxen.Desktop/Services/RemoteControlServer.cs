@@ -439,6 +439,19 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div id="lyrics-search-results"></div>
  </div>
  <div class="card">
+  <h2>🌐 Pesquisar em sites externos</h2>
+  <div class="dim">Abre uma pesquisa no navegador do celular. Copie a letra de uma fonte à qual você tenha acesso e volte para colar abaixo. O Lyravoxen não faz extração automática desses sites.</div>
+  <button id="b-lyrics-web-search" onclick="searchExternalLyrics()">🌐 Pesquisar em sites externos</button>
+  <div class="dim" id="lyrics-web-search-status" aria-live="polite"></div>
+ </div>
+ <div class="card">
+  <h2>📋 Colar letra e gerar blocos</h2>
+  <div class="dim">Cole a letra completa. Separe estrofes com uma linha em branco. O computador monta os cartões automaticamente para você conferir; nada é salvo na biblioteca até tocar em Salvar cadastro.</div>
+  <textarea id="lyrics-external-paste" rows="8" maxlength="20000" placeholder="Cole aqui a letra completa. Uma linha em branco entre estrofes e partes da música."></textarea>
+  <div class="row"><button class="main" id="b-lyrics-paste" onclick="pasteExternalLyrics()">⚙ Gerar blocos no editor</button><button id="b-lyrics-paste-clear" onclick="$('lyrics-external-paste').value='';$('lyrics-paste-status').textContent='Texto apagado.'">Limpar</button></div>
+  <div class="dim" id="lyrics-paste-status" aria-live="polite"></div>
+ </div>
+ <div class="card">
   <h2>♫ Letras — música atual</h2>
   <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
   <div id="lyricsdetails" class="dim"></div>
@@ -457,7 +470,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div class="dim">Toque em um slide para enviar ao telão. Repetir e mover atuam na ocorrência inteira, mantendo os slides do bloco juntos.</div>
   <div id="lyricslist" class="dim">Carregando letras…</div>
   <div class="row"><button id="b-lyrics-repeat" onclick="act('lyricsrepeat')">＋ Repetir bloco</button><button id="b-lyrics-up" onclick="act('lyricsmove','-1')">↑ Mover bloco</button><button id="b-lyrics-down" onclick="act('lyricsmove','1')">↓ Mover bloco</button></div>
-  <button class="gap" onclick="openPaste('now')">✎ Colar ou substituir letra da música atual</button>
+  <button class="gap" onclick="focusExternalLyricsPaste()">📋 Colar texto para gerar blocos</button>
  </div>
 </div>
 
@@ -663,6 +676,49 @@ async function searchRemoteLyrics(){
   renderRemoteLyricsSearch(result);
  }catch(e){$('lyrics-search-status').textContent='Falha na pesquisa online. Confira a conexão e tente novamente.';}
  finally{$('b-lyrics-search').disabled=false;}
+}
+function searchExternalLyrics(){
+ var title=$('lyrics-search-title').value.trim();
+ var artist=$('lyrics-search-artist').value.trim();
+ if(!title&&!artist){$('lyrics-web-search-status').textContent='Informe o título e/ou intérprete para pesquisar.';return;}
+ var query=[title,artist,'letra'].filter(Boolean).join(' ');
+ var url='https://www.google.com/search?q='+encodeURIComponent(query);
+ try{
+  var opened=window.open(url,'_blank','noopener,noreferrer');
+  if(opened){opened.opener=null;}
+  $('lyrics-web-search-status').textContent='Pesquisa aberta em outra aba. Copie a letra na fonte escolhida e volte para colar no campo abaixo.';
+ }catch(e){
+  $('lyrics-web-search-status').textContent='Não foi possível abrir outra aba. Pesquise pelo navegador e volte para colar a letra aqui.';
+ }
+}
+function focusExternalLyricsPaste(){
+ var field=$('lyrics-external-paste');
+ if(!field){return;}
+ field.scrollIntoView({behavior:'smooth',block:'center'});
+ field.focus();
+}
+async function pasteExternalLyrics(){
+ var field=$('lyrics-external-paste');
+ var text=field.value;
+ if(text.trim().length<20){$('lyrics-paste-status').textContent='Cole a letra completa antes de gerar os blocos.';field.focus();return;}
+ if(text.length>20000){$('lyrics-paste-status').textContent='O texto excede o limite de 20.000 caracteres. Divida ou reduza a letra antes de enviar.';return;}
+ var button=$('b-lyrics-paste');
+ button.disabled=true;
+ $('lyrics-paste-status').textContent='Enviando a letra ao computador e montando os cartões…';
+ try{
+  var response=await api('lyricspaste',text);
+  var message=response.status||response.error||'Não foi possível importar a letra.';
+  $('lyrics-paste-status').textContent=message;
+  $('st').textContent=message;
+  if(message.indexOf('✅')===0){
+   field.value='';
+   await pollLive();
+  }
+ }catch(e){
+  $('lyrics-paste-status').textContent='Falha ao enviar a letra. Confira a conexão com o computador e tente novamente.';
+ }finally{
+  button.disabled=false;
+ }
 }
 async function useRemoteLyricsResult(index,mode){
  $('lyrics-search-status').textContent='Importando a versão escolhida para o rascunho…';

@@ -1530,6 +1530,30 @@ public partial class MainWindow
             : $"✅ Texto de {selected.Display} importado para o rascunho. Confira os blocos, marque os inícios e salve o cadastro.";
     }
 
+    private string PasteRemoteLyricsIntoDraft(string argument)
+    {
+        if (_currentVideo is null)
+            return "Carregue primeiro a música que receberá a letra. O texto não foi aplicado.";
+
+        var text = argument ?? string.Empty;
+        if (text.Trim().Length < 20)
+            return "O texto é muito curto. Cole a letra completa antes de gerar os blocos.";
+        if (text.Length > 20000)
+            return "O texto excede o limite de 20.000 caracteres. Reduza a letra antes de enviar.";
+
+        if (_lyricsEditorHasUnsavedChanges)
+            return "Há alterações não salvas no Estúdio de Letras. Salve ou descarte esse rascunho no Controle antes de importar outro texto.";
+
+        var track = MusicTrackBox.Text.Trim();
+        var artist = MusicArtistBox.Text.Trim();
+        if (!StageLyricsCatalogResult(track, artist, text, Array.Empty<LyricCue>()))
+            return string.IsNullOrWhiteSpace(StatusText.Text)
+                ? "Não foi possível importar o texto para o Estúdio de Letras."
+                : StatusText.Text;
+
+        return $"✅ Letra recebida do Controle. {_lyricsEditorCards.Count} cartões gerados no rascunho. Confira a sequência e use Salvar cadastro quando estiver pronta.";
+    }
+
     private async void OpenLyricsWebSearches_Click(object sender, RoutedEventArgs e)
     {
         var track = MusicTrackBox.Text.Trim();

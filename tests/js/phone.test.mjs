@@ -23,6 +23,10 @@ function handle(c,a){
    case 'lyricsbuild':S.lyricsBuildRequested=true;return '2 cartões atualizados no computador.';
    case 'lyricssearch':S.lyricsSearchArgument=a;return JSON.stringify({query:'Canção de teste Grupo teste',message:'2 versões encontradas.',results:[{index:0,title:'Canção de teste',artist:'Grupo teste',album:'Ao Vivo',duration:'03:20',timedCount:12,hasTimed:true,preview:'Primeira linha\\nSegunda linha'},{index:1,title:'Canção de teste (estúdio)',artist:'Grupo teste',album:'Estúdio',duration:'03:18',timedCount:0,hasTimed:false,preview:'Letra sem tempos'}]});
    case 'lyricsuse':S.lyricsUseArgument=a;S.lyricsState.unsaved=true;return '✅ Letra importada para o rascunho.';
+   case 'lyricspaste':
+    if(a.trim().length<20)return 'O texto é muito curto.';
+    S.lastLyricsPaste=a;S.lyricsState.unsaved=true;S.lyricsState.hasSourceText=true;
+    return '✅ Letra recebida do Controle. 4 cartões gerados no rascunho.';
    case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
    case 'lyricsmark':S.lyricsState.unsaved=true;S.log.push(['lyricsmark','']);return 'Início da frase marcado.';
    case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
@@ -379,6 +383,31 @@ S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>!document.getElementById('b-lyrics-discard').disabled,null,{timeout:5000});
 dialogs.length=0; await page.click('#b-lyrics-discard'); await page.waitForTimeout(400);
 ok(dialogs.some(d=>d.includes('Descartar todas as alterações'))&&lastCall('lyricsdiscard')!==undefined,'descartar rascunho pede confirmação e restaura a versão salva');
+
+// Pesquisa externa abre uma busca no navegador com título e intérprete, sem scraping.
+await page.evaluate(()=>{window.__externalSearchOpened='';window.open=(url)=>{window.__externalSearchOpened=url;return null;};});
+await page.click('#b-lyrics-web-search');
+const externalSearchUrl=await page.evaluate(()=>window.__externalSearchOpened);
+ok(externalSearchUrl.startsWith('https://www.google.com/search?q=')&&decodeURIComponent(externalSearchUrl).includes('Canção de teste')&&decodeURIComponent(externalSearchUrl).includes('Grupo teste'),'pesquisar externamente abre o navegador com título e intérprete');
+ok((await text('lyrics-web-search-status')).includes('Copie a letra'),'controle orienta copiar manualmente a letra e voltar para colar');
+
+// Campo de colagem valida o texto mínimo antes de chamar o computador.
+await page.fill('#lyrics-external-paste','texto curto');
+const pasteCallsBefore=S.log.filter(x=>x[0]==='lyricspaste').length;
+await page.click('#b-lyrics-paste');
+await page.waitForTimeout(150);
+ok(S.log.filter(x=>x[0]==='lyricspaste').length===pasteCallsBefore,'texto curto é recusado no celular sem enviar ao computador');
+
+// Texto completo e quebras de linha chegam intactos ao Estúdio, geram cartões e permanecem como rascunho.
+const externalLyrics='Verso um completo\nlinha dois do verso\n\nRefrão da canção\nlinha seguinte do refrão\n\nPonte final\nmais uma linha da ponte';
+await page.fill('#lyrics-external-paste',externalLyrics);
+await page.click('#b-lyrics-paste');
+await page.waitForFunction(()=>document.getElementById('lyrics-external-paste').value==='',null,{timeout:5000});
+ok(S.lastLyricsPaste===externalLyrics,'letra colada é enviada exatamente com as quebras de linha originais');
+ok((await text('lyrics-paste-status')).includes('4 cartões gerados'),'controle confirma geração dos cartões no computador');
+ok(await page.isEnabled('#b-lyrics-save'),'letra colada permanece como rascunho e pode ser salva após conferência');
+
+S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
 
 // 13) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
