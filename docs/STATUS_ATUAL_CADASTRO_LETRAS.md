@@ -9,7 +9,7 @@
 ## Objetivo ativo
 Substituir a interface de três etapas rejeitada por uma bancada única, mais direta, em que Título + Intérprete localizam a música, letra original e sequência ficam no mesmo contexto e seleção/prévia/projeção são imediatas. Preservar dados e serviços existentes; atualizar somente Remote Letras e RegisterHelp.
 
-## Implementado nesta rodada (código no GitHub; ainda aguardando CI)
+## Implementado nesta rodada (CI #1148 aprovado)
 - ManualSyncTab convertida em uma página de trabalho. A letra original fica à esquerda; sequência, prévia e projeção ficam à direita; salvar/cancelar permanece sempre visível.
 - Pesquisa principal conectada a Título + Intérprete, reutilizando o método LRCLIB e as escolhas existentes de importar texto ou letra com tempos. A pesquisa alternativa está recolhida em Mais opções.
 - Ao Vivo e Cadastro exibem somente Título e Intérprete como campos de identificação. Autor/Compositor foi ocultado, mas MusicComposerBox e LyricsComposerNameBox continuam vinculados e ocultos para preservar dados existentes/importados.
@@ -27,9 +27,16 @@ Substituir a interface de três etapas rejeitada por uma bancada única, mais di
 - Código GPL/proprietário de terceiros não foi copiado; foram adaptados princípios de fluxo.
 
 ## CI e validação
-- CI-base #1118: SUCCESS nos dois jobs e três artefatos gerados; é a base anterior, antes desta nova remodelagem.
-- **CI da nova bancada/Remote:** ainda não iniciado/concluído nesta anotação. Esperar os jobs Windows, timeline, Help coverage, C# static e Playwright.
-- **Teste manual do usuário:** pendente. Amanhã, testar com música real, projetor/Holyrics, teclado, marcação móvel, salvar/cancelar e ajuste temporal. Não afirmar sucesso manual antecipadamente.
+- CI-base #1118: SUCCESS nos dois jobs e três artefatos gerados antes desta remodelagem.
+## CI #1148 — validação concluída
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
+- Commit validado: 71c9add2e0b60a4ada9ced01d49d760e37332220.
+- Jobs cloud-worker-tests e build: SUCCESS.
+- Continuidade: SUCCESS; serviço de mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok, 0 falhas; formulário público: 25 ok, 0 falhas; Playwright mobile: 124 ok, 0 falhas.
+- Windows: motor nativo Rust, Build WPF, Test cue timeline, ZIP portátil, upload Windows x64, upload portable, criação e upload do instalador: SUCCESS.
+- Artefatos: Windows x64 15296001299 (86,692,378 bytes); portable 15296225365 (86,686,360 bytes); installer 15295762465 (61,828,824 bytes).
+- O primeiro Playwright da rodada #1147 teve uma única falha por manter uma expectativa antiga de exibir Autor/Compositor no telefone. A asserção foi corrigida para exigir somente intérprete e a reexecução #1148 passou com 124/124.
+- **Teste manual do usuário:** pendente para 30/11/2026. Testar com música real, projetor/Holyrics, teclado, marcação móvel, salvar/cancelar e ajuste temporal. O CI não substitui essa validação.
 
 ## Limites conhecidos que permanecem
 - Whisper continua sendo reconhecimento incremental local durante playback, não forced alignment integral antecipado.
@@ -37,4 +44,4 @@ Substituir a interface de três etapas rejeitada por uma bancada única, mais di
 - Sync cloud ainda cobre cadastros associados a vídeos YouTube; fichas MP3/WAV puramente locais permanecem fora da sincronização.
 
 ## Próxima ação
-Executar e corrigir o CI completo; conferir diff contra o backup e confirmar que Próxima Música, player, Offline, Pedidos, Bíblia, temas, navegação e integração Holyrics compartilhada ficaram intocados. Depois entregar o pacote e um roteiro curto para o teste manual.
+O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a usabilidade da bancada, busca por título/intérprete, teclas, projeção/Auto/Manual, marcação remota, salvamento/cancelamento e integração Holyrics. Registrar qualquer correção após o retorno do usuário.
