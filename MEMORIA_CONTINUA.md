@@ -1,3 +1,22 @@
+> **Protocolo obrigatório de continuidade:** antes de investigar, editar ou responder sobre este projeto, leia primeiro [`AGENTS.md`](../AGENTS.md) (na raiz, use `AGENTS.md`), [`MEMORIA_CONTINUA.md`](../MEMORIA_CONTINUA.md), [`RETOMADA_ATUAL.md`](../RETOMADA_ATUAL.md), [`docs/HISTORICO_CADASTRO_LETRAS.md`](HISTORICO_CADASTRO_LETRAS.md) e o escopo atual. Registre a intenção e o estado no GitHub antes de iniciar mudanças. Preserve todo o histórico.
+
+# PRIORIDADE ATUAL — NOVA RECONSTRUÇÃO DO CADASTRO DE LETRAS (28/11/2026)
+
+- Pedido do usuário: a aba atual é complexa/disfuncional e deve ser reconstruída do zero.
+- Referências indicadas: FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics.
+- Controle remoto: qualquer novidade pertinente deve ser refletida na área Letras.
+- Ajuda: atualizar em cada mudança.
+- Escopo estrito: não alterar o que funciona nem outras abas. Próxima Música e outras áreas não autorizadas estão protegidas.
+- Antes de qualquer trabalho, agentes devem ler `AGENTS.md`, `.github/copilot-instructions.md`, memória, retomada, histórico e escopo.
+- Último CI #1099: compilação WPF passou; testes falharam apenas no importador OpenSong, em `Program.cs:656`. Job auxiliar passou. Build não é liberada.
+
+## Decisões e sugestões
+- **Decisão do usuário:** reconstruir toda a aba Cadastro de Letras; pesquisar referências; atualizar Letras mobile e Ajuda; preservar outras áreas; registrar primeiro no GitHub.
+- **Sugestão pendente do agente:** fluxo Encontrar → Organizar → Sincronizar → Revisar/Salvar; texto original separado de blocos/ordem; simplificação progressiva. Ainda não aprovado.
+- O design anterior do Cadastro não está aprovado como resultado final, embora seus commits sejam preservados no histórico.
+
+---
+
 ## SNAPSHOT ATUAL — 28/11/2026, atualização após CI #1097
 
 **Branch:** `feature/lyrics-structure-fast-sync`  

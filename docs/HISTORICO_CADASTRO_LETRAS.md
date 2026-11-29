@@ -408,3 +408,47 @@ WPF publish, timeline tests, Windows package, portable ZIP, installer, Holyrics/
 - Patch em andamento: imports explícitos e aliases `OpenFileDialog = Microsoft.Win32.OpenFileDialog`, `SaveFileDialog = Microsoft.Win32.SaveFileDialog`.
 - Warning nullable em `MainWindow.LyricsEditor.cs(656,84)` permanece não bloqueante e deve ser avaliado separadamente, sem misturar com os erros de build.
 - Nova compilação obrigatória antes de fechar esta etapa.
+
+
+## 28/11/2026 — Nova ordem do usuário: reconstruir o Cadastro de Letras do zero
+
+### Pedido do usuário (não é sugestão do agente)
+- O usuário rejeitou a experiência atual de Cadastro de Letras por ser complexa, difícil de entender e disfuncional.
+- Determinou começar do zero **a aba Cadastro de Letras**, usando como referências FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics.
+- Pediu pesquisa comparativa, inclusive de opções open source, para extrair padrões úteis de um ou mais produtos, respeitando licenças e direitos.
+- Pediu que qualquer novidade pertinente ao operador também seja implementada na área Letras do controle remoto e que a Ajuda seja atualizada em cada mudança.
+- Determinou preservar o que funciona e alterar somente a área explicitamente autorizada.
+- Exigiu registro prévio de cada etapa em Markdown no GitHub e instruções persistentes para agentes lerem o histórico antes de agir.
+- A frase “projeto pronto na aba próxima música” foi interpretada à luz da ordem de preservar áreas não solicitadas: a aba Próxima Música não deve ser modificada; a entrega pretendida é a nova aba Cadastro de Letras, em build Windows testada.
+
+### Decisão de escopo registrada
+- Reconstruir a experiência inteira de Cadastro de Letras, não o aplicativo inteiro.
+- Preservar Próxima Música, player geral, Offline, Pedidos, Bíblia, temas, navegação global e integração compartilhada Holyrics.
+- Controle remoto: atualizar somente área Letras.
+- Ajuda: atualizar seção Cadastro de Letras.
+- Não mesclar na main sem autorização.
+
+### Sugestões do agente (ainda não aprovadas)
+- Fluxo guiado Encontrar → Organizar → Sincronizar → Revisar/Salvar.
+- Separação visual entre texto original, estrutura e ordem de execução.
+- Ocultar ferramentas avançadas até serem necessárias.
+- Tela móvel simplificada com ações essenciais.
+Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
+
+### Protocolo de agente registrado
+- Novo `AGENTS.md` na raiz; `.github/copilot-instructions.md`; `docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md`.
+- `README.md` aponta para o protocolo.
+- Script `tests/continuity_guard.py` confere presença e referências dos registros obrigatórios; workflow roda o script.
+- Agentes devem ler memória, retomada, histórico e escopo antes de qualquer pesquisa ou edição e registrar a intenção no GitHub antes de implementar.
+
+### Auditoria do CI #1099 (run 46217526691)
+- Job auxiliar `cloud-worker-tests`: SUCCESS.
+- Windows `dotnet publish`: passou; os erros prévios de namespaces IO e diálogos foram superados.
+- Testes do modelo/editor: diversos checks passaram, incluindo rascunho isolado, navegação, failover, OpenLyrics round-trip, LRC e TXT.
+- Falha restante: `OpenSong: importa títulos, autoria e seções`, em `tests/Lyravoxen.TimelineTests/Program.cs:656`. O workflow parou antes de empacotar ZIP/installer.
+- Não considerar a build completa aprovada; investigar e corrigir o teste/importador OpenSong.
+
+### Estado inicial da nova etapa
+- Pesquisa de FreeShow/OpenLP/ProPresenter/EasyWorship/WorshipTools/CCLI/Letras.mus.br/Holyrics ainda não concluída.
+- Nova implementação visual/funcional ainda não começou.
+- O layout anterior não é considerado aprovado pelo usuário; seus commits permanecem no histórico.

@@ -1,3 +1,55 @@
+# RETOMADA ATUAL — 28/11/2026, 23:57 (America/Maceio)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**HEAD conferido:** `5cd57c511f5540a46ec75ac912eb7653967b2a31`  
+**Main:** sem merge e protegida.
+
+## Objetivo ativo (ordem mais recente do usuário)
+Reconstruir do zero somente a aba Cadastro de Letras. A interface atual foi rejeitada por ser complexa/disfuncional. Pesquisar e comparar FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics. A pesquisa deve separar código open source/licenças de produtos proprietários. A aba Próxima Música e demais áreas não autorizadas ficam intocadas.
+
+## Protocolo obrigatório
+Antes de qualquer pesquisa, resposta técnica, mudança ou teste, o agente deve ler `AGENTS.md`, `.github/copilot-instructions.md`, `MEMORIA_CONTINUA.md`, este arquivo, `docs/HISTORICO_CADASTRO_LETRAS.md` e `docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md`. Antes de cada fase de implementação, registrar intenção/arquivos/risco no GitHub. Atualizar histórico, memória e retomada em cada marco.
+
+## Estado confirmado do código/CI
+- Correções de `System.Net.Http`, `System.IO` e aliases de diálogos WPF foram aplicadas.
+- Execução #1099: job auxiliar SUCCESS, `dotnet publish` SUCCESS, mas falhou no teste OpenSong de importação de títulos/autoria/seções (`Program.cs:656`).
+- OpenLyrics, LRC, TXT, testes de draft e navegação passaram antes da falha.
+- Portable ZIP e instalador não foram gerados nessa execução. Não entregar build como pronta.
+- O layout XAML alterado anteriormente não atende ao pedido atual e não deve ser considerado design aprovado.
+
+## Área autorizada
+1. Aba Cadastro de Letras no desktop.
+2. Código/serviços dedicados a essa aba, se necessário.
+3. Área Letras do controle remoto móvel.
+4. Ajuda correspondente.
+5. Testes exclusivos da experiência/serviços de Letras.
+6. Documentação e mecanismo de continuidade.
+
+## Áreas protegidas
+Próxima Música, player geral, Biblioteca Offline, Pedidos, Bíblia, temas, navegação global, projeção compartilhada e integração Holyrics compartilhada. Não editar sem autorização específica.
+
+## Próxima ação
+1. Auditar e corrigir a causa do teste OpenSong que falhou no #1099, após registrar esse passo.
+2. Pesquisar fontes oficiais/repositórios e licenças das oito referências.
+3. Auditar fluxo desktop/remote/Help atual.
+4. Propor arquitetura e fluxo simples da nova aba; distinguir sugestões de decisões do usuário.
+5. Registrar plano de implementação antes do código.
+6. Reconstruir e testar; refletir recursos pertinentes no controle e na Ajuda.
+7. Confirmar CI Windows completo e revisar diff de áreas protegidas.
+
+## Documentos de continuidade
+- `AGENTS.md`
+- `.github/copilot-instructions.md`
+- `MEMORIA_CONTINUA.md`
+- `docs/HISTORICO_CADASTRO_LETRAS.md`
+- `docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md`
+- `docs/GUIA_USO_ESTUDIO_DE_LETRAS.md`
+- `docs/RECONSTRUCAO_VISUAL_CADASTRO_LETRAS_2026-11-28.md`
+
+---
+
+## Registro de retomada anterior (preservado integralmente)
 # RETOMADA ATUAL — 28/11/2026 (após falha Windows #1097)
 
 **Repositório:** `jabesguitar/Lyravoxen`  

@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Check project continuity protocol
+        run: python tests/continuity_guard.py
       - name: Setup .NET for offline media tests
         uses: actions/setup-dotnet@v4
         with:

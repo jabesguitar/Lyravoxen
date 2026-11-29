@@ -1,0 +1,118 @@
+> **Protocolo obrigatório de continuidade:** antes de investigar, editar ou responder sobre este projeto, leia primeiro [`AGENTS.md`](../AGENTS.md) (na raiz, use `AGENTS.md`), [`MEMORIA_CONTINUA.md`](../MEMORIA_CONTINUA.md), [`RETOMADA_ATUAL.md`](../RETOMADA_ATUAL.md), [`docs/HISTORICO_CADASTRO_LETRAS.md`](HISTORICO_CADASTRO_LETRAS.md) e o escopo atual. Registre a intenção e o estado no GitHub antes de iniciar mudanças. Preserve todo o histórico.
+
+# Escopo de reconstrução — Cadastro de Letras do Lyravoxen
+
+**Estado:** autorizado para pesquisa e planejamento; implementação da nova experiência ainda não iniciada.  
+**Branch de trabalho:** `feature/lyrics-structure-fast-sync`.  
+**Ordem de prioridade:** registrar → auditar estado/CI → pesquisar referências/licenças → desenhar fluxo → implementar apenas o escopo autorizado → validar controle e Ajuda → testar → entregar.
+
+## 1. Pedido do usuário (fonte primária)
+
+O usuário afirma que a aba atual de Cadastro de Letras é complexa, difícil de entender e disfuncional. Pediu para começar do zero **a aba**, inspirando-se em:
+- FreeShow;
+- OpenLP;
+- ProPresenter;
+- EasyWorship;
+- WorshipTools Presenter;
+- CCLI SongSelect;
+- Letras.mus.br;
+- Holyrics.
+
+Também determinou:
+- documentar tudo em Markdown no GitHub antes de qualquer avanço relevante;
+- instruir agentes a lerem os arquivos de histórico/retomada antes de agir;
+- implementar no controle remoto tudo que for novidade relevante ao operador;
+- atualizar a Ajuda a cada mudança;
+- não mexer no que já funciona, limitando a mudança ao comando/aba autorizado;
+- entregar uma versão pronta e testada, não somente uma proposta visual.
+
+A frase final sobre “aba próxima música” é interpretada em conjunto com a proibição explícita de mexer em partes não autorizadas: a aba **Próxima Música fica protegida e intocada**. O resultado deve ser uma versão Windows pronta para instalação e teste na área Cadastro de Letras.
+
+## 2. Decisões do usuário já aprovadas
+
+1. Reconstruir por completo a experiência de Cadastro de Letras, sem preservar o layout atual apenas por compatibilidade visual.
+2. Isolar mudanças da aba e dos componentes diretamente ligados a ela.
+3. Preservar as outras abas e funcionalidades aprovadas.
+4. Atualizar área Letras do controle remoto e Ajuda sempre que houver função/fluxo pertinente novo.
+5. Usar aplicativos de referência para estudar fluxos, não para copiar aparência/código de forma indiscriminada.
+6. Histórico e estado do projeto devem ser registrados antes de implementação.
+
+## 3. Sugestões do agente — ainda não aprovadas
+
+Serão pesquisadas e apresentadas como opções, não como decisões:
+- fluxo guiado em etapas: **Encontrar letra → Organizar → Sincronizar → Revisar/Salvar**;
+- modo operador simplificado para uso durante apresentações;
+- separar biblioteca/texto original, estrutura de blocos e ordem de execução;
+- automação de identificação de estrofes/refrão sem destruir o texto original;
+- ações avançadas em painel contextual em vez de dezenas de botões;
+- tela do telefone com seleção/projeção de blocos e edição essencial, sem tentar duplicar toda a estação desktop;
+- reconhecimento de voz local incremental e marcação manual como modos alternativos, conforme limitações existentes.
+
+## 4. Perguntas técnicas obrigatórias da pesquisa
+
+Para cada referência, documentar:
+- finalidade principal e fluxo comum de trabalho;
+- como adiciona/importa/pesquisa letra;
+- como organiza slides/estrofes/refrões/repetições;
+- como sincroniza letra com mídia e como projeta;
+- uso por operador em tempo real;
+- experiência móvel/remota, se houver;
+- status de open source e licença do código;
+- o que é padrão reaproveitável (ideia) e o que não pode ser copiado.
+
+Prioridade para evidência:
+1. repositório oficial e licença;
+2. documentação oficial/manual;
+3. demonstrações oficiais do fornecedor;
+4. fontes secundárias apenas para complementar.
+
+## 5. Limites técnicos do Lyravoxen conhecidos antes da nova auditoria
+
+- Aplicativo desktop WPF/.NET 8 para Windows, com projeção compartilhada com Holyrics.
+- O cadastro atual possui rascunho e salvamento explícito, modelos de estrutura, importação/exportação OpenLyrics/OpenSong/LRC/SRT/TXT/JSON, catálogo LRCLIB, fontes externas, marcação manual, reconhecimento incremental Whisper, prévia/timeline e sincronização cloud parcial.
+- A sincronização cloud atual está limitada a cadastros associados a vídeos YouTube; fichas MP3/WAV exclusivamente locais ainda não sincronizam.
+- O controle remoto já tem uma área Letras básica; deve ser auditada e evoluída sem tocar em outras áreas.
+- A Ajuda vive em `src/Lyravoxen.Desktop/MainWindow.Help.cs` e já possui cobertura automatizada.
+- O layout XAML anterior foi reorganizado em novembro, mas o usuário declarou que a experiência continua inadequada. Considerar a tentativa anterior como rejeitada para o design final; preservar seus commits no histórico, não apagá-los.
+
+## 6. Escopo autorizado de arquivos
+
+Pode alterar, desde que diretamente necessário:
+- `src/Lyravoxen.Desktop/MainWindow.xaml`: somente a seção `ManualSyncTab` (Cadastro de Letras);
+- `MainWindow.LyricsEditor.cs` e outros partials/serviços/modelos usados exclusivamente pelo Cadastro de Letras;
+- `MainWindow.RemoteLive.cs` e os arquivos de UI mobile, somente na área/endpoint Letras;
+- `MainWindow.Help.cs`, somente a seção de ajuda Cadastro de Letras;
+- testes dedicados à estrutura/importação/editor/controle Letras;
+- workflows/scripts mínimos para validar protocolo e testes;
+- documentos de continuidade, auditoria e guia do Cadastro de Letras.
+
+Protegidos — não alterar sem autorização específica:
+- aba **Próxima Música** e arquivos/handlers próprios dela;
+- player e transporte geral (play/pause/stop/seek), streaming e detecção de rede, salvo se uma dependência direta da nova aba for comprovada e isolada;
+- Biblioteca Offline, Pedidos, navegação global, Bíblia, temas, branding, projeção geral e integração Holyrics compartilhada;
+- demais abas e áreas do controle remoto.
+
+Antes de cada commit de implementação, registrar no histórico a lista exata dos arquivos pretendidos e a justificativa. Depois, comparar o diff para detectar qualquer invasão do escopo protegido.
+
+## 7. Critérios de aceite
+
+- Um operador novo consegue entender o fluxo sem treinamento extenso.
+- A ação principal está evidente e não há duplicidade de botões.
+- Pesquisa e importação funcionam e não pausam/ reiniciam a música desnecessariamente.
+- Título, autor/compositor e intérprete permanecem fiéis ao que foi informado/importado.
+- Versos, refrões e repetições ficam organizados sem duplicar o texto-fonte.
+- Projeção manual de um bloco é previsível; modo automático tem indicação clara do estado e das limitações.
+- Ajustar tempo é não destrutivo, não trava e não pausa o áudio; alterações persistem somente ao salvar.
+- Cancelar descarta rascunho conforme estado salvo.
+- A área Letras remota possui equivalentes úteis para as ações novas adequadas ao telefone.
+- A Ajuda descreve exatamente a experiência atual.
+- Testes de importação/exportação, estrutura, rascunho, sincronização e remote passam.
+- Workflow Windows gera pacote, portátil e instalador.
+- Diff não altera Próxima Música nem outras áreas protegidas.
+
+## 8. Estado da etapa
+
+- **Concluído:** protocolo de continuidade documentado em `AGENTS.md` e `.github/copilot-instructions.md`, com verificação CI.
+- **Concluído:** erro real do CI #1099 identificado.
+- **Em andamento:** pesquisa comparativa e auditoria funcional do Cadastro atual.
+- **Pendente:** pesquisa oficial/licenças das oito referências; mapa de fluxo e arquitetura; nova implementação; controle remoto; Ajuda; testes e build final.
