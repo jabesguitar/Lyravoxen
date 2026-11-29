@@ -94,7 +94,7 @@ public partial class MainWindow
         SyncLyricsProjectionModeControl();
     }
 
-    private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues)
+    private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues, string? composer = null)
     {
         if (_currentVideo is null) return false;
         if (_lyricsEditorHasUnsavedChanges)
@@ -134,12 +134,14 @@ public partial class MainWindow
             : fullLyrics.Trim();
         var resolvedTrack = string.IsNullOrWhiteSpace(track) ? MusicTrackBox.Text.Trim() : track.Trim();
         var resolvedArtist = string.IsNullOrWhiteSpace(artist) ? MusicArtistBox.Text.Trim() : artist.Trim();
+        var resolvedComposer = string.IsNullOrWhiteSpace(composer) ? MusicComposerBox.Text.Trim() : composer.Trim();
 
         var wasLoading = _lyricsEditorLoadingDraft;
         _lyricsEditorLoadingDraft = true;
         try
         {
             MusicTrackBox.Text = resolvedTrack;
+            MusicComposerBox.Text = resolvedComposer;
             MusicArtistBox.Text = resolvedArtist;
             ManualLyricsBox.Text = text;
         }
@@ -148,6 +150,7 @@ public partial class MainWindow
         EnsureLyricsEditorDraft();
         if (_lyricsEditorDraft is null) return false;
         _lyricsEditorDraft.TrackName = resolvedTrack;
+        _lyricsEditorDraft.Composer = resolvedComposer;
         _lyricsEditorDraft.Artist = resolvedArtist;
         _lyricsEditorDraft.FullLyrics = text;
         _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(text);
