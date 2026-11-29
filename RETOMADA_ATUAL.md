@@ -1,36 +1,34 @@
-# RETOMADA PRIORITÁRIA — CADASTRO DE LETRAS: TERCEIRA RODADA CONCLUÍDA (29/11/2026)
+# RETOMADA PRIORITÁRIA — CARTÕES AUTOMÁTICOS VISÍVEIS (29/11/2026)
 
 ## Objetivo ativo
-Ter cartões sempre visíveis e selecionáveis, navegação imediata por mouse/teclado, prévia quase quadrada com controles laterais e pesquisa/importação LRCLIB também no controle remoto. No telefone: pesquisar por Título + Intérprete, escolher texto/tempos, selecionar cartão para projetar, marcar início, salvar/descartar.
+Eliminar o problema comprovado da captura: a letra-fonte pode ser colada sem produzir cartões até o operador encontrar o botão. Gerar a sequência automaticamente após pausa na edição, manter botão de regeneração sempre visível, exibir estado vazio útil e garantir que seções nunca sumam por ordem salva desatualizada. Atualizar o controle remoto e Ajuda.
 
-## Backup
-- Branch: `backup/pre-block-navigation-preview-2026-11-29`.
-- SHA: `cef9e90ab9739a465afbf421d334a28d599c02dc`.
+## Backup antes da correção
+- Branch: `backup/cadastro-letras-empty-cards-2026-11-29`.
+- SHA: `f394996454a5ba7f37cb632e67a581e0fde22667`.
 
-## Implementação concluída
-- Bancada desktop com 3 áreas: letra original, cartões de sequência e prévia 4:3/quase quadrada com Anterior/Próximo na lateral.
-- A lista de cartões tem espaço reservado, não usa agrupamento colapsável, mostra seção/ocorrência/tempo/estado e possui contador/posição.
-- Ordem de cartões recebe fallback quando o analisador encontra seções, mas não há ordem salva.
-- Mouse seleciona cartão e devolve foco à lista; ← / → e ↑ / ↓ navegam; Enter projeta; Espaço marca início; Ctrl+↑ / ↓ move ocorrência; Ctrl+S salva sem roubar setas dos campos de texto/linha do tempo.
-- Controles avançados permanecem recolhidos e limitados em altura, sem consumir a lista de blocos.
-- Remote Letras inclui pesquisa online gratuita LRCLIB por título/intérprete, prévia de até 15 versões, importação de texto ou letra + tempos, lista de cartões, selecionar/projetar, posição do cartão, marcar início durante a música e salvar/descartar.
-- A importação remota preserva título/intérprete digitados pelo operador; apenas completa o intérprete a partir do catálogo se o campo estiver vazio. Enter envia a pesquisa.
-- Ajuda e testes Playwright foram atualizados.
+## Diagnóstico confirmado
+- `ManualLyricsBox_TextChanged` só chama `SetLyricsEditorDirty`; não gera cartões.
+- `BuildLyricsCards_Click` só roda no clique manual, no carregamento de cadastro ou no `EnsureRemoteLyricsCards` do Remote.
+- O botão de montar está no último filho de `DockPanel LastChildFill=True`, comprimindo a área de ações.
+- O analisador reconhece parágrafos separados por linhas vazias; a letra da captura satisfaz esse formato.
 
-## CI #1183 — aprovado
-- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
-- Commit: `949fd92d4882a90d45f34f8bb3e53e4865d93754`.
-- Jobs auxiliares e Windows: SUCCESS. Help coverage, C# static, offline, Worker 54/54, formulário 25/25, Playwright mobile 132/132, Build WPF, timeline e installer: SUCCESS.
-- Artefatos Windows: x64 `15311903148`; portable `15312037926`; installer `15311883375`.
+## Próxima implementação
+1. `LyricsCardSequenceBuilder` puro e testável para converter análise+ordem em cartões sem perder seções.
+2. Debounce de 600–700 ms no TextChanged: gerar/atualizar cartões automaticamente ao colar/digitar e parar.
+3. Layout Grid para cabeçalho do texto, botões em largura natural, estado vazio explicativo e ação de regenerar.
+4. Preview/contador/seleção sincronizados automaticamente.
+5. Remote Letras: botão explícito para regerar cartões, status claro; selecionar projeta, marcar registra início, salvar/descartar continua.
+6. Ajuda exata, testes da letra da captura e Playwright remoto.
 
-## Escopo protegido
-Diff contra backup contém 11 arquivos de editor/UI, Remote Letras, Ajuda, teste mobile e continuidade. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas, projeção compartilhada e integração Holyrics não aparecem no diff. Não houve merge em `main`.
+## Critérios de aceite
+Texto exato da captura deve gerar cartões sem clique manual; lista nunca permanece preta sem explicação; botões visíveis; nenhuma seção some; teclado/mouse, projeção, marcação e salvamento continuam; CI Windows/Playwright/Help verde; diff de áreas protegidas vazio.
 
-## Próxima ação
-Teste manual do usuário com uma faixa real e projetor/Holyrics: confirmar que a lista aparece, mouse/setas avançam/voltam, preview está legível, Enter projeta, Espaço marca, Ctrl+S salva, pesquisa LRCLIB pelo telefone importa a versão correta e a marcação remota persiste após salvar. Registrar qualquer problema reproduzido sem tocar nas demais abas.
+## Estado
+Backup criado. Causa confirmada. Registro prévio feito antes do código. Implementação pendente.
 
-## Limitação declarada
-Não foi possível executar a validação física no computador do usuário nem confirmar a projeção real Holyrics nesta sessão. A validação automatizada está verde; o teste manual permanece pendente.
+## Documentação detalhada
+`docs/AUDITORIA_BLOCOS_VAZIOS_2026-11-29.md`.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
