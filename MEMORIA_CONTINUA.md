@@ -1,3 +1,35 @@
+## SNAPSHOT ATUAL — 28/11/2026, 23:45 (America/Maceio)
+
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**HEAD antes deste registro:** `dd8e53e7d72a4a6b7dd28c8a818c69aa20f7e444`
+
+### Correções e reconstrução
+- `LyricsCloudSyncService.cs`: import explícito `using System.Net.Http;` para resolver `HttpClient` (commit `a1451559e8dbc977f5eb63f9c2d4953f517fcd85`).
+- `MainWindow.LyricsEditor.cs`: removido `using System.Windows.Controls;` duplicado (commit `aeb89c60a0e827bbac3ed5bddbec031ccabf4ca5`).
+- A aba `ManualSyncTab` foi reconstruída visualmente em quatro zonas: cabeçalho/sincronização, metadados, faixa de ferramentas e área principal de roteiro/controle (commit `35b85df0178b4ba80971ba96ec21be12e50d6a46`).
+- Ajuda contextual atualizada (commit `dd8e53e7d72a4a6b7dd28c8a818c69aa20f7e444`).
+- Auditoria XAML: nenhum controle nomeado ausente, nenhum duplicado e nenhum evento anterior removido.
+
+### CI
+- #1093 (run `46215371701`) falhou com CS0246 e CS0105.
+- #1097 (run `46217059906`): job auxiliar completo SUCCESS (offline media, Help coverage, C# static, Worker, form e mobile Playwright).
+- No registro, o job Windows estava no passo `Build native adblock engine`; WPF `dotnet publish` ainda não tinha começado. Não declarar build Windows aprovado.
+- Commit documental pode cancelar #1097 pela regra `cancel-in-progress`; conferir a nova execução gerada pelo push.
+
+### Limite real da sincronização
+- Sincroniza cadastros salvos associados a vídeos do YouTube.
+- Fichas MP3/WAV exclusivamente locais ainda não sincronizam; isso permanece pendente.
+- Não envia áudio, caminhos locais ou rascunhos. Polling automático de 5 minutos; KV é eventualmente consistente e compartilhado com Pedidos.
+
+### Próxima ação
+1. Validar WPF build, Test cue timeline, pacote Windows, ZIP portátil e instalador no CI seguinte.
+2. Corrigir eventuais erros pelo log.
+3. Testar manualmente Holyrics/projetor e duas instalações.
+4. Tratar MP3/WAV locais como uma etapa separada.
+5. Não mesclar na main.
+
+---
+
 # LYRAVOXEN — MEMÓRIA CONTÍNUA E ESTADO ATUAL
 **Atualização:** 28/11/2026 — 19:40 (America/Maceio)
 

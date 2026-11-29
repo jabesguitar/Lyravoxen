@@ -1,3 +1,40 @@
+# RETOMADA ATUAL — 28/11/2026, 23:45 (America/Maceio)
+
+**Repo:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Código:** `dd8e53e7d72a4a6b7dd28c8a818c69aa20f7e444`  
+**Main:** sem merge.
+
+## Últimas alterações
+- Corrigido CS0246 com `using System.Net.Http;`.
+- Removido o using duplicado de `System.Windows.Controls`.
+- Refeita toda a composição XAML de Cadastro de Letras em quatro zonas: cabeçalho/sync, metadados, faixa de ferramentas e área principal com roteiro/controle/prévia/timeline.
+- Comparação automatizada confirmou que todos os `x:Name` e eventos anteriores permanecem e que não há nomes duplicados.
+- Ajuda contextual atualizada.
+
+## CI
+- #1093 falhou por CS0246 e CS0105.
+- #1097: job `cloud-worker-tests` SUCCESS, incluindo mobile Playwright. No último estado observado, job Windows estava no `Build native adblock engine`; WPF ainda não iniciado.
+- Commit documental pode cancelar #1097 e criar nova execução. Confirmar novo CI antes de liberar pacote.
+
+## Escopo atual da sync
+Sincroniza cadastros associados a vídeos do YouTube. MP3/WAV exclusivamente locais ainda não sincronizam. Não envia áudio, caminhos locais nem rascunhos. Polling de 5 min.
+
+## Próximas ações
+1. Aguardar CI completo: WPF, cue timeline, Windows package, portable e installer.
+2. Corrigir somente erros comprovados.
+3. Fazer teste físico com Holyrics/projetor e duas instalações.
+4. Planejar suporte a músicas MP3/WAV locais separadamente.
+5. Não mesclar na main.
+
+## Documentos
+- `docs/GUIA_USO_ESTUDIO_DE_LETRAS.md`
+- `docs/RECONSTRUCAO_VISUAL_CADASTRO_LETRAS_2026-11-28.md`
+- `docs/HISTORICO_CADASTRO_LETRAS.md`
+- `MEMORIA_CONTINUA.md`
+
+---
+
 # RETOMADA ATUAL — LYRAVOXEN (29/11/2026, build #1014 aprovado)
 
 Repositório: jabesguitar/Lyravoxen

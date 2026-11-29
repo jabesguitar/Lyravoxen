@@ -372,3 +372,26 @@ Arquivo: `MainWindow.xaml`, aba `ManualSyncTab`.
 - CI #1014 (run 46206127793) passou nos dois jobs; WPF, Test cue timeline e Playwright mobile passaram.
 - Artefatos: installer 15288415291, portable 15288380272, Windows package 15288320460.
 - Teste manual real em Holyrics, celular, download e internet continua pendente.
+
+
+## 28/11/2026 — Erros #1093, reconstrução visual integral e auditoria de controles
+
+- Usuário reportou warning CS0105: `System.Windows.Controls` duplicado em `MainWindow.LyricsEditor.cs`.
+- Usuário reportou error CS0246: `HttpClient` não encontrado em `LyricsCloudSyncService.cs`.
+- Correção #1: adicionado `using System.Net.Http;` no cliente cloud.
+- Correção #2: removida a segunda diretiva `using System.Windows.Controls;`.
+- A composição XAML integral de `ManualSyncTab` foi substituída. Estrutura nova: cabeçalho/sincronização; metadados; faixa de ferramentas; área principal com roteiro à esquerda e controle/prévia/timeline à direita.
+- Texto-fonte passou a ficar recolhido por padrão; ações secundárias foram agrupadas em expansores e a busca web foi centralizada.
+- Auditoria automatizada: zero nomes de controle ausentes, zero nomes duplicados, zero eventos antigos ausentes.
+- Ajuda contextual foi atualizada para descrever a nova organização.
+
+### CI
+- #1093 (run `46215371701`) falhou com CS0246/CS0105.
+- #1097 (run `46217059906`): job auxiliar passou integralmente, incluindo Help, C# static, Worker, formulários e Playwright mobile. Windows estava no passo `Build native adblock engine` quando consultado; WPF ainda pendente.
+- Próximo CI após atualização documental deve confirmar build Windows e timeline; não declarar artefato aprovado antes dos dois jobs verdes.
+
+### Limite de sincronização
+A implementação atual sincroniza letras cadastradas em vídeos do YouTube. Música MP3/WAV exclusivamente local ainda não sincroniza. Não afirmar que essa função está pronta. Não envia áudio, caminhos locais ou rascunhos.
+
+### Próximos testes
+WPF publish, timeline tests, Windows package, portable ZIP, installer, Holyrics/projetor real e sync entre dois PCs.
