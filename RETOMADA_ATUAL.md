@@ -1,3 +1,43 @@
+> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
+
+# RETOMADA ATUAL — 28/11/2026, 23:59 (America/Maceio)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**HEAD antes deste registro:** 2f61d716c7771d1799e33fc0e3b52c5d17e5e5d9  
+**Main:** não mesclada e protegida.
+
+## Objetivo ativo
+Reconstruir do zero somente a aba Cadastro de Letras. O usuário rejeitou a experiência atual. Próxima Música e todas as áreas não autorizadas permanecem intocadas.
+
+## Pesquisa
+Concluída e registrada em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md. Referências: FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics. Usar os produtos proprietários apenas como referência de fluxo. Não copiar código GPL sem resolver compatibilidade.
+
+## CI e correção imediata
+- #1099 e #1100: job auxiliar SUCCESS; Windows dotnet publish passou; timeline falhou apenas no teste OpenSong em Program.cs:656.
+- Causa: OpenSong [V1] vira [v1] em vez de [Verso 1]. [C] já funciona.
+- Próximo patch restrito: LyricsInterchangeService.cs + tests/Lyravoxen.TimelineTests/Program.cs; reconhecer prefixo/seção + número e testar os códigos.
+- A reconstrução de interface ainda não começou.
+
+## Próximas ações
+1. Corrigir OpenSong e rodar o CI completo.
+2. Auditar handlers e estado do editor, área Letras remota e Help.
+3. Registrar arquitetura/arquivos antes de implementar o novo editor.
+4. Recriar apenas Cadastro de Letras; atualizar ao mesmo tempo a área Letras remota e a Ajuda.
+5. Revisar diff para provar que Próxima Música e outras abas não foram alteradas.
+6. Validar build Windows, testes, ZIP portátil e instalador.
+
+## Documentos
+- AGENTS.md
+- .github/copilot-instructions.md
+- docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md
+- docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md
+- MEMORIA_CONTINUA.md
+- docs/HISTORICO_CADASTRO_LETRAS.md
+
+---
+
+## Retomada anterior integral preservada
 # RETOMADA ATUAL — 28/11/2026, 23:57 (America/Maceio)
 
 **Repositório:** `jabesguitar/Lyravoxen`  

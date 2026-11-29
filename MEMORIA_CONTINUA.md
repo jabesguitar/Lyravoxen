@@ -1,3 +1,15 @@
+> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
+
+# MARCO — PESQUISA COMPARATIVA CONCLUÍDA (28/11/2026)
+
+- Pesquisa das oito referências documentada em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md.
+- FreeShow/GPL-3.0 e OpenLP/GPL-3.0-or-later são referências com código aberto e licença identificada; não reutilizar código GPL sem compatibilidade formal, pois o Lyravoxen não declara licença na raiz.
+- ProPresenter e EasyWorship: texto + slides e distinção entre edição da programação e biblioteca; WorshipTools: desktop/mobile/offline; SongSelect: prévia e metadados sob licença; Letras.mus.br: proibição de extração automatizada nos termos; Holyrics: biblioteca, grupos, sequência sem duplicar texto e remoto.
+- Build #1099 e #1100: compilação WPF passou; os testes falham apenas no parser OpenSong [V1], ainda convertido em [v1]. Patch planejado apenas em LyricsInterchangeService.cs e Program.cs.
+- Design proposto pelo agente ainda não aprovado. A reconstrução da aba não foi implementada nesta fase.
+
+---
+
 > **Protocolo obrigatório de continuidade:** antes de investigar, editar ou responder sobre este projeto, leia primeiro [`AGENTS.md`](../AGENTS.md) (na raiz, use `AGENTS.md`), [`MEMORIA_CONTINUA.md`](../MEMORIA_CONTINUA.md), [`RETOMADA_ATUAL.md`](../RETOMADA_ATUAL.md), [`docs/HISTORICO_CADASTRO_LETRAS.md`](HISTORICO_CADASTRO_LETRAS.md) e o escopo atual. Registre a intenção e o estado no GitHub antes de iniciar mudanças. Preserve todo o histórico.
 
 # PRIORIDADE ATUAL — NOVA RECONSTRUÇÃO DO CADASTRO DE LETRAS (28/11/2026)

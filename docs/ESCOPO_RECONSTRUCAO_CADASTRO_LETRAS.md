@@ -113,6 +113,12 @@ Antes de cada commit de implementação, registrar no histórico a lista exata d
 ## 8. Estado da etapa
 
 - **Concluído:** protocolo de continuidade documentado em `AGENTS.md` e `.github/copilot-instructions.md`, com verificação CI.
-- **Concluído:** erro real do CI #1099 identificado.
-- **Em andamento:** pesquisa comparativa e auditoria funcional do Cadastro atual.
-- **Pendente:** pesquisa oficial/licenças das oito referências; mapa de fluxo e arquitetura; nova implementação; controle remoto; Ajuda; testes e build final.
+- **Concluído:** erro real do CI #1099/#1100 localizado; causa OpenSong [V1] identificada.
+- **Concluído:** pesquisa comparativa e classificação de licenças registrada em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md.
+- **Em andamento:** correção do importador OpenSong e testes nos dois arquivos previamente delimitados.
+- **Pendente:** auditoria integral do editor/controle/Help; arquitetura e nova implementação; testes e build final.
+
+
+## 9. Pesquisa comparativa e próximo patch
+
+A análise das referências está em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md. FreeShow e OpenLP têm código open source com GPL; o Lyravoxen não declara licença de código na raiz. Portanto, a orientação é adaptar padrões de interação e não copiar código até haver análise de compatibilidade. O próximo patch técnico está limitado ao importador OpenSong e ao teste do parser. Nenhuma interface será modificada nesse patch.

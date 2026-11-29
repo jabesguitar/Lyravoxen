@@ -1,3 +1,5 @@
+> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](../AGENTS.md), [MEMORIA_CONTINUA.md](../MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](../RETOMADA_ATUAL.md), [histórico](HISTORICO_CADASTRO_LETRAS.md) e [escopo](ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
+
 # Histórico de alterações — cadastro de letras Lyravoxen
 
 Este arquivo registra decisões, código, testes e limitações por etapa. Não substitui os commits; complementa-os para retomada.
@@ -452,3 +454,13 @@ Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
 - Pesquisa de FreeShow/OpenLP/ProPresenter/EasyWorship/WorshipTools/CCLI/Letras.mus.br/Holyrics ainda não concluída.
 - Nova implementação visual/funcional ainda não começou.
 - O layout anterior não é considerado aprovado pelo usuário; seus commits permanecem no histórico.
+
+
+## 28/11/2026 — Pesquisa comparativa e diagnóstico definitivo OpenSong
+
+- Pesquisa oficial das oito referências concluída e salva em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md.
+- FreeShow (GPL-3.0) e OpenLP (GPL-3.0-or-later): referências open source; não copiar código sem compatibilidade formal. Lyravoxen não declara licença na raiz.
+- ProPresenter: Reflow texto + miniaturas, arranjos e prévia SongSelect. EasyWorship: rótulo por slide, Ctrl+Enter e salvar na programação ou biblioteca. WorshipTools: desktop e remoto com limites por plano, operação offline. Holyrics: letra independente da ordem, repetição sem duplicação e controle remoto. SongSelect: conteúdo licenciado. Letras.mus.br: não fazer scraping nem extração automatizada.
+- CI #1099 e #1100: build WPF passou; testes OpenLyrics, LRC, TXT e modelo passaram; falha permaneceu em OpenSong [V1]. Diagnóstico: parser não reconhece prefixo com número; o código cai no fallback [v1].
+- Próximo patch pré-design está limitado ao serviço LyricsInterchangeService.cs e Program.cs, com testes de V1, C1, B1, P1, I1 e T1; preservar casos de uma letra só.
+- Nova interface não iniciada; a proposta do agente segue não aprovada. Próxima Música continua protegida.
