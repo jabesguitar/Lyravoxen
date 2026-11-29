@@ -362,7 +362,10 @@ public partial class MainWindow
                 id = item.Id,
                 name = string.IsNullOrWhiteSpace(item.Name) ? "(sem nome)" : item.Name,
                 group = item.Group,
-                lyrics = id is null ? "Sem link de vídeo do YouTube" : cached?.Headline ?? "🔎 Verificando se tem letra…"
+                lyrics = id is null ? "Sem link de vídeo do YouTube" : cached?.Headline ?? "🔎 Verificando se tem letra…",
+                offline = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
+                    File.Exists(item.OfflineLocalPath) &&
+                    (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now)
             };
         }).ToList();
 

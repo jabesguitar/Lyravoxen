@@ -110,6 +110,21 @@ public partial class MainWindow
                     case "vol":
                     case "seek": return await RemotePlayerActionAsync(command, argument);
                     case "reqpick": return RequestPickForRemote(argument);
+                    case "reqdownload":
+                    {
+                        var request = _requests.FirstOrDefault(item => item.Id == argument);
+                        if (request is null) return "Esse pedido não está mais na lista.";
+                        if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath) &&
+                            File.Exists(request.OfflineLocalPath) &&
+                            (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now))
+                            return "Este pedido já possui cópia offline válida.";
+                        ImportOfflineForRequest(request);
+                        return "Download offline iniciado no computador. Confira a confirmação e o prazo de validade na janela do Lyravoxen.";
+                    }
+                    case "lyricsstate": return BuildRemoteLyricsStateJson();
+                    case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
+                    case "lyricsstep": return StepRemoteLyricsBlock(argument);
+                    case "lyricsmode": return await SetRemoteLyricsModeAsync(argument);
                     case "libsearch": return LibrarySearchJson(argument);
                     case "libpick": return LibraryPickForRemote(argument);
                     case "toggle": return await ToggleLivePlaybackAsync() + "\n" + LiveStateText();

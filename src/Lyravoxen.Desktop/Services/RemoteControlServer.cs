@@ -313,7 +313,10 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .item:first-child{border-top:0}
 .item .t{flex:1;font-size:15px}
 .item .t small{display:block;color:var(--muted);font-size:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 8px}
+.lyric-block{display:block;width:100%;text-align:left;margin:5px 0;padding:12px;border:1px solid rgba(49,113,164,.55);border-radius:12px;background:#091e3e;color:var(--text)}
+.lyric-block.active{border:2px solid var(--cyan);background:rgba(0,217,245,.11)}
+.lyric-meta{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .tabs button{font-weight:750}
 #pinbox{max-width:760px;margin:0 auto 14px;padding:16px;border:1px solid rgba(0,217,245,.28);border-radius:17px;background:rgba(8,29,62,.9)}
 #pinbox:before{content:"ACESSO PROTEGIDO";display:block;color:var(--cyan);font-size:10px;letter-spacing:.18em;font-weight:800;margin-bottom:7px}
@@ -353,7 +356,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="pinbox"><input id="pin" inputmode="numeric" placeholder="PIN mostrado no computador" autocomplete="off">
 <div class="row"><button class="main" onclick="savePin()">Entrar</button></div></div>
 <div id="app" style="display:none">
-<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button></div>
+<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
 <div id="p-live" style="display:none">
@@ -420,6 +423,23 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  </div><div class="card"><h2>🕘 Últimas músicas salvas</h2><div id="recentlist" class="dim">Nenhuma música salva ainda.</div></div></details>
 </div>
 
+<div id="p-lyrics" style="display:none">
+ <div class="card">
+  <h2>♫ Letras — música atual</h2>
+  <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
+  <div class="dim" id="lyricsmeta">A letra acompanha a música que está tocando no computador.</div>
+  <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
+  <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
+  <div class="dim" id="lyricsstatus"></div>
+ </div>
+ <div class="card">
+  <h2>Blocos da letra</h2>
+  <div class="dim">Toque em um bloco para projetá-lo. Anterior/próximo circulam pela sequência inteira, inclusive depois do último bloco.</div>
+  <div id="lyricslist" class="dim">Carregando letras…</div>
+  <button class="gap" onclick="openPaste('now')">✎ Colar ou substituir letra da música atual</button>
+ </div>
+</div>
+
 <div id="p-bible">
 <input id="ref" placeholder="Ex.: João 3 16 (use o microfone do teclado)" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')go()">
 <div class="row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="cmd('clear')">Limpar telão</button></div>
@@ -461,7 +481,7 @@ async function act(c,a,hold){
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';if(t==='live'){pollLive();}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';if(t==='live'||t==='lyrics'){pollLive();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
@@ -584,6 +604,17 @@ async function libSearch(){
   list.forEach(function(m){box.appendChild(libRow(m));});
  }catch(e){$('liblist').textContent='Não foi possível buscar agora.';}
 }
+function renderLyricsState(s){
+ $('lyricsmeta').textContent=(s.track||'')+(s.track?(s.playing?' · tocando':' · pausada'):'')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho não salvo':'');
+ $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
+ $('lyricsstatus').textContent=s.unsaved?'Há alterações não salvas. Use Salvar cadastro no PC ou cancele a edição no aplicativo.':'';
+ fillRows($('lyricslist'),'lyrics',s.items,'Nenhum bloco de letra disponível para esta música.',function(item){
+  var b=el('button','lyric-block'+(item.selected?' active':''),(item.section?item.section+' · ':'')+item.text);
+  b.appendChild(el('small','lyric-meta',(item.time||'')+' · '+(item.status||'')));
+  b.onclick=function(){act('lyricsproject',String(item.index));};
+  return b;
+ });
+}
 function render(s){
  live=s;
  var now=s.now||{};
@@ -611,8 +642,12 @@ function render(s){
  fillRows($('reqlist'),'req',s.requests,'Nenhum pedido na lista.',function(r){
   var row=el('div','item'),t=el('div','t',r.name+(r.group?' — '+r.group:''));
   t.appendChild(el('small','',r.lyrics||''));
-  var b=el('button','small main','Preparar'),bq=el('button','small','➕ Fila');b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
-  row.appendChild(t);row.appendChild(b);row.appendChild(bq);return row;
+  var b=el('button','small main','Preparar'),bq=el('button','small','➕ Fila');
+  var bo=el('button','small',r.offline?'✓ Offline':'⬇ Offline');
+  b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
+  bo.disabled=!!r.offline;
+  if(!r.offline)bo.onclick=function(){act('reqdownload',r.id,true);};
+  row.appendChild(t);row.appendChild(b);row.appendChild(bq);row.appendChild(bo);return row;
  });
  fillRows($('recentlist'),'recent',s.recent,'Nenhuma música salva ainda.',libRow);
  var q=s.queue||[];
@@ -650,6 +685,7 @@ async function pollLive(){
  polling=true;
  try{
   if(curTab==='live'){var j=await api('livejson');if(j.status){render(JSON.parse(j.status));}}
+  else if(curTab==='lyrics'){var j=await api('lyricsstate');if(j.status){renderLyricsState(JSON.parse(j.status));}}
   else{await cmd('state','',true);}
  }catch(e){}
  polling=false;
