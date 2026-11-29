@@ -74,6 +74,8 @@ public sealed class LyricsEditorCard : INotifyPropertyChanged
 public partial class MainWindow
 {
     private readonly ObservableCollection<LyricsEditorCard> _lyricsEditorCards = new();
+    private readonly List<LyricsCatalogResult> _remoteLyricsCatalogResults = new();
+    private string _remoteLyricsCatalogQuery = "";
     private LyricsStructureAnalysis? _lyricsStructureDraft;
     private LyricsEditorDraft? _lyricsEditorDraft;
     private LibraryVideo? _lyricsTimelineDraftOwner;
@@ -1340,6 +1342,134 @@ public partial class MainWindow
         public string Preview => !string.IsNullOrWhiteSpace(PlainLyrics)
             ? PlainLyrics
             : string.Join(Environment.NewLine, TimedCues.Select(cue => cue.Text));
+    }
+
+    private async Task<string> SearchLyricsForRemoteAsync(string argument)
+    {
+        string title;
+        string artist;
+        try
+        {
+            using var input = JsonDocument.Parse(argument);
+            title = input.RootElement.TryGetProperty("title", out var titleNode) ? titleNode.GetString()?.Trim() ?? "" : "";
+            artist = input.RootElement.TryGetProperty("artist", out var artistNode) ? artistNode.GetString()?.Trim() ?? "" : "";
+        }
+        catch (JsonException)
+        {
+            return JsonSerializer.Serialize(new { message = "Os campos de pesquisa não foram enviados corretamente.", results = Array.Empty<object>() });
+        }
+
+        if (title.Length == 0)
+            return JsonSerializer.Serialize(new { message = "Informe o título da música. O intérprete é opcional.", results = Array.Empty<object>() });
+        if (title.Length > 180) title = title[..180];
+        if (artist.Length > 180) artist = artist[..180];
+
+        var query = (title + " " + artist).Trim();
+        _remoteLyricsCatalogQuery = query;
+        _remoteLyricsCatalogResults.Clear();
+
+        var url = "https://lrclib.net/api/search?q=" + Uri.EscapeDataString(query);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.UserAgent.ParseAdd("Lyravoxen/1.0 (https://github.com/jabesguitar/Lyravoxen)");
+        using var response = await MetadataHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        if ((int)response.StatusCode == 429)
+        {
+            var retryAfter = response.Headers.RetryAfter?.Delta ??
+                (response.Headers.RetryAfter?.Date is DateTimeOffset retryDate
+                    ? retryDate - DateTimeOffset.UtcNow
+                    : TimeSpan.FromSeconds(60));
+            var seconds = Math.Clamp((int)Math.Ceiling(retryAfter.TotalSeconds), 1, 300);
+            return JsonSerializer.Serialize(new
+            {
+                message = $"O catálogo limitou temporariamente as consultas. Tente novamente em {seconds} segundos.",
+                results = Array.Empty<object>()
+            });
+        }
+
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("O catálogo respondeu em um formato inesperado.");
+
+        var results = new List<LyricsCatalogResult>();
+        foreach (var item in document.RootElement.EnumerateArray())
+        {
+            var track = item.TryGetProperty("trackName", out var trackNode) ? trackNode.GetString() ?? "" : "";
+            var resultArtist = item.TryGetProperty("artistName", out var artistNode) ? artistNode.GetString() ?? "" : "";
+            var album = item.TryGetProperty("albumName", out var albumNode) ? albumNode.GetString() ?? "" : "";
+            var duration = item.TryGetProperty("duration", out var durationNode) && durationNode.ValueKind == JsonValueKind.Number
+                ? durationNode.GetDouble() : 0;
+            var plain = item.TryGetProperty("plainLyrics", out var plainNode) && plainNode.ValueKind == JsonValueKind.String
+                ? plainNode.GetString() ?? "" : "";
+            var synced = item.TryGetProperty("syncedLyrics", out var syncedNode) && syncedNode.ValueKind == JsonValueKind.String
+                ? syncedNode.GetString() ?? "" : "";
+            var timed = string.IsNullOrWhiteSpace(synced)
+                ? new List<LyricCue>()
+                : ParseTimedLyrics(synced, ".lrc").OrderBy(cue => cue.Seconds).ToList();
+            if (string.IsNullOrWhiteSpace(plain) && timed.Count == 0) continue;
+            var localeScore = LyricsCatalogRanking.ScoreBrazilianPortuguese(plain + Environment.NewLine + synced);
+            results.Add(new LyricsCatalogResult(track, resultArtist, album, duration, plain.Trim(), timed, localeScore));
+        }
+
+        _remoteLyricsCatalogResults.AddRange(results
+            .OrderByDescending(item => item.BrazilianPortugueseScore)
+            .ThenByDescending(item => LyricsCatalogRanking.GetNameMatchScore(title, item.Track))
+            .ThenByDescending(item => LyricsCatalogRanking.GetNameMatchScore(artist, item.Artist))
+            .ThenByDescending(item => item.TimedCues.Count)
+            .Take(15));
+
+        var responseItems = _remoteLyricsCatalogResults.Select((item, index) => new
+        {
+            index,
+            title = item.Track,
+            artist = item.Artist,
+            album = item.Album,
+            duration = item.Duration > 0 ? TimeSpan.FromSeconds(item.Duration).ToString(@"mm\:ss") : "",
+            timedCount = item.TimedCues.Count,
+            hasTimed = item.TimedCues.Count > 0,
+            preview = item.Preview.Length > 420 ? item.Preview[..420] + "…" : item.Preview
+        }).ToList();
+
+        return JsonSerializer.Serialize(new
+        {
+            query,
+            message = responseItems.Count == 0
+                ? "Nenhuma letra encontrada no LRCLIB. Tente conferir título e intérprete."
+                : $"{responseItems.Count} versões encontradas. Confira a prévia e escolha importar texto ou letra com tempos.",
+            results = responseItems
+        });
+    }
+
+    private string UseRemoteLyricsSearchResult(string argument)
+    {
+        var parts = (argument ?? "").Split('|', 2);
+        if (!int.TryParse(parts[0], out var index) || index < 0 || index >= _remoteLyricsCatalogResults.Count)
+            return "Esta versão da pesquisa não está mais disponível. Pesquise novamente no celular.";
+
+        if (_currentVideo is null)
+            return "Carregue primeiro a música na aba Ao vivo do computador. A letra pode ser pesquisada no celular depois.";
+
+        var selected = _remoteLyricsCatalogResults[index];
+        var useTimed = parts.Length > 1 && string.Equals(parts[1], "timed", StringComparison.OrdinalIgnoreCase);
+        if (useTimed && selected.TimedCues.Count == 0)
+            return "Esta versão não contém tempos. Escolha Importar texto ou selecione outra versão.";
+
+        var importedCues = useTimed
+            ? selected.TimedCues.Select(CloneLyricCue).ToList()
+            : new List<LyricCue>();
+        var sourceText = !string.IsNullOrWhiteSpace(selected.PlainLyrics)
+            ? selected.PlainLyrics
+            : string.Join(Environment.NewLine, importedCues.Select(cue => cue.Text));
+
+        if (string.IsNullOrWhiteSpace(sourceText))
+            return "A versão escolhida não contém texto utilizável.";
+
+        if (!StageLyricsCatalogResult(selected.Track, selected.Artist, sourceText, importedCues))
+            return StatusText.Text;
+
+        return useTimed
+            ? $"✅ {selected.Display} importada para o rascunho com {importedCues.Count} tempos. Confira os blocos e salve o cadastro."
+            : $"✅ Texto de {selected.Display} importado para o rascunho. Confira os blocos, marque os inícios e salve o cadastro.";
     }
 
     private async void OpenLyricsWebSearches_Click(object sender, RoutedEventArgs e)
