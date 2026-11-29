@@ -2,6 +2,19 @@
 
 **PROTOCOLO obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre no GitHub qualquer próxima etapa antes de implementar.
 
+# PRIORIDADE EXECUTIVA — NOVA RECONSTRUÇÃO DO ESTÚDIO (29/11/2026)
+
+## 29/11/2026 — Registro prévio: nova reconstrução funcional após rejeição do Estúdio
+- **Pedido do usuário:** rejeitou a primeira bancada de três etapas porque continua difícil de operar; ordenou nova remodelagem do zero, com pesquisa de referências/aplicativos e projetos open source, execução e correção de erros; preservar pesquisa já funcional, criar versão remota, atualizar Ajuda, não alterar o que funciona e manter apenas Título + Intérprete na busca. Pediu cópia de segurança antes de mexer.
+- **Backup confirmado:** branch backup/pre-cadastro-rebuild-2026-11-29 criada no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
+- **CI-base:** #1118 (run 46222241004) SUCCESS nos jobs auxiliares e Windows. Artefatos: Windows 15294024787; portátil 15294621451; instalador 15293958390.
+- **Auditoria do campo extra:** commit cffb6ccfcffa744b4c0f17074d10ec1f3f9b5d38, em 16/11/2026, adicionou Autor/Compositor à área de sincronização. MusicComposerBox também alimenta metadados internos/histórico/exportação. Plano: ocultar o campo da interface, manter seu valor interno e metadados antigos/importados.
+- **Pesquisa renovada:** FreeShow Quick Lyrics, ProPresenter Reflow, OpenLP Song Editor/Verse Order, Quelea Song Sequence, Holyrics, EasyWorship, WorshipTools Presenter e SongSelect comparados; fontes e licenças registradas em docs/PLANO_REMODELAGEM_CADASTRO_LETRAS_2026-11-29.md.
+- **Intenção antes do código:** substituir somente a composição da ManualSyncTab por uma bancada de uma página com identificação/pesquisa por título+intérprete, texto original, sequência, prévia e controles de projeção simultâneos; recolher ferramentas avançadas sem removê-las; atualizar somente área Letras remota e RegisterHelp; preservar todas as áreas proibidas no AGENTS.md.
+- **Arquivos planejados:** MainWindow.xaml, MainWindow.LyricsEditor.cs (somente se necessário para pesquisa/estado), MainWindow.Help.cs, MainWindow.RemoteLive.cs, RemoteControlServer.cs, testes diretamente ligados e documentos.
+- **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
+
+
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
 # MARCO — CI #1103 VERDE E ARQUITETURA DO NOVO ESTÚDIO (28/11/2026)
