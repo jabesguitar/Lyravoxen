@@ -122,6 +122,7 @@ public partial class MainWindow
                         return "Download offline iniciado no computador. Confira a confirmação e o prazo de validade na janela do Lyravoxen.";
                     }
                     case "lyricsstate": return BuildRemoteLyricsStateJson();
+                    case "lyricsbuild": return RebuildRemoteLyricsCards();
                     case "lyricssearch": return await SearchLyricsForRemoteAsync(argument);
                     case "lyricsuse": return UseRemoteLyricsSearchResult(argument);
                     case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
