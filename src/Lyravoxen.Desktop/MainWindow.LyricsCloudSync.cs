@@ -297,6 +297,7 @@ public partial class MainWindow
             RefreshCueList();
             _lyricsEditorDraft = LyricsEditorDraft.From(_currentVideo);
             ReloadLyricsCardsFromCurrentVideo();
+            UpdateLyricsRightsStatus();
             UpdateLyricsSaveState();
         }
         finally
