@@ -89,7 +89,10 @@ public partial class MainWindow
 
     private void InitializeLyricsEditor()
     {
-        LyricsLineCardsList.ItemsSource = _lyricsEditorCards;
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_lyricsEditorCards);
+        if (view.GroupDescriptions.Count == 0)
+            view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LyricsEditorCard.SectionLabel)));
+        LyricsLineCardsList.ItemsSource = view;
         SyncLyricsProjectionModeControl();
     }
 
@@ -400,6 +403,11 @@ public partial class MainWindow
             return;
         }
         ProjectLyricsEditorCard(card);
+    }
+
+    private void ProjectSelectedLyricsCard_Click(object sender, RoutedEventArgs e)
+    {
+        ProjectSelectedLyricsEditorCard();
     }
 
     private void ProjectLyricsEditorCard(LyricsEditorCard card)
@@ -1013,11 +1021,11 @@ public partial class MainWindow
     {
         if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard selected) return;
         var index = _lyricsEditorCards.IndexOf(selected);
-        var target = index + direction;
-        if (index < 0 || target < 0 || target >= _lyricsEditorCards.Count) return;
-        _lyricsEditorCards.Move(index, target);
+        var moved = LyricsSequenceOperations.MoveOccurrence(_lyricsEditorCards, index, direction, card => card.SectionId, card => card.OccurrenceIndex);
+        if (!moved) return;
         LyricsLineCardsList.SelectedItem = selected;
-        SetLyricsEditorDirty("Ordem dos cartões alterada no rascunho. Ainda não foi salva.");
+        LyricsLineCardsList.ScrollIntoView(selected);
+        SetLyricsEditorDirty("Ocorrência inteira movida no rascunho. Todos os slides do bloco permaneceram juntos; ainda não foi salva.");
     }
 
     private void LyricsLineCardsList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)

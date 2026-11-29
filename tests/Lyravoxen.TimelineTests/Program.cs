@@ -352,6 +352,22 @@ Check(inferredLyrics.Sections.Any(section => section.NeedsReview),
 var plainVerse = LyricsStructureAnalyzer.Analyze("Uma parte sem rótulo\nOutra linha");
 Check(plainVerse.ExecutionOrder.Count == 1 && plainVerse.ExecutionOrder[0].Kind == LyricsSectionKind.Unknown,
     "estrutura: não inventa que um bloco único é estrofe sem evidência");
+var groupedCards = new List<(string Section, int Occurrence, string Slide)>
+{
+    ("verse", 1, "A-1"), ("verse", 1, "A-2"),
+    ("chorus", 1, "B-1"), ("chorus", 1, "B-2"),
+    ("bridge", 1, "C-1"), ("bridge", 1, "C-2")
+};
+var movedChorusUp = LyricsSequenceOperations.MoveOccurrence(groupedCards, 2, -1, item => item.Section, item => item.Occurrence);
+Check(movedChorusUp && groupedCards.Select(item => item.Slide).SequenceEqual(new[] { "B-1", "B-2", "A-1", "A-2", "C-1", "C-2" }),
+    "sequence: moving occurrence up moves all slides together and preserves internal order");
+var movedChorusDown = LyricsSequenceOperations.MoveOccurrence(groupedCards, 0, 1, item => item.Section, item => item.Occurrence);
+Check(movedChorusDown && groupedCards.Select(item => item.Slide).SequenceEqual(new[] { "A-1", "A-2", "B-1", "B-2", "C-1", "C-2" }),
+    "sequence: moving occurrence down moves the entire group");
+Check(!LyricsSequenceOperations.MoveOccurrence(groupedCards, 0, -1, item => item.Section, item => item.Occurrence) &&
+      !LyricsSequenceOperations.MoveOccurrence(groupedCards, groupedCards.Count - 1, 1, item => item.Section, item => item.Occurrence),
+    "sequence: cannot move first occurrence up or last occurrence down");
+
 var explicitRepeat = LyricsStructureAnalyzer.Analyze("[Refrão 2x]\nCanta ao Senhor\nToda a terra");
 Check(explicitRepeat.ExecutionOrder.Count == 2 &&
       explicitRepeat.ExecutionOrder.All(item => item.Kind == LyricsSectionKind.Chorus),
