@@ -26,6 +26,8 @@ public partial class MainWindow
         {
             UpdateLyricsCloudSyncStatus();
             if (!_whatsApp.LyricsCloudSyncEnabled) return;
+            if (EnsureExistingLyricsHaveCloudRevision() && !SaveLibrary())
+                UpdateLyricsCloudSyncStatus("Não foi possível preparar as revisões antigas para sincronização. A biblioteca local foi preservada.");
             _lyricsCloudSyncTimer.Start();
             await RunLyricsCloudSyncAsync(showStatus: false);
         };
@@ -141,6 +143,9 @@ public partial class MainWindow
                         return;
                     }
                     _lyricsCloudSync.CommitCursor(pull.Cursor);
+                    var folderId = (LibraryFolderList.SelectedItem as LibraryFolder)?.Id;
+                    RefreshFolders(folderId);
+                    RefreshLibrarySongs();
                 }
                 else
                 {
@@ -203,7 +208,14 @@ public partial class MainWindow
             folder.Videos.Add(created);
             if (_currentVideo is not null &&
                 string.Equals(_currentVideo.VideoId, incoming.VideoId, StringComparison.Ordinal))
+            {
                 ApplyCloudItemToVideo(_currentVideo, incoming);
+                if (!_lyricsEditorHasUnsavedChanges)
+                    RefreshLyricsEditorFromCurrentVideo();
+                else
+                    LyricsEditorStatus.Text = "Esta música foi recebida da biblioteca compartilhada. Seu rascunho local foi preservado; descarte ou salve antes de recarregar a versão recebida.";
+            }
+            _permanentLyrics?.Save(created);
             return (true, true, incoming.Revision);
         }
 
@@ -212,7 +224,10 @@ public partial class MainWindow
             return (false, false, representative.LyricsRevision);
 
         foreach (var local in matches)
+        {
             ApplyCloudItemToVideo(local, incoming);
+            _permanentLyrics?.Save(local);
+        }
 
         if (_currentVideo is not null &&
             !_currentVideo.IsOffline &&
