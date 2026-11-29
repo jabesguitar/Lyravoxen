@@ -1,31 +1,36 @@
-# RETOMADA PRIORITÁRIA — BLOCOS, TECLADO E PESQUISA REMOTA (29/11/2026)
+# RETOMADA PRIORITÁRIA — CADASTRO DE LETRAS: TERCEIRA RODADA CONCLUÍDA (29/11/2026)
 
 ## Objetivo ativo
-Concluir a terceira rodada do Cadastro de Letras: cartões sempre visíveis, seleção por mouse, setas esquerda/direita e cima/baixo, prévia quase quadrada com navegação lateral, salvamento Ctrl+S e pesquisa/importação LRCLIB pelo celular. No Remote, selecionar cartão projeta, marcar início do cartão selecionado e salvar/descartar o rascunho.
+Ter cartões sempre visíveis e selecionáveis, navegação imediata por mouse/teclado, prévia quase quadrada com controles laterais e pesquisa/importação LRCLIB também no controle remoto. No telefone: pesquisar por Título + Intérprete, escolher texto/tempos, selecionar cartão para projetar, marcar início, salvar/descartar.
 
 ## Backup
-- `backup/pre-block-navigation-preview-2026-11-29`
-- SHA base `cef9e90ab9739a465afbf421d334a28d599c02dc`.
+- Branch: `backup/pre-block-navigation-preview-2026-11-29`.
+- SHA: `cef9e90ab9739a465afbf421d334a28d599c02dc`.
 
-## Já implementado nesta rodada
-- XAML da bancada redesenhado em três zonas: letra-fonte, cartões em coluna dedicada e prévia 4:3/quase quadrada com Anterior/Próximo lateral.
-- Lista sem GroupStyle; seção e ocorrência passam a aparecer em cada cartão; altura mínima reservada para cartões.
-- Código do editor: fallback de ordem para seções reconhecidas; contagem/posição do cartão; foco restaurado na lista depois do mouse; navegação por setas e Ctrl+S.
-- Remote: indicador de posição `Bloco n de total` criado e teste Playwright adicionado.
-- Ajuda atualizada para cartões visíveis, prévia, botões laterais e atalhos.
+## Implementação concluída
+- Bancada desktop com 3 áreas: letra original, cartões de sequência e prévia 4:3/quase quadrada com Anterior/Próximo na lateral.
+- A lista de cartões tem espaço reservado, não usa agrupamento colapsável, mostra seção/ocorrência/tempo/estado e possui contador/posição.
+- Ordem de cartões recebe fallback quando o analisador encontra seções, mas não há ordem salva.
+- Mouse seleciona cartão e devolve foco à lista; ← / → e ↑ / ↓ navegam; Enter projeta; Espaço marca início; Ctrl+↑ / ↓ move ocorrência; Ctrl+S salva sem roubar setas dos campos de texto/linha do tempo.
+- Controles avançados permanecem recolhidos e limitados em altura, sem consumir a lista de blocos.
+- Remote Letras inclui pesquisa online gratuita LRCLIB por título/intérprete, prévia de até 15 versões, importação de texto ou letra + tempos, lista de cartões, selecionar/projetar, posição do cartão, marcar início durante a música e salvar/descartar.
+- A importação remota preserva título/intérprete digitados pelo operador; apenas completa o intérprete a partir do catálogo se o campo estiver vazio. Enter envia a pesquisa.
+- Ajuda e testes Playwright foram atualizados.
 
-## Complemento de implementação em curso
-- Pesquisa remota LRCLIB online por Título + Intérprete (sem API paga), com lista de resultados e prévia.
-- Importação de texto ou letra + tempos para o rascunho da música atual.
-- Ações de cartão: selecionar projeta, marcar início do cartão selecionado durante reprodução e salvar/descartar.
-- Testar pesquisa sem resultados, seleção de versão, importação e projeção/marcação pelo telefone.
+## CI #1183 — aprovado
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
+- Commit: `949fd92d4882a90d45f34f8bb3e53e4865d93754`.
+- Jobs auxiliares e Windows: SUCCESS. Help coverage, C# static, offline, Worker 54/54, formulário 25/25, Playwright mobile 132/132, Build WPF, timeline e installer: SUCCESS.
+- Artefatos Windows: x64 `15311903148`; portable `15312037926`; installer `15311883375`.
 
-## Backup/branch ativa
-- Branch `feature/lyrics-structure-fast-sync`; backup criado em `backup/pre-block-navigation-preview-2026-11-29`.
-- Não fazer merge em `main`.
+## Escopo protegido
+Diff contra backup contém 11 arquivos de editor/UI, Remote Letras, Ajuda, teste mobile e continuidade. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas, projeção compartilhada e integração Holyrics não aparecem no diff. Não houve merge em `main`.
 
 ## Próxima ação
-Terminar backend e interface mobile de pesquisa/importação; executar testes Playwright; validar build WPF, timeline, Worker, Help coverage e artefatos; revisar diff contra backup e áreas protegidas. Depois entregar o run e roteiro de teste manual.
+Teste manual do usuário com uma faixa real e projetor/Holyrics: confirmar que a lista aparece, mouse/setas avançam/voltam, preview está legível, Enter projeta, Espaço marca, Ctrl+S salva, pesquisa LRCLIB pelo telefone importa a versão correta e a marcação remota persiste após salvar. Registrar qualquer problema reproduzido sem tocar nas demais abas.
+
+## Limitação declarada
+Não foi possível executar a validação física no computador do usuário nem confirmar a projeção real Holyrics nesta sessão. A validação automatizada está verde; o teste manual permanece pendente.
 
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
 
