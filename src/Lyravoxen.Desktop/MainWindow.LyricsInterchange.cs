@@ -23,7 +23,7 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             Title = "Importar letra para a música atual",
-            Filter = "Arquivos de letra|*.xml;*.song;*.lrc;*.srt;*.txt;*.json|OpenLyrics / OpenSong XML|*.xml;*.song|LRC sincronizado|*.lrc|SubRip sincronizado|*.srt|Texto simples|*.txt|Catálogo público / CC0 JSON|*.json|Todos os arquivos|*.*",
+            Filter = "Arquivos de letra|*.xml;*.song;*.lrc;*.srt;*.txt;*.json;*.usr;*.bin|OpenLyrics / OpenSong XML|*.xml;*.song|CCLI SongSelect (.USR/.BIN/.TXT)|*.usr;*.bin;*.txt|LRC sincronizado|*.lrc|SubRip sincronizado|*.srt|Texto simples|*.txt|Catálogo público / CC0 JSON|*.json|Todos os arquivos|*.*",
             CheckFileExists = true,
             Multiselect = false
         };
@@ -36,9 +36,15 @@ public partial class MainWindow
             var track = string.IsNullOrWhiteSpace(imported.Title) ? MusicTrackBox.Text : imported.Title;
             var composer = string.IsNullOrWhiteSpace(imported.Composer) ? MusicComposerBox.Text : imported.Composer;
             var artist = string.IsNullOrWhiteSpace(imported.Artist) ? MusicArtistBox.Text : imported.Artist;
-            if (!StageLyricsCatalogResult(track, artist, imported.FullLyrics, imported.Cues, composer)) return;
+            if (!StageLyricsCatalogResult(track, artist, imported.FullLyrics, imported.Cues, composer, imported.CopyrightNotice, imported.CcliSongNumber)) return;
 
             var timed = imported.Cues.Count;
+            var rightsInfo = string.IsNullOrWhiteSpace(imported.CopyrightNotice)
+                ? ""
+                : " · Direitos: " + imported.CopyrightNotice;
+            var songNumberInfo = string.IsNullOrWhiteSpace(imported.CcliSongNumber)
+                ? ""
+                : " · CCLI " + imported.CcliSongNumber;
             StatusText.Text = timed > 0
                 ? $"Importação preparada: {Path.GetFileName(dialog.FileName)} · {timed} frases com tempo. Revise e clique em Salvar cadastro."
                 : $"Importação preparada: {Path.GetFileName(dialog.FileName)}. Organize os cartões e clique em Salvar cadastro.";
