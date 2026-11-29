@@ -224,6 +224,9 @@ public partial class MainWindow
             new HelpItem("1. LETRA ORIGINAL", "Cole a letra completa neste campo. Prefira separar estrofes por linha em branco e, quando souber, use cabeçalhos como [Verso], [Refrão] e [Ponte]."),
             new HelpItem("Colar e limpar", "Cola o texto copiado e remove cifras e ruídos comuns. Revise o resultado antes de montar a sequência."),
             new HelpItem("Montar blocos", "Analisa o texto-fonte e monta cartões individuais. Cada cartão fica visível na coluna BLOCOS PARA SELECIONAR; rótulos explícitos e linhas em branco são pistas, e trechos incertos precisam de conferência."),
+            new HelpItem("🔎 Pesquisar letra online", "No controle remoto, pesquise gratuitamente no LRCLIB usando Título e Intérprete. Confira as versões, a prévia e se há tempos antes de importar. A busca não pausa nem reposiciona a música."),
+            new HelpItem("Importar texto", "No telefone, importa somente o texto da versão escolhida para o rascunho do Cadastro de Letras. Monte/revise os blocos, marque os inícios e salve no computador."),
+            new HelpItem("Importar letra + tempos", "No telefone, importa a letra e os tempos existentes da versão LRCLIB escolhida para o rascunho. Confira os cartões e ajuste o que precisar antes de Salvar cadastro."),
             new HelpItem("Mais opções de letra e arquivos", "Reúne busca alternativa, fontes externas, importação/exportação e repositório. Essas ferramentas ficam recolhidas para deixar a operação principal simples."),
             new HelpItem("Pesquisa alternativa (opcional)", "Quando expandida, permite pesquisar por outro termo em vez de usar a combinação Título + Intérprete."),
             new HelpItem("Pesquisar este termo", "Executa a busca LRCLIB com o texto alternativo informado no painel Mais opções."),
@@ -264,7 +267,7 @@ public partial class MainWindow
             new HelpItem("Sincronizar biblioteca entre computadores", "A sincronização atual compartilha cadastros salvos associados a vídeos do YouTube quando os computadores usam o mesmo Worker e ADMIN_TOKEN. Não envia áudio, caminhos locais nem rascunhos; fichas MP3/WAV locais ainda não estão incluídas."),
             new HelpItem("Ativar sincronização dos cadastros desta instalação", "Permite participar da sincronização opcional entre computadores com o mesmo Worker e ADMIN_TOKEN."),
             new HelpItem("⇄ Sincronizar agora", "Executa uma rodada imediata de envio e recebimento das revisões salvas."),
-            new HelpItem("Pelo celular", "A aba Letras do controle permite alternar Auto/Manual, navegar, selecionar/projetar blocos, ver a posição do cartão selecionado (ex.: Bloco 2 de 8), marcar o início do bloco durante a música, repetir/mover ocorrências e salvar ou descartar o rascunho. O telefone mostra título e intérprete; importação de arquivos e edição longa continuam no desktop.")
+            new HelpItem("Pelo celular", "A aba Letras do controle permite pesquisar no LRCLIB com Título + Intérprete, conferir prévias, importar texto ou letra com tempos, selecionar um cartão (a seleção projeta no telão), marcar o início do cartão selecionado enquanto a música toca, navegar, repetir/mover ocorrências e salvar ou descartar o rascunho. A busca e a projeção não comandam Play, Pause, Stop ou Seek; importação de arquivos e edição longa continuam no desktop.")
         });
 
     private static readonly HelpPage NextSongHelp = new(
