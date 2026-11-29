@@ -631,6 +631,27 @@ var srtAgain = LyricsInterchangeService.ImportSrt(LyricsInterchangeService.Expor
 Check(srtAgain.Cues.Count == 2 && srtAgain.Cues[0].Text == "Primeira frase",
     "SRT: exportação e reimportação preservam frases");
 
+var publicDomainJson = """
+[
+  {"title":"Amazing Grace","author":"John Newton","year":"1779","category":"Gospel hymns","lyrics":"Amazing grace, how sweet the sound\\nThat saved a wretch like me."},
+  {"title":"Other Hymn","author":"Unknown","year":"1900","category":"Folk songs","lyrics":"A different hymn text."}
+]
+""";
+var publicDomainImport = LyricsInterchangeService.Import("lyrics_data.json", publicDomainJson, "Amazing Grace");
+Check(publicDomainImport.Title == "Amazing Grace" &&
+      publicDomainImport.Artist == "John Newton" &&
+      publicDomainImport.FullLyrics.Contains("saved a wretch", StringComparison.Ordinal),
+    "Public Domain JSON: selects the current title and keeps author separate from composer");
+var cc0Import = LyricsInterchangeService.ImportPublicDomainJson(
+    """{"songs":[{"title":"CC0 Gospel","author":"Community","lyrics":"Original CC0 text."}]}""",
+    "CC0 Gospel");
+Check(cc0Import.Title == "CC0 Gospel" && cc0Import.Artist == "Community",
+    "Public Domain JSON: supports object roots containing a songs array");
+var ambiguousCatalogRejected = false;
+try { LyricsInterchangeService.Import("lyrics_data.json", publicDomainJson, "Unknown Song"); }
+catch (InvalidDataException) { ambiguousCatalogRejected = true; }
+Check(ambiguousCatalogRejected, "Public Domain JSON: refuses unrelated title instead of importing a random song");
+
 var syncLocal = new LibraryVideo
 {
     VideoId = "video-sync-test",
