@@ -474,6 +474,7 @@ finally { if (File.Exists(offlineTestPath)) File.Delete(offlineTestPath); }
 var draftSource = new LibraryVideo
 {
     TrackName = "Canção original",
+    Composer = "Autor original",
     Artist = "Intérprete original",
     FullLyrics = "Verso original\nCoro original",
     Cues = new List<LyricCue>
@@ -495,6 +496,7 @@ var draftSource = new LibraryVideo
 };
 var editorDraft = LyricsEditorDraft.From(draftSource);
 editorDraft.TrackName = "Título editado";
+editorDraft.Composer = "Compositor editado";
 editorDraft.Artist = "Artista editado";
 editorDraft.FullLyrics = "Letra em revisão";
 editorDraft.Cues[0].Seconds = 11;
@@ -503,6 +505,7 @@ editorDraft.Sections[0].Lines[0] = "Verso em revisão";
 editorDraft.ExecutionOrder[0].LineOrder[0] = 5;
 editorDraft.TimelineAdjustments[0].DeltaSeconds = 1.0;
 Check(draftSource.TrackName == "Canção original" &&
+      draftSource.Composer == "Autor original" &&
       draftSource.Artist == "Intérprete original" &&
       draftSource.FullLyrics == "Verso original\nCoro original" &&
       Math.Abs(draftSource.Cues[0].Seconds - 10) < 0.001 &&
@@ -514,6 +517,7 @@ Check(draftSource.TrackName == "Canção original" &&
 var savedDraftTarget = new LibraryVideo { VideoId = "draft-target" };
 editorDraft.CommitTo(savedDraftTarget);
 Check(savedDraftTarget.TrackName == "Título editado" &&
+      savedDraftTarget.Composer == "Compositor editado" &&
       savedDraftTarget.Artist == "Artista editado" &&
       savedDraftTarget.FullLyrics == "Letra em revisão" &&
       Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
