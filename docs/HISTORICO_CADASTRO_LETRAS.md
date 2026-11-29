@@ -518,3 +518,15 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Intenção antes do código:** substituir somente a composição da ManualSyncTab por uma bancada de uma página com identificação/pesquisa por título+intérprete, texto original, sequência, prévia e controles de projeção simultâneos; recolher ferramentas avançadas sem removê-las; atualizar somente área Letras remota e RegisterHelp; preservar todas as áreas proibidas no AGENTS.md.
 - **Arquivos planejados:** MainWindow.xaml, MainWindow.LyricsEditor.cs (somente se necessário para pesquisa/estado), MainWindow.Help.cs, MainWindow.RemoteLive.cs, RemoteControlServer.cs, testes diretamente ligados e documentos.
 - **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
+
+
+
+## 29/11/2026 — Segunda reconstrução: bancada única e marcação no Remote
+- A UI de três etapas foi rejeitada pelo usuário; a nova `ManualSyncTab` agora é uma bancada única com letra-fonte, sequência, prévia, Auto/Manual e salvar/cancelar no mesmo contexto.
+- Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. O modelo Composer continua preservado internamente e em importações; controles correspondentes estão ocultos.
+- A busca principal usa `SearchLyricsForCurrentTrack_Click` para limpar a query alternativa e chamar o fluxo LRCLIB existente, que combina MusicTrackBox + MusicArtistBox.
+- Remote `p-lyrics` recebeu comando `lyricsmark` para marcar a ocorrência selecionada; habilitado apenas quando a música toca e há seleção. A marcação fica em rascunho.
+- Ajuda `RegisterHelp` refeita para os controles novos e atalhos. Teste `phone.test.mjs` cobre ação e habilitação/desabilitação de Marcar início.
+- Arquivos de código nesta etapa: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, `MainWindow.Help.cs`, `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`.
+- Documentos atualizados: pesquisa (inclui Quelea/licença GPLv3 e atalhos), arquitetura, escopo e plano de remodelagem.
+- CI da nova versão ainda pendente. Teste real de palco/Holyrics permanece pendente do usuário.
