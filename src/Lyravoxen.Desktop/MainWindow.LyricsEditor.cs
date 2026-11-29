@@ -88,6 +88,8 @@ public partial class MainWindow
     private bool _updatingLyricsProjectionToggle;
     private bool _lyricsCardMousePressed;
     private bool _legacyCueDraftPendingSave;
+    private System.Windows.Threading.DispatcherTimer? _lyricsCardsBuildTimer;
+    private string _lyricsEditorBuiltFromText = "";
     private List<LyricsEditorCard> _automaticCardSequence = new();
     private List<(LyricsEditorCard Card, string Line, int CardIndex, int LineIndex)> _automaticCardLines = new();
 
@@ -97,7 +99,32 @@ public partial class MainWindow
         // Mostra cada cartão como item selecionável; seção/ocorrência aparecem no próprio cartão.
         view.GroupDescriptions.Clear();
         LyricsLineCardsList.ItemsSource = view;
+
+        _lyricsCardsBuildTimer ??= new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(650)
+        };
+        _lyricsCardsBuildTimer.Tick -= LyricsCardsBuildTimer_Tick;
+        _lyricsCardsBuildTimer.Tick += LyricsCardsBuildTimer_Tick;
+        UpdateLyricsCardsEmptyState();
         SyncLyricsProjectionModeControl();
+    }
+
+    private void LyricsCardsBuildTimer_Tick(object? sender, EventArgs e)
+    {
+        _lyricsCardsBuildTimer?.Stop();
+        if (_lyricsEditorLoadingDraft || string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            return;
+
+        BuildLyricsCards_Click(this, new RoutedEventArgs());
+        if (_lyricsEditorCards.Count > 0)
+            StatusText.Text = $"Cartões montados automaticamente: {_lyricsEditorCards.Count}. Confira a sequência e salve quando estiver pronta.";
+    }
+
+    private void UpdateLyricsCardsEmptyState()
+    {
+        if (LyricsCardsEmptyState is not null)
+            LyricsCardsEmptyState.Visibility = _lyricsEditorCards.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues,
@@ -251,6 +278,27 @@ public partial class MainWindow
     {
         if (_lyricsEditorLoadingDraft) return;
         SetLyricsEditorDirty("Texto da letra alterado. As mudanças ainda não foram salvas.");
+
+        _lyricsCardsBuildTimer?.Stop();
+        var source = ManualLyricsBox.Text;
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            _lyricsEditorBuiltFromText = "";
+            _lyricsEditorCards.Clear();
+            LyricsLineCardsList.SelectedIndex = -1;
+            ProjectionPreviewText.Text = "Aguardando uma frase sincronizada...";
+            NextProjectionPreviewText.Text = "Próxima: —";
+            ManualCurrentLineText.Text = "Cole a letra para gerar os cartões.";
+            LyricsBlocksCountText.Text = "Nenhum bloco ainda.";
+            LyricsEditorStatus.Text = "Cole a letra. Os cartões serão montados automaticamente.";
+            UpdateLyricsSelectedBlockLabel();
+            UpdateLyricsCardsEmptyState();
+            return;
+        }
+
+        LyricsBlocksCountText.Text = "Organizando automaticamente os blocos…";
+        LyricsEditorStatus.Text = "A letra será dividida em cartões assim que você terminar de colar ou editar.";
+        _lyricsCardsBuildTimer?.Start();
     }
 
     private bool ConfirmDiscardLyricsEditorChanges(string operation)
@@ -511,9 +559,20 @@ public partial class MainWindow
 
     private void BuildLyricsCards_Click(object sender, RoutedEventArgs e)
     {
+        _lyricsCardsBuildTimer?.Stop();
         var source = ManualLyricsBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(source))
         {
+            _lyricsEditorBuiltFromText = "";
+            _lyricsEditorCards.Clear();
+            LyricsLineCardsList.SelectedIndex = -1;
+            ProjectionPreviewText.Text = "Aguardando uma frase sincronizada...";
+            NextProjectionPreviewText.Text = "Próxima: —";
+            LyricsEditorStatus.Text = "Cole a letra para gerar os cartões.";
+            LyricsBlocksCountText.Text = "Nenhum bloco ainda.";
+            ManualCurrentLineText.Text = "Nenhuma linha disponível.";
+            UpdateLyricsSelectedBlockLabel();
+            UpdateLyricsCardsEmptyState();
             StatusText.Text = "Cole ou digite a letra completa antes de criar os cartões.";
             ManualLyricsBox.Focus();
             return;
@@ -522,75 +581,57 @@ public partial class MainWindow
         _lyricsStructureDraft = LyricsStructureAnalyzer.Analyze(source);
         _lyricsEditorCards.Clear();
         _lyricsEditorUndo.Clear();
-
-        var sections = _lyricsStructureDraft.Sections.ToDictionary(section => section.SectionId);
         EnsureLyricsEditorDraft();
-        var savedOrder = _lyricsEditorDraft?.ExecutionOrder
-            .Where(item => sections.ContainsKey(item.SectionId))
-            .ToList() ?? new List<LyricsExecutionOccurrence>();
-        var execution = savedOrder.Count > 0 &&
-            savedOrder.Count == _currentVideo?.ExecutionOrder.Count
-                ? savedOrder
-                : _lyricsStructureDraft.ExecutionOrder;
-        // Seções reconhecidas nunca devem desaparecer por falta de uma ordem serializada.
-        if (execution.Count == 0 && _lyricsStructureDraft.Sections.Count > 0)
+
+        var definitions = LyricsCardSequenceBuilder.Build(
+            _lyricsStructureDraft,
+            _lyricsEditorDraft?.ExecutionOrder,
+            _currentVideo?.ExecutionOrder.Count,
+            _maxProjectionLines);
+        foreach (var definition in definitions)
         {
-            execution = _lyricsStructureDraft.Sections.Select(section => new LyricsExecutionOccurrence
+            _lyricsEditorCards.Add(new LyricsEditorCard
             {
-                SectionId = section.SectionId,
-                Label = section.Label,
-                Kind = section.Kind,
-                OccurrenceIndex = 1,
-                SourceIndex = section.SourceIndex,
-                LineOrder = new List<int>()
-            }).ToList();
-        }
-        var linesPerSlide = Math.Clamp(_maxProjectionLines, 1, 10);
-        foreach (var occurrence in execution)
-        {
-            if (!sections.TryGetValue(occurrence.SectionId, out var section)) continue;
-            var slideStarts = occurrence.LineOrder.Count > 0
-                ? occurrence.LineOrder.Where(index => index >= 0 && index < section.Lines.Count).ToList()
-                : Enumerable.Range(0, (section.Lines.Count + linesPerSlide - 1) / linesPerSlide)
-                    .Select(page => page * linesPerSlide).ToList();
-            foreach (var lineStart in slideStarts)
-            {
-                var slideLines = section.Lines.Skip(lineStart).Take(linesPerSlide).ToList();
-                if (slideLines.Count == 0) continue;
-                var label = string.IsNullOrWhiteSpace(occurrence.Label) ? section.Label : occurrence.Label;
-                _lyricsEditorCards.Add(new LyricsEditorCard
-                {
-                    SectionId = occurrence.SectionId,
-                    SectionLabel = $"{label} · ocorrência {occurrence.OccurrenceIndex}",
-                    Text = string.Join(Environment.NewLine, slideLines),
-                    SourceLineIndex = lineStart,
-                    SourceLineCount = slideLines.Count,
-                    SourceBlockIndex = section.SourceIndex,
-                    OccurrenceIndex = occurrence.OccurrenceIndex,
-                    IsRepeat = occurrence.OccurrenceIndex > 1
-                });
-            }
+                SectionId = definition.SectionId,
+                SectionLabel = definition.SectionLabel,
+                Text = definition.Text,
+                SourceLineIndex = definition.SourceLineIndex,
+                SourceLineCount = definition.SourceLineCount,
+                SourceBlockIndex = definition.SourceBlockIndex,
+                OccurrenceIndex = definition.OccurrenceIndex,
+                IsRepeat = definition.IsRepeat,
+                NeedsReview = definition.NeedsReview
+            });
         }
 
+        _lyricsEditorBuiltFromText = source;
         LyricsEditorStatus.Text = _lyricsEditorCards.Count > 0
             ? $"{_lyricsEditorCards.Count} cartões selecionáveis · {_lyricsStructureDraft.Sections.Count} blocos-fonte."
-            : "Nenhum cartão foi gerado. Confira se o texto-fonte contém linhas de letra separadas por espaços/estrofes.";
+            : "Não foi possível dividir o texto em blocos. Separe as estrofes com uma linha em branco e tente novamente.";
         LyricsBlocksCountText.Text = _lyricsEditorCards.Count > 0
             ? $"{_lyricsEditorCards.Count} cartões · {_lyricsStructureDraft.Sections.Count} seções"
-            : "Nenhum cartão criado — revise o texto-fonte.";
+            : "Nenhum cartão criado — revise as separações do texto.";
         ManualSyncProgressText.Text = _lyricsEditorCards.Count > 0
-            ? "Clique em um cartão ou use ← / →. Em modo Manual, o cartão selecionado vai ao telão."
-            : "Cole a letra e clique em Montar blocos para gerar cartões selecionáveis.";
+            ? "Cartões montados. Clique em um deles ou use as setas. Em modo Manual, selecionar projeta."
+            : "Use linhas em branco para separar as partes da música; os cartões são montados automaticamente.";
         ManualCurrentLineText.Text = _lyricsEditorCards.FirstOrDefault()?.Text ?? "Nenhuma linha disponível.";
         LyricsLineCardsList.SelectedIndex = _lyricsEditorCards.Count > 0 ? 0 : -1;
         if (_lyricsEditorCards.Count > 0)
             LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+        else
+        {
+            ProjectionPreviewText.Text = "Nenhuma parte da letra foi reconhecida.";
+            NextProjectionPreviewText.Text = "Próxima: —";
+        }
         UpdateLyricsSelectedBlockLabel();
+        UpdateLyricsCardsEmptyState();
         ApplySavedCueTimesToCards();
         ApplyStoredTimelineAdjustmentsToCards();
         if (!_lyricsEditorLoadingDraft)
-            SetLyricsEditorDirty("Cartões organizados no rascunho. Clique em Salvar cadastro para gravar.");
-        StatusText.Text = "Letra organizada em cartões individuais. Repetições identificadas permanecem ligadas ao mesmo texto-fonte.";
+            SetLyricsEditorDirty("Cartões atualizados no rascunho. Clique em Salvar cadastro para gravar.");
+        StatusText.Text = _lyricsEditorCards.Count > 0
+            ? $"Letra organizada automaticamente em {_lyricsEditorCards.Count} cartões. Repetições continuam ligadas ao mesmo texto-fonte."
+            : "A letra foi lida, mas não gerou cartões. Confira a separação das estrofes e o estado do cadastro.";
     }
 
     private void ReloadLyricsCardsFromCurrentVideo()
