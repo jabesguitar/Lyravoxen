@@ -377,6 +377,8 @@
         <ComboBoxItem Content="Hinoteca / hinários" Tag="hinoteca"/>
         <ComboBoxItem Content="CCLI SongSelect (licença)" Tag="songselect"/>
         <ComboBoxItem Content="Hymnary (ver direitos)" Tag="hymnary"/>
+        <ComboBoxItem Content="Open Hymnal (hinos)" Tag="openhymnal"/>
+        <ComboBoxItem Content="Domínio público / CC0 (JSON)" Tag="publicdomain"/>
        </ComboBox>
       </StackPanel>
       <TextBlock Grid.Column="1" Text="Pesquisa externa abre uma única aba interna; confira versão, autoria e direitos antes de importar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,0,10,0"/>
