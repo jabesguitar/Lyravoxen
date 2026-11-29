@@ -380,16 +380,17 @@
    <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,7,0">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <DockPanel Grid.Row="0" Margin="1,0,1,7">
-      <StackPanel>
+     <Grid Grid.Row="0" Margin="1,0,1,7">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <StackPanel Grid.Row="0">
        <TextBlock Text="1. LETRA ORIGINAL" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
-       <TextBlock Text="Cole a letra completa. Separe as partes com uma linha em branco ou use [Verso], [Refrão] e [Ponte]." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
+       <TextBlock Text="Cole a letra completa. Os cartões são montados automaticamente após colar ou editar. Use linhas em branco ou [Verso], [Refrão] e [Ponte] para separar as partes." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
       </StackPanel>
-      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-       <Button Content="Colar e limpar" Click="PasteCleanLyrics_Click" MinHeight="30" Padding="8,3" Margin="2"/>
-       <Button Content="Montar blocos" Click="BuildLyricsCards_Click" MinHeight="32" Padding="10,3" Margin="2" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
-      </StackPanel>
-     </DockPanel>
+      <WrapPanel Grid.Row="1" HorizontalAlignment="Right" Margin="0,6,0,0">
+       <Button Content="Colar e limpar" Click="PasteCleanLyrics_Click" MinHeight="30" Padding="9,3" Margin="2"/>
+       <Button Content="↻ Atualizar blocos" Click="BuildLyricsCards_Click" MinHeight="32" Padding="11,3" Margin="2" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold" ToolTip="Reconstrói os cartões a partir do texto atual sem salvar ainda."/>
+      </WrapPanel>
+     </Grid>
      <TextBox x:Name="ManualLyricsBox" Grid.Row="1" AcceptsReturn="True" TextChanged="ManualLyricsBox_TextChanged" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontSize="14" Padding="12" VerticalContentAlignment="Top" ToolTip="Cole a letra original. Cabeçalhos de seção e linhas em branco ajudam a organizar automaticamente." MinHeight="160"/>
      <Expander Grid.Row="2" Header="Mais opções de letra e arquivos" IsExpanded="False" MaxHeight="125" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="0,7,0,0">
       <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -436,7 +437,8 @@
       </StackPanel>
       <Button Grid.Column="1" Content="＋ Repetir" Click="RepeatLyricsBlock_Click" MinHeight="30" Padding="8,3" Margin="3,0,0,0" ToolTip="Repetir a ocorrência selecionada sem duplicar o texto-fonte."/>
      </Grid>
-     <ListBox x:Name="LyricsLineCardsList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="180" Padding="4" Focusable="True" IsTabStop="True" ToolTip="Clique em um bloco; depois use as setas para percorrer a sequência." KeyboardNavigation.DirectionalNavigation="Contained">
+     <Grid Grid.Row="1">
+     <ListBox x:Name="LyricsLineCardsList" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="180" Padding="4" Focusable="True" IsTabStop="True" ToolTip="Clique em um bloco; depois use as setas para percorrer a sequência." KeyboardNavigation.DirectionalNavigation="Contained">
       <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
       <ListBox.ItemContainerStyle>
        <Style TargetType="{x:Type ListBoxItem}">
@@ -474,6 +476,15 @@
        </DataTemplate>
       </ListBox.ItemTemplate>
      </ListBox>
+     <Border x:Name="LyricsCardsEmptyState" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="16" IsHitTestVisible="True">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="280">
+       <TextBlock Text="♫" Foreground="{DynamicResource Accent}" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+       <TextBlock Text="Os cartões aparecerão aqui" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="15" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,7,0,4"/>
+       <TextBlock Text="Cole uma letra na coluna ao lado. O Lyravoxen separa os blocos automaticamente depois que você terminar de colar ou editar." Foreground="{DynamicResource TextMuted}" FontSize="10" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,9"/>
+       <Button Content="Gerar cartões agora" Click="BuildLyricsCards_Click" MinHeight="34" Padding="16,4" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold" HorizontalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     </Grid>
      <Grid Grid.Row="2" Margin="0,6,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Button Grid.Column="0" Content="↑ Mover" Click="MoveLyricsCardUp_Click" MinHeight="30" Padding="7,3" Margin="2"/>
