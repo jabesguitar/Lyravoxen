@@ -120,7 +120,7 @@ ok(r.status===200,'remetente pode enviar novamente após desbloqueio');
  ok(r.status===400,'sync rejeita ID de vídeo inválido');
  r=await call('GET','/lyrics/sync/pull?after='+encodeURIComponent(j.after)+'&limit=100',{headers:auth});
  j=await r.json();ok(r.status===200&&j.items.length===0,'aparelho sem alterações recebe lote vazio');
-\n// fila cheia
+// fila cheia
 for(let i=0;i<150;i++) env.PEDIDOS.m.set('p:cheio'+String(i).padStart(4,'0'),{v:'{}'});
 r=await call('POST','/enviar',{headers:jsonH,body:JSON.stringify({text:'https://youtu.be/xxxxxxxxxxx'})}); ok(r.status===429,'fila cheia = 429');
 // rota inexistente e método errado
