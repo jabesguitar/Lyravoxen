@@ -10,7 +10,7 @@ const page_html=fs.readFileSync('./phone_page.html','utf8');
 const S={pin:'1234',now:null,next:null,manual:false,lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
- log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
+ log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
 const live=()=>({queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
  next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
@@ -20,6 +20,7 @@ function handle(c,a){
   S.log.push([c,a]);
   switch(c){
    case 'lyricsstate':return JSON.stringify(S.lyricsState);
+   case 'lyricsbuild':S.lyricsBuildRequested=true;return '2 cartões atualizados no computador.';
    case 'lyricssearch':S.lyricsSearchArgument=a;return JSON.stringify({query:'Canção de teste Grupo teste',message:'2 versões encontradas.',results:[{index:0,title:'Canção de teste',artist:'Grupo teste',album:'Ao Vivo',duration:'03:20',timedCount:12,hasTimed:true,preview:'Primeira linha\\nSegunda linha'},{index:1,title:'Canção de teste (estúdio)',artist:'Grupo teste',album:'Estúdio',duration:'03:18',timedCount:0,hasTimed:false,preview:'Letra sem tempos'}]});
    case 'lyricsuse':S.lyricsUseArgument=a;S.lyricsState.unsaved=true;return '✅ Letra importada para o rascunho.';
    case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
@@ -335,6 +336,9 @@ S.pin='0000'; await page.click('text=📲 QR code dos pedidos online'); await pa
 S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
 await page.click('#t-lyrics');
 await page.waitForSelector('#lyricslist .lyric-block');
+ok(await page.isEnabled('#b-lyrics-build'),'controle remoto mantém ação de regenerar cartões quando há letra-fonte');
+await page.click('#b-lyrics-build'); await page.waitForTimeout(250);
+ok(lastCall('lyricsbuild')!==undefined&&S.lyricsBuildRequested,'celular solicita atualização dos cartões no computador');
 ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
 ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
 await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
