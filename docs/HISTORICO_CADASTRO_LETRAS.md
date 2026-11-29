@@ -501,3 +501,9 @@ Essas ideias serão avaliadas após pesquisa; não são decisões aprovadas.
 
 ## Resultado desta etapa de continuidade
 A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de código seguinte permanece deliberadamente limitado a uma vírgula em RegisterHelp; a compilação só será considerada corrigida depois de um novo CI Windows verde.
+
+
+## 29/11/2026 — Registro prévio: relatório de estado funcional da nova aba
+- **Objetivo desta documentação:** consolidar em um arquivo curto o que está realmente implementado, o que foi pedido pelo usuário, as melhorias ainda pendentes e os limites verificados no código, para evitar que próximos agentes retomem uma etapa antiga ou confundam propostas com entregas.
+- **Arquivo planejado:** docs/STATUS_ATUAL_CADASTRO_LETRAS.md.
+- **Escopo:** apenas documentação; referenciar modelos/serviços/handlers já existentes, histórico dos commits #1105–#1117, referências/licenças e áreas protegidas. Nenhum código funcional será alterado nesta etapa.
