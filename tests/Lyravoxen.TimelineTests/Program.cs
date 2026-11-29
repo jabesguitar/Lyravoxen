@@ -546,4 +546,70 @@ Check(playerHealth.IsStalled(healthStart.AddSeconds(10)), "player health: unchan
 playerHealth.Observe(2, 0.5, healthStart.AddSeconds(11));
 Check(!playerHealth.IsStalled(healthStart.AddDays(1)), "player health: paused playback is never classified as stalled");
 
+
+var openLyricsExample = """
+<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9">
+  <properties>
+    <titles><title>Canção de teste</title></titles>
+    <comments><comment>Intérprete: Grupo de Louvor</comment></comments>
+    <verseOrder>v1 c v1 c</verseOrder>
+  </properties>
+  <lyrics>
+    <verse name="v1"><lines>Primeira linha<br/>Segunda linha</lines></verse>
+    <verse name="c"><lines>Refrão um<br/>Refrão dois</lines></verse>
+  </lyrics>
+</song>
+""";
+var importedOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(openLyricsExample);
+Check(importedOpenLyrics.Title == "Canção de teste" &&
+      importedOpenLyrics.Artist == "Grupo de Louvor" &&
+      importedOpenLyrics.FullLyrics.Contains("[Coro]", StringComparison.Ordinal) &&
+      importedOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2,
+    "OpenLyrics: importa título, intérprete e ordem com refrão repetido");
+var exportedOpenLyrics = LyricsInterchangeService.ExportOpenLyrics("Canção de teste", "Grupo de Louvor",
+    "[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois\n\n[Verso 1]\nPrimeira linha\nSegunda linha\n\n[Coro]\nRefrão um\nRefrão dois");
+var roundTripOpenLyrics = LyricsInterchangeService.ImportOpenLyrics(exportedOpenLyrics);
+Check(roundTripOpenLyrics.FullLyrics.Split("Refrão um", StringSplitOptions.None).Length - 1 == 2 &&
+      roundTripOpenLyrics.FullLyrics.Contains("Segunda linha", StringComparison.Ordinal),
+    "OpenLyrics: exportação e reimportação preservam linhas e repetições");
+var importedLrc = LyricsInterchangeService.ImportLrc("[ti:Louvor]\n[ar:Grupo]\n[00:01.25]Primeira frase\n[00:03.50]Segunda frase");
+Check(importedLrc.Title == "Louvor" && importedLrc.Artist == "Grupo" &&
+      importedLrc.Cues.Count == 2 && Math.Abs(importedLrc.Cues[0].Seconds - 1.25) < 0.001,
+    "LRC: importa metadados e tempos decimais");
+var exportedLrc = LyricsInterchangeService.ExportLrc(importedLrc.Cues);
+var lrcRoundTrip = LyricsInterchangeService.ImportLrc(exportedLrc);
+Check(lrcRoundTrip.Cues.Count == 2 && lrcRoundTrip.Cues[1].Text == "Segunda frase" &&
+      Math.Abs(lrcRoundTrip.Cues[1].Seconds - 3.5) < 0.001,
+    "LRC: exportação e reimportação preservam frases e tempos");
+Check(LyricsInterchangeService.Import("letra.txt", " linha 1 \n\n linha 2 ").FullLyrics ==
+      "linha 1" + Environment.NewLine + "" + Environment.NewLine + "linha 2",
+    "TXT: normaliza texto sem apagar separação de estrofes");
+
+var syncLocal = new LibraryVideo
+{
+    VideoId = "video-sync-test",
+    LyricsRevision = "revision-a",
+    LyricsModifiedAtUtc = new DateTime(2026, 11, 28, 20, 0, 0, DateTimeKind.Utc),
+    LyricsModifiedByDevice = "device-a"
+};
+var syncOlder = new LyricsCloudSyncItem
+{
+    VideoId = syncLocal.VideoId, Revision = "revision-old", DeviceId = "device-z",
+    ModifiedAtUtc = "2026-11-28T19:59:59Z"
+};
+var syncNewer = new LyricsCloudSyncItem
+{
+    VideoId = syncLocal.VideoId, Revision = "revision-b", DeviceId = "device-b",
+    ModifiedAtUtc = "2026-11-28T20:00:01Z"
+};
+var syncTieBreak = new LyricsCloudSyncItem
+{
+    VideoId = syncLocal.VideoId, Revision = "revision-z", DeviceId = "device-z",
+    ModifiedAtUtc = "2026-11-28T20:00:00Z"
+};
+Check(!LyricsCloudSyncService.IsNewer(syncOlder, syncLocal) &&
+      LyricsCloudSyncService.IsNewer(syncNewer, syncLocal) &&
+      LyricsCloudSyncService.IsNewer(syncTieBreak, syncLocal),
+    "cloud sync: conflito tem resultado determinístico por data UTC e desempate por aparelho/revisão");
+
 Console.WriteLine("Todos os testes de timeline, projeção, navegação sem barreira, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.");
