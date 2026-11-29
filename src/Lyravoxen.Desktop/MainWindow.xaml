@@ -329,7 +329,7 @@
     </StackPanel>
    </TabItem.Header>
    <Grid Margin="12">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Grid Grid.Row="0" Margin="3,0,3,9">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel>
@@ -349,7 +349,47 @@
      <Button x:Name="CancelLyricsEditButton" Grid.Column="3" Content="Cancelar edição" Click="CancelLyricsEdit_Click" IsEnabled="False" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_0B2450}" ToolTip="Descarta o rascunho e restaura a última versão salva, sem gravar alterações."/>
      <Button Grid.Column="4" Content="Salvar cadastro" Click="SaveLyricsEditor_Click" Margin="5,0,0,0" Padding="12,5" MinHeight="34" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
     </Grid>
-    <Grid Grid.Row="2">
+    <Border Grid.Row="2" Background="{DynamicResource Brush_0B2450}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="2,0,2,8">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <CheckBox x:Name="LyricsSyncEnabledCheckBox" Grid.Column="0" Content="Sincronizar esta biblioteca entre aparelhos" Checked="LyricsCloudSyncEnabled_Changed" Unchecked="LyricsCloudSyncEnabled_Changed"
+                Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
+                ToolTip="Envia somente cadastros salvos de letras, metadados, blocos e tempos aos computadores que usam o mesmo Worker e senha."/>
+      <Button x:Name="LyricsSyncNowButton" Grid.Column="1" Content="⇄ Sincronizar agora" Click="LyricsCloudSyncNow_Click"
+              MinHeight="27" Padding="10,3" FontSize="10" Margin="10,0,8,0" Background="{DynamicResource Brush_087F9E}"/>
+      <TextBlock x:Name="LyricsSyncStatusText" Grid.Column="2" Text="Sincronização desligada. As letras continuam salvas neste computador."
+                 Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" VerticalAlignment="Center"/>
+     </Grid>
+    </Border>
+    <Border Grid.Row="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="8" Margin="2,0,2,9">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+       <TextBlock Text="FONTES" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+       <ComboBox x:Name="LyricsWebSourceBox" Width="175" Height="29" FontSize="10" SelectedIndex="0" VerticalContentAlignment="Center"
+                 ToolTip="Escolha uma fonte para pesquisar a música. SongSelect exige conta e licença CCLI.">
+        <ComboBoxItem Content="Busca ampla" Tag="all"/>
+        <ComboBoxItem Content="Cifra Club" Tag="cifra"/>
+        <ComboBoxItem Content="Vagalume" Tag="vagalume"/>
+        <ComboBoxItem Content="Letras.mus.br" Tag="letras"/>
+        <ComboBoxItem Content="Letras.com" Tag="letrascom"/>
+        <ComboBoxItem Content="Harpa Cristã" Tag="harpa"/>
+        <ComboBoxItem Content="Hinoteca / hinários" Tag="hinoteca"/>
+        <ComboBoxItem Content="CCLI SongSelect (licença)" Tag="songselect"/>
+        <ComboBoxItem Content="Hymnary (ver direitos)" Tag="hymnary"/>
+       </ComboBox>
+      </StackPanel>
+      <TextBlock Grid.Column="1" Text="Pesquisa externa abre uma única aba interna; confira versão, autoria e direitos antes de importar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,0,10,0"/>
+      <Button Grid.Column="2" Content="📂 Importar" Click="ImportLyricsFile_Click" Padding="10,5" MinHeight="29" FontSize="10" Margin="2" ToolTip="Importe OpenLyrics XML, OpenSong XML, LRC, SRT ou TXT para o rascunho da música atual."/>
+      <Button Grid.Column="3" Content="⇧ Exportar" Tag="xml" Click="ExportLyricsFile_Click" Padding="10,5" MinHeight="29" FontSize="10" Margin="2" ToolTip="Exportar cadastro completo no padrão aberto OpenLyrics XML."/>
+      <Button Grid.Column="4" Content="📚 Repositório gospel" Click="OpenLyricsRepository_Click" Padding="10,5" MinHeight="29" FontSize="10" Margin="2" ToolTip="Abrir catálogo comunitário em português; oferece TXT e OpenLyrics XML para importar."/>
+     </Grid>
+     <Grid>
+     </Grid>
+    </Border>
+    <Grid Grid.Row="2" Visibility="Collapsed"/>
+    <Grid Grid.Row="3">
+
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="0.92*"/></Grid.ColumnDefinitions>
      <Grid Grid.Column="0" Margin="0,0,9,0">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
