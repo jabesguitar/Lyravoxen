@@ -118,7 +118,10 @@ internal sealed class LyricsCloudSyncService
             var items = root.TryGetProperty("items", out var values) && values.ValueKind == JsonValueKind.Array
                 ? JsonSerializer.Deserialize<List<LyricsCloudSyncItem>>(values.GetRawText(), Json) ?? new()
                 : new List<LyricsCloudSyncItem>();
-            var cursor = root.TryGetProperty("after", out var after) ? after.GetString() ?? Cursor : Cursor;
+            var reset = root.TryGetProperty("reset", out var resetNode) &&
+                resetNode.ValueKind == JsonValueKind.True;
+            var cursor = reset ? "" :
+                root.TryGetProperty("after", out var after) ? after.GetString() ?? Cursor : Cursor;
             return new LyricsCloudPull(true, items, cursor, "");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
