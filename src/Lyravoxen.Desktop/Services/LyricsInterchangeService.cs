@@ -534,7 +534,7 @@ public static class LyricsInterchangeService
                 LyricsSectionKind.Bridge => "b",
                 LyricsSectionKind.Outro => "e",
                 LyricsSectionKind.Verse => "v",
-                _ => "o"
+                _ => "v"
             };
             counters.TryGetValue(code, out var count);
             count++;
