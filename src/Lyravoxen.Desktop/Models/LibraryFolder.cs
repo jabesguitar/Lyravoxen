@@ -27,6 +27,12 @@ public sealed class LibraryVideo
     public List<LyricsSectionBlock> Sections { get; set; } = new();
     public List<LyricsExecutionOccurrence> ExecutionOrder { get; set; } = new();
     public List<LyricsTimelineAdjustment> TimelineAdjustments { get; set; } = new();
+    /// <summary>Revisão única da última letra salva, usada para evitar reenvios duplicados.</summary>
+    public string LyricsRevision { get; set; } = "";
+    /// <summary>Instante UTC da última alteração de letra, separado de SavedAt (que é local).</summary>
+    public DateTime? LyricsModifiedAtUtc { get; set; }
+    /// <summary>Identificador estável do aparelho que produziu a revisão.</summary>
+    public string LyricsModifiedByDevice { get; set; } = "";
     /// <summary>Quando a letra/sincronia foi salva pela última vez (para mostrar as músicas salvas mais recentes).</summary>
     public DateTime SavedAt { get; set; }
     /// <summary>Data limite da cópia local importada; metadados e letra permanecem após expirar.</summary>
