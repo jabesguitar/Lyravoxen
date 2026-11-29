@@ -432,6 +432,7 @@
       <StackPanel>
        <TextBlock Text="2. BLOCOS PARA SELECIONAR" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
        <TextBlock x:Name="LyricsBlocksCountText" Text="Monte os blocos para começar." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
+       <TextBlock x:Name="LyricsEditorStatus" Text="Cole a letra e monte os blocos. O cadastro só muda depois de salvar." Foreground="{DynamicResource Brush_B8CAD5}" FontSize="8" TextWrapping="Wrap" MaxHeight="30" Margin="0,2,0,0"/>
       </StackPanel>
       <Button Grid.Column="1" Content="＋ Repetir" Click="RepeatLyricsBlock_Click" MinHeight="30" Padding="8,3" Margin="3,0,0,0" ToolTip="Repetir a ocorrência selecionada sem duplicar o texto-fonte."/>
      </Grid>
