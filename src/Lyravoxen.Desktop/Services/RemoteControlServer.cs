@@ -429,6 +429,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
   <div id="lyricsdetails" class="dim"></div>
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
+  <div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div>
   <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
   <div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button></div>
@@ -612,6 +613,8 @@ function renderLyricsState(s){
  $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho pendente':' · salvo');
  $('lyricsdetails').textContent=s.artist||'';
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
+ var totalBlocks=(s.items||[]).length;
+ $('lyricsposition').textContent=totalBlocks?(('Bloco '+(s.selected>=0?s.selected+1:0)+' de '+totalBlocks+' · toque em qualquer cartão para voltar a ele.')):'Nenhum bloco disponível para esta música.';
  $('lyricsstatus').textContent=s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
  $('b-lyrics-save').disabled=!s.unsaved;
  $('b-lyrics-discard').disabled=!s.unsaved;
