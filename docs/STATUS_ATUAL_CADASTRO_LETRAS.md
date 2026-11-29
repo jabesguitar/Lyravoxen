@@ -51,3 +51,9 @@ O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a u
 - Backup criado: `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`).
 - Em andamento: reservar altura para lista, mostrar cartões individualmente sem agrupamento colapsável, prévia 4:3/quase quadrada com anterior/próximo lateral, foco explícito no mouse e atalhos de navegação/salvamento.
 - Código/CI desta etapa ainda pendentes; áreas protegidas permanecem fora do escopo.
+
+
+## Complemento de escopo — Remote Letras
+- Adicionar pesquisa LRCLIB online no telefone com Título + Intérprete, prévia dos resultados e importação de texto ou de letra temporizada para o rascunho.
+- Fluxo remoto: selecionar cartão projeta; marcar início do cartão selecionado durante a reprodução; salvar/descartar permanece explícito.
+- Implementação e testes remotos ainda pendentes.
