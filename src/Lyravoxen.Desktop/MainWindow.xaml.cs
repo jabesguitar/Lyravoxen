@@ -1298,68 +1298,102 @@ public partial class MainWindow : Window
 
     private async Task OpenLyricsSourceSearchesAsync(string track, string artist)
     {
-        var searchTerms = string.IsNullOrWhiteSpace(artist) ? "\"" + track + "\"" : "\"" + track + "\" \"" + artist + "\"";
-        var sources = new[]
+        var searchTerms = string.IsNullOrWhiteSpace(artist)
+            ? "\"" + track.Trim() + "\" letra música hino"
+            : "\"" + track.Trim() + "\" \"" + artist.Trim() + "\" letra música hino";
+        var selected = LyricsWebSourceBox?.SelectedItem as ComboBoxItem;
+        var source = selected?.Tag?.ToString() ?? "all";
+        var sourceName = selected?.Content?.ToString() ?? "Busca ampla";
+        var domains = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            (Name: "Cifra Club", Domain: "cifraclub.com.br"),
-            (Name: "Vagalume", Domain: "vagalume.com.br"),
-            (Name: "Letras.mus.br", Domain: "letras.mus.br"),
-            (Name: "Ouvir Música", Domain: "ouvirmusica.com.br"),
-            (Name: "Letras.com", Domain: "letras.com"),
-            (Name: "Harpa Cristã — O Gospel", Domain: "ogospel.com.br/harpa-crista"),
-            (Name: "Harpa Cristã — mBíblia", Domain: "mbiblia.com.br/harpa"),
-            (Name: "Harpa Cristã — Hinos da Harpa", Domain: "hinosdaharpa.com.br"),
-            (Name: "Hinoteca", Domain: "hinoteca.com.br"),
-            (Name: "Letra Sonora", Domain: "letrasonora.com.br"),
-            (Name: "Glow Bible — Hinário", Domain: "glowbible.org/hinario"),
-            (Name: "Busca ampla", Domain: "")
+            ["cifra"] = "cifraclub.com.br",
+            ["vagalume"] = "vagalume.com.br",
+            ["letras"] = "letras.mus.br",
+            ["letrascom"] = "letras.com",
+            ["harpa"] = "ogospel.com.br/harpa-crista",
+            ["hinoteca"] = "hinoteca.com.br",
+            ["songselect"] = "songselect.ccli.com",
+            ["hymnary"] = "hymnary.org"
         };
 
-        StatusText.Text = "Abrindo fontes alternativas. Confira a autoria e a versão antes de usar qualquer letra.";
-        TabItem? firstSourceTab = null;
-        foreach (var source in sources)
+        if (source == "repository")
         {
-            try
-            {
-                var query = source.Name.StartsWith("Harpa Cristã", StringComparison.Ordinal)
-                    ? "site:" + source.Domain + " " + searchTerms + " letra hino"
-                    : string.IsNullOrWhiteSpace(source.Domain)
-                        ? searchTerms + " letra música hino louvor"
-                        : "site:" + source.Domain + " " + searchTerms;
-                var url = "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
-
-                // Reutiliza uma aba por fonte. Evita criar WebViews indefinidamente
-                // quando o usuário pesquisa várias músicas durante a apresentação.
-                var tab = BrowserTabs.Items.OfType<TabItem>()
-                    .FirstOrDefault(item => string.Equals(item.Header?.ToString(), source.Name, StringComparison.Ordinal));
-                Microsoft.Web.WebView2.Wpf.WebView2 view;
-                if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existingView)
-                {
-                    view = existingView;
-                    if (view.CoreWebView2 is null)
-                        await InitializeBrowserViewAsync(view);
-                }
-                else
-                {
-                    view = new Microsoft.Web.WebView2.Wpf.WebView2();
-                    tab = new TabItem { Header = source.Name, Content = view, Tag = "lyrics-source" };
-                    BrowserTabs.Items.Add(tab);
-                    await InitializeBrowserViewAsync(view);
-                }
-
-                view.CoreWebView2.Navigate(url);
-                firstSourceTab ??= tab;
-            }
-            catch (Exception ex)
-            {
-                StatusText.Text = "Não foi possível abrir a fonte " + source.Name + ": " + ex.Message;
-            }
+            await OpenLyricsRepositoryInBrowserAsync();
+            return;
         }
 
-        WorkspaceTabs.SelectedIndex = 2;
-        if (firstSourceTab is not null)
-            BrowserTabs.SelectedItem = firstSourceTab;
-        StatusText.Text = "Não encontrei uma letra sincronizada no catálogo. Abri pesquisas internas em Cifra Club, Vagalume, Letras.mus.br, Ouvir Música, Letras.com e catálogos de hinos. Copie a letra encontrada e use Cadastrar letra para salvar e sincronizar.";
+        var query = domains.TryGetValue(source, out var domain)
+            ? "site:" + domain + " " + searchTerms
+            : searchTerms + " (site:cifraclub.com.br OR site:vagalume.com.br OR site:letras.mus.br OR site:letras.com OR site:hinoteca.com.br OR site:ogospel.com.br)";
+
+        if (source == "songselect")
+            StatusText.Text = "SongSelect exige conta e licença CCLI ativa. A pesquisa será aberta para você entrar e conferir a permissão.";
+        else if (source == "hymnary")
+            StatusText.Text = "Hymnary reúne hinários e informações de direitos. Confira a situação de cada texto antes de reproduzir.";
+        else
+            StatusText.Text = "Abrindo uma pesquisa na fonte selecionada: " + sourceName;
+
+        try
+        {
+            var url = "https://www.google.com/search?q=" + Uri.EscapeDataString(query);
+            var tab = BrowserTabs.Items.OfType<TabItem>()
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Pesquisa de Letras", StringComparison.Ordinal));
+            Microsoft.Web.WebView2.Wpf.WebView2 view;
+            if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
+            {
+                view = existing;
+                if (view.CoreWebView2 is null) await InitializeBrowserViewAsync(view);
+            }
+            else
+            {
+                view = new Microsoft.Web.WebView2.Wpf.WebView2();
+                tab = new TabItem { Header = "Pesquisa de Letras", Content = view, Tag = "lyrics-source" };
+                BrowserTabs.Items.Add(tab);
+                await InitializeBrowserViewAsync(view);
+            }
+
+            view.CoreWebView2.Navigate(url);
+            WorkspaceTabs.SelectedIndex = 2;
+            BrowserTabs.SelectedItem = tab;
+            StatusText.Text = "Pesquisa aberta em uma única aba interna. Confira título, autor, intérprete, versão e direitos; depois importe ou cole a letra no Estúdio.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível abrir a pesquisa: " + ex.Message;
+            AppLog.Error("Pesquisa web de letras falhou", ex);
+        }
+    }
+
+    private async Task OpenLyricsRepositoryInBrowserAsync()
+    {
+        const string url = "https://github.com/damarals/letras/releases/latest";
+        try
+        {
+            var tab = BrowserTabs.Items.OfType<TabItem>()
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Repositório Gospel", StringComparison.Ordinal));
+            Microsoft.Web.WebView2.Wpf.WebView2 view;
+            if (tab?.Content is Microsoft.Web.WebView2.Wpf.WebView2 existing)
+            {
+                view = existing;
+                if (view.CoreWebView2 is null) await InitializeBrowserViewAsync(view);
+            }
+            else
+            {
+                view = new Microsoft.Web.WebView2.Wpf.WebView2();
+                tab = new TabItem { Header = "Repositório Gospel", Content = view, Tag = "lyrics-source" };
+                BrowserTabs.Items.Add(tab);
+                await InitializeBrowserViewAsync(view);
+            }
+            view.CoreWebView2.Navigate(url);
+            WorkspaceTabs.SelectedIndex = 2;
+            BrowserTabs.SelectedItem = tab;
+            StatusText.Text = "Repositório gospel aberto. Baixe o pacote OpenLyrics XML ou TXT e importe o arquivo correspondente à música atual.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Não foi possível abrir o repositório gospel: " + ex.Message;
+            AppLog.Error("Abertura do repositório gospel falhou", ex);
+        }
     }
 
     private void SaveFullLyrics_Click(object sender, RoutedEventArgs e)
