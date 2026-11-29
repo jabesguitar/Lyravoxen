@@ -1106,7 +1106,7 @@ public partial class MainWindow
 
         var focused = Keyboard.FocusedElement as DependencyObject;
         var editingText = FindLyricsVisualAncestor<System.Windows.Controls.Primitives.TextBoxBase>(focused) is not null ||
-            FindLyricsVisualAncestor<ComboBox>(focused) is not null ||
+            FindLyricsVisualAncestor<System.Windows.Controls.ComboBox>(focused) is not null ||
             FindLyricsVisualAncestor<Slider>(focused) is not null;
         if (editingText) return;
 
