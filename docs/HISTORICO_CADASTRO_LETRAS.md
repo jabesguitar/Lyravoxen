@@ -879,3 +879,16 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - O texto/fonte, `card.Text`, enviado ao Holyrics, a prévia, cues, sincronização, player e controle remoto não foram modificados.
 - Teste estático adicionado para impedir regressão do ajuste. CI pendente de execução nesta alteração.
 - Registro detalhado: `docs/HISTORICO_AJUSTE_BLOCOS_PROJECAO_2026-11-30.md`.
+
+
+## 30/11/2026 — Isolamento do Cadastro, sincronização automática de Pedidos e proteção do reconhecimento
+- Backup prévio: `backup/pre-live-request-isolation-2026-11-30-609fbaa`.
+- Removido o modal de substituição de letra em `StageLyricsCatalogResult`: rascunhos pendentes são preservados por VideoId; não são salvos, descartados ou substituídos silenciosamente.
+- Ao Vivo usa cues temporizados salvos; rascunho não salvo não inicia reconhecimento nem interfere na projeção. Colagem/reconstrução pelo controle móvel preserva rascunho pendente.
+- Reconhecimento local: adicionado mapeamento compartilhado de cue→linha-fonte para saltos no meio da música, com validação de sequência vazia, índices e quantidade de cues.
+- Pedidos/Próxima: consulta preparada é reutilizada ao tocar. Prioridade ao VideoId exato; uma ficha equivalente só é aceita quando a Biblioteca contém tempos salvos e título/intérprete determinam uma única faixa. A ficha original fica intacta; sugestões LRCLIB não salvas, texto sem tempos e correspondências ambíguas não são aplicadas.
+- Controle remoto: nova aba Ajuda; colagem de letra/reconstrução não substitui rascunho pendente. Ajuda desktop também foi atualizada.
+- Testes adicionados: salto de reconhecimento com/sem âncora, índices inválidos, correspondência única/ambígua e proteção estática de rascunho/ajuda.
+- **CI/build desta rodada:** pendente de conclusão. Não liberar artefato como validado antes da CI do commit final.
+- Stack trace exata da mensagem IndexOutOfRange não estava na captura; o guard cobre o caminho de associação de índices identificado. Se ocorrer de novo, capturar Relatório completo para confirmar o ponto exato.
+- Histórico detalhado: `docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md`.

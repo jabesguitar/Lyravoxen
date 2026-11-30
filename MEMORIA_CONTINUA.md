@@ -2412,3 +2412,16 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - CI #1294: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46355620052). A rodada validou continuidade, offline media, Help coverage, C# static, Worker, formulário, Playwright mobile, WPF build, native engine, cue timeline, ZIP portátil, Windows x64 e instalador.
 - Os arquivos de código funcional permanecem exatamente os do commit #1292 6e3cc8233d15bff32949b859618f4506cd7785c5; #1294 revalidou a branch após os registros documentais.
 - Artefatos #1294: Windows x64 15348547155; portable 15347778955; instalador 15348043290. Disponíveis em Actions > Artifacts.
+
+
+## 30/11/2026 — Isolamento do Cadastro, sincronização automática de Pedidos e proteção do reconhecimento
+- Backup prévio: `backup/pre-live-request-isolation-2026-11-30-609fbaa`.
+- Removido o modal de substituição de letra em `StageLyricsCatalogResult`: rascunhos pendentes são preservados por VideoId; não são salvos, descartados ou substituídos silenciosamente.
+- Ao Vivo usa cues temporizados salvos; rascunho não salvo não inicia reconhecimento nem interfere na projeção. Colagem/reconstrução pelo controle móvel preserva rascunho pendente.
+- Reconhecimento local: adicionado mapeamento compartilhado de cue→linha-fonte para saltos no meio da música, com validação de sequência vazia, índices e quantidade de cues.
+- Pedidos/Próxima: consulta preparada é reutilizada ao tocar. Prioridade ao VideoId exato; uma ficha equivalente só é aceita quando a Biblioteca contém tempos salvos e título/intérprete determinam uma única faixa. A ficha original fica intacta; sugestões LRCLIB não salvas, texto sem tempos e correspondências ambíguas não são aplicadas.
+- Controle remoto: nova aba Ajuda; colagem de letra/reconstrução não substitui rascunho pendente. Ajuda desktop também foi atualizada.
+- Testes adicionados: salto de reconhecimento com/sem âncora, índices inválidos, correspondência única/ambígua e proteção estática de rascunho/ajuda.
+- **CI/build desta rodada:** pendente de conclusão. Não liberar artefato como validado antes da CI do commit final.
+- Stack trace exata da mensagem IndexOutOfRange não estava na captura; o guard cobre o caminho de associação de índices identificado. Se ocorrer de novo, capturar Relatório completo para confirmar o ponto exato.
+- Histórico detalhado: `docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md`.
