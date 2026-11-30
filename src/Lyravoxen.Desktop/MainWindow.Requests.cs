@@ -677,7 +677,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(_nextVideoUrl) &&
+        if ((!string.IsNullOrWhiteSpace(_nextVideoUrl) || _nextOfflineVideo is not null) &&
             System.Windows.MessageBox.Show(_requestsWindow ?? this,
                 "Já existe uma música preparada como próxima. Substituir por esta?",
                 "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -691,7 +691,7 @@ public partial class MainWindow
         }
 
         StatusText.Text = "Próxima música preparada a partir do pedido" +
-                          (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + " .") +
+                          (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + ".") +
                           (message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)
                               ? " A letra sincronizada já está pronta para tocar."
                               : "");

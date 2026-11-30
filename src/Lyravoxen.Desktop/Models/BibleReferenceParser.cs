@@ -42,7 +42,7 @@ public static class BibleReferenceParser
         Book(13, "1 Crônicas", 29, "1 cronicas", "1cr"), Book(14, "2 Crônicas", 36, "2 cronicas", "2cr"),
         Book(15, "Esdras", 10, "esdras", "ed"), Book(16, "Neemias", 13, "neemias", "ne"),
         Book(17, "Ester", 10, "ester", "et"), Book(18, "Jó", 42, "job"),
-        Book(19, "Salmos", 150, "salmos", "salmo", "sl"), Book(20, "Provérbios", 31, "proverbios", "pv"),
+        Book(19, "Salmos", 150, "salmos", "salmo", "sl", "sa"), Book(20, "Provérbios", 31, "proverbios", "pv"),
         Book(21, "Eclesiastes", 12, "eclesiastes", "ec"), Book(22, "Cantares", 8, "cantares", "canticos", "ct"),
         Book(23, "Isaías", 66, "isaias", "is"), Book(24, "Jeremias", 52, "jeremias", "jr"),
         Book(25, "Lamentações", 5, "lamentacoes", "lm"), Book(26, "Ezequiel", 48, "ezequiel", "ez"),
