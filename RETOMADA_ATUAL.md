@@ -1,3 +1,38 @@
+# RETOMADA ATUAL — CORREÇÃO DO ERRO DO PORTABLE EM VALIDAÇÃO (30/11/2026)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Código corrigido (último commit de código/teste):** `cb8c923019ceb23598ca342697b698d5f0c57036`  
+**Build anterior com falha de execução:** #1255, commit `444baad`, NÃO reutilizar.  
+**Backup do incidente:** `backup/portable-startup-failure-2026-11-30-444baad`.  
+**CI da correção:** [run #1266](https://github.com/jabesguitar/Lyravoxen/actions/runs/46346820364), job de testes terminou SUCCESS; job Windows estava em `Build native adblock engine` na última leitura.  
+**Status:** correção aplicada, validação estática aprovada, novo portátil ainda NÃO gerado/validado. Não mesclar em `main`.
+
+## Causa confirmada pelo log enviado
+`System.Reflection.TargetInvocationException` contendo `System.NullReferenceException` dentro de `LyricsProjectionMode_Checked`, em `MainWindow.LyricsEditor.cs:578`. O handler acessava `ManualLyricsBox.Text` quando o WPF ainda estava carregando `MainWindow.xaml`. O motivo era `IsChecked="True"` declarado no próprio `AutoLyricsProjectionToggle`, que disparava `Checked` antes de controles mais abaixo serem criados.
+
+## Correção aplicada
+- `MainWindow.LyricsEditor.cs`: o campo `_lyricsProjectionUiReady` só fica verdadeiro após a árvore XAML existir e os itens básicos do editor estarem configurados. Os handlers Checked e Unchecked ignoram eventos prematuros.
+- `MainWindow.xaml`: removido o `IsChecked="True"` prematuro. O método `SyncLyricsProjectionModeControl()` define o modo automático depois de `InitializeComponent`, protegendo o evento com `_updatingLyricsProjectionToggle`.
+- `tests/csharp_lint.py`: adicionada verificação de regressão para a ordem de inicialização e ausência da propriedade prematura.
+- Commits de alteração: `78320b7`, `082122c`, `cb8c923`.
+- Verificações Linux do run #1266 já aprovadas: continuidade, mídia offline, Help coverage, C# static checks, Worker, formulário e controle remoto.
+
+## Próxima ação exata
+Aguardar/conferir o job Windows do run #1266. Exigir sucesso de `dotnet publish`, timeline e empacotamento ZIP/instalador. Não oferecer o pacote #1255. Quando o novo artefato existir, baixar e confirmar o ZIP e enviar o link ao usuário; depois pedir teste real do portable.
+
+## Backups preservados
+- `backup/portable-startup-failure-2026-11-30-444baad`
+- `backup/pre-live-bible-studio-2026-11-29-479d5b0`
+
+## Pendências após o pacote
+- Teste real no Windows afetado: splash fecha e janela principal abre sem aviso.
+- Confirmar que o toggle começa em avanço automático sem disparar sincronização antes da música tocar.
+- Validar o Estúdio de Letras, Bíblia e restante das abas no app instalado.
+- Só depois considerar esta etapa concluída e discutir merge em `main`.
+
+---
+
 # RETOMADA ATUAL — ERRO NA INICIALIZAÇÃO DO PORTÁTIL WINDOWS (30/11/2026)
 
 **Repositório:** `jabesguitar/Lyravoxen`  
