@@ -11,6 +11,24 @@ namespace Lyravoxen;
 // 📥 Pedidos: músicas enviadas pelas pessoas pela página de pedidos (/pedido) ficam numa lista de espera.
 public partial class MainWindow
 {
+    private sealed class RequestLyricsWorkspace
+    {
+        public string Track { get; set; } = "";
+        public string Artist { get; set; } = "";
+        public string ManualText { get; set; } = "";
+        public string Status { get; set; } = "";
+        public bool IsExpanded { get; set; }
+        public bool IsSearching { get; set; }
+        public int SearchGeneration { get; set; }
+        public List<LyricsPreview> Candidates { get; set; } = new();
+        public string StagedVideoId { get; set; } = "";
+        public List<List<string>> Stanzas { get; set; } = new();
+        public List<double> StanzaStarts { get; set; } = new();
+    }
+
+    private readonly Dictionary<string, RequestLyricsWorkspace> _requestLyricsWorkspaces =
+        new(StringComparer.Ordinal);
+
     private List<SongRequest> _requests = new();
     private readonly Dictionary<string, string> _blockedRequestSenders = LoadBlockedRequestSenders();
     private static string BlockedSendersFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "pedidos-bloqueados.json");
@@ -450,6 +468,7 @@ public partial class MainWindow
             content.Children.Add(RequestText("Recebido em " + request.ReceivedAt.ToString("dd/MM/yyyy 'às' HH:mm") +
                 (string.IsNullOrWhiteSpace(request.SenderIp) ? "" : " · IP " + request.SenderIp), 11, false, "#AFC8DF"));
             content.Children.Add(RequestText(RequestLyricsLine(request), 12, false, "#EAF4FF"));
+            content.Children.Add(BuildRequestLyricsExpander(request));
             if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath))
                 content.Children.Add(RequestText(File.Exists(request.OfflineLocalPath) && (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now)
                     ? "✓ CÓPIA OFFLINE PRONTA · válida até " + request.OfflineExpiresAt?.ToString("dd/MM/yyyy")
@@ -475,6 +494,544 @@ public partial class MainWindow
             card.Child = content;
             _requestsPanel.Children.Add(card);
         }
+    }
+
+    private RequestLyricsWorkspace GetRequestLyricsWorkspace(SongRequest request)
+    {
+        if (_requestLyricsWorkspaces.TryGetValue(request.Id, out var existing)) return existing;
+        var created = new RequestLyricsWorkspace
+        {
+            Track = request.Name,
+            Artist = request.Group
+        };
+        _requestLyricsWorkspaces[request.Id] = created;
+        return created;
+    }
+
+    private System.Windows.Controls.Expander BuildRequestLyricsExpander(SongRequest request)
+    {
+        var workspace = GetRequestLyricsWorkspace(request);
+        var videoId = YouTubeLink.TryGetVideoId(request.Url);
+        var expander = new System.Windows.Controls.Expander
+        {
+            Header = "🔎 Buscar ou preparar letra",
+            IsExpanded = workspace.IsExpanded,
+            Foreground = Hex("#35DDF5"),
+            FontSize = 12,
+            FontWeight = FontWeights.Bold,
+            Background = Hex("#081D38"),
+            BorderBrush = Hex("#245B88"),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10),
+            Margin = new Thickness(0, 8, 0, 4)
+        };
+        expander.Expanded += (_, _) => workspace.IsExpanded = true;
+        expander.Collapsed += (_, _) => workspace.IsExpanded = false;
+
+        var body = new System.Windows.Controls.StackPanel();
+        body.Children.Add(RequestText(
+            "Pesquise uma versão e confira a prévia. A letra ficará vinculada a este pedido, sem alterar a lista de músicas.",
+            11, false, "#B8D5EA"));
+
+        var names = new System.Windows.Controls.Grid { Margin = new Thickness(0, 5, 0, 3) };
+        names.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        names.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var trackBox = new System.Windows.Controls.TextBox
+        {
+            Text = workspace.Track,
+            Height = 34,
+            Padding = new Thickness(8, 5, 8, 5),
+            Margin = new Thickness(0, 0, 5, 0),
+            FontSize = 12,
+            ToolTip = "Título da música"
+        };
+        trackBox.TextChanged += (_, _) => workspace.Track = trackBox.Text;
+        var artistBox = new System.Windows.Controls.TextBox
+        {
+            Text = workspace.Artist,
+            Height = 34,
+            Padding = new Thickness(8, 5, 8, 5),
+            Margin = new Thickness(5, 0, 0, 0),
+            FontSize = 12,
+            ToolTip = "Conjunto ou intérprete"
+        };
+        artistBox.TextChanged += (_, _) => workspace.Artist = artistBox.Text;
+        System.Windows.Controls.Grid.SetColumn(trackBox, 0);
+        System.Windows.Controls.Grid.SetColumn(artistBox, 1);
+        names.Children.Add(trackBox);
+        names.Children.Add(artistBox);
+        body.Children.Add(names);
+
+        var searchActions = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 2, 0, 5) };
+        var searchButton = RequestButton(workspace.IsSearching ? "Pesquisando..." : "🔍 Buscar versões", () => _ = SearchRequestLyricsAsync(request, workspace));
+        searchButton.IsEnabled = !workspace.IsSearching && !string.IsNullOrWhiteSpace(workspace.Track);
+        searchActions.Children.Add(searchButton);
+        var refreshState = RequestButton("↻ Atualizar estado da música", () => RefreshRequestsWindow());
+        searchActions.Children.Add(refreshState);
+        body.Children.Add(searchActions);
+
+        if (!string.IsNullOrWhiteSpace(workspace.Status))
+            body.Children.Add(RequestText(workspace.Status, 11, true, "#F3C969"));
+
+        if (workspace.Candidates.Count > 0)
+        {
+            body.Children.Add(RequestText("VERSÕES ENCONTRADAS — escolha uma depois de conferir", 10, true, "#35DDF5"));
+            for (var index = 0; index < workspace.Candidates.Count; index++)
+            {
+                var candidate = workspace.Candidates[index];
+                var card = new System.Windows.Controls.Border
+                {
+                    Background = Hex("#0B2548"),
+                    BorderBrush = Hex(candidate.Availability == LyricsAvailability.Synced ? "#168E91" : "#8A6B35"),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(9),
+                    Margin = new Thickness(0, 4, 0, 4)
+                };
+                var candidateContent = new System.Windows.Controls.StackPanel();
+                var state = candidate.Availability == LyricsAvailability.Synced
+                    ? "✅ SINCRONIZADA · " + candidate.CueCount + " tempos"
+                    : "🟡 SOMENTE TEXTO · sem tempos";
+                candidateContent.Children.Add(RequestText(state, 10, true,
+                    candidate.Availability == LyricsAvailability.Synced ? "#43E0B1" : "#F3C969"));
+                candidateContent.Children.Add(RequestText(candidate.FoundTrack +
+                    (string.IsNullOrWhiteSpace(candidate.FoundArtist) ? "" : " — " + candidate.FoundArtist),
+                    13, true, "#FFFFFF"));
+                candidateContent.Children.Add(RequestText(candidate.Preview, 11, false, "#D9E8F5"));
+                var candidateActions = new System.Windows.Controls.WrapPanel();
+                var selectedCandidate = candidate;
+                candidateActions.Children.Add(RequestButton(
+                    candidate.Availability == LyricsAvailability.Synced
+                        ? "Usar letra sincronizada neste pedido"
+                        : "Salvar texto e sincronizar por estrofe",
+                    () => SaveRequestLyricsCandidate(request, workspace, selectedCandidate)));
+                candidateContent.Children.Add(candidateActions);
+                card.Child = candidateContent;
+                body.Children.Add(card);
+            }
+        }
+
+        body.Children.Add(RequestText("OU COLE UMA LETRA AUTORIZADA", 10, true, "#35DDF5"));
+        var manualText = new System.Windows.Controls.TextBox
+        {
+            Text = workspace.ManualText,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+            MinHeight = 82,
+            MaxHeight = 150,
+            Padding = new Thickness(8),
+            FontSize = 12,
+            Background = Hex("#06172F"),
+            Foreground = Hex("#EAF4FF")
+        };
+        manualText.TextChanged += (_, _) => workspace.ManualText = manualText.Text;
+        body.Children.Add(manualText);
+        var pasteActions = new System.Windows.Controls.WrapPanel();
+        pasteActions.Children.Add(RequestButton("Salvar texto sem tempos", () =>
+            SaveRequestPlainLyrics(request, workspace, workspace.Track, workspace.Artist, workspace.ManualText)));
+        body.Children.Add(pasteActions);
+
+        if (!string.IsNullOrWhiteSpace(workspace.StagedVideoId) && workspace.StagedVideoId == videoId)
+            AddRequestStanzaSyncControls(body, request, workspace, videoId);
+
+        if (videoId is null)
+            body.Children.Add(RequestText("A associação automática exige um link do YouTube com ID identificável. Para outros links, use Baixar offline e associe o arquivo pela Biblioteca Offline.",
+                10, false, "#F3C969"));
+
+        expander.Content = body;
+        return expander;
+    }
+
+    private async Task SearchRequestLyricsAsync(SongRequest request, RequestLyricsWorkspace workspace)
+    {
+        if (workspace.IsSearching) return;
+        if (string.IsNullOrWhiteSpace(workspace.Track))
+        {
+            workspace.Status = "Informe o título da música para pesquisar.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        var generation = ++workspace.SearchGeneration;
+        workspace.IsSearching = true;
+        workspace.IsExpanded = true;
+        workspace.Status = "Consultando o catálogo gratuito de letras...";
+        workspace.Candidates.Clear();
+        RefreshRequestsWindow();
+
+        try
+        {
+            var result = await LyricsPreviewService.SearchCandidatesAsync(workspace.Track, workspace.Artist);
+            if (generation != workspace.SearchGeneration) return;
+            workspace.Candidates = result.Candidates;
+            workspace.Status = result.Message;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Busca de letra no cartão de Pedidos falhou", ex);
+            workspace.Status = "Não foi possível concluir a busca. Confira a internet ou cole uma letra manualmente.";
+        }
+        finally
+        {
+            if (generation == workspace.SearchGeneration)
+            {
+                workspace.IsSearching = false;
+                RefreshRequestsWindow();
+            }
+        }
+    }
+
+    private bool CanStoreRequestLyrics(SongRequest request, out string videoId, out string message)
+    {
+        videoId = YouTubeLink.TryGetVideoId(request.Url) ?? "";
+        if (videoId.Length == 0)
+        {
+            message = "Este pedido não contém um link de YouTube identificável. Não é possível vincular a letra a um vídeo com segurança.";
+            return false;
+        }
+        if (_permanentLyrics is null)
+        {
+            message = "O arquivo permanente de letras ainda não está disponível. Confira a configuração da Biblioteca Offline.";
+            return false;
+        }
+        message = "";
+        return true;
+    }
+
+    private LibraryVideo CreateRequestLyricsArchiveVideo(
+        SongRequest request, string videoId, string track, string artist, string plainText)
+    {
+        var existing = _permanentLyrics?.Find(videoId, request.Url);
+        return existing ?? new LibraryVideo
+        {
+            VideoId = videoId,
+            Url = request.Url,
+            Title = string.IsNullOrWhiteSpace(request.Name) ? track : request.Name,
+            TrackName = track,
+            Artist = artist
+        };
+    }
+
+    private void SaveRequestLyricsCandidate(SongRequest request, RequestLyricsWorkspace workspace, LyricsPreview candidate)
+    {
+        if (!CanStoreRequestLyrics(request, out var videoId, out var message))
+        {
+            workspace.Status = message;
+            RefreshRequestsWindow();
+            return;
+        }
+
+        if (candidate.Availability == LyricsAvailability.Synced && candidate.Cues.Count >= 2)
+        {
+            var existing = _permanentLyrics?.Find(videoId, request.Url);
+            if (existing is { Cues.Count: > 0 })
+            {
+                workspace.Status = "Este vídeo já tem sincronização salva (" + existing.Cues.Count +
+                    " tempos). A versão existente foi preservada e não será substituída automaticamente.";
+                RefreshRequestsWindow();
+                return;
+            }
+
+            var track = string.IsNullOrWhiteSpace(candidate.FoundTrack) ? workspace.Track.Trim() : candidate.FoundTrack;
+            var artist = string.IsNullOrWhiteSpace(candidate.FoundArtist) ? workspace.Artist.Trim() : candidate.FoundArtist;
+            var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist, candidate.PlainText);
+            archived.VideoId = videoId;
+            archived.Url = request.Url;
+            archived.TrackName = track;
+            archived.Artist = artist;
+            archived.FullLyrics = candidate.PlainText;
+            archived.Cues = candidate.Cues.Select(CloneRequestCue).ToList();
+            try
+            {
+                _permanentLyrics!.Save(archived);
+                workspace.StagedVideoId = "";
+                workspace.Status = "✅ Letra sincronizada salva no arquivo permanente deste pedido (" +
+                    archived.Cues.Count + " tempos). O pedido permanece na lista.";
+                AppLog.Info("Letra sincronizada associada ao pedido " + request.Id + " / vídeo " + videoId +
+                    " sem alterar a Biblioteca.");
+                RefreshRequestsWindow();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Falha ao salvar letra sincronizada do pedido", ex);
+                workspace.Status = "Não foi possível salvar no arquivo permanente: " + ex.Message;
+                RefreshRequestsWindow();
+            }
+            return;
+        }
+
+        SaveRequestPlainLyrics(request, workspace,
+            string.IsNullOrWhiteSpace(candidate.FoundTrack) ? workspace.Track : candidate.FoundTrack,
+            string.IsNullOrWhiteSpace(candidate.FoundArtist) ? workspace.Artist : candidate.FoundArtist,
+            candidate.PlainText);
+    }
+
+    private void SaveRequestPlainLyrics(SongRequest request, RequestLyricsWorkspace workspace, string track, string artist, string plainText)
+    {
+        if (!CanStoreRequestLyrics(request, out var videoId, out var message))
+        {
+            workspace.Status = message;
+            RefreshRequestsWindow();
+            return;
+        }
+
+        plainText = (plainText ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        if (plainText.Length < 20)
+        {
+            workspace.Status = "A letra está muito curta. Confira o texto e tente novamente.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        var existing = _permanentLyrics?.Find(videoId, request.Url);
+        if (existing is { Cues.Count: > 0 })
+        {
+            workspace.Status = "Este vídeo já tem letra sincronizada salva. O texto novo não substituirá os tempos existentes.";
+            RefreshRequestsWindow();
+            return;
+        }
+        if (existing is not null && !string.IsNullOrWhiteSpace(existing.FullLyrics) &&
+            !string.Equals(existing.FullLyrics.Trim(), plainText, StringComparison.Ordinal) &&
+            System.Windows.MessageBox.Show(_requestsWindow ?? this,
+                "Já existe uma letra em texto para este vídeo. Deseja substituí-la por esta versão?",
+                "Letra do pedido", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        track = string.IsNullOrWhiteSpace(track) ? request.Name.Trim() : track.Trim();
+        artist = string.IsNullOrWhiteSpace(artist) ? request.Group.Trim() : artist.Trim();
+        var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist, plainText);
+        archived.VideoId = videoId;
+        archived.Url = request.Url;
+        archived.TrackName = track;
+        archived.Artist = artist;
+        archived.FullLyrics = plainText;
+        archived.Cues.Clear();
+
+        try
+        {
+            _permanentLyrics!.Save(archived);
+            workspace.StagedVideoId = videoId;
+            workspace.Stanzas = TapSyncPlanner.SplitStanzas(plainText);
+            workspace.StanzaStarts.Clear();
+            workspace.Status = "🟡 Texto salvo sem tempos (" + workspace.Stanzas.Count +
+                " estrofes). A sincronização começa quando este vídeo estiver tocando.";
+            AppLog.Info("Texto sem tempos associado ao pedido " + request.Id + " / vídeo " + videoId +
+                " no arquivo permanente, sem alterar a Biblioteca.");
+            RefreshRequestsWindow();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha ao salvar texto do pedido", ex);
+            workspace.Status = "Não foi possível salvar o texto: " + ex.Message;
+            RefreshRequestsWindow();
+        }
+    }
+
+    private static LyricCue CloneRequestCue(LyricCue cue) => new()
+    {
+        Seconds = cue.Seconds,
+        Text = cue.Text,
+        SectionId = cue.SectionId,
+        OccurrenceIndex = cue.OccurrenceIndex,
+        SourceLineIndex = cue.SourceLineIndex,
+        Confidence = cue.Confidence,
+        NeedsReview = cue.NeedsReview,
+        IsManual = cue.IsManual
+    };
+
+    private bool IsRequestVideoPlaying(string videoId) =>
+        _currentVideo is not null &&
+        string.Equals(_currentVideo.VideoId, videoId, StringComparison.Ordinal) &&
+        (_isLocalAudioPlaying || _lastPlayerState == 1);
+
+    private void PrepareRequestForLyricsSync(SongRequest request, RequestLyricsWorkspace workspace, string videoId)
+    {
+        var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+        var offlineNextId = _nextOfflineVideo?.VideoId ?? "";
+        var alreadyPrepared = nextId == videoId || offlineNextId == videoId;
+        if (!alreadyPrepared && (!string.IsNullOrWhiteSpace(_nextVideoUrl) || _nextOfflineVideo is not null))
+        {
+            workspace.Status = "Outra música já está preparada como próxima. Ela foi preservada; toque-a ou encerre essa preparação antes de preparar este pedido.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        if (!alreadyPrepared)
+        {
+            var prepared = PrepareNextForRemote(videoId, request.Name, replace: false);
+            if (!prepared.Ok)
+            {
+                workspace.Status = prepared.Message;
+                RefreshRequestsWindow();
+                return;
+            }
+        }
+
+        workspace.Status = "Próxima preparada sem remover este pedido. Use o botão Tocar próxima na tela principal. A marcação ficará disponível quando este vídeo estiver tocando.";
+        RefreshRequestsWindow();
+    }
+
+    private void MarkRequestStanzaStart(SongRequest request, RequestLyricsWorkspace workspace, string videoId)
+    {
+        if (!IsRequestVideoPlaying(videoId))
+        {
+            workspace.Status = "A marcação só funciona quando o vídeo deste pedido estiver carregado e tocando. Nenhum comando foi enviado ao player.";
+            RefreshRequestsWindow();
+            return;
+        }
+        if (workspace.Stanzas.Count == 0)
+        {
+            workspace.Status = "Não há estrofes para marcar. Salve primeiro uma letra em texto.";
+            RefreshRequestsWindow();
+            return;
+        }
+        if (workspace.StanzaStarts.Count >= workspace.Stanzas.Count)
+        {
+            workspace.Status = "Todas as estrofes já têm marcação. Use Concluir sincronização ou desfaça a última marcação.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        var seconds = _isLocalAudioPlaying
+            ? LocalAudioPlayer.Position.TotalSeconds
+            : _lastKnownPlaybackSeconds;
+        if (!double.IsFinite(seconds) || seconds < 0)
+        {
+            workspace.Status = "O tempo atual ainda não está disponível. Aguarde a reprodução estabilizar.";
+            RefreshRequestsWindow();
+            return;
+        }
+        if (workspace.StanzaStarts.Count > 0 && seconds <= workspace.StanzaStarts[^1] + 0.15)
+        {
+            workspace.Status = "A nova marcação precisa acontecer depois da anterior. Use Desfazer última se marcou cedo demais.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        workspace.StanzaStarts.Add(seconds);
+        var marked = workspace.StanzaStarts.Count;
+        workspace.Status = "Marcação " + marked + "/" + workspace.Stanzas.Count + " registrada em " +
+            TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss") +
+            ". O player não foi pausado nem reposicionado.";
+        RefreshRequestsWindow();
+    }
+
+    private void UndoRequestStanzaStart(SongRequest request, RequestLyricsWorkspace workspace)
+    {
+        if (workspace.StanzaStarts.Count == 0) return;
+        workspace.StanzaStarts.RemoveAt(workspace.StanzaStarts.Count - 1);
+        workspace.Status = "Última marcação removida. Restam " + workspace.StanzaStarts.Count +
+            "/" + workspace.Stanzas.Count + ".";
+        RefreshRequestsWindow();
+    }
+
+    private void CompleteRequestLyricsSync(SongRequest request, RequestLyricsWorkspace workspace, string videoId)
+    {
+        if (!IsRequestVideoPlaying(videoId))
+        {
+            workspace.Status = "O vídeo deste pedido não está tocando agora. Nenhuma sincronização foi concluída.";
+            RefreshRequestsWindow();
+            return;
+        }
+        if (workspace.StanzaStarts.Count != workspace.Stanzas.Count || workspace.Stanzas.Count == 0)
+        {
+            workspace.Status = "Marque o início de todas as " + workspace.Stanzas.Count + " estrofes antes de concluir.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        var starts = workspace.StanzaStarts.ToList();
+        var stanzas = workspace.Stanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList();
+        var cues = TapSyncPlanner.BuildCues(stanzas, starts, secondsPerLineForLast: 3.0);
+        if (cues.Count == 0)
+        {
+            workspace.Status = "Não foi possível gerar os tempos a partir das marcações.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        for (var i = 0; i < cues.Count; i++)
+        {
+            cues[i].IsManual = true;
+            cues[i].NeedsReview = true;
+            cues[i].SourceLineIndex = i;
+        }
+
+        var existing = _permanentLyrics?.Find(videoId, request.Url);
+        if (existing is { Cues.Count: > 0 })
+        {
+            workspace.Status = "Uma sincronização já foi salva para este vídeo. A versão existente foi preservada.";
+            RefreshRequestsWindow();
+            return;
+        }
+
+        var archived = CreateRequestLyricsArchiveVideo(request, videoId, workspace.Track, workspace.Artist, workspace.ManualText);
+        archived.VideoId = videoId;
+        archived.Url = request.Url;
+        archived.TrackName = workspace.Track;
+        archived.Artist = workspace.Artist;
+        archived.FullLyrics = workspace.Stanzas.SelectMany((stanza, stanzaIndex) =>
+            stanzaIndex == 0 ? stanza : new[] { "", }.Concat(stanza)).Aggregate((left, right) => left + "\n" + right);
+        archived.Cues = cues.Select(CloneRequestCue).ToList();
+
+        try
+        {
+            _permanentLyrics!.Save(archived);
+            // Atualiza apenas a timeline em memória. Não altera a ficha da Biblioteca nem o player.
+            _cues.Clear();
+            _cues.AddRange(CueTimeline.Normalize(cues));
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            _lastAutomaticCue = -1;
+            workspace.StagedVideoId = videoId;
+            workspace.Status = "✅ Sincronização concluída: " + cues.Count +
+                " linhas receberam tempos estimados entre " + starts.Count +
+                " marcações. Revise os tempos depois; a música e a saída de áudio não foram alteradas.";
+            AppLog.Info("Sincronização por estrofe concluída para pedido " + request.Id + " / vídeo " + videoId +
+                "; estrofes=" + starts.Count + ", cues=" + cues.Count + ".");
+            RefreshRequestsWindow();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha ao concluir sincronização do pedido", ex);
+            workspace.Status = "Não foi possível salvar a sincronização: " + ex.Message;
+            RefreshRequestsWindow();
+        }
+    }
+
+    private void AddRequestStanzaSyncControls(
+        System.Windows.Controls.Panel body, SongRequest request, RequestLyricsWorkspace workspace, string videoId)
+    {
+        var currentlyPlaying = IsRequestVideoPlaying(videoId);
+        var completed = workspace.StanzaStarts.Count == workspace.Stanzas.Count && workspace.Stanzas.Count > 0;
+        body.Children.Add(RequestText("SINCRONIZAÇÃO SIMPLIFICADA · " + workspace.Stanzas.Count + " estrofes",
+            10, true, "#35DDF5"));
+        body.Children.Add(RequestText(
+            currentlyPlaying
+                ? "Este é o vídeo atual. Toque em Marcar início da estrofe no começo de cada parte. Os tempos das linhas intermediárias serão estimados."
+                : "Para marcar, este vídeo precisa estar tocando. Prepare como próxima sem remover o pedido e use Tocar próxima; depois volte aqui e atualize o estado.",
+            10, false, currentlyPlaying ? "#43E0B1" : "#F3C969"));
+        var actions = new System.Windows.Controls.WrapPanel();
+        var markButton = RequestButton(
+            currentlyPlaying
+                ? "⏱ Marcar estrofe " + Math.Min(workspace.StanzaStarts.Count + 1, workspace.Stanzas.Count) + "/" + workspace.Stanzas.Count
+                : "⏱ Marcar indisponível",
+            () => MarkRequestStanzaStart(request, workspace, videoId));
+        markButton.IsEnabled = currentlyPlaying && !completed;
+        actions.Children.Add(markButton);
+        var undo = RequestButton("↶ Desfazer última marcação", () => UndoRequestStanzaStart(request, workspace));
+        undo.IsEnabled = workspace.StanzaStarts.Count > 0;
+        actions.Children.Add(undo);
+        var complete = RequestButton("Concluir sincronização", () => CompleteRequestLyricsSync(request, workspace, videoId));
+        complete.IsEnabled = completed && currentlyPlaying;
+        actions.Children.Add(complete);
+        actions.Children.Add(RequestButton("Preparar como próxima (manter pedido)", () =>
+            PrepareRequestForLyricsSync(request, workspace, videoId)));
+        body.Children.Add(actions);
+        body.Children.Add(RequestText("Marcações: " + workspace.StanzaStarts.Count + "/" + workspace.Stanzas.Count +
+            " · cada toque marca o começo de uma estrofe; os intervalos internos são aproximados.",
+            10, false, "#B8D5EA"));
     }
 
     private bool EnsureYoutubeDownloadConsent()
@@ -632,6 +1189,7 @@ public partial class MainWindow
 
     private void RemoveRequest(SongRequest request)
     {
+        _requestLyricsWorkspaces.Remove(request.Id);
         _requests.RemoveAll(r => r.Id == request.Id);
         SongRequestStore.Save(_requests);
         UpdateRequestsButton();
