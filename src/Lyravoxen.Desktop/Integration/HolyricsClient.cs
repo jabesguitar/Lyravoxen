@@ -4,11 +4,15 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 
 namespace Lyravoxen.Integration;
 
 public sealed class HolyricsClient
 {
+    private static readonly SemaphoreSlim QuickPresentationGate = new(1, 1);
+    private const int MaxQuickPresentationsToClose = 24;
+
     private static readonly HttpClient Http = new(new SocketsHttpHandler
     {
         UseProxy = false,
@@ -74,16 +78,89 @@ public sealed class HolyricsClient
         if (string.IsNullOrWhiteSpace(version)) throw new ArgumentException("Selecione uma versão bíblica.");
         var settings = Load();
         if (settings is null) throw new InvalidOperationException("Holyrics ainda não foi configurado.");
-        var body = JsonSerializer.SerializeToUtf8Bytes(new
+
+        // ShowVerse com quick_presentation=true cria uma janela popup. Drene as anteriores
+        // antes de abrir a próxima e serialize a operação para impedir janelas concorrentes.
+        await QuickPresentationGate.WaitAsync();
+        try
         {
-            references = reference.Trim(),
-            version = version.Trim(),
-            quick_presentation = true
-        });
-        using var response = await SendJsonAsync(BuildUrl(settings, "ShowVerse"), body);
+            await CloseAllQuickPresentationsAsync(settings);
+            var body = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                references = reference.Trim(),
+                version = version.Trim(),
+                quick_presentation = true
+            });
+            using var response = await SendJsonAsync(BuildUrl(settings, "ShowVerse"), body);
+            var responseBody = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode) throw HttpFailure("ShowVerse", response.StatusCode, responseBody);
+            if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+        }
+        finally
+        {
+            QuickPresentationGate.Release();
+        }
+    }
+
+    private async Task CloseAllQuickPresentationsAsync(Settings settings)
+    {
+        for (var attempt = 0; attempt < MaxQuickPresentationsToClose; attempt++)
+        {
+            bool hasCurrent;
+            try
+            {
+                hasCurrent = await HasCurrentQuickPresentationAsync(settings);
+            }
+            catch (HttpRequestException ex) when (
+                ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                // Compatibilidade com tokens antigos: sem a permissão de consulta,
+                // fecha ao menos a janela atual e mantém a projeção bíblica funcionando.
+                await CloseQuickPresentationAsync(settings);
+                Lyravoxen.Services.AppLog.Info(
+                    "[Holyrics] O token não permite GetCurrentQuickPresentation; fechada apenas a janela rápida atual. " +
+                    "Habilite essa ação no API Server para limpar também janelas antigas acumuladas.");
+                return;
+            }
+
+            if (!hasCurrent) return;
+            await CloseQuickPresentationAsync(settings);
+            await Task.Delay(40);
+        }
+
+        if (await HasCurrentQuickPresentationAsync(settings))
+            throw new InvalidOperationException(
+                "O Holyrics ainda informa apresentações rápidas abertas após 24 tentativas. " +
+                "A nova referência não foi aberta para evitar acumular mais janelas.");
+    }
+
+    private static async Task<bool> HasCurrentQuickPresentationAsync(Settings settings)
+    {
+        using var response = await SendJsonAsync(
+            BuildUrl(settings, "GetCurrentQuickPresentation"),
+            JsonSerializer.SerializeToUtf8Bytes(new { }));
         var responseBody = await response.Content.ReadAsStringAsync();
-        if (!response.IsSuccessStatusCode) throw HttpFailure("ShowVerse", response.StatusCode, responseBody);
-        if (!string.IsNullOrWhiteSpace(responseBody)) EnsureApiSuccess(responseBody);
+        if (!response.IsSuccessStatusCode)
+            throw HttpFailure("GetCurrentQuickPresentation", response.StatusCode, responseBody);
+        if (string.IsNullOrWhiteSpace(responseBody))
+            throw new InvalidOperationException("O Holyrics não retornou o estado da apresentação rápida.");
+
+        EnsureApiSuccess(responseBody);
+        using var json = JsonDocument.Parse(responseBody);
+        if (!json.RootElement.TryGetProperty("data", out var data) ||
+            data.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return false;
+        if (data.ValueKind != JsonValueKind.Object) return false;
+
+        if (data.TryGetProperty("id", out var id) &&
+            id.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(id.GetString()))
+            return true;
+        if (data.TryGetProperty("slide_number", out var slide) &&
+            slide.TryGetInt32(out var slideNumber) && slideNumber > 0)
+            return true;
+        return data.TryGetProperty("slides", out var slides) &&
+               slides.ValueKind == JsonValueKind.Array && slides.GetArrayLength() > 0;
     }
 
     public sealed record BibleVersionInfo(string Version, string Title, string Language);
@@ -106,7 +183,11 @@ public sealed class HolyricsClient
     {
         var settings = Load();
         if (settings is null) return;
+        await CloseQuickPresentationAsync(settings);
+    }
 
+    private static async Task CloseQuickPresentationAsync(Settings settings)
+    {
         var body = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>());
         using var response = await SendJsonAsync(BuildUrl(settings, "CloseCurrentQuickPresentation"), body);
         var responseBody = await response.Content.ReadAsStringAsync();
@@ -185,13 +266,14 @@ public sealed class HolyricsClient
             return new HttpRequestException(
                 "o token do Holyrics não tem permissão para a ação \"" + action + "\". " +
                 "No Holyrics, abra as configurações do API Server Local, edite as permissões do token e marque: " +
-                string.Join(", ", RequiredActions) + ". Depois use o botão ↻ Holyrics (não precisa reconectar).");
+                string.Join(", ", RequiredActions) + ". Depois use o botão ↻ Holyrics (não precisa reconectar).",
+                null, status);
         return new HttpRequestException($"Holyrics respondeu HTTP {(int)status} na ação {action}: {body}");
     }
 
     private static readonly string[] RequiredActions =
     {
-        "ShowQuickPresentation", "CloseCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
+        "ShowQuickPresentation", "CloseCurrentQuickPresentation", "GetCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
     };
 
     /// <summary>Lê o retorno de CheckPermissions e devolve as ações que o token NÃO permite.</summary>

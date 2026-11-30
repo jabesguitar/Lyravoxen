@@ -289,3 +289,16 @@ Validar a CI da implementação acima; corrigir somente falhas demonstradas pelo
 
 ## Próxima ação
 Baixar o Portable da execução #1366, fechar a versão atual, extrair/substituir e testar: livros no topo, seletor acima da leitura, digitação de prefixo inválido e recuperação, prefixos 1/2/3, Histórico/Favoritos, fechar e reabrir para confirmar persistência, duplo clique para recuperar sem projetar e projeção real no Holyrics. Enviar novo relatório se algum ponto falhar.
+
+## 30/11/2026 — Correção adicional: janelas rápidas do Holyrics acumuladas
+- **Evidência do usuário:** captura mostra seis ou mais janelas independentes com título “Apresentação Rápida” abertas simultaneamente após navegar entre versículos. Isso confirma que a API estava criando popups sem encerrar os anteriores.
+- **Causa no código:** `HolyricsClient.ShowBibleVerseAsync` enviava `ShowVerse` com `quick_presentation=true` a cada mudança, sem consultar/encerrar a apresentação rápida ativa.
+- **Base oficial da API:** `ShowVerse.quick_presentation=true` abre popup; `GetCurrentQuickPresentation` informa a apresentação rápida atual; `CloseCurrentQuickPresentation` encerra-a. Referência: https://github.com/holyrics/API-Server/blob/main/README.md (seção ShowVerse e Quick Presentation).
+- **Correção implementada:** serializar chamadas bíblicas com SemaphoreSlim; antes de cada novo ShowVerse, consultar o popup atual e fechar sucessivamente os popups encontrados (máximo 24, com limite de segurança); só então abrir a referência atual. A apresentação principal do Holyrics não é encerrada.
+- **Compatibilidade:** se o token antigo não permitir GetCurrentQuickPresentation, fecha ao menos a janela rápida atual, registra aviso e mantém projeção disponível. Recomenda-se habilitar também GetCurrentQuickPresentation no token para drenar janelas acumuladas; CloseCurrentQuickPresentation já era exigida.
+- **Ajuda:** documentada a prevenção e as permissões do token. Teste estático incluído para serialização, consulta, fechamento, limite de segurança e Ajuda.
+- **Backup:** `backup/pre-holyrics-quick-presentation-cleanup-2026-11-30-09e44bf` (HEAD anterior `09e44bf6fcccedab7b73ddf1aac26b0b55773b67`).
+- **Status:** commit de código enviado; aguardar CI #1367 ou superior. Não afirmar correção aprovada antes do build. Teste manual com Holyrics aberto deve navegar por pelo menos 20 versículos e confirmar que a barra de tarefas mantém no máximo uma janela rápida.
+
+## Próxima ação
+Validar a CI da limpeza de apresentações rápidas. Depois, com o Holyrics aberto, navegar por 20 ou mais versículos e conferir que não surgem popups acumulados; confirmar que a apresentação principal do culto é preservada. Se o diagnóstico mostrar GetCurrentQuickPresentation negada, habilitar essa permissão no token do API Server Local.

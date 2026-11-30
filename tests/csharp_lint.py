@@ -236,6 +236,20 @@ if 'knownArtistSnapshot = (knownArtists ?? Enumerable.Empty<string>()).ToArray()
     problems.append('Metadados: copiar a lista de intérpretes antes do await para não enumerar coleções WPF fora da thread da UI')
 if 'TÍTULO INFORMADO: ' not in requests_text:
     problems.append('Pedidos: preservar o título originalmente enviado de forma visível quando for diferente do título identificado')
+
+# 10) Holyrics: não acumular janelas popup da apresentação rápida ao navegar por versículos.
+holyrics_client=open(os.path.join(D,'Integration','HolyricsClient.cs'),encoding='utf-8').read()
+if 'QuickPresentationGate.WaitAsync()' not in holyrics_client or 'QuickPresentationGate.Release()' not in holyrics_client:
+    problems.append('Holyrics: projeções bíblicas rápidas precisam ser serializadas')
+if 'CloseAllQuickPresentationsAsync(settings)' not in holyrics_client or 'HasCurrentQuickPresentationAsync(settings)' not in holyrics_client:
+    problems.append('Holyrics: fechar apresentações rápidas anteriores antes de abrir outro versículo')
+if 'MaxQuickPresentationsToClose = 24' not in holyrics_client:
+    problems.append('Holyrics: limpeza de popups precisa ter limite de segurança')
+if '"GetCurrentQuickPresentation"' not in holyrics_client or '"CloseCurrentQuickPresentation"' not in holyrics_client:
+    problems.append('Holyrics: usar ações oficiais de consulta e encerramento de apresentação rápida')
+if 'GetCurrentQuickPresentation' not in help_source or 'CloseCurrentQuickPresentation' not in help_source:
+    problems.append('Ajuda: explicar a prevenção de janelas rápidas acumuladas e permissões do token')
+
 if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT,'tests','Lyravoxen.TimelineTests','Program.cs'),encoding='utf-8').read():
     problems.append('Teste de regressão: cobrir títulos com indicação tom alto')
 
