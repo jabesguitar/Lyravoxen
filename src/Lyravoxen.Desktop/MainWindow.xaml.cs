@@ -1532,6 +1532,15 @@ public partial class MainWindow : Window
     {
         if (_liveRecognition is not null) return;
 
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            _autoSyncPending = false;
+            StatusText.Text = _cues.Count > 0
+                ? "O Ao Vivo continua usando a sincronização salva. O rascunho não salvo fica suspenso e não será usado pelo reconhecimento."
+                : "O rascunho do Cadastro está pendente. Salve o cadastro antes de iniciar o reconhecimento ao vivo; a edição não será aplicada automaticamente.";
+            return;
+        }
+
         if (_currentVideo is null || (!_isLocalAudioPlaying && _lastPlayerState != 1))
         {
             StatusText.Text = "Carregue e inicie a música na aba Ao vivo antes de ativar o reconhecimento automático.";
