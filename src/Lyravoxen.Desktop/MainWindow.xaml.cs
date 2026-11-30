@@ -676,6 +676,97 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool HandleBibleKeyboardNavigation(System.Windows.Input.KeyEventArgs e)
+    {
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        var modifiers = System.Windows.Input.Keyboard.Modifiers;
+        var direction = key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up or System.Windows.Input.Key.PageUp ? -1
+            : key is System.Windows.Input.Key.Right or System.Windows.Input.Key.Down or System.Windows.Input.Key.PageDown ? 1 : 0;
+        if (direction == 0) return false;
+
+        if ((modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) ==
+            (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift))
+        {
+            if (key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Up or System.Windows.Input.Key.Down)) return false;
+            e.Handled = true;
+            _ = NavigateBibleBookAsync(direction);
+            return true;
+        }
+        if ((modifiers & System.Windows.Input.ModifierKeys.Control) != 0 ||
+            key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown)
+        {
+            e.Handled = true;
+            _ = NavigateBibleChapterAsync(direction);
+            return true;
+        }
+        if (key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right)
+        {
+            e.Handled = true;
+            _ = StepBibleVerseAsync(direction);
+            return true;
+        }
+        return false;
+    }
+
+    private void ResetBibleKeyboardSearch()
+    {
+        _bibleUiUpdating = true;
+        try
+        {
+            BibleSearchBox.Clear();
+            if (BibleBooksList.ItemsSource is System.ComponentModel.ICollectionView view)
+            {
+                view.Filter = null;
+                view.Refresh();
+            }
+        }
+        finally { _bibleUiUpdating = false; }
+    }
+
+    private async Task NavigateBibleChapterAsync(int direction)
+    {
+        if (BibleBooksList.SelectedItem is not BibleBookInfo book || BibleChaptersList.SelectedItem is not int chapter) return;
+        var target = chapter + direction;
+        if (target < 1 || target > book.Chapters)
+        {
+            SetBibleStatus(direction > 0 ? "Último capítulo de " + book.Name + "." : "Primeiro capítulo de " + book.Name + ".");
+            return;
+        }
+        ResetBibleKeyboardSearch();
+        _bibleTypedReference = null;
+        _bibleUiUpdating = true;
+        try { BibleChaptersList.SelectedItem = target; BibleChaptersList.ScrollIntoView(target); }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync(direction > 0 ? 1 : int.MaxValue, null);
+        if (_bibleVerses.Count > 0) await ProjectBibleSelectionAsync();
+    }
+
+    private async Task NavigateBibleBookAsync(int direction)
+    {
+        if (BibleBooksList.SelectedItem is not BibleBookInfo current) return;
+        var target = BibleReferenceParser.Books.FirstOrDefault(book => book.Number == current.Number + direction);
+        if (target is null)
+        {
+            SetBibleStatus(direction > 0 ? "Último livro da Bíblia." : "Primeiro livro da Bíblia.");
+            return;
+        }
+        ResetBibleKeyboardSearch();
+        _bibleTypedReference = null;
+        _bibleUiUpdating = true;
+        try
+        {
+            BibleBooksList.SelectedItem = target;
+            BibleBooksList.ScrollIntoView(target);
+            BibleChaptersList.ItemsSource = Enumerable.Range(1, target.Chapters).ToList();
+            BibleChaptersList.SelectedItem = 1;
+            BibleChaptersList.ScrollIntoView(1);
+        }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync(1, null);
+        if (_bibleVerses.Count > 0) await ProjectBibleSelectionAsync();
+        RememberBibleHistory();
+    }
+
     private async void BiblePrevious_Click(object sender, RoutedEventArgs e) => await StepBibleVerseAsync(-1);
 
     private async void BibleNext_Click(object sender, RoutedEventArgs e) => await StepBibleVerseAsync(1);
@@ -3251,6 +3342,9 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        // A Central Bíblica recebe as setas mesmo quando o foco está no campo interno invisível.
+        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleKeyboardNavigation(e)) return;
+
         // Esc limpa somente a projeção; não encerra a música nem fecha o Lyravoxen.
         if (e.Key == System.Windows.Input.Key.Escape)
         {
