@@ -48,6 +48,8 @@ internal sealed record LyricsPreview
     };
 }
 
+internal sealed record LyricsCandidateSearchResult(bool Ok, List<LyricsPreview> Candidates, string Message);
+
 internal static class LyricsPreviewService
 {
     private static readonly HttpClient Http = CreateHttp();
@@ -184,6 +186,128 @@ internal static class LyricsPreviewService
         {
             return new LyricsPreview { Availability = LyricsAvailability.Error };
         }
+    }
+
+    /// <summary>
+    /// Busca várias versões para o operador escolher. Faz uma consulta por vez, identificando o cliente
+    /// e respeitando uma pausa curta entre consultas para não sobrecarregar o LRCLIB.
+    /// </summary>
+    public static async Task<LyricsCandidateSearchResult> SearchCandidatesAsync(string track, string artist)
+    {
+        track = CleanTitle(track);
+        artist = CleanTitle(artist);
+        if (track.Length == 0)
+            return new LyricsCandidateSearchResult(false, new List<LyricsPreview>(), "Informe o título da música.");
+
+        var queries = new List<string>();
+        if (artist.Length > 0)
+        {
+            queries.Add("q=" + Uri.EscapeDataString(track + " " + artist));
+            queries.Add("track_name=" + Uri.EscapeDataString(track) + "&artist_name=" + Uri.EscapeDataString(artist));
+        }
+        queries.Add("q=" + Uri.EscapeDataString(track));
+        queries.Add("track_name=" + Uri.EscapeDataString(track));
+
+        try
+        {
+            var items = new List<JsonElement>();
+            foreach (var query in queries.Distinct(StringComparer.Ordinal))
+            {
+                items.AddRange(await SearchCatalogQueriesAsync(new[] { query }));
+                if (items.Count >= 20) break;
+                if (query != queries.Last()) await Task.Delay(250);
+            }
+
+            var candidates = CandidatesByNames(items, track, artist);
+            return new LyricsCandidateSearchResult(
+                true,
+                candidates,
+                candidates.Count == 0
+                    ? "Nenhuma versão compatível foi encontrada. Confira o nome ou cole a letra manualmente."
+                    : candidates.Count + (candidates.Count == 1 ? " versão encontrada. Confira antes de usar." : " versões encontradas. Escolha a gravação correta."));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            AppLog.Info("Busca de candidatos LRCLIB falhou: " + ex.Message);
+            return new LyricsCandidateSearchResult(false, new List<LyricsPreview>(), "Não foi possível consultar o catálogo agora. Confira a internet ou cole a letra manualmente.");
+        }
+    }
+
+    /// <summary>
+    /// Transforma resultados do LRCLIB em candidatos explícitos. Não escolhe automaticamente uma versão:
+    /// a UI deve mostrar título, intérprete, estado e prévia antes de salvar.
+    /// </summary>
+    public static List<LyricsPreview> CandidatesByNames(IEnumerable<JsonElement> items, string track, string artist)
+    {
+        var list = items as IList<JsonElement> ?? items.ToList();
+        var typedTrack = Normalize(CleanTitle(track));
+        var typedArtist = Normalize(CleanTitle(artist));
+        if (typedTrack.Length == 0) return new List<LyricsPreview>();
+
+        var candidates = new List<(int Score, LyricsPreview Preview)>();
+        foreach (var item in list)
+        {
+            string Str(string name) =>
+                item.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String
+                    ? element.GetString() ?? ""
+                    : "";
+
+            var foundTrack = Str("trackName");
+            var foundArtist = Str("artistName");
+            var normalizedTrack = Normalize(foundTrack);
+            var normalizedArtist = Normalize(foundArtist);
+
+            var trackScore = NameScore(typedTrack, normalizedTrack);
+            var artistScore = typedArtist.Length == 0 ? 1 : NameScore(typedArtist, normalizedArtist);
+            var swappedTrackScore = typedArtist.Length == 0 ? 0 : NameScore(typedArtist, normalizedTrack);
+            var swappedArtistScore = NameScore(typedTrack, normalizedArtist);
+            var typedForTrack = typedTrack;
+            if (swappedTrackScore > trackScore && swappedTrackScore >= 3 && swappedArtistScore >= 1)
+            {
+                trackScore = swappedTrackScore;
+                artistScore = swappedArtistScore;
+                typedForTrack = typedArtist;
+            }
+
+            // Evita resultados vagos por nomes curtos ou que só compartilham uma palavra.
+            if (trackScore < 3 || (typedForTrack.Length < 6 && trackScore < 4 && artistScore < 3))
+                continue;
+
+            var syncedText = Str("syncedLyrics");
+            var plainText = Str("plainLyrics");
+            var cues = string.IsNullOrWhiteSpace(syncedText) ? new List<LyricCue>() : ParseLrc(syncedText);
+            var isSynced = cues.Count >= 2;
+            var cleanText = isSynced
+                ? string.Join("\n", LrcTextLines(syncedText)).Trim()
+                : !string.IsNullOrWhiteSpace(plainText)
+                    ? plainText.Replace("\r", "").Trim()
+                    : string.Join("\n", LrcTextLines(syncedText)).Trim();
+
+            if (cleanText.Length == 0) continue;
+
+            var preview = new LyricsPreview
+            {
+                Availability = isSynced ? LyricsAvailability.Synced : LyricsAvailability.PlainOnly,
+                FoundTrack = foundTrack,
+                FoundArtist = foundArtist,
+                ArtistMatches = typedArtist.Length == 0 || artistScore >= 2,
+                CueCount = isSynced ? cues.Count : 0,
+                Preview = FirstLines(cleanText.Replace("\r", "").Split('\n')),
+                PlainText = cleanText,
+                Cues = isSynced ? cues : new List<LyricCue>(),
+                CatalogResults = list.Count
+            };
+            candidates.Add((trackScore * 2 + artistScore * 2, preview));
+        }
+
+        return candidates
+            .OrderByDescending(item => item.Preview.Availability == LyricsAvailability.Synced)
+            .ThenByDescending(item => item.Score)
+            .Select(item => item.Preview)
+            .GroupBy(item => Normalize(item.FoundTrack) + "|" + Normalize(item.FoundArtist) + "|" + Normalize(item.PlainText), StringComparer.Ordinal)
+            .Select(group => group.First())
+            .Take(12)
+            .ToList();
     }
 
     private static double WordOverlap(string a, string b)
