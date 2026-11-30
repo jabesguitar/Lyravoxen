@@ -1,3 +1,50 @@
+# RETOMADA ATUAL — ERRO NA INICIALIZAÇÃO DO PORTÁTIL WINDOWS (30/11/2026)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch de trabalho:** `feature/lyrics-structure-fast-sync`  
+**Build testado pelo usuário:** Windows build #1255, código `444baad`  
+**CI #1255:** [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456)  
+**Backup específico do incidente:** `backup/portable-startup-failure-2026-11-30-444baad` (aponta para o código #1255).  
+**Backup anterior:** `backup/pre-live-bible-studio-2026-11-29-479d5b0` (preservado).
+
+## Incidente
+Ao executar o pacote portátil, o usuário vê:
+`Exception has been thrown by the target of an invocation.`
+O aplicativo mostra a janela de aviso e fica com a tela de inicialização/splash atrás. A mensagem externa não informa a causa; a InnerException e o stack trace estão no log criado pelo AppLog.
+
+## Próximo passo exato
+Obter o arquivo:
+`%LOCALAPPDATA%\Lyravoxen\logs\lyravoxen-20261130.log`
+
+No Windows:
+1. Pressionar `Win + R`.
+2. Colar `%LOCALAPPDATA%\Lyravoxen\logs` e pressionar Enter.
+3. Abrir o log mais recente no Bloco de Notas; na captura, procurar `lyravoxen-20261130.log`.
+4. Enviar o arquivo aqui (ou colar as últimas linhas que incluem `Erro inesperado`).
+
+Se a interface principal abrir após clicar OK, também pode clicar em 📋 Relatório e colar o relatório com Ctrl+V. Se só restar o splash e o aviso, usar o arquivo de log pelo Explorador.
+
+## O que já foi verificado
+- O handler global está em `App.xaml.cs`; escreve `args.Exception` completo no log, incluindo InnerException/stack trace, mas exibe somente a mensagem externa no diálogo.
+- O artifact #1255 foi baixado e inspecionado. O portátil contém EXE, DLL principal, deps/runtimeconfig .NET, assemblies WPF, assemblies WebView2, `WebView2Loader.dll` e motor nativo `lyravoxen_adblock.dll`.
+- A presença desses arquivos não comprova que todas as dependências compartilhadas do PC estão disponíveis. WebView2 Runtime é uma possibilidade a conferir, não uma causa diagnosticada.
+- Não foi encontrada evidência suficiente para culpar uma mudança específica. Não foram feitas alterações no código do aplicativo durante esta investigação.
+- A CI #1255 aprovou compilação e testes, mas não substitui a execução na máquina do usuário.
+
+## Checklist
+- [x] Ler o histórico/retomada da etapa #1255.
+- [x] Examinar a captura.
+- [x] Inspecionar o código de tratamento global/log.
+- [x] Inspecionar o pacote portátil real.
+- [x] Criar backup do código #1255.
+- [ ] Receber o log do computador afetado.
+- [ ] Identificar a causa interna e aplicar correção mínima.
+- [ ] Rodar CI, publicar pacote corrigido e pedir novo teste.
+
+**Não avançar para alterações aleatórias nem sobrescrever os backups.**
+
+---
+
 # RETOMADA ATUAL — ETAPA CONCLUÍDA EM CI / TESTE MANUAL PENDENTE (29/11/2026)
 
 **Repositório:** `jabesguitar/Lyravoxen`  
