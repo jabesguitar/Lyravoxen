@@ -2387,3 +2387,9 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Ajuda:** recebeu notas de auditoria e pendências para não prometer comportamento não implementado. A Ajuda deve continuar sendo atualizada a cada mudança real.
 - **Relatório completo para continuidade/Claude:** `docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md`.
 - **Status:** auditoria e handoff registrados; nenhuma alteração funcional no player, Bíblia, Estúdio, Pedidos ou protocolo remoto foi feita neste commit documental. Próxima ação obrigatória: corrigir persistência do cadastro manual e isolamento do rascunho ao vivo com testes focados; validar Pedidos; redesenhar Bíblia e Estúdio em commits isolados; atualizar controle/Ajuda; CI completo.
+
+
+## 30/11/2026 — Ajuda alinhada à auditoria
+- Commit [b3d7c21](https://github.com/jabesguitar/Lyravoxen/commit/b3d7c214b6524933f2fdaf2ca33f45d670f87e5f) atualizou MainWindow.Help.cs nas páginas Ao Vivo, Estúdio e Bíblia.
+- A Ajuda agora distingue funções atuais de redesenhos/testes ainda pendentes e registra que sincronização salva deve ser usada por VideoId sem interromper o Ao Vivo, sem declarar essa meta como integralmente validada.
+- Nenhuma lógica de player, áudio, Bíblia, Estúdio, Pedidos ou controle remoto foi modificada neste commit; apenas texto de Ajuda.
