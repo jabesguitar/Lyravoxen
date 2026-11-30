@@ -2,7 +2,7 @@
 
 **Última etapa concluída (30/11/2026):** painel de busca/prévia e associação de letras dentro dos cartões Pedidos; salvamento isolado por VideoId no arquivo permanente; sincronização texto-only por marcação de estrofes; Help e CI #1237 aprovados. Código 5ef1292; CI https://github.com/jabesguitar/Lyravoxen/actions/runs/46336568751. Artefatos Windows x64/ZIP/instalador publicados. Pendente somente teste manual no computador, LRCLIB real e projetor/Holyrics. Backup anterior à etapa: backup/request-lyrics-workspace-2026-11-30.
 
-**Etapa ativa em 30/11/2026:** ampliar a janela Pedidos com busca e prévia de letras para músicas sem sincronização, associação por ID exato ao arquivo permanente e marcação por estrofe quando o catálogo só fornecer texto. Não alterar Biblioteca/lista principal, histórico, pedidos JSON/fila, player/áudio, Bíblia, Estúdio ou Controle mobile. Backup: backup/request-lyrics-workspace-2026-11-30; registro pré-código antes de implementar.
+**Registro de planejamento preservado (30/11/2026):** a etapa descrita abaixo foi concluída. O escopo autorizado era ampliar a janela Pedidos com busca/prévia, associação por ID exato e marcação por estrofe, mantendo Biblioteca/lista principal, histórico, pedidos JSON/fila, player/áudio, Bíblia, Estúdio e Controle mobile fora das alterações. Implementação e resultado final constam no histórico e na retomada atual.
 
 
 **Etapa aberta em 29/11/2026:** nova reconstrução da aba Cadastro de Letras com cards grandes/sidebar, rascunho por música sem modal ao vivo, busca automática de cue salva para pedidos e Central Bíblica modernizada. Backup: backup/rebuild-studio-bible-live-2026-11-29; registro pré-código antes de implementar. O código anterior permanece como base preservada.
