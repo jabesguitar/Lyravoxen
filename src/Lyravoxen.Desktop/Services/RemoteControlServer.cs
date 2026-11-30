@@ -363,7 +363,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="pinbox"><input id="pin" inputmode="numeric" placeholder="PIN mostrado no computador" autocomplete="off">
 <div class="row"><button class="main" onclick="savePin()">Entrar</button></div></div>
 <div id="app" style="display:none">
-<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button></div>
+<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
 <div id="p-live" style="display:none">
@@ -477,6 +477,44 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  </div>
 </div>
 
+<div id="p-help" style="display:none">
+ <div class="card">
+  <h2>❔ Ajuda do controle</h2>
+  <div class="dim">Orientações rápidas para usar o celular sem interromper a música nem substituir sincronizações salvas.</div>
+ </div>
+ <details class="card collapsible" open>
+  <summary>▶ Ao vivo e projeção</summary>
+  <div class="dim">
+   <p><b>No telão agora:</b> mostra a frase que está sendo projetada. Use ◀ Frase / Frase ▶ quando quiser navegar manualmente. “Voltar ao automático” retoma os tempos salvos da música atual.</p>
+   <p><b>Limpar telão:</b> apaga a projeção, mas não para a música. Os comandos de letra/projeção não reiniciam nem reposicionam o player.</p>
+   <p><b>Sincronização salva:</b> se a faixa já possui tempos gravados, o Ao Vivo os utiliza automaticamente. Não precisa iniciar reconhecimento ou cadastrar a mesma letra novamente.</p>
+  </div>
+ </details>
+ <details class="card collapsible">
+  <summary>♫ Cadastro de Letras e rascunhos</summary>
+  <div class="dim">
+   <p>O controle pode pesquisar letras no catálogo gratuito, mostrar versões e importar texto ou letra com tempos para o computador. O conteúdo importado fica como <b>rascunho</b> até ser salvo no Cadastro de Letras.</p>
+   <p>O rascunho é isolado pelo vídeo. Ao preparar/tocar outra música, a edição pendente fica suspensa e não interfere no Ao Vivo, não é salva nem descartada automaticamente e não abre confirmação para substituir. Ao voltar ao mesmo vídeo, a edição pode ser retomada.</p>
+   <p>Quando a gravação já tem sincronização salva, o controle permite projetar os blocos existentes, mas não substitui os tempos salvos por uma pesquisa ou edição pendente.</p>
+  </div>
+ </details>
+ <details class="card collapsible">
+  <summary>📥 Pedidos e próxima música</summary>
+  <div class="dim">
+   <p>Preparar um pedido coloca o vídeo na próxima posição sem interromper a música atual. Ao tocar, o Lyravoxen procura primeiro a sincronização salva para o VideoId exato.</p>
+   <p>Se for outra gravação, pode reaproveitar uma única ficha sincronizada da Biblioteca quando título e intérprete identificarem a mesma música sem ambiguidade. A ficha original permanece intacta; os tempos são usados apenas na reprodução do vídeo preparado.</p>
+   <p>Se houver mais de uma música possível, apenas texto sem tempos ou uma sugestão externa ainda não salva, não será associada automaticamente. Nesses casos a música toca sem uma letra incerta, e você poderá conferir os nomes/versão antes de usar.</p>
+  </div>
+ </details>
+ <details class="card collapsible">
+  <summary>⚠ Erro inesperado ou letra fora de sincronia</summary>
+  <div class="dim">
+   <p>Se aparecer um erro inesperado, no computador clique em <b>Relatório</b> e envie o texto completo. A captura da janela, sem o relatório/stack trace, nem sempre identifica a linha responsável.</p>
+   <p>Se a música tocar sem letra, confira se há tempos salvos na ficha original e se o título/intérprete do vídeo preparado correspondem à mesma música. Uma correspondência ambígua nunca deve ser forçada.</p>
+  </div>
+ </details>
+</div>
+
 <div id="p-bible">
 <input id="ref" placeholder="Ex.: João 3 16 (use o microfone do teclado)" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')go()">
 <div class="row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="cmd('clear')">Limpar telão</button></div>
@@ -518,7 +556,7 @@ async function act(c,a,hold){
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';if(t==='live'||t==='lyrics'){pollLive();}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='live'||t==='lyrics'){pollLive();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
