@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,46 +10,11 @@ namespace Lyravoxen;
 // Enquanto digita o nome do livro, ele já fica destacado na lista.
 public partial class MainWindow
 {
-    private static readonly Regex LeadingBookPattern = new(
-        @"^\s*(?<num>[1-3])?\s*(?<word>\p{L}+)", RegexOptions.CultureInvariant);
-
-    private static string FoldKey(string value)
-    {
-        var decomposed = value.ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(decomposed.Length);
-        foreach (var c in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsLetterOrDigit(c)) builder.Append(c);
-        }
-        return builder.ToString();
-    }
-
-    /// <summary>Acha o livro pelo começo do nome ou pela abreviação ("o" → Oseias, "sl" → Salmos, "1co").</summary>
-    private static BibleBookInfo? FindBookByPrefix(string text, out string rest)
-    {
-        rest = "";
-        var match = LeadingBookPattern.Match(text);
-        if (!match.Success) return null;
-        var key = FoldKey(match.Groups["num"].Value + match.Groups["word"].Value);
-        if (key.Length == 0) return null;
-        rest = text.Substring(match.Length);
-
-        var exact = BibleReferenceParser.Books.FirstOrDefault(b =>
-            FoldKey(b.Name) == key || b.Aliases.Any(a => FoldKey(a) == key));
-        if (exact is not null) return exact;
-
-        return BibleReferenceParser.Books.FirstOrDefault(b =>
-            FoldKey(b.Name).StartsWith(key, StringComparison.Ordinal) ||
-            b.Aliases.Any(a => FoldKey(a).StartsWith(key, StringComparison.Ordinal)));
-    }
-
-    /// <summary>Se o texto não é uma referência completa, troca o começo do nome pelo nome do livro.</summary>
     private void ExpandTypedBookPrefix()
     {
         var text = BibleSearchBox.Text.Trim();
         if (text.Length == 0 || BibleReferenceParser.TryParseReference(text, allowBookOnly: true) is not null) return;
-        var book = FindBookByPrefix(text, out var rest);
+        var book = BibleReferenceParser.FindBookByPrefix(text, out var rest);
         if (book is null) return;
         BibleSearchBox.Text = book.Name + rest;
     }
@@ -60,7 +22,7 @@ public partial class MainWindow
     private void BibleSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!IsLoaded || _bibleUiUpdating) return;
-        var book = FindBookByPrefix(BibleSearchBox.Text, out _);
+        var book = BibleReferenceParser.FindBookByPrefix(BibleSearchBox.Text, out _);
         if (book is null || ReferenceEquals(BibleBooksList.SelectedItem, book)) return;
         _bibleUiUpdating = true;
         try
