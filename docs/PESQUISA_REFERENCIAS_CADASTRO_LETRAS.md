@@ -153,3 +153,13 @@ Esta proposta não está aprovada como design final. A próxima fase deve audita
 - **EasyWorship:** edição Words/Slides mantém a distinção texto-fonte/slide e divisão explícita por atalho. <https://support.easyworship.com/support/solutions/articles/24000020402-adding-and-editing-songs>
 - **ProPresenter Reflow:** editar, dividir, juntar e conferir quebras com prévia. <https://support.renewedvision.com/hc/en-us/articles/34513457866899-How-to-Use-Reflow-Editor-in-ProPresenter>
 - Esses produtos confirmam que o fluxo desejado já é uma prática real de software de projeção. O Lyravoxen aproveitou padrões, não copiou código. A licença GPL-3.0 de Quelea/FreeShow não foi importada.
+
+
+## 30/11/2026 — Comparação aplicada à rodada funcional #1292
+
+- **FreeShow:** documentação confirma edição/organização de slides e apresentações com sequência editável. Padrão aplicado: grade responsiva de cartões, maior densidade e separação entre sequência e ferramentas. <https://freeshow.app/docs/show> · <https://freeshow.app/docs/editing>
+- **OpenLP:** documentação de músicas e versos reforça que letra-fonte, versos e ordem de apresentação são conceitos distintos. Padrão preservado: manter seções e ordem de execução sem destruir o texto-fonte. <https://manual.openlp.org/songs.html>
+- **EasyWorship:** documentação de Words/Slides confirma edição do texto e divisão em slides separados. Padrão aplicado: cartões de projeção sem alterar a letra original. <https://support.easyworship.com/support/solutions/articles/24000020402-adding-and-editing-songs>
+- **ProPresenter:** Reflow Editor oferece edição, divisão/junção e prévia de quebras. Padrão de interação usado como referência para manter edição e prévia lado a lado. <https://support.renewedvision.com/hc/en-us/articles/34513457866899-How-to-Use-Reflow-Editor-in-ProPresenter>
+- **Decisão de arquitetura:** não copiar código nem importar dependências pesadas; o Lyravoxen mantém o parser, modelos e serviços locais e recebeu somente o layout responsivo e a busca de prefixos compartilhada/testável.
+- **Implementação validada:** CI #1292 SUCCESS, WPF build, timeline, C# static e Playwright mobile aprovados. O teste manual de visualização no monitor/projetor ainda é necessário.

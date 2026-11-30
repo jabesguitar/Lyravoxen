@@ -1,3 +1,46 @@
+# RETOMADA ATUAL — RESULTADOS DA EXECUÇÃO FUNCIONAL #1292 (30/11/2026)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**Código testado:** [6e3cc82](https://github.com/jabesguitar/Lyravoxen/commit/6e3cc8233d15bff32949b859618f4506cd7785c5)  
+**CI:** [#1292 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46354921225)  
+**Backup:** `backup/pre-execution-2026-11-30-15d2d6d`  
+**Relatório técnico:** [Relatório de auditoria e handoff](docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md).
+
+## Entregue e validado automaticamente
+- [x] Backup criado antes de qualquer alteração funcional.
+- [x] Estúdio: grade responsiva WrapPanel (238×158), mais cartões por tela, lateral proporcionalmente menor e Help atualizado.
+- [x] Bíblia: função compartilhada FindBookByPrefix; prefixos/abreviações e sufixos de referência cobertos por testes; ambiguidade Jo/Jó corrigida.
+- [x] Layout bíblico: prévia ampliada e colunas de seleção reequilibradas.
+- [x] Persistência: round-trip de cadastro, metadados, cues, seções, ordem e ajustes no arquivo permanente por VideoId; outro ID não herda a sincronização.
+- [x] Ao Vivo: teste estático protege restauração de rascunho por VideoId e ausência de modal em LoadVideoAsync; player/áudio não foram modificados.
+- [x] Ajuda: textos refletem o layout atual e o comportamento da busca bíblica.
+- [x] Testes offline, Help coverage, C# static, Worker, formulário, Playwright mobile, WPF build e timeline passaram.
+- [x] Portable ZIP, pacote Windows x64 e instalador foram gerados.
+
+## Artefatos #1292
+- Windows x64: ID `15348445933`.
+- ZIP portátil: ID `15347986813`.
+- Instalador: ID `15347608037`.
+- Link: [Actions #1292 — Artifacts](https://github.com/jabesguitar/Lyravoxen/actions/runs/46354921225).
+
+## Pendências que exigem PC real
+- [ ] Executar o novo portable no computador que apresentou o erro anterior.
+- [ ] Conferir a grade de Letras e a Central Bíblica na resolução usada pelo operador.
+- [ ] Testar um pedido real com VideoId sincronizado → preparar próxima → tocar → conferir cues e projeção.
+- [ ] Testar projeção real no monitor/Holyrics.
+- [ ] Testar voz/Whisper no hardware; log anterior apontou ausência de AVX2, limitação distinta do build.
+
+## Próxima etapa
+1. Teste físico do portable #1292 e da interface no PC do usuário.
+2. Teste ponta a ponta de Pedidos como próxima com uma gravação que já tenha cues salvas.
+3. Corrigir somente regressões reproduzidas; manter player, biblioteca, fila, Worker, histórico, temas e integração Holyrics protegidos.
+4. Depois do teste físico, decidir próximos ajustes de densidade/legibilidade e sincronização do controle remoto.
+
+**Não mesclar em main. Não apagar os backups. Não declarar os testes físicos como concluídos por causa do CI.**
+
+---
+
 
 
 # RETOMADA ATUAL — AUDITORIA #1270 E PRÓXIMA IMPLEMENTAÇÃO (30/11/2026)
