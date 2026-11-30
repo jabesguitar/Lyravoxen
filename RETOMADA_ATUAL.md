@@ -1,3 +1,47 @@
+
+
+# RETOMADA ATUAL — AUDITORIA #1270 E PRÓXIMA IMPLEMENTAÇÃO (30/11/2026)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**HEAD auditado:** [d1332ee](https://github.com/jabesguitar/Lyravoxen/commit/d1332ee8dc8daa282bbc239dab4ca06a5ecdb4f6)  
+**CI #1270:** [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46347295746)  
+**Artefatos #1270:** Installer `15344982645`, portable `15344951611`, Windows x64 `15344906658`.  
+**Relatório de handoff:** [Auditoria e requisitos para Claude](docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md).
+
+## O que foi confirmado
+- Correção do erro de inicialização do portable incorporada ao HEAD #1270; CI verde e artefatos disponíveis. Ainda requer execução física no PC.
+- Bíblia já tem parser/referências, busca e placas; redesenho solicitado ainda não corresponde ao que o usuário espera.
+- Estúdio ainda usa grade de 2 colunas, cartões altos e sidebar rolável; não cumpre o pedido de mais cartões visíveis e menos rolagem.
+- SaveLyricsEditor_Click persiste metadados/texto/ordem/cues no objeto e no armazenamento, mas bloqueia salvamento se CurrentVideoHasSavedSynchronization() for true. Reproduzir o relato de cadastro manual não sincronizado antes de remover proteções.
+- Ao Vivo reconhece cues salvas por VideoId; StageLyricsCatalogResult contém modal quando há rascunho sujo. Mapear chamadores e garantir que troca/execução ao vivo não pergunte, sem perder o rascunho.
+- Pedidos tem busca/associação de letra pelo ID exato desde #1237; ainda falta teste ponta a ponta de pedido como próxima com sincronização automática sem conferência manual.
+- Controle remoto já contém comandos de letras e Bíblia; preservar contrato e atualizar somente áreas afetadas.
+- Ajuda deve descrever apenas o comportamento efetivamente entregue.
+
+## Próximas tarefas — nesta ordem
+1. Reproduzir e corrigir persistência do cadastro manual (texto, metadados, ordem e cues) com testes de ida e volta pelo mesmo VideoId.
+2. Mapear chamadores de confirmação/rascunho em LoadVideoAsync, StageLyricsCatalogResult e preparação de próxima; separar cache de rascunho por VideoId da reprodução ao vivo e remover modal do caminho Ao Vivo.
+3. Testar pedido recebido → preparar como próxima → tocar → recuperar cues salvas e avançar automaticamente. Corrigir somente se teste falhar.
+4. Reconstruir Central Bíblica: prefixos/abreviações, seleção de livro/capítulo/versículos em placas grandes, intervalo e prévia/versão claramente identificada.
+5. Reconstruir Estúdio: grade responsiva com 3–4 cartões em tela larga, cartões legíveis, sidebar minimalista/recolhível, menos rolagem, um clique projeta e atalhos mantidos.
+6. Atualizar apenas Letras/Bíblia/Ao Vivo no Controle remoto quando houver mudança funcional; manter comandos existentes e testes mobile.
+7. Atualizar Ajuda, memória, histórico e retomada; rodar CI completo; revisar diff e backups.
+
+## Limites e proteções
+Não alterar player/áudio/transporte/roteamento, YouTube/WebView, Biblioteca Offline, histórico de músicas, JSON/fila/Worker/formulário de Pedidos, integração compartilhada Holyrics, temas ou outras abas sem causa reproduzida e teste. Não mesclar em main sem autorização. Backups preservados: `backup/pre-live-bible-studio-2026-11-29-479d5b0`, `backup/portable-startup-failure-2026-11-30-444baad`, `backup/rebuild-studio-bible-2026-11-29`.
+
+## Estado deste registro
+- [x] Inspecionar HEAD #1270 e workflow/artefatos.
+- [x] Auditar código atual da Bíblia, Estúdio, Ao Vivo, Pedidos e controle remoto.
+- [x] Criar relatório de handoff para Claude.
+- [x] Atualizar MEMORIA_CONTINUA.md e histórico.
+- [x] Registrar esta retomada.
+- [ ] Atualizar Ajuda com ressalva de status/pendências sem afirmar implementação inexistente.
+- [ ] Implementar correções funcionais na ordem acima.
+- [ ] Executar CI e validar no PC/Holyrics.
+
+**Protocolo obrigatório:** antes de qualquer ação futura, ler AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e o relatório de handoff.
 # RETOMADA ATUAL — CORREÇÃO DO ERRO DO PORTABLE EM VALIDAÇÃO (30/11/2026)
 
 **Repositório:** `jabesguitar/Lyravoxen`  
