@@ -125,6 +125,11 @@ public partial class MainWindow
     private string LyricsTextForNowFromRemote(string text)
     {
         if (_currentVideo is null) return "Nenhuma música carregada.";
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            StoreLyricsEditorSessionBeforeMediaTransition();
+            return "O rascunho atual do Cadastro foi preservado. O controle não substituiu a edição pendente nem alterou a projeção ao vivo; salve/cancele esse rascunho no computador antes de preparar outra letra para esta faixa.";
+        }
         var problem = ValidateLyricsText(text, out var cleaned);
         if (problem is not null) return problem;
         ManualLyricsBox.Text = cleaned;
@@ -200,6 +205,11 @@ public partial class MainWindow
 
     private string RebuildRemoteLyricsCards()
     {
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            StoreLyricsEditorSessionBeforeMediaTransition();
+            return "O rascunho atual foi preservado. A reconstrução pelo controle não substituirá uma edição pendente; retome ou salve o cadastro no computador primeiro.";
+        }
         if (CurrentVideoHasSavedSynchronization())
             return "Esta gravação já tem letra sincronizada salva. Os cartões continuam disponíveis para projeção, mas não podem ser reconstruídos ou editados.";
         if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
