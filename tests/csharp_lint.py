@@ -172,8 +172,8 @@ if 'O rascunho é isolado pelo vídeo' not in remote_help or 'correspondência a
     problems.append('Controle remoto: Ajuda deve explicar isolamento de rascunho e sincronização automática segura')
 remote_live_path=os.path.join(D,'MainWindow.RemoteLive.cs')
 remote_live=open(remote_live_path,encoding='utf-8').read()
-now_paste=re.search(r'private string LyricsTextForNowFromRemote\\(.*?(?=\\n    /// <summary>)',remote_live,re.S)
-rebuild_remote=re.search(r'private string RebuildRemoteLyricsCards\\(.*?(?=\\n    private string BuildRemoteLyricsStateJson)',remote_live,re.S)
+now_paste=re.search(r'private string LyricsTextForNowFromRemote\(.*?(?=\n    /// <summary>)',remote_live,re.S)
+rebuild_remote=re.search(r'private string RebuildRemoteLyricsCards\(.*?(?=\n    private string BuildRemoteLyricsStateJson)',remote_live,re.S)
 if not now_paste or 'if (_lyricsEditorHasUnsavedChanges)' not in now_paste.group(0):
     problems.append('Controle remoto: colar letra na faixa atual deve preservar um rascunho pendente')
 if not rebuild_remote or 'if (_lyricsEditorHasUnsavedChanges)' not in rebuild_remote.group(0):
