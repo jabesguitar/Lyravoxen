@@ -126,6 +126,9 @@ public static class BibleReferenceParser
     public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<BibleBookInfo>();
+        var numericPrefix = text.Trim();
+        if (numericPrefix is "1" or "2" or "3")
+            return Books.Where(book => book.Name.StartsWith(numericPrefix + " ", StringComparison.Ordinal)).ToArray();
         var match = LeadingBookPrefix.Match(text);
         if (!match.Success) return Array.Empty<BibleBookInfo>();
         var typedWord = match.Groups["word"].Value;

@@ -32,9 +32,7 @@ public partial class MainWindow
             return;
         }
         var numericBookPrefix = text.Trim() is "1" or "2" or "3";
-        IReadOnlyList<BibleBookInfo> matches = numericBookPrefix
-            ? BibleReferenceParser.Books.Where(book => book.Name.StartsWith(text.Trim() + " ", StringComparison.Ordinal)).ToArray()
-            : BibleReferenceParser.FindBooksByPrefix(text);
+        var matches = BibleReferenceParser.FindBooksByPrefix(text);
         var numbers = matches.Select(book => book.Number).ToHashSet();
         _bibleUiUpdating = true;
         try

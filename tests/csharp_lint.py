@@ -130,7 +130,7 @@ if 'BibleSourceBox' not in xaml_text or 'VERSÃO BÍBLICA' not in xaml_text:
     problems.append('Bíblia: seletor de versão deve permanecer acima do painel de leitura')
 if 'Visibility="Collapsed" Height="0" Width="0"' not in xaml_text or 'Segure para falar (F4)' in xaml_text:
     problems.append('Bíblia: controles visíveis de microfone/voz devem ser removidos sem quebrar referências internas')
-if 'matches.Count == 0' not in quick_bible or 'BibleSearchBox.Clear()' not in quick_bible or 'text is not ("1" or "2" or "3")' not in quick_bible:
+if 'matches.Count == 0' not in quick_bible or 'BibleSearchBox.Clear()' not in quick_bible or '!numericBookPrefix' not in quick_bible:
     problems.append('Bíblia: prefixo inválido deve limpar a busca, preservando prefixos numéricos incompletos')
 if 'File.Move(temporaryFile, _bibleShortcutsFile, overwrite: true)' not in main_text:
     problems.append('Bíblia: histórico/favoritos devem ser persistidos com gravação atômica')
