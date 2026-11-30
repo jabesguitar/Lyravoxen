@@ -132,7 +132,7 @@ if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch
 
 
 # 8) Regressões do pedido atual: rascunho isolado, índices de transcrição e sync salva por equivalência segura.
-stage_match=re.search(r'private bool StageLyricsCatalogResult\\(.*?(?=\\n    private void UpdateLyricsSaveState)',editor_text,re.S)
+stage_match=re.search(r'private bool StageLyricsCatalogResult\(.*?(?=\n    private void UpdateLyricsSaveState)',editor_text,re.S)
 if not stage_match:
     problems.append('Cadastro: não foi possível localizar StageLyricsCatalogResult')
 else:
