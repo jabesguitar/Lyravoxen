@@ -247,7 +247,7 @@ public sealed class HolyricsClient
         var settings = Load();
         if (settings is null) return "Holyrics: ainda não configurado (use Conectar Holyrics).";
         var text = new StringBuilder();
-        var actions = RequiredActions.Concat(new[] { "GetCurrentQuickPresentation", "GetCurrentPresentation" });
+        var actions = RequiredActions.Concat(new[] { "GetCurrentPresentation" });
         foreach (var action in actions)
         {
             try
