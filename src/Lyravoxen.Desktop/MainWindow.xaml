@@ -477,7 +477,7 @@
        <Button Grid.Column="0" Content="⚡ Voltar ao automático" Click="SetLyricsAutomaticMode_Click" MinHeight="35" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
        <Button Grid.Column="1" Content="✋ Manual" Click="SetLyricsManualMode_Click" MinHeight="35" Margin="2"/>
       </Grid>
-      <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Avanço automático pela letra sincronizada" IsChecked="True" Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="2,2,2,7"/>
+      <CheckBox x:Name="AutoLyricsProjectionToggle" Content="Avanço automático pela letra sincronizada" Checked="LyricsProjectionMode_Checked" Unchecked="LyricsProjectionMode_Unchecked" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="10" Margin="2,2,2,7"/>
       <Grid Margin="0,0,0,8">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
        <Button Grid.Column="0" Content="Projetar selecionado · F8" Click="ProjectSelectedLyricsCard_Click" MinHeight="35" Margin="2" Background="{DynamicResource Brush_087F9E}"/>
