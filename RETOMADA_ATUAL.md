@@ -379,3 +379,8 @@ Baixar o Portable da CI #1376 e executar o teste manual descrito acima. Não red
 
 ## Próxima ação
 Aguardar CI após `2532230`. Se passar, baixar o Portable e validar: clicar uma vez num versículo deve projetar; clicar noutro deve atualizar a mesma apresentação rápida, sem acumular janelas; a janela principal do Holyrics deve continuar aberta. Não redesenhar o layout.
+
+## 30/11/2026 — Ajustes do verificador CI após a correção de um clique
+- A CI #1379 encontrou apenas duas verificações estáticas desatualizadas: o XAML ainda tinha um vínculo de duplo clique duplicado (removido por completo) e a Ajuda precisava citar nominalmente `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation` para documentar o fluxo API + limpeza nativa.
+- Correção: remover todas as ocorrências restantes do vínculo antigo no XAML e manter os nomes das duas ações API na explicação da Ajuda.
+- Nenhuma alteração adicional na lógica funcional da projeção ou na limpeza de janelas.

@@ -236,3 +236,7 @@ Registrar a retomada e então implementar o modo de digitação direta, eliminar
 - **Layout visual:** manter exatamente a distribuição aprovada da Central Bíblica.
 - **Backup pré-alteração:** `backup/bible-single-click-window-cleanup-2026-11-30-0894e07`.
 - **CI:** pendente após commit `2532230`; teste manual pendente.
+## 30/11/2026 — Ajustes do verificador CI após a correção de um clique
+- A CI #1379 encontrou apenas duas verificações estáticas desatualizadas: o XAML ainda tinha um vínculo de duplo clique duplicado (removido por completo) e a Ajuda precisava citar nominalmente `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation` para documentar o fluxo API + limpeza nativa.
+- Correção: remover todas as ocorrências restantes do vínculo antigo no XAML e manter os nomes das duas ações API na explicação da Ajuda.
+- Nenhuma alteração adicional na lógica funcional da projeção ou na limpeza de janelas.
