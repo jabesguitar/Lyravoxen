@@ -3349,6 +3349,9 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        // A localização rápida consome Escape/Enter/setas antes dos atalhos globais da Bíblia.
+        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleQuickEntryKey(e)) return;
+
         // Esc limpa somente a projeção; não encerra a música nem fecha o Lyravoxen.
         if (e.Key == System.Windows.Input.Key.Escape)
         {

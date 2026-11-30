@@ -250,6 +250,23 @@ if '"GetCurrentQuickPresentation"' not in holyrics_client or '"CloseCurrentQuick
 if 'GetCurrentQuickPresentation' not in help_source or 'CloseCurrentQuickPresentation' not in help_source:
     problems.append('Ajuda: explicar a prevenção de janelas rápidas acumuladas e permissões do token')
 
+# 11) Central Bíblica: iniciais e entrada rápida em primeiro plano, sem redesenhar o layout base.
+quick_bible=open(os.path.join(D,'MainWindow.QuickBible.cs'),encoding='utf-8').read()
+parser_source=open(os.path.join(D,'Models','BibleReferenceParser.cs'),encoding='utf-8').read()
+if 'SplitTypedBookPrefix' not in parser_source or 'withoutOrdinal' not in parser_source:
+    problems.append('Bíblia: pesquisa precisa aceitar prefixos do nome sem ordinal e iniciais separadas')
+if 'BibleQuickEntryOverlay' not in xaml_text or 'BibleQuickEntryBookText' not in xaml_text or 'BibleQuickEntryChapterText' not in xaml_text or 'BibleQuickEntryVerseText' not in xaml_text:
+    problems.append('Bíblia: falta o painel de localização rápida Livro/Capítulo/Versículo')
+if 'HandleBibleQuickEntryText(e)' not in quick_bible or 'HandleBibleQuickEntryKey(e)' not in main_text:
+    problems.append('Bíblia: teclado global precisa alimentar e controlar a localização rápida')
+if 'AdvanceBibleQuickEntryAsync' not in quick_bible or 'LocateBibleReferenceAsync(project: true)' not in quick_bible:
+    problems.append('Bíblia: Enter deve avançar Livro/Capítulo/Versículo e projetar somente ao confirmar o versículo')
+if 'SAM' not in help_source or 'S A M' not in help_source or 'LOCALIZAÇÃO RÁPIDA' not in help_source:
+    problems.append('Ajuda: explicar pesquisa por iniciais e painel de localização rápida')
+if 'BibleQuickEntryOverlay' not in quick_bible or 'BibleQuickEntryOverlay.Visibility = Visibility.Collapsed' not in quick_bible:
+    problems.append('Bíblia: o painel rápido precisa abrir e fechar sem persistir sobre as outras abas')
+
+
 if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT,'tests','Lyravoxen.TimelineTests','Program.cs'),encoding='utf-8').read():
     problems.append('Teste de regressão: cobrir títulos com indicação tom alto')
 

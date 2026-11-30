@@ -122,26 +122,72 @@ public static class BibleReferenceParser
     private static string FoldBookKey(string value) =>
         Regex.Replace(NormalizeText(value), @"[^a-z0-9]", "");
 
-    /// <summary>Returns every book matching the leading typed prefix, keeping ambiguous prefixes visible.</summary>
+    private static (string Key, string Rest) SplitTypedBookPrefix(string text)
+    {
+        var trimmed = text.TrimStart();
+        var tokens = Regex.Matches(trimmed, @"\S+").Cast<Match>().ToList();
+        if (tokens.Count == 0) return ("", "");
+
+        var index = 0;
+        var number = "";
+        if (tokens[0].Value is "1" or "2" or "3")
+        {
+            number = tokens[0].Value;
+            index++;
+            if (index >= tokens.Count) return (number, "");
+        }
+
+        var first = tokens[index];
+        if (first.Value.Length == 1 && char.IsLetter(first.Value[0]))
+        {
+            var initials = new StringBuilder();
+            var last = index;
+            while (last < tokens.Count && tokens[last].Value.Length == 1 && char.IsLetter(tokens[last].Value[0]))
+            {
+                initials.Append(tokens[last].Value);
+                last++;
+            }
+            if (last - index >= 2)
+            {
+                var end = tokens[last - 1].Index + tokens[last - 1].Length;
+                return (FoldBookKey(number + initials), trimmed[end..]);
+            }
+        }
+
+        var wordEnd = first.Index + first.Length;
+        return (FoldBookKey(number + first.Value), trimmed[wordEnd..]);
+    }
+
+    private static IEnumerable<string> BookSearchKeys(BibleBookInfo book)
+    {
+        yield return FoldBookKey(book.Name);
+        var withoutOrdinal = Regex.Replace(book.Name, @"^[1-3]\s+", "");
+        if (!string.Equals(withoutOrdinal, book.Name, StringComparison.Ordinal))
+            yield return FoldBookKey(withoutOrdinal);
+        foreach (var alias in book.Aliases)
+            yield return FoldBookKey(alias);
+        var words = Regex.Matches(book.Name, @"[\p{L}]+").Cast<Match>().Select(m => m.Value).ToArray();
+        if (words.Length > 1)
+            yield return FoldBookKey(string.Concat(words.Select(word => word[..1])));
+    }
+
+    /// <summary>Returns every book matching a name prefix, abbreviation or typed initials.</summary>
     public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<BibleBookInfo>();
         var numericPrefix = text.Trim();
         if (numericPrefix is "1" or "2" or "3")
             return Books.Where(book => book.Name.StartsWith(numericPrefix + " ", StringComparison.Ordinal)).ToArray();
-        var match = LeadingBookPrefix.Match(text);
-        if (!match.Success) return Array.Empty<BibleBookInfo>();
-        var typedWord = match.Groups["word"].Value;
-        var key = FoldBookKey(match.Groups["num"].Value + typedWord);
+
+        var (key, _) = SplitTypedBookPrefix(text);
         if (key.Length == 0) return Array.Empty<BibleBookInfo>();
-        if (typedWord.Equals("Jó", StringComparison.OrdinalIgnoreCase) && match.Groups["num"].Value.Length == 0)
+        if (key == "jo" && text.TrimStart().StartsWith("Jó", StringComparison.OrdinalIgnoreCase))
             return Books.Where(book => book.Name == "Jó").ToArray();
-        var exactAlias = Books.Where(book => book.Aliases.Any(alias => FoldBookKey(alias) == key)).ToArray();
-        if (exactAlias.Length > 0) return exactAlias;
-        var exactName = Books.Where(book => FoldBookKey(book.Name) == key).ToArray();
-        if (exactName.Length > 0) return exactName;
-        return Books.Where(book => FoldBookKey(book.Name).StartsWith(key, StringComparison.Ordinal) ||
-            book.Aliases.Any(alias => FoldBookKey(alias).StartsWith(key, StringComparison.Ordinal))).ToArray();
+
+        var exact = Books.Where(book => BookSearchKeys(book).Contains(key, StringComparer.Ordinal)).ToArray();
+        if (exact.Length > 0) return exact;
+        return Books.Where(book => BookSearchKeys(book).Any(candidate =>
+            candidate.StartsWith(key, StringComparison.Ordinal))).ToArray();
     }
 
     /// <summary>Finds the first match and preserves any remaining chapter/reference text.</summary>
@@ -195,6 +241,16 @@ public static class BibleReferenceParser
             }
         }
 
+        if (book is null)
+        {
+            var candidates = FindBooksByPrefix(text);
+            if (candidates.Count == 1)
+            {
+                var split = SplitTypedBookPrefix(text);
+                book = candidates[0];
+                tail = NormalizeText(split.Rest);
+            }
+        }
         if (book is null) return null;
 
         int chapter;

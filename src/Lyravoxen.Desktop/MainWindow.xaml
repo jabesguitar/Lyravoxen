@@ -721,6 +721,31 @@
    </Grid>
   </Grid>
   <StackPanel Grid.Row="2" Margin="3,6,3,0"><TextBlock x:Name="BibleSourceNoteText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/><TextBlock x:Name="BibleStatusText" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/><TextBlock x:Name="BibleCopyrightText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,1,0,0"/><TextBlock x:Name="BiblePreviewVerseText" Visibility="Collapsed"/></StackPanel>
+  <Grid x:Name="BibleQuickEntryOverlay" Grid.RowSpan="3" Panel.ZIndex="100" Visibility="Collapsed" Background="#B9000717" IsHitTestVisible="False">
+   <Border Width="590" MaxHeight="360" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#F2F7FC" BorderBrush="#00AFCB" BorderThickness="2" CornerRadius="18" Padding="28">
+    <StackPanel>
+     <TextBlock Text="LOCALIZAÇÃO RÁPIDA" Foreground="#087F9E" FontSize="13" FontWeight="Black" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+     <TextBlock Text="Digite a referência bíblica pelo teclado" Foreground="#17324D" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,18"/>
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#087F9E" BorderThickness="1.5" CornerRadius="10" Padding="12" Margin="3">
+       <StackPanel><TextBlock Text="LIVRO" Foreground="#087F9E" FontSize="10" FontWeight="Black"/><TextBlock x:Name="BibleQuickEntryBookText" Text="Digite o nome ou as iniciais" Foreground="#17324D" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" Margin="0,5,0,0"/></StackPanel>
+      </Border>
+      <Border Grid.Column="1" Background="#FFFFFF" BorderBrush="#9AB5C9" BorderThickness="1" CornerRadius="10" Padding="12" Margin="3">
+       <StackPanel><TextBlock Text="CAPÍTULO" Foreground="#087F9E" FontSize="10" FontWeight="Black"/><TextBlock x:Name="BibleQuickEntryChapterText" Text="—" Foreground="#17324D" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel>
+      </Border>
+      <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#9AB5C9" BorderThickness="1" CornerRadius="10" Padding="12" Margin="3">
+       <StackPanel><TextBlock Text="VERSÍCULO" Foreground="#087F9E" FontSize="10" FontWeight="Black"/><TextBlock x:Name="BibleQuickEntryVerseText" Text="—" Foreground="#17324D" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel>
+      </Border>
+     </Grid>
+     <TextBlock x:Name="BibleQuickEntryOptionsText" Text="Ex.: SAM · S A M · 1SM · João" Foreground="#17324D" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,14,0,8"/>
+     <Border Background="#DDEBF4" CornerRadius="8" Padding="10" Margin="0,4,0,0">
+      <TextBlock x:Name="BibleQuickEntryHintText" Text="LIVRO · Digite as iniciais; ↑/↓ escolhe entre resultados; Enter confirma" Foreground="#17324D" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+     </Border>
+     <TextBlock Text="Enter avança · Backspace corrige · Esc fecha" Foreground="#536D83" FontSize="10" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+    </StackPanel>
+   </Border>
+  </Grid>
  </Grid>
 </TabItem>
 
