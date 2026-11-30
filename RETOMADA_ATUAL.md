@@ -1,3 +1,43 @@
+## 30/11/2026 — Resultado da reconstrução da Central Bíblica (CI #1346 SUCCESS)
+
+**Estado atual:** implementação funcional compilada e empacotada na branch `feature/lyrics-structure-fast-sync`. **HEAD:** `7896bb51478ff528ac1688f202da7e0b8005fca5`. **Execução:** [Windows build #1346 — SUCCESS nos dois jobs](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181).
+
+### O que foi entregue
+- Central Bíblica refeita na área útil da aba, baseada na primeira captura do Holyrics: leitura de versículos à esquerda; mosaico colorido dos 66 livros à direita; capítulos e versículos em grades; barra compacta para versão e pesquisa.
+- Pesquisa incremental: prefixo `O` mantém Oseias e Obadias como opções; `OS` restringe a Oseias; `Ob` restringe a Obadias. Seleção única carrega o capítulo e os versículos sem exigir Enter adicional.
+- Seleção sincronizada entre leitura e grade numérica; projeção segue explícita por botão/duplo clique/atalho, sem projetar durante a digitação.
+- Favoritos (12) e Histórico (20) guardados em `%LocalAppData%\\Lyravoxen\\bible-shortcuts.json`; duplo clique reabre sem projetar.
+- Controle móvel recebe sugestões dos 66 livros no campo bíblico; os comandos de navegação/projeção existentes não foram alterados.
+- Ajuda atualizada com pesquisa, Localizar, capítulos/versículos, favoritos/histórico, seleção de versão, microfone e controle móvel.
+- Paleta de cartões em tons azuis usando recursos dinâmicos do tema.
+
+### Integridade das versões e limites conhecidos
+O mecanismo/licença Holyrics e a seleção de versão foram preservados. A prévia local continua identificada como fonte local e não é anunciada como ARC SBB 2009; quando uma versão Holyrics é escolhida, a projeção utiliza a versão instalada/licenciada do Holyrics. Portanto, o layout e a navegação passam a estar no Lyravoxen, mas a edição exata exibida pela fonte local pode diferir da versão ARC selecionada para o telão.
+
+### Commits e CI
+- `d02a147fa8a89a4957d64cb9b048256379cae116` — layout novo, filtro/parser, leitor sincronizado, controle móvel, Ajuda e testes.
+- `2e6753ec05d71880ea4829c0661cb045a79757b2` — Ajuda com todos os rótulos obrigatórios e cores adaptáveis ao tema.
+- `f58ff45fc1aab3b75daa1e0e74389f7a6c6ed396` — qualificação do tipo WPF na sincronização das listas.
+- `7896bb51478ff528ac1688f202da7e0b8005fca5` — qualificação do tipo WPF no duplo clique dos atalhos.
+- CI #1343 falhou na cobertura da Ajuda; #1344/#1345 detectaram usos ambíguos de `ListBox` devido ao WinForms; todos corrigidos. **CI #1346 passou**: Help coverage, C# static, serviço offline, Worker, Playwright do formulário e do controle móvel, Build WPF/Windows, engine nativa, teste de timeline, Portable ZIP e Instalador.
+
+### Artefatos disponíveis na execução #1346
+- Instalador Windows x64 — artifact ID `15419962402`, 61.9 MB.
+- Portable ZIP Windows x64 — artifact ID `15419911753`, 86.7 MB.
+- Pacote Windows x64 — artifact ID `15419212030`, 86.7 MB.
+
+Abrir a [execução #1346 no GitHub](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181) e baixar na seção **Artifacts**. Não foi feito merge em `main`.
+
+### Pendências reais
+- [ ] Teste manual no computador com resolução real: conferir que o mosaico e a leitura ocupam a área útil conforme a captura.
+- [ ] Testar `O`, `OS`, `Ob`, referências completas (ex.: `Jo 3:16`, `Sl 23`, `1 Co 13:4-7`) e navegação capítulo/versículo.
+- [ ] Confirmar a versão ARC instalada no Holyrics, diferença entre prévia local e projeção e resultado no telão.
+- [ ] Testar Favoritos/Histórico persistindo após fechar e abrir o aplicativo e sugestões no celular.
+
+**Próxima ação:** instalar/abrir o artefato Portable ou o Instalador da execução #1346 e executar a validação manual acima. A CI prova compilação e testes automatizados; não substitui a verificação visual e física no computador, Holyrics e celular.
+
+---
+
 ## 30/11/2026 — RETOMADA PRIORITÁRIA: reconstrução da Central Bíblica
 
 **Repositório:** https://github.com/jabesguitar/Lyravoxen  
@@ -45,9 +85,9 @@ Reconstruir a Central Bíblica dentro do Lyravoxen, começando a interface do ze
 - [x] CI #1339 confirmada SUCCESS.
 - [x] Backup de branch criado antes do código.
 - [x] Registro pré-implementação preparado antes de editar o código.
-- [ ] Implementação e testes.
-- [ ] CI completa e artefatos.
-- [ ] Teste manual no computador/Holyrics/celular.
+- [x] Implementação funcional e testes automatizados concluídos — CI #1346 SUCCESS.
+- [x] CI completa e três artefatos Windows enviados.
+- [ ] Teste manual no computador/Holyrics/celular — pendente com o usuário.
 
 **Próxima ação:** finalizar a implementação isolada da Central Bíblica e atualizar Help/controle; não tocar nas partes funcionais fora do escopo acima.
 
