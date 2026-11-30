@@ -106,6 +106,33 @@ public static class BibleReferenceParser
             .Replace("\u00ba", "").Replace("\u00aa", "");
     }
 
+    private static readonly Regex LeadingBookPrefix = new(
+        @"^\\s*(?<num>[1-3])?\\s*(?<word>\\p{L}+)", RegexOptions.CultureInvariant);
+
+    private static string FoldBookKey(string value) =>
+        Regex.Replace(NormalizeText(value), @"[^a-z0-9]", "");
+
+    /// <summary>Finds a Bible book from a typed prefix or alias, preserving the remaining chapter/reference text.</summary>
+    public static BibleBookInfo? FindBookByPrefix(string text, out string rest)
+    {
+        rest = "";
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var match = LeadingBookPrefix.Match(text);
+        if (!match.Success) return null;
+
+        var key = FoldBookKey(match.Groups["num"].Value + match.Groups["word"].Value);
+        if (key.Length == 0) return null;
+        rest = text.Substring(match.Length);
+
+        var exact = Books.FirstOrDefault(book =>
+            FoldBookKey(book.Name) == key || book.Aliases.Any(alias => FoldBookKey(alias) == key));
+        if (exact is not null) return exact;
+
+        return Books.FirstOrDefault(book =>
+            FoldBookKey(book.Name).StartsWith(key, StringComparison.Ordinal) ||
+            book.Aliases.Any(alias => FoldBookKey(alias).StartsWith(key, StringComparison.Ordinal)));
+    }
+
     public static string? TryParse(string spokenText) => TryParseReference(spokenText)?.ToString();
 
     /// <summary>
