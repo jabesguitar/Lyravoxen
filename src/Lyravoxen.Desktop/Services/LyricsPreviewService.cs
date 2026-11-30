@@ -15,6 +15,8 @@ internal sealed record LyricsPreview
     public LyricsAvailability Availability { get; init; }
     public string VideoTitle { get; init; } = "";
     public string VideoChannel { get; init; } = "";
+    /// <summary>VideoId da ficha salva que forneceu a letra. Diferente do vídeo consultado quando há equivalência segura.</summary>
+    public string SourceVideoId { get; init; } = "";
     /// <summary>Título da música e intérprete deduzidos do título/canal do vídeo (já sem "Playback", "Legendado"...).</summary>
     public string GuessTrack { get; init; } = "";
     public string GuessArtist { get; init; } = "";
@@ -105,10 +107,9 @@ internal static class LyricsPreviewService
             return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error });
         }
 
-        // A mesma música salva a partir de outro vídeo (outra gravação ou playback) também serve de base.
-        var normalizedTitle = Normalize(CleanTitle(title));
-        var sameSong = videos.FirstOrDefault(video => HasLyrics(video) && Normalize(video.TrackName).Length >= 5 &&
-                                                       ContainsPhrase(normalizedTitle, Normalize(video.TrackName)));
+        // Uma gravação diferente pode reutilizar uma ficha salva, desde que o título identifique
+        // uma única música cadastrada ou o intérprete resolva sem ambiguidade.
+        var sameSong = FindEquivalentSavedVideo(title, author, videos);
         if (sameSong is not null) return Store(videoId, FromLibrary(sameSong, title));
 
         try
@@ -479,6 +480,40 @@ internal static class LyricsPreviewService
 
     private static bool HasLyrics(LibraryVideo video) => video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics);
 
+    /// <summary>
+    /// Finds one saved library entry whose track name occurs as a complete phrase in the
+    /// YouTube title. When multiple entries share that track name, the channel/title must
+    /// identify exactly one artist; otherwise no automatic match is made.
+    /// </summary>
+    public static LibraryVideo? FindEquivalentSavedVideo(
+        string? videoTitle, string? videoChannel, IEnumerable<LibraryVideo> savedVideos)
+    {
+        var title = Normalize(CleanTitle(videoTitle));
+        if (title.Length < 5) return null;
+
+        var candidates = savedVideos
+            .Where(video => !video.IsOffline && HasLyrics(video) &&
+                Normalize(video.TrackName).Length >= 5 &&
+                ContainsPhrase(title, Normalize(video.TrackName)))
+            .GroupBy(video => video.VideoId, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+
+        if (candidates.Count == 1) return candidates[0];
+        if (candidates.Count == 0) return null;
+
+        var channel = Normalize(TrackTitleParser.CleanChannel(videoChannel));
+        var artistMatches = candidates.Where(video =>
+        {
+            var artist = Normalize(video.Artist);
+            return artist.Length >= 3 &&
+                (ContainsPhrase(title, artist) ||
+                 (channel.Length >= 3 && (ContainsPhrase(channel, artist) || ContainsPhrase(artist, channel))));
+        }).ToList();
+
+        return artistMatches.Count == 1 ? artistMatches[0] : null;
+    }
+
     public static LyricsPreview FromSavedVideo(LibraryVideo video) => FromLibrary(video, video.Title);
 
     private static LyricsPreview FromLibrary(LibraryVideo video, string videoTitle)
@@ -490,6 +525,7 @@ internal static class LyricsPreviewService
         {
             Availability = LyricsAvailability.Library,
             VideoTitle = videoTitle,
+            SourceVideoId = video.VideoId,
             FoundTrack = video.TrackName,
             FoundArtist = video.Artist,
             CueCount = video.Cues.Count,
