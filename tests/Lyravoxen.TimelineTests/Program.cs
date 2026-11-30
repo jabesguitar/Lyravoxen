@@ -157,6 +157,8 @@ Check(liveMatch == -1, "rejeita transcrição sem correspondência");
 Check(BibleReferenceParser.FindBooksByPrefix("O").Count > 1, "prefixo O mantém livros ambíguos visíveis");
 Check(BibleReferenceParser.FindBooksByPrefix("OS").Single().Name == "Oseias", "abreviação OS localiza Oseias");
 Check(BibleReferenceParser.FindBooksByPrefix("Ob").Single().Name == "Obadias", "abreviação Ob localiza Obadias");
+Check(BibleReferenceParser.FindBooksByPrefix("Jo").Single().Name == "João", "prefixo Jo seleciona João sem confundir com Jó");
+Check(BibleReferenceParser.FindBooksByPrefix("Jó").Single().Name == "Jó", "nome acentuado Jó continua selecionando Jó");
 Check(BibleReferenceParser.FindBooksByPrefix("SAM").Select(book => book.Name).SequenceEqual(new[] { "1 Samuel", "2 Samuel" }), "prefixo pelo começo do nome SAM mantém 1 e 2 Samuel como opções");
 Check(BibleReferenceParser.FindBooksByPrefix("S A M").Select(book => book.Name).SequenceEqual(new[] { "1 Samuel", "2 Samuel" }), "iniciais separadas S A M localizam Samuel");
 Check(BibleReferenceParser.FindBooksByPrefix("1SM").Single().Name == "1 Samuel", "sigla 1SM mantém identificação exata de 1 Samuel");

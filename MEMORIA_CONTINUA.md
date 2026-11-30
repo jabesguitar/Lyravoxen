@@ -2659,3 +2659,8 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Commit da correção: `6daea64cf0c8f59e560585eac2c4538edd691b66`. Nova CI ainda pendente de execução/resultado.
 - Ajuda ajustada para apresentar uma única instrução de Esc: fecha o painel rápido quando aberto; fora dele, limpa o telão.
 - Não baixar nem distribuir artefato da etapa anterior: a compilação #1373 falhou e não publicou Portable/instalador.
+## 30/11/2026 — Regressão de busca Jo/Jó identificada e corrigida
+- CI #1375 confirmou que a correção da tupla compilou e que os testes de `SAM`, `S A M`, `1SM` e `1 S M` passaram. O teste de timeline encontrou uma regressão: o prefixo sem acento `Jo` retornava Jó em vez de João.
+- Causa: a nova comparação de chaves normalizadas considerou `Jó` e `Jo` equivalentes antes de respeitar a abreviação convencional `Jo` = João.
+- Correção: tratar explicitamente `Jo` como João e `Jó` (com acento) como Jó, com duas regressões diretas no parser. O restante da busca por iniciais permanece inalterado.
+- Próxima validação: CI #1376 ou posterior deve aprovar a suíte completa, publicação Windows e empacotamento. A CI #1375 não publicou artefatos devido à regressão.

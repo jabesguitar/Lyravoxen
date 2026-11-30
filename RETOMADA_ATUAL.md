@@ -339,3 +339,12 @@ Implementar correspondência por iniciais e overlay de localização rápida Liv
 
 ## Próxima ação
 Aguardar nova CI após o commit `6daea64`. Se a compilação passar, baixar o Portable e testar `SAM`/`S A M`, escolha entre 1 e 2 Samuel com setas, capítulo, versículo e confirmação; verificar que a digitação começa com foco em diferentes áreas da aba Bíblia e que o layout aprovado não mudou.
+
+## 30/11/2026 — Regressão de busca Jo/Jó identificada e corrigida
+- CI #1375 confirmou que a correção da tupla compilou e que os testes de `SAM`, `S A M`, `1SM` e `1 S M` passaram. O teste de timeline encontrou uma regressão: o prefixo sem acento `Jo` retornava Jó em vez de João.
+- Causa: a nova comparação de chaves normalizadas considerou `Jó` e `Jo` equivalentes antes de respeitar a abreviação convencional `Jo` = João.
+- Correção: tratar explicitamente `Jo` como João e `Jó` (com acento) como Jó, com duas regressões diretas no parser. O restante da busca por iniciais permanece inalterado.
+- Próxima validação: CI #1376 ou posterior deve aprovar a suíte completa, publicação Windows e empacotamento. A CI #1375 não publicou artefatos devido à regressão.
+
+## Próxima ação
+Aguardar CI após a correção Jo/Jó. Se a suíte completa e o build Windows passarem, baixar o Portable e testar a localização rápida no PC, sem alterar o layout base aprovado.

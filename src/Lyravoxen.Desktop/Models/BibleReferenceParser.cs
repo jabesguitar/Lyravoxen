@@ -181,8 +181,14 @@ public static class BibleReferenceParser
 
         var (key, _) = SplitTypedBookPrefix(text);
         if (key.Length == 0) return Array.Empty<BibleBookInfo>();
-        if (key == "jo" && text.TrimStart().StartsWith("Jó", StringComparison.OrdinalIgnoreCase))
-            return Books.Where(book => book.Name == "Jó").ToArray();
+        if (key == "jo")
+        {
+            var typedPrefix = text.TrimStart();
+            if (typedPrefix.StartsWith("Jó", StringComparison.OrdinalIgnoreCase))
+                return Books.Where(book => book.Name == "Jó").ToArray();
+            if (typedPrefix.StartsWith("Jo", StringComparison.OrdinalIgnoreCase))
+                return Books.Where(book => book.Name == "João").ToArray();
+        }
 
         var exact = Books.Where(book => BookSearchKeys(book).Contains(key, StringComparer.Ordinal)).ToArray();
         if (exact.Length > 0) return exact;
