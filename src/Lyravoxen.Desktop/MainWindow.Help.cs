@@ -212,7 +212,7 @@ public partial class MainWindow
 
     private static readonly HelpPage RegisterHelp = new(
         "Cadastrar letra",
-        "Estúdio de palco: a grade principal mostra cartões grandes; a lateral reúne pesquisa, texto-fonte, edição, tempos e transições. Um clique num bloco projeta imediatamente. O rascunho só é gravado quando você usa Salvar cadastro.",
+        "Estúdio de palco: cartões amplos em duas colunas ocupam a área principal; a lateral concentra prévia, navegação, projeção, edição e pesquisa. Um clique projeta imediatamente. Rascunhos são isolados por VideoId; músicas com sincronização salva usam essa versão no Ao Vivo e mantêm edição/pesquisa protegidas.",
         new[]
         {
             new HelpItem("Título da música / Intérprete", "São os únicos campos visíveis de identificação e pesquisa. O campo interno de compositor permanece preservado em fichas antigas e metadados importados, mas não é exigido para pesquisar."),
@@ -241,7 +241,7 @@ public partial class MainWindow
             new HelpItem("Exportar o rascunho:", "Escolha OpenLyrics XML, LRC, SRT ou TXT e exporte a versão que está sendo editada. Tempos ausentes permanecem ausentes; o programa não inventa sincronização."),
             new HelpItem("Exportar", "Grava o rascunho no formato selecionado."),
             new HelpItem("📚 Repositório gospel", "Abre uma coleção comunitária de arquivos. A licença do repositório não garante que cada letra esteja livre; verifique a situação de cada música."),
-            new HelpItem("Grade principal de blocos", "A área principal é uma grade de cartões grandes para visualizar a sequência inteira. Selecione um cartão com um clique: ele vai imediatamente para a projeção, sem duplo clique nem um segundo botão."),
+            new HelpItem("Grade principal de blocos", "O palco usa cartões maiores em duas colunas para facilitar a leitura de longe. Um clique no cartão projeta imediatamente; não precisa de duplo clique. A lateral reúne navegação, saída da projeção, letra original, pesquisa e ferramentas avançadas."),
             new HelpItem("Gerar blocos agora", "Quando a grade estiver vazia, use este botão para reconstruir os blocos a partir da letra original."),
             new HelpItem("＋ Repetir ocorrência", "Cria outra ocorrência do bloco selecionado sem duplicar o texto da letra original."),
             new HelpItem("◀ Anterior · F6", "Seleciona e projeta o bloco anterior. Também pode usar F6 ou a seta para a esquerda."),
@@ -253,8 +253,8 @@ public partial class MainWindow
             
             new HelpItem("⏹ Sair da projeção · F9", "Limpa somente a projeção do Lyravoxen/Holyrics. Não para a música nem altera o áudio. O atalho F9 e o botão lateral fazem a mesma ação; Esc também limpa a saída."),
             new HelpItem("F6 / F7 / F8 / F9", "F6: bloco anterior. F7: próximo bloco. F8: projetar o selecionado. F9: sair/limpar a projeção. As setas também navegam e projetam. Espaço marca o início do bloco quando a música está tocando. Ctrl+S salva o cadastro."),
-            new HelpItem("Rascunhos isolados por música", "Ao trocar de faixa durante o ao vivo, alterações não salvas ficam guardadas na sessão daquela música e são restauradas quando você voltar. A troca não abre alerta, não salva automaticamente e não descarta o rascunho."),
-            new HelpItem("Letras sincronizadas salvas no ao vivo", "Ao preparar um pedido ou a próxima música, o Lyravoxen procura primeiro uma correspondência sincronizada já salva na biblioteca/arquivo permanente. Ao tocar a faixa, os tempos salvos são usados automaticamente; não é preciso buscar ou confirmar manualmente."),
+            new HelpItem("Rascunhos isolados por música", "Cada rascunho pertence ao VideoId exato. Ao trocar de faixa, ele fica guardado e só volta quando o mesmo vídeo é carregado; uma gravação parecida nunca recebe o rascunho de outra. A troca ao vivo não abre confirmação, não salva automaticamente e não descarta o rascunho."),
+            new HelpItem("Letras sincronizadas salvas no ao vivo", "Ao preparar um pedido ou a próxima música, o Lyravoxen procura a letra salva pelo VideoId exato na Biblioteca e no arquivo permanente. Ao tocar, recupera os tempos automaticamente. Se já houver sincronização, a pesquisa/importação e o salvamento do Estúdio ficam protegidos para não substituir a versão em uso."),
             new HelpItem("2. BLOCOS PARA SELECIONAR", "Cada cartão mostra seção, ocorrência, texto, tempo e estado. Um clique seleciona e projeta; F6/F7 ou as setas percorrem a sequência e projetam o bloco alcançado."),
             new HelpItem("＋ Repetir", "Adiciona outra ocorrência do bloco selecionado à sequência. O texto original não é duplicado."),
             new HelpItem("↑ Mover ocorrência / ↓ Mover ocorrência", "Move a ocorrência inteira com todos os seus slides; não separa os cartões que pertencem à mesma parte."),
@@ -312,13 +312,13 @@ public partial class MainWindow
 
     private static readonly HelpPage BibleHelp = new(
         "Bíblia",
-        "Central Bíblica: localize o livro digitando o começo do nome, escolha capítulo e versículo nas placas e confira o texto na prévia. Quando a saída é Holyrics, o texto local é apenas uma prévia e pode diferir da edição instalada no Holyrics.",
+        "Central Bíblica: digite parte do nome (sa → Salmos), escolha o livro, capítulo e versículo nas placas e confira o texto na prévia ampliada do computador. Quando a saída é Holyrics, a prévia usa uma tradução local identificada e pode diferir da edição instalada no Holyrics.",
         new[]
         {
             new HelpItem("Versão / ↻ Holyrics", "Escolha a versão da Bíblia. O botão ↻ consulta de novo as versões do Holyrics (use quando ele for aberto depois do Lyravoxen)."),
             new HelpItem("Campo de referência e Localizar", "Digite, por exemplo, jo 3 16 e pressione Enter: o versículo é localizado e projetado. Digitando só o começo do nome (o, sl, ger), o livro já é destacado na lista."),
             new HelpItem("Digitação rápida", "Com a aba Bíblia aberta, qualquer letra ou número digitado vai para o campo de referência."),
-            new HelpItem("Livros, capítulos e versículos", "A digitação do começo do nome localiza o livro automaticamente (por exemplo, “sa” encontra Salmos). Escolha capítulo e versículo nos cartões numerados; a prévia mostra o texto local. Um clique seleciona, e Projetar/Enter envia a referência."),
+            new HelpItem("Livros, capítulos e versículos", "A lista de livros é apresentada em placas; digitar o começo do nome (por exemplo, “sa”) seleciona Salmos sem precisar apertar Localizar. Depois escolha capítulo e versículo nas placas logo abaixo. A prévia do lado direito mostra o texto local selecionado."),
             new HelpItem("Prévia local e saída Holyrics", "Quando uma versão Holyrics está selecionada, o Lyravoxen carrega uma tradução local gratuita para mostrar o conteúdo do versículo na prévia. Essa tradução pode diferir da ARC ou de outra versão instalada no Holyrics; a saída do telão continua sendo a versão escolhida no próprio Holyrics."),
             new HelpItem("Placas de capítulo e versículo", "Capítulos e versículos são apresentados como botões numerados. Selecione um capítulo e depois um ou mais versículos para atualizar a prévia à direita."),
             new HelpItem("◀ Anterior / Próximo ▶ / Projetar / Limpar telão", "Anterior e Próximo andam de versículo em versículo e projetam. Projetar envia a seleção. Limpar telão tira o texto da tela."),
