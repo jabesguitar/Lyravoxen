@@ -1141,11 +1141,26 @@ public partial class MainWindow : Window
             if (!string.Equals(pendingFallbackId, videoId, StringComparison.Ordinal))
                 _pendingOfflineFallbackVideo = null;
         }
+        var isPreparedNext = string.Equals(_pendingQueueVideoId, videoId, StringComparison.Ordinal) ||
+            (_nextHint is { } nextHint && string.Equals(nextHint.VideoId, videoId, StringComparison.Ordinal)) ||
+            string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
+            string.Equals(_nextOfflineVideo?.VideoId, videoId, StringComparison.Ordinal);
         _isLoadingVideo = true;
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
         try
         {
+            LyricsPreview? preparedLyricsPreview = null;
+            var exactLibrarySyncExists = _library.SelectMany(folder => folder.Videos)
+                .Any(item => !item.IsOffline && item.VideoId == videoId && item.Cues.Count > 0);
+            var exactArchiveSyncExists = _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
+            if (isPreparedNext && !exactLibrarySyncExists && !exactArchiveSyncExists)
+            {
+                // A preparação já iniciou a verificação. Aguarde-a, sem interromper a música atual,
+                // e só aceite automaticamente uma ficha salva na biblioteca com tempos reais.
+                preparedLyricsPreview = await GetPreparedLyricsPreviewForPlaybackAsync(videoId);
+            }
+
             if (_liveRecognition is not null)
                 await StopAutoRecognitionAsync(savePartial: false);
             if (!keepEditorDraftForSameSong)
@@ -1209,6 +1224,22 @@ public partial class MainWindow : Window
                 Composer = _history.FirstOrDefault(v => v.VideoId == videoId)?.Composer ?? "",
                 Artist = _history.FirstOrDefault(v => v.VideoId == videoId)?.Artist ?? ""
             });
+            var equivalentSource = preparedLyricsPreview is
+                { Availability: LyricsAvailability.Library, CueCount: > 0, SourceVideoId.Length: > 0 } &&
+                preparedLyricsPreview.SourceVideoId != videoId
+                ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(item =>
+                    !item.IsOffline && item.VideoId == preparedLyricsPreview.SourceVideoId && item.Cues.Count > 0)
+                : null;
+            var appliedEquivalentSavedLyrics = equivalentSource is not null && _currentVideo.Cues.Count == 0;
+            if (appliedEquivalentSavedLyrics)
+            {
+                // Cria um snapshot somente para esta reprodução. A ficha-fonte da Biblioteca
+                // não é editada, duplicada nem sobrescrita automaticamente.
+                _currentVideo = CreateEquivalentSavedPlaybackSnapshot(
+                    _currentVideo, equivalentSource!, videoId, url, preparedLyricsPreview!.VideoTitle);
+                AppLog.Info("Sincronização salva por equivalência segura: vídeo " + videoId +
+                    " reutiliza temporariamente a ficha " + equivalentSource!.VideoId + ".");
+            }
             if (keepEditorDraftForSameSong && _currentVideo is not null) _lyricsTimelineDraftOwner = _currentVideo;
             // Se já existia uma ficha online incompleta, aproveita os dados da cópia salva.
             if (offlineBackupVideo is not null)
@@ -1270,8 +1301,10 @@ public partial class MainWindow : Window
             }
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
-                ? $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
-                : "Vídeo identificado. Nenhuma letra salva para ele; você pode cadastrar as frases enquanto o player carrega.";
+                ? appliedEquivalentSavedLyrics
+                    ? $"Sincronização salva equivalente reconhecida ({_cues.Count} frases). A ficha original foi preservada; inicializando o vídeo..."
+                    : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
+                : "Vídeo identificado. Nenhuma sincronização salva equivalente foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
             await YoutubePlayer.EnsureCoreWebView2Async();
             Directory.CreateDirectory(_playerFolder);
@@ -1304,6 +1337,41 @@ public partial class MainWindow : Window
             LoadYoutubeButton.IsEnabled = true;
             PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
         }
+    }
+
+    private static LibraryVideo CreateEquivalentSavedPlaybackSnapshot(
+        LibraryVideo target, LibraryVideo savedSource, string videoId, string url, string? videoTitle)
+    {
+        return new LibraryVideo
+        {
+            VideoId = videoId,
+            Url = url,
+            Title = string.IsNullOrWhiteSpace(videoTitle) ? target.Title : videoTitle,
+            TrackName = string.IsNullOrWhiteSpace(target.TrackName) ? savedSource.TrackName : target.TrackName,
+            Artist = string.IsNullOrWhiteSpace(target.Artist) ? savedSource.Artist : target.Artist,
+            Composer = string.IsNullOrWhiteSpace(target.Composer) ? savedSource.Composer : target.Composer,
+            CopyrightNotice = savedSource.CopyrightNotice,
+            CcliSongNumber = savedSource.CcliSongNumber,
+            IsOffline = false,
+            FullLyrics = savedSource.FullLyrics,
+            Cues = savedSource.Cues.Select(cue => new LyricCue
+            {
+                Seconds = cue.Seconds,
+                Text = cue.Text,
+                SectionId = cue.SectionId,
+                OccurrenceIndex = cue.OccurrenceIndex,
+                SourceLineIndex = cue.SourceLineIndex,
+                Confidence = cue.Confidence,
+                NeedsReview = cue.NeedsReview,
+                IsManual = cue.IsManual
+            }).ToList(),
+            Sections = CloneLyricsSections(savedSource.Sections),
+            ExecutionOrder = CloneLyricsExecutionOrder(savedSource.ExecutionOrder),
+            TimelineAdjustments = CloneLyricsTimelineAdjustments(savedSource.TimelineAdjustments),
+            SavedAt = savedSource.SavedAt,
+            LyricsModifiedAtUtc = savedSource.LyricsModifiedAtUtc,
+            LyricsModifiedByDevice = savedSource.LyricsModifiedByDevice
+        };
     }
 
     private static string NormalizeMusicText(string? value)
