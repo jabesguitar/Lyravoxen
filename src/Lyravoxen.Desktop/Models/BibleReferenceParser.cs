@@ -120,13 +120,21 @@ public static class BibleReferenceParser
         var match = LeadingBookPrefix.Match(text);
         if (!match.Success) return null;
 
-        var key = FoldBookKey(match.Groups["num"].Value + match.Groups["word"].Value);
+        var typedWord = match.Groups["word"].Value;
+        var key = FoldBookKey(match.Groups["num"].Value + typedWord);
         if (key.Length == 0) return null;
         rest = text.Substring(match.Length);
 
-        var exact = Books.FirstOrDefault(book =>
-            FoldBookKey(book.Name) == key || book.Aliases.Any(alias => FoldBookKey(alias) == key));
-        if (exact is not null) return exact;
+        // Jó (com acento) é o livro de número 18; Jo (sem acento) é a abreviação de João.
+        if (typedWord.Equals("Jó", StringComparison.OrdinalIgnoreCase) && match.Groups["num"].Value.Length == 0)
+            return Books.FirstOrDefault(book => book.Name == "Jó");
+
+        // Abreviações explícitas têm prioridade sobre nomes que ficam iguais após remover acentos.
+        var exactAlias = Books.FirstOrDefault(book => book.Aliases.Any(alias => FoldBookKey(alias) == key));
+        if (exactAlias is not null) return exactAlias;
+
+        var exactName = Books.FirstOrDefault(book => FoldBookKey(book.Name) == key);
+        if (exactName is not null) return exactName;
 
         return Books.FirstOrDefault(book =>
             FoldBookKey(book.Name).StartsWith(key, StringComparison.Ordinal) ||
