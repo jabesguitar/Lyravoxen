@@ -415,7 +415,9 @@
            <TextBlock Text="{Binding TimeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold"/>
            <TextBlock Text="{Binding SectionLabel}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="10" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
-          <TextBlock Grid.Row="1" Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center" Margin="4,6"/>
+          <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="4,6" ClipToBounds="True">
+           <TextBlock Text="{Binding Text}" Width="242" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center"/>
+          </Viewbox>
           <TextBlock Grid.Row="2" Text="{Binding StatusLabel}" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" TextAlignment="Center"/>
          </Grid>
         </DataTemplate>

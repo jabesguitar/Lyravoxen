@@ -123,3 +123,8 @@ if lyrics_list and 'UniformGrid Columns="2"' in lyrics_list.group(0):
     problems.append('Estúdio: grade fixa de duas colunas ainda está presente')
 if 'várias colunas conforme a largura da janela' not in help_source:
     problems.append('Ajuda: descrever a grade responsiva atual do Estúdio')
+
+# 7) Cartões do Estúdio: o conteúdo do bloco precisa caber inteiro na miniatura.
+lyrics_card_template=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
+if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch="Uniform"[^>]*StretchDirection="DownOnly"[^>]*>[\s\S]*?<TextBlock Text="\{Binding Text\}" Width="242"',lyrics_card_template.group(0)):
+    problems.append('Estúdio: texto integral do cartão deve reduzir proporcionalmente para caber na área visual, sem cortar começo/fim')

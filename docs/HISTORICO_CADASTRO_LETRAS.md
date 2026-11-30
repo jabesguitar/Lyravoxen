@@ -871,3 +871,11 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - CI #1294: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46355620052). A rodada validou continuidade, offline media, Help coverage, C# static, Worker, formulário, Playwright mobile, WPF build, native engine, cue timeline, ZIP portátil, Windows x64 e instalador.
 - Os arquivos de código funcional permanecem exatamente os do commit #1292 6e3cc8233d15bff32949b859618f4506cd7785c5; #1294 revalidou a branch após os registros documentais.
 - Artefatos #1294: Windows x64 15348547155; portable 15347778955; instalador 15348043290. Disponíveis em Actions > Artifacts.
+
+
+## 30/11/2026 — Cartões do Estúdio exibem o texto integral
+- Diagnóstico: a divisão lógica já usava `_maxProjectionLines`; o `TextBlock` de 19px dentro de cartão com altura fixa podia ultrapassar a área e esconder trechos visuais no topo/rodapé.
+- Ajuste único em `MainWindow.xaml`: o texto do cartão foi envolvido em Viewbox `Stretch=Uniform`, `StretchDirection=DownOnly` e largura interna de 242px. Cartões pequenos conservam o tamanho; cartões com texto longo reduzem proporcionalmente e mostram o conteúdo inteiro.
+- O texto/fonte, `card.Text`, enviado ao Holyrics, a prévia, cues, sincronização, player e controle remoto não foram modificados.
+- Teste estático adicionado para impedir regressão do ajuste. CI pendente de execução nesta alteração.
+- Registro detalhado: `docs/HISTORICO_AJUSTE_BLOCOS_PROJECAO_2026-11-30.md`.

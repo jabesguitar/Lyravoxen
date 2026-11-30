@@ -1,3 +1,13 @@
+# ADENDO — ajuste visual único dos cartões (30/11/2026)
+
+- Backup preservado em `backup/pre-block-text-fit-2026-11-30-0641f3e`.
+- Uma única alteração funcional: o texto no cartão do Estúdio reduz proporcionalmente para caber inteiro, sem cortar o começo/fim. Número de linhas configurado, conteúdo enviado à projeção, sincronização e demais áreas permanecem sem mudança.
+- Registro: `docs/HISTORICO_AJUSTE_BLOCOS_PROJECAO_2026-11-30.md`.
+- Controle remoto e Ajuda não alterados: nenhuma nova ação/comando ou instrução de uso foi adicionada.
+- Aguardando CI da alteração para registrar resultado.
+
+---
+
 # RETOMADA — Cadastro de Letras v1.1 (30/11/2026)
 > Protocolo: ver `AGENTS.md`. Objetivo ativo: validar no CI e no PC a nova aba. Próxima ação: rodar o CI; se o build falhar, ler o log e corrigir só a causa. Detalhes em `docs/HISTORICO_CADASTRO_LETRAS.md`.
 
