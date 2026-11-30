@@ -69,6 +69,25 @@ for f,t in clean.items():
         if re.search(r'\b(class|record|struct|enum)\s+'+name+r'\b',allsrc): continue   # construtor
         if re.search(r'new\s+'+name+r'\b',t): continue
         problems.append(f'{os.path.relpath(f,ROOT)}: chamada "{name}(" sem definição encontrada')
+
+# 5) Regressão de inicialização do toggle de projeção: o XAML não pode disparar
+# Checked antes de ManualLyricsBox/StatusText terem sido criados por InitializeComponent.
+editor_path=os.path.join(D,'MainWindow.LyricsEditor.cs')
+main_path=os.path.join(D,'MainWindow.xaml.cs')
+xaml_path=os.path.join(D,'MainWindow.xaml')
+editor_text=open(editor_path,encoding='utf-8').read()
+main_text=open(main_path,encoding='utf-8').read()
+xaml_text=open(xaml_path,encoding='utf-8').read()
+if 'private bool _lyricsProjectionUiReady;' not in editor_text:
+    problems.append('LyricsProjectionMode: falta o guard _lyricsProjectionUiReady')
+if '_lyricsProjectionUiReady = true;' not in editor_text:
+    problems.append('LyricsProjectionMode: UI não é liberada após InitializeComponent')
+if editor_text.count('if (!_lyricsProjectionUiReady || _updatingLyricsProjectionToggle) return;') < 2:
+    problems.append('LyricsProjectionMode: Checked e Unchecked devem ignorar eventos durante a construção do XAML')
+if re.search(r'<CheckBox[^>]*x:Name="AutoLyricsProjectionToggle"[^>]*IsChecked="True"',xaml_text):
+    problems.append('MainWindow.xaml: AutoLyricsProjectionToggle define IsChecked antes de InitializeComponent terminar')
+if not re.search(r'InitializeComponent\(\);\s*InitializeLyricsEditor\(\);',main_text):
+    problems.append('MainWindow.xaml.cs: InitializeLyricsEditor deve ocorrer após InitializeComponent')
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: nada suspeito encontrado.')
