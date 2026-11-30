@@ -122,7 +122,7 @@ public static class BibleReferenceParser
     private static string FoldBookKey(string value) =>
         Regex.Replace(NormalizeText(value), @"[^a-z0-9]", "");
 
-    private static (string Key, string Rest) SplitTypedBookPrefix(string text)
+    private static (string Key, string Tail) SplitTypedBookPrefix(string text)
     {
         var trimmed = text.TrimStart();
         var tokens = Regex.Matches(trimmed, @"\S+").Cast<Match>().ToList();
@@ -248,7 +248,7 @@ public static class BibleReferenceParser
             {
                 var split = SplitTypedBookPrefix(text);
                 book = candidates[0];
-                tail = NormalizeText(split.Rest);
+                tail = NormalizeText(split.Tail);
             }
         }
         if (book is null) return null;
