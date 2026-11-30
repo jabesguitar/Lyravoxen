@@ -892,3 +892,19 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **CI/build desta rodada:** pendente de conclusão. Não liberar artefato como validado antes da CI do commit final.
 - Stack trace exata da mensagem IndexOutOfRange não estava na captura; o guard cobre o caminho de associação de índices identificado. Se ocorrer de novo, capturar Relatório completo para confirmar o ponto exato.
 - Histórico detalhado: `docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md`.
+
+
+## 30/11/2026 — CI #1330 concluída com sucesso e artefatos publicados
+- **Run final:** [Windows build #1330 — SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724).
+- **Commit de código compilado:** `7303f9054610deeee0dc364bce2b1bfaa86676d2` (`test(remote): cover Help tab and use scoped Bible projection button locator`).
+- **Branch:** `feature/lyrics-structure-fast-sync`; o HEAD auditado para a compilação era exatamente o commit acima.
+- **Resultado dos jobs:** `cloud-worker-tests — success`; `build — success`.
+- **Testes cloud aprovados:** protocolo de continuidade, serviço de mídia offline, cobertura da Ajuda, C# static, Cloudflare Worker, formulário público e Playwright do controle móvel (incluindo aba Ajuda e navegação da Bíblia).
+- **Build Windows aprovado:** restore .NET, toolchain Rust, motor nativo, compilação WPF, bundle do motor e da extensão oficial uBlock Origin Lite, timeline, ZIP portable, Windows x64 e instalador Inno Setup.
+- **Artefatos publicados (não expirados no momento da consulta):**
+  - Portable: `Lyravoxen-Windows-x64-portable`, ID `15402423267`, 86.730.489 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402423267).
+  - Windows x64: `Lyravoxen-Windows-x64`, ID `15402448117`, 86.737.705 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402448117).
+  - Instalador: `Lyravoxen-Installer-Windows-x64`, ID `15404185167`, 61.865.021 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15404185167).
+- **Interpretação do histórico:** as execuções #1316–#1329 que aparecem antes no Actions foram tentativas intermediárias, falhas em verificadores/documentação ou canceladas durante as correções. Elas não invalidam a execução final #1330, na qual os dois jobs terminaram SUCCESS e os três artefatos foram enviados.
+- **Limite restante:** a CI comprova os testes automatizados, a compilação e o empacotamento; ela não executa o portable no PC do usuário nem testa a projeção física/integração real com Holyrics. Esse teste manual continua pendente.
+- **Não houve merge em `main` nesta rodada.** A branch de trabalho e o backup `backup/pre-live-request-isolation-2026-11-30-609fbaa` foram preservados.

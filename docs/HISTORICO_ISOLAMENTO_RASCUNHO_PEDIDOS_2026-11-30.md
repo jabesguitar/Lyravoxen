@@ -84,7 +84,7 @@ Não foram alterados o player do YouTube, motor de áudio, protocolo de projeç�
 
 ## Estado de validação
 
-**CI da alteração mais recente:** pendente de execução/conclusão após este commit documental. Nenhum teste/compilação desta rodada deve ser marcado como aprovado antes do resultado do GitHub Actions.
+**CI final:** [#1330 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724), commit de código `7303f9054610deeee0dc364bce2b1bfaa86676d2`. Ambos os jobs (`cloud-worker-tests` e `build`) concluíram com sucesso. Foram aprovados os testes offline, Help coverage, C# static, Worker, formulário público, Playwright mobile, WPF build, engine nativo, timeline, portable ZIP, Windows x64 e instalador.
 
 ### Validação manual necessária após o build
 1. Abrir o novo aplicativo e repetir a troca/busca que antes mostrava “Cadastro de Letras — substituir letra”; confirmar que não aparece modal e que o rascunho volta ao carregar o mesmo VideoId.
@@ -96,4 +96,16 @@ Não foram alterados o player do YouTube, motor de áudio, protocolo de projeç�
 7. Reproduzir a situação da exceção. Caso reapareça, copiar o Relatório completo para capturar stack trace e linha exata.
 
 ## Próxima ação
-Aguardar a CI disparada pelo commit de documentação, corrigir falhas reais de testes/build e repetir até obter resultado final. Só depois liberar o portable/instalador desse commit. Não mesclar em `main` sem validação; manter o backup.
+A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `15402423267`, Windows x64 ID `15402448117`, instalador ID `15404185167`. Próxima ação: baixar o portable #1330, executar no computador afetado e validar abertura sem exceção, isolamento de rascunho, sincronização automática em Pedidos e projeção/Holyrics. Se o erro IndexOutOfRange reaparecer, gerar Relatório completo para obter a stack trace. Não mesclar em `main` sem validação física; manter o backup.
+
+
+## Resultado final da CI #1330 — 30/11/2026
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724
+- Commit: `7303f9054610deeee0dc364bce2b1bfaa86676d2`
+- Resultado: SUCCESS; `cloud-worker-tests` e `build` concluídos.
+- Portable: ID `15402423267` — https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402423267
+- Windows x64: ID `15402448117` — https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402448117
+- Instalador: ID `15404185167` — https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15404185167
+- A CI passou pelos testes do controle móvel, inclusive a nova aba Ajuda; compilou WPF/Rust e passou timeline e todos os pacotes.
+- As falhas/cancelamentos #1316–#1329 foram tentativas intermediárias de correção; #1330 é a execução final aprovada.
+- Continua pendente o teste presencial no PC do usuário, inclusive abertura do portable, comportamento real de Pedidos e integração de projeção/Holyrics. A CI não substitui esse teste.
