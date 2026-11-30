@@ -181,8 +181,13 @@ public partial class MainWindow
         if (LyricsTextEditPanel is not null) LyricsTextEditPanel.IsEnabled = !synchronized;
         if (LyricsSearchImportPanel is not null) LyricsSearchImportPanel.IsEnabled = !synchronized;
 
-        if (synchronized && LyricsEditorStatus is not null)
-            LyricsEditorStatus.Text = "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
+        if (LyricsEditorStatus is not null)
+        {
+            if (synchronized)
+                LyricsEditorStatus.Text = "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
+            else if (LyricsEditorStatus.Text.StartsWith("Esta faixa já tem letra sincronizada", StringComparison.Ordinal))
+                LyricsEditorStatus.Text = "Esta música ainda não tem sincronização salva. Pesquise ou cole a letra para montar os blocos.";
+        }
         UpdateLyricsSaveState();
     }
 
@@ -1382,7 +1387,7 @@ public partial class MainWindow
             return;
         }
 
-        if (_liveRecognition is not null
+        if (_liveRecognition is not null)
             _ = StopAutoRecognitionAsync(savePartial: false);
         _automaticLyricsActive = false;
         _manualDraftActive = false;
@@ -1436,7 +1441,7 @@ public partial class MainWindow
         _lyricsTimelineDraftOwner = _currentVideo;
         _lyricsEditorDraft = LyricsEditorDraft.From(_currentVideo);
         _lyricsEditorSessions.Remove(LyricsEditorSessionKey(_currentVideo));
-        UpdateLyricsSaveState();
+        UpdateLyricsEditorAvailability();
         UpdateLyricsRightsStatus();
 
         // Recalcula somente a frase ativa da letra. Não envia Play/Pause/Stop/Seek ao player.
