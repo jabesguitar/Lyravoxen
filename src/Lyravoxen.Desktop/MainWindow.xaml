@@ -372,7 +372,7 @@
   </Border>
 
   <Grid Grid.Row="2" PreviewKeyDown="LyricsEditorNavigation_PreviewKeyDown">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="2.75*"/><ColumnDefinition Width="1.05*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="3.25*"/><ColumnDefinition Width="0.82*"/></Grid.ColumnDefinitions>
 
    <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="15" Padding="10" Margin="0,0,9,0">
     <Grid>
@@ -392,12 +392,12 @@
      </Grid>
      <Grid Grid.Row="1">
       <ListBox x:Name="LyricsLineCardsList" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="240" Padding="5" Focusable="True" IsTabStop="True" ToolTip="Um clique seleciona e projeta. Use F6/F7 ou as setas para percorrer os blocos." KeyboardNavigation.DirectionalNavigation="Contained">
-       <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+       <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="238" ItemHeight="158"/></ItemsPanelTemplate></ListBox.ItemsPanel>
        <ListBox.ItemContainerStyle>
         <Style TargetType="{x:Type ListBoxItem}">
          <Setter Property="Padding" Value="0"/>
-         <Setter Property="Margin" Value="8"/>
-         <Setter Property="MinHeight" Value="196"/>
+         <Setter Property="Margin" Value="5"/>
+         <Setter Property="MinHeight" Value="148"/>
          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
          <Setter Property="VerticalContentAlignment" Value="Stretch"/>
          <Setter Property="BorderThickness" Value="1"/>
@@ -406,7 +406,7 @@
          <Setter Property="Template">
           <Setter.Value>
            <ControlTemplate TargetType="{x:Type ListBoxItem}">
-            <Border x:Name="Tile" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16" Padding="18">
+            <Border x:Name="Tile" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="11">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -432,7 +432,7 @@
            <TextBlock Text="{Binding TimeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold"/>
            <TextBlock Text="{Binding SectionLabel}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="10" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
-          <TextBlock Grid.Row="1" Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center" Margin="6,12"/>
+          <TextBlock Grid.Row="1" Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center" Margin="4,6"/>
           <TextBlock Grid.Row="2" Text="{Binding StatusLabel}" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" TextAlignment="Center"/>
          </Grid>
         </DataTemplate>
@@ -670,7 +670,7 @@
      <TextBlock Text="{Binding Number}" MinWidth="28" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}" ToolTip="{Binding Text}"/>
     </DataTemplate>
    </TabItem.Resources>
-   <Grid Margin="18">
+   <Grid Margin="12">
     <Grid.RowDefinitions>
      <RowDefinition Height="Auto"/>
      <RowDefinition Height="Auto"/>
@@ -768,7 +768,7 @@
         <ListBox.ItemContainerStyle>
          <Style TargetType="{x:Type ListBoxItem}">
           <Setter Property="Padding" Value="7,7"/><Setter Property="Margin" Value="3"/>
-          <Setter Property="Width" Value="104"/><Setter Property="MinHeight" Value="43"/>
+          <Setter Property="Width" Value="92"/><Setter Property="MinHeight" Value="40"/>
            <Setter Property="HorizontalContentAlignment" Value="Center"/>
            <Setter Property="VerticalContentAlignment" Value="Center"/>
            <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/>
@@ -803,7 +803,7 @@
         <ListBox.ItemContainerStyle>
          <Style TargetType="{x:Type ListBoxItem}">
           <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="3"/>
-          <Setter Property="MinWidth" Value="46"/><Setter Property="MinHeight" Value="46"/>
+          <Setter Property="MinWidth" Value="42"/><Setter Property="MinHeight" Value="42"/>
           <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
           <Setter Property="Background" Value="{DynamicResource Brush_123A66}"/>
           <Setter Property="Template">
@@ -836,7 +836,7 @@
         <ListBox.ItemContainerStyle>
          <Style TargetType="{x:Type ListBoxItem}">
           <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="4"/>
-          <Setter Property="MinWidth" Value="49"/><Setter Property="MinHeight" Value="49"/>
+          <Setter Property="MinWidth" Value="44"/><Setter Property="MinHeight" Value="44"/>
           <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
           <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/>
           <Setter Property="Template">
@@ -869,7 +869,7 @@
         <Grid>
          <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Opacity="0.055" Stretch="Uniform" IsHitTestVisible="False"/>
          <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <TextBlock x:Name="BiblePreviewVerseText" Text="Digite o começo do livro, escolha capítulo e versículo para ver o texto aqui." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="22" TextWrapping="Wrap" LineHeight="34" Margin="6" VerticalAlignment="Center"/>
+          <TextBlock x:Name="BiblePreviewVerseText" Text="Digite o começo do livro, escolha capítulo e versículo para ver o texto aqui." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="23" TextWrapping="Wrap" LineHeight="35" Margin="6" VerticalAlignment="Center"/>
          </ScrollViewer>
         </Grid>
        </Border>
