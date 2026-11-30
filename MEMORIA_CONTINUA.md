@@ -2664,3 +2664,16 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Causa: a nova comparação de chaves normalizadas considerou `Jó` e `Jo` equivalentes antes de respeitar a abreviação convencional `Jo` = João.
 - Correção: tratar explicitamente `Jo` como João e `Jó` (com acento) como Jó, com duas regressões diretas no parser. O restante da busca por iniciais permanece inalterado.
 - Próxima validação: CI #1376 ou posterior deve aprovar a suíte completa, publicação Windows e empacotamento. A CI #1375 não publicou artefatos devido à regressão.
+## 30/11/2026 — CI #1376 SUCCESS: pesquisa por iniciais e localização rápida Livro/Capítulo/Versículo
+- [Windows build #1376](https://github.com/jabesguitar/Lyravoxen/actions/runs/46526575060), commit `d5b5f4e83e93d7a9e9dc1af77ab9ff4ec8045558`: SUCCESS nos dois jobs (`cloud-worker-tests` e `build`).
+- `cloud-worker-tests`: protocolo de continuidade, serviço offline, Help coverage, C# static checks, Worker Cloudflare, formulário público e controle remoto móvel aprovados.
+- `build`: Restore, engine nativa, publicação WPF Windows x64, testes de timeline/parser, Portable ZIP, pacote Windows e instalador aprovados.
+- Regressões aprovadas: `SAM` e `S A M` exibem 1/2 Samuel; `1SM` e `1 S M` identificam 1 Samuel; `1SM 2:4` é reconhecida; `Jo` permanece João e `Jó` permanece Jó; abreviações e referências existentes continuam funcionando.
+- Artefatos Windows disponíveis até 28/02/2027:
+  - `Lyravoxen-Windows-x64-portable` — ID `15429283707` (86.753.361 bytes).
+  - `Lyravoxen-Windows-x64` — ID `15429612835` (86.758.904 bytes).
+  - `Lyravoxen-Installer-Windows-x64` — ID `15430157779` (61.877.139 bytes).
+- Ajuda atualizada com painel rápido, iniciais, sequência de entrada e atalhos. Controle remoto não alterado porque o contrato móvel existente não precisou de mudanças.
+- Layout base aprovado preservado: mosaico dos livros, painel amplo de capítulos/versículos e leitura não foram redesenhados. Overlay é uma camada temporária em primeiro plano; a entrada de teclado fica restrita à aba Bíblia e a áreas não editáveis.
+- Backup pré-código: `backup/pre-bible-quick-entry-initials-2026-11-30-7f7e716`.
+- **Validação manual ainda pendente:** no Portable, clicar em diferentes áreas da aba Bíblia e digitar; testar `SAM`, `S A M`, escolher 1/2 Samuel com ↑/↓; Enter para livro, capítulo e versículo; confirmar que a projeção ocorre somente no último Enter e que Escape fecha o painel. Confirmar também que outras abas e campos editáveis continuam normais.
