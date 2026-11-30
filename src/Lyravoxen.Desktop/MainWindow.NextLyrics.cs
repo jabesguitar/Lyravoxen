@@ -82,6 +82,19 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
         if (videoId is null) return "Letra: não dá para verificar (o link não é de um vídeo do YouTube).";
+
+        var archived = _permanentLyrics?.Find(videoId, request.Url);
+        if (archived is not null &&
+            (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
+        {
+            var preview = LyricsPreviewService.FromSavedVideo(archived);
+            return preview.Headline + " · arquivo permanente" +
+                (preview.Preview.Length > 0 ? "\n" + preview.Preview.Replace("\n", " / ") : "");
+        }
+
+        if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved)
+            return saved.Headline + (saved.Preview.Length > 0 ? "\n" + saved.Preview.Replace("\n", " / ") : "");
+
         var cached = LyricsPreviewService.Cached(videoId);
         if (cached is null)
         {
@@ -91,12 +104,18 @@ public partial class MainWindow
         return cached.Headline + (cached.Preview.Length > 0 ? "\n" + cached.Preview.Replace("\n", " / ") : "");
     }
 
-    /// <summary>Verifica a letra de todos os pedidos da lista, um de cada vez (poupa o catálogo e a internet).</summary>
+    /// <summary>Verifica os pedidos ainda sem letra local/permanente, um de cada vez para poupar o catálogo e a internet.</summary>
     private void PrecheckRequestLyrics()
     {
         foreach (var request in _requests.ToList())
-            if (YouTubeLink.TryGetVideoId(request.Url) is { } videoId && LyricsPreviewService.Cached(videoId) is null)
-                QueueLyricsCheck(videoId);
+        {
+            if (YouTubeLink.TryGetVideoId(request.Url) is not { } videoId) continue;
+            var archived = _permanentLyrics?.Find(videoId, request.Url);
+            if (archived is not null &&
+                (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0)) continue;
+            if (LyricsPreviewService.LibraryMatch(videoId, _library) is not null) continue;
+            if (LyricsPreviewService.Cached(videoId) is null) QueueLyricsCheck(videoId);
+        }
     }
 
     private async void QueueLyricsCheck(string videoId)
