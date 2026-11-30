@@ -561,6 +561,8 @@ public partial class MainWindow
             var activeIndex = FindActiveCue(GetPlaybackSeconds());
             _lastAutomaticCue = activeIndex;
             if (activeIndex >= 0) PublishCueBlock(activeIndex);
+            StatusText.Text = "Modo automático seguindo a sincronização salva. O Ao Vivo não precisa reconhecer nem cadastrar novamente esta letra.";
+            return;
         }
 
         if (_lyricsEditorHasUnsavedChanges)
