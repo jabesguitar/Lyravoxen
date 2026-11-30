@@ -1,46 +1,49 @@
 > **Protocolo obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre a próxima etapa antes de alterar código.
 
-# RETOMADA ATUAL — PRÉVIA E SINCRONIZAÇÃO DE LETRAS NA JANELA PEDIDOS (30/11/2026)
+# RETOMADA ATUAL — PEDIDOS: BUSCA E SINCRONIZAÇÃO SIMPLIFICADA DE LETRAS (30/11/2026)
 
 **Repo:** jabesguitar/Lyravoxen  
 **Branch:** feature/lyrics-structure-fast-sync  
-**Base aprovada:** 03c3eac551847f466fcaed6021dea03619dbcc11  
-**CI anterior:** #1225 SUCCESS — https://github.com/jabesguitar/Lyravoxen/actions/runs/46333801538  
-**Backup desta etapa:** backup/request-lyrics-workspace-2026-11-30.
+**Código aprovado:** [5ef1292](https://github.com/jabesguitar/Lyravoxen/commit/5ef1292436fe723408b5f3e50754f20610db851f)  
+**CI:** [#1237 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46336568751)  
+**Backup pré-código:** `backup/request-lyrics-workspace-2026-11-30`.
 
-## Objetivo
-Para pedidos sem letra sincronizada, oferecer busca múltipla, prévia e escolha de versão dentro do próprio cartão Pedidos; salvar por VideoId no arquivo permanente, sem tocar Biblioteca/lista, histórico ou JSON de pedidos. Se o catálogo retornar só texto, oferecer marcação simples por estrofe enquanto o vídeo exato estiver tocando.
+## Objetivo concluído
+Os cartões da janela Pedidos agora permitem buscar várias versões de letra, conferir título/intérprete/prévia, salvar letra sincronizada por ID exato ou salvar texto-only e sincronizar por uma marcação no início de cada estrofe. Não é preciso abrir o Cadastro de Letras complexo para a primeira obtenção; o pedido permanece na lista.
 
-## Diagnóstico confirmado
-- RequestLyricsLine apresenta apenas status/previews curtas; falta ação no cartão.
-- SearchByNamesAsync escolhe um único candidato; novo fluxo precisa expor múltiplas versões para decisão humana.
-- PermanentLyricsArchive.Save/Find mantém letras por chave youtube:VideoId; LoadVideoAsync recupera esse arquivo antes de criar ficha vazia, portanto a letra pode ser vinculada sem inserir música na Biblioteca.
-- TapSyncPlanner já distribui linhas por estrofe entre tempos marcados; uma marcação por estrofe, sem pausa/seek/volume/player control.
+## Fluxo disponível
+1. Expandir **Buscar ou preparar letra** no cartão.
+2. Conferir título/intérprete e clicar **Buscar versões**; LRCLIB retorna candidatos com estado sincronizada ou somente texto. Também é possível colar letra autorizada.
+3. Usar uma candidata sincronizada salva no arquivo permanente, ou salvar texto-only e preparar como próxima sem remover pedido/substituir outra próxima.
+4. Quando o mesmo VideoId estiver tocando, marcar cada início de estrofe; desfazer a última se necessário; concluir. Os intervalos das linhas são estimados e devem ser revisados.
+5. Ao reabrir o pedido, um texto-only já salvo restaura a etapa de marcação; após conclusão, o resumo passa a indicar sincronização.
 
-## Escopo e isolamento
-- MainWindow.Requests.cs: novo Expander por pedido com título/intérprete editáveis, busca, candidatos, preview, colagem e ações.
-- LyricsPreviewService.cs: lista de candidatos LRCLIB com estado explícito Sincronizada ou Somente texto, sem escolha silenciosa.
-- Letra sincronizada: salvar somente em PermanentLyricsArchive com VideoId exato; bloquear sobrescrita de cues existentes por padrão. Sem alterar _library, _history, _requests, pedidos.json ou fila.
-- Letra texto-only: salvar texto sem tempos; permitir preparação da próxima por botão separado, sem remover pedido e sem substituir próxima já preparada. Quando o mesmo VideoId estiver tocando, marcar começo de estrofe e concluir com TapSyncPlanner.
-- MainWindow.NextLyrics.cs: refletir associação do arquivo permanente no resumo e dispensar consulta redundante.
-- MainWindow.Help.cs: atualizar LiveHelp/Pedidos. Remote mobile não muda.
+## Garantias de isolamento verificadas no diff
+- Nenhuma escrita em _library, _history, SongRequestStore/pedidos.json ou fila durante busca/associação.
+- Sincronização já existente na Biblioteca ou arquivo permanente não é sobrescrita por este fluxo.
+- A marcação lê o segundo atual do player; não chama pause, seek, stop, play, volume nem troca de saída.
+- Pedido não é removido pela nova ação. Preparar próxima antigo permaneceu intacto.
+- MainWindow.xaml, áudio/player geral, NextMusicTab, Bíblia, Estúdio, Worker, Remote mobile e integração compartilhada Holyrics não foram modificados.
 
-## Planejamento pré-código (concluído)
-- [x] Ler AGENTS.md, Copilot, memória, retomada, histórico, escopo e status.
-- [x] Auditar Requests, NextLyrics, LyricsPreviewService, PermanentLyricsArchive e LoadVideoAsync.
-- [x] Pesquisar projetos abertos e licenças.
-- [x] Criar backup pré-código.
-- [x] Registrar escopo e arquivos antes da implementação.
-- [ ] Implementar busca de múltiplos candidatos e testes determinísticos.
-- [ ] Adicionar painel inline por pedido, mantendo as ações atuais.
-- [ ] Associar letra por VideoId ao arquivo permanente.
-- [ ] Implementar marcação por estrofe para resultado texto-only.
-- [ ] Atualizar RequestLyricsLine/Precheck para reconhecer arquivo permanente.
-- [ ] Atualizar Ajuda de Pedidos.
-- [ ] CI completo e revisão de diff.
+## Validação automatizada concluída
+- CI #1237 SUCCESS, run 46336568751.
+- Auxiliar: offline media, Help coverage, C# static, Worker 54/54, formulário e Playwright mobile 143/143 aprovados.
+- Windows: Restore, toolchain e native engine, WPF Build, timeline, ZIP, Windows x64 e instalador concluídos com sucesso; os três artefatos aparecem em Actions > Artifacts.
 
-## Aceite
-Pedidos sem letra mostram busca e preview no próprio cartão; versões sincronizadas e texto-only são identificadas; salvar altera apenas arquivo permanente para ID exato; pedido permanece na lista; marcação exige o ID correto em reprodução e nunca controla o player; ao reabrir, LoadVideoAsync recupera os cues; ações antigas permanecem; Help e CI completo passam; arquivos protegidos não aparecem no diff.
+## Pendências de teste manual
+- Fazer busca real LRCLIB no computador do operador e conferir se a versão é a gravação do pedido.
+- Associar uma letra LRC e depois carregar esse YouTube para confirmar recuperação dos tempos.
+- Usar uma letra somente texto, preparar como próxima, tocar a faixa e marcar o início de cada estrofe; revisar o resultado estimado.
+- Verificar a projeção real no monitor/Holyrics. Isso não foi executado nesta sessão.
+- Para links sem ID de YouTube, a associação automática não é suportada nesta etapa; usar o fluxo offline existente.
+
+## Artefatos de build
+- `Lyravoxen-Windows-x64` — ID 15341135100
+- `Lyravoxen-Windows-x64-portable` — ID 15340756328
+- `Lyravoxen-Installer-Windows-x64` — ID 15340711334
+
+## Próxima ação
+Teste manual no PC com um pedido sem letra e um pedido com letra texto-only, depois conferir projeção real. Não mesclar em main sem ordem.
 
 ---
 
@@ -3840,3 +3843,18 @@ CI #1106 está falhando porque RegisterHelp não menciona quatro controles exist
 
 ## Resultado desta etapa de continuidade
 A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de código seguinte permanece deliberadamente limitado a uma vírgula em RegisterHelp; a compilação só será considerada corrigida depois de um novo CI Windows verde.
+
+
+
+## 30/11/2026 — Implementação concluída: prévia e sincronização de letras dentro de Pedidos
+- **Estado:** implementado e validado por CI completo. Código final: [5ef1292](https://github.com/jabesguitar/Lyravoxen/commit/5ef1292436fe723408b5f3e50754f20610db851f). CI #1237: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46336568751), ambos os jobs verdes.
+- **Painel por pedido:** cada cartão tem Expander “Buscar ou preparar letra”, título/intérprete editáveis, busca LRCLIB, lista de candidatos com prévia e identificação separada de SINCRONIZADA ou SOMENTE TEXTO, além de colagem manual.
+- **Associação sincronizada:** salva letra e cues no arquivo permanente usando o ID exato do YouTube. Não insere faixa em _library, não grava _history, não altera SongRequestStore/pedidos.json/fila nem remove pedido. O resumo RequestLyricsLine/Precheck reconhece biblioteca e arquivo permanente.
+- **Proteção de versão:** candidatos sem correspondência clara do intérprete pedem confirmação; uma sincronização já existente na Biblioteca ou no arquivo permanente não é substituída pelas ações novas. Texto existente só é substituído com confirmação.
+- **Texto-only:** pode ser salvo sem tempos; o cartão restaura essa etapa ao reabrir. Preparar como próxima é ação independente que mantém o pedido e não troca uma próxima diferente já preparada. A marcação é habilitada somente quando o mesmo VideoId está tocando; marca início de cada estrofe, desfaz a última e conclui via TapSyncPlanner. Tempos intermediários são estimados e sinalizados para revisão. Ao concluir, cues são persistidas no arquivo permanente e copiadas para a timeline em memória da faixa atual; a projeção volta ao modo automático.
+- **Catálogo responsável:** busca serializada com _lyricsGate, User-Agent do projeto, até 4 consultas/20 resultados, 750 ms entre consultas e uma tentativa limitada que respeita Retry-After para resposta 429. Nenhum scraping ou código externo foi copiado.
+- **Ajuda:** LiveHelp/Pedidos explica o novo painel e os estados. Controle remoto/mobile permaneceu intocado porque este recurso pertence à janela desktop Pedidos.
+- **Testes CI #1237:** offline media SUCCESS; Help coverage SUCCESS; C# static SUCCESS; Worker 54/54; formulário de pedidos SUCCESS; Playwright mobile 143/143; native engine SUCCESS; WPF Build SUCCESS; cue timeline SUCCESS; ZIP portátil, Windows x64 e instalador publicados. Nenhum job falhou.
+- **Artefatos publicados:** Windows x64 (15341135100), ZIP portátil (15340756328), instalador (15340711334). Disponíveis em Actions > Artifacts no link do CI.
+- **Diff revisado:** 11 arquivos, somente documentos, MainWindow.Requests.cs, MainWindow.NextLyrics.cs, LyricsPreviewService.cs, MainWindow.Help.cs e testes. MainWindow.xaml, Biblioteca/lista principal, histórico, modelo SongRequest/pedidos.json, Worker/formulário, player/serviço de áudio/roteamento, NextMusicTab, Bíblia, Estúdio, RemoteControlServer/mobile e integração compartilhada Holyrics ficaram fora do diff.
+- **Limitações e pendências manuais:** o CI usa resultados sintéticos e não prova a disponibilidade real do LRCLIB na rede do operador. Confirmar no PC uma busca, uma associação LRC, um texto-only com marcações e a reprodução/projeção do vídeo correto; revisar os tempos aproximados. Links não-YouTube não têm ID exato para esta associação. Não foi realizado teste físico do projetor/Holyrics nesta sessão.
