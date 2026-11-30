@@ -37,3 +37,11 @@ Não alterar áudio/player/transporte/roteamento, WebView/YouTube, Biblioteca Of
 **Resultado:** CI #1292 SUCCESS — https://github.com/jabesguitar/Lyravoxen/actions/runs/46354921225. Artefatos: Windows x64 15348445933; portable 15347986813; instalador 15347608037.
 
 **Falha encontrada e corrigida:** primeiro teste do prefixo `Jo` retornou Jó por colisão após normalização sem acentos. A busca agora prioriza abreviações explícitas e trata `Jó` acentuado de forma específica. A rodada #1292 passou os testes atualizados.
+
+
+## Confirmação final de documentação/branch — CI #1294
+- [x] Continuidade, Help coverage, C# static, offline media, Worker, formulário e Playwright mobile passaram.
+- [x] Build Windows, native engine, WPF, timeline, portable ZIP e instalador passaram.
+- [x] Artefatos publicados: Windows x64 15348547155; portable 15347778955; instalador 15348043290.
+- CI #1294 SUCCESS: https://github.com/jabesguitar/Lyravoxen/actions/runs/46355620052.
+- Código funcional validado permanece no commit #1292 6e3cc8233d15bff32949b859618f4506cd7785c5; #1294 revalidou o estado final da branch após documentação.

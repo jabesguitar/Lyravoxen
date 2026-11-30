@@ -2405,3 +2405,10 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Pedidos:** a auditoria de código confirmou que PrepareNextForRemote consulta LibraryMatch e arquivo permanente por VideoId, e LoadVideoAsync recupera o arquivo permanente ao tocar. Ainda falta teste manual ponta a ponta com um pedido real, música e projeção; não alterar fila nem Worker sem falha reproduzida.
 - **Artefatos #1292:** Windows x64 ID `15348445933`; portable ID `15347986813`; instalador ID `15347608037`. Disponíveis em Actions > Artifacts no run #1292. A CI confirma build/empacotamento, não execução física no PC do usuário.
 - **Pendências físicas:** abrir o novo portable no computador afetado; conferir layout Bíblia/Estúdio em tela real; testar um pedido com sincronização salva e projetar no monitor/Holyrics; testar áudio/Whisper no hardware (o log anterior reportou falta de AVX2 para Whisper). Não declarar essas tarefas concluídas sem evidência.
+
+
+## 30/11/2026 — Confirmação final da branch/documentação no CI #1294
+- Commit de documentação final: b820d48f7871dc3262d023927cd1e01a4f45c307.
+- CI #1294: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46355620052). A rodada validou continuidade, offline media, Help coverage, C# static, Worker, formulário, Playwright mobile, WPF build, native engine, cue timeline, ZIP portátil, Windows x64 e instalador.
+- Os arquivos de código funcional permanecem exatamente os do commit #1292 6e3cc8233d15bff32949b859618f4506cd7785c5; #1294 revalidou a branch após os registros documentais.
+- Artefatos #1294: Windows x64 15348547155; portable 15347778955; instalador 15348043290. Disponíveis em Actions > Artifacts.
