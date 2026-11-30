@@ -1,3 +1,45 @@
+# RETOMADA ATUAL — AO VIVO, ESTÚDIO DE LETRAS E CENTRAL BÍBLICA (29/11/2026)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**Base de código:** [479d5b0](https://github.com/jabesguitar/Lyravoxen/commit/479d5b023282e14eb82824e73d11a09cc7d458a4)  
+**CI base:** [Windows build #1239 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46337310236)  
+**Backup:** `backup/pre-live-bible-studio-2026-11-29-479d5b0` (mesmo SHA 479d5b0).
+
+## Objetivo da etapa
+Isolar completamente rascunhos do Cadastro de Letras do fluxo Ao Vivo; tocar diretamente a letra sincronizada já salva por VideoId; não exibir alerta de rascunho na troca/uso ao vivo; editar somente quando não existir sincronização salva. Garantir que Pedidos preparados como próxima recuperem automaticamente as cues já existentes. Reconstruir a experiência do Estúdio com cartões grandes e sidebar, seleção que projeta no primeiro clique, limpar projeção e atalhos. Corrigir a prévia da Bíblia e organizar a busca rápida de livro/capítulo/versículo em uma tela moderna. Atualizar Letras remotas e Ajuda.
+
+## Diagnóstico de código confirmado
+- `LoadVideoAsync` carrega Biblioteca/arquivo permanente/cópia offline por VideoId antes de preparar o player, normaliza cues e restaura a sessão de rascunho separadamente.
+- `StageLyricsCatalogResult` ainda exibe modal quando `_lyricsEditorHasUnsavedChanges` está ativo. Este caminho foi identificado na captura; precisa ser isolado para nunca bloquear Ao Vivo nem substituir uma sincronização já salva.
+- `PrepareNextForRemote` procura primeiro `LyricsPreviewService.LibraryMatch`, depois `_permanentLyrics.Find(videoId, url)`. O carregamento da faixa volta a consultar esses mesmos dados; manter esta implementação se os testes passarem.
+- A busca de Bíblia por prefixo parcial existe. O leitor local tenta preencher o texto para conferência mesmo com saída Holyrics; a prévia precisa de teste de carregamento e de rótulo inequívoco da tradução local.
+- As imagens mostram como referência visual: cartões amplos em grade + lateral (FreeShow), mosaico de livros e placas de capítulo/versículo (Holyrics), modal de rascunho que não deve interferir no ao vivo, e prévia bíblica que deve mostrar o texto disponível em vez de uma mensagem genérica.
+
+## Estado
+- [x] Consultados AGENTS.md, instruções Copilot, memória, retomada, histórico e escopo.
+- [x] Verificado HEAD/branch e CI #1239 SUCCESS.
+- [x] Criado backup na branch de backup.
+- [x] Inspecionadas as cinco imagens e trechos de código relacionados.
+- [x] Confirmado que Pedidos já procura cues salvas por VideoId no caminho padrão; manter salvo e testar.
+- [ ] Corrigir separação entre edição/rascunho e reprodução ao vivo, sem salvar ou descartar silenciosamente.
+- [ ] Redesenhar somente ManualSyncTab para cartões grandes + sidebar, seleção/projeção em um clique, atalhos e limpar projeção.
+- [ ] Corrigir/modernizar a prévia e a pesquisa rápida da Bíblia, mostrando texto local e versão com clareza.
+- [ ] Validar a preparação de Pedido como próxima com arquivo sincronizado; modificar Pedidos só se teste provar falha.
+- [ ] Atualizar somente Letras do controle remoto e Ajuda nas funções alteradas.
+- [ ] Rodar CI completo, revisar diff contra backup e registrar artefatos/pendências de teste físico.
+
+## Arquivos autorizados para esta etapa
+MainWindow.xaml (regiões ManualSyncTab/BibleWorkspaceTab), MainWindow.LyricsEditor.cs, MainWindow.QuickBible.cs, MainWindow.xaml.cs (somente prévia bíblica, se necessário), MainWindow.NextLyrics.cs/MainWindow.Requests.cs apenas se necessário para provar o fluxo por ID, MainWindow.RemoteLive.cs/Services/RemoteControlServer.cs apenas área Letras, MainWindow.Help.cs (Cadastro/Bíblia), testes focados e continuidade.
+
+## Não alterar
+Áudio/player/transporte/roteamento; WebView geral; Biblioteca Offline/lista principal; histórico; JSON/modelo/fila de Pedidos; abas não mencionadas; integração Holyrics compartilhada; temas; main. Não mesclar em main sem autorização.
+
+## Próxima ação
+Finalizar inspeção das rotinas de seleção/projeção e do carregamento da Bíblia; depois implementar em commits pequenos, rodando os testes relevantes e mantendo o backup intocado.
+
+---
+
 > **Protocolo obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre a próxima etapa antes de alterar código.
 
 # RETOMADA ATUAL — PEDIDOS: BUSCA E SINCRONIZAÇÃO SIMPLIFICADA DE LETRAS (30/11/2026)
