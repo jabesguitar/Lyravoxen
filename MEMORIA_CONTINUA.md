@@ -2459,3 +2459,12 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Artefatos: portable `15408916136`; Windows x64 `15408826281`; instalador `15407986384`.
 - Refinamento subsequente na branch: normalização também remove tom alto/baixo; metadados usam snapshot de intérpretes antes de await; Pedidos mostra título original quando difere do título identificado. Testes adicionados. CI deste refinamento ainda pendente.
 - Teste físico de projeção/Holyrics permanece pendente. Não mesclar main antes da verificação no computador.
+
+
+## 30/11/2026 — CI #1335 SUCCESS: código final compilado e artefatos publicados
+- Run [Windows build #1335](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243): SUCCESS. Commit testado `52c0264435a2bb6a9dda315d75a89f73f39d9fb1`; o código refinado está no commit pai `3b42a5480ebb4988d2f1bd65a96019a8e958177c`.
+- Jobs cloud-worker-tests e build passaram integralmente: continuidade, offline media, Help, C# static, Worker, formulário, Playwright mobile (153 ok/0 falhas), Rust, WPF, extensão, timeline, ZIP portable, Windows x64 e instalador.
+- Artefatos #1335: portable `15407832576`; Windows x64 `15408563395`; instalador `15407344339`. Links e tamanhos estão registrados no histórico detalhado.
+- #1334 falhou apenas no guard documental pela ausência do marcador obrigatório `Próxima ação`, restaurado antes da #1335.
+- Refinamentos incluídos: remover indicações tom alto/baixo, mostrar título original enviado quando difere do título identificado, snapshot thread-safe dos intérpretes conhecidos antes do await.
+- Teste físico em Windows e projeção/Holyrics continua pendente; não mesclar em main até confirmação.

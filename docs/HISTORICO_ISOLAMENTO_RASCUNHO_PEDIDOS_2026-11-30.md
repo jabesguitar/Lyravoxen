@@ -135,3 +135,15 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
 - A resolução de metadados copia a lista de intérpretes conhecidos antes do primeiro `await`, evitando enumerar listas de UI após a continuação assíncrona.
 - Cartão de Pedidos exibe “TÍTULO INFORMADO” quando o texto original submetido difere do título identificado no vídeo; o valor original continua persistido em `SubmittedName`.
 - Testes timeline ampliados para “tom alto” e “um tom acima”. Aguardar CI #1334 para validar este refinamento.
+
+
+## 30/11/2026 — Refinamento aprovado pela CI #1335
+- **Run final:** [Windows build #1335 — SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243).
+- **Commit testado:** `52c0264435a2bb6a9dda315d75a89f73f39d9fb1`; inclui o refinamento de código de `3b42a5480ebb4988d2f1bd65a96019a8e958177c` e restaura o marcador obrigatório de continuidade.
+- Jobs `cloud-worker-tests` e `build`: SUCCESS. Passaram continuidade, offline media, Help coverage, C# static, Worker, formulário público, Playwright mobile (153 verificações sem falhas), Rust, WPF, extensão uBlock Origin Lite, cue timeline, portable ZIP, Windows x64 e instalador.
+- **Artefatos da versão final #1335:**
+  - Portable: ID `15407832576` — [baixar no GitHub Actions](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15407832576).
+  - Windows x64: ID `15408563395` — [baixar no GitHub Actions](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15408563395).
+  - Instalador: ID `15407344339` — [baixar no GitHub Actions](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15407344339).
+- **Tentativa intermediária #1334:** falhou somente porque `RETOMADA_ATUAL.md` não continha o cabeçalho literal `Próxima ação` exigido por `continuity_guard.py`. O cabeçalho foi restaurado no commit testado #1335; os testes de código seguiram aprovados.
+- **Limite restante:** CI confirma testes, compilação e empacotamento. Ainda falta abrir o pacote no computador afetado e confirmar reprodução direta com letra salva e projeção real/Holyrics. Não houve merge em `main`.

@@ -1,44 +1,40 @@
-# RETOMADA ATUAL — Lyravoxen: projeção automática e identificação de Pedidos (30/11/2026)
+# RETOMADA ATUAL — Lyravoxen: projeção automática e metadados de Pedidos (30/11/2026)
 
 ## Objetivo ativo
-Fazer qualquer vídeo tocar com a sincronização já salva, sem exigir preparação prévia pela aba Pedidos/Próxima música, e separar título/intérprete do remetente em Pedidos.
+Fazer qualquer vídeo tocar com a sincronização salva, sem exigir preparação prévia pela aba Pedidos/Próxima música, e distinguir título/intérprete de quem enviou o pedido.
 
 **Repositório:** https://github.com/jabesguitar/Lyravoxen  
 **Branch:** `feature/lyrics-structure-fast-sync`  
-**Commit funcional validado:** `295605fa6cc5c395b272c336c4201017be7e1185`  
-**Backup prévio:** `backup/pre-auto-sync-requests-metadata-2026-11-30-3a41b18`  
+**Commit de código:** `3b42a5480ebb4988d2f1bd65a96019a8e958177c`  
+**HEAD validado pela CI #1335:** `52c0264435a2bb6a9dda315d75a89f73f39d9fb1`  
+**Backup anterior às alterações:** `backup/pre-auto-sync-requests-metadata-2026-11-30-3a41b18`  
 **Histórico detalhado:** [docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md](docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md)
 
-## Mudanças funcionais concluídas
-- Carregamento direto procura metadados do vídeo mesmo sem preparação prévia.
-- Procura uma única ficha com cues temporizados na Biblioteca ou arquivo permanente.
-- Usa snapshot apenas na reprodução atual; a ficha salva original não é alterada.
-- Correspondência ambígua ou metadados não confiáveis não forçam letra.
-- Pedidos separa intérprete (`Artist`) do grupo/remetente (`Group`) e preserva título original em `SubmittedName`.
-- Campos editados manualmente não são sobrescritos pela identificação automática.
-- Cartão separa INTÉRPRETE e PEDIDO POR; botões têm contraste reforçado nos estados hover/pressionado/foco/desabilitado.
+## Alterações concluídas
+- Carregamento direto consulta o vídeo mesmo sem preparação prévia e tenta encontrar uma única ficha já sincronizada por título/intérprete.
+- Reutiliza cues temporizados por snapshot da reprodução atual; a ficha de origem permanece intacta.
+- Correspondências ambíguas não projetam uma letra possivelmente errada.
+- Pedidos separa intérprete (`Artist`) do grupo/remetente (`Group`), preserva o título original (`SubmittedName`) e mostra “TÍTULO INFORMADO” quando difere do título identificado.
+- Identificação pelo oEmbed é cacheada por VideoId; intérpretes conhecidos são copiados antes do await para evitar enumerar coleções da UI em continuação assíncrona.
+- Limpeza de títulos remove playback, legendado, ao vivo, parênteses e indicações de tom abaixo/acima/alto/baixo.
+- Estados hover, pressionado, foco e desabilitado dos botões mantêm rótulos legíveis.
 
-## CI #1333 — SUCCESS
-- [Execução Windows build #1333](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581) — ambos os jobs SUCCESS.
-- Portable: [ID 15408916136](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581/artifacts/15408916136).
-- Windows x64: [ID 15408826281](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581/artifacts/15408826281).
-- Instalador: [ID 15407986384](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581/artifacts/15407986384).
+## CI #1335 — SUCCESS
+- [Execução Windows build #1335](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243) — os dois jobs concluíram com sucesso.
+- Testes incluíram continuidade, offline media, C# static, formulário, controle remoto Playwright (153 ok/0 falhas), Rust, WPF, timeline e empacotamento.
+- Portable: [ID 15407832576](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15407832576).
+- Windows x64: [ID 15408563395](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15408563395).
+- Instalador: [ID 15407344339](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15407344339).
 
-## Refinamento pendente na CI #1334
-- Normalização cobre “tom alto/alto(a)” e “tom baixo/baixo(a)”.
-- Lista de intérpretes conhecidos é copiada para array antes do await de metadados.
-- Cartão mostra “TÍTULO INFORMADO” quando o original difere do identificado.
-- Timeline tests cobrem “tom alto” e “um tom acima”.
+## Validação física pendente
+- [ ] Abrir portable/instalador no computador afetado.
+- [ ] Iniciar diretamente uma faixa com sincronização salva sem preparar em Pedidos e conferir projeção automática.
+- [ ] Testar gravação diferente da mesma música com ficha única salva e caso ambíguo.
+- [ ] Conferir título, intérprete, pedido por e título original em Pedidos.
+- [ ] Verificar leitura dos rótulos dos botões pressionados/desabilitados.
+- [ ] Confirmar apresentação no telão e integração real com Holyrics.
 
-## Validação física ainda necessária
-- [ ] Iniciar diretamente uma música com sincronização salva sem preparar em Pedidos e conferir projeção automática.
-- [ ] Testar gravação diferente da mesma música com ficha salva única.
-- [ ] Testar caso ambíguo: nenhuma letra incorreta deve ser projetada.
-- [ ] Pedidos: conferir título, intérprete, pedido por e título original enviado.
-- [ ] Verificar rótulos dos botões pressionados/desabilitados.
-- [ ] Testar integração física com Holyrics/projetor.
-
-CI não substitui teste físico. Não mesclar em `main` antes desses testes.
+A CI confirma testes e empacotamento, não o comportamento físico do player/projetor.
 
 ## Próxima ação
-Validar a execução #1334 após corrigir este marcador, obter os artefatos mais recentes e testar no Windows a reprodução direta com sincronização salva, os metadados de Pedidos e a projeção real/Holyrics.
+Baixar o portable #1335, testar no Windows afetado a reprodução direta com sincronização salva, conferir os cartões e a leitura dos botões, e validar projeção real/Holyrics. Registrar os resultados físicos antes de qualquer merge em `main`.
