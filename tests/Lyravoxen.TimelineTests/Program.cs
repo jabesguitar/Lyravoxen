@@ -184,6 +184,14 @@ Check(planLeading.Count == 3 && planLeading[0].Seconds >= 0 && planLeading[0].Se
 
 Check(AutoSyncPlanner.CreateCuesForMatch(longLyrics, 3, 1, null, 5.0).Count == 0, "índice anterior ao esperado não gera marcas");
 Check(AutoSyncPlanner.CreateCuesForMatch(longLyrics, 0, 99, null, 5.0).Count == 0, "índice inexistente não gera marcas");
+Check(AutoSyncPlanner.FirstTimedSourceLineIndex(0, 5, false) == 5,
+    "salto longo sem âncora mapeia somente a linha reconhecida, sem indexar tempos inexistentes");
+Check(AutoSyncPlanner.FirstTimedSourceLineIndex(0, 2, false) == 0,
+    "salto curto sem âncora conserva as linhas estimadas iniciais");
+Check(AutoSyncPlanner.FirstTimedSourceLineIndex(1, 5, true) == 1,
+    "com âncora anterior, todos os tempos estimados mantêm o alinhamento da sequência");
+Check(AutoSyncPlanner.FirstTimedSourceLineIndex(3, 1, false) == -1,
+    "mapeamento de linha rejeita índice anterior ao esperado");
 
 // Referências bíblicas digitadas na Central Bíblica.
 Check(BibleReferenceParser.TryParse("Jo 3:16") == "João 3:16", "Jo (sem acento) é a abreviação de João, não de Jó");
