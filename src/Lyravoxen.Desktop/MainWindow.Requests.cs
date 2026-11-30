@@ -684,7 +684,10 @@ public partial class MainWindow
 
         try
         {
-            var result = await LyricsPreviewService.SearchCandidatesAsync(workspace.Track, workspace.Artist);
+            await _lyricsGate.WaitAsync();
+            LyricsCandidateSearchResult result;
+            try { result = await LyricsPreviewService.SearchCandidatesAsync(workspace.Track, workspace.Artist); }
+            finally { _lyricsGate.Release(); }
             if (generation != workspace.SearchGeneration) return;
             workspace.Candidates = result.Candidates;
             workspace.Status = result.Message;

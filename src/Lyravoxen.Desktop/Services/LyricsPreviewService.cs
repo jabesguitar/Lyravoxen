@@ -212,30 +212,68 @@ internal static class LyricsPreviewService
         {
             var items = new List<JsonElement>();
             var uniqueQueries = queries.Distinct(StringComparer.Ordinal).Take(4).ToList();
+            var rateLimited = false;
             for (var index = 0; index < uniqueQueries.Count; index++)
             {
-                items.AddRange(await SearchCatalogQueriesAsync(new[] { uniqueQueries[index] }));
+                var response = await SearchCandidateCatalogQueryAsync(uniqueQueries[index]);
+                items.AddRange(response.Items);
+                if (response.RateLimited) { rateLimited = true; break; }
                 if (items.Count >= 20)
                 {
                     items = items.Take(20).ToList();
                     break;
                 }
-                if (index + 1 < uniqueQueries.Count) await Task.Delay(300);
+                if (index + 1 < uniqueQueries.Count) await Task.Delay(750);
             }
 
-            var candidates = CandidatesByNames(items, track, artist);
-            return new LyricsCandidateSearchResult(
-                true,
-                candidates,
-                candidates.Count == 0
+            var candidates = CandidatesByNames(items.Take(20), track, artist);
+            var message = rateLimited
+                ? "O catálogo pediu uma pausa por limite de consultas. Confira os resultados já recebidos ou tente novamente mais tarde."
+                : candidates.Count == 0
                     ? "Nenhuma versão compatível foi encontrada. Confira o nome ou cole a letra manualmente."
-                    : candidates.Count + (candidates.Count == 1 ? " versão encontrada. Confira antes de usar." : " versões encontradas. Escolha a gravação correta."));
+                    : candidates.Count + (candidates.Count == 1 ? " versão encontrada. Confira antes de usar." : " versões encontradas. Escolha a gravação correta.");
+            return new LyricsCandidateSearchResult(!rateLimited, candidates, message);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             AppLog.Info("Busca de candidatos LRCLIB falhou: " + ex.Message);
             return new LyricsCandidateSearchResult(false, new List<LyricsPreview>(), "Não foi possível consultar o catálogo agora. Confira a internet ou cole a letra manualmente.");
         }
+    }
+
+    /// <summary>
+    /// Executa uma única consulta e respeita Retry-After. Se o serviço mantiver o limite depois
+    /// de uma tentativa, o painel mostra os resultados parciais em vez de insistir no catálogo.
+    /// </summary>
+    private static async Task<(List<JsonElement> Items, bool RateLimited)> SearchCandidateCatalogQueryAsync(string query)
+    {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://lrclib.net/api/search?" + query);
+            using var response = await Http.SendAsync(request);
+            if ((int)response.StatusCode == 429)
+            {
+                var retryDelay = response.Headers.RetryAfter?.Delta;
+                if (!retryDelay.HasValue && response.Headers.RetryAfter?.Date is { } retryDate)
+                    retryDelay = retryDate - DateTimeOffset.UtcNow;
+                if (attempt == 1) return (new List<JsonElement>(), true);
+                var delay = retryDelay.GetValueOrDefault(TimeSpan.FromSeconds(2));
+                if (delay < TimeSpan.Zero) delay = TimeSpan.FromSeconds(2);
+                await Task.Delay(delay + TimeSpan.FromMilliseconds(250));
+                continue;
+            }
+            if (!response.IsSuccessStatusCode)
+                return (new List<JsonElement>(), false);
+
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return (
+                json.RootElement.ValueKind == JsonValueKind.Array
+                    ? json.RootElement.EnumerateArray().Select(item => item.Clone()).ToList()
+                    : new List<JsonElement>(),
+                false);
+        }
+
+        return (new List<JsonElement>(), true);
     }
 
     /// <summary>
