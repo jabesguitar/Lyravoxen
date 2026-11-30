@@ -73,6 +73,22 @@ public sealed class LyricsEditorCard : INotifyPropertyChanged
 
 public partial class MainWindow
 {
+    private sealed class LyricsEditorSessionSnapshot
+    {
+        public LyricsEditorDraft Draft { get; init; } = new();
+        public bool IsDirty { get; init; }
+        public bool LegacyCueDraftPendingSave { get; init; }
+        public bool ManualDraftCuesPendingSave { get; init; }
+        public bool ManualDraftActive { get; init; }
+        public int ManualDraftIndex { get; init; }
+        public List<string> ManualDraftLines { get; init; } = new();
+        public List<LyricCue> ManualDraftCues { get; init; } = new();
+        public int SelectedCardIndex { get; init; } = -1;
+    }
+
+    private readonly Dictionary<string, LyricsEditorSessionSnapshot> _lyricsEditorSessions =
+        new(StringComparer.Ordinal);
+
     private readonly ObservableCollection<LyricsEditorCard> _lyricsEditorCards = new();
     private readonly List<LyricsCatalogResult> _remoteLyricsCatalogResults = new();
     private string _remoteLyricsCatalogQuery = "";
@@ -244,6 +260,113 @@ public partial class MainWindow
         StatusText.Text = "Edição cancelada. A versão salva foi restaurada sem gravar as alterações descartadas.";
     }
 
+    private static LyricCue CloneEditorSessionCue(LyricCue cue) => new()
+    {
+        Seconds = cue.Seconds,
+        Text = cue.Text,
+        SectionId = cue.SectionId,
+        OccurrenceIndex = cue.OccurrenceIndex,
+        SourceLineIndex = cue.SourceLineIndex,
+        Confidence = cue.Confidence,
+        NeedsReview = cue.NeedsReview,
+        IsManual = cue.IsManual
+    };
+
+    private static LyricsEditorDraft CloneEditorSessionDraft(LyricsEditorDraft source) => new()
+    {
+        TrackName = source.TrackName,
+        Composer = source.Composer,
+        CopyrightNotice = source.CopyrightNotice,
+        CcliSongNumber = source.CcliSongNumber,
+        Artist = source.Artist,
+        FullLyrics = source.FullLyrics,
+        Cues = source.Cues.Select(CloneEditorSessionCue).ToList(),
+        Sections = CloneLyricsSections(source.Sections),
+        ExecutionOrder = CloneLyricsExecutionOrder(source.ExecutionOrder),
+        TimelineAdjustments = CloneLyricsTimelineAdjustments(source.TimelineAdjustments)
+    };
+
+    private static string LyricsEditorSessionKey(LibraryVideo video) =>
+        video.IsOffline
+            ? "file:" + (video.LocalPath ?? video.VideoId)
+            : "youtube:" + (video.VideoId ?? video.Url);
+
+    private void StoreLyricsEditorSessionBeforeMediaTransition()
+    {
+        if (_currentVideo is null || !_lyricsEditorHasUnsavedChanges) return;
+        CaptureLyricsEditorDraftBeforeMediaTransition();
+        if (_lyricsEditorDraft is null) return;
+
+        var key = LyricsEditorSessionKey(_currentVideo);
+        _lyricsEditorSessions[key] = new LyricsEditorSessionSnapshot
+        {
+            Draft = CloneEditorSessionDraft(_lyricsEditorDraft),
+            IsDirty = _lyricsEditorHasUnsavedChanges,
+            LegacyCueDraftPendingSave = _legacyCueDraftPendingSave,
+            ManualDraftCuesPendingSave = _manualDraftCuesPendingSave,
+            ManualDraftActive = _manualDraftActive,
+            ManualDraftIndex = _manualDraftIndex,
+            ManualDraftLines = _manualDraftLines.ToList(),
+            ManualDraftCues = _manualDraftCues.Select(CloneEditorSessionCue).ToList(),
+            SelectedCardIndex = LyricsLineCardsList?.SelectedIndex ?? -1
+        };
+    }
+
+    private bool RestoreLyricsEditorSessionForCurrentVideo()
+    {
+        if (_currentVideo is null ||
+            !_lyricsEditorSessions.TryGetValue(LyricsEditorSessionKey(_currentVideo), out var session))
+            return false;
+
+        _lyricsEditorDraft = CloneEditorSessionDraft(session.Draft);
+        _lyricsTimelineDraftOwner = _currentVideo;
+        _legacyCueDraftPendingSave = session.LegacyCueDraftPendingSave;
+        _manualDraftCuesPendingSave = session.ManualDraftCuesPendingSave;
+        _manualDraftActive = session.ManualDraftActive;
+        _manualDraftIndex = session.ManualDraftIndex;
+        _manualDraftLines.Clear();
+        _manualDraftLines.AddRange(session.ManualDraftLines);
+        _manualDraftCues.Clear();
+        _manualDraftCues.AddRange(session.ManualDraftCues.Select(CloneEditorSessionCue));
+        _manualDraftProjectionActive = false;
+
+        var wasLoading = _lyricsEditorLoadingDraft;
+        _lyricsEditorLoadingDraft = true;
+        try
+        {
+            MusicTrackBox.Text = _lyricsEditorDraft.TrackName;
+            MusicComposerBox.Text = _lyricsEditorDraft.Composer;
+            MusicArtistBox.Text = _lyricsEditorDraft.Artist;
+            ManualLyricsBox.Text = _lyricsEditorDraft.FullLyrics;
+            _lyricsStructureDraft = string.IsNullOrWhiteSpace(ManualLyricsBox.Text)
+                ? null
+                : LyricsStructureAnalyzer.Analyze(ManualLyricsBox.Text);
+            if (!string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+            {
+                BuildLyricsCards_Click(this, new RoutedEventArgs());
+                ApplyDraftCueTimesToCards(_lyricsEditorDraft.Cues);
+            }
+            var selected = session.SelectedCardIndex;
+            LyricsLineCardsList.SelectedIndex = selected >= 0 && selected < _lyricsEditorCards.Count
+                ? selected
+                : (_lyricsEditorCards.Count > 0 ? 0 : -1);
+        }
+        finally
+        {
+            _lyricsEditorLoadingDraft = wasLoading;
+        }
+
+        _lyricsEditorHasUnsavedChanges = session.IsDirty;
+        _manualProjectionMode = false;
+        _manualCueIndex = -1;
+        UpdateLyricsSelectedBlockLabel();
+        UpdateLyricsCardsEmptyState();
+        UpdateLyricsSaveState();
+        LyricsEditorStatus.Text = "Rascunho desta música restaurado. A projeção ao vivo continua usando somente a sincronização salva.";
+        ManualSyncProgressText.Text = "Edição pendente restaurada sem interferir na reprodução. Salve quando terminar a revisão.";
+        return true;
+    }
+
     private void ResetLyricsEditorDraftFromCurrentVideo()
     {
         _lyricsEditorDraft = _currentVideo is null ? null : LyricsEditorDraft.From(_currentVideo);
@@ -330,6 +453,8 @@ public partial class MainWindow
 
     private void DiscardLyricsEditorDraft()
     {
+        if (_currentVideo is not null)
+            _lyricsEditorSessions.Remove(LyricsEditorSessionKey(_currentVideo));
         if (_liveRecognition is not null)
             _ = StopAutoRecognitionAsync(savePartial: false);
         _manualDraftActive = false;
@@ -467,6 +592,24 @@ public partial class MainWindow
         ProjectSelectedLyricsEditorCard();
     }
 
+    private void ClearLyricsProjection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tapActive)
+        {
+            StatusText.Text = "Conclua ou cancele a marcação por toque antes de limpar a projeção.";
+            return;
+        }
+
+        _manualProjectionMode = true;
+        _manualCueIndex = -1;
+        _lastAutomaticCue = -1;
+        PublishProjectionOnly("");
+        if (_projection is { IsVisible: true }) _projection.ShowLyric("");
+        if (_holyricsEnabled && _holyrics.IsConfigured)
+            _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+        StatusText.Text = "Projeção limpa. A música continua tocando; selecione outro bloco ou use Voltar ao automático.";
+    }
+
     private void ProjectLyricsEditorCard(LyricsEditorCard card)
     {
         var text = card.Text?.Trim();
@@ -503,10 +646,9 @@ public partial class MainWindow
         LyricsLineCardsList.Focus();
         Keyboard.Focus(LyricsLineCardsList);
         UpdateLyricsSelectedBlockLabel();
-        if (_manualProjectionMode && LyricsLineCardsList.SelectedItem is LyricsEditorCard card)
+        if (LyricsLineCardsList.SelectedItem is LyricsEditorCard card &&
+            !string.Equals(_currentProjectedLyric, card.Text, StringComparison.Ordinal))
             ProjectLyricsEditorCard(card);
-        else if (LyricsLineCardsList.SelectedItem is not null)
-            StatusText.Text = $"Bloco {next + 1} de {_lyricsEditorCards.Count} selecionado. Pressione Enter para projetar ou ative Manual para projetar ao selecionar.";
     }
 
     private void NavigateLyricsEditorPrevious_Click(object sender, RoutedEventArgs e) => NavigateLyricsEditorBlock(-1);
@@ -544,7 +686,7 @@ public partial class MainWindow
             LyricsLineCardsList.ScrollIntoView(card);
             LyricsLineCardsList.Focus();
             Keyboard.Focus(LyricsLineCardsList);
-            if (_manualProjectionMode)
+            if (!string.Equals(_currentProjectedLyric, card.Text, StringComparison.Ordinal))
                 ProjectLyricsEditorCard(card);
         }
     }
@@ -721,6 +863,8 @@ public partial class MainWindow
         ManualCurrentLineText.Text = card.Text;
         UpdateLyricsSelectedBlockLabel();
         UpdateLyricsTimelineSliderForSelection(card);
+        if (!_lyricsEditorLoadingDraft && ManualSyncTab.IsSelected)
+            ProjectLyricsEditorCard(card);
     }
 
     private void UpdateLyricsSelectedBlockLabel()
@@ -1259,6 +1403,7 @@ public partial class MainWindow
         _lyricsEditorHasUnsavedChanges = false;
         _lyricsTimelineDraftOwner = _currentVideo;
         _lyricsEditorDraft = LyricsEditorDraft.From(_currentVideo);
+        _lyricsEditorSessions.Remove(LyricsEditorSessionKey(_currentVideo));
         UpdateLyricsSaveState();
         UpdateLyricsRightsStatus();
 

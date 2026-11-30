@@ -248,8 +248,28 @@ public partial class MainWindow
         NextTrackText.Text = "Próxima faixa preparada (" + videoId + ")" + (label.Length > 0 ? ": " + label : "") +
                              ". A música atual continua tocando até você selecionar Tocar próxima.";
         PlayNextButton.IsEnabled = true;
-        RefreshNextLyricsPreview();
-        return (true, "Próxima preparada: " + (label.Length > 0 ? label : videoId) + ".");
+
+        var immediate = LyricsPreviewService.LibraryMatch(videoId, _library);
+        if (immediate is null && _permanentLyrics?.Find(videoId, _nextVideoUrl) is { } archived &&
+            (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
+            immediate = LyricsPreviewService.FromSavedVideo(archived);
+
+        if (immediate is not null)
+        {
+            _nextLyrics = immediate;
+            _nextLyricsVideoId = videoId;
+            NextLyricsText.Visibility = Visibility.Visible;
+            NextLyricsText.Text = immediate.Headline +
+                (immediate.Preview.Length > 0 ? "\\n\\nPrévia da letra:\\n" + immediate.Preview : "") +
+                (immediate.CueCount > 0 ? "\\n\\n✅ A sincronização salva será usada automaticamente ao tocar." : "");
+        }
+        else
+        {
+            RefreshNextLyricsPreview();
+        }
+
+        return (true, "Próxima preparada: " + (label.Length > 0 ? label : videoId) +
+            (immediate is { CueCount: > 0 } ? ". Letra sincronizada salva reconhecida e pronta para tocar." : ".");
     }
 
     private string LibraryLabel(LibraryVideo video)

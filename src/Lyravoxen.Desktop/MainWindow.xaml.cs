@@ -1101,11 +1101,9 @@ public partial class MainWindow : Window
     private async Task<bool> LoadVideoAsync(string url, bool addToHistory)
     {
         var incomingVideoId = YouTubeLink.TryGetVideoId(url);
-        var keepEditorDraftForSameSong = _lyricsEditorHasUnsavedChanges &&
+        var keepEditorDraftForSameSong =
             !string.IsNullOrWhiteSpace(incomingVideoId) &&
             string.Equals(incomingVideoId, _currentVideo?.VideoId, StringComparison.Ordinal);
-        if (_lyricsEditorHasUnsavedChanges && !keepEditorDraftForSameSong &&
-            !ConfirmDiscardLyricsEditorChanges("trocar de música")) return false;
 
         if (_isLoadingVideo) return false;
         var videoId = YouTubeLink.TryGetVideoId(url);
@@ -1127,6 +1125,8 @@ public partial class MainWindow : Window
         {
             if (_liveRecognition is not null)
                 await StopAutoRecognitionAsync(savePartial: false);
+            if (!keepEditorDraftForSameSong)
+                StoreLyricsEditorSessionBeforeMediaTransition();
             CancelPendingOnlineResume();
             ResetMediaFailoverState();
             _playerSessionId = Guid.NewGuid().ToString("N");
@@ -1137,15 +1137,27 @@ public partial class MainWindow : Window
             _manualDraftIndex = 0;
             if (!keepEditorDraftForSameSong)
             {
-                ManualLyricsBox.Clear();
-                MusicTrackBox.Clear();
-                MusicArtistBox.Clear();
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    ManualLyricsBox.Clear();
+                    MusicTrackBox.Clear();
+                    MusicArtistBox.Clear();
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
             }
             StatusText.Text = "Preparando vídeo e procurando letra já cadastrada...";
             PublishProjectionOnly("");
             _audioTimer.Stop(); _isLocalAudioPlaying = false; LocalAudioPlayer.Stop(); LocalAudioPlayer.Visibility = Visibility.Collapsed; YoutubePlayer.Visibility = Visibility.Visible;
             _playerReady = false; _lastPlayerState = -1; _playerDurationSeconds = 0; _lastKnownPlaybackSeconds = 0; _lastAutomaticCue = -1;
             _manualCueIndex = -1;
+            if (!keepEditorDraftForSameSong)
+            {
+                _manualProjectionMode = false;
+                _manualDraftProjectionActive = false;
+                SyncLyricsProjectionModeControl();
+            }
 
             // Pré-carrega as frases salvas para este vídeo antes de inicializar o player.
             var preparedVideo = _library.SelectMany(folder => folder.Videos)
@@ -1210,10 +1222,16 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = historyMetadata?.Artist ?? "";
             if (!keepEditorDraftForSameSong)
             {
-                MusicTrackBox.Text = _currentVideo.TrackName;
-                MusicComposerBox.Text = _currentVideo.Composer;
-                MusicArtistBox.Text = _currentVideo.Artist;
-                ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    MusicTrackBox.Text = _currentVideo.TrackName;
+                    MusicComposerBox.Text = _currentVideo.Composer;
+                    MusicArtistBox.Text = _currentVideo.Artist;
+                    ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
                 UpdateLyricsRightsStatus();
             }
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
@@ -1225,7 +1243,8 @@ public partial class MainWindow : Window
             CueList.ItemsSource = _cues;
             if (!keepEditorDraftForSameSong)
             {
-                ReloadLyricsCardsFromCurrentVideo();
+                if (!RestoreLyricsEditorSessionForCurrentVideo())
+                    ReloadLyricsCardsFromCurrentVideo();
                 UpdateLyricsRightsStatus();
             }
             _lastAutomaticCue = -1;
