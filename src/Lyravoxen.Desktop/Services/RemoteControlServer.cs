@@ -734,22 +734,31 @@ async function useRemoteLyricsResult(index,mode){
  }catch(e){$('lyrics-search-status').textContent='Não foi possível importar esta versão.';}
 }
 function renderLyricsState(s){
+ var locked=!!s.synchronized;
  if(!$('lyrics-search-title').value&&s.title){$('lyrics-search-title').value=s.title;}
  if(!$('lyrics-search-artist').value&&s.artist){$('lyrics-search-artist').value=s.artist;}
- $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(s.unsaved?' · rascunho pendente':' · salvo');
+ $('lyrics-search-title').disabled=locked;
+ $('lyrics-search-artist').disabled=locked;
+ $('lyrics-external-paste').disabled=locked;
+ $('b-lyrics-search').disabled=locked;
+ $('b-lyrics-web-search').disabled=locked;
+ $('b-lyrics-paste').disabled=locked;
+ $('b-lyrics-paste-clear').disabled=locked;
+ if(locked){$('lyrics-search-results').textContent='';}
+ $('lyricsmeta').textContent=(s.title||s.track||'Música atual')+(s.playing?' · tocando':' · pausada')+' · '+(s.mode==='manual'?'modo manual':'modo automático')+(locked?' · SINCRONIZADA · SOMENTE PROJEÇÃO':s.unsaved?' · rascunho pendente':' · salvo');
  $('lyricsdetails').textContent=s.artist||'';
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
  var totalBlocks=(s.items||[]).length;
  $('lyricsposition').textContent=totalBlocks?(('Bloco '+(s.selected>=0?s.selected+1:0)+' de '+totalBlocks+' · toque em qualquer cartão para voltar a ele.')):'Nenhum bloco disponível para esta música.';
- $('lyricsstatus').textContent=s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
- $('b-lyrics-save').disabled=!s.unsaved;
- $('b-lyrics-discard').disabled=!s.unsaved;
+ $('lyricsstatus').textContent=locked?'Esta faixa já possui letra sincronizada salva. No celular, os blocos continuam disponíveis para projetar e limpar o telão; pesquisa, colagem, edição, marcação de tempos e salvamento estão bloqueados.':s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
+ $('b-lyrics-save').disabled=locked||!s.unsaved;
+ $('b-lyrics-discard').disabled=locked||!s.unsaved;
  var hasItems=!!(s.items&&s.items.length);
- $('b-lyrics-repeat').disabled=!hasItems;
- $('b-lyrics-build').disabled=!s.hasSourceText;
- $('b-lyrics-mark').disabled=!s.canMark;
- $('b-lyrics-up').disabled=!hasItems||s.selected<=0;
- $('b-lyrics-down').disabled=!hasItems||s.selected>=s.items.length-1;
+ $('b-lyrics-repeat').disabled=locked||!hasItems;
+ $('b-lyrics-build').disabled=locked||!s.hasSourceText;
+ $('b-lyrics-mark').disabled=locked||!s.canMark;
+ $('b-lyrics-up').disabled=locked||!hasItems||s.selected<=0;
+ $('b-lyrics-down').disabled=locked||!hasItems||s.selected>=s.items.length-1;
  fillRows($('lyricslist'),'lyrics',s.items,'Nenhum bloco de letra disponível para esta música.',function(item){
   var b=el('button','lyric-block'+(item.selected?' active':''),(item.section?item.section+' · ':'')+item.text);
   b.appendChild(el('small','lyric-meta',(item.time||'')+' · '+(item.status||'')));
