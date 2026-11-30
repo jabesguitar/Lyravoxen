@@ -245,8 +245,8 @@
           <TextBlock Text="TÍTULO DA MÚSICA" FontSize="9" Foreground="{DynamicResource TextMuted}" Margin="4,5,0,0"/>
           <TextBox x:Name="MusicTrackBox" Height="34" FontSize="11" Padding="6,4" ToolTip="Título da música" LostFocus="MusicMetadata_LostFocus" Margin="2"/>
           <TextBox x:Name="MusicComposerBox" Visibility="Collapsed" Width="0" Height="0" IsTabStop="False" LostFocus="MusicMetadata_LostFocus"/>
-          <Button Content="Buscar letra" Click="SearchLyrics_Click" Background="{DynamicResource Brush_087F9E}"/>
-          <Button Content="✨ Corrigir nomes" Click="FixNames_Click" Margin="3" ToolTip="Separa intérprete e título a partir do título do vídeo e tira Playback, Legendado, Ao vivo etc."/>
+          <Button x:Name="LyricsQuickSearchButton" Content="Buscar letra" Click="SearchLyrics_Click" Background="{DynamicResource Brush_087F9E}"/>
+          <Button x:Name="LyricsFixNamesButton" Content="✨ Corrigir nomes" Click="FixNames_Click" Margin="3" ToolTip="Separa intérprete e título a partir do título do vídeo e tira Playback, Legendado, Ao vivo etc."/>
           <TextBlock x:Name="LinkLyricsStatusText" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="4,8"/>
           <Button x:Name="UseCatalogLyricsButton" Content="Usar esta letra" Click="UseCatalogLyrics_Click" Visibility="Collapsed" Background="{DynamicResource Brush_087F9E}" HorizontalAlignment="Stretch" Padding="14,6" Margin="2,4"/>
           <TextBlock Text="LINHAS NA PROJEÇÃO" Foreground="{DynamicResource TextMuted}" FontSize="10" FontWeight="Bold" Margin="4,10,0,0"/>
@@ -364,7 +364,7 @@
     </StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
      <Button Content="🔍 Buscar letra" Click="SearchLyricsForCurrentTrack_Click" MinHeight="37" Padding="16,5" Margin="3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
-     <Button Content="Outras fontes" Click="OpenLyricsWebSearches_Click" MinHeight="37" Padding="13,5" Margin="3,0,0,0"/>
+     <Button x:Name="LyricsMoreSourcesButton" Content="Outras fontes" Click="OpenLyricsWebSearches_Click" MinHeight="37" Padding="13,5" Margin="3,0,0,0"/>
     </StackPanel>
     <TextBox x:Name="LyricsComposerNameBox" Text="{Binding Text, ElementName=MusicComposerBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" IsTabStop="False"/>
     <TextBlock x:Name="LyricsRightsStatusText" Text="" Visibility="Collapsed" ToolTip="Metadados de copyright/CCLI preservados na ficha."/>
@@ -385,9 +385,9 @@
        <TextBlock x:Name="LyricsEditorStatus" Text="A seleção projeta com um clique. A edição só é gravada quando você salvar." Foreground="{DynamicResource Brush_B8CAD5}" FontSize="9" TextWrapping="Wrap" MaxHeight="34" Margin="0,2,0,0"/>
       </StackPanel>
       <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-       <Button Content="＋ Repetir ocorrência" Click="RepeatLyricsBlock_Click" MinHeight="32" Padding="10,3" Margin="2" ToolTip="Repete o bloco selecionado sem duplicar o texto-fonte."/>
-       <Button Content="↑ Mover" Click="MoveLyricsCardUp_Click" MinHeight="32" Padding="10,3" Margin="2"/>
-       <Button Content="↓ Mover" Click="MoveLyricsCardDown_Click" MinHeight="32" Padding="10,3" Margin="2"/>
+       <Button x:Name="LyricsRepeatOccurrenceButton" Content="＋ Repetir ocorrência" Click="RepeatLyricsBlock_Click" MinHeight="32" Padding="10,3" Margin="2" ToolTip="Repete o bloco selecionado sem duplicar o texto-fonte."/>
+       <Button x:Name="LyricsMoveUpButton" Content="↑ Mover" Click="MoveLyricsCardUp_Click" MinHeight="32" Padding="10,3" Margin="2"/>
+       <Button x:Name="LyricsMoveDownButton" Content="↓ Mover" Click="MoveLyricsCardDown_Click" MinHeight="32" Padding="10,3" Margin="2"/>
       </WrapPanel>
      </Grid>
      <Grid Grid.Row="1">
@@ -443,7 +443,7 @@
         <TextBlock Text="♫" Foreground="{DynamicResource Accent}" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
         <TextBlock Text="Sua grade de blocos aparecerá aqui" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,5"/>
         <TextBlock Text="Pesquise ou cole a letra na lateral. O Lyravoxen organiza os blocos automaticamente para você revisar e projetar." Foreground="{DynamicResource TextMuted}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"/>
-        <Button Content="Gerar blocos agora" Click="BuildLyricsCards_Click" MinHeight="38" Padding="18,5" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+        <Button x:Name="LyricsBuildEmptyStateButton" Content="Gerar blocos agora" Click="BuildLyricsCards_Click" MinHeight="38" Padding="18,5" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
        </StackPanel>
       </Border>
      </Grid>
@@ -576,7 +576,7 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
      <Button x:Name="CancelLyricsEditButton" Content="Cancelar edição" Click="CancelLyricsEdit_Click" IsEnabled="False" MinHeight="38" Padding="12,5" Margin="3,0" Background="{DynamicResource Brush_0B2450}"/>
-     <Button Content="💾 Salvar cadastro · Ctrl+S" Click="SaveLyricsEditor_Click" MinHeight="38" Padding="17,5" Margin="3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+     <Button x:Name="LyricsSaveButton" Content="💾 Salvar cadastro · Ctrl+S" Click="SaveLyricsEditor_Click" MinHeight="38" Padding="17,5" Margin="3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
     </StackPanel>
    </Grid>
   </Border>
