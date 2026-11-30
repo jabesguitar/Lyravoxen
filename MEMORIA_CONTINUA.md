@@ -1,3 +1,14 @@
+## 30/11/2026 — Registro de conclusão: Central Bíblica Lyravoxen
+- Repositório `jabesguitar/Lyravoxen`, branch `feature/lyrics-structure-fast-sync`, HEAD `7896bb51478ff528ac1688f202da7e0b8005fca5`. Backup pré-código: `backup/pre-bible-workspace-rebuild-2026-11-30-6d7f241`.
+- Central Bíblica reconstruída com leitura lateral, mosaico dos 66 livros, grades de capítulo/versículo, paleta azul por gênero, pesquisa incremental O/OS/Ob, seleção sincronizada, Favoritos/Histórico, Ajuda atualizada e sugestões de livros no Controle móvel.
+- Versão Holyrics licenciada continua distinta da prévia local; prévia não é anunciada como ARC SBB 2009 se não corresponder à mesma edição. Projeção Holyrics usa a versão selecionada no Holyrics.
+- Commits desta etapa: `d02a147`, `2e6753e`, `f58ff45`, `7896bb5`. CI #1346 SUCCESS nos jobs cloud-worker-tests e build: Help, C# static, offline media, Worker, Playwright formulário/controle móvel, WPF, engine, timeline e pacotes.
+- Artefatos da CI #1346: instalador ID `15419962402`; Portable ZIP ID `15419911753`; Windows x64 ID `15419212030`. [Abrir execução #1346](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181).
+- Não houve merge em `main`. Teste manual no PC, no telão/Holyrics, persistência de Favoritos/Histórico e sugestões no celular continuam pendentes; CI não substitui validação física.
+- Histórico completo: [docs/HISTORICO_BIBLIA.md](docs/HISTORICO_BIBLIA.md). Estado de retomada: [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md).
+
+---
+
 ## 30/11/2026 — RETOMADA PRIORITÁRIA: reconstrução da Central Bíblica
 
 **Repositório:** https://github.com/jabesguitar/Lyravoxen  
