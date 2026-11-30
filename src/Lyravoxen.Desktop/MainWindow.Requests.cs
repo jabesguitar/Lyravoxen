@@ -800,6 +800,9 @@ public partial class MainWindow
 
         track = string.IsNullOrWhiteSpace(track) ? request.Name.Trim() : track.Trim();
         artist = string.IsNullOrWhiteSpace(artist) ? request.Group.Trim() : artist.Trim();
+        workspace.Track = track;
+        workspace.Artist = artist;
+        workspace.ManualText = plainText;
         var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist, plainText);
         archived.VideoId = videoId;
         archived.Url = request.Url;
@@ -971,8 +974,9 @@ public partial class MainWindow
         archived.Url = request.Url;
         archived.TrackName = workspace.Track;
         archived.Artist = workspace.Artist;
-        archived.FullLyrics = workspace.Stanzas.SelectMany((stanza, stanzaIndex) =>
-            stanzaIndex == 0 ? stanza : new[] { "", }.Concat(stanza)).Aggregate((left, right) => left + "\n" + right);
+        archived.FullLyrics = string.IsNullOrWhiteSpace(workspace.ManualText)
+            ? string.Join("\n\n", workspace.Stanzas.Select(stanza => string.Join("\n", stanza)))
+            : workspace.ManualText;
         archived.Cues = cues.Select(CloneRequestCue).ToList();
 
         try
