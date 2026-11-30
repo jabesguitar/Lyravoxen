@@ -1559,6 +1559,16 @@ public partial class MainWindow : Window
             .Where(item => !string.IsNullOrWhiteSpace(item.Line))
             .ToList();
         _manualDraftLines = _automaticCardLines.Select(item => item.Line).ToList();
+        if (_automaticCardLines.Count == 0 || _manualDraftLines.Count == 0 ||
+            _automaticCardLines.Count != _manualDraftLines.Count)
+        {
+            _automaticLyricsActive = false;
+            _manualDraftProjectionActive = false;
+            _manualDraftCues.Clear();
+            StatusText.Text = "Não há linhas válidas para reconhecimento nesta letra. O rascunho foi preservado; confira o texto antes de iniciar.";
+            AppLog.Warn("Reconhecimento não iniciado: sequência de cartões sem linhas projetáveis.");
+            return;
+        }
         _manualDraftCues.Clear();
         _manualDraftProjectionActive = true;
         _liveTranscriptBuffer.Clear();
@@ -1609,8 +1619,17 @@ public partial class MainWindow : Window
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (!_automaticLyricsActive || _manualDraftIndex >= _manualDraftLines.Count)
+            if (!_automaticLyricsActive) return;
+            if (_manualDraftIndex < 0 || _manualDraftIndex >= _manualDraftLines.Count)
                 return;
+            if (_automaticCardLines.Count != _manualDraftLines.Count)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error("Reconhecimento interrompido: quantidade de linhas não corresponde à sequência de cartões.");
+                StatusText.Text = "A sequência da letra mudou durante o reconhecimento. A sincronização foi interrompida sem alterar os tempos salvos.";
+                return;
+            }
 
             if (!e.IsFinal) return;
             if (_liveTranscriptBuffer.Length > 0) _liveTranscriptBuffer.Append(' ');
@@ -1646,13 +1665,38 @@ public partial class MainWindow : Window
             if (plannedCues.Count == 0) return;
 
             var previousDraftIndex = _manualDraftIndex;
-            var allSkippedCouldBePlaced = plannedCues.Count == matchedIndex - previousDraftIndex + 1;
-            var firstPlannedSourceIndex = allSkippedCouldBePlaced ? previousDraftIndex : matchedIndex;
+            if (matchedIndex < 0 || matchedIndex >= _automaticCardLines.Count)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error($"Reconhecimento retornou índice {matchedIndex}, mas a sequência possui {_automaticCardLines.Count} linhas.");
+                StatusText.Text = "A correspondência do áudio ficou fora da sequência atual. A sincronização foi interrompida sem alterar os tempos salvos.";
+                return;
+            }
+
+            // O planejador pode devolver só a linha realmente ouvida quando a música já começou
+            // e não há uma marca anterior. Use o mesmo critério para mapear cue -> linha-fonte.
+            var firstPlannedSourceIndex = AutoSyncPlanner.FirstTimedSourceLineIndex(
+                previousDraftIndex, matchedIndex, lastCueSeconds.HasValue);
+            if (firstPlannedSourceIndex < 0 || firstPlannedSourceIndex > matchedIndex ||
+                plannedCues.Count != matchedIndex - firstPlannedSourceIndex + 1)
+            {
+                _automaticLyricsActive = false;
+                _manualDraftProjectionActive = false;
+                AppLog.Error($"Plano de sincronização inconsistente: início {firstPlannedSourceIndex}, correspondência {matchedIndex}, tempos {plannedCues.Count}.");
+                StatusText.Text = "O plano de tempos não corresponde às linhas reconhecidas. A sincronização foi interrompida com segurança.";
+                return;
+            }
+
             var newSlideCues = new List<LyricCue>();
             for (var cueOffset = 0; cueOffset < plannedCues.Count; cueOffset++)
             {
                 var sourceIndex = firstPlannedSourceIndex + cueOffset;
-                if (sourceIndex < 0 || sourceIndex >= _automaticCardLines.Count) continue;
+                if (sourceIndex < 0 || sourceIndex >= _automaticCardLines.Count)
+                {
+                    AppLog.Error($"Linha-fonte {sourceIndex} fora do intervalo da sequência ({_automaticCardLines.Count}).");
+                    break;
+                }
                 var lineEntry = _automaticCardLines[sourceIndex];
                 var card = lineEntry.Card;
 
