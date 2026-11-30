@@ -122,6 +122,20 @@ if 'BibleReadingList' not in xaml_text or 'BibleReadingList_SelectionChanged' no
     problems.append('Bíblia: painel de leitura e grade de versículos precisam compartilhar seleção')
 if 'BibleFavoritesList' not in xaml_text or 'BibleHistoryList' not in xaml_text:
     problems.append('Bíblia: atalhos de Favoritos e Histórico ausentes no layout')
+if '<RowDefinition Height="42"/>' in xaml_text:
+    problems.append('Bíblia: a faixa de Favoritos/Histórico não pode ficar presa a uma linha de 42 px')
+if 'Height="84"' not in xaml_text or 'ScrollViewer.HorizontalScrollBarVisibility="Auto"' not in xaml_text:
+    problems.append('Bíblia: Favoritos/Histórico precisam de área visível e rolagem horizontal')
+if 'BibleSourceBox' not in xaml_text or 'VERSÃO BÍBLICA' not in xaml_text:
+    problems.append('Bíblia: seletor de versão deve permanecer acima do painel de leitura')
+if 'Visibility="Collapsed" Height="0" Width="0"' not in xaml_text or 'Segure para falar (F4)' in xaml_text:
+    problems.append('Bíblia: controles visíveis de microfone/voz devem ser removidos sem quebrar referências internas')
+if 'matches.Count == 0' not in quick_bible or 'BibleSearchBox.Clear()' not in quick_bible or 'text is not ("1" or "2" or "3")' not in quick_bible:
+    problems.append('Bíblia: prefixo inválido deve limpar a busca, preservando prefixos numéricos incompletos')
+if 'File.Move(temporaryFile, _bibleShortcutsFile, overwrite: true)' not in main_text:
+    problems.append('Bíblia: histórico/favoritos devem ser persistidos com gravação atômica')
+if 'RememberBibleHistory();' not in main_text[main_text.find('private async Task ProjectBibleSelectionAsync'):]:
+    problems.append('Bíblia: projeção bem-sucedida deve registrar a referência no histórico')
 remote_source=open(os.path.join(D,'Services','RemoteControlServer.cs'),encoding='utf-8').read()
 if 'bible-books' not in remote_source:
     problems.append('Bíblia: controle móvel deve oferecer sugestões dos livros bíblicos')

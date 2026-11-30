@@ -208,13 +208,6 @@ public partial class MainWindow
             System.Windows.Controls.Primitives.TextBoxBase or
             System.Windows.Controls.ComboBox;
 
-        if (e.Key == System.Windows.Input.Key.F4 && WorkspaceTabs.SelectedItem == BibleWorkspaceTab)
-        {
-            e.Handled = true;
-            if (!e.IsRepeat) BeginVoiceCapture();
-            return true;
-        }
-
         if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab &&
             (e.Key == System.Windows.Input.Key.F2 || e.Key == System.Windows.Input.Key.F3))
         {

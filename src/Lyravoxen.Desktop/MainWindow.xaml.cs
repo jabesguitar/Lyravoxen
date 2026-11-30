@@ -409,7 +409,10 @@ public partial class MainWindow : Window
         {
             var folder = Path.GetDirectoryName(_bibleShortcutsFile);
             if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
-            File.WriteAllText(_bibleShortcutsFile, JsonSerializer.Serialize(new BibleShortcutStore(_bibleFavorites.ToList(), _bibleHistory.ToList())));
+            var temporaryFile = _bibleShortcutsFile + ".tmp";
+            var json = JsonSerializer.Serialize(new BibleShortcutStore(_bibleFavorites.ToList(), _bibleHistory.ToList()));
+            File.WriteAllText(temporaryFile, json);
+            File.Move(temporaryFile, _bibleShortcutsFile, overwrite: true);
         }
         catch (Exception ex) { Services.AppLog.Info("[bíblia] Não foi possível guardar favoritos/histórico: " + ex.Message); }
     }
@@ -848,6 +851,7 @@ public partial class MainWindow : Window
             {
                 await _holyrics.ShowBibleVerseAsync(referenceText, source.Id);
                 BibleProjectionStateText.Text = "ENVIADO AO HOLYRICS · " + referenceText;
+                RememberBibleHistory();
                 SetBibleStatus("Projetado no Holyrics: " + referenceText + " — " + source.Title, true);
                 _ = BringToFrontAsync();
             }
@@ -872,6 +876,7 @@ public partial class MainWindow : Window
             _projection!.ShowBibleVerse(referenceText, ComposeBibleText(selected));
             _projection.Activate();
             BibleProjectionStateText.Text = "PROJETADO NA TELA PRÓPRIA · " + referenceText;
+            RememberBibleHistory();
             SetBibleStatus("Enviado para a projeção própria: " + referenceText +
                            (string.IsNullOrWhiteSpace(outputDevice) ? "" : " | Monitor: " + outputDevice), true);
         }

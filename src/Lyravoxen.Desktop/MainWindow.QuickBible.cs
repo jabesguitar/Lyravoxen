@@ -49,9 +49,17 @@ public partial class MainWindow
                 _bibleVerses.Clear();
                 _bibleTypedReference = null;
                 BiblePreviewReferenceText.Text = matches.Count == 0 ? "Livro não encontrado" : matches.Count + " livros encontrados";
-                BiblePreviewVerseText.Text = matches.Count == 0 ? "Tente o nome completo ou uma abreviação bíblica." : "Digite mais letras para restringir a busca ou escolha um dos livros mostrados.";
+                BiblePreviewVerseText.Text = matches.Count == 0 ? "O campo foi limpo. Digite novamente uma abreviação ou o nome do livro." : "Digite mais letras para restringir a busca ou escolha um dos livros mostrados.";
                 BiblePreviewVersionText.Text = "";
                 BibleProjectionStateText.Text = matches.Count == 0 ? "NENHUM RESULTADO" : "ESCOLHA UM LIVRO";
+                if (matches.Count == 0 && text is not ("1" or "2" or "3"))
+                {
+                    view.Filter = null;
+                    view.Refresh();
+                    BibleSearchBox.Clear();
+                    BibleSearchBox.CaretIndex = 0;
+                    BibleSearchBox.Focus();
+                }
             }
             else
             {
@@ -74,7 +82,9 @@ public partial class MainWindow
         }
         else
         {
-            SetBibleStatus(matches.Count == 0 ? "Nenhum livro corresponde a “" + text + "”." : matches.Count + " opções: " + string.Join(" · ", matches.Select(book => book.Name)) + ". Digite mais uma letra.");
+            SetBibleStatus(matches.Count == 0
+                ? (text is "1" or "2" or "3" ? "Digite a abreviação ou o nome após o número " + text + "." : "Nenhum livro corresponde a “" + text + "”. Campo limpo; pode digitar novamente.")
+                : matches.Count + " opções: " + string.Join(" · ", matches.Select(book => book.Name)) + ". Digite mais uma letra.");
         }
     }
 

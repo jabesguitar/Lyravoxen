@@ -154,6 +154,12 @@ liveMatch = LiveLyricsMatcher.FindNextLine(expectedLiveLyrics, 0,
 Check(liveMatch == -1, "rejeita transcrição sem correspondência");
 
 
+Check(BibleReferenceParser.FindBooksByPrefix("O").Count > 1, "prefixo O mantém livros ambíguos visíveis");
+Check(BibleReferenceParser.FindBooksByPrefix("OS").Single().Name == "Oseias", "abreviação OS localiza Oseias");
+Check(BibleReferenceParser.FindBooksByPrefix("Ob").Single().Name == "Obadias", "abreviação Ob localiza Obadias");
+Check(BibleReferenceParser.FindBooksByPrefix("1").Any(book => book.Name == "1 Samuel"), "prefixo numérico 1 permite completar livros numerados");
+Check(BibleReferenceParser.FindBooksByPrefix("2").Any(book => book.Name == "2 Reis"), "prefixo numérico 2 permite completar livros numerados");
+Check(BibleReferenceParser.FindBooksByPrefix("3").Any(book => book.Name == "3 João"), "prefixo numérico 3 permite completar livros numerados");
 Check(BibleReferenceParser.TryParse("João 3:16") == "João 3:16", "referência numérica João 3:16");
 Check(BibleReferenceParser.TryParse("João capítulo três, versículo dezesseis") == "João 3:16", "referência falada por extenso");
 Check(BibleReferenceParser.TryParse("João capítulo 3 versículo 16") == "João 3:16", "referência falada com números");
