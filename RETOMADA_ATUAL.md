@@ -1,3 +1,26 @@
+## Implementação enviada para CI — commit 8e8531d
+- Removida a barra visual de pesquisa fixa; o campo interno de referência permanece invisível para preservar o parser/atalhos já existentes. A digitação na aba Bíblia continua roteada pelo PreviewTextInput para o filtro incremental; Enter mantém o comportamento de projetar a referência completa.
+- Toolbar compactada: seletor de versão, atualização Holyrics e microfone permanecem; instrução passa a orientar digitação direta.
+- Área direita redimensionada: livros passam a ocupar proporção vertical menor; capítulos e versículos recebem proporção maior. Favoritos/Histórico continuam no topo.
+- Corrigido o erro do relatório em ApplyBibleVerseLayout: removida a busca/cast de recursos WPF inexistentes; o template numérico já está declarado no próprio BibleVersesList no XAML.
+- Atualizada a Ajuda para explicar pesquisa pelo teclado sem barra fixa.
+- Commit de código: `8e8531d8e1afa34cc8880248e9c5a83e0fb0ffc6`. Arquivos: `MainWindow.xaml`, `MainWindow.xaml.cs` (somente método da Bíblia), `MainWindow.Help.cs` (BibleHelp).
+- Controle remoto não alterado: o campo no celular continua necessário para entrada tátil e a API de comandos permanece idêntica.
+- CI #1352 iniciou sobre o commit documental anterior `eb1f883`; não conta como validação do código `8e8531d`. Aguardar uma execução cujo `head_sha` seja o commit de código ou posterior.
+
+### Status atualizado
+- [x] Relatório e capturas analisados.
+- [x] Backup pré-código criado.
+- [x] Registro da etapa commitado antes do código.
+- [x] Ajuste visual/teclado e correção WPF implementados.
+- [x] Ajuda atualizada.
+- [ ] CI da implementação e revisão final de diff.
+- [ ] Teste manual do usuário.
+
+**Próxima ação:** validar CI do commit `8e8531d`; se aprovada, baixar Portable/instalador e testar digitação direta, navegação, seleção, leitura e projeção Holyrics. Não alterar módulos fora da Bíblia.
+
+---
+
 # RETOMADA ATUAL — Central Bíblica: pesquisa pelo teclado e correção visual (30/11/2026)
 
 **Branch:** `feature/lyrics-structure-fast-sync`  
