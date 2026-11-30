@@ -2477,3 +2477,11 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Marcar novamente restaura os tempos anteriores. Se houver rascunho pendente, a reativação fica bloqueada até salvar ou descartar. Uma alternativa escolhida continua como rascunho e só substitui o cadastro depois de “Salvar cadastro”.
 - A ficha original da Biblioteca/arquivo não é removida nem alterada pelo opt-out. O fluxo normal e a preparação de Pedidos/Próxima permanecem iguais quando a opção está marcada.
 - CI e teste físico ainda pendentes nesta etapa.
+
+
+## 30/11/2026 — CI #1337 SUCCESS e revisão de opt-out
+- [Windows build #1337](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370) terminou SUCCESS nos dois jobs. Commit `a8c9e0d382805f9df045c3a88e8d13a768a6390b`.
+- Artefatos: portable `15409959625`, Windows x64 `15412351109`, instalador `15412570454`.
+- Ajuda revisada: existe entrada específica para “Usar sincronização salva”.
+- A revisão encontrou condição de borda na busca alternativa quando a ficha antiga contém texto completo; foi corrigida para que o opt-out ignore também esse texto durante a busca. O intérprete sugerido só é aplicado depois da escolha do operador, evitando bloquear a aplicação por um rascunho criado automaticamente.
+- Backup pré-hotfix: `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`. Hotfix aguarda CI #1338.

@@ -230,5 +230,9 @@ if 'ignoreSavedLyricsForVideo' not in main_text or 'if (!ignoreSavedLyricsForVid
     problems.append('Ao Vivo: carregamento precisa respeitar o opt-out e não reaplicar automaticamente os mesmos tempos')
 if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:
     problems.append('Buscar letra: não oferecer novamente a mesma ficha local que o operador acabou de rejeitar')
+if 'if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))' not in link_text:
+    problems.append('Buscar letra: ao desmarcar a sincronização, não interromper a busca por causa do texto antigo da ficha rejeitada')
+if 'if (found && !SavedLyricsOptOutActiveForCurrentVideo &&' not in link_text:
+    problems.append('Buscar letra: prévia alternativa não pode criar rascunho de metadados antes de o operador escolher o resultado')
 if 'Usar sincronização salva' not in help_source or 'desmarque Usar sincronização salva' not in help_source:
     problems.append('Ajuda: explicar como suspender temporariamente uma sincronização salva')

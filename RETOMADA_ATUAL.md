@@ -47,5 +47,13 @@ Baixar o portable #1335, testar no Windows afetado a reprodução direta com sin
 - Rascunho pendente impede reativar a sincronização até salvar/cancelar, preservando a edição.
 - CI desta etapa pendente. Teste físico: desmarcar, buscar/usar outra, restaurar a anterior e conferir que a ficha original continua preservada.
 
+## CI #1337 — SUCCESS
+- [Execução Windows build #1337](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370), commit `a8c9e0d382805f9df045c3a88e8d13a768a6390b`: ambos os jobs aprovados.
+- Portable: [ID 15409959625](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370/artifacts/15409959625).
+- Windows x64: [ID 15412351109](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370/artifacts/15412351109).
+- Instalador: [ID 15412570454](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370/artifacts/15412570454).
+- Ajuda recebeu a instrução para desmarcar, pesquisar outra versão e restaurar a sincronização original.
+- Hotfix posterior: permitir pesquisa quando a ficha rejeitada também contém texto completo e evitar rascunho automático de intérprete antes da escolha. Aguardar CI #1338.
+
 ## Próxima ação
-Executar a CI da opção de desmarcar e validar no computador a suspensão/restauração dos tempos e a busca da letra correta. Não mexer nos fluxos de reprodução já aprovados e não mesclar em `main` antes dos testes.
+Validar a CI #1338 e testar no PC: desmarcar uma sincronização incorreta, pesquisar/aplicar outra versão, restaurar a anterior e confirmar que a ficha original permanece intacta. Não modificar os fluxos de reprodução aprovados e não mesclar em `main` antes dos testes.

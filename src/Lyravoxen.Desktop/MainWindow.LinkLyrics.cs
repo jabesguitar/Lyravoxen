@@ -253,7 +253,7 @@ public partial class MainWindow
                 UrlLyricsHintText.Text = headline;
                 return;
             }
-            if (!string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
+            if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
             {
                 headline = "🟡 Esta música tem a letra em texto, sem tempos. Use ⚡ Cadastro rápido (aba Cadastrar letra) para marcar por toque.";
                 LinkLyricsStatusText.Text = headline;
@@ -293,7 +293,8 @@ public partial class MainWindow
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
                 : preview.Headline + lines;
             UrlLyricsHintText.Text = preview.Headline;
-            if (found && string.IsNullOrWhiteSpace(MusicArtistBox.Text) && !string.IsNullOrWhiteSpace(preview.FoundArtist))
+            if (found && !SavedLyricsOptOutActiveForCurrentVideo &&
+                string.IsNullOrWhiteSpace(MusicArtistBox.Text) && !string.IsNullOrWhiteSpace(preview.FoundArtist))
             {
                 // Intérprete que o título do vídeo não trazia: usa o do catálogo.
                 MusicArtistBox.Text = preview.FoundArtist;

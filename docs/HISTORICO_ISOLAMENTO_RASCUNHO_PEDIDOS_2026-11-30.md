@@ -158,3 +158,13 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
 - **Preservação dos fluxos:** a busca automática permanece igual quando a opção está marcada; a preparação pela aba Pedidos/Próxima e a projeção de faixas não rejeitadas continuam no mesmo caminho.
 - **Arquivos alterados nesta etapa:** MainWindow.xaml, MainWindow.xaml.cs, MainWindow.LinkLyrics.cs, MainWindow.LyricsEditor.cs, MainWindow.Help.cs e tests/csharp_lint.py.
 - **Estado:** aguardando CI. Depois da CI, testar no PC: desmarcar sincronização errada, buscar/usar outra, restaurar a anterior e confirmar que nenhuma ficha original foi apagada antes do salvamento explícito.
+
+
+## 30/11/2026 — CI #1337 aprovada e hotfix de busca alternativa
+- **CI:** [Windows build #1337 — SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370), commit `a8c9e0d382805f9df045c3a88e8d13a768a6390b`. Os jobs `cloud-worker-tests` e `build` concluíram com sucesso.
+- Verificações aprovadas: continuity guard, offline media, Help coverage, C# static checks, Worker, formulário público, Playwright mobile, motor Rust, WPF, extensão uBlock Origin Lite, timeline, portable, Windows x64 e instalador.
+- Artefatos #1337: portable ID `15409959625`; Windows x64 ID `15412351109`; instalador ID `15412570454`.
+- A Ajuda inclui a seção `Usar sincronização salva` explicando como desmarcar, pesquisar outra e restaurar a versão guardada.
+- Revisão posterior identificou e corrigiu uma condição de borda: ao rejeitar uma sincronização, o texto completo antigo não deve impedir a consulta ao catálogo. Durante a prévia alternativa, o intérprete sugerido também não deve criar um rascunho sujo antes da escolha do operador.
+- **Backup antes desse hotfix:** `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`.
+- **Commit com o hotfix:** aguardando CI #1338.
