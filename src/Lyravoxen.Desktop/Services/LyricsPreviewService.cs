@@ -312,11 +312,13 @@ internal static class LyricsPreviewService
 
     private static bool HasLyrics(LibraryVideo video) => video.Cues.Count > 0 || !string.IsNullOrWhiteSpace(video.FullLyrics);
 
+    public static LyricsPreview FromSavedVideo(LibraryVideo video) => FromLibrary(video, video.Title);
+
     private static LyricsPreview FromLibrary(LibraryVideo video, string videoTitle)
     {
         var lines = video.Cues.Count > 0
             ? video.Cues.OrderBy(cue => cue.Seconds).Select(cue => cue.Text)
-            : video.FullLyrics.Replace("\r", "").Split('\n');
+            : (video.FullLyrics ?? "").Replace("\r", "").Split('\n');
         return new LyricsPreview
         {
             Availability = LyricsAvailability.Library,
@@ -324,10 +326,21 @@ internal static class LyricsPreviewService
             FoundTrack = video.TrackName,
             FoundArtist = video.Artist,
             CueCount = video.Cues.Count,
-            Preview = FirstLines(lines)
+            Preview = FirstLines(lines),
+            PlainText = video.FullLyrics ?? "",
+            Cues = video.Cues.Select(cue => new LyricCue
+            {
+                Seconds = cue.Seconds,
+                Text = cue.Text,
+                SectionId = cue.SectionId,
+                OccurrenceIndex = cue.OccurrenceIndex,
+                SourceLineIndex = cue.SourceLineIndex,
+                Confidence = cue.Confidence,
+                NeedsReview = cue.NeedsReview,
+                IsManual = cue.IsManual
+            }).ToList()
         };
     }
-
     public static string FirstLines(IEnumerable<string> lines, int count = 5) =>
         string.Join("\n", lines.Select(line => line.Trim()).Where(line => line.Length > 0).Take(count));
 
