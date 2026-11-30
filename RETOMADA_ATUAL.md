@@ -329,3 +329,13 @@ Baixar o Portable da CI #1369. Se o diagnóstico do Holyrics indicar GetCurrentQ
 
 ## Próxima ação
 Implementar correspondência por iniciais e overlay de localização rápida Livro/Capítulo/Versículo com entrada global na aba Bíblia; adicionar regressões e atualizar Ajuda. Não tocar no layout base nem nos módulos fora do escopo.
+
+## 30/11/2026 — Correção de compilação: nome de tupla no parser de iniciais
+- CI #1373 (`a00f6f83271b8752caed1462b2cc67c2ecb9e0f1`) teve cloud-worker-tests SUCCESS e build FAILURE exclusivamente em `BibleReferenceParser.cs(125,40)`: `CS8126 Tuple element name 'Rest' is disallowed at any position`.
+- Correção mínima commitada: renomear o elemento de tupla `Rest` para `Tail` e atualizar o acesso `split.Tail`; nenhuma mudança na lógica de pesquisa ou interface.
+- Commit da correção: `6daea64cf0c8f59e560585eac2c4538edd691b66`. Nova CI ainda pendente de execução/resultado.
+- Ajuda ajustada para apresentar uma única instrução de Esc: fecha o painel rápido quando aberto; fora dele, limpa o telão.
+- Não baixar nem distribuir artefato da etapa anterior: a compilação #1373 falhou e não publicou Portable/instalador.
+
+## Próxima ação
+Aguardar nova CI após o commit `6daea64`. Se a compilação passar, baixar o Portable e testar `SAM`/`S A M`, escolha entre 1 e 2 Samuel com setas, capítulo, versículo e confirmação; verificar que a digitação começa com foco em diferentes áreas da aba Bíblia e que o layout aprovado não mudou.
