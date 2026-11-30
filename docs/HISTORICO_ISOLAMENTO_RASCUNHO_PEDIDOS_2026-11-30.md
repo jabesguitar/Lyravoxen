@@ -121,3 +121,17 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
 - **Testes:** exemplos determinísticos para remover playback, legendas, ao vivo, parênteses e indicação de tom; verificações estáticas para carregamento direto, separação remetente/intérprete e contraste.
 - **Arquivos funcionais alterados:** MainWindow.xaml.cs, MainWindow.Requests.cs, MainWindow.NextLyrics.cs, SongRequestStore.cs, LyricsPreviewService.cs, PermanentLyricsArchive.cs e MainWindow.xaml.
 - **Estado:** submetido ao verificador e à CI do Actions. Teste físico da projeção/Holyrics continua pendente.
+
+
+## 30/11/2026 — CI #1333 concluída com sucesso
+- **Run:** [Windows build #1333 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581).
+- **Commit com código funcional validado:** `295605fa6cc5c395b272c336c4201017be7e1185` (renomeação semântica do membro de tupla após falso positivo do verificador estático; contém as alterações funcionais do commit `fc25dea`).
+- Jobs `cloud-worker-tests` e `build`: SUCCESS. Passaram continuidade, testes offline, Help coverage, C# static, Worker, formulário público, Playwright mobile, motor Rust, WPF, extensão uBlock Origin Lite, cue timeline, portable ZIP, Windows x64 e instalador.
+- Artefatos publicados e não expirados: portable ID `15408916136`; Windows x64 ID `15408826281`; instalador ID `15407986384`.
+- Esta CI valida compilação e empacotamento, não a projeção em projetor físico/Holyrics. Teste no computador do usuário continua pendente.
+
+## 30/11/2026 — Refinamento de nomes de tom e preservação visível do título enviado
+- `LyricsPreviewService.CleanTitle` passa a retirar também “tom alto/alta” e “tom baixo/baixa”.
+- A resolução de metadados copia a lista de intérpretes conhecidos antes do primeiro `await`, evitando enumerar listas de UI após a continuação assíncrona.
+- Cartão de Pedidos exibe “TÍTULO INFORMADO” quando o texto original submetido difere do título identificado no vídeo; o valor original continua persistido em `SubmittedName`.
+- Testes timeline ampliados para “tom alto” e “um tom acima”. Aguardar CI #1334 para validar este refinamento.

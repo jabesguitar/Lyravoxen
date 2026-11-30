@@ -94,6 +94,7 @@ internal static class LyricsPreviewService
     {
         if (string.IsNullOrWhiteSpace(videoId)) return null;
 
+        var knownArtistSnapshot = (knownArtists ?? Enumerable.Empty<string>()).ToArray();
         (string Title, string AuthorName) details;
         var foundInCache = false;
         lock (VideoMetadataCache)
@@ -122,7 +123,7 @@ internal static class LyricsPreviewService
             }
         }
 
-        var parsed = TrackTitleParser.Parse(details.Title, details.AuthorName, knownArtists);
+        var parsed = TrackTitleParser.Parse(details.Title, details.AuthorName, knownArtistSnapshot);
         if (!parsed.Confident && resolveAmbiguousOrder)
         {
             var order = await ResolveOrderAsync(parsed.PartA, parsed.PartB);
@@ -603,7 +604,7 @@ internal static class LyricsPreviewService
         // "feat. Fulano" / "ft. Fulano" até o próximo separador.
         text = Regex.Replace(text, @"\s+(?:feat|ft|featuring)\.?\s+[^-–—|]+", " ", RegexOptions.IgnoreCase);
         text = Regex.Replace(text,
-            @"\b(?:(?:clipe|v[ií]deo|[aá]udio|videoclipe)\s+oficial|official\s+(?:music\s+|lyric\s+)?(?:video|audio)|lyrics?\s+video|lyrics?|com\s+legendas?|com\s+letras?|legendad[oa]s?|legendas?|letras?|play\s?back|ao\s+vivo|live|karaok[eê]|instrumental|(?:(?:meio|um|uns|1|dois|2|tr[eê]s|3|quatro|4)\s+)?(?:tom|tons)\s+(?:abaixo|acima)|(?:tom|tons)\s+(?:(?:um|uma|meio|meia|1|2|3|4)\s+)?(?:abaixo|acima)|(?:tom|tons)\s*[+-]\s*\d+|tom\s*(?:de|em|:)\s*[A-G][#b]?m?|(?:full\s+)?hd|hq|4k|1080p|720p|oficial|official|visualizer)\b",
+            @"\b(?:(?:clipe|v[ií]deo|[aá]udio|videoclipe)\s+oficial|official\s+(?:music\s+|lyric\s+)?(?:video|audio)|lyrics?\s+video|lyrics?|com\s+legendas?|com\s+letras?|legendad[oa]s?|legendas?|letras?|play\s?back|ao\s+vivo|live|karaok[eê]|instrumental|(?:(?:meio|um|uns|1|dois|2|tr[eê]s|3|quatro|4)\s+)?(?:tom|tons)\s+(?:abaixo|acima|alto|alta|baixo|baixa)|(?:tom|tons)\s+(?:(?:um|uma|meio|meia|1|2|3|4)\s+)?(?:abaixo|acima|alto|alta|baixo|baixa)|(?:tom|tons)\s*[+-]\s*\d+|tom\s*(?:de|em|:)\s*[A-G][#b]?m?|(?:full\s+)?hd|hq|4k|1080p|720p|oficial|official|visualizer)\b",
             " ", RegexOptions.IgnoreCase);
         return Regex.Replace(text, @"\s+", " ").Trim(' ', '-', '–', '—', '|', ':', '/', '"', '“', '”', '*');
     }

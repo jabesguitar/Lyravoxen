@@ -2452,3 +2452,10 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Cartões distinguem INTÉRPRETE e PEDIDO POR. Botões têm estados de hover/pressionado/foco/desabilitado com contraste reforçado.
 - Testes novos cobrem limpeza de títulos e verificações estáticas de não regressão.
 - Status: aguardando CI; teste físico de projeção/Holyrics ainda pendente.
+
+
+## 30/11/2026 — CI #1333 SUCCESS e refinamento de metadados
+- CI #1333: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581), commit validado `295605fa6cc5c395b272c336c4201017be7e1185`. Jobs cloud-worker-tests e build concluídos; passaram C# static, offline media, Help, Worker, formulário, mobile, Rust, WPF, extensão, cue timeline, portable ZIP, Windows x64 e instalador.
+- Artefatos: portable `15408916136`; Windows x64 `15408826281`; instalador `15407986384`.
+- Refinamento subsequente na branch: normalização também remove tom alto/baixo; metadados usam snapshot de intérpretes antes de await; Pedidos mostra título original quando difere do título identificado. Testes adicionados. CI deste refinamento ainda pendente.
+- Teste físico de projeção/Holyrics permanece pendente. Não mesclar main antes da verificação no computador.

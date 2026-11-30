@@ -67,6 +67,14 @@ var cleanedLiveTitle = LyricsPreviewService.CleanTitle(
     "Fernandinho - Uma Nova História (Ao Vivo) (Playback) - Tom -1");
 Check(cleanedLiveTitle == "Fernandinho - Uma Nova História",
     "limpeza também remove ao vivo, playback e indicação de tom numérica");
+var cleanedHighTone = LyricsPreviewService.CleanTitle(
+    "Eyshila - Fiel a Mim (Playback) - Tom alto");
+Check(cleanedHighTone == "Eyshila - Fiel a Mim",
+    "limpeza remove também a indicação tom alto");
+var cleanedToneAbove = LyricsPreviewService.CleanTitle(
+    "Eyshila - Fiel a Mim - um tom acima");
+Check(cleanedToneAbove == "Eyshila - Fiel a Mim",
+    "limpeza remove variação de tom acima escrita por extenso");
 
 var tenLines = Enumerable.Range(1, 10)
     .Select(index => new LyricCue { Seconds = index * 2, Text = "linha " + index })

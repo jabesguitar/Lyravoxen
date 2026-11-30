@@ -208,3 +208,10 @@ if 'TextElement.Foreground="{TemplateBinding Foreground}"' not in xaml_text or '
     problems.append('Botões: estados pressionado/desabilitado precisam manter rótulos legíveis')
 if 'ResolveVideoMetadataAsync' not in preview_text or 'VideoMetadataCache' not in preview_text:
     problems.append('Metadados: resolver e cachear título/intérprete do YouTube por VideoId')
+
+if 'knownArtistSnapshot = (knownArtists ?? Enumerable.Empty<string>()).ToArray()' not in preview_text or 'TrackTitleParser.Parse(details.Title, details.AuthorName, knownArtistSnapshot)' not in preview_text:
+    problems.append('Metadados: copiar a lista de intérpretes antes do await para não enumerar coleções WPF fora da thread da UI')
+if 'TÍTULO INFORMADO: ' not in requests_text:
+    problems.append('Pedidos: preservar o título originalmente enviado de forma visível quando for diferente do título identificado')
+if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT,'tests','Lyravoxen.TimelineTests','Program.cs'),encoding='utf-8').read():
+    problems.append('Teste de regressão: cobrir títulos com indicação tom alto')

@@ -451,6 +451,9 @@ public partial class MainWindow
             };
             var content = new System.Windows.Controls.StackPanel();
             content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Name) ? "MÚSICA SEM TÍTULO IDENTIFICADO" : request.Name, 19, true, "#FFFFFF"));
+            if (!string.IsNullOrWhiteSpace(request.SubmittedName) &&
+                !string.Equals(request.SubmittedName, request.Name, StringComparison.OrdinalIgnoreCase))
+                content.Children.Add(RequestText("TÍTULO INFORMADO: " + request.SubmittedName, 10, false, "#AFC8DF"));
             content.Children.Add(RequestText("INTÉRPRETE", 10, true, "#35DDF5"));
             content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Artist) ? "Aguardando identificação pelo link" : request.Artist, 15, true, "#F3C969"));
             content.Children.Add(RequestText("PEDIDO POR", 10, true, "#35DDF5"));
