@@ -216,27 +216,12 @@ public partial class MainWindow
         }
         if (_lyricsEditorHasUnsavedChanges)
         {
-            var choice = System.Windows.MessageBox.Show(
-                this,
-                "Há alterações não salvas no Cadastro de Letras.\n\n" +
-                "Sim: salvar o rascunho atual e depois usar a letra encontrada.\n" +
-                "Não: descartar o rascunho e cancelar esta substituição.\n" +
-                "Cancelar: manter o rascunho e continuar editando.",
-                "Cadastro de Letras — substituir letra",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning);
-            if (choice == MessageBoxResult.No)
-            {
-                DiscardLyricsEditorDraft();
-                StatusText.Text = "Rascunho descartado. A letra encontrada não foi aplicada; música e tela atual foram mantidas.";
-                return false;
-            }
-            if (choice == MessageBoxResult.Cancel) return false;
-            if (choice == MessageBoxResult.Yes)
-            {
-                SaveLyricsEditor_Click(this, new RoutedEventArgs());
-                if (_lyricsEditorHasUnsavedChanges) return false;
-            }
+            // Não interrompe o Ao Vivo nem pede para substituir o cadastro.
+            // O rascunho fica isolado pelo VideoId e poderá ser retomado nesta mesma gravação.
+            StoreLyricsEditorSessionBeforeMediaTransition();
+            StatusText.Text = "Seu rascunho do Cadastro de Letras foi preservado. A letra encontrada não substituiu a edição pendente; salve ou cancele o rascunho quando decidir. A reprodução ao vivo continua usando apenas os tempos salvos.";
+            LyricsEditorStatus.Text = "RASCUNHO PRESERVADO · a busca não substituiu sua edição.";
+            return false;
         }
 
         if (_liveRecognition is not null)
