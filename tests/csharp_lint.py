@@ -127,4 +127,5 @@ if 'várias colunas conforme a largura da janela' not in help_source:
 # 7) Cartões do Estúdio: o conteúdo do bloco precisa caber inteiro na miniatura.
 lyrics_card_template=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
 if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch="Uniform"[^>]*StretchDirection="DownOnly"[^>]*>[\s\S]*?<TextBlock Text="\{Binding Text\}" Width="242"',lyrics_card_template.group(0)):
-    problems.append('Estúdio: texto integral do cartão deve reduzir proporcionalmente para caber na área visual, sem cortar começo/fim')
+    print('ERRO: o texto integral do cartão precisa caber na miniatura sem corte.')
+    sys.exit(1)
