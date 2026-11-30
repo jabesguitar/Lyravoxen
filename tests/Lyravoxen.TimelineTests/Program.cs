@@ -193,6 +193,44 @@ Check(AutoSyncPlanner.FirstTimedSourceLineIndex(1, 5, true) == 1,
 Check(AutoSyncPlanner.FirstTimedSourceLineIndex(3, 1, false) == -1,
     "mapeamento de linha rejeita índice anterior ao esperado");
 
+var savedEquivalent = new LibraryVideo
+{
+    VideoId = "saved-video-001",
+    TrackName = "Estamos de Pé",
+    Artist = "Marcus Sales, Bruna Karla",
+    FullLyrics = "Estamos de pé\\nFirmes no Senhor",
+    Cues = new List<LyricCue> { new() { Seconds = 12.0, Text = "Estamos de pé" } }
+};
+var uniqueSavedMatch = LyricsPreviewService.FindEquivalentSavedVideo(
+    "Estamos de Pé (Playback Oficial)", "Marcus Sales", new[] { savedEquivalent });
+Check(ReferenceEquals(uniqueSavedMatch, savedEquivalent),
+    "pedido preparado encontra uma única ficha sincronizada salva por título e intérprete");
+var sourcePreview = LyricsPreviewService.FromSavedVideo(savedEquivalent);
+Check(sourcePreview.SourceVideoId == "saved-video-001" && sourcePreview.CueCount == 1,
+    "prévia mantém o VideoId da ficha salva que forneceu os tempos");
+
+var ambiguousSavedA = new LibraryVideo
+{
+    VideoId = "saved-a", TrackName = "Caminho", Artist = "Artista A",
+    Cues = new List<LyricCue> { new() { Seconds = 4.0, Text = "Primeira frase" } }
+};
+var ambiguousSavedB = new LibraryVideo
+{
+    VideoId = "saved-b", TrackName = "Caminho", Artist = "Artista B",
+    Cues = new List<LyricCue> { new() { Seconds = 5.0, Text = "Outra primeira frase" } }
+};
+Check(LyricsPreviewService.FindEquivalentSavedVideo(
+        "Caminho (Playback)", "Canal sem relação", new[] { ambiguousSavedA, ambiguousSavedB }) is null,
+    "não associa automaticamente quando mais de uma ficha salva tem o mesmo título e nenhum artista confirma");
+Check(ReferenceEquals(
+        LyricsPreviewService.FindEquivalentSavedVideo("Artista B - Caminho (Playback)", "Canal genérico",
+            new[] { ambiguousSavedA, ambiguousSavedB }),
+        ambiguousSavedB),
+    "título e intérprete resolvem uma correspondência salva ambígua com segurança");
+Check(LyricsPreviewService.FindEquivalentSavedVideo(
+        "Louvor completamente diferente", "Outro canal", new[] { savedEquivalent }) is null,
+    "não reutiliza tempos salvos para uma música diferente");
+
 // Referências bíblicas digitadas na Central Bíblica.
 Check(BibleReferenceParser.TryParse("Jo 3:16") == "João 3:16", "Jo (sem acento) é a abreviação de João, não de Jó");
 Check(BibleReferenceParser.TryParse("Jó 1:1") == "Jó 1:1", "Jó com acento continua sendo o livro de Jó");
