@@ -1152,7 +1152,8 @@ public partial class MainWindow : Window
         {
             LyricsPreview? preparedLyricsPreview = null;
             var exactLibrarySyncExists = _library.SelectMany(folder => folder.Videos)
-                .Any(item => !item.IsOffline && item.VideoId == videoId && item.Cues.Count > 0);
+                .Any(item => item.VideoId == videoId && item.Cues.Count > 0 &&
+                    (!item.IsOffline || !item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
             var exactArchiveSyncExists = _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
             if (isPreparedNext && !exactLibrarySyncExists && !exactArchiveSyncExists)
             {
@@ -1321,8 +1322,10 @@ public partial class MainWindow : Window
             // O título salvo no histórico pode conter também o nome do canal.
             // A busca usa o título puro do vídeo; o intérprete é informado separadamente.
             StatusText.Text = _cues.Count > 0
-                ? $"Player preparado com {_cues.Count} frases. A letra acompanhará a reprodução."
-                : "Player preparado. Cadastre a letra e os tempos para sincronização automática.";
+                ? appliedEquivalentSavedLyrics
+                    ? $"Player preparado com {_cues.Count} frases de uma ficha sincronizada equivalente. A letra acompanhará a reprodução; o cadastro original foi preservado."
+                    : $"Player preparado com {_cues.Count} frases salvas. A letra acompanhará a reprodução automaticamente."
+                : "Player preparado sem sincronização salva equivalente. A música tocará normalmente, sem associar tempos de outra letra.";
             return true;
         }
         catch (Exception ex)
