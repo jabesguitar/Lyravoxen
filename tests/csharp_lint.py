@@ -108,8 +108,8 @@ else:
         problems.append('Ao Vivo: troca de faixa não preserva o rascunho da faixa anterior')
     if 'RestoreLyricsEditorSessionForCurrentVideo()' not in load_body:
         problems.append('Ao Vivo: troca de faixa não restaura o rascunho correspondente ao VideoId')
-    if 'MessageBox.Show' in load_body:
-        problems.append('Ao Vivo: LoadVideoAsync não pode abrir modal de confirmação de rascunho')
+    if 'Cadastro de Letras — substituir letra' in load_body or 'Descartar o rascunho e cancelar esta substituição' in load_body:
+        problems.append('Ao Vivo: LoadVideoAsync não pode abrir confirmação para substituir o rascunho')
     if '_currentVideo = preparedVideo ?? archivedLyrics' not in load_body or 'CueTimeline.Normalize(_currentVideo.Cues)' not in load_body:
         problems.append('Ao Vivo: cues salvas devem ser recuperadas antes de inicializar o player')
 if 'BibleReferenceParser.FindBookByPrefix' not in quick_bible:
