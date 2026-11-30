@@ -2561,3 +2561,14 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Backup criado antes das alterações: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
 - Estado inicial: branch `feature/lyrics-structure-fast-sync`, HEAD `c67e6db2dbb6b7e9f5837e36d08091a63d0c39f9`, última CI #1349 SUCCESS.
 - Próxima ação: remover a pesquisa visual fixa mantendo uma entrada interna para o mecanismo de teclado; compactar toolbar e reorganizar proporções dos painéis; corrigir a aplicação de templates WPF para não consultar recursos inexistentes; atualizar Ajuda apenas se o fluxo/rótulos mudarem; executar CI e revisar o diff.
+
+
+## 30/11/2026 — Implementação enviada à CI: pesquisa bíblica pelo teclado
+- Commit funcional `8e8531d8e1afa34cc8880248e9c5a83e0fb0ffc6` na branch `feature/lyrics-structure-fast-sync`.
+- Removida a barra fixa e o botão Localizar da interface; preservado campo interno invisível para reutilizar filtro/parser e a entrada direta pelo teclado. Enter mantém projeção explícita da referência completa.
+- Barra superior compactada; painel de livros com menor proporção vertical e área de capítulos/versículos ampliada. Favoritos/Histórico permanecem no topo.
+- Corrigido `ApplyBibleVerseLayout`: não procurar recursos WPF inexistentes; a grade e template de números já são declarados no XAML. Ajuda Bíblia atualizada.
+- Arquivos tocados: `MainWindow.xaml`, trecho bíblico de `MainWindow.xaml.cs`, seção `BibleHelp` de `MainWindow.Help.cs`. Controle remoto não precisou mudar; campo móvel e comandos existentes preservados.
+- Backup anterior: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
+- CI #1352 iniciou no commit documental `eb1f883`, anterior ao código; não marcar como aprovação da implementação. CI de `8e8531d` ou posterior ainda pendente.
+- Pendências: confirmar CI, testar layout/teclado/versículos e projeção no computador/Holyrics. Não mexer em Ao Vivo, Cadastro de Letras, Próxima Música, Pedidos, Biblioteca Offline ou player.
