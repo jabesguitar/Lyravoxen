@@ -142,7 +142,7 @@ else:
     if 'StoreLyricsEditorSessionBeforeMediaTransition();' not in stage_body:
         problems.append('Cadastro: rascunho pendente precisa continuar guardado por VideoId')
 
-if 'if (_lyricsEditorHasUnsavedChanges)' not in editor_text or 'O rascunho do Cadastro' not in editor_text:
+if 'if (_lyricsEditorHasUnsavedChanges)' not in editor_text or 'Há um rascunho não salvo no Cadastro' not in editor_text:
     problems.append('Ao Vivo: modo automático deve manter o rascunho não salvo fora da projeção')
 if 'AutoSyncPlanner.FirstTimedSourceLineIndex' not in main_text:
     problems.append('Reconhecimento: origem dos tempos deve usar o mapeamento do planejador')
@@ -162,7 +162,7 @@ if 'Availability: LyricsAvailability.Library' not in main_text:
     problems.append('Pedidos: equivalência automática deve aceitar somente sincronização já salva na Biblioteca')
 if 'GetPreparedLyricsPreviewForPlaybackAsync' not in next_text:
     problems.append('Próxima música: a verificação de letras preparada precisa ser reutilizada ao tocar')
-if 'rascunho pendente' not in help_source or 'correspondência ambígua' not in help_source:
+if 'Rascunhos isolados por música' not in help_source or 'correspondência ambígua' not in help_source:
     problems.append('Ajuda: descrever isolamento de rascunho e limite da correspondência automática segura')
 
 if problems:
