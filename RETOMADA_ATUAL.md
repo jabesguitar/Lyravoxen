@@ -39,3 +39,6 @@ Fazer qualquer vídeo tocar com a sincronização já salva, sem exigir prepara�
 - [ ] Testar integração física com Holyrics/projetor.
 
 CI não substitui teste físico. Não mesclar em `main` antes desses testes.
+
+## Próxima ação
+Validar a execução #1334 após corrigir este marcador, obter os artefatos mais recentes e testar no Windows a reprodução direta com sincronização salva, os metadados de Pedidos e a projeção real/Holyrics.
