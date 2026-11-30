@@ -31,7 +31,10 @@ public partial class MainWindow
             finally { _bibleUiUpdating = false; }
             return;
         }
-        var matches = BibleReferenceParser.FindBooksByPrefix(text);
+        var numericBookPrefix = text.Trim() is "1" or "2" or "3";
+        IReadOnlyList<BibleBookInfo> matches = numericBookPrefix
+            ? BibleReferenceParser.Books.Where(book => book.Name.StartsWith(text.Trim() + " ", StringComparison.Ordinal)).ToArray()
+            : BibleReferenceParser.FindBooksByPrefix(text);
         var numbers = matches.Select(book => book.Number).ToHashSet();
         _bibleUiUpdating = true;
         try
@@ -52,7 +55,7 @@ public partial class MainWindow
                 BiblePreviewVerseText.Text = matches.Count == 0 ? "O campo foi limpo. Digite novamente uma abreviação ou o nome do livro." : "Digite mais letras para restringir a busca ou escolha um dos livros mostrados.";
                 BiblePreviewVersionText.Text = "";
                 BibleProjectionStateText.Text = matches.Count == 0 ? "NENHUM RESULTADO" : "ESCOLHA UM LIVRO";
-                if (matches.Count == 0 && text is not ("1" or "2" or "3"))
+                if (matches.Count == 0 && !numericBookPrefix)
                 {
                     view.Filter = null;
                     view.Refresh();
@@ -83,7 +86,7 @@ public partial class MainWindow
         else
         {
             SetBibleStatus(matches.Count == 0
-                ? (text is "1" or "2" or "3" ? "Digite a abreviação ou o nome após o número " + text + "." : "Nenhum livro corresponde a “" + text + "”. Campo limpo; pode digitar novamente.")
+                ? (numericBookPrefix ? "Digite a abreviação ou o nome após o número " + text + "." : "Nenhum livro corresponde a “" + text + "”. Campo limpo; pode digitar novamente.")
                 : matches.Count + " opções: " + string.Join(" · ", matches.Select(book => book.Name)) + ". Digite mais uma letra.");
         }
     }
