@@ -96,7 +96,8 @@ public partial class MainWindow
         if (Keyboard.FocusedElement is System.Windows.Controls.ComboBox) return false;
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox box &&
             !ReferenceEquals(box, BibleSearchBox)) return false;
-        if (string.IsNullOrEmpty(e.Text) || !e.Text.Any(char.IsLetterOrDigit)) return false;
+        if (string.IsNullOrEmpty(e.Text) || (!e.Text.Any(char.IsLetterOrDigit) &&
+            !(_bibleQuickEntryActive && _bibleQuickEntryStage == BibleQuickEntryStage.Book && e.Text.Contains(' ')))) return false;
         AppendBibleQuickEntryText(e.Text);
         e.Handled = true;
         return true;
@@ -215,9 +216,10 @@ public partial class MainWindow
             return;
         }
 
-        if (!int.TryParse(_bibleQuickVerseInput, out var verse) || verse < 1)
+        if (!int.TryParse(_bibleQuickVerseInput, out var verse) || verse < 1 ||
+            !BibleVersesList.Items.OfType<BibleVerseItem>().Any(item => item.Number == verse))
         {
-            UpdateBibleQuickEntryOverlay("Informe um número de versículo válido.");
+            UpdateBibleQuickEntryOverlay("Versículo inválido para o capítulo selecionado. Confira o número e tente novamente.");
             return;
         }
         var reference = _bibleQuickSelectedBook.Name + " " + _bibleQuickChapterInput + ":" + verse;
@@ -225,6 +227,13 @@ public partial class MainWindow
         BibleSearchBox.Text = reference;
         await LocateBibleReferenceAsync(project: true);
     }
+    private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, WorkspaceTabs)) return;
+        if (WorkspaceTabs.SelectedItem != BibleWorkspaceTab && _bibleQuickEntryActive)
+            CloseBibleQuickEntry();
+    }
+
     private void ExpandTypedBookPrefix()
     {
         var text = BibleSearchBox.Text.Trim();

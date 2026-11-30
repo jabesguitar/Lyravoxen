@@ -208,10 +208,6 @@ if not now_paste or 'if (_lyricsEditorHasUnsavedChanges)' not in now_paste.group
 if not rebuild_remote or 'if (_lyricsEditorHasUnsavedChanges)' not in rebuild_remote.group(0):
     problems.append('Controle remoto: gerar/reconstruir cartões não pode substituir um rascunho pendente')
 
-if problems:
-    print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
-print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
-
 # 9) Regressões desta etapa: carregamento direto, remetente/intérprete e contraste dos botões.
 if 'ResolveVideoMetadataAsync(videoId, KnownArtists())' not in main_text:
     problems.append('Ao Vivo: carregamento direto precisa identificar o vídeo mesmo sem preparar pela aba Pedidos')
@@ -288,3 +284,7 @@ if 'if (found && !SavedLyricsOptOutActiveForCurrentVideo &&' not in link_text:
     problems.append('Buscar letra: prévia alternativa não pode criar rascunho de metadados antes de o operador escolher o resultado')
 if 'Usar sincronização salva' not in help_source or 'desmarque Usar sincronização salva' not in help_source:
     problems.append('Ajuda: explicar como suspender temporariamente uma sincronização salva')
+
+if problems:
+    print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
+print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
