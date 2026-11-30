@@ -1019,7 +1019,7 @@ public partial class MainWindow
             return;
         }
 
-        var archived = CreateRequestLyricsArchiveVideo(request, videoId, workspace.Track, workspace.Artist, workspace.ManualText);
+        var archived = CreateRequestLyricsArchiveVideo(request, videoId, workspace.Track, workspace.Artist);
         archived.VideoId = videoId;
         archived.Url = request.Url;
         archived.TrackName = workspace.Track;
