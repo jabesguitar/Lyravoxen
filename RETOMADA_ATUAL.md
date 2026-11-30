@@ -365,3 +365,17 @@ Aguardar CI após a correção Jo/Jó. Se a suíte completa e o build Windows pa
 
 ## Próxima ação
 Baixar o Portable da CI #1376 e executar o teste manual descrito acima. Não redesenhar a Central Bíblica nem alterar módulos que já estão funcionando. Após a confirmação visual e funcional, fechar esta etapa.
+
+## 30/11/2026 — Correção fechada: janelas rápidas acumuladas e projeção com um clique
+- **Evidência visual:** captura enviada mostra várias janelas 'Apresentação Rápida' do Holyrics simultâneas na barra de tarefas; a janela principal do Holyrics permanece aberta.
+- **Causa no código anterior:** a limpeza dependia da API `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation`; quando a API/token não listava todos os popups, janelas anteriores permaneciam. `ShowVerse(quick_presentation=true)` cria nova janela a cada referência.
+- **Correção commitada:** `25322306737d0c616d87ccb35f8d0cb702a3b1be`. `NativeWindows` enumera janelas visíveis e envia `WM_CLOSE` apenas às que têm título 'Apresentação Rápida' ou 'Quick Presentation'; a janela principal não é alvo. `HolyricsClient` combina API + limpeza nativa, espera e verifica as janelas restantes antes de abrir outra apresentação. Se persistirem, bloqueia a nova abertura para evitar acumular popups.
+- **Projeção com um clique:** clique único em versículo na grade ou no texto de leitura seleciona e projeta automaticamente após 110 ms de estabilização. Eventos rápidos de seleção são agrupados; apenas o estado final é enviado. Seleções programáticas durante carregamento continuam protegidas por `_bibleUiUpdating`.
+- **Duplo clique removido:** removidos handler e vínculo XAML de `BibleVersesList_MouseDoubleClick`. Enter continua como alternativa.
+- **Ajuda atualizada:** documenta um clique = selecionar/projetar e limpeza das janelas rápidas pelo Windows + API.
+- **Layout visual:** manter exatamente a distribuição aprovada da Central Bíblica.
+- **Backup pré-alteração:** `backup/bible-single-click-window-cleanup-2026-11-30-0894e07`.
+- **CI:** pendente após commit `2532230`; teste manual pendente.
+
+## Próxima ação
+Aguardar CI após `2532230`. Se passar, baixar o Portable e validar: clicar uma vez num versículo deve projetar; clicar noutro deve atualizar a mesma apresentação rápida, sem acumular janelas; a janela principal do Holyrics deve continuar aberta. Não redesenhar o layout.
