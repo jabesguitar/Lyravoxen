@@ -162,3 +162,15 @@ Registrar a retomada e então implementar o modo de digitação direta, eliminar
 - Controle móvel: não alterado nesta etapa porque sua Bíblia é um campo de referência com datalist e comandos próprios, sem a barra visual/grade/favoritos/histórico do desktop; os comandos e sugestões existentes permanecem intactos.
 - Testes adicionados: prefixos ambíguos O, abreviações OS/Ob e prefixos numéricos 1/2/3; verificações estáticas para layout, limpeza de busca, persistência atômica e histórico após projeção.
 - **Status:** implementação enviada à CI; ainda não declarar aprovada. Aguardar Help coverage, C# static, parser/timeline, build Windows/WPF e os três artefatos. Teste manual de persistência após reiniciar e projeção Holyrics continua pendente.
+
+## 30/11/2026 — CI #1366 SUCCESS: Central Bíblica compactada e Histórico revisado
+- [Windows build #1366](https://github.com/jabesguitar/Lyravoxen/actions/runs/46518075857), HEAD 13ab39b4e4ac0888b8f5c2ceea203711c9e39ce5: SUCCESS nos dois jobs (cloud-worker-tests e build).
+- Job cloud-worker-tests aprovou protocolo de continuidade, testes do serviço offline, cobertura da Ajuda, verificações estáticas C#, Worker Cloudflare, formulário público e controle remoto móvel.
+- Job build aprovou Restore, engine nativa, publicação WPF Windows x64, teste de timeline, Portable ZIP, upload dos artefatos, instalador e upload do instalador.
+- Artefatos disponíveis até 28/02/2027:
+  - Lyravoxen-Windows-x64-portable — ID 15426705703 (86.745.280 bytes).
+  - Lyravoxen-Windows-x64 — ID 15426406372 (86.750.487 bytes).
+  - Lyravoxen-Installer-Windows-x64 — ID 15425464615 (61.863.928 bytes).
+- Comparação com o HEAD anterior d1fb3e0: alterações limitadas a MainWindow.xaml (BibleWorkspaceTab), MainWindow.QuickBible.cs, parser bíblico, persistência/projeção da Bíblia em MainWindow.xaml.cs, desativação do F4 em MainWindow.Voice.cs, Ajuda, testes estáticos/timeline e os três registros de continuidade. Nenhuma alteração em player, letras, Pedidos, biblioteca offline ou comandos do Controle remoto.
+- Backup de segurança preservado: backup/pre-bible-layout-history-search-2026-11-30-d1fb3e0.
+- Limite da validação: CI e build aprovadas; ainda é necessário teste manual no PC com o Holyrics aberto e reiniciar o Lyravoxen para confirmar visualização e persistência real do Histórico. Não marcar teste físico como concluído.
