@@ -202,6 +202,18 @@ var bookOnly = BibleReferenceParser.TryParseReference("Gênesis", allowBookOnly:
 Check(bookOnly is not null && bookOnly.Chapter == 1 && bookOnly.VerseStart is null, "livro sem capítulo abre o capítulo 1");
 Check(BibleReferenceParser.TryParseReference("Gênesis") is null, "sem permissão, livro sem capítulo não é referência");
 Check(BibleReferenceParser.Books.Count == 66 && BibleReferenceParser.Books.Sum(b => b.Chapters) == 1189, "66 livros e 1189 capítulos");
+var salmosPrefix = BibleReferenceParser.FindBookByPrefix("sa", out var salmosRest);
+Check(salmosPrefix?.Name == "Salmos" && salmosRest.Length == 0,
+    "busca incremental: prefixo sa seleciona Salmos sem exigir Enter");
+var salmosAliasPrefix = BibleReferenceParser.FindBookByPrefix("Sl 23", out var salmosAliasRest);
+Check(salmosAliasPrefix?.Name == "Salmos" && salmosAliasRest.Trim() == "23",
+    "busca incremental: abreviação Sl preserva o capítulo digitado");
+var corintiosPrefix = BibleReferenceParser.FindBookByPrefix("1 Co 13:4-7", out var corintiosRest);
+Check(corintiosPrefix?.Name == "1 Coríntios" && corintiosRest.Trim() == "13:4-7",
+    "busca incremental: 1 Co preserva capítulo e intervalo de versículos");
+var joaoPrefix = BibleReferenceParser.FindBookByPrefix("Jo 3:16", out var joaoRest);
+Check(joaoPrefix?.Name == "João" && joaoRest.Trim() == "3:16",
+    "busca incremental: Jo seleciona João sem confundir com Jó");
 
 // Referências bíblicas ditas ao microfone (números por extenso).
 Check(VoiceBibleReferenceParser.TryParse("João três dezesseis")?.ToString() == "João 3:16", "voz: João três dezesseis");
