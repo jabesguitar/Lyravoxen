@@ -36,16 +36,13 @@ Fazer qualquer vídeo tocar com a sincronização salva, sem exigir preparação
 
 A CI confirma testes e empacotamento, não o comportamento físico do player/projetor.
 
-## Próxima ação
-Baixar o portable #1335, testar no Windows afetado a reprodução direta com sincronização salva, conferir os cartões e a leitura dos botões, e validar projeção real/Holyrics. Registrar os resultados físicos antes de qualquer merge em `main`.
-
 
 ## Nova etapa — desmarcar sincronização salva incorreta (30/11/2026)
 - Pedido confirmado: link direto e preparação Próxima/Pedidos funcionaram; adicionar apenas opção para suspender uma letra salva incorreta e buscar outra, sem alterar o restante.
-- Backup: `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c`.
+- Backups: `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c` e `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`.
 - CheckBox “Usar sincronização salva” marcado por padrão quando há tempos. Desmarcar suspende os cues só na sessão atual, limpa projeção própria/Holyrics, permite buscar outra versão e não modifica o cadastro original. Marcar novamente restaura a cópia dos tempos em memória. Resultado de catálogo só substitui após “Salvar cadastro”.
 - Rascunho pendente impede reativar a sincronização até salvar/cancelar, preservando a edição.
-- CI desta etapa pendente. Teste físico: desmarcar, buscar/usar outra, restaurar a anterior e conferir que a ficha original continua preservada.
+- CI #1337 aprovou a opção de desmarcar; o hotfix de busca posterior está em validação pela #1338. Teste físico: desmarcar, buscar/usar outra, restaurar a anterior e conferir que a ficha original continua preservada.
 
 ## CI #1337 — SUCCESS
 - [Execução Windows build #1337](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370), commit `a8c9e0d382805f9df045c3a88e8d13a768a6390b`: ambos os jobs aprovados.

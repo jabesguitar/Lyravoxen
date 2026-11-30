@@ -167,4 +167,4 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
 - A Ajuda inclui a seção `Usar sincronização salva` explicando como desmarcar, pesquisar outra e restaurar a versão guardada.
 - Revisão posterior identificou e corrigiu uma condição de borda: ao rejeitar uma sincronização, o texto completo antigo não deve impedir a consulta ao catálogo. Durante a prévia alternativa, o intérprete sugerido também não deve criar um rascunho sujo antes da escolha do operador.
 - **Backup antes desse hotfix:** `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`.
-- **Commit com o hotfix:** aguardando CI #1338.
+- **Commit com o hotfix:** `0a35759b33f785a49809b81ec8e08619487f1595`; CI #1338 em execução no momento deste registro.

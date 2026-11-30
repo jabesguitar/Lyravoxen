@@ -2484,4 +2484,4 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Artefatos: portable `15409959625`, Windows x64 `15412351109`, instalador `15412570454`.
 - Ajuda revisada: existe entrada específica para “Usar sincronização salva”.
 - A revisão encontrou condição de borda na busca alternativa quando a ficha antiga contém texto completo; foi corrigida para que o opt-out ignore também esse texto durante a busca. O intérprete sugerido só é aplicado depois da escolha do operador, evitando bloquear a aplicação por um rascunho criado automaticamente.
-- Backup pré-hotfix: `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`. Hotfix aguarda CI #1338.
+- Hotfix commit `0a35759b33f785a49809b81ec8e08619487f1595`; backup pré-hotfix `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`. CI #1338 em execução no momento deste registro.
