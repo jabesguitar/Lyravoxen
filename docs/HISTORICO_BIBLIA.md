@@ -111,3 +111,13 @@ Backup: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`. Branch: `feat
 
 ### Próxima ação
 Registrar a retomada e então implementar o modo de digitação direta, eliminar referências a recursos WPF ausentes e ajustar as proporções dos painéis. Executar CI e revisar que nenhuma aba não relacionada foi alterada.
+
+
+## Implementação da pesquisa por teclado e correção WPF — commit 8e8531d
+- `MainWindow.xaml`: removido o campo visual e botão Localizar da barra fixa. Mantido `BibleSearchBox` invisível, com os mesmos eventos, para reaproveitar a lógica de parser e permitir que `MainWindow_PreviewTextInput` encaminhe as teclas para o campo interno. Mantidos seletor de versão, botão de atualização Holyrics e microfone.
+- `MainWindow.xaml`: compactada a barra superior; reduzida a proporção vertical da grade de livros e ampliada a área de capítulos/versículos. Favoritos/Histórico continuam acima do mosaico.
+- `MainWindow.xaml.cs`: `ApplyBibleVerseLayout` não tenta mais resolver `BibleVerseListPanel`/`BibleVerseGridPanel` nem converter `NamedObject`; a grade e seu DataTemplate já são declarados diretamente no XAML.
+- `MainWindow.Help.cs`: Ajuda explica digitação direta pelo teclado e Enter para projetar referência completa.
+- Não alterados: parser, tabela dos 66 livros, leitor/cache, HolyricsClient, projeção, favoritos/histórico, microfone, controle remoto, player, letras, Pedidos e biblioteca offline.
+- CI #1352 foi disparada antes do commit de código, no HEAD documental `eb1f883`; não é evidência de validação da implementação. Aguardar execução em `8e8531d` ou posterior.
+- Próximos testes: build WPF, static/help, teste de referência O/OS/Ob e completa, confirmar ausência das exceções WPF, revisar diff e realizar teste manual no Holyrics.
