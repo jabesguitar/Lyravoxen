@@ -671,3 +671,14 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Pesquisa:** FreeShow Quick Lyrics/slide grid, ProPresenter Reflow, WorshipTools Presenter, EasyWorship editor/shortcuts, OpenLP ordem de versos, Holyrics Bible, CCLI SongSelect e Letras.mus.br; sem copiar código ou conteúdo protegido. Relatório específico inclui fontes.
 - **Backup:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
 - **Estado:** registro pré-código e pesquisa concluídos; implementar após este commit documental.
+
+
+## 30/11/2026 — Nova etapa: letras dentro de Pedidos (registro pré-código)
+- **Pedido do usuário:** para pedidos sem letra sincronizada, criar prévia e busca de letra dentro da janela Pedidos; permitir escolher versão correta e vincular ao vídeo do pedido; se só houver texto, oferecer sincronização simples sem passar pelo cadastro complexo. Não sair de Pedidos, não alterar a lista de músicas, não sobrescrever sincronização existente, não interromper a música atual. Atualizar Ajuda; Controle móvel somente se necessário.
+- **Auditoria:** os cartões já mostram estado resumido por RequestLyricsLine, mas não permitem procurar/selecionar candidatos. SearchByNamesAsync escolhe um único melhor resultado; PermanentLyricsArchive já guarda letra independente por youtube:videoId, e LoadVideoAsync recupera esse arquivo sem inserir a música na Biblioteca. TapSyncPlanner já distribui linhas entre marcações por estrofe.
+- **Pesquisa externa:** LRCLIB API (busca pública sem chave; User-Agent/rate limit); LRCGET (cliente LRCLIB, MIT); LRC Editor (MIT, marcação por tecla); LRC Tap (MIT, marcação e desfazer); ELYSY (MIT, Demucs/WhisperX/modelos locais, não adequado como dependência leve nesta etapa). Links, achados e limites no relatório docs/PEDIDOS_LETRAS_PREVIA_E_SINCRONIZACAO_2026-11-30.md.
+- **Arquitetura proposta:** múltiplos candidatos LRCLIB com escolha humana; associar ao arquivo permanente pelo ID exato, sem alterar _library, _history, pedidos JSON ou fila. Para resultados texto-only, uma marcação por estrofe com o vídeo exato carregado e usando apenas o tempo já observado pelo player; sem controlar áudio.
+- **Backup:** backup/request-lyrics-workspace-2026-11-30, base 03c3eac551847f466fcaed6021dea03619dbcc11 (CI #1225 aprovado).
+- **Arquivos planejados:** LyricsPreviewService.cs, MainWindow.Requests.cs, MainWindow.NextLyrics.cs (status/resumo), MainWindow.Help.cs, tests/Lyravoxen.TimelineTests/Program.cs e documentos.
+- **Proteção:** player/áudio/volume/roteamento, NextMusicTab, Bíblia, Estúdio, Biblioteca/lista, histórico, Worker/formulário, modelo JSON de pedido, Remote mobile e integração compartilhada Holyrics permanecem fora do escopo. A ação Preparar próxima atual continua intacta.
+- **Estado:** pesquisa, auditoria, backup e registro pré-código concluídos; código ainda não alterado. Próxima ação: implementar o painel independente no cartão Pedidos e os testes.

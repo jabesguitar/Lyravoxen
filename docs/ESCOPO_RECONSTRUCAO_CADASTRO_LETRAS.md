@@ -143,3 +143,12 @@ Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em tr
 - Central Bíblica: localizar livro por prefixo, mostrar placas de capítulo/versículo, exibir texto de prévia real e identificar a tradução usada na prévia local quando a projeção final é Holyrics.
 - **Proteção reforçada:** não alterar player/áudio/roteamento, transporte geral, YouTube/WebView, Biblioteca Offline, Pedidos além do comportamento de preparar próxima solicitado, temas, integração compartilhada Holyrics, demais abas/serviços ou áreas não citadas. Não mesclar em main.
 - O layout atual do Cadastro está formalmente rejeitado e não deve ser recolocado como interface padrão.
+
+
+## Nova autorização separada — Pedidos: prévia e sincronização (30/11/2026)
+- O usuário autorizou busca/prévia/associação de letras para pedidos sem sincronização, dentro do próprio cartão Pedidos, sem sair da área nem modificar a lista principal. A escolha de versão é manual; se só houver texto, oferecer sincronização por toque com a música daquele pedido.
+- **Arquivos autorizados:** MainWindow.Requests.cs (controles nos cartões dinâmicos), LyricsPreviewService.cs (candidatos), MainWindow.NextLyrics.cs (resumo/precheck do arquivo permanente), MainWindow.Help.cs (LiveHelp/Pedidos), testes de serviço/timeline e continuidade. PermanentLyricsArchive já existe e não precisa ser modificado.
+- **Persistência autorizada:** guardar apenas a ficha de letra no arquivo permanente pela chave youtube:VideoId. Não adicionar LibraryVideo a _library, não modificar _history, SongRequestStore/pedidos.json, nem fila.
+- **Marcação:** só quando _currentVideo.VideoId coincidir com o ID do pedido; ler o segundo atual observado e não emitir comandos ao player. Sem pausa, seek, troca de áudio, volume, roteamento ou projeção manual durante marcação. Preparar como próxima é uma ação separada; pedido continua na lista e nenhuma próxima existente é substituída.
+- **Proteção:** não modificar MainWindow.xaml, NextMusicTab, áudio/player/roteamento, biblioteca/lista principal, histórico, Worker/formulário, modelo SongRequest/JSON, Bíblia, Estúdio, Remote mobile, RemoteControlServer ou integração compartilhada Holyrics. A UI fica em um Expander dentro dos cartões já existentes da janela Pedidos; ações antigas permanecem.
+- **Ajuda:** atualizar apenas LiveHelp/Pedidos. A busca usa LRCLIB público com User-Agent/rate limit; sem scraping e sem cópia de código externo.

@@ -1,3 +1,51 @@
+> **Protocolo obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre a próxima etapa antes de alterar código.
+
+# RETOMADA ATUAL — PRÉVIA E SINCRONIZAÇÃO DE LETRAS NA JANELA PEDIDOS (30/11/2026)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**Base aprovada:** 03c3eac551847f466fcaed6021dea03619dbcc11  
+**CI anterior:** #1225 SUCCESS — https://github.com/jabesguitar/Lyravoxen/actions/runs/46333801538  
+**Backup desta etapa:** backup/request-lyrics-workspace-2026-11-30.
+
+## Objetivo
+Para pedidos sem letra sincronizada, oferecer busca múltipla, prévia e escolha de versão dentro do próprio cartão Pedidos; salvar por VideoId no arquivo permanente, sem tocar Biblioteca/lista, histórico ou JSON de pedidos. Se o catálogo retornar só texto, oferecer marcação simples por estrofe enquanto o vídeo exato estiver tocando.
+
+## Diagnóstico confirmado
+- RequestLyricsLine apresenta apenas status/previews curtas; falta ação no cartão.
+- SearchByNamesAsync escolhe um único candidato; novo fluxo precisa expor múltiplas versões para decisão humana.
+- PermanentLyricsArchive.Save/Find mantém letras por chave youtube:VideoId; LoadVideoAsync recupera esse arquivo antes de criar ficha vazia, portanto a letra pode ser vinculada sem inserir música na Biblioteca.
+- TapSyncPlanner já distribui linhas por estrofe entre tempos marcados; uma marcação por estrofe, sem pausa/seek/volume/player control.
+
+## Escopo e isolamento
+- MainWindow.Requests.cs: novo Expander por pedido com título/intérprete editáveis, busca, candidatos, preview, colagem e ações.
+- LyricsPreviewService.cs: lista de candidatos LRCLIB com estado explícito Sincronizada ou Somente texto, sem escolha silenciosa.
+- Letra sincronizada: salvar somente em PermanentLyricsArchive com VideoId exato; bloquear sobrescrita de cues existentes por padrão. Sem alterar _library, _history, _requests, pedidos.json ou fila.
+- Letra texto-only: salvar texto sem tempos; permitir preparação da próxima por botão separado, sem remover pedido e sem substituir próxima já preparada. Quando o mesmo VideoId estiver tocando, marcar começo de estrofe e concluir com TapSyncPlanner.
+- MainWindow.NextLyrics.cs: refletir associação do arquivo permanente no resumo e dispensar consulta redundante.
+- MainWindow.Help.cs: atualizar LiveHelp/Pedidos. Remote mobile não muda.
+
+## Planejamento pré-código (concluído)
+- [x] Ler AGENTS.md, Copilot, memória, retomada, histórico, escopo e status.
+- [x] Auditar Requests, NextLyrics, LyricsPreviewService, PermanentLyricsArchive e LoadVideoAsync.
+- [x] Pesquisar projetos abertos e licenças.
+- [x] Criar backup pré-código.
+- [x] Registrar escopo e arquivos antes da implementação.
+- [ ] Implementar busca de múltiplos candidatos e testes determinísticos.
+- [ ] Adicionar painel inline por pedido, mantendo as ações atuais.
+- [ ] Associar letra por VideoId ao arquivo permanente.
+- [ ] Implementar marcação por estrofe para resultado texto-only.
+- [ ] Atualizar RequestLyricsLine/Precheck para reconhecer arquivo permanente.
+- [ ] Atualizar Ajuda de Pedidos.
+- [ ] CI completo e revisão de diff.
+
+## Aceite
+Pedidos sem letra mostram busca e preview no próprio cartão; versões sincronizadas e texto-only são identificadas; salvar altera apenas arquivo permanente para ID exato; pedido permanece na lista; marcação exige o ID correto em reprodução e nunca controla o player; ao reabrir, LoadVideoAsync recupera os cues; ações antigas permanecem; Help e CI completo passam; arquivos protegidos não aparecem no diff.
+
+---
+
+## Retomada anterior preservada
+
 > **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [.github/copilot-instructions.md](.github/copilot-instructions.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e o [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de agir. Registre a próxima etapa no GitHub antes de modificar código.
 
 # RETOMADA ATUAL — NOVO ESTÚDIO DE LETRAS, OPERAÇÃO AO VIVO E CENTRAL BÍBLICA (29/11/2026)

@@ -1,5 +1,8 @@
 # PRIORIDADE ATUAL
 
+**Etapa ativa em 30/11/2026:** ampliar a janela Pedidos com busca e prévia de letras para músicas sem sincronização, associação por ID exato ao arquivo permanente e marcação por estrofe quando o catálogo só fornecer texto. Não alterar Biblioteca/lista principal, histórico, pedidos JSON/fila, player/áudio, Bíblia, Estúdio ou Controle mobile. Backup: backup/request-lyrics-workspace-2026-11-30; registro pré-código antes de implementar.
+
+
 **Etapa aberta em 29/11/2026:** nova reconstrução da aba Cadastro de Letras com cards grandes/sidebar, rascunho por música sem modal ao vivo, busca automática de cue salva para pedidos e Central Bíblica modernizada. Backup: backup/rebuild-studio-bible-live-2026-11-29; registro pré-código antes de implementar. O código anterior permanece como base preservada.
 
 
@@ -2218,3 +2221,14 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Backup anterior ao patch:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
 - **Área autorizada neste pedido:** ManualSyncTab; UI/preview e busca da Central Bíblica pedidas; cache/restauração do draft por vídeo; lookup de letra sincronizada ao preparar pedido; área Letras de Remote; Ajuda e testes. Player/áudio/roteamento, YouTube/WebView, outras abas/temas/serviços permanecem protegidos.
 - **Status:** plano e backup registrados; código ainda não alterado. Próxima ação: implementar draft por vídeo e lookup de cue, redesenhar ManualSyncTab/Controles e Bíblia, atualizar Help/tests e executar CI.
+
+
+## 30/11/2026 — Nova etapa: letras dentro de Pedidos (registro pré-código)
+- **Pedido do usuário:** para pedidos sem letra sincronizada, criar prévia e busca de letra dentro da janela Pedidos; permitir escolher versão correta e vincular ao vídeo do pedido; se só houver texto, oferecer sincronização simples sem passar pelo cadastro complexo. Não sair de Pedidos, não alterar a lista de músicas, não sobrescrever sincronização existente, não interromper a música atual. Atualizar Ajuda; Controle móvel somente se necessário.
+- **Auditoria:** os cartões já mostram estado resumido por RequestLyricsLine, mas não permitem procurar/selecionar candidatos. SearchByNamesAsync escolhe um único melhor resultado; PermanentLyricsArchive já guarda letra independente por youtube:videoId, e LoadVideoAsync recupera esse arquivo sem inserir a música na Biblioteca. TapSyncPlanner já distribui linhas entre marcações por estrofe.
+- **Pesquisa externa:** LRCLIB API (busca pública sem chave; User-Agent/rate limit); LRCGET (cliente LRCLIB, MIT); LRC Editor (MIT, marcação por tecla); LRC Tap (MIT, marcação e desfazer); ELYSY (MIT, Demucs/WhisperX/modelos locais, não adequado como dependência leve nesta etapa). Links, achados e limites no relatório docs/PEDIDOS_LETRAS_PREVIA_E_SINCRONIZACAO_2026-11-30.md.
+- **Arquitetura proposta:** múltiplos candidatos LRCLIB com escolha humana; associar ao arquivo permanente pelo ID exato, sem alterar _library, _history, pedidos JSON ou fila. Para resultados texto-only, uma marcação por estrofe com o vídeo exato carregado e usando apenas o tempo já observado pelo player; sem controlar áudio.
+- **Backup:** backup/request-lyrics-workspace-2026-11-30, base 03c3eac551847f466fcaed6021dea03619dbcc11 (CI #1225 aprovado).
+- **Arquivos planejados:** LyricsPreviewService.cs, MainWindow.Requests.cs, MainWindow.NextLyrics.cs (status/resumo), MainWindow.Help.cs, tests/Lyravoxen.TimelineTests/Program.cs e documentos.
+- **Proteção:** player/áudio/volume/roteamento, NextMusicTab, Bíblia, Estúdio, Biblioteca/lista, histórico, Worker/formulário, modelo JSON de pedido, Remote mobile e integração compartilhada Holyrics permanecem fora do escopo. A ação Preparar próxima atual continua intacta.
+- **Estado:** pesquisa, auditoria, backup e registro pré-código concluídos; código ainda não alterado. Próxima ação: implementar o painel independente no cartão Pedidos e os testes.
