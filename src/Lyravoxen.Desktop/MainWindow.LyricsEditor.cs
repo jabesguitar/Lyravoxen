@@ -175,11 +175,21 @@ public partial class MainWindow
     {
         var synchronized = CurrentVideoHasSavedSynchronization();
         if (ManualLyricsBox is not null) ManualLyricsBox.IsReadOnly = synchronized;
+        if (MusicTrackBox is not null) MusicTrackBox.IsReadOnly = synchronized;
+        if (MusicArtistBox is not null) MusicArtistBox.IsReadOnly = synchronized;
+        if (MusicComposerBox is not null) MusicComposerBox.IsReadOnly = synchronized;
         if (LyricsTrackNameBox is not null) LyricsTrackNameBox.IsReadOnly = synchronized;
         if (LyricsArtistNameBox is not null) LyricsArtistNameBox.IsReadOnly = synchronized;
         if (LyricsComposerNameBox is not null) LyricsComposerNameBox.IsReadOnly = synchronized;
         if (LyricsTextEditPanel is not null) LyricsTextEditPanel.IsEnabled = !synchronized;
         if (LyricsSearchImportPanel is not null) LyricsSearchImportPanel.IsEnabled = !synchronized;
+        if (LyricsQuickSearchButton is not null) LyricsQuickSearchButton.IsEnabled = !synchronized;
+        if (LyricsFixNamesButton is not null) LyricsFixNamesButton.IsEnabled = !synchronized;
+        if (LyricsMoreSourcesButton is not null) LyricsMoreSourcesButton.IsEnabled = !synchronized;
+        if (LyricsRepeatOccurrenceButton is not null) LyricsRepeatOccurrenceButton.IsEnabled = !synchronized;
+        if (LyricsMoveUpButton is not null) LyricsMoveUpButton.IsEnabled = !synchronized;
+        if (LyricsMoveDownButton is not null) LyricsMoveDownButton.IsEnabled = !synchronized;
+        if (LyricsBuildEmptyStateButton is not null) LyricsBuildEmptyStateButton.IsEnabled = !synchronized;
 
         if (LyricsEditorStatus is not null)
         {
@@ -290,8 +300,11 @@ public partial class MainWindow
             LyricsSaveStateText.Text = _lyricsEditorHasUnsavedChanges
                 ? "ALTERAÇÕES NÃO SALVAS"
                 : CurrentVideoHasSavedSynchronization() ? "SINCRONIZAÇÃO SALVA · SOMENTE LEITURA" : "SALVAMENTO MANUAL";
+        var synchronized = CurrentVideoHasSavedSynchronization();
         if (CancelLyricsEditButton is not null)
-            CancelLyricsEditButton.IsEnabled = _lyricsEditorHasUnsavedChanges;
+            CancelLyricsEditButton.IsEnabled = !synchronized && _lyricsEditorHasUnsavedChanges;
+        if (LyricsSaveButton is not null)
+            LyricsSaveButton.IsEnabled = !synchronized && _currentVideo is not null;
     }
 
     private void CancelLyricsEdit_Click(object sender, RoutedEventArgs e)
