@@ -19,6 +19,8 @@ public partial class MainWindow
     /// <summary>Nome da próxima música quando vem de um pedido ou da biblioteca (para mostrar no celular).</summary>
     private (string VideoId, string Label)? _nextHint;
     private int _nextLyricsToken;
+    private string? _nextLyricsLookupVideoId;
+    private Task<LyricsPreview?>? _nextLyricsLookupTask;
     private readonly HashSet<string> _lyricsQueued = new();
     private readonly SemaphoreSlim _lyricsGate = new(1, 1);
 
@@ -45,37 +47,73 @@ public partial class MainWindow
     private static bool IsLyricsCandidate(LyricsPreview preview) =>
         preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
 
-    /// <summary>Atualiza a prévia da letra da música preparada como próxima (limpa se não houver próxima).</summary>
-    private async void RefreshNextLyricsPreview(bool force = false)
+    /// <summary>Atualiza a prévia da próxima. A tarefa é guardada para que Tocar próxima
+    /// aguarde a verificação já iniciada, sem duplicar consultas nem perguntar ao operador.</summary>
+    private void RefreshNextLyricsPreview(bool force = false)
+    {
+        var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+        var token = ++_nextLyricsToken;
+        _nextLyrics = null;
+        _nextLyricsVideoId = null;
+        _nextLyricsLookupVideoId = videoId;
+        if (videoId is null)
+        {
+            _nextLyricsLookupTask = null;
+            NextLyricsText.Text = "";
+            return;
+        }
+
+        NextLyricsText.Visibility = Visibility.Visible;
+        NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
+        _nextLyricsLookupTask = RefreshNextLyricsPreviewAsync(videoId, token, force);
+    }
+
+    private async Task<LyricsPreview?> RefreshNextLyricsPreviewAsync(string videoId, int token, bool force)
     {
         try
         {
-            var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
-            var token = ++_nextLyricsToken;
-            _nextLyrics = null;
-            _nextLyricsVideoId = null;
-            if (videoId is null)
-            {
-                NextLyricsText.Text = "";
-                return;
-            }
-
-            NextLyricsText.Visibility = Visibility.Visible;
-            NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
             var preview = await LyricsPreviewService.CheckAsync(videoId, _library, force);
-            if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
+            if (token != _nextLyricsToken) return null; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
             NextLyricsText.Text = preview.Headline +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                 (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
+            return preview;
         }
         catch (Exception ex)
         {
             AppLog.Error("Prévia da letra da próxima música falhou", ex);
-            NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";
+            if (token == _nextLyricsToken)
+                NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";
+            return null;
         }
+    }
+
+    /// <summary>Obtém a verificação da faixa preparada. Só resultados da biblioteca com tempos salvos
+    /// poderão alimentar a reprodução automaticamente; sugestões externas continuam exigindo conferência.</summary>
+    private async Task<LyricsPreview?> GetPreparedLyricsPreviewForPlaybackAsync(string videoId)
+    {
+        if (_nextLyricsVideoId == videoId && _nextLyrics is not null)
+            return _nextLyrics;
+
+        if (_nextLyricsLookupVideoId == videoId && _nextLyricsLookupTask is not null)
+        {
+            var pending = await _nextLyricsLookupTask;
+            if (pending is not null) return pending;
+        }
+
+        if (LyricsPreviewService.Cached(videoId) is { } cached)
+            return cached;
+
+        var preview = await LyricsPreviewService.CheckAsync(videoId, _library);
+        if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId)
+        {
+            _nextLyrics = preview;
+            _nextLyricsVideoId = videoId;
+        }
+        return preview;
     }
 
     private string RequestLyricsLine(SongRequest request)
