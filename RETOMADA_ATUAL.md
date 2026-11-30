@@ -39,6 +39,8 @@
 
 **Não mesclar em main. Não apagar os backups. Não declarar os testes físicos como concluídos por causa do CI.**
 
+Registro de continuidade atualizado após o CI #1292 no commit `4a67f7798b020eeaace27973bc6a5995536d8c9d`.
+
 ---
 
 
