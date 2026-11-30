@@ -287,3 +287,29 @@ Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em tr
 
 ---
 
+## ADENDO — causa exata e correção do bloqueio no portable (30/11/2026)
+
+### Evidência enviada pelo usuário
+- Arquivo de diagnóstico recebido: `lyravoxen-20261130.log`.
+- O log registra repetidamente `System.Reflection.TargetInvocationException` com `System.NullReferenceException` interna.
+- Primeiro frame da aplicação: `Lyravoxen.MainWindow.LyricsProjectionMode_Checked(...)` em `MainWindow.LyricsEditor.cs:578`.
+- A cadeia mostra que isso acontece durante `MainWindow.InitializeComponent()`, enquanto o WPF carrega `MainWindow.xaml`, antes do construtor avançar para a inicialização do editor.
+- Acesso que causou a exceção: `ManualLyricsBox.Text` dentro de `LyricsProjectionMode_Checked`.
+- Causa confirmada: `AutoLyricsProjectionToggle` tinha `IsChecked="True"` declarado diretamente no XAML. A mudança da propriedade dispara o evento `Checked` ainda durante a construção da árvore XAML, antes do elemento `ManualLyricsBox` (declarado mais abaixo) existir. Não é falha do WebView2 Runtime nem falta de DLL no ZIP.
+- Arquivo do usuário foi anexado à conversa como log de diagnóstico (30/11/2026).
+
+### Correção aplicada na branch
+- Commit `78320b78d2307d74f3bc3aed8a4fea15a9b99dec` em `MainWindow.LyricsEditor.cs`: campo `_lyricsProjectionUiReady`; só fica `true` no fim de `InitializeLyricsEditor()`, após `InitializeComponent()` ter construído os controles; eventos `LyricsProjectionMode_Checked` e `LyricsProjectionMode_Unchecked` agora retornam enquanto a UI não estiver pronta ou durante a sincronização programática do toggle.
+- Commit `082122cf307309e5fa00c33175b12f5cddfe1ca5` em `MainWindow.xaml`: removido `IsChecked="True"` do `AutoLyricsProjectionToggle`. O valor inicial automático passa a ser aplicado por `SyncLyricsProjectionModeControl()` depois que os elementos existem, protegido por `_updatingLyricsProjectionToggle`.
+- Commit `cb8c923019ceb23598ca342697b698d5f0c57036` em `tests/csharp_lint.py`: regressão estática verifica declaração/atribuição de pronto, guard nos dois eventos, ausência de `IsChecked="True"` e ordem `InitializeComponent()` antes de `InitializeLyricsEditor()`.
+- O C# static check passou no workflow #1266; protocolo de continuidade, testes offline, Help coverage, Worker, formulário de Pedidos e controle remoto também passaram.
+- CI #1266: [Windows build](https://github.com/jabesguitar/Lyravoxen/actions/runs/46346820364), commit `cb8c923`. O job Linux terminou SUCCESS e o job Windows começou; a última leitura vista estava em `Build native adblock engine` (em andamento), ainda antes de `dotnet publish`, testes de timeline e empacotamento.
+- **Não há novo portátil corrigido disponível ainda.** O ZIP anterior #1255 é o que falha e não deve ser reutilizado.
+- Backups continuam preservados: `backup/portable-startup-failure-2026-11-30-444baad` (base #1255) e `backup/pre-live-bible-studio-2026-11-29-479d5b0`.
+
+### Próximo passo
+- Concluir o build Windows do commit corrigido; se falhar, corrigir o erro do CI antes de liberar.
+- Após sucesso completo, conferir os artefatos #1266 (ou run subsequente do mesmo HEAD), obter o ZIP portátil e só então instruir o usuário a testar.
+- Ao abrir, confirmar que a interface principal aparece sem a exceção. A CI compila o WPF, mas a execução física na máquina do usuário continua necessária.
+
+---
