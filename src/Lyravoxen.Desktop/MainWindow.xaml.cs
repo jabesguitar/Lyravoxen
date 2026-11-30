@@ -286,8 +286,8 @@ public partial class MainWindow : Window
         }
 
         BibleSourceNoteText.Text = source.IsHolyrics
-            ? "Texto original do Holyrics (" + source.Title + "). O Lyravoxen escolhe o versículo e o Holyrics exibe."
-            : "Projeção na tela própria do Lyravoxen.";
+            ? "Saída: Holyrics (" + source.Title + "). O texto desta prévia é local e pode ter diferenças de edição em relação à Bíblia instalada no Holyrics."
+            : "Saída: tela própria do Lyravoxen · texto da versão local selecionada.";
         BibleCopyrightText.Text = source.IsHolyrics
             ? "A Bíblia precisa estar instalada e licenciada no Holyrics."
             : source.Note;
@@ -424,8 +424,8 @@ public partial class MainWindow : Window
 
         var requestId = Interlocked.Increment(ref _bibleLoadVersion);
         var source = BibleSourceBox.SelectedItem as BibleSourceOption;
-        // Com a Bíblia do Holyrics, o texto é do Holyrics: aqui só aparece a numeração dos versículos.
-        var numbersOnly = source is { IsHolyrics: true };
+        // O texto local aparece sempre na prévia. A versão instalada no Holyrics continua sendo a saída final.
+        const bool numbersOnly = true;
         ApplyBibleVerseLayout(numbersOnly);
         var previewVersion = source is { IsHolyrics: false }
             ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id) ?? BibleReaderService.FreePortugueseVersions[0]
@@ -475,7 +475,9 @@ public partial class MainWindow : Window
             else UpdateBiblePreview();
 
             SetBibleStatus(book.Name + " " + chapter + " · " + verses.Count + " versículos" +
-                           (numbersOnly ? " · o texto vem do Holyrics" : " · texto: " + previewVersion.Name));
+                           (source is { IsHolyrics: true }
+                               ? " · prévia local: " + previewVersion.Name + " · saída: " + source.Title
+                               : " · texto: " + previewVersion.Name));
             if (!string.IsNullOrWhiteSpace(result.Copyright) && source is { IsHolyrics: false })
                 BibleCopyrightText.Text = result.Copyright;
         }
@@ -546,21 +548,38 @@ public partial class MainWindow : Window
         {
             BiblePreviewReferenceText.Text = "Nenhum versículo selecionado";
             BiblePreviewVerseText.Text = "Digite uma referência ou escolha livro, capítulo e versículo.";
+            BiblePreviewVersionText.Text = "";
+            BibleProjectionStateText.Text = "PRONTO PARA PROJETAR";
             return;
         }
 
         BiblePreviewReferenceText.Text = reference.ToString();
         var selected = SelectedBibleVerses();
-        if (BibleSourceBox.SelectedItem is BibleSourceOption { IsHolyrics: true } holyricsSource)
-            BiblePreviewVerseText.Text = reference.VerseStart.HasValue
-                ? "O Holyrics vai exibir este versículo em " + holyricsSource.Title + "."
-                : "Escolha um versículo na lista ao lado.";
-        else if (selected.Count > 0)
+        var source = BibleSourceBox.SelectedItem as BibleSourceOption;
+        var localPreviewVersion = source is { IsHolyrics: true }
+            ? BibleReaderService.FreePortugueseVersions[0].Name
+            : source?.Title ?? "Versão local";
+        BiblePreviewVersionText.Text = source is { IsHolyrics: true }
+            ? "Prévia local: " + localPreviewVersion + " · saída: " + source.Title
+            : "Texto de prévia: " + localPreviewVersion;
+
+        if (selected.Count > 0)
+        {
             BiblePreviewVerseText.Text = ComposeBibleText(selected);
+            BibleProjectionStateText.Text = "PRONTO PARA PROJETAR";
+        }
         else if (reference.VerseStart.HasValue)
-            BiblePreviewVerseText.Text = "Prévia do texto indisponível agora. O telão ainda pode projetar esta referência.";
+        {
+            var selectedVerse = _bibleVerses.FirstOrDefault(item => item.Number == reference.VerseStart.Value);
+            BiblePreviewVerseText.Text = selectedVerse?.Text ??
+                "O versículo foi localizado, mas o texto local ainda não está disponível.";
+            BibleProjectionStateText.Text = "REFERÊNCIA SELECIONADA";
+        }
         else
+        {
             BiblePreviewVerseText.Text = "Escolha um versículo na lista ao lado.";
+            BibleProjectionStateText.Text = "ESCOLHA UM VERSÍCULO";
+        }
     }
 
     private async void BiblePrevious_Click(object sender, RoutedEventArgs e) => await StepBibleVerseAsync(-1);
@@ -641,6 +660,7 @@ public partial class MainWindow : Window
             try
             {
                 await _holyrics.ShowBibleVerseAsync(referenceText, source.Id);
+                BibleProjectionStateText.Text = "ENVIADO AO HOLYRICS · " + referenceText;
                 SetBibleStatus("Projetado no Holyrics: " + referenceText + " — " + source.Title, true);
                 _ = BringToFrontAsync();
             }
@@ -664,6 +684,7 @@ public partial class MainWindow : Window
             var outputDevice = EnsureProjectionWindow();
             _projection!.ShowBibleVerse(referenceText, ComposeBibleText(selected));
             _projection.Activate();
+            BibleProjectionStateText.Text = "PROJETADO NA TELA PRÓPRIA · " + referenceText;
             SetBibleStatus("Enviado para a projeção própria: " + referenceText +
                            (string.IsNullOrWhiteSpace(outputDevice) ? "" : " | Monitor: " + outputDevice), true);
         }
@@ -687,6 +708,7 @@ public partial class MainWindow : Window
 
         if (_holyricsEnabled && _holyrics.IsConfigured)
             _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+        BibleProjectionStateText.Text = "TELÃO LIMPO";
         SetBibleStatus("Telão limpo.", true);
     }
 

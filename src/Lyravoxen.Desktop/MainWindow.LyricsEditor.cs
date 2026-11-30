@@ -863,8 +863,6 @@ public partial class MainWindow
         ManualCurrentLineText.Text = card.Text;
         UpdateLyricsSelectedBlockLabel();
         UpdateLyricsTimelineSliderForSelection(card);
-        if (!_lyricsEditorLoadingDraft && ManualSyncTab.IsSelected)
-            ProjectLyricsEditorCard(card);
     }
 
     private void UpdateLyricsSelectedBlockLabel()

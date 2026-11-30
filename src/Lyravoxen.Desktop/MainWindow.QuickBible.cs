@@ -65,14 +65,17 @@ public partial class MainWindow
         _bibleUiUpdating = true;
         try
         {
+            _bibleTypedReference = null;
             BibleBooksList.SelectedItem = book;
             BibleBooksList.ScrollIntoView(book);
             BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
+            BibleChaptersList.SelectedItem = 1;
         }
         finally
         {
             _bibleUiUpdating = false;
         }
+        _ = ReloadBibleChapterTextAsync();
     }
 
     /// <summary>Qualquer letra ou número digitado na aba Bíblia vai para o campo de referência.</summary>
