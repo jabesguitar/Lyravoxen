@@ -504,6 +504,25 @@ public partial class MainWindow
             Track = request.Name,
             Artist = request.Group
         };
+        if (YouTubeLink.TryGetVideoId(request.Url) is { } videoId &&
+            _permanentLyrics?.Find(videoId, request.Url) is { } archived &&
+            (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
+        {
+            if (!string.IsNullOrWhiteSpace(archived.TrackName)) created.Track = archived.TrackName;
+            if (!string.IsNullOrWhiteSpace(archived.Artist)) created.Artist = archived.Artist;
+            created.ManualText = archived.FullLyrics ?? "";
+            if (archived.Cues.Count == 0 && !string.IsNullOrWhiteSpace(archived.FullLyrics))
+            {
+                created.StagedVideoId = videoId;
+                created.Stanzas = TapSyncPlanner.SplitStanzas(archived.FullLyrics);
+                created.Status = "Texto deste pedido já está salvo sem tempos. Marque cada estrofe quando o vídeo exato estiver tocando.";
+            }
+            else
+            {
+                created.Status = "Este pedido já tem letra sincronizada salva no arquivo permanente (" +
+                    archived.Cues.Count + " tempos).";
+            }
+        }
         _requestLyricsWorkspaces[request.Id] = created;
         return created;
     }
@@ -1019,7 +1038,8 @@ public partial class MainWindow
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             _lastAutomaticCue = -1;
-            workspace.StagedVideoId = videoId;
+            workspace.StagedVideoId = "";
+            workspace.StanzaStarts.Clear();
             workspace.Status = "✅ Sincronização concluída: " + cues.Count +
                 " linhas receberam tempos estimados entre " + starts.Count +
                 " marcações. Revise os tempos depois; a música e a saída de áudio não foram alteradas.";
