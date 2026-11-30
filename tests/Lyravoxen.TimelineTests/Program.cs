@@ -214,6 +214,9 @@ Check(corintiosPrefix?.Name == "1 Coríntios" && corintiosRest.Trim() == "13:4-7
 var joaoPrefix = BibleReferenceParser.FindBookByPrefix("Jo 3:16", out var joaoRest);
 Check(joaoPrefix?.Name == "João" && joaoRest.Trim() == "3:16",
     "busca incremental: Jo seleciona João sem confundir com Jó");
+var jobPrefix = BibleReferenceParser.FindBookByPrefix("Jó 1:1", out var jobRest);
+Check(jobPrefix?.Name == "Jó" && jobRest.Trim() == "1:1",
+    "busca incremental: Jó com acento continua selecionando o livro de Jó");
 
 // Referências bíblicas ditas ao microfone (números por extenso).
 Check(VoiceBibleReferenceParser.TryParse("João três dezesseis")?.ToString() == "João 3:16", "voz: João três dezesseis");
