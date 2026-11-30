@@ -820,3 +820,18 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - Ao abrir, confirmar que a interface principal aparece sem a exceção. A CI compila o WPF, mas a execução física na máquina do usuário continua necessária.
 
 ---
+
+
+## 30/11/2026 — Auditoria #1270: diferenças entre requisitos e implementação atual
+
+- HEAD auditado: `d1332ee8dc8daa282bbc239dab4ca06a5ecdb4f6`, branch `feature/lyrics-structure-fast-sync`; CI #1270 SUCCESS, artefatos Windows/portable/installer publicados.
+- Portable: exceção XAML corrigida; build não comprova teste físico. Log também registrou Whisper sem AVX2 e uma faixa com zero cues temporizadas.
+- Bíblia: parser, busca por prefixo/referência, placas e prévia já existem; usuário autorizou redesenho amplo. A implementação atual ainda não satisfaz visual/ergonomia pedidas. Preservar reader/parser/projeção e reconstruir UI com prefixos/abreviações e seleção de capítulo/versículo clara.
+- Estúdio: XAML ainda usa UniformGrid de duas colunas e cartões com altura mínima 196; usuário quer mais cartões visíveis, mais espaço útil, menos rolagem e ferramentas laterais minimalistas. Refazer UI sem perder análise de letra, ocorrências, ordem, marcação, desfazer, projeção e persistência.
+- Persistência manual: SaveLyricsEditor_Click comita campos e cues e chama PersistCurrentCues, mas a guarda CurrentVideoHasSavedSynchronization bloqueia alterações quando já há cues salvas. Investigar relato do cadastro manual que não reaparece; criar teste de ida e volta por VideoId antes de alterar a proteção.
+- Ao Vivo: CurrentVideoHasSavedSynchronization verifica cues locais/biblioteca/arquivo permanente por VideoId; StageLyricsCatalogResult ainda mostra modal para rascunho sujo. Mapear chamadores e garantir troca/execução ao vivo sem confirmação, preservando drafts por VideoId sem salvar/descartar silenciosamente.
+- Pedidos: funcionalidade de busca LRCLIB e associação por ID exato registrada em #1237; pendente comprovar ponta a ponta pedido como próxima → tocar → cues automáticas sem verificar/confirmar.
+- Controle remoto já possui comandos de letras e Bíblia. Preservar protocolo e atualizar apenas painéis/estados afetados; teste mobile obrigatório.
+- Ajuda, memória e retomada atualizadas para refletir a auditoria; não afirmar pendências como concluídas.
+- Relatório detalhado: `docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md`.
+- Nenhuma alteração funcional de player, Bíblia, Estúdio, Pedidos ou controle foi feita nesta etapa documental.
