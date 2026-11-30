@@ -214,7 +214,7 @@ public partial class MainWindow
 
     private static readonly HelpPage RegisterHelp = new(
         "Cadastrar letra",
-        "Estúdio de Letras: esta é a interface atualmente publicada, com cartões em duas colunas e painel lateral. A próxima etapa registrada no histórico do projeto prevê uma reconstrução visual para exibir mais cartões simultaneamente e reduzir a rolagem. Não confunda o layout atual com essa melhoria ainda pendente. A seleção projeta o cartão; salvar grava o cadastro e os tempos.",
+        "Estúdio de Letras: a grade agora distribui os cartões automaticamente em várias colunas conforme a largura disponível, com cartões mais compactos para mostrar mais blocos ao mesmo tempo. A lateral concentra prévia e ferramentas; um clique no cartão projeta imediatamente. Salvar grava o cadastro e os tempos.",
         new[]
         {
             new HelpItem("Título da música / Intérprete", "São os únicos campos visíveis de identificação e pesquisa. O campo interno de compositor permanece preservado em fichas antigas e metadados importados, mas não é exigido para pesquisar."),
@@ -243,7 +243,7 @@ public partial class MainWindow
             new HelpItem("Exportar o rascunho:", "Escolha OpenLyrics XML, LRC, SRT ou TXT e exporte a versão que está sendo editada. Tempos ausentes permanecem ausentes; o programa não inventa sincronização."),
             new HelpItem("Exportar", "Grava o rascunho no formato selecionado."),
             new HelpItem("📚 Repositório gospel", "Abre uma coleção comunitária de arquivos. A licença do repositório não garante que cada letra esteja livre; verifique a situação de cada música."),
-            new HelpItem("Grade principal de blocos", "O palco usa cartões maiores em duas colunas para facilitar a leitura de longe. Um clique no cartão projeta imediatamente; não precisa de duplo clique. A lateral reúne navegação, saída da projeção, letra original, pesquisa e ferramentas avançadas."),
+            new HelpItem("Grade principal de blocos", "Os cartões se reorganizam em várias colunas conforme a largura da janela; foram compactados para exibir mais blocos simultaneamente. Se a janela estiver estreita, a grade reduz naturalmente o número de colunas. Um clique projeta imediatamente; não precisa de duplo clique. A lateral reúne navegação, saída da projeção, letra original, pesquisa e ferramentas avançadas."),
             new HelpItem("Próxima reconstrução da interface", "O histórico do projeto registra o pedido para mostrar mais cartões ao mesmo tempo (grade responsiva de 3–4 colunas em janela larga), aproveitar quase toda a área, reduzir a rolagem lateral e agrupar ferramentas avançadas em controles minimalistas. Essa é uma tarefa pendente até ser implementada e testada; não é uma função desta versão."),
             new HelpItem("Persistência e sincronização", "Depois de cadastrar, use Salvar cadastro (Ctrl+S). O projeto deve recuperar texto, metadados, ordem e tempos ao reabrir o mesmo vídeo. Se o cadastro manual não reaparecer ou os tempos não forem usados no Ao Vivo, registre o VideoId e o relatório de diagnóstico; essa regressão está em investigação. Uma sincronização já salva é protegida contra substituição automática."),
             new HelpItem("Gerar blocos agora", "Quando a grade estiver vazia, use este botão para reconstruir os blocos a partir da letra original."),
@@ -320,7 +320,7 @@ public partial class MainWindow
         new[]
         {
             new HelpItem("Versão / ↻ Holyrics", "Escolha a versão da Bíblia. O botão ↻ consulta de novo as versões do Holyrics (use quando ele for aberto depois do Lyravoxen)."),
-            new HelpItem("Campo de referência e Localizar", "Digite, por exemplo, jo 3 16 e pressione Enter: o versículo é localizado e projetado. Digitando só o começo do nome (o, sl, ger), o livro já é destacado na lista."),
+            new HelpItem("Campo de referência e Localizar", "Digite, por exemplo, jo 3 16 e pressione Enter: o versículo é localizado e projetado. Ao digitar um prefixo ou abreviação, como sa, Sl, 1 Co ou ger, o livro correspondente é destacado sem projetar automaticamente. Complete capítulo/versículo ou pressione Enter para localizar a referência."),
             new HelpItem("Digitação rápida", "Com a aba Bíblia aberta, qualquer letra ou número digitado vai para o campo de referência."),
             new HelpItem("Livros, capítulos e versículos", "A lista de livros é apresentada em placas; digitar o começo do nome (por exemplo, “sa”) seleciona Salmos sem precisar apertar Localizar. Depois escolha capítulo e versículo nas placas logo abaixo. A prévia do lado direito mostra o texto local selecionado."),
             new HelpItem("Redesenho solicitado", "O usuário autorizou reconstruir a interface da Bíblia sem ficar preso ao layout atual. A próxima etapa deve manter parser, leitor e projeção, mas oferecer busca por iniciais/abreviações e placas de livro, capítulo e versículo mais claras, rápidas e responsivas. A tarefa só será considerada concluída depois de testes com sa, Sl 23, Jo 3:16 e 1 Co 13:4-7."),
