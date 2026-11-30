@@ -129,3 +129,42 @@ lyrics_card_template=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListB
 if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch="Uniform"[^>]*StretchDirection="DownOnly"[^>]*>[\s\S]*?<TextBlock Text="\{Binding Text\}" Width="242"',lyrics_card_template.group(0)):
     print('ERRO: o texto integral do cartão precisa caber na miniatura sem corte.')
     sys.exit(1)
+
+
+# 8) Regressões do pedido atual: rascunho isolado, índices de transcrição e sync salva por equivalência segura.
+stage_match=re.search(r'private bool StageLyricsCatalogResult\\(.*?(?=\\n    private void UpdateLyricsSaveState)',editor_text,re.S)
+if not stage_match:
+    problems.append('Cadastro: não foi possível localizar StageLyricsCatalogResult')
+else:
+    stage_body=stage_match.group(0)
+    if 'MessageBox.Show' in stage_body:
+        problems.append('Cadastro: substituir um resultado não pode abrir modal nem interromper o Ao Vivo')
+    if 'StoreLyricsEditorSessionBeforeMediaTransition();' not in stage_body:
+        problems.append('Cadastro: rascunho pendente precisa continuar guardado por VideoId')
+
+if 'if (_lyricsEditorHasUnsavedChanges)' not in editor_text or 'O rascunho do Cadastro' not in editor_text:
+    problems.append('Ao Vivo: modo automático deve manter o rascunho não salvo fora da projeção')
+if 'AutoSyncPlanner.FirstTimedSourceLineIndex' not in main_text:
+    problems.append('Reconhecimento: origem dos tempos deve usar o mapeamento do planejador')
+if 'matchedIndex >= _automaticCardLines.Count' not in main_text:
+    problems.append('Reconhecimento: validar índice correspondente antes de acessar a linha do cartão')
+if '_automaticCardLines.Count == 0 || _manualDraftLines.Count == 0' not in main_text:
+    problems.append('Reconhecimento: impedir início com sequência vazia')
+preview_path=os.path.join(D,'Services','LyricsPreviewService.cs')
+preview_text=open(preview_path,encoding='utf-8').read()
+next_path=os.path.join(D,'MainWindow.NextLyrics.cs')
+next_text=open(next_path,encoding='utf-8').read()
+if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.VideoId' not in preview_text:
+    problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
+if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'CreateEquivalentSavedPlaybackSnapshot' not in main_text:
+    problems.append('Pedidos: Tocar próxima deve reutilizar uma ficha salva equivalente sem alterar a original')
+if 'Availability: LyricsAvailability.Library' not in main_text:
+    problems.append('Pedidos: equivalência automática deve aceitar somente sincronização já salva na Biblioteca')
+if 'GetPreparedLyricsPreviewForPlaybackAsync' not in next_text:
+    problems.append('Próxima música: a verificação de letras preparada precisa ser reutilizada ao tocar')
+if 'rascunho pendente' not in help_source or 'correspondência ambígua' not in help_source:
+    problems.append('Ajuda: descrever isolamento de rascunho e limite da correspondência automática segura')
+
+if problems:
+    print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
+print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
