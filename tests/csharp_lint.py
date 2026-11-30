@@ -154,6 +154,12 @@ preview_path=os.path.join(D,'Services','LyricsPreviewService.cs')
 preview_text=open(preview_path,encoding='utf-8').read()
 next_path=os.path.join(D,'MainWindow.NextLyrics.cs')
 next_text=open(next_path,encoding='utf-8').read()
+requests_path=os.path.join(D,'MainWindow.Requests.cs')
+requests_text=open(requests_path,encoding='utf-8').read()
+store_path=os.path.join(D,'Services','SongRequestStore.cs')
+store_text=open(store_path,encoding='utf-8').read()
+archive_path=os.path.join(D,'Services','PermanentLyricsArchive.cs')
+archive_text=open(archive_path,encoding='utf-8').read()
 if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.VideoId' not in preview_text:
     problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
 if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'CreateEquivalentSavedPlaybackSnapshot' not in main_text:
@@ -182,3 +188,23 @@ if not rebuild_remote or 'if (_lyricsEditorHasUnsavedChanges)' not in rebuild_re
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
+
+# 9) Regressões desta etapa: carregamento direto, remetente/intérprete e contraste dos botões.
+if 'ResolveVideoMetadataAsync(videoId, KnownArtists())' not in main_text:
+    problems.append('Ao Vivo: carregamento direto precisa identificar o vídeo mesmo sem preparar pela aba Pedidos')
+if 'FindEquivalentSavedVideo' not in archive_text:
+    problems.append('Arquivo permanente: falta busca por correspondência inequívoca de sincronização salva')
+if 'FromSavedVideo(equivalents[0], metadata.VideoTitle)' not in main_text:
+    problems.append('Ao Vivo: sincronização equivalente deve virar snapshot somente para a reprodução atual')
+if 'public string Artist { get; set; }' not in store_text or 'public string SubmittedName { get; set; }' not in store_text:
+    problems.append('Pedidos: intérprete e nome original enviado precisam ser campos independentes')
+if 'QueueRequestMetadataResolution(request)' not in next_text or 'MetadataResolved' not in next_text:
+    problems.append('Pedidos: identificação título/intérprete deve ocorrer também quando a letra já existe')
+if 'Artist = request.Artist' not in requests_text or 'PEDIDO POR' not in requests_text:
+    problems.append('Pedidos: intérprete não pode ser confundido com grupo/remetente')
+if 'workspace.IsArtistManuallyEdited = true' not in requests_text or 'workspace.IsTrackManuallyEdited = true' not in requests_text:
+    problems.append('Pedidos: identificação automática não pode sobrescrever campos editados manualmente')
+if 'TextElement.Foreground="{TemplateBinding Foreground}"' not in xaml_text or 'Value="#00A7C4"' not in xaml_text or 'Value="0.82"' not in xaml_text:
+    problems.append('Botões: estados pressionado/desabilitado precisam manter rótulos legíveis')
+if 'ResolveVideoMetadataAsync' not in preview_text or 'VideoMetadataCache' not in preview_text:
+    problems.append('Metadados: resolver e cachear título/intérprete do YouTube por VideoId')

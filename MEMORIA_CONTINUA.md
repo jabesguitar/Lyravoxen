@@ -2441,3 +2441,14 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Interpretação do histórico:** as execuções #1316–#1329 que aparecem antes no Actions foram tentativas intermediárias, falhas em verificadores/documentação ou canceladas durante as correções. Elas não invalidam a execução final #1330, na qual os dois jobs terminaram SUCCESS e os três artefatos foram enviados.
 - **Limite restante:** a CI comprova os testes automatizados, a compilação e o empacotamento; ela não executa o portable no PC do usuário nem testa a projeção física/integração real com Holyrics. Esse teste manual continua pendente.
 - **Não houve merge em `main` nesta rodada.** A branch de trabalho e o backup `backup/pre-live-request-isolation-2026-11-30-609fbaa` foram preservados.
+
+
+## 30/11/2026 — Projeção direta de letra salva e metadados separados em Pedidos
+- Partida: `3a41b18e263f21ad3f10fb961cb2777218278fed`, Windows build #1331 SUCCESS, branch `feature/lyrics-structure-fast-sync`.
+- Backup prévio: `backup/pre-auto-sync-requests-metadata-2026-11-30-3a41b18`.
+- A auditoria encontrou que a busca por sincronização equivalente só ocorria quando `isPreparedNext`; carregamento direto sem preparação não procurava ficha salva de outra gravação. A etapa busca uma única ficha temporizada por metadados do vídeo na Biblioteca e no arquivo permanente. Usa snapshot apenas na reprodução atual; ficha de origem não é alterada; ambiguidade não é aceita.
+- Pedidos: `Group` permanece remetente; `Artist` separa intérprete; `SubmittedName` guarda o nome original; `Name` recebe o título limpo do vídeo só com separação confiável. Edições manuais são protegidas.
+- Resolução oEmbed cacheada por VideoId; consulta ao catálogo gratuita quando a ordem intérprete/título está ambígua. Sem evidência, não sobrescrever.
+- Cartões distinguem INTÉRPRETE e PEDIDO POR. Botões têm estados de hover/pressionado/foco/desabilitado com contraste reforçado.
+- Testes novos cobrem limpeza de títulos e verificações estáticas de não regressão.
+- Status: aguardando CI; teste físico de projeção/Holyrics ainda pendente.

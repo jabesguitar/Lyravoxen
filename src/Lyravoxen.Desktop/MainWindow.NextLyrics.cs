@@ -158,11 +158,69 @@ public partial class MainWindow
         foreach (var request in _requests.ToList())
         {
             if (YouTubeLink.TryGetVideoId(request.Url) is not { } videoId) continue;
+            QueueRequestMetadataResolution(request);
             var archived = _permanentLyrics?.Find(videoId, request.Url);
             if (archived is not null &&
                 (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0)) continue;
             if (LyricsPreviewService.LibraryMatch(videoId, _library) is not null) continue;
             if (LyricsPreviewService.Cached(videoId) is null) QueueLyricsCheck(videoId);
+        }
+    }
+
+    private readonly HashSet<string> _requestMetadataInFlight = new(StringComparer.Ordinal);
+
+    private void QueueRequestMetadataResolution(SongRequest request)
+    {
+        if (request.MetadataChecked || YouTubeLink.TryGetVideoId(request.Url) is not { } videoId)
+            return;
+        if (!_requestMetadataInFlight.Add(request.Id)) return;
+        _ = ResolveRequestMetadataAsync(request.Id, videoId);
+    }
+
+    private async Task ResolveRequestMetadataAsync(string requestId, string videoId)
+    {
+        try
+        {
+            var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(videoId, KnownArtists());
+            if (metadata is null) return; // Falha transitória: pode tentar novamente na próxima atualização.
+            await Dispatcher.InvokeAsync(() =>
+            {
+                var request = _requests.FirstOrDefault(item => item.Id == requestId);
+                if (request is null || YouTubeLink.TryGetVideoId(request.Url) != videoId)
+                    return;
+
+                request.MetadataChecked = true;
+                request.MetadataVideoTitle = metadata.VideoTitle;
+                request.MetadataResolved = metadata.Confident &&
+                    !string.IsNullOrWhiteSpace(metadata.Track);
+
+                if (request.MetadataResolved)
+                {
+                    if (string.IsNullOrWhiteSpace(request.SubmittedName))
+                        request.SubmittedName = request.Name;
+                    request.Name = metadata.Track.Trim();
+                    request.Artist = metadata.Artist.Trim();
+
+                    if (_requestLyricsWorkspaces.TryGetValue(request.Id, out var workspace))
+                    {
+                        if (!workspace.IsTrackManuallyEdited) workspace.Track = request.Name;
+                        if (!workspace.IsArtistManuallyEdited) workspace.Artist = request.Artist;
+                    }
+                    SongRequestStore.Save(_requests);
+                    AppLog.Info("Metadados de pedido identificados pelo link: " + request.Name +
+                        (request.Artist.Length > 0 ? " — " + request.Artist : "") + " (pedido " + request.Id + ").");
+                }
+
+                RefreshRequestsWindow();
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Identificação de título/intérprete do pedido falhou", ex);
+        }
+        finally
+        {
+            _requestMetadataInFlight.Remove(requestId);
         }
     }
 

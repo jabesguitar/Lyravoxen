@@ -59,6 +59,15 @@ Check(LyricsCatalogRanking.ScoreBrazilianPortuguese("Es un martirio, verte una y
 Check(LyricsCatalogRanking.GetNameMatchScore("Martirio Carmen Lillo", "Martirio") > 0,
     "catálogo mantém relevância do nome da música na classificação");
 
+var cleanedRequestTitle = LyricsPreviewService.CleanTitle(
+    "Eyshila - Fiel a Mim (Playback Oficial) [Legendado] - Tom um abaixo");
+Check(cleanedRequestTitle == "Eyshila - Fiel a Mim",
+    "limpeza do pedido remove playback, legenda, parênteses e indicação de tom sem perder música/intérprete");
+var cleanedLiveTitle = LyricsPreviewService.CleanTitle(
+    "Fernandinho - Uma Nova História (Ao Vivo) (Playback) - Tom -1");
+Check(cleanedLiveTitle == "Fernandinho - Uma Nova História",
+    "limpeza também remove ao vivo, playback e indicação de tom numérica");
+
 var tenLines = Enumerable.Range(1, 10)
     .Select(index => new LyricCue { Seconds = index * 2, Text = "linha " + index })
     .ToList();

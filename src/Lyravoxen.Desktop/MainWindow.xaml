@@ -21,12 +21,33 @@
    <Setter Property="Template">
     <Setter.Value><ControlTemplate TargetType="{x:Type Button}">
      <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <ContentPresenter x:Name="ButtonContent" HorizontalAlignment="Center" VerticalAlignment="Center"
+       TextElement.Foreground="{TemplateBinding Foreground}" RecognizesAccessKey="True"/>
      </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#00E5FF"/><Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="{DynamicResource Color_00D9F5}" BlurRadius="13" ShadowDepth="0" Opacity="0.28"/></Setter.Value></Setter></Trigger>
-      <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="#087F9E"/><Setter TargetName="B" Property="BorderBrush" Value="#6CF2FF"/></Trigger>
-      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.42"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True">
+       <Setter TargetName="B" Property="Background" Value="#14517B"/>
+       <Setter TargetName="B" Property="BorderBrush" Value="#00E5FF"/>
+       <Setter Property="Foreground" Value="#FFFFFF"/>
+       <Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="{DynamicResource Color_00D9F5}" BlurRadius="13" ShadowDepth="0" Opacity="0.32"/></Setter.Value></Setter>
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+       <Setter TargetName="B" Property="Background" Value="#00A7C4"/>
+       <Setter TargetName="B" Property="BorderBrush" Value="#FFFFFF"/>
+       <Setter Property="Foreground" Value="#FFFFFF"/>
+       <Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="#00E5FF" BlurRadius="15" ShadowDepth="0" Opacity="0.45"/></Setter.Value></Setter>
+      </Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True">
+       <Setter TargetName="B" Property="BorderBrush" Value="#FFFFFF"/>
+       <Setter TargetName="B" Property="BorderThickness" Value="2"/>
+       <Setter Property="Foreground" Value="#FFFFFF"/>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+       <Setter TargetName="B" Property="Background" Value="#132D47"/>
+       <Setter TargetName="B" Property="BorderBrush" Value="#496B85"/>
+       <Setter TargetName="B" Property="Opacity" Value="0.82"/>
+       <Setter Property="Foreground" Value="#B9CBDC"/>
+      </Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value>
    </Setter>

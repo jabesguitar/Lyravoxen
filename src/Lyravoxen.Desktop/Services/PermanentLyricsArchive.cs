@@ -38,6 +38,15 @@ public sealed class PermanentLyricsArchive
         lock (_sync) return _items.TryGetValue(key, out var item) ? Clone(item) : null;
     }
 
+    /// <summary>Retorna uma ficha temporizada única quando título e canal identificam a faixa sem ambiguidade.</summary>
+    public LibraryVideo? FindEquivalentSavedVideo(string videoTitle, string videoChannel)
+    {
+        List<LibraryVideo> timed;
+        lock (_sync)
+            timed = _items.Values.Where(item => item.Cues.Count > 0).Select(Clone).ToList();
+        return LyricsPreviewService.FindEquivalentSavedVideo(videoTitle, videoChannel, timed);
+    }
+
     private static string GetKey(LibraryVideo video)
     {
         if (!string.IsNullOrWhiteSpace(video.VideoId)) return "youtube:" + video.VideoId.Trim();

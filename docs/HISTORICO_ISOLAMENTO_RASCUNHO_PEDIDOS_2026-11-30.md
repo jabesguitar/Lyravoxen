@@ -109,3 +109,15 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
 - A CI passou pelos testes do controle móvel, inclusive a nova aba Ajuda; compilou WPF/Rust e passou timeline e todos os pacotes.
 - As falhas/cancelamentos #1316–#1329 foram tentativas intermediárias de correção; #1330 é a execução final aprovada.
 - Continua pendente o teste presencial no PC do usuário, inclusive abertura do portable, comportamento real de Pedidos e integração de projeção/Holyrics. A CI não substitui esse teste.
+
+
+## 30/11/2026 — Projeção automática sem preparação e separação de metadados em Pedidos
+- **Ponto de partida:** commit `3a41b18e263f21ad3f10fb961cb2777218278fed` (Windows build #1331 SUCCESS). Backup criado antes das alterações: `backup/pre-auto-sync-requests-metadata-2026-11-30-3a41b18`.
+- **Problema confirmado:** a procura por ficha equivalente com sincronização salva só ocorria em `isPreparedNext`; o carregamento direto podia ignorar uma letra salva para outra gravação da mesma música.
+- **Projeção:** carregamento direto consulta metadados do YouTube e procura uma única ficha com cues temporizados na Biblioteca ou no arquivo permanente. A reprodução usa snapshot em memória; a ficha original não é alterada. Ambiguidade não é aceita.
+- **Pedidos:** o grupo recebido do formulário permanece como remetente (`Group`/“Pedido por”). Intérprete (`Artist`) vira campo próprio; título limpo (`Name`) é extraído do link quando a separação é confiável. O nome originalmente enviado fica em `SubmittedName`; edições manuais no workspace não são sobrescritas.
+- **Metadados:** resolução/cache de oEmbed por VideoId e confirmação da ordem intérprete/título pelo catálogo gratuito quando necessário. Sem evidência suficiente, os nomes existentes são preservados.
+- **Interface:** cartões distinguem INTÉRPRETE e PEDIDO POR. Botões ganharam contraste maior em hover, pressionado, foco e desabilitado.
+- **Testes:** exemplos determinísticos para remover playback, legendas, ao vivo, parênteses e indicação de tom; verificações estáticas para carregamento direto, separação remetente/intérprete e contraste.
+- **Arquivos funcionais alterados:** MainWindow.xaml.cs, MainWindow.Requests.cs, MainWindow.NextLyrics.cs, SongRequestStore.cs, LyricsPreviewService.cs, PermanentLyricsArchive.cs e MainWindow.xaml.
+- **Estado:** submetido ao verificador e à CI do Actions. Teste físico da projeção/Holyrics continua pendente.

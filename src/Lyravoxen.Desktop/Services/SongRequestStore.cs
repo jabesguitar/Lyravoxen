@@ -9,8 +9,14 @@ namespace Lyravoxen.Services;
 internal sealed class SongRequest
 {
     public string Id { get; set; } = "";
+    // Group is the requester/group from the form, not the music performer.
     public string Group { get; set; } = "";
     public string Name { get; set; } = "";
+    public string SubmittedName { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string MetadataVideoTitle { get; set; } = "";
+    public bool MetadataChecked { get; set; }
+    public bool MetadataResolved { get; set; }
     public string Url { get; set; } = "";
     public DateTime ReceivedAt { get; set; }
     public string SenderIp { get; set; } = "";
@@ -85,6 +91,7 @@ internal static class SongRequestStore
                     Id = Guid.NewGuid().ToString("N"),
                     Group = group,
                     Name = name,
+                    SubmittedName = name,
                     Url = uri.ToString(),
                     ReceivedAt = now
                 });

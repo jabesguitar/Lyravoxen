@@ -1155,11 +1155,39 @@ public partial class MainWindow : Window
                 .Any(item => item.VideoId == videoId && item.Cues.Count > 0 &&
                     (!item.IsOffline || !item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
             var exactArchiveSyncExists = _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
-            if (isPreparedNext && !exactLibrarySyncExists && !exactArchiveSyncExists)
+            if (!exactLibrarySyncExists && !exactArchiveSyncExists)
             {
-                // A preparação já iniciou a verificação. Aguarde-a, sem interromper a música atual,
-                // e só aceite automaticamente uma ficha salva na biblioteca com tempos reais.
-                preparedLyricsPreview = await GetPreparedLyricsPreviewForPlaybackAsync(videoId);
+                // O fluxo preparado reutiliza a consulta já iniciada; tocar diretamente também
+                // procura uma sincronização já salva, sem exigir seleção prévia em Pedidos.
+                if (isPreparedNext)
+                    preparedLyricsPreview = await GetPreparedLyricsPreviewForPlaybackAsync(videoId);
+
+                if (preparedLyricsPreview is not { Availability: LyricsAvailability.Library, CueCount: > 0 })
+                {
+                    var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(videoId, KnownArtists());
+                    if (metadata is { Confident: true })
+                    {
+                        var savedVideos = _library.SelectMany(folder => folder.Videos).Where(item => !item.IsOffline).ToList();
+                        var libraryEquivalent = LyricsPreviewService.FindEquivalentSavedVideo(
+                            metadata.VideoTitle, metadata.VideoChannel, savedVideos);
+                        var archiveEquivalent = _permanentLyrics?.FindEquivalentSavedVideo(
+                            metadata.VideoTitle, metadata.VideoChannel);
+                        var equivalents = new[] { libraryEquivalent, archiveEquivalent }
+                            .Where(item => item is { Cues.Count: > 0 })
+                            .Cast<LibraryVideo>()
+                            .GroupBy(item => item.VideoId, StringComparer.Ordinal)
+                            .Select(group => group.First())
+                            .ToList();
+
+                        // Correspondência ambígua nunca projeta uma letra possivelmente errada.
+                        if (equivalents.Count == 1)
+                        {
+                            preparedLyricsPreview = LyricsPreviewService.FromSavedVideo(equivalents[0], metadata.VideoTitle);
+                            AppLog.Info("Sincronização salva encontrada sem preparação prévia: vídeo " +
+                                videoId + " reutiliza temporariamente a ficha " + equivalents[0].VideoId + ".");
+                        }
+                    }
+                }
             }
 
             if (_liveRecognition is not null)
@@ -1230,6 +1258,7 @@ public partial class MainWindow : Window
                 preparedLyricsPreview.SourceVideoId != videoId
                 ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(item =>
                     !item.IsOffline && item.VideoId == preparedLyricsPreview.SourceVideoId && item.Cues.Count > 0)
+                    ?? _permanentLyrics?.Find(preparedLyricsPreview.SourceVideoId, "")
                 : null;
             var appliedEquivalentSavedLyrics = equivalentSource is not null && _currentVideo.Cues.Count == 0;
             if (appliedEquivalentSavedLyrics)

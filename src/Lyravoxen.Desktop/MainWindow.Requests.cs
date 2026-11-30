@@ -19,6 +19,8 @@ public partial class MainWindow
         public string Status { get; set; } = "";
         public bool IsExpanded { get; set; }
         public bool IsSearching { get; set; }
+        public bool IsTrackManuallyEdited { get; set; }
+        public bool IsArtistManuallyEdited { get; set; }
         public int SearchGeneration { get; set; }
         public List<LyricsPreview> Candidates { get; set; } = new();
         public string StagedVideoId { get; set; } = "";
@@ -448,9 +450,15 @@ public partial class MainWindow
                 Margin = new Thickness(0, 7, 0, 7)
             };
             var content = new System.Windows.Controls.StackPanel();
-            content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Name) ? "MÚSICA SEM TÍTULO INFORMADO" : request.Name, 19, true, "#FFFFFF"));
-            content.Children.Add(RequestText("CONJUNTO / CANTOR", 10, true, "#35DDF5"));
-            content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Group) ? "Não informado" : request.Group, 15, true, "#F3C969"));
+            content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Name) ? "MÚSICA SEM TÍTULO IDENTIFICADO" : request.Name, 19, true, "#FFFFFF"));
+            content.Children.Add(RequestText("INTÉRPRETE", 10, true, "#35DDF5"));
+            content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Artist) ? "Aguardando identificação pelo link" : request.Artist, 15, true, "#F3C969"));
+            content.Children.Add(RequestText("PEDIDO POR", 10, true, "#35DDF5"));
+            content.Children.Add(RequestText(string.IsNullOrWhiteSpace(request.Group) ? "Não informado" : request.Group, 13, true, "#D5E6F5"));
+            if (request.MetadataChecked && !request.MetadataResolved)
+                content.Children.Add(RequestText("⚠ Título e intérprete não puderam ser separados com segurança. Confira os campos antes da busca.", 10, false, "#F3C969"));
+            else if (!request.MetadataChecked)
+                content.Children.Add(RequestText("Identificando título e intérprete pelo link do vídeo…", 10, false, "#9BC7E1"));
             content.Children.Add(RequestText("LINK ENVIADO", 10, true, "#35DDF5"));
             var urlText = new System.Windows.Controls.TextBox
             {
@@ -502,7 +510,7 @@ public partial class MainWindow
         var created = new RequestLyricsWorkspace
         {
             Track = request.Name,
-            Artist = request.Group
+            Artist = request.Artist
         };
         if (YouTubeLink.TryGetVideoId(request.Url) is { } videoId &&
             _permanentLyrics?.Find(videoId, request.Url) is { } archived &&
@@ -564,7 +572,11 @@ public partial class MainWindow
             FontSize = 12,
             ToolTip = "Título da música"
         };
-        trackBox.TextChanged += (_, _) => workspace.Track = trackBox.Text;
+        trackBox.TextChanged += (_, _) =>
+        {
+            workspace.Track = trackBox.Text;
+            workspace.IsTrackManuallyEdited = true;
+        };
         var artistBox = new System.Windows.Controls.TextBox
         {
             Text = workspace.Artist,
@@ -574,7 +586,11 @@ public partial class MainWindow
             FontSize = 12,
             ToolTip = "Conjunto ou intérprete"
         };
-        artistBox.TextChanged += (_, _) => workspace.Artist = artistBox.Text;
+        artistBox.TextChanged += (_, _) =>
+        {
+            workspace.Artist = artistBox.Text;
+            workspace.IsArtistManuallyEdited = true;
+        };
         System.Windows.Controls.Grid.SetColumn(trackBox, 0);
         System.Windows.Controls.Grid.SetColumn(artistBox, 1);
         names.Children.Add(trackBox);

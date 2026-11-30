@@ -51,11 +51,14 @@ internal sealed record LyricsPreview
 }
 
 internal sealed record LyricsCandidateSearchResult(bool Ok, List<LyricsPreview> Candidates, string Message);
+internal sealed record LyricsVideoMetadata(
+    string VideoTitle, string VideoChannel, string Track, string Artist, bool Confident);
 
 internal static class LyricsPreviewService
 {
     private static readonly HttpClient Http = CreateHttp();
     private static readonly Dictionary<string, LyricsPreview> Cache = new();
+    private static readonly Dictionary<string, (string Title, string Channel)> VideoMetadataCache = new(StringComparer.Ordinal);
 
     private static HttpClient CreateHttp()
     {
@@ -81,6 +84,55 @@ internal static class LyricsPreviewService
         return preview;
     }
 
+    /// <summary>
+    /// Identifica título e intérprete pelo link do YouTube. Se duas partes do título não tiverem
+    /// pista suficiente, consulta o catálogo gratuito para confirmar a ordem.
+    /// Sem confirmação, Confident fica false e os campos existentes não devem ser sobrescritos.
+    /// </summary>
+    public static async Task<LyricsVideoMetadata?> ResolveVideoMetadataAsync(
+        string videoId, IEnumerable<string>? knownArtists = null, bool resolveAmbiguousOrder = true)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return null;
+
+        (string Title, string Channel) details;
+        var foundInCache = false;
+        lock (VideoMetadataCache)
+            foundInCache = VideoMetadataCache.TryGetValue(videoId, out details);
+
+        if (!foundInCache)
+        {
+            try
+            {
+                var endpoint = "https://www.youtube.com/oembed?url=" +
+                    Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId) + "&format=json";
+                using var response = await Http.GetAsync(endpoint);
+                if (!response.IsSuccessStatusCode) return null;
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                var title = json.RootElement.TryGetProperty("title", out var titleElement)
+                    ? titleElement.GetString() ?? "" : "";
+                var channel = json.RootElement.TryGetProperty("author_name", out var channelElement)
+                    ? channelElement.GetString() ?? "" : "";
+                if (string.IsNullOrWhiteSpace(title)) return null;
+                details = (title, channel);
+                lock (VideoMetadataCache) VideoMetadataCache[videoId] = details;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                return null;
+            }
+        }
+
+        var parsed = TrackTitleParser.Parse(details.Title, details.Channel, knownArtists);
+        if (!parsed.Confident && resolveAmbiguousOrder)
+        {
+            var order = await ResolveOrderAsync(parsed.PartA, parsed.PartB);
+            if (order == true) parsed = new ParsedTrack(parsed.PartA, parsed.PartB, true);
+            else if (order == false) parsed = parsed with { Confident = true };
+        }
+
+        return new LyricsVideoMetadata(details.Title, details.Channel, parsed.Track, parsed.Artist, parsed.Confident);
+    }
+
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
@@ -90,22 +142,11 @@ internal static class LyricsPreviewService
         var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
         if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
 
-        string title, author;
-        try
-        {
-            var endpoint = "https://www.youtube.com/oembed?url=" +
-                           Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId) + "&format=json";
-            using var response = await Http.GetAsync(endpoint);
-            if (!response.IsSuccessStatusCode)
-                return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error });
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            title = json.RootElement.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
-            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
-        {
+        var metadata = await ResolveVideoMetadataAsync(videoId, videos.Select(video => video.Artist), resolveAmbiguousOrder: false);
+        if (metadata is null)
             return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error });
-        }
+        var title = metadata.VideoTitle;
+        var author = metadata.VideoChannel;
 
         // Uma gravação diferente pode reutilizar uma ficha salva, desde que o título identifique
         // uma única música cadastrada ou o intérprete resolva sem ambiguidade.
@@ -514,7 +555,8 @@ internal static class LyricsPreviewService
         return artistMatches.Count == 1 ? artistMatches[0] : null;
     }
 
-    public static LyricsPreview FromSavedVideo(LibraryVideo video) => FromLibrary(video, video.Title);
+    public static LyricsPreview FromSavedVideo(LibraryVideo video, string? videoTitle = null) =>
+        FromLibrary(video, string.IsNullOrWhiteSpace(videoTitle) ? video.Title : videoTitle);
 
     private static LyricsPreview FromLibrary(LibraryVideo video, string videoTitle)
     {
@@ -561,7 +603,7 @@ internal static class LyricsPreviewService
         // "feat. Fulano" / "ft. Fulano" até o próximo separador.
         text = Regex.Replace(text, @"\s+(?:feat|ft|featuring)\.?\s+[^-–—|]+", " ", RegexOptions.IgnoreCase);
         text = Regex.Replace(text,
-            @"\b(?:(?:clipe|v[ií]deo|[aá]udio|videoclipe)\s+oficial|official\s+(?:music\s+|lyric\s+)?(?:video|audio)|lyrics?\s+video|lyrics?|com\s+legendas?|com\s+letras?|legendad[oa]s?|legendas?|letras?|play\s?back|ao\s+vivo|live|karaok[eê]|instrumental|(?:(?:meio|um|uns|1|dois|2|tr[eê]s|3|quatro|4)\s+)?(?:tom|tons)\s+(?:abaixo|acima)|tom\s*(?:de|em|:)\s*[A-G][#b]?m?|(?:full\s+)?hd|hq|4k|1080p|720p|oficial|official|visualizer)\b",
+            @"\b(?:(?:clipe|v[ií]deo|[aá]udio|videoclipe)\s+oficial|official\s+(?:music\s+|lyric\s+)?(?:video|audio)|lyrics?\s+video|lyrics?|com\s+legendas?|com\s+letras?|legendad[oa]s?|legendas?|letras?|play\s?back|ao\s+vivo|live|karaok[eê]|instrumental|(?:(?:meio|um|uns|1|dois|2|tr[eê]s|3|quatro|4)\s+)?(?:tom|tons)\s+(?:abaixo|acima)|(?:tom|tons)\s+(?:(?:um|uma|meio|meia|1|2|3|4)\s+)?(?:abaixo|acima)|(?:tom|tons)\s*[+-]\s*\d+|tom\s*(?:de|em|:)\s*[A-G][#b]?m?|(?:full\s+)?hd|hq|4k|1080p|720p|oficial|official|visualizer)\b",
             " ", RegexOptions.IgnoreCase);
         return Regex.Replace(text, @"\s+", " ").Trim(' ', '-', '–', '—', '|', ':', '/', '"', '“', '”', '*');
     }
