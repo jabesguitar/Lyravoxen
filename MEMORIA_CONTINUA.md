@@ -2551,3 +2551,13 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Ajuda revisada: existe entrada específica para “Usar sincronização salva”.
 - A revisão encontrou condição de borda na busca alternativa quando a ficha antiga contém texto completo; foi corrigida para que o opt-out ignore também esse texto durante a busca. O intérprete sugerido só é aplicado depois da escolha do operador, evitando bloquear a aplicação por um rascunho criado automaticamente.
 - Hotfix commit `0a35759b33f785a49809b81ec8e08619487f1595`; backup pré-hotfix `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`. CI #1338 em execução no momento deste registro.
+
+
+## 30/11/2026 — Nova etapa autorizada: pesquisa bíblica pelo teclado e correção do painel de versículos
+- Pedido do usuário após testar a build #1349: remover a barra/campo de pesquisa fixa e permitir pesquisa digitando diretamente pelo teclado, no comportamento da referência Holyrics; reposicionar controles acima dos livros; reduzir a altura do mosaico de livros e ampliar a área de capítulos/versículos e leitura.
+- Evidência visual: capturas do Lyravoxen com espaço excessivo na toolbar/painel de livros e referência Holyrics com pesquisa por teclado em tela; relatório técnico gerado em 30/11/2026.
+- Erros reproduzidos no relatório: recurso WPF `BibleVerseListPanel` não encontrado; `InvalidCastException` ao converter `MS.Internal.NamedObject` para `ItemsPanelTemplate` em `ApplyBibleVerseLayout`, MainWindow.xaml.cs:586. Não confundir com erros independentes de Whisper, comunicação Holyrics ou editor de letras.
+- Escopo autorizado: somente Central Bíblica, seus testes diretamente relacionados e Ajuda/controle remoto se a mudança afetar esses fluxos. Preservar parser, 66 livros, versões, projeção Holyrics, favoritos/histórico, microfone e demais abas. Não alterar Ao Vivo, Cadastro de Letras, Próxima Música, Pedidos, Biblioteca Offline ou player.
+- Backup criado antes das alterações: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
+- Estado inicial: branch `feature/lyrics-structure-fast-sync`, HEAD `c67e6db2dbb6b7e9f5837e36d08091a63d0c39f9`, última CI #1349 SUCCESS.
+- Próxima ação: remover a pesquisa visual fixa mantendo uma entrada interna para o mecanismo de teclado; compactar toolbar e reorganizar proporções dos painéis; corrigir a aplicação de templates WPF para não consultar recursos inexistentes; atualizar Ajuda apenas se o fluxo/rótulos mudarem; executar CI e revisar o diff.
