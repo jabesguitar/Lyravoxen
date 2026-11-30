@@ -893,6 +893,13 @@ public partial class MainWindow
 
     private void PrepareRequestForLyricsSync(SongRequest request, RequestLyricsWorkspace workspace, string videoId)
     {
+        if (IsRequestVideoPlaying(videoId))
+        {
+            workspace.Status = "Este vídeo já está tocando. Você pode começar a marcar as estrofes agora, sem preparar a faixa novamente.";
+            RefreshRequestsWindow();
+            return;
+        }
+
         var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         var offlineNextId = _nextOfflineVideo?.VideoId ?? "";
         var alreadyPrepared = nextId == videoId || offlineNextId == videoId;
@@ -1038,6 +1045,9 @@ public partial class MainWindow
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
             _lastAutomaticCue = -1;
+            _manualProjectionMode = false;
+            _manualDraftProjectionActive = false;
+            SyncLyricsProjectionModeControl();
             workspace.StagedVideoId = "";
             workspace.StanzaStarts.Clear();
             workspace.Status = "✅ Sincronização concluída: " + cues.Count +
@@ -1081,8 +1091,9 @@ public partial class MainWindow
         var complete = RequestButton("Concluir sincronização", () => CompleteRequestLyricsSync(request, workspace, videoId));
         complete.IsEnabled = completed && currentlyPlaying;
         actions.Children.Add(complete);
-        actions.Children.Add(RequestButton("Preparar como próxima (manter pedido)", () =>
-            PrepareRequestForLyricsSync(request, workspace, videoId)));
+        if (!currentlyPlaying)
+            actions.Children.Add(RequestButton("Preparar como próxima (manter pedido)", () =>
+                PrepareRequestForLyricsSync(request, workspace, videoId)));
         body.Children.Add(actions);
         body.Children.Add(RequestText("Marcações: " + workspace.StanzaStarts.Count + "/" + workspace.Stanzas.Count +
             " · cada toque marca o começo de uma estrofe; os intervalos internos são aproximados.",
