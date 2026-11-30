@@ -667,14 +667,7 @@
      <TextBlock Text="{Binding Number}" MinWidth="28" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}"/>
     </DataTemplate>
     <DataTemplate x:Key="BibleVerseTextTemplate">
-     <Grid>
-      <Grid.ColumnDefinitions>
-       <ColumnDefinition Width="36"/>
-       <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
-      <TextBlock Text="{Binding Number}" FontWeight="Bold" Opacity="0.7"/>
-      <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"/>
-     </Grid>
+     <TextBlock Text="{Binding Number}" MinWidth="28" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}" ToolTip="{Binding Text}"/>
     </DataTemplate>
    </TabItem.Resources>
    <Grid Margin="18">

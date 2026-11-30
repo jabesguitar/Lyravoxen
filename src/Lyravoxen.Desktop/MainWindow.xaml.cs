@@ -425,7 +425,7 @@ public partial class MainWindow : Window
         var requestId = Interlocked.Increment(ref _bibleLoadVersion);
         var source = BibleSourceBox.SelectedItem as BibleSourceOption;
         // O texto local aparece sempre na prévia. A versão instalada no Holyrics continua sendo a saída final.
-        const bool numbersOnly = true;
+        const bool numbersOnly = false;
         ApplyBibleVerseLayout(numbersOnly);
         var previewVersion = source is { IsHolyrics: false }
             ? BibleReaderService.FreePortugueseVersions.FirstOrDefault(v => v.Slug == source.Id) ?? BibleReaderService.FreePortugueseVersions[0]
@@ -709,6 +709,7 @@ public partial class MainWindow : Window
         if (_holyricsEnabled && _holyrics.IsConfigured)
             _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
         BibleProjectionStateText.Text = "TELÃO LIMPO";
+        if (BibleProjectionStateText is not null) BibleProjectionStateText.Text = "TELÃO LIMPO";
         SetBibleStatus("Telão limpo.", true);
     }
 
@@ -3034,6 +3035,10 @@ public partial class MainWindow : Window
                     return;
                 case System.Windows.Input.Key.F8:
                     ProjectSelectedLyricsEditorCard();
+                    e.Handled = true;
+                    return;
+                case System.Windows.Input.Key.F9:
+                    ClearLyricsProjection_Click(this, new RoutedEventArgs());
                     e.Handled = true;
                     return;
             }
