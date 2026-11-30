@@ -240,3 +240,12 @@ Registrar a retomada e então implementar o modo de digitação direta, eliminar
 - A CI #1379 encontrou apenas duas verificações estáticas desatualizadas: o XAML ainda tinha um vínculo de duplo clique duplicado (removido por completo) e a Ajuda precisava citar nominalmente `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation` para documentar o fluxo API + limpeza nativa.
 - Correção: remover todas as ocorrências restantes do vínculo antigo no XAML e manter os nomes das duas ações API na explicação da Ajuda.
 - Nenhuma alteração adicional na lógica funcional da projeção ou na limpeza de janelas.
+## 30/11/2026 — CI #1380 SUCCESS: limpeza de popups e projeção bíblica com um clique
+- [Windows build #1380](https://github.com/jabesguitar/Lyravoxen/actions/runs/46528934660), commit `3003c16014578cd9d4688cf054df2f9629a26688`: SUCCESS nos jobs `cloud-worker-tests` e `build`.
+- `cloud-worker-tests`: todos os testes de serviços offline, cobertura da Ajuda, verificações C# estáticas, Workers/formulário e controle remoto aprovados.
+- `build`: publicação Windows x64, testes de timeline/parser, Portable ZIP, pacote e instalador aprovados.
+- Artefatos finais da CI #1380: Portable `15431210840` (86.754.668 bytes); Windows x64 `15430489873` (86.760.174 bytes); instalador `15431765872` (61.873.927 bytes).
+- Mudanças entregues: limpeza combinada pela API do Holyrics e `WM_CLOSE` nativo de todas as janelas visíveis com título 'Apresentação Rápida'/'Quick Presentation'; verificação de janelas restantes antes de abrir a próxima; projeção imediata com clique único em versículo na grade ou no painel de leitura; remoção do vínculo de duplo clique; debounce de 110 ms para enviar apenas a seleção final.
+- O CI #1379 falhou apenas em duas verificações estáticas desatualizadas; corrigidas no commit `3003c16`. A CI #1380 confirmou a suíte completa.
+- **Teste manual ainda pendente:** usuário deve abrir o Portable, selecionar um versículo com um clique e verificar projeção imediata; selecionar outro e confirmar que o popup anterior fecha e apenas a janela atual permanece. Confirmar que a janela principal do Holyrics permanece aberta. Não redesenhar o layout aprovado.
+- Backup pré-correção: `backup/bible-single-click-window-cleanup-2026-11-30-0894e07`.
