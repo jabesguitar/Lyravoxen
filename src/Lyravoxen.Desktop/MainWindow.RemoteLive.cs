@@ -200,6 +200,8 @@ public partial class MainWindow
 
     private string RebuildRemoteLyricsCards()
     {
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta gravação já tem letra sincronizada salva. Os cartões continuam disponíveis para projeção, mas não podem ser reconstruídos ou editados.";
         if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
             return "Cole ou pesquise uma letra no computador antes de gerar os cartões.";
 
@@ -238,6 +240,7 @@ public partial class MainWindow
             canMark = playing && selected >= 0,
             hasSourceText = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text),
             unsaved = _lyricsEditorHasUnsavedChanges,
+            synchronized = CurrentVideoHasSavedSynchronization(),
             items
         });
     }
@@ -281,6 +284,8 @@ public partial class MainWindow
         if (AutoLyricsProjectionToggle is not null) AutoLyricsProjectionToggle.IsChecked = true;
         else _manualProjectionMode = false;
         if (_currentVideo is null) return "Carregue uma música primeiro.";
+        if (CurrentVideoHasSavedSynchronization())
+            return "A letra sincronizada salva desta gravação já está ativa. O modo automático acompanha os tempos existentes sem iniciar reconhecimento ou alterar o rascunho.";
         if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text) && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
         {
             var wasLoading = _lyricsEditorLoadingDraft;
@@ -325,6 +330,8 @@ public partial class MainWindow
     private string MarkRemoteLyricsCard()
     {
         EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. A marcação de tempo está protegida; use os cartões apenas para projetar.";
         if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard card)
             return "Selecione um bloco antes de marcar o início.";
         if (!_isLocalAudioPlaying && _lastPlayerState != 1)
@@ -336,6 +343,8 @@ public partial class MainWindow
     private string SaveRemoteLyricsDraft()
     {
         if (_currentVideo is null) return "Carregue uma música antes de salvar a letra.";
+        if (CurrentVideoHasSavedSynchronization())
+            return "A sincronização salva está protegida. O celular pode projetar os blocos, mas não editar ou substituir esta letra.";
         if (!_lyricsEditorHasUnsavedChanges) return "Não há alterações pendentes no Cadastro de Letras.";
         SaveLyricsEditor_Click(this, new System.Windows.RoutedEventArgs());
         return StatusText.Text;
@@ -343,6 +352,8 @@ public partial class MainWindow
 
     private string DiscardRemoteLyricsDraft()
     {
+        if (CurrentVideoHasSavedSynchronization())
+            return "A letra sincronizada desta gravação está protegida; nenhum rascunho foi descartado.";
         if (!_lyricsEditorHasUnsavedChanges) return "Não há rascunho pendente para descartar.";
         DiscardLyricsEditorDraft();
         return "Rascunho descartado. " + StatusText.Text;
@@ -351,6 +362,8 @@ public partial class MainWindow
     private string RepeatRemoteLyricsOccurrence()
     {
         EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. Repetição/edição de blocos está protegida.";
         if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
             return "Selecione um bloco antes de repetir.";
         RepeatLyricsBlock_Click(this, new System.Windows.RoutedEventArgs());
@@ -360,6 +373,8 @@ public partial class MainWindow
     private string MoveRemoteLyricsOccurrence(string argument)
     {
         EnsureRemoteLyricsCards();
+        if (CurrentVideoHasSavedSynchronization())
+            return "Esta música já tem sincronização salva. A ordem dos blocos está protegida.";
         if (LyricsLineCardsList.SelectedItem is not LyricsEditorCard)
             return "Selecione um bloco antes de mover.";
         var direction = int.TryParse(argument, out var value) && value < 0 ? -1 : 1;
