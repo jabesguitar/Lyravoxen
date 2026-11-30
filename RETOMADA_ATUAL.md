@@ -31,14 +31,18 @@
 ## Limites e proteções
 Não alterar player/áudio/transporte/roteamento, YouTube/WebView, Biblioteca Offline, histórico de músicas, JSON/fila/Worker/formulário de Pedidos, integração compartilhada Holyrics, temas ou outras abas sem causa reproduzida e teste. Não mesclar em main sem autorização. Backups preservados: `backup/pre-live-bible-studio-2026-11-29-479d5b0`, `backup/portable-startup-failure-2026-11-30-444baad`, `backup/rebuild-studio-bible-2026-11-29`.
 
+## Atualização documental posterior
+- Ajuda atualizada no commit [b3d7c21](https://github.com/jabesguitar/Lyravoxen/commit/b3d7c214b6524933f2fdaf2ca33f45d670f87e5f): esclarece que redesenho do Estúdio/Bíblia e validação automática de pedidos ainda são pendências, evitando prometer função não entregue.
+- Commits de documentação/ajuda nesta sequência: relatório c0460a1, memória 1d320ff, histórico b461f43, retomada 3470da1, Ajuda b3d7c21.
+
 ## Estado deste registro
 - [x] Inspecionar HEAD #1270 e workflow/artefatos.
 - [x] Auditar código atual da Bíblia, Estúdio, Ao Vivo, Pedidos e controle remoto.
 - [x] Criar relatório de handoff para Claude.
 - [x] Atualizar MEMORIA_CONTINUA.md e histórico.
 - [x] Registrar esta retomada.
-- [ ] Atualizar Ajuda com ressalva de status/pendências sem afirmar implementação inexistente.
-- [ ] Implementar correções funcionais na ordem acima.
+- [x] Atualizar Ajuda (Ao Vivo, Bíblia e Estúdio) com ressalva de status/pendências sem afirmar implementação inexistente — commit b3d7c21.
+- [ ] Implementar correções funcionais na ordem acima. (Não executadas nesta etapa documental.)
 - [ ] Executar CI e validar no PC/Holyrics.
 
 **Protocolo obrigatório:** antes de qualquer ação futura, ler AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e o relatório de handoff.
