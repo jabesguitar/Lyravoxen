@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     private bool _bibleUiUpdating;
     private bool _bibleSourceChosenByUser;
     private int _bibleLoadVersion;
+    private int _bibleSelectionProjectionRequest;
     private bool _automaticLyricsActive;
     // Letra salva antes de a música tocar: a sincronização começa sozinha no primeiro play.
     private bool _autoSyncPending;
@@ -365,12 +366,30 @@ public partial class MainWindow : Window
     {
         if (_bibleUiUpdating) return;
         SynchronizeBibleVerseSelection(BibleReadingList, BibleVersesList);
+        QueueBibleSelectionProjection();
     }
 
     private void BibleVersesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating) return;
         SynchronizeBibleVerseSelection(BibleVersesList, BibleReadingList);
+        QueueBibleSelectionProjection();
+    }
+
+    // Um clique projeta; eventos consecutivos de seleção são agrupados e só o estado final é enviado.
+    private void QueueBibleSelectionProjection()
+    {
+        var requestId = Interlocked.Increment(ref _bibleSelectionProjectionRequest);
+        _ = ProjectBibleSelectionAfterSelectionAsync(requestId);
+    }
+
+    private async Task ProjectBibleSelectionAfterSelectionAsync(int requestId)
+    {
+        await Task.Delay(110);
+        if (requestId != Volatile.Read(ref _bibleSelectionProjectionRequest) ||
+            _bibleUiUpdating || !IsLoaded || SelectedBibleVerses().Count == 0)
+            return;
+        await ProjectBibleSelectionAsync();
     }
 
     private void SynchronizeBibleVerseSelection(System.Windows.Controls.ListBox source, System.Windows.Controls.ListBox target)
@@ -455,9 +474,6 @@ public partial class MainWindow : Window
         finally { _bibleUiUpdating = false; }
         await LocateBibleReferenceAsync(project: false);
     }
-
-    private async void BibleVersesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        => await ProjectBibleSelectionAsync();
 
     private async void BibleVersesList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {

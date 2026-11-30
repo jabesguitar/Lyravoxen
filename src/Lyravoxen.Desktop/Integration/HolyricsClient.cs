@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
+using Lyravoxen.Services;
 
 namespace Lyravoxen.Integration;
 
@@ -104,34 +105,48 @@ public sealed class HolyricsClient
 
     private async Task CloseAllQuickPresentationsAsync(Settings settings)
     {
+        var apiStateUnknown = false;
         for (var attempt = 0; attempt < MaxQuickPresentationsToClose; attempt++)
         {
-            bool hasCurrent;
+            var hasCurrent = false;
+            try { hasCurrent = await HasCurrentQuickPresentationAsync(settings); }
+            catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                apiStateUnknown = true;
+                AppLog.Info("[Holyrics] Consulta rápida sem permissão; aplicando limpeza nativa do Windows.");
+            }
+
+            if (hasCurrent)
+            {
+                try { await CloseQuickPresentationAsync(settings); }
+                catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    apiStateUnknown = true;
+                    AppLog.Info("[Holyrics] Encerramento pela API sem permissão; aplicando WM_CLOSE às janelas rápidas.");
+                }
+            }
+
+            var requested = NativeWindows.CloseQuickPresentationWindows();
+            await Task.Delay(140);
+            var remaining = NativeWindows.CountQuickPresentationWindows();
+            AppLog.Info($"[Holyrics] Limpeza rápida: API ativa={hasCurrent}, WM_CLOSE={requested}, janelas restantes={remaining}.");
+
+            if (remaining > 0) continue;
+            if (apiStateUnknown) return;
             try
             {
-                hasCurrent = await HasCurrentQuickPresentationAsync(settings);
+                if (!await HasCurrentQuickPresentationAsync(settings)) return;
             }
-            catch (HttpRequestException ex) when (
-                ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                // Compatibilidade com tokens antigos: sem a permissão de consulta,
-                // fecha ao menos a janela atual e mantém a projeção bíblica funcionando.
-                await CloseQuickPresentationAsync(settings);
-                Lyravoxen.Services.AppLog.Info(
-                    "[Holyrics] O token não permite GetCurrentQuickPresentation; fechada apenas a janela rápida atual. " +
-                    "Habilite essa ação no API Server para limpar também janelas antigas acumuladas.");
                 return;
             }
-
-            if (!hasCurrent) return;
-            await CloseQuickPresentationAsync(settings);
-            await Task.Delay(40);
         }
 
-        if (await HasCurrentQuickPresentationAsync(settings))
-            throw new InvalidOperationException(
-                "O Holyrics ainda informa apresentações rápidas abertas após 24 tentativas. " +
-                "A nova referência não foi aberta para evitar acumular mais janelas.");
+        var stillOpen = NativeWindows.CountQuickPresentationWindows();
+        if (stillOpen > 0)
+            throw new InvalidOperationException("O Windows ainda mantém " + stillOpen +
+                " janela(s) de Apresentação Rápida do Holyrics abertas. A nova referência não foi aberta para evitar acumular janelas.");
     }
 
     private static async Task<bool> HasCurrentQuickPresentationAsync(Settings settings)

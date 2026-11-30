@@ -243,8 +243,21 @@ if 'MaxQuickPresentationsToClose = 24' not in holyrics_client:
     problems.append('Holyrics: limpeza de popups precisa ter limite de segurança')
 if '"GetCurrentQuickPresentation"' not in holyrics_client or '"CloseCurrentQuickPresentation"' not in holyrics_client:
     problems.append('Holyrics: usar ações oficiais de consulta e encerramento de apresentação rápida')
+native_windows=open(os.path.join(D,'Services','NativeWindows.cs'),encoding='utf-8').read()
+if 'CloseQuickPresentationWindows' not in native_windows or 'CountQuickPresentationWindows' not in native_windows or 'PostMessage' not in native_windows:
+    problems.append('Holyrics: limpar e verificar todas as janelas rápidas pelo Windows')
+if 'NativeWindows.CloseQuickPresentationWindows()' not in holyrics_client or 'NativeWindows.CountQuickPresentationWindows()' not in holyrics_client:
+    problems.append('Holyrics: limpeza nativa deve ocorrer antes de abrir nova apresentação bíblica')
+
 if 'GetCurrentQuickPresentation' not in help_source or 'CloseCurrentQuickPresentation' not in help_source:
     problems.append('Ajuda: explicar a prevenção de janelas rápidas acumuladas e permissões do token')
+
+if 'QueueBibleSelectionProjection();' not in main_text or 'ProjectBibleSelectionAfterSelectionAsync' not in main_text:
+    problems.append('Bíblia: um clique em um versículo deve projetar a seleção final')
+if 'MouseDoubleClick="BibleVersesList_MouseDoubleClick"' in xaml_text or 'BibleVersesList_MouseDoubleClick' in main_text:
+    problems.append('Bíblia: projeção não pode depender de duplo clique')
+if 'Um único clique' not in help_source or 'Não é necessário duplo clique' not in help_source:
+    problems.append('Ajuda: documentar projeção imediata com um clique')
 
 # 11) Central Bíblica: iniciais e entrada rápida em primeiro plano, sem redesenhar o layout base.
 quick_bible=open(os.path.join(D,'MainWindow.QuickBible.cs'),encoding='utf-8').read()
