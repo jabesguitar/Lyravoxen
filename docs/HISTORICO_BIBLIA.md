@@ -91,3 +91,23 @@ Não editar player, áudio, integração de letras, Estúdio, Pedidos, fila, bib
 
 ### Próxima etapa
 O usuário deve abrir o Portable ou instalar o artefato #1346 e conferir visualmente o layout na resolução real, testar `O`/ `OS`/ `Ob`, referências completas, persistência de Favoritos/Histórico e saída da versão ARC no telão.
+
+
+## 30/11/2026 — Ajuste solicitado após validação da build #1349
+
+### Pedido e referência visual
+O usuário considerou a Central Bíblica próxima do resultado desejado, mas solicitou remover a barra de pesquisa permanente e pesquisar diretamente pelo teclado, como na terceira captura do Holyrics. Pediu controles reorganizados no topo da área de livros, painel de livros mais baixo e mais espaço para leitura, capítulos e versículos. A aparência deve continuar alinhada à identidade azul já aprovada.
+
+### Relatório de erros analisado
+- 17:45:18–17:48:26: `ResourceReferenceKeyNotFoundException`, recurso `BibleVerseListPanel` ausente.
+- 17:45:22–17:48:26: `InvalidCastException` em `ApplyBibleVerseLayout(Boolean)`, linha 586, tentativa de converter `MS.Internal.NamedObject` para `ItemsPanelTemplate`.
+- O restante do arquivo registra falhas distintas (Whisper nativo, conexão Holyrics recusada e exceção antiga do editor de letras). Não atribuir esses erros à mudança visual da Bíblia nem modificar seus módulos nesta etapa.
+
+### Escopo e proteção
+Somente layout/teclado/leitura da Central Bíblica, testes específicos e Ajuda/controle remoto se necessário. Preservar integração Holyrics, versões, parser, seleção, favoritos/histórico, microfone e módulos de música. Não mesclar em `main`.
+
+### Backup e ponto de partida
+Backup: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`. Branch: `feature/lyrics-structure-fast-sync`. HEAD: `c67e6db2dbb6b7e9f5837e36d08091a63d0c39f9` (CI #1349 SUCCESS).
+
+### Próxima ação
+Registrar a retomada e então implementar o modo de digitação direta, eliminar referências a recursos WPF ausentes e ajustar as proporções dos painéis. Executar CI e revisar que nenhuma aba não relacionada foi alterada.
