@@ -302,3 +302,17 @@ Baixar o Portable da execução #1366, fechar a versão atual, extrair/substitui
 
 ## Próxima ação
 Validar a CI da limpeza de apresentações rápidas. Depois, com o Holyrics aberto, navegar por 20 ou mais versículos e conferir que não surgem popups acumulados; confirmar que a apresentação principal do culto é preservada. Se o diagnóstico mostrar GetCurrentQuickPresentation negada, habilitar essa permissão no token do API Server Local.
+
+## 30/11/2026 — CI #1369 SUCCESS: limpeza de janelas rápidas do Holyrics
+- [Windows build #1369](https://github.com/jabesguitar/Lyravoxen/actions/runs/46519737004), commit `50afdbda39bd43d33bb678e9dd5f6bff67ff3424`: SUCCESS nos jobs cloud-worker-tests e build.
+- Testes automatizados aprovados: protocolo de continuidade, serviço offline, cobertura da Ajuda, C# static checks (incluindo serialização/consulta/fechamento de popups), Worker Cloudflare, formulário público, Controle remoto móvel, publicação WPF, testes de timeline, Portable ZIP e instalador.
+- Artefatos da correção:
+  - `Lyravoxen-Windows-x64-portable` — ID `15426741559` (86.746.529 bytes).
+  - `Lyravoxen-Windows-x64` — ID `15427061337` (86.752.905 bytes).
+  - `Lyravoxen-Installer-Windows-x64` — ID `15426468274` (61.872.445 bytes).
+- Backup preservado antes da alteração: `backup/pre-holyrics-quick-presentation-cleanup-2026-11-30-09e44bf`.
+- Permissão: para limpar toda a pilha de popups antigos, o token do Holyrics deve permitir `GetCurrentQuickPresentation` e `CloseCurrentQuickPresentation`. Se a consulta for negada, a aplicação mantém compatibilidade e fecha pelo menos o popup atual, registrando aviso. Habilitar `GetCurrentQuickPresentation` para a limpeza completa.
+- **Limite da validação:** build e CI aprovadas; teste manual no PC ainda pendente. Com o Holyrics aberto, navegar por 20+ versículos, conferir que a barra de tarefas não acumula janelas e que a apresentação principal do culto permanece aberta.
+
+## Próxima ação
+Baixar o Portable da CI #1369. Se o diagnóstico do Holyrics indicar GetCurrentQuickPresentation negada, habilitar essa permissão no token do API Server Local. Testar navegação por 20 ou mais versículos e confirmar que existe no máximo uma janela rápida, que a apresentação principal permanece aberta e que o Lyravoxen continua responsivo.
