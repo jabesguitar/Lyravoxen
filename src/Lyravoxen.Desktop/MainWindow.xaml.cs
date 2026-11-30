@@ -446,7 +446,7 @@ public partial class MainWindow : Window
 
     private async void BibleShortcutList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (sender is not ListBox list || list.SelectedItem is not string reference) return;
+        if (sender is not System.Windows.Controls.ListBox list || list.SelectedItem is not string reference) return;
         _bibleUiUpdating = true;
         try { BibleSearchBox.Text = reference; }
         finally { _bibleUiUpdating = false; }
