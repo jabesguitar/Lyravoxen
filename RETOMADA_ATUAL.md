@@ -316,3 +316,16 @@ Validar a CI da limpeza de apresentações rápidas. Depois, com o Holyrics aber
 
 ## Próxima ação
 Baixar o Portable da CI #1369. Se o diagnóstico do Holyrics indicar GetCurrentQuickPresentation negada, habilitar essa permissão no token do API Server Local. Testar navegação por 20 ou mais versículos e confirmar que existe no máximo uma janela rápida, que a apresentação principal permanece aberta e que o Lyravoxen continua responsivo.
+
+## 30/11/2026 — Etapa autorizada: pesquisa por iniciais e localização rápida Livro/Capítulo/Versículo
+- **Feedback do teste visual:** o usuário aprovou a distribuição atual da Central Bíblica (livros à direita, leitura à esquerda, capítulos e versículos em painéis amplos). Não redesenhar esse layout.
+- **Pedido novo:** além das siglas/abreviações, aceitar iniciais e prefixos progressivos (ex.: `SAM`/`S A M` para Samuel); apresentar opções enquanto digita. Permitir iniciar digitação em qualquer área não editável da aba Bíblia, sem clicar antes na grade/campo invisível.
+- **Referência de interação:** segunda captura anexada do Holyrics mostra a localização rápida em primeiro plano com os campos/etapas Livro, Capítulo e Versículo. Reproduzir esse fluxo no Lyravoxen, sem copiar a janela do Holyrics nem alterar a projeção principal: digitar livro, escolher entre opções ambíguas, digitar capítulo, digitar versículo e confirmar/projetar.
+- **Escopo previsto:** `BibleReferenceParser.cs`, `MainWindow.QuickBible.cs`, roteamento de teclado em `MainWindow.xaml.cs`, overlay de localização rápida na seção `BibleWorkspaceTab` de `MainWindow.xaml`, seção Bíblia de `MainWindow.Help.cs`, testes do parser e verificações estáticas. Não alterar leitor/serviço de versões, layout base dos livros/capítulos/versículos, projeção Holyrics, histórico/favoritos, controle remoto, Ao Vivo, Estúdio, Pedidos, player ou biblioteca offline.
+- **Comportamento a preservar:** digitação/filtragem nunca projeta automaticamente; somente confirmação final projeta. Escape fecha primeiro o painel de localização rápida; fora dele, conserva o comportamento atual de limpar o telão. Campos editáveis e seletor de versão mantêm a edição/seleção normal.
+- **Critérios de aceite:** `SAM` retorna 1 e 2 Samuel; `S A M` e `1SM` também são reconhecidos; prefixos ambíguos ficam visíveis e selecionáveis; nomes completos e siglas existentes continuam funcionando; fluxo teclado Livro → Capítulo → Versículo projeta apenas na confirmação; digitação pode começar com foco em livros/capítulos/versículos/leitura e fundo da aba.
+- **Backup antes do código:** `backup/pre-bible-quick-entry-initials-2026-11-30-7f7e716` (HEAD `7f7e7162175079951c56d6e3669fa1fcbfb9b733`).
+- **Status inicial:** análise de imagens e arquivos concluída; backup criado; implementação e CI pendentes.
+
+## Próxima ação
+Implementar correspondência por iniciais e overlay de localização rápida Livro/Capítulo/Versículo com entrada global na aba Bíblia; adicionar regressões e atualizar Ajuda. Não tocar no layout base nem nos módulos fora do escopo.
