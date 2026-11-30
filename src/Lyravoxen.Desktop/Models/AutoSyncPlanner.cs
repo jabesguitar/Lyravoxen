@@ -15,6 +15,21 @@ public static class AutoSyncPlanner
     // already playing when recognition began, so those lines have no known time.
     public const int MaxLeadingLinesWithoutAnchor = 2;
 
+    /// <summary>
+    /// Returns the first source-line index represented by CreateCuesForMatch.
+    /// Without a previous timing anchor, a large jump deliberately creates a cue
+    /// only for the actually recognised line; callers must not index cues as if
+    /// every skipped source line had received an estimated timestamp.
+    /// </summary>
+    public static int FirstTimedSourceLineIndex(int nextIndex, int matchedIndex, bool hasPreviousAnchor)
+    {
+        if (nextIndex < 0 || matchedIndex < nextIndex) return -1;
+        var skipped = matchedIndex - nextIndex;
+        return !hasPreviousAnchor && skipped > MaxLeadingLinesWithoutAnchor
+            ? matchedIndex
+            : nextIndex;
+    }
+
     public static List<LyricCue> CreateCuesForMatch(
         IReadOnlyList<string> lines,
         int nextIndex,
