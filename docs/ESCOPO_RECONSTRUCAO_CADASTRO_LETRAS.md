@@ -250,3 +250,40 @@ Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em tr
 - **Artefatos publicados:** Windows x64 (15341135100), ZIP portátil (15340756328), instalador (15340711334). Disponíveis em Actions > Artifacts no link do CI.
 - **Diff revisado:** 11 arquivos, somente documentos, MainWindow.Requests.cs, MainWindow.NextLyrics.cs, LyricsPreviewService.cs, MainWindow.Help.cs e testes. MainWindow.xaml, Biblioteca/lista principal, histórico, modelo SongRequest/pedidos.json, Worker/formulário, player/serviço de áudio/roteamento, NextMusicTab, Bíblia, Estúdio, RemoteControlServer/mobile e integração compartilhada Holyrics ficaram fora do diff.
 - **Limitações e pendências manuais:** o CI usa resultados sintéticos e não prova a disponibilidade real do LRCLIB na rede do operador. Confirmar no PC uma busca, uma associação LRC, um texto-only com marcações e a reprodução/projeção do vídeo correto; revisar os tempos aproximados. Links não-YouTube não têm ID exato para esta associação. Não foi realizado teste físico do projetor/Holyrics nesta sessão.
+
+## NOVO INCIDENTE — erro ao iniciar o pacote portátil Windows #1255 (30/11/2026)
+
+### Relato do usuário / evidência
+- **Relato do usuário:** baixou o pacote portátil de Windows, extraiu/abriu e, ao executar, aparece uma janela de aviso do Lyravoxen.
+- **Captura recebida:** 30/11/2026, aproximadamente 23:46 (relógio do Windows na imagem). A mensagem visível é: `Ocorreu um erro inesperado, mas o programa continua aberto. Exception has been thrown by the target of an invocation.` O aviso orienta usar 📋 Relatório. Ao fundo aparece a tela compacta de inicialização/splash, não a interface principal claramente carregada.
+- **Fato confirmado:** essa frase é apenas a mensagem externa de uma `TargetInvocationException`; não revela a causa original. O `App.xaml.cs` registra `args.Exception` completo em `AppLog.Error("Erro inesperado", args.Exception)`. `Exception.ToString()` preserva InnerException e stack trace no arquivo de log.
+- **Local do log no PC:** `%LOCALAPPDATA%\Lyravoxen\logs\lyravoxen-20261130.log` (ou o arquivo de data mais recente). A pasta é criada pelo AppLog quando o aplicativo inicia. O botão 📋 Relatório só fica acessível se a janela principal tiver aberto; se continuar apenas no splash, buscar o arquivo pelo caminho acima usando Win+R/Explorador.
+- **Inspeção do artefato #1255:** o arquivo baixado do artifact ID `15341912223` foi aberto e a ZIP interna `Lyravoxen-Windows-x64-portable.zip` foi inspecionada. Foram confirmados `Lyravoxen.exe`, `Lyravoxen.dll`, `Lyravoxen.deps.json`, `Lyravoxen.runtimeconfig.json`, assemblies .NET/WPF, assemblies .NET WebView2, `WebView2Loader.dll` e `lyravoxen_adblock.dll`. Isso confirma que os arquivos principais estão presentes no pacote; não confirma a disponibilidade do WebView2 Runtime compartilhado do Windows nem a causa da exceção.
+- **Workflow base:** [Windows build #1255 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456), commit de código `444baad3c1bea6d884239fc42705b0efb01174ad`. A aprovação automatizada não detecta dependências ou dados específicos do PC do usuário.
+- **Backup criado antes de investigar:** branch `backup/portable-startup-failure-2026-11-30-444baad`, baseada exatamente no commit `444baad`. Backup anterior `backup/pre-live-bible-studio-2026-11-29-479d5b0` permanece intacto.
+ 
+### Diagnóstico técnico preservado (sem hipótese tratada como causa)
+- O handler de exceção global está em `src/Lyravoxen.Desktop/App.xaml.cs`, linhas 95–102; grava a exceção completa e mostra somente `args.Exception.Message`.
+- O relatório usa `AppLog.BuildReport()`, que lê os dois logs mais recentes, até 300 linhas, e adiciona diagnóstico de reprodução.
+- A criação da janela começa pelo `StartupUri="MainWindow.xaml"`. O construtor `MainWindow()` chama `InitializeComponent()`, inicializa componentes e lê as configurações/biblioteca local antes da interface abrir. A falha pode estar na construção XAML, em inicializador, em arquivo de dados/configuração do PC ou numa dependência; só o InnerException/stack trace identifica.
+- O WebView2 foi identificado como dependência instalada no PC: o ZIP contém os assemblies de integração e o loader, mas não empacota o runtime Evergreen compartilhado do Windows. É uma possibilidade a verificar no relatório, não causa confirmada.
+- Não há evidência suficiente para culpar o redesign do Estúdio/Bíblia, as cues, o motor nativo, nem o WebView2. Não fazer correção aleatória.
+
+### Próxima ação obrigatória antes de alterar código
+1. Obter o log `%LOCALAPPDATA%\Lyravoxen\logs\lyravoxen-20261130.log` do computador afetado, de preferência anexado como arquivo ou colado integralmente. Se a interface abrir depois de clicar OK, usar 📋 Relatório e colar Ctrl+V; caso contrário, abrir a pasta acima, abrir o log mais recente no Bloco de Notas e copiar as últimas linhas, incluindo a entrada `Erro inesperado`.
+2. Identificar a InnerException, stack trace e primeiro frame do Lyravoxen. Separar erro de inicialização de ambiente do Windows, dados antigos em AppData ou regressão de código.
+3. Reproduzir e criar correção mínima na branch de trabalho, mantendo as duas branches de backup. Acrescentar teste/diagnóstico que valide o cenário.
+4. Rodar CI completo e gerar novo pacote portátil/instalador; só então pedir novo teste físico.
+
+### Estado desta investigação
+- [x] Captura examinada e mensagem exata identificada.
+- [x] Código do handler global e local de gravação do log confirmados.
+- [x] ZIP portátil #1255 inspecionado: executável e dependências distribuídas estão presentes.
+- [x] Backup `backup/portable-startup-failure-2026-11-30-444baad` criado.
+- [ ] Receber log de erro/InnerException do PC.
+- [ ] Confirmar se a interface principal abre após fechar o aviso e se WebView2 Runtime está instalado.
+- [ ] Corrigir causa real, testar e gerar pacote corrigido.
+- **Nenhum código do aplicativo foi alterado nesta investigação até receber a evidência do log.**
+
+---
+
