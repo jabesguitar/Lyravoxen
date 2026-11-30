@@ -373,7 +373,7 @@ public partial class MainWindow : Window
         SynchronizeBibleVerseSelection(BibleVersesList, BibleReadingList);
     }
 
-    private void SynchronizeBibleVerseSelection(ListBox source, ListBox target)
+    private void SynchronizeBibleVerseSelection(System.Windows.Controls.ListBox source, System.Windows.Controls.ListBox target)
     {
         var selected = source.SelectedItems.OfType<BibleVerseItem>().ToList();
         _bibleUiUpdating = true;
