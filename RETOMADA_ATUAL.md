@@ -259,3 +259,18 @@ Validar a CI #1338 e testar no PC: desmarcar uma sincronização incorreta, pesq
 
 ## Etapa atual — implementação pendente
 Aguardar o commit de código e a CI. Não afirmar que a busca, layout ou histórico estão corrigidos até compilar e validar os testes.
+
+
+## 30/11/2026 — Implementação da etapa de layout, busca e histórico enviada à CI
+- Commits de implementação: 1b7045c81f480265dcb52ba03deab902d3b95d1c (layout, histórico, limpeza de prefixo, Ajuda, testes); 461b418683c770f899e65162b059c3792abab9ef e 942ccf0aa64abbbeb2da2cf36471f25674a9a79f (preservação e identificação de prefixos numéricos 1/2/3 no parser).
+- XAML: a barra superior de versão/microfone foi removida da área global. Seletor de versão e atualização Holyrics estão agora no cabeçalho do painel de leitura, imediatamente acima dos versículos. Mosaico dos livros inicia no topo da área direita. Favoritos/Histórico foram movidos para faixa visível no painel esquerdo, com altura útil e rolagem horizontal. Capítulos e versículos ficam abaixo dos livros.
+- Voz: botão/medidor/seletor de microfone e painel de confirmação foram retirados da interface visível, mantendo os elementos internos colapsados para não quebrar referências existentes; o atalho F4 deixou de iniciar captura na Bíblia. Serviço de voz compartilhado não foi removido.
+- Pesquisa: prefixo sem correspondência limpa o campo, restaura os 66 livros e mantém foco pronto para nova tentativa. Prefixos ambíguos continuam aparecendo. Parser agora retorna sugestões quando a digitação contém somente 1, 2 ou 3, permitindo completar livros numerados.
+- Histórico: gravação de favoritos/histórico passou a usar arquivo temporário + substituição atômica; referências projetadas com sucesso também são registradas. A reabertura por duplo clique continua sem projetar automaticamente.
+- Ajuda Bíblia revisada com a nova posição do seletor, pesquisa que se limpa quando não encontra livro, rolagem de Favoritos/Histórico e remoção da opção de voz.
+- Controle móvel: não alterado nesta etapa porque sua Bíblia é um campo de referência com datalist e comandos próprios, sem a barra visual/grade/favoritos/histórico do desktop; os comandos e sugestões existentes permanecem intactos.
+- Testes adicionados: prefixos ambíguos O, abreviações OS/Ob e prefixos numéricos 1/2/3; verificações estáticas para layout, limpeza de busca, persistência atômica e histórico após projeção.
+- **Status:** implementação enviada à CI; ainda não declarar aprovada. Aguardar Help coverage, C# static, parser/timeline, build Windows/WPF e os três artefatos. Teste manual de persistência após reiniciar e projeção Holyrics continua pendente.
+
+## Próxima ação
+Validar a CI da implementação acima; corrigir somente falhas demonstradas pelo log. Depois baixar o Portable aprovado e testar no PC: prefixo errado limpa, livros 1/2/3, faixa Histórico/Favoritos visível, persistência após reiniciar, reabertura por duplo clique, seletor de versão e projeção no Holyrics.
