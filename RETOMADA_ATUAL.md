@@ -38,3 +38,14 @@ A CI confirma testes e empacotamento, não o comportamento físico do player/pro
 
 ## Próxima ação
 Baixar o portable #1335, testar no Windows afetado a reprodução direta com sincronização salva, conferir os cartões e a leitura dos botões, e validar projeção real/Holyrics. Registrar os resultados físicos antes de qualquer merge em `main`.
+
+
+## Nova etapa — desmarcar sincronização salva incorreta (30/11/2026)
+- Pedido confirmado: link direto e preparação Próxima/Pedidos funcionaram; adicionar apenas opção para suspender uma letra salva incorreta e buscar outra, sem alterar o restante.
+- Backup: `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c`.
+- CheckBox “Usar sincronização salva” marcado por padrão quando há tempos. Desmarcar suspende os cues só na sessão atual, limpa projeção própria/Holyrics, permite buscar outra versão e não modifica o cadastro original. Marcar novamente restaura a cópia dos tempos em memória. Resultado de catálogo só substitui após “Salvar cadastro”.
+- Rascunho pendente impede reativar a sincronização até salvar/cancelar, preservando a edição.
+- CI desta etapa pendente. Teste físico: desmarcar, buscar/usar outra, restaurar a anterior e conferir que a ficha original continua preservada.
+
+## Próxima ação
+Executar a CI da opção de desmarcar e validar no computador a suspensão/restauração dos tempos e a busca da letra correta. Não mexer nos fluxos de reprodução já aprovados e não mesclar em `main` antes dos testes.

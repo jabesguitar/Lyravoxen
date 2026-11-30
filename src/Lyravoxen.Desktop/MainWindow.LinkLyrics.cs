@@ -15,6 +15,136 @@ public partial class MainWindow
     private int _linkCheckToken;
     private string _urlHintFor = "";
     private DispatcherTimer? _urlHintTimer;
+    private string _savedLyricsOptOutVideoId = "";
+    private string _savedLyricsRestoredVideoId = "";
+    private List<LyricCue> _savedLyricsBeforeOverride = new();
+    private bool _savedLyricsToggleUpdating;
+
+    private bool SavedLyricsOptOutActiveForCurrentVideo =>
+        _currentVideo is not null &&
+        string.Equals(_savedLyricsOptOutVideoId, _currentVideo.VideoId, StringComparison.Ordinal);
+
+    private bool SavedLyricsRestoredActiveForCurrentVideo =>
+        _currentVideo is not null &&
+        string.Equals(_savedLyricsRestoredVideoId, _currentVideo.VideoId, StringComparison.Ordinal) &&
+        _savedLyricsBeforeOverride.Count > 0;
+
+    private void UpdateSavedLyricsToggleForCurrentVideo()
+    {
+        if (SavedLyricsEnabledBox is null) return;
+
+        var optedOut = SavedLyricsOptOutActiveForCurrentVideo;
+        var savedCount = optedOut || SavedLyricsRestoredActiveForCurrentVideo
+            ? _savedLyricsBeforeOverride.Count
+            : _cues.Count > 0 ? _cues.Count : _currentVideo?.Cues.Count ?? 0;
+
+        _savedLyricsToggleUpdating = true;
+        try
+        {
+            SavedLyricsEnabledBox.Visibility = savedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+            SavedLyricsEnabledBox.Content = "Usar sincronização salva";
+            SavedLyricsEnabledBox.IsChecked = savedCount > 0 && !optedOut;
+            SavedLyricsEnabledBox.IsEnabled = !optedOut || !_lyricsEditorHasUnsavedChanges;
+            SavedLyricsEnabledBox.ToolTip = optedOut
+                ? _lyricsEditorHasUnsavedChanges
+                    ? "Há um rascunho não salvo. Salve ou descarte esse rascunho para reativar a sincronização salva."
+                    : $"Marque para restaurar a sincronização anterior ({savedCount} frases). A ficha original não foi apagada."
+                : $"Desmarque para suspender os tempos salvos ({savedCount} frases) somente nesta reprodução e buscar outra letra. O cadastro original permanece intacto.";
+        }
+        finally
+        {
+            _savedLyricsToggleUpdating = false;
+        }
+    }
+
+    private async void SavedLyricsEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_savedLyricsToggleUpdating || _currentVideo is null) return;
+        var videoId = _currentVideo.VideoId;
+        if (string.IsNullOrWhiteSpace(videoId)) return;
+
+        if (SavedLyricsEnabledBox.IsChecked != true)
+        {
+            if (_lyricsEditorHasUnsavedChanges)
+            {
+                UpdateSavedLyricsToggleForCurrentVideo();
+                StatusText.Text = "Há um rascunho não salvo. Salve ou descarte-o antes de buscar outra sincronização.";
+                return;
+            }
+
+            if (!SavedLyricsOptOutActiveForCurrentVideo)
+            {
+                var savedCues = _cues.Count > 0 ? _cues : _currentVideo.Cues;
+                if (!HasUsableSavedCues(savedCues))
+                {
+                    UpdateSavedLyricsToggleForCurrentVideo();
+                    return;
+                }
+
+                _savedLyricsBeforeOverride = savedCues.Select(CloneLyricCue).ToList();
+                _savedLyricsOptOutVideoId = videoId;
+                _savedLyricsRestoredVideoId = "";
+            }
+
+            // Suspende somente os tempos usados pelo player. A ficha da Biblioteca/arquivo continua intacta.
+            _currentCatalogLyrics = null;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+            _cues.Clear();
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            _lastAutomaticCue = -1;
+            _manualCueIndex = -1;
+            _manualProjectionMode = false;
+            SyncLyricsProjectionModeControl();
+            PublishProjectionOnly("");
+            if (_holyricsEnabled && _holyrics.IsConfigured)
+                _ = ObserveHolyricsQueueAsync(QueueHolyricsCloseProjectionAsync());
+
+            UpdateLyricsEditorAvailability();
+            UpdateSavedLyricsToggleForCurrentVideo();
+            LinkLyricsStatusText.Text = "⏸ Sincronização salva desmarcada nesta sessão. Procurando outra versão…";
+            UrlLyricsHintText.Text = LinkLyricsStatusText.Text;
+            StatusText.Text = "Letra salva suspensa somente nesta reprodução. A versão original continua preservada.";
+            await CheckCurrentVideoLyricsAsync(videoId);
+            return;
+        }
+
+        if (SavedLyricsOptOutActiveForCurrentVideo)
+        {
+            if (_lyricsEditorHasUnsavedChanges)
+            {
+                UpdateSavedLyricsToggleForCurrentVideo();
+                StatusText.Text = "Salve ou descarte o rascunho antes de reativar a sincronização salva.";
+                return;
+            }
+
+            var restoredCues = _savedLyricsBeforeOverride.Select(CloneLyricCue).ToList();
+            if (restoredCues.Count == 0)
+            {
+                UpdateSavedLyricsToggleForCurrentVideo();
+                return;
+            }
+
+            _savedLyricsOptOutVideoId = "";
+            _savedLyricsRestoredVideoId = videoId;
+            _cues.Clear();
+            _cues.AddRange(CueTimeline.Normalize(restoredCues));
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            _lastAutomaticCue = -1;
+            _manualCueIndex = -1;
+            UpdateLyricsEditorAvailability();
+            UpdateSavedLyricsToggleForCurrentVideo();
+
+            var activeCue = FindActiveCue(GetPlaybackSeconds());
+            _lastAutomaticCue = activeCue;
+            if (activeCue >= 0) PublishCueBlock(activeCue);
+            else PublishProjectionOnly("");
+
+            StatusText.Text = "Sincronização salva restaurada. A ficha original continua intacta.";
+            await CheckCurrentVideoLyricsAsync(videoId);
+        }
+    }
 
     // ----- dica de letra enquanto o link é colado -----
 
@@ -113,6 +243,7 @@ public partial class MainWindow
             UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
             if (_currentVideo is null || _currentVideo.VideoId != videoId) return;
             _urlHintFor = videoId;
+            UpdateSavedLyricsToggleForCurrentVideo();
 
             string headline;
             if (_cues.Count > 0)

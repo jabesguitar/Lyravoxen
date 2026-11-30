@@ -158,6 +158,8 @@ public partial class MainWindow
     private bool CurrentVideoHasSavedSynchronization()
     {
         if (_currentVideo is null) return false;
+        if (SavedLyricsOptOutActiveForCurrentVideo) return false;
+        if (SavedLyricsRestoredActiveForCurrentVideo) return true;
         if (HasUsableSavedCues(_currentVideo.Cues)) return true;
 
         var videoId = !string.IsNullOrWhiteSpace(_currentVideo.VideoId)
@@ -196,12 +198,15 @@ public partial class MainWindow
 
         if (LyricsEditorStatus is not null)
         {
-            if (synchronized)
+            if (SavedLyricsOptOutActiveForCurrentVideo)
+                LyricsEditorStatus.Text = "Sincronização salva desmarcada somente nesta sessão. A ficha original está preservada; você pode buscar outra versão.";
+            else if (synchronized)
                 LyricsEditorStatus.Text = "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
             else if (LyricsEditorStatus.Text.StartsWith("Esta faixa já tem letra sincronizada", StringComparison.Ordinal))
                 LyricsEditorStatus.Text = "Esta música ainda não tem sincronização salva. Pesquise ou cole a letra para montar os blocos.";
         }
         UpdateLyricsSaveState();
+        UpdateSavedLyricsToggleForCurrentVideo();
     }
 
     private bool StageLyricsCatalogResult(string track, string artist, string fullLyrics, IEnumerable<LyricCue> cues,
@@ -451,6 +456,7 @@ public partial class MainWindow
         _legacyCueDraftPendingSave = false;
         _lyricsEditorHasUnsavedChanges = true;
         UpdateLyricsSaveState();
+        UpdateSavedLyricsToggleForCurrentVideo();
         if (!string.IsNullOrWhiteSpace(reason) && LyricsEditorStatus is not null)
             LyricsEditorStatus.Text = reason;
     }
@@ -1476,6 +1482,9 @@ public partial class MainWindow
         _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
         RefreshCueList();
         PersistCurrentCues();
+        _savedLyricsOptOutVideoId = "";
+        _savedLyricsRestoredVideoId = "";
+        _savedLyricsBeforeOverride.Clear();
 
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;

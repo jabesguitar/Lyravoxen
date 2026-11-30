@@ -74,9 +74,11 @@ for f,t in clean.items():
 # Checked antes de ManualLyricsBox/StatusText terem sido criados por InitializeComponent.
 editor_path=os.path.join(D,'MainWindow.LyricsEditor.cs')
 main_path=os.path.join(D,'MainWindow.xaml.cs')
+link_path=os.path.join(D,'MainWindow.LinkLyrics.cs')
 xaml_path=os.path.join(D,'MainWindow.xaml')
 editor_text=open(editor_path,encoding='utf-8').read()
 main_text=open(main_path,encoding='utf-8').read()
+link_text=open(link_path,encoding='utf-8').read()
 xaml_text=open(xaml_path,encoding='utf-8').read()
 if 'private bool _lyricsProjectionUiReady;' not in editor_text:
     problems.append('LyricsProjectionMode: falta o guard _lyricsProjectionUiReady')
@@ -215,3 +217,18 @@ if 'TÍTULO INFORMADO: ' not in requests_text:
     problems.append('Pedidos: preservar o título originalmente enviado de forma visível quando for diferente do título identificado')
 if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT,'tests','Lyravoxen.TimelineTests','Program.cs'),encoding='utf-8').read():
     problems.append('Teste de regressão: cobrir títulos com indicação tom alto')
+
+# A pessoa precisa suspender somente a sincronização em uso e pesquisar outra,
+# sem apagar a ficha salva nem reoferecer imediatamente a mesma correspondência local.
+if 'SavedLyricsEnabledBox' not in xaml_text or 'Checked="SavedLyricsEnabled_Changed"' not in xaml_text:
+    problems.append('Ao Vivo: falta o controle marcado por padrão para desativar a sincronização salva')
+if 'SavedLyricsEnabled_Changed' not in link_text or '_savedLyricsBeforeOverride = savedCues.Select(CloneLyricCue).ToList()' not in link_text:
+    problems.append('Ao Vivo: desmarcar precisa guardar os tempos para restaurá-los sem alterar a ficha original')
+if 'SavedLyricsOptOutActiveForCurrentVideo' not in editor_text or 'SavedLyricsRestoredActiveForCurrentVideo' not in editor_text:
+    problems.append('Cadastro: o opt-out deve liberar busca/edição somente para o VideoId atual e proteger a versão reativada')
+if 'ignoreSavedLyricsForVideo' not in main_text or 'if (!ignoreSavedLyricsForVideo)' not in main_text:
+    problems.append('Ao Vivo: carregamento precisa respeitar o opt-out e não reaplicar automaticamente os mesmos tempos')
+if 'SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany' not in main_text:
+    problems.append('Buscar letra: não oferecer novamente a mesma ficha local que o operador acabou de rejeitar')
+if 'Usar sincronização salva' not in help_source or 'desmarque Usar sincronização salva' not in help_source:
+    problems.append('Ajuda: explicar como suspender temporariamente uma sincronização salva')

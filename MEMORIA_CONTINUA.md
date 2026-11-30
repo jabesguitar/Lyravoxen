@@ -2468,3 +2468,12 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - #1334 falhou apenas no guard documental pela ausência do marcador obrigatório `Próxima ação`, restaurado antes da #1335.
 - Refinamentos incluídos: remover indicações tom alto/baixo, mostrar título original enviado quando difere do título identificado, snapshot thread-safe dos intérpretes conhecidos antes do await.
 - Teste físico em Windows e projeção/Holyrics continua pendente; não mesclar em main até confirmação.
+
+
+## 30/11/2026 — Opt-out reversível de sincronização salva no Ao Vivo
+- O usuário confirmou que o carregamento direto do YouTube e a preparação de Próxima/Pedidos funcionaram, pedindo uma única melhoria: poder desmarcar a sincronização salva quando a letra não corresponder à música e pesquisar outra.
+- Backup prévio: `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c`; HEAD de partida `cb8fd9cd0ee9a7ef5de88b26061de20b6066f126`.
+- CheckBox “Usar sincronização salva” aparece marcado quando há tempos salvos. Desmarcar guarda uma cópia dos tempos, limpa a projeção desta reprodução e suspende o uso automático apenas no VideoId atual. A busca manual não volta a sugerir a mesma ficha local rejeitada.
+- Marcar novamente restaura os tempos anteriores. Se houver rascunho pendente, a reativação fica bloqueada até salvar ou descartar. Uma alternativa escolhida continua como rascunho e só substitui o cadastro depois de “Salvar cadastro”.
+- A ficha original da Biblioteca/arquivo não é removida nem alterada pelo opt-out. O fluxo normal e a preparação de Pedidos/Próxima permanecem iguais quando a opção está marcada.
+- CI e teste físico ainda pendentes nesta etapa.

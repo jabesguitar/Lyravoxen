@@ -1135,6 +1135,15 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
+        if (!string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal) &&
+            !string.Equals(_savedLyricsRestoredVideoId, videoId, StringComparison.Ordinal))
+        {
+            _savedLyricsOptOutVideoId = "";
+            _savedLyricsRestoredVideoId = "";
+            _savedLyricsBeforeOverride.Clear();
+        }
+        SavedLyricsEnabledBox.Visibility = Visibility.Collapsed;
+        var ignoreSavedLyricsForVideo = string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal);
         if (_pendingOfflineFallbackVideo is { } pendingFallback)
         {
             var pendingFallbackId = YouTubeLink.TryGetVideoId(pendingFallback.Url) ?? pendingFallback.VideoId;
@@ -1151,11 +1160,11 @@ public partial class MainWindow : Window
         try
         {
             LyricsPreview? preparedLyricsPreview = null;
-            var exactLibrarySyncExists = _library.SelectMany(folder => folder.Videos)
+            var exactLibrarySyncExists = !ignoreSavedLyricsForVideo && _library.SelectMany(folder => folder.Videos)
                 .Any(item => item.VideoId == videoId && item.Cues.Count > 0 &&
                     (!item.IsOffline || !item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now));
-            var exactArchiveSyncExists = _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
-            if (!exactLibrarySyncExists && !exactArchiveSyncExists)
+            var exactArchiveSyncExists = !ignoreSavedLyricsForVideo && _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
+            if (!ignoreSavedLyricsForVideo && !exactLibrarySyncExists && !exactArchiveSyncExists)
             {
                 // O fluxo preparado reutiliza a consulta já iniciada; tocar diretamente também
                 // procura uma sincronização já salva, sem exigir seleção prévia em Pedidos.
@@ -1253,7 +1262,7 @@ public partial class MainWindow : Window
                 Composer = _history.FirstOrDefault(v => v.VideoId == videoId)?.Composer ?? "",
                 Artist = _history.FirstOrDefault(v => v.VideoId == videoId)?.Artist ?? ""
             });
-            var equivalentSource = preparedLyricsPreview is
+            var equivalentSource = !ignoreSavedLyricsForVideo && preparedLyricsPreview is
                 { Availability: LyricsAvailability.Library, CueCount: > 0, SourceVideoId.Length: > 0 } &&
                 preparedLyricsPreview.SourceVideoId != videoId
                 ? _library.SelectMany(folder => folder.Videos).FirstOrDefault(item =>
@@ -1320,9 +1329,11 @@ public partial class MainWindow : Window
                 ? "Esta música ainda não tem letra completa salva."
                 : "Letra completa carregada da biblioteca. Edite se necessário e salve para atualizar.";
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
+            if (!ignoreSavedLyricsForVideo)
+                _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
+            UpdateSavedLyricsToggleForCurrentVideo();
             if (!keepEditorDraftForSameSong)
             {
                 if (!RestoreLyricsEditorSessionForCurrentVideo())
@@ -2023,7 +2034,7 @@ public partial class MainWindow : Window
         {
             var normalizedTrack = NormalizeMusicText(trackName);
             var normalizedArtist = NormalizeMusicText(artistName);
-            var localMatch = _library.SelectMany(folder => folder.Videos)
+            var localMatch = SavedLyricsOptOutActiveForCurrentVideo ? null : _library.SelectMany(folder => folder.Videos)
                 .Where(video => video.Cues.Count > 0 && !string.IsNullOrWhiteSpace(video.TrackName))
                 .FirstOrDefault(video =>
                     NormalizeMusicText(video.TrackName) == normalizedTrack &&

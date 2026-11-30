@@ -147,3 +147,14 @@ A CI #1330 já terminou SUCCESS e os artefatos estão publicados: portable ID `1
   - Instalador: ID `15407344339` — [baixar no GitHub Actions](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243/artifacts/15407344339).
 - **Tentativa intermediária #1334:** falhou somente porque `RETOMADA_ATUAL.md` não continha o cabeçalho literal `Próxima ação` exigido por `continuity_guard.py`. O cabeçalho foi restaurado no commit testado #1335; os testes de código seguiram aprovados.
 - **Limite restante:** CI confirma testes, compilação e empacotamento. Ainda falta abrir o pacote no computador afetado e confirmar reprodução direta com letra salva e projeção real/Holyrics. Não houve merge em `main`.
+
+
+## 30/11/2026 — Opção reversível para rejeitar uma sincronização salva incorreta no Ao Vivo
+- **Pedido do usuário após teste físico:** o carregamento direto do link e a preparação de Próxima/Pedidos funcionaram. A única ressalva foi permitir desmarcar a sincronização salva quando ela estiver errada, buscar a letra correta e não mexer no restante do que já funciona.
+- **Backup antes da mudança:** `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c` (HEAD anterior `cb8fd9cd0ee9a7ef5de88b26061de20b6066f126`).
+- **Implementação:** o painel Ao Vivo recebe um CheckBox “Usar sincronização salva”, marcado por padrão quando há frases salvas. Ao desmarcar, o Lyravoxen guarda uma cópia dos tempos em memória, limpa a projeção própria/Holyrics e suspende o uso desses tempos apenas no VideoId atual. A busca no catálogo fica livre e não reoferece imediatamente a mesma ficha local rejeitada.
+- **Reversibilidade:** marcar novamente restaura os tempos guardados. A opção não remove nem altera a ficha da Biblioteca/arquivo. Se houver rascunho não salvo, a reativação fica bloqueada até salvar ou descartar o rascunho, para não perder a edição.
+- **Salvar uma alternativa:** os resultados continuam entrando como rascunho; somente “Salvar cadastro” grava a versão corrigida. Ao salvar, o opt-out temporário é removido e a nova sincronização torna-se a versão ativa.
+- **Preservação dos fluxos:** a busca automática permanece igual quando a opção está marcada; a preparação pela aba Pedidos/Próxima e a projeção de faixas não rejeitadas continuam no mesmo caminho.
+- **Arquivos alterados nesta etapa:** MainWindow.xaml, MainWindow.xaml.cs, MainWindow.LinkLyrics.cs, MainWindow.LyricsEditor.cs, MainWindow.Help.cs e tests/csharp_lint.py.
+- **Estado:** aguardando CI. Depois da CI, testar no PC: desmarcar sincronização errada, buscar/usar outra, restaurar a anterior e confirmar que nenhuma ficha original foi apagada antes do salvamento explícito.
