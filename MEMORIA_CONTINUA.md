@@ -2580,3 +2580,11 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Captura no PreviewKeyDown da janela, antes do TextBox interno invisível consumir as setas. O ComboBox de versão mantém navegação nativa e a prioridade de confirmação por voz/toque é preservada.
 - Ao navegar, o filtro temporário e o texto interno de pesquisa são limpos; foco permanece na Central Bíblica. Ajuda Bíblia atualizada. Controle remoto não alterado.
 - Próximo: validar CI e testes, depois disponibilizar Portable/instalador como artefato da execução aprovada.
+
+
+## 30/11/2026 — Resultado final da navegação por setas: CI #1358 SUCCESS
+- Commit compilado: `7fb27c5074d02695bdec5ea6c79dfab1aff922d3` na branch `feature/lyrics-structure-fast-sync`.
+- CI #1358 concluída com SUCCESS nos dois jobs: `cloud-worker-tests` e `build`. Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/46512668922.
+- Artefatos publicados e disponíveis até 28/02/2027: `Lyravoxen-Windows-x64` (86.750.821 bytes), `Lyravoxen-Windows-x64-portable` (86.745.369 bytes) e `Lyravoxen-Installer-Windows-x64` (61.878.522 bytes).
+- O ZIP Portable e o instalador foram gerados a partir do commit 7fb27c5 que contém a navegação por teclado. Download pelo link da execução, seção Artifacts.
+- Testes automatizados passaram; ainda falta teste manual no computador com Holyrics aberto para confirmar o comportamento visual/teclas no ambiente do usuário.
