@@ -1,3 +1,35 @@
+## 13. Autorização adicional — Ao Vivo, preparação de Pedidos e Central Bíblica (29/11/2026)
+
+### Pedido do usuário
+- Uma letra sincronizada já salva deve ser usada automaticamente ao tocar uma música; o editor não deve exigir confirmação nem abrir alerta que bloqueie o Ao Vivo.
+- Um rascunho não pode interferir em outras abas/fluxos nem ser salvo/descartado sem autorização. A edição manual só deve ser necessária quando não existir letra sincronizada salva.
+- Ao preparar um pedido como próxima, cues sincronizadas existentes devem ser associadas automaticamente à faixa pelo VideoId, sem pesquisa manual.
+- Bíblia: pesquisa por prefixo parcial (ex.: “sa” abre Salmos), escolha imediata de capítulo e versículo abaixo/na mesma superfície, placas visuais de navegação e prévia do texto realmente disponível no PC. Quando a saída for Holyrics ARC, a prévia local deve identificar explicitamente a tradução local e nunca se apresentar como o texto ARC SBB 2009.
+- Estúdio: reconstruir a experiência visual a partir da referência FreeShow, com cartões grandes preenchendo quase toda a área útil, sidebar para pesquisa/edição/transição, seleção de um clique que projeta imediatamente, ação visível de limpar/sair da projeção e atalhos. A área Letras do controle remoto recebe equivalentes práticos.
+- Atualizar Ajuda. Proteger o que já funciona.
+
+### Decisões aprovadas
+- O fluxo Ao Vivo e a sessão de edição são conceitos separados. Uma alteração de rascunho não pode bloquear a reprodução nem ser aplicada à tela ao vivo.
+- A recuperação automática usa apenas correspondência exata por VideoId (ou identidade local específica já existente); não casar uma gravação de YouTube por título aproximado.
+- Dados sincronizados já salvos têm precedência sobre resultado remoto/rascunho. Não sobrescrever cues existentes pelo caminho automático.
+- Preparação de Pedidos deve preservar a lista e a fila, usando o método existente de preparação; modificar a área Pedidos somente se teste de integração revelar que o caminho atual não traz as cues por ID.
+- Não alterar player, serviço de áudio, roteamento, YouTube/WebView geral, Biblioteca Offline, Histórico, fila/JSON/modelo de Pedidos, outras abas nem integração Holyrics compartilhada sem autorização adicional.
+- Não mesclar a branch em `main`.
+
+### Sugestões ainda não aprovadas como implementação
+- Grade responsiva com quatro colunas quando houver largura e menos colunas em janelas estreitas.
+- Painel lateral contextual com pesquisa, editor e botões de transição em grupos compactos.
+- Seletor bíblico central com campo de busca, livros e placas de capítulos/versículos numa única janela sem depender de modal que impeça voltar ao conteúdo.
+- Atalhos sugeridos: setas para navegar, Enter para projetar, Esc/limpar para remover da tela e Ctrl+S para salvar; validar colisões com atalhos existentes antes de atribuir.
+
+### Arquivos permitidos e critérios
+- ManualSyncTab/estúdio: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, Remote área Letras, Help cadastro e testes próprios.
+- Bíblia: `MainWindow.xaml` (BibleWorkspaceTab), `MainWindow.QuickBible.cs`, `MainWindow.xaml.cs` (preview/search handlers necessários), Help Bíblia, testes de parser/fluxo.
+- Pedidos: `MainWindow.NextLyrics.cs`/`MainWindow.Requests.cs` apenas se houver falha reproduzível de associação automática por VideoId; nenhuma alteração à lista/pedidos JSON.
+- Exigir CI Windows, timeline, mobile, Help coverage, inspeção do diff, artefatos e lista honesta de testes manuais restantes.
+
+---
+
 > **Protocolo obrigatório de continuidade:** antes de investigar, editar ou responder sobre este projeto, leia primeiro [`AGENTS.md`](../AGENTS.md) (na raiz, use `AGENTS.md`), [`MEMORIA_CONTINUA.md`](../MEMORIA_CONTINUA.md), [`RETOMADA_ATUAL.md`](../RETOMADA_ATUAL.md), [`docs/HISTORICO_CADASTRO_LETRAS.md`](HISTORICO_CADASTRO_LETRAS.md) e o escopo atual. Registre a intenção e o estado no GitHub antes de iniciar mudanças. Preserve todo o histórico.
 
 # Escopo de reconstrução — Cadastro de Letras do Lyravoxen
