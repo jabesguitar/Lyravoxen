@@ -640,7 +640,7 @@ Check(draftSource.TrackName == "Canção original" &&
       draftSource.ExecutionOrder[0].LineOrder[0] == 0 &&
       Math.Abs(draftSource.TimelineAdjustments[0].DeltaSeconds - 0.25) < 0.001,
     "editor draft: edits to metadata/text/cues/sections/order/adjustments do not mutate saved LibraryVideo before Save");
-var savedDraftTarget = new LibraryVideo { VideoId = "draft-target" };
+var savedDraftTarget = new LibraryVideo { VideoId = "draft-target", Url = "https://www.youtube.com/watch?v=draft-target", Title = "Título original do vídeo" };
 editorDraft.CommitTo(savedDraftTarget);
 Check(savedDraftTarget.TrackName == "Título editado" &&
       savedDraftTarget.Composer == "Compositor editado" &&
@@ -654,6 +654,39 @@ Check(savedDraftTarget.TrackName == "Título editado" &&
       savedDraftTarget.ExecutionOrder[0].LineOrder[0] == 5 &&
       Math.Abs(savedDraftTarget.TimelineAdjustments[0].DeltaSeconds - 1.0) < 0.001,
     "editor draft: explicit CommitTo writes the full editor snapshot");
+var draftArchivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-editor-roundtrip-" + Guid.NewGuid().ToString("N") + ".json");
+try
+{
+    var draftArchive = new PermanentLyricsArchive(draftArchivePath);
+    draftArchive.Save(savedDraftTarget);
+    var restoredDraft = new PermanentLyricsArchive(draftArchivePath).Find("draft-target", savedDraftTarget.Url);
+    Check(restoredDraft is not null &&
+          restoredDraft.TrackName == "Título editado" &&
+          restoredDraft.Artist == "Artista editado" &&
+          restoredDraft.Composer == "Compositor editado" &&
+          restoredDraft.CopyrightNotice == "© 2026 Editora Revisada" &&
+          restoredDraft.CcliSongNumber == "654321" &&
+          restoredDraft.Title == "Título original do vídeo" &&
+          restoredDraft.FullLyrics == "Letra em revisão",
+        "editor: salvamento e reabertura preservam título, intérprete, compositor, direitos e letra digitados");
+    Check(restoredDraft!.Cues.Count == 1 &&
+          Math.Abs(restoredDraft.Cues[0].Seconds - 11) < 0.001 &&
+          restoredDraft.Cues[0].Text == "Frase em revisão" &&
+          restoredDraft.Cues[0].IsManual &&
+          restoredDraft.Sections[0].Lines[0] == "Verso em revisão" &&
+          restoredDraft.ExecutionOrder[0].LineOrder.SequenceEqual(new[] { 5 }) &&
+          Math.Abs(restoredDraft.TimelineAdjustments[0].DeltaSeconds - 1.0) < 0.001,
+        "editor: reabertura restaura cues, seções, ordem e ajustes de tempo");
+    Check(draftArchive.Find("different-video", savedDraftTarget.Url) is null,
+        "editor: sincronização não é herdada por outra gravação mesmo com URL informada");
+}
+finally
+{
+    if (File.Exists(draftArchivePath)) File.Delete(draftArchivePath);
+    if (File.Exists(draftArchivePath + ".bak")) File.Delete(draftArchivePath + ".bak");
+    if (File.Exists(draftArchivePath + ".tmp")) File.Delete(draftArchivePath + ".tmp");
+}
+
 editorDraft.Cues[0].Seconds = 12;
 editorDraft.Sections[0].Lines[0] = "Rascunho posterior";
 Check(Math.Abs(savedDraftTarget.Cues[0].Seconds - 11) < 0.001 &&
