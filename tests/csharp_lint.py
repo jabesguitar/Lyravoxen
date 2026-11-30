@@ -117,8 +117,8 @@ if 'BibleReferenceParser.FindBookByPrefix' not in quick_bible:
 if 'public static BibleBookInfo? FindBookByPrefix(string text, out string rest)' not in parser_text:
     problems.append('Bíblia: falta função de prefixo testável no BibleReferenceParser')
 lyrics_list=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
-if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="238"\s+ItemHeight="158"',lyrics_list.group(0)):
-    problems.append('Estúdio: a grade de cartões deve usar WrapPanel responsivo com dimensões compactas')
+if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="272"\s+ItemHeight="170"',lyrics_list.group(0)):
+    problems.append('Estúdio: a grade deve manter o WrapPanel responsivo atual (272x170), sem voltar a uma grade fixa')
 if lyrics_list and 'UniformGrid Columns="2"' in lyrics_list.group(0):
     problems.append('Estúdio: grade fixa de duas colunas ainda está presente')
 if 'várias colunas conforme a largura da janela' not in help_source:
