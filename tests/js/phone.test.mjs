@@ -10,7 +10,7 @@ const page_html=fs.readFileSync('./phone_page.html','utf8');
 const S={pin:'1234',now:null,next:null,manual:false,lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
- log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
+ log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,synchronized:false,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
 const live=()=>({queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
  next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
@@ -414,6 +414,24 @@ ok((await text('lyrics-paste-status')).includes('4 cartões gerados'),'controle 
 ok(await page.isEnabled('#b-lyrics-save'),'letra colada permanece como rascunho e pode ser salva após conferência');
 
 S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
+
+// 12g) letra sincronizada salva: controle remoto só projeta, não edita
+S.lyricsState.synchronized=true; S.lyricsState.canMark=true; S.lyricsState.unsaved=true;
+await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>document.getElementById('lyricsstatus').textContent.includes('letra sincronizada salva'));
+ok(await page.isDisabled('#lyrics-search-title')&&await page.isDisabled('#lyrics-search-artist'),'música sincronizada bloqueia pesquisa de letras no celular');
+ok(await page.isDisabled('#lyrics-external-paste')&&await page.isDisabled('#b-lyrics-paste'),'música sincronizada bloqueia colagem/geração de blocos no celular');
+ok(await page.isDisabled('#b-lyrics-search')&&await page.isDisabled('#b-lyrics-web-search'),'música sincronizada bloqueia pesquisa online e externa no celular');
+ok(await page.isDisabled('#b-lyrics-save')&&await page.isDisabled('#b-lyrics-discard'),'música sincronizada bloqueia salvar/descartar rascunhos no celular');
+ok(await page.isDisabled('#b-lyrics-mark')&&await page.isDisabled('#b-lyrics-repeat')&&await page.isDisabled('#b-lyrics-up')&&await page.isDisabled('#b-lyrics-down'),'música sincronizada bloqueia marcação e alteração da sequência no celular');
+ok(await page.isEnabled('#b-lyrics-clear')&&await page.isEnabled('#lyricslist .lyric-block'),'música sincronizada mantém limpeza do telão e cartões de projeção disponíveis');
+const projectCountBeforeLock=S.log.filter(x=>x[0]==='lyricsproject').length;
+await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(200);
+ok(S.log.filter(x=>x[0]==='lyricsproject').length===projectCountBeforeLock+1,'cartão de música sincronizada continua projetando no celular');
+await page.click('#b-lyrics-clear'); await page.waitForTimeout(200);
+ok(lastCall('lyricsclear')!==undefined,'limpar projeção continua disponível quando a letra está protegida');
+S.lyricsState.synchronized=false; await page.evaluate(()=>pollLive());
+await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').disabled);
 
 // 13) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
