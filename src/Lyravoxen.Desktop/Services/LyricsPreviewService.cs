@@ -58,7 +58,7 @@ internal static class LyricsPreviewService
 {
     private static readonly HttpClient Http = CreateHttp();
     private static readonly Dictionary<string, LyricsPreview> Cache = new();
-    private static readonly Dictionary<string, (string Title, string Channel)> VideoMetadataCache = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (string Title, string AuthorName)> VideoMetadataCache = new(StringComparer.Ordinal);
 
     private static HttpClient CreateHttp()
     {
@@ -94,7 +94,7 @@ internal static class LyricsPreviewService
     {
         if (string.IsNullOrWhiteSpace(videoId)) return null;
 
-        (string Title, string Channel) details;
+        (string Title, string AuthorName) details;
         var foundInCache = false;
         lock (VideoMetadataCache)
             foundInCache = VideoMetadataCache.TryGetValue(videoId, out details);
@@ -122,7 +122,7 @@ internal static class LyricsPreviewService
             }
         }
 
-        var parsed = TrackTitleParser.Parse(details.Title, details.Channel, knownArtists);
+        var parsed = TrackTitleParser.Parse(details.Title, details.AuthorName, knownArtists);
         if (!parsed.Confident && resolveAmbiguousOrder)
         {
             var order = await ResolveOrderAsync(parsed.PartA, parsed.PartB);
@@ -130,7 +130,7 @@ internal static class LyricsPreviewService
             else if (order == false) parsed = parsed with { Confident = true };
         }
 
-        return new LyricsVideoMetadata(details.Title, details.Channel, parsed.Track, parsed.Artist, parsed.Confident);
+        return new LyricsVideoMetadata(details.Title, details.AuthorName, parsed.Track, parsed.Artist, parsed.Confident);
     }
 
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
