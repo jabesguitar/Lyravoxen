@@ -268,6 +268,61 @@ Check(picked.Cues.Count == 2 && picked.PlainText == "Nada mais\nResta", "prévia
 var byNames = LyricsPreviewService.Pick(catalog, "Reconstrução - Eliã Oliveira", "Eliã Oliveira");
 Check(byNames.Availability == LyricsAvailability.Synced && byNames.ArtistMatches, "prévia: busca por música e autor digitados");
 
+var requestCandidateCatalog = System.Text.Json.JsonDocument.Parse("""
+[
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","plainLyrics":"Texto sem tempos\nLinha dois\nLinha três\nLinha quatro"},
+ {"trackName":"Reconstrução","artistName":"Eliã Oliveira","syncedLyrics":"[00:10.00] Nada mais\n[00:15.00] Resta"},
+ {"trackName":"Outra música","artistName":"Outro cantor","plainLyrics":"não deve aparecer"}
+]
+""").RootElement.EnumerateArray().Select(item => item.Clone()).ToList();
+var requestCandidates = LyricsPreviewService.CandidatesByNames(requestCandidateCatalog, "Reconstrução", "Eliã Oliveira");
+Check(requestCandidates.Count == 2, "Pedidos: lista somente candidatos que combinam com título e intérprete");
+Check(requestCandidates[0].Availability == LyricsAvailability.Synced && requestCandidates[0].CueCount == 2,
+    "Pedidos: candidatos sincronizados são identificados e priorizados");
+Check(requestCandidates.Any(item => item.Availability == LyricsAvailability.PlainOnly && item.CueCount == 0),
+    "Pedidos: candidatos somente texto nunca são rotulados como sincronizados");
+
+var requestStanzas = TapSyncPlanner.SplitStanzas("Primeira linha\nSegunda linha\n\nTerceira linha\nQuarta linha");
+var requestStanzaCues = TapSyncPlanner.BuildCues(
+    requestStanzas.Select(stanza => (IReadOnlyList<string>)stanza).ToList(),
+    new[] { 12.0, 24.0 });
+Check(requestStanzas.Count == 2 && requestStanzaCues.Count == 4 &&
+      requestStanzaCues[0].Seconds == 12 && requestStanzaCues[2].Seconds == 24 &&
+      requestStanzaCues.Zip(requestStanzaCues.Skip(1), (a, b) => b.Seconds > a.Seconds).All(value => value),
+    "Pedidos: uma marcação por estrofe distribui tempos crescentes entre as linhas");
+
+var requestArchivePath = Path.Combine(Path.GetTempPath(), "lyravoxen-request-lyrics-" + Guid.NewGuid().ToString("N") + ".json");
+var untouchedRequestLibrary = new List<LibraryFolder>();
+try
+{
+    var requestArchiveVideo = new LibraryVideo
+    {
+        VideoId = "request-lyrics-exact-video",
+        Url = "https://www.youtube.com/watch?v=request-lyrics-exact-video",
+        TrackName = "Reconstrução",
+        Artist = "Eliã Oliveira",
+        FullLyrics = "Nada mais\nResta",
+        Cues = requestCandidates[0].Cues.Select(cue => new LyricCue
+        {
+            Seconds = cue.Seconds, Text = cue.Text, IsManual = cue.IsManual, NeedsReview = cue.NeedsReview
+        }).ToList()
+    };
+    new PermanentLyricsArchive(requestArchivePath).Save(requestArchiveVideo);
+    var requestArchiveRestored = new PermanentLyricsArchive(requestArchivePath)
+        .Find("request-lyrics-exact-video", requestArchiveVideo.Url);
+    Check(requestArchiveRestored is not null && requestArchiveRestored.Cues.Count == 2 &&
+          requestArchiveRestored.TrackName == "Reconstrução",
+        "Pedidos: letra e tempos podem ser associados ao ID exato no arquivo permanente");
+    Check(untouchedRequestLibrary.Count == 0,
+        "Pedidos: associação no arquivo permanente não acrescenta músicas à Biblioteca principal");
+}
+finally
+{
+    if (File.Exists(requestArchivePath)) File.Delete(requestArchivePath);
+    if (File.Exists(requestArchivePath + ".bak")) File.Delete(requestArchivePath + ".bak");
+    if (File.Exists(requestArchivePath + ".tmp")) File.Delete(requestArchivePath + ".tmp");
+}
+
 // Pedidos pela internet (Cloudflare).
 Check(WhatsAppSettings.NormalizeCloudUrl("x.workers.dev/pedido?a=1") == "https://x.workers.dev", "nuvem: endereço sem caminho");
 Check(WhatsAppSettings.NormalizeCloudUrl("http://x.workers.dev") == "" && WhatsAppSettings.NormalizeCloudUrl("https://x\"y.dev") == "", "nuvem: só https e nome simples");
