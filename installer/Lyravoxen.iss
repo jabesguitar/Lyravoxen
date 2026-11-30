@@ -1,5 +1,5 @@
 #define MyAppName "Lyravoxen"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Lyravoxen"
 
 [Setup]
@@ -9,7 +9,7 @@ AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppComments=Estúdio de letras, sincronização musical e projeção
 UninstallDisplayName={#MyAppName}
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.1.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Estúdio de letras, sincronização musical e projeção
 VersionInfoProductName={#MyAppName}

@@ -1,3 +1,8 @@
+# RETOMADA — Cadastro de Letras v1.1 (30/11/2026)
+> Protocolo: ver `AGENTS.md`. Objetivo ativo: validar no CI e no PC a nova aba. Próxima ação: rodar o CI; se o build falhar, ler o log e corrigir só a causa. Detalhes em `docs/HISTORICO_CADASTRO_LETRAS.md`.
+
+---
+
 
 
 ## 30/11/2026 — Confirmação final da branch/documentação no CI #1294

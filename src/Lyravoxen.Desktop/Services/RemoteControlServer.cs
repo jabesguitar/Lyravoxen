@@ -454,7 +454,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div class="dim" id="lyrics-paste-status" aria-live="polite"></div>
  </div>
  <div class="card">
-  <h2>♫ Letras — música atual</h2>
+  <h2>♫ Cadastro de letras v1.1 — música atual</h2>
   <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
   <div id="lyricsdetails" class="dim"></div>
   <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>

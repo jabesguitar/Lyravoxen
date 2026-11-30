@@ -214,7 +214,7 @@ public partial class MainWindow
 
     private static readonly HelpPage RegisterHelp = new(
         "Cadastrar letra",
-        "Estúdio de Letras: a grade agora distribui os cartões automaticamente em várias colunas conforme a largura disponível, com cartões mais compactos para mostrar mais blocos ao mesmo tempo. A lateral concentra prévia e ferramentas; um clique no cartão projeta imediatamente. Salvar grava o cadastro e os tempos.",
+        "Cadastro de Letras (v1.1): aba reconstruída. A grade de blocos ocupa quase toda a tela; as ferramentas ficam no painel direito em 4 abas (Projetar, Letra, Buscar, Sincronizar). Um clique projeta. Atalhos: ←→/F6/F7 navegam, 1–9 saltam ao bloco, Home/End, PageUp/PageDown, Enter/F8 projeta, B ou F9 limpa, Espaço marca tempo, Ctrl+S salva.",
         new[]
         {
             new HelpItem("Título da música / Intérprete", "São os únicos campos visíveis de identificação e pesquisa. O campo interno de compositor permanece preservado em fichas antigas e metadados importados, mas não é exigido para pesquisar."),

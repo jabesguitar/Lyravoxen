@@ -1363,6 +1363,40 @@ public partial class MainWindow
             return;
         }
 
+        // Atalhos rápidos de operação (Cadastro de Letras): sem duplo clique.
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && !Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
+        {
+            var count = LyricsLineCardsList.Items.Count;
+            int digit = e.Key >= Key.D1 && e.Key <= Key.D9 ? e.Key - Key.D1
+                : e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9 ? e.Key - Key.NumPad1 : -1;
+            if (digit >= 0 && digit < count)
+            {
+                LyricsLineCardsList.SelectedIndex = digit;
+                LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+                e.Handled = true;
+                return;
+            }
+            if ((e.Key == Key.Home || e.Key == Key.End) && count > 0)
+            {
+                LyricsLineCardsList.SelectedIndex = e.Key == Key.Home ? 0 : count - 1;
+                LyricsLineCardsList.ScrollIntoView(LyricsLineCardsList.SelectedItem);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.PageUp || e.Key == Key.PageDown)
+            {
+                NavigateLyricsEditorBlock(e.Key == Key.PageUp ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.B)
+            {
+                ClearLyricsProjection_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (e.Key is Key.Left or Key.Up)
         {
             NavigateLyricsEditorBlock(-1);
@@ -1740,13 +1774,13 @@ public partial class MainWindow
             return "O texto excede o limite de 20.000 caracteres. Reduza a letra antes de enviar.";
 
         if (_lyricsEditorHasUnsavedChanges)
-            return "Há alterações não salvas no Estúdio de Letras. Salve ou descarte esse rascunho no Controle antes de importar outro texto.";
+            return "Há alterações não salvas no Cadastro de Letras. Salve ou descarte esse rascunho no Controle antes de importar outro texto.";
 
         var track = MusicTrackBox.Text.Trim();
         var artist = MusicArtistBox.Text.Trim();
         if (!StageLyricsCatalogResult(track, artist, text, Array.Empty<LyricCue>()))
             return string.IsNullOrWhiteSpace(StatusText.Text)
-                ? "Não foi possível importar o texto para o Estúdio de Letras."
+                ? "Não foi possível importar o texto para o Cadastro de Letras."
                 : StatusText.Text;
 
         return $"✅ Letra recebida do Controle. {_lyricsEditorCards.Count} cartões gerados no rascunho. Confira a sequência e use Salvar cadastro quando estiver pronta.";

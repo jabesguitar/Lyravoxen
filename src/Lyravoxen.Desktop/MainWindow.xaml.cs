@@ -1473,7 +1473,7 @@ public partial class MainWindow : Window
         }
         if (!CanBeginLegacyCueEdit()) return;
         StageLegacyCueChanges("Letra completa preparada no rascunho. Clique em Salvar cadastro para gravar.", replacementLyrics: fullLyrics);
-        StatusText.Text = "Letra completa preparada. A biblioteca não foi alterada; use Salvar cadastro no Estúdio de Letras.";
+        StatusText.Text = "Letra completa preparada. A biblioteca não foi alterada; use Salvar cadastro no Cadastro de Letras.";
     }
 
     private async Task BeginAutomaticSyncAfterSaveAsync(bool lyricsChanged)
@@ -2857,7 +2857,7 @@ public partial class MainWindow : Window
         if (_currentVideo is null) return false;
         if (!_lyricsEditorHasUnsavedChanges || _legacyCueDraftPendingSave) return true;
         System.Windows.MessageBox.Show(this,
-            "Há alterações não salvas no Estúdio de Letras. Salve ou descarte esse rascunho antes de editar pela lista antiga de frases.",
+            "Há alterações não salvas no Cadastro de Letras. Salve ou descarte esse rascunho antes de editar pela lista antiga de frases.",
             "Cadastro de Letras — rascunho pendente",
             MessageBoxButton.OK, MessageBoxImage.Information);
         return false;

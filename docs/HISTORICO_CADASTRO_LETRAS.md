@@ -1,3 +1,15 @@
+> Protocolo: ver `AGENTS.md`.
+
+## Cadastro de Letras v1.1 — reconstrução do layout (30/11/2026)
+- **Pedido do usuário:** refazer a aba do zero, sem herdar o visual anterior; usar todo o espaço; nome "Cadastro de letras"; logotipo/nome apenas como relevo; atalhos de projeção rápida; histórico MD, Ajuda e versão.
+- **Feito:** novo layout em `MainWindow.xaml` (aba `ManualSyncTab`): barra superior única (título, intérprete, buscar, estado); grade de blocos ocupando a área principal (cartões 272×170, fonte 19) com marca d'água ♫ + nome em relevo; painel direito com 4 abas (Projetar, Letra, Buscar, Sincronizar); rodapé compacto.
+- **Atalhos novos** (`LyricsEditorNavigation_PreviewKeyDown`): 1–9 saltam ao bloco, Home/End, PageUp/PageDown, B limpa a projeção (além de F6/F7/F8/F9, setas, Espaço, Ctrl+S).
+- **Renomeado** para "Cadastro de Letras" (aba, cabeçalho, Ajuda, mensagens). Ajuda atualizada. Versão 1.1.0 (csproj, instalador, título do controle remoto).
+- **Preservado:** todos os `x:Name` e handlers originais (verificado por script), lógica de projeção, salvamento, sincronização, player, Bíblia, Holyrics e demais abas.
+- **Verificação:** XAML é XML válido; nomes/eventos conferidos. **Build WPF e CI NÃO foram executados nesta etapa** (sem .NET no ambiente) — aguardam o CI do GitHub. Testes físicos (monitor/Holyrics) pendentes.
+
+---
+
 ## FECHAMENTO DA ETAPA — Estúdio de Letras, proteção Ao Vivo e Bíblia (29/11/2026)
 
 **Resultado do CI: aprovado.** Workflow [Windows build #1255](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456), commit final `444baad3c1bea6d884239fc42705b0efb01174ad`, conclusão `success`. O workflow concluiu ambos os jobs: `cloud-worker-tests` e `build`.
