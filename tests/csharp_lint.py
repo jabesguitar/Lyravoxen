@@ -91,3 +91,35 @@ if not re.search(r'InitializeComponent\(\);\s*InitializeLyricsEditor\(\);',main_
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: nada suspeito encontrado.')
+
+# 6) Regressões de continuidade: rascunho isolado, prefixos bíblicos e densidade do Estúdio.
+quick_bible_path=os.path.join(D,'MainWindow.QuickBible.cs')
+parser_path=os.path.join(D,'Models','BibleReferenceParser.cs')
+help_path=os.path.join(D,'MainWindow.Help.cs')
+quick_bible=open(quick_bible_path,encoding='utf-8').read()
+parser_text=open(parser_path,encoding='utf-8').read()
+help_source=open(help_path,encoding='utf-8').read()
+load_match=re.search(r'private async Task<bool> LoadVideoAsync\(.*?(?=\n    private static string NormalizeMusicText)',main_text,re.S)
+if not load_match:
+    problems.append('Ao Vivo: não foi possível localizar o corpo de LoadVideoAsync para validar isolamento do rascunho')
+else:
+    load_body=load_match.group(0)
+    if 'StoreLyricsEditorSessionBeforeMediaTransition();' not in load_body:
+        problems.append('Ao Vivo: troca de faixa não preserva o rascunho da faixa anterior')
+    if 'RestoreLyricsEditorSessionForCurrentVideo()' not in load_body:
+        problems.append('Ao Vivo: troca de faixa não restaura o rascunho correspondente ao VideoId')
+    if 'MessageBox.Show' in load_body:
+        problems.append('Ao Vivo: LoadVideoAsync não pode abrir modal de confirmação de rascunho')
+    if '_currentVideo = preparedVideo ?? archivedLyrics' not in load_body or 'CueTimeline.Normalize(_currentVideo.Cues)' not in load_body:
+        problems.append('Ao Vivo: cues salvas devem ser recuperadas antes de inicializar o player')
+if 'BibleReferenceParser.FindBookByPrefix' not in quick_bible:
+    problems.append('Bíblia: a digitação rápida deve usar o localizador compartilhado de prefixos')
+if 'public static BibleBookInfo? FindBookByPrefix(string text, out string rest)' not in parser_text:
+    problems.append('Bíblia: falta função de prefixo testável no BibleReferenceParser')
+lyrics_list=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
+if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="238"\s+ItemHeight="158"',lyrics_list.group(0)):
+    problems.append('Estúdio: a grade de cartões deve usar WrapPanel responsivo com dimensões compactas')
+if lyrics_list and 'UniformGrid Columns="2"' in lyrics_list.group(0):
+    problems.append('Estúdio: grade fixa de duas colunas ainda está presente')
+if 'várias colunas conforme a largura da janela' not in help_source:
+    problems.append('Ajuda: descrever a grade responsiva atual do Estúdio')
