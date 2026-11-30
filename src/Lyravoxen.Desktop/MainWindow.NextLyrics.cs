@@ -84,16 +84,24 @@ public partial class MainWindow
         if (videoId is null) return "Letra: não dá para verificar (o link não é de um vídeo do YouTube).";
 
         var archived = _permanentLyrics?.Find(videoId, request.Url);
-        if (archived is not null &&
-            (!string.IsNullOrWhiteSpace(archived.FullLyrics) || archived.Cues.Count > 0))
+        var librarySaved = LyricsPreviewService.LibraryMatch(videoId, _library);
+
+        if (archived is { Cues.Count: > 0 })
         {
             var preview = LyricsPreviewService.FromSavedVideo(archived);
             return preview.Headline + " · arquivo permanente" +
                 (preview.Preview.Length > 0 ? "\n" + preview.Preview.Replace("\n", " / ") : "");
         }
-
-        if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved)
-            return saved.Headline + (saved.Preview.Length > 0 ? "\n" + saved.Preview.Replace("\n", " / ") : "");
+        if (librarySaved is { CueCount: > 0 })
+            return librarySaved.Headline + (librarySaved.Preview.Length > 0 ? "\n" + librarySaved.Preview.Replace("\n", " / ") : "");
+        if (archived is not null && !string.IsNullOrWhiteSpace(archived.FullLyrics))
+        {
+            var preview = LyricsPreviewService.FromSavedVideo(archived);
+            return preview.Headline + " · arquivo permanente" +
+                (preview.Preview.Length > 0 ? "\n" + preview.Preview.Replace("\n", " / ") : "");
+        }
+        if (librarySaved is not null)
+            return librarySaved.Headline + (librarySaved.Preview.Length > 0 ? "\n" + librarySaved.Preview.Replace("\n", " / ") : "");
 
         var cached = LyricsPreviewService.Cached(videoId);
         if (cached is null)

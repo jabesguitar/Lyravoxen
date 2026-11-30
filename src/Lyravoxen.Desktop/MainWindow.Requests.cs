@@ -597,6 +597,9 @@ public partial class MainWindow
                 candidateContent.Children.Add(RequestText(candidate.FoundTrack +
                     (string.IsNullOrWhiteSpace(candidate.FoundArtist) ? "" : " — " + candidate.FoundArtist),
                     13, true, "#FFFFFF"));
+                if (!candidate.ArtistMatches)
+                    candidateContent.Children.Add(RequestText("⚠ O intérprete não confere com o pedido. Confira a gravação antes de usar.",
+                        10, true, "#F3C969"));
                 candidateContent.Children.Add(RequestText(candidate.Preview, 11, false, "#D9E8F5"));
                 var candidateActions = new System.Windows.Controls.WrapPanel();
                 var selectedCandidate = candidate;
@@ -700,7 +703,7 @@ public partial class MainWindow
     }
 
     private LibraryVideo CreateRequestLyricsArchiveVideo(
-        SongRequest request, string videoId, string track, string artist, string plainText)
+        SongRequest request, string videoId, string track, string artist)
     {
         var existing = _permanentLyrics?.Find(videoId, request.Url);
         return existing ?? new LibraryVideo
@@ -722,8 +725,22 @@ public partial class MainWindow
             return;
         }
 
+        if (!candidate.ArtistMatches &&
+            System.Windows.MessageBox.Show(_requestsWindow ?? this,
+                "O intérprete retornado pelo catálogo não corresponde claramente ao intérprete informado no pedido. Deseja usar esta versão mesmo assim?",
+                "Conferir versão da letra", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
         if (candidate.Availability == LyricsAvailability.Synced && candidate.Cues.Count >= 2)
         {
+            if (librarySync is { CueCount: > 0 })
+            {
+                workspace.Status = "A Biblioteca já contém " + librarySync.CueCount +
+                    " tempos sincronizados para este vídeo. A sincronização existente foi preservada.";
+                RefreshRequestsWindow();
+                return;
+            }
             var existing = _permanentLyrics?.Find(videoId, request.Url);
             if (existing is { Cues.Count: > 0 })
             {
@@ -735,7 +752,7 @@ public partial class MainWindow
 
             var track = string.IsNullOrWhiteSpace(candidate.FoundTrack) ? workspace.Track.Trim() : candidate.FoundTrack;
             var artist = string.IsNullOrWhiteSpace(candidate.FoundArtist) ? workspace.Artist.Trim() : candidate.FoundArtist;
-            var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist, candidate.PlainText);
+            var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist);
             archived.VideoId = videoId;
             archived.Url = request.Url;
             archived.TrackName = track;
@@ -784,6 +801,13 @@ public partial class MainWindow
             return;
         }
 
+        var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
+        if (librarySync is { CueCount: > 0 })
+        {
+            workspace.Status = "A Biblioteca já contém sincronização para este vídeo. A versão existente foi preservada.";
+            RefreshRequestsWindow();
+            return;
+        }
         var existing = _permanentLyrics?.Find(videoId, request.Url);
         if (existing is { Cues.Count: > 0 })
         {
@@ -803,7 +827,7 @@ public partial class MainWindow
         workspace.Track = track;
         workspace.Artist = artist;
         workspace.ManualText = plainText;
-        var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist, plainText);
+        var archived = CreateRequestLyricsArchiveVideo(request, videoId, track, artist);
         archived.VideoId = videoId;
         archived.Url = request.Url;
         archived.TrackName = track;
@@ -961,6 +985,13 @@ public partial class MainWindow
             cues[i].SourceLineIndex = i;
         }
 
+        var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
+        if (librarySync is { CueCount: > 0 })
+        {
+            workspace.Status = "A Biblioteca já contém uma sincronização para este vídeo. A versão existente foi preservada.";
+            RefreshRequestsWindow();
+            return;
+        }
         var existing = _permanentLyrics?.Find(videoId, request.Url);
         if (existing is { Cues.Count: > 0 })
         {

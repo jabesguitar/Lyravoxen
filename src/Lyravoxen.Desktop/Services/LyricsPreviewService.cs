@@ -211,11 +211,16 @@ internal static class LyricsPreviewService
         try
         {
             var items = new List<JsonElement>();
-            foreach (var query in queries.Distinct(StringComparer.Ordinal))
+            var uniqueQueries = queries.Distinct(StringComparer.Ordinal).Take(4).ToList();
+            for (var index = 0; index < uniqueQueries.Count; index++)
             {
-                items.AddRange(await SearchCatalogQueriesAsync(new[] { query }));
-                if (items.Count >= 20) break;
-                if (query != queries.Last()) await Task.Delay(250);
+                items.AddRange(await SearchCatalogQueriesAsync(new[] { uniqueQueries[index] }));
+                if (items.Count >= 20)
+                {
+                    items = items.Take(20).ToList();
+                    break;
+                }
+                if (index + 1 < uniqueQueries.Count) await Task.Delay(300);
             }
 
             var candidates = CandidatesByNames(items, track, artist);
