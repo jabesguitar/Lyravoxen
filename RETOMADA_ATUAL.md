@@ -1,3 +1,46 @@
+# RETOMADA ATUAL — Central Bíblica: pesquisa pelo teclado e correção visual (30/11/2026)
+
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**HEAD de partida:** `c67e6db2dbb6b7e9f5837e36d08091a63d0c39f9` — CI #1349 SUCCESS.  
+**Backup pré-código:** `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.  
+**Histórico específico:** `docs/HISTORICO_BIBLIA.md`.
+
+## Pedido aprovado
+- Remover a barra de pesquisa fixa, liberando espaço para leitura, livros, capítulos e versículos.
+- Pesquisar por digitação direta no teclado, com filtro incremental e apresentação das opções na grade, seguindo a referência Holyrics enviada.
+- Reposicionar os controles no topo da área de seleção; diminuir a altura do painel de livros e ampliar capítulos/versículos e leitura.
+- Corrigir os erros exibidos no relatório sem alterar as demais áreas funcionais.
+- Atualizar histórico, Ajuda e Controle remoto somente quando necessário para o fluxo bíblico.
+
+## Diagnóstico confirmado no relatório
+- `ResourceReferenceKeyNotFoundException`: `BibleVerseListPanel` ausente.
+- `InvalidCastException`: `ApplyBibleVerseLayout(Boolean)`, MainWindow.xaml.cs:586, converte `MS.Internal.NamedObject` em `ItemsPanelTemplate`.
+- O relatório também contém erros independentes antigos de Whisper, Holyrics indisponível em 127.0.0.1:8091 e editor de letras. Eles não fazem parte desta correção sem reprodução e autorização específica.
+
+## Limites de escopo
+Alterar apenas `BibleWorkspaceTab`, lógica de pesquisa/teclado e carregamento de versículos, Ajuda Bíblia e testes específicos. Preservar parser/66 livros, integração e projeção Holyrics, fontes/edições, favoritos/histórico, microfone e todos os outros módulos. Não mesclar em `main`.
+
+## Critérios de aceite
+- Nenhuma barra de pesquisa fixa visível.
+- Digitação em foco na aba Bíblia filtra livros e referências; prefixos ambíguos exibem opções; referência completa seleciona livro/capítulo/versículo sem projetar automaticamente.
+- Mais espaço vertical para capítulos/versículos e leitura; grade de livros compacta.
+- Nenhuma exceção por recursos WPF inexistentes ou conversão de template.
+- Testes C#, Help coverage, Worker/mobile, build WPF/Windows e artefatos aprovados.
+- Confirmar que os comandos e a projeção Holyrics continuam preservados.
+
+## Status
+- [x] Relatório e capturas analisados.
+- [x] Código e layout atuais auditados.
+- [x] Backup criado antes do código.
+- [ ] Registro pré-implementação commitado.
+- [ ] Correções de layout/teclado e erro WPF.
+- [ ] CI completa e revisão de diff.
+- [ ] Teste manual do usuário.
+
+**Próxima ação:** registrar esta etapa antes de editar código; em seguida fazer a alteração mínima na Central Bíblica e validar na CI.
+
+---
+
 ## 30/11/2026 — Resultado da reconstrução da Central Bíblica (CI #1346 SUCCESS)
 
 **Estado atual:** implementação funcional compilada e empacotada na branch `feature/lyrics-structure-fast-sync`. **HEAD:** `7896bb51478ff528ac1688f202da7e0b8005fca5`. **Execução:** [Windows build #1346 — SUCCESS nos dois jobs](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181).
