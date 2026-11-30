@@ -123,9 +123,18 @@ public partial class MainWindow
                     }
                     case "lyricsstate": return BuildRemoteLyricsStateJson();
                     case "lyricsbuild": return RebuildRemoteLyricsCards();
-                    case "lyricssearch": return await SearchLyricsForRemoteAsync(argument);
-                    case "lyricsuse": return UseRemoteLyricsSearchResult(argument);
-                    case "lyricspaste": return PasteRemoteLyricsIntoDraft(argument);
+                    case "lyricssearch":
+                        if (CurrentVideoHasSavedSynchronization())
+                            return "Esta faixa já tem letra sincronizada salva. A busca e a edição estão protegidas; use os blocos para projetar.";
+                        return await SearchLyricsForRemoteAsync(argument);
+                    case "lyricsuse":
+                        if (CurrentVideoHasSavedSynchronization())
+                            return "A sincronização salva desta gravação não pode ser substituída por uma pesquisa.";
+                        return UseRemoteLyricsSearchResult(argument);
+                    case "lyricspaste":
+                        if (CurrentVideoHasSavedSynchronization())
+                            return "Esta gravação já tem letra sincronizada salva. A colagem/edição está bloqueada; a projeção dos blocos continua disponível.";
+                        return PasteRemoteLyricsIntoDraft(argument);
                     case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
                     case "lyricsclear": return ClearLiveProjectionForRemote();
                     case "lyricsmark": return MarkRemoteLyricsCard();
