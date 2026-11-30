@@ -1646,7 +1646,7 @@ public partial class MainWindow : Window
             _manualDraftProjectionActive = false;
             _manualDraftCues.Clear();
             StatusText.Text = "Não há linhas válidas para reconhecimento nesta letra. O rascunho foi preservado; confira o texto antes de iniciar.";
-            AppLog.Warn("Reconhecimento não iniciado: sequência de cartões sem linhas projetáveis.");
+            AppLog.Info("AVISO: reconhecimento não iniciado; sequência de cartões sem linhas projetáveis.");
             return;
         }
         _manualDraftCues.Clear();
