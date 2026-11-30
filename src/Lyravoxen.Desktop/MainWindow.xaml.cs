@@ -678,6 +678,8 @@ public partial class MainWindow : Window
 
     private bool HandleBibleKeyboardNavigation(System.Windows.Input.KeyEventArgs e)
     {
+        // Não roubar as setas quando o operador está escolhendo a versão no ComboBox.
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.ComboBox) return false;
         var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
         var modifiers = System.Windows.Input.Keyboard.Modifiers;
         var direction = key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Up or System.Windows.Input.Key.PageUp ? -1
@@ -3342,9 +3344,6 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        // A Central Bíblica recebe as setas mesmo quando o foco está no campo interno invisível.
-        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleKeyboardNavigation(e)) return;
-
         // Esc limpa somente a projeção; não encerra a música nem fecha o Lyravoxen.
         if (e.Key == System.Windows.Input.Key.Escape)
         {
@@ -3363,6 +3362,9 @@ public partial class MainWindow : Window
 
         // Voz (F4), confirmação da Bíblia e marcação por toque têm prioridade sobre os demais atalhos.
         if (HandleVoiceAndTapKeys(e)) return;
+
+        // Tratar setas antes do TextBox interno invisível consumir os movimentos.
+        if (WorkspaceTabs.SelectedItem == BibleWorkspaceTab && HandleBibleKeyboardNavigation(e)) return;
 
         // Não interceptar atalhos enquanto o operador digita ou navega no navegador incorporado.
         if (e.OriginalSource is System.Windows.Controls.TextBox or

@@ -2572,3 +2572,11 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Backup anterior: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
 - CI #1352 iniciou no commit documental `eb1f883`, anterior ao código; não marcar como aprovação da implementação. CI de `8e8531d` ou posterior ainda pendente.
 - Pendências: confirmar CI, testar layout/teclado/versículos e projeção no computador/Holyrics. Não mexer em Ao Vivo, Cadastro de Letras, Próxima Música, Pedidos, Biblioteca Offline ou player.
+
+
+## 30/11/2026 — Navegação bíblica por setas (implementação enviada à CI)
+- Pedido do usuário: navegação completa pela seta do teclado, como no Holyrics, com cópia disponível na compilação do GitHub.
+- Implementação: ←/→ navega versículo anterior/próximo e projeta; ↑/↓ navega capítulo anterior/próximo e projeta o primeiro/último versículo; Ctrl+←/→ e PageUp/PageDown navegam capítulos; Ctrl+Shift+setas navegam livros. Limites de primeiro/último livro/capítulo geram status explicativo.
+- Captura no PreviewKeyDown da janela, antes do TextBox interno invisível consumir as setas. O ComboBox de versão mantém navegação nativa e a prioridade de confirmação por voz/toque é preservada.
+- Ao navegar, o filtro temporário e o texto interno de pesquisa são limpos; foco permanece na Central Bíblica. Ajuda Bíblia atualizada. Controle remoto não alterado.
+- Próximo: validar CI e testes, depois disponibilizar Portable/instalador como artefato da execução aprovada.

@@ -1,3 +1,17 @@
+
+
+## 30/11/2026 — Navegação bíblica por setas (implementação enviada à CI)
+- Pedido do usuário: navegação completa pela seta do teclado, como no Holyrics, com cópia disponível na compilação do GitHub.
+- Implementação: ←/→ navega versículo anterior/próximo e projeta; ↑/↓ navega capítulo anterior/próximo e projeta o primeiro/último versículo; Ctrl+←/→ e PageUp/PageDown navegam capítulos; Ctrl+Shift+setas navegam livros. Limites de primeiro/último livro/capítulo geram status explicativo.
+- Captura no PreviewKeyDown da janela, antes do TextBox interno invisível consumir as setas. O ComboBox de versão mantém navegação nativa e a prioridade de confirmação por voz/toque é preservada.
+- Ao navegar, o filtro temporário e o texto interno de pesquisa são limpos; foco permanece na Central Bíblica. Ajuda Bíblia atualizada. Controle remoto não alterado.
+- Próximo: validar CI e testes, depois disponibilizar Portable/instalador como artefato da execução aprovada.
+
+## Próxima ação
+Aguardar CI da navegação por setas, confirmar build/testes; então disponibilizar Portable/instalador no artefato aprovado e solicitar teste manual no Holyrics.
+
+---
+
 ## Implementação enviada para CI — commit 8e8531d
 - Removida a barra visual de pesquisa fixa; o campo interno de referência permanece invisível para preservar o parser/atalhos já existentes. A digitação na aba Bíblia continua roteada pelo PreviewTextInput para o filtro incremental; Enter mantém o comportamento de projetar a referência completa.
 - Toolbar compactada: seletor de versão, atualização Holyrics e microfone permanecem; instrução passa a orientar digitação direta.

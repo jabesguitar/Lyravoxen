@@ -121,3 +121,11 @@ Registrar a retomada e então implementar o modo de digitação direta, eliminar
 - Não alterados: parser, tabela dos 66 livros, leitor/cache, HolyricsClient, projeção, favoritos/histórico, microfone, controle remoto, player, letras, Pedidos e biblioteca offline.
 - CI #1352 foi disparada antes do commit de código, no HEAD documental `eb1f883`; não é evidência de validação da implementação. Aguardar execução em `8e8531d` ou posterior.
 - Próximos testes: build WPF, static/help, teste de referência O/OS/Ob e completa, confirmar ausência das exceções WPF, revisar diff e realizar teste manual no Holyrics.
+
+
+## 30/11/2026 — Navegação bíblica por setas (implementação enviada à CI)
+- Pedido do usuário: navegação completa pela seta do teclado, como no Holyrics, com cópia disponível na compilação do GitHub.
+- Implementação: ←/→ navega versículo anterior/próximo e projeta; ↑/↓ navega capítulo anterior/próximo e projeta o primeiro/último versículo; Ctrl+←/→ e PageUp/PageDown navegam capítulos; Ctrl+Shift+setas navegam livros. Limites de primeiro/último livro/capítulo geram status explicativo.
+- Captura no PreviewKeyDown da janela, antes do TextBox interno invisível consumir as setas. O ComboBox de versão mantém navegação nativa e a prioridade de confirmação por voz/toque é preservada.
+- Ao navegar, o filtro temporário e o texto interno de pesquisa são limpos; foco permanece na Central Bíblica. Ajuda Bíblia atualizada. Controle remoto não alterado.
+- Próximo: validar CI e testes, depois disponibilizar Portable/instalador como artefato da execução aprovada.
