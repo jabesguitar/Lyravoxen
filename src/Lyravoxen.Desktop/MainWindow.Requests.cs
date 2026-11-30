@@ -683,15 +683,18 @@ public partial class MainWindow
                 "Lyravoxen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        _nextVideoUrl = "https://www.youtube.com/watch?v=" + videoId;
-        SaveNextVideoPreference();
-        NextTrackText.Text = "Próxima faixa preparada (" + videoId + ")" +
-                             (string.IsNullOrWhiteSpace(request.Name) ? "" : ": " + request.Name) +
-                             ". A música atual continua tocando até você selecionar Tocar próxima.";
-        PlayNextButton.IsEnabled = true;
+        var (prepared, message) = PrepareNextForRemote(videoId, request.Name, replace: true);
+        if (!prepared)
+        {
+            StatusText.Text = message;
+            return;
+        }
+
         StatusText.Text = "Próxima música preparada a partir do pedido" +
-                          (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + ".");
-        RefreshNextLyricsPreview();
+                          (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + " .") +
+                          (message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)
+                              ? " A letra sincronizada já está pronta para tocar."
+                              : "");
         RemoveRequest(request);
     }
 

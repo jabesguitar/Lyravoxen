@@ -3960,11 +3960,13 @@ public partial class MainWindow : Window
 
     private void PlayLocalAudio(LibraryVideo video, double? startSeconds = null, bool preserveProjection = false)
     {
-        var keepSameSongDraft = _lyricsEditorHasUnsavedChanges && _currentVideo is not null &&
-            _lyricsEditorDraft is not null && OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
-        if (_lyricsEditorHasUnsavedChanges && !keepSameSongDraft &&
-            !ConfirmDiscardLyricsEditorChanges("trocar de música")) return;
-        if (keepSameSongDraft) CaptureLyricsEditorDraftBeforeMediaTransition();
+        var keepSameSongDraft = _currentVideo is not null &&
+            OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
+        if (keepSameSongDraft)
+            CaptureLyricsEditorDraftBeforeMediaTransition();
+        else
+            StoreLyricsEditorSessionBeforeMediaTransition();
+
         try
         {
             if (string.IsNullOrWhiteSpace(video.LocalPath) || !File.Exists(video.LocalPath))
@@ -3974,10 +3976,16 @@ public partial class MainWindow : Window
             _audioTimer.Stop();
             _isLocalAudioPlaying = false;
             _playbackEnded = false;
-            _manualDraftActive = false;
-            _manualDraftLines.Clear();
-            _manualDraftIndex = 0;
-            if (!keepSameSongDraft) ManualLyricsBox.Clear();
+            if (!keepSameSongDraft)
+            {
+                _manualDraftActive = false;
+                _manualDraftLines.Clear();
+                _manualDraftIndex = 0;
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try { ManualLyricsBox.Clear(); }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
+            }
             if (!preserveProjection) PublishProjectionOnly("");
 
             YoutubePlayer.Visibility = Visibility.Collapsed;
@@ -3995,22 +4003,39 @@ public partial class MainWindow : Window
             _lastAutomaticCue = -1;
             _manualCueIndex = -1;
             _lastKnownPlaybackSeconds = targetSeconds;
+            // A reprodução offline usa os tempos salvos da faixa, nunca o rascunho aberto no editor.
+            _manualProjectionMode = false;
+            _manualDraftProjectionActive = false;
+            SyncLyricsProjectionModeControl();
+
             if (!keepSameSongDraft)
             {
-                MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
-                MusicArtistBox.Text = video.Artist;
-                ManualLyricsBox.Text = video.FullLyrics ?? "";
+                var wasLoadingDraft = _lyricsEditorLoadingDraft;
+                _lyricsEditorLoadingDraft = true;
+                try
+                {
+                    MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+                    MusicArtistBox.Text = video.Artist;
+                    ManualLyricsBox.Text = video.FullLyrics ?? "";
+                }
+                finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
                 ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
                     ? "Esta música ainda não tem letra completa salva."
                     : "Letra completa carregada da biblioteca.";
             }
-            var activeCues = keepSameSongDraft && _lyricsEditorDraft is not null ? _lyricsEditorDraft.Cues : video.Cues;
             _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(activeCues));
+            _cues.AddRange(CueTimeline.Normalize(video.Cues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            if (!keepSameSongDraft) ReloadLyricsCardsFromCurrentVideo();
-            else UpdateLyricsSaveState();
+            if (!keepSameSongDraft)
+            {
+                if (!RestoreLyricsEditorSessionForCurrentVideo())
+                    ReloadLyricsCardsFromCurrentVideo();
+            }
+            else
+            {
+                UpdateLyricsSaveState();
+            }
 
             // A posição só é aplicada depois de MediaOpened; Play() acontece no evento, após o seek.
             LocalAudioPlayer.Source = new Uri(video.LocalPath);
