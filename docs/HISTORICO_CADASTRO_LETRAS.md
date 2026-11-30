@@ -835,3 +835,8 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - Ajuda, memória e retomada atualizadas para refletir a auditoria; não afirmar pendências como concluídas.
 - Relatório detalhado: `docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md`.
 - Nenhuma alteração funcional de player, Bíblia, Estúdio, Pedidos ou controle foi feita nesta etapa documental.
+
+
+### Adendo — Ajuda alinhada ao estado real (30/11/2026)
+- Commit [b3d7c21](https://github.com/jabesguitar/Lyravoxen/commit/b3d7c214b6524933f2fdaf2ca33f45d670f87e5f) atualizou `MainWindow.Help.cs` nas páginas Ao Vivo, Estúdio e Bíblia.
+- Os textos agora explicam o que existe e identificam como pendentes o redesenho de múltiplos cartões, a reconstrução visual bíblica e a validação ponta a ponta de pedidos sincronizados. Nenhum comportamento futuro é anunciado como concluído.
