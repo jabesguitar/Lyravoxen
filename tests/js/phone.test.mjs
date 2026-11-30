@@ -119,6 +119,14 @@ await page.fill('#pin','1234'); await page.click('text=Entrar'); await page.wait
 await page.waitForFunction(()=>document.getElementById('st').textContent.includes('Bíblia'),null,{timeout:6000});
 ok((await text('st')).includes('Bíblia'),'PIN certo mostra o estado da Bíblia');
 
+// Ajuda do controle móvel deve abrir sem comandar player, fila ou sincronização.
+await page.click('#t-help');
+await page.waitForFunction(()=>document.getElementById('p-help').style.display==='block');
+ok((await text('p-help')).includes('O rascunho é isolado pelo vídeo'),'aba Ajuda explica o isolamento dos rascunhos');
+ok((await text('p-help')).includes('correspondência ambígua'),'aba Ajuda explica quando não reaproveitar tempos');
+await page.click('#t-bible');
+await page.waitForFunction(()=>document.getElementById('p-bible').style.display==='block');
+
 // 2) aba Ao vivo vazia
 await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
 ok((await text('nowline')).includes('Nenhuma música tocando'),'sem música: mensagem no telão');
@@ -208,7 +216,7 @@ ok(lastCall('nextcheck')[1]==='Reconstrução\nEliã Oliveira','verificar envia 
 ok((await text('st')).includes('Procurado: Reconstrução — Eliã Oliveira'),'resposta da verificação aparece');
 
 // 12) bíblia continua funcionando
-await page.click('#t-bible'); await page.fill('#ref','João 3 16'); await page.click('text=Projetar'); await page.waitForTimeout(300);
+await page.click('#t-bible'); await page.fill('#ref','João 3 16'); await page.locator('#p-bible button').filter({hasText:'Projetar'}).click(); await page.waitForTimeout(300);
 ok(lastCall('ref')[1]==='João 3 16','aba Bíblia continua enviando a referência');
 
 
