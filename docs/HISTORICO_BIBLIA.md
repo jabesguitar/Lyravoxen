@@ -58,3 +58,36 @@ Não editar player, áudio, integração de letras, Estúdio, Pedidos, fila, bib
 **Somente a auditoria e este registro foram concluídos.** Nenhum arquivo funcional foi modificado até este ponto.
 
 ---
+
+
+## 30/11/2026 — Implementação concluída e CI #1346 SUCCESS
+
+### Commits funcionais e correções
+- `d02a147fa8a89a4957d64cb9b048256379cae116`: reconstrução isolada de `BibleWorkspaceTab`, seleção sincronizada, pesquisa incremental, parser de múltiplos prefixos, favoritos/histórico, sugestões móveis, Help e testes.
+- `2e6753ec05d71880ea4829c0661cb045a79757b2`: completou rótulos da Ajuda exigidos pelo Help coverage e substituiu cores fixas por recursos dinâmicos do tema.
+- `f58ff45fc1aab3b75daa1e0e74389f7a6c6ed396`: qualificou `System.Windows.Controls.ListBox` na assinatura do sincronizador de seleção.
+- `7896bb51478ff528ac1688f202da7e0b8005fca5`: qualificou `System.Windows.Controls.ListBox` no handler de duplo clique dos atalhos.
+
+### Correções encontradas durante CI
+- #1343: Help coverage exigia menção literal a “Localizar”, “✔ Projetar (Enter)” e “✖ Descartar (Esc)”. Ajuda ampliada com esses rótulos.
+- #1344: primeiro build detectou ambiguidade entre WinForms e WPF na assinatura do sincronizador. Corrigido explicitamente.
+- #1345: build revelou segunda ambiguidade no pattern matching do handler de Favoritos/Histórico. Corrigido explicitamente.
+- #1346: **SUCCESS nos dois jobs**. Job Linux aprovou protocolo de continuidade, serviço offline, Help coverage, C# static, Worker, Playwright do formulário e da página do controle móvel. Job Windows aprovou ícone/splash, Restore, toolchain/engine nativa, Build WPF, bundle da engine/extensão, teste de timeline, Portable ZIP, Windows x64 e instalador.
+
+### Artefatos #1346
+| Artefato | ID | Tamanho |
+|---|---:|---:|
+| Lyravoxen-Installer-Windows-x64 | 15419962402 | 61.9 MB |
+| Lyravoxen-Windows-x64-portable | 15419911753 | 86.7 MB |
+| Lyravoxen-Windows-x64 | 15419212030 | 86.7 MB |
+
+[Execução e downloads na seção Artifacts](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181).
+
+### Estado do produto e limites
+- O layout e os seletores da Bíblia estão agora dentro do Lyravoxen, sem abrir a página bíblica externa para escolher livro/capítulo/versículo.
+- A versão Holyrics/licenciada continua separada da prévia local. A fonte local não é rotulada como ARC SBB 2009 quando não é a mesma edição; a projeção Holyrics usa a versão selecionada/instalada.
+- Não houve merge em `main`; backup pré-código mantido na branch `backup/pre-bible-workspace-rebuild-2026-11-30-6d7f241`.
+- Testes físicos no computador, Holyrics/telão e celular permanecem pendentes. Não afirmar que o layout já foi visualmente aceito apenas com base na CI.
+
+### Próxima etapa
+O usuário deve abrir o Portable ou instalar o artefato #1346 e conferir visualmente o layout na resolução real, testar `O`/ `OS`/ `Ob`, referências completas, persistência de Favoritos/Histórico e saída da versão ARC no telão.
