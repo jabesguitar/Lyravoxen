@@ -1,5 +1,8 @@
 # PRIORIDADE ATUAL
 
+**Etapa aberta em 29/11/2026:** nova reconstrução da aba Cadastro de Letras com cards grandes/sidebar, rascunho por música sem modal ao vivo, busca automática de cue salva para pedidos e Central Bíblica modernizada. Backup: backup/rebuild-studio-bible-live-2026-11-29; registro pré-código antes de implementar. O código anterior permanece como base preservada.
+
+
 **Última entrega concluída (29/11/2026):** pesquisa externa e colagem de letra no Controle, integrada ao gerador automático de blocos do Estúdio. Commit [9e6062b](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1); CI [#46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) SUCCESS; mobile 140/140, Worker 54/54, pedidos 25/25 e build Windows completo aprovado. A conferência física no celular/projetor continua pendente.
 
 
@@ -2204,3 +2207,14 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - **Fora do que foi validado:** ainda não ocorreu teste físico do Controle no celular real nem conferência do telão/Holyrics na máquina do usuário. O teste de CI não substitui essa validação prática.
 - **Próxima ação:** instalar/abrir o build recém-publicado, conectar o celular ao Controle, selecionar uma música, pesquisar externamente, colar, gerar cartões, revisar, salvar e testar a projeção real. Não fazer merge em `main` sem autorização expressa.
 
+
+
+## 29/11/2026 — Nova reconstrução do Estúdio, integração automática de letras salvas e Central Bíblica (REGISTRO PRÉ-CÓDIGO)
+- **Pedido explícito do usuário:** começar novamente a interface do Cadastro de Letras; cards grandes ocupando quase toda a tela; painel lateral para editar/pesquisar/transições; seleção projeta imediatamente em um clique; comando visível para sair/limpar projeção; teclas de atalho; espelho mobile no Controle Remoto. O layout anterior está rejeitado, mas os dados/modelos/importadores/serviços existentes devem ser preservados.
+- **Operação ao vivo:** rascunho de editor não pode bloquear troca/tocar próxima música. Letra sincronizada salva deve ser usada automaticamente. O rascunho precisa ser guardado por VideoId, sem salvar nem descartar automaticamente.
+- **Bíblia:** o usuário autorizou corrigir a prévia placeholder de Holyrics e redesenhar busca por prefixo/livro + placas de capítulo/versículo em painel moderno.
+- **Pesquisa e referências:** FreeShow, ProPresenter, WorshipTools Presenter, OpenLP, EasyWorship, Holyrics, SongSelect e Letras.mus.br auditados. Report específico documenta os links, padrões e distinção de licença. Nenhum código/brand/conteúdo protegido será copiado.
+- **Causas localizadas:** LoadVideoAsync pergunta sobre draft antes de recuperar cues; UpdateBiblePreview exibe placeholder e ReloadBibleChapterTextAsync não carrega texto quando selecionada fonte Holyrics; PrepareNextForRemote precisa priorizar match exato de letra sincronizada salva.
+- **Backup anterior ao patch:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
+- **Área autorizada neste pedido:** ManualSyncTab; UI/preview e busca da Central Bíblica pedidas; cache/restauração do draft por vídeo; lookup de letra sincronizada ao preparar pedido; área Letras de Remote; Ajuda e testes. Player/áudio/roteamento, YouTube/WebView, outras abas/temas/serviços permanecem protegidos.
+- **Status:** plano e backup registrados; código ainda não alterado. Próxima ação: implementar draft por vídeo e lookup de cue, redesenhar ManualSyncTab/Controles e Bíblia, atualizar Help/tests e executar CI.

@@ -1,3 +1,46 @@
+> **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [.github/copilot-instructions.md](.github/copilot-instructions.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e o [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de agir. Registre a próxima etapa no GitHub antes de modificar código.
+
+# RETOMADA ATUAL — NOVO ESTÚDIO DE LETRAS, OPERAÇÃO AO VIVO E CENTRAL BÍBLICA (29/11/2026)
+
+**Repo:** jabesguitar/Lyravoxen  
+**Branch:** feature/lyrics-structure-fast-sync  
+**Base:** 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78  
+**Backup pré-código:** backup/rebuild-studio-bible-live-2026-11-29.
+
+## Objetivo
+Reconstruir somente a experiência de Cadastro de Letras com cards grandes e painel lateral, enquanto o fluxo ao vivo usa letras sincronizadas já salvas sem interrupções ou modais de rascunho. Corrigir a prévia da Bíblia e modernizar busca rápida/livro/capítulo/versículo. Remote Letras, Ajuda e testes acompanham o novo fluxo.
+
+## Diagnóstico confirmado
+- A troca de música chama ConfirmDiscardLyricsEditorChanges("trocar de música") em LoadVideoAsync antes de recuperar a letra salva; por isso o rascunho bloqueia a música seguinte.
+- A ficha atual recupera cues da biblioteca, arquivo permanente e cópia offline válida. O draft isolado LyricsEditorDraft é snapshot mutável e só comita ao salvar; pode ser guardado em cache separado por VideoId, sem persistir nem descartar.
+- PrepareNextForRemote define _nextVideoUrl e chama RefreshNextLyricsPreview; a nova etapa deve priorizar dados sincronizados exatos da biblioteca/permanent lyrics para que pedido chegue ao play com cues.
+- A Bíblia escreve uma frase placeholder para a fonte Holyrics e não carrega texto local nesse modo; texto de prévia local deve ser nomeado/identificado como tradução de prévia e não apresentado como ARC Holyrics.
+- A busca por prefixo parcial já existe, mas falta UI de chips moderna, estado de projeção visível e edição prática.
+
+## Planejamento pré-código (concluído)
+- [x] Ler protocolo de continuidade, memória, retomada, histórico, escopo e estado.
+- [x] Inspecionar cinco imagens fornecidas.
+- [x] Pesquisar referências e licenças/planos.
+- [x] Criar backup do HEAD atual.
+- [x] Registrar escopo autorizado antes do patch.
+- [ ] Implementar preservação de draft por música e troca de faixa sem modal.
+- [ ] Corrigir preparação de pedido com cue sincronizada e auto-sync no play.
+- [ ] Reconstruir ManualSyncTab como grid grande + sidebar.
+- [ ] Seleção projeta imediatamente; atalhos e sair/limpar projeção.
+- [ ] Modernizar Central Bíblica e prévia.
+- [ ] Atualizar somente Remote Letras, Help e testes.
+- [ ] CI completo, diff protegido, artefatos Windows e roteiro físico.
+
+## Arquivos planejados
+MainWindow.xaml, MainWindow.xaml.cs, MainWindow.LyricsEditor.cs, MainWindow.QuickBible.cs, MainWindow.NextLyrics.cs/MainWindow.RemoteQueue.cs, MainWindow.RemoteLive.cs, Services/RemoteControlServer.cs, MainWindow.Help.cs, testes C#/mobile e documentos. Serviço de áudio/player e integração compartilhada protegidos.
+
+## Próxima ação
+Implementar o patch de isolamento de rascunho e match sincronizado, depois reconstruir o layout/gestos e testar as áreas autorizadas. Teste manual final precisa verificar celular real, áudio sem regressão e projetor/Holyrics físico. Não mesclar em main.
+
+---
+
+## Retomada anterior preservada
+
 # RETOMADA ATUAL — PESQUISA EXTERNA E GERAÇÃO DE BLOCOS NO CONTROLE (29/11/2026)
 
 > **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.

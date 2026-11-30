@@ -660,3 +660,14 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Fora do que foi validado:** ainda não ocorreu teste físico do Controle no celular real nem conferência do telão/Holyrics na máquina do usuário. O teste de CI não substitui essa validação prática.
 - **Próxima ação:** instalar/abrir o build recém-publicado, conectar o celular ao Controle, selecionar uma música, pesquisar externamente, colar, gerar cartões, revisar, salvar e testar a projeção real. Não fazer merge em `main` sem autorização expressa.
 
+
+
+## 29/11/2026 — Nova experiência do Cadastro de Letras + operação ao vivo sem modal + Central Bíblica (pré-implementação)
+- **Usuário rejeitou novamente** o layout da bancada anterior e forneceu imagens de FreeShow (grade de slides com painel lateral), Holyrics (placas de livro/capítulo/versículo) e os dois erros do Lyravoxen.
+- **Requisitos:** cards grandes; sidebar edit/search/transições; clique/seleção projeta; sair da projeção; atalhos; espelho mobile na aba Letras.
+- **Regra de palco:** rascunho do editor não bloqueia Tocar próxima nem troca de vídeo; drafts separados por vídeo e preservados sem persistir/descarte automático. Cue sincronizada na biblioteca/arquivo permanente deve carregar e acompanhar a música.
+- **Bíblia:** remover placeholder, exibir texto real em prévia local com tradução claramente identificada (não declarar que é idêntica à ARC do Holyrics); modernizar busca por prefixo e chips.
+- **Causas encontradas:** guard de alterações pendentes em LoadVideoAsync executa antes do lookup de cues; UpdateBiblePreview escreve placeholder para source Holyrics; modo Holyrics carrega apenas números; busca por prefixo já existe parcialmente.
+- **Pesquisa:** FreeShow Quick Lyrics/slide grid, ProPresenter Reflow, WorshipTools Presenter, EasyWorship editor/shortcuts, OpenLP ordem de versos, Holyrics Bible, CCLI SongSelect e Letras.mus.br; sem copiar código ou conteúdo protegido. Relatório específico inclui fontes.
+- **Backup:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
+- **Estado:** registro pré-código e pesquisa concluídos; implementar após este commit documental.

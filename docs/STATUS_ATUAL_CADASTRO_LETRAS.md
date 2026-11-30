@@ -122,3 +122,14 @@ O CI e os três pacotes estão aprovados. No próximo teste manual, conferir a u
 - Testes: móvel 140/140; Worker 54/54; pedidos 25/25; Help coverage, C# static, WPF, timeline e pacotes: SUCCESS. [CI #46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756).
 - **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
 - **Pendente:** validar manualmente a operação no celular real e a saída do projetor/Holyrics. Não fazer merge em `main` sem autorização.
+
+
+## 29/11/2026 — Nova reconstrução do Estúdio, integração automática de letras salvas e Central Bíblica (REGISTRO PRÉ-CÓDIGO)
+- **Pedido explícito do usuário:** começar novamente a interface do Cadastro de Letras; cards grandes ocupando quase toda a tela; painel lateral para editar/pesquisar/transições; seleção projeta imediatamente em um clique; comando visível para sair/limpar projeção; teclas de atalho; espelho mobile no Controle Remoto. O layout anterior está rejeitado, mas os dados/modelos/importadores/serviços existentes devem ser preservados.
+- **Operação ao vivo:** rascunho de editor não pode bloquear troca/tocar próxima música. Letra sincronizada salva deve ser usada automaticamente. O rascunho precisa ser guardado por VideoId, sem salvar nem descartar automaticamente.
+- **Bíblia:** o usuário autorizou corrigir a prévia placeholder de Holyrics e redesenhar busca por prefixo/livro + placas de capítulo/versículo em painel moderno.
+- **Pesquisa e referências:** FreeShow, ProPresenter, WorshipTools Presenter, OpenLP, EasyWorship, Holyrics, SongSelect e Letras.mus.br auditados. Report específico documenta os links, padrões e distinção de licença. Nenhum código/brand/conteúdo protegido será copiado.
+- **Causas localizadas:** LoadVideoAsync pergunta sobre draft antes de recuperar cues; UpdateBiblePreview exibe placeholder e ReloadBibleChapterTextAsync não carrega texto quando selecionada fonte Holyrics; PrepareNextForRemote precisa priorizar match exato de letra sincronizada salva.
+- **Backup anterior ao patch:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
+- **Área autorizada neste pedido:** ManualSyncTab; UI/preview e busca da Central Bíblica pedidas; cache/restauração do draft por vídeo; lookup de letra sincronizada ao preparar pedido; área Letras de Remote; Ajuda e testes. Player/áudio/roteamento, YouTube/WebView, outras abas/temas/serviços permanecem protegidos.
+- **Status:** plano e backup registrados; código ainda não alterado. Próxima ação: implementar draft por vídeo e lookup de cue, redesenhar ManualSyncTab/Controles e Bíblia, atualizar Help/tests e executar CI.

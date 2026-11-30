@@ -135,3 +135,11 @@ Plano completo em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Fluxo proposto em tr
 - A área Letras remota passa a permitir marcar o início do bloco selecionado durante a reprodução, além de selecionar/projetar, navegar, repetir/mover e salvar/descartar.
 - O backup foi criado antes da remodelagem: backup/pre-cadastro-rebuild-2026-11-29 no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
 - A implementação e os testes automatizados estão em andamento; só o CI verde e os testes manuais futuros podem confirmar a entrega. Todas as áreas protegidas da seção 6 permanecem fora do diff.
+
+## 12. Atualização explícita de autorização do usuário — 29/11/2026
+- O layout anterior foi rejeitado novamente; reconstruir visualmente apenas a aba Cadastro de Letras como grade grande de cards e painel lateral, mantendo serviços/modelos/dados.
+- Seleção projeta imediatamente; botão de sair/limpar projeção e teclas de atalho explícitas.
+- O usuário autorizou especificamente (a) remover o modal que bloqueia troca/tocar próxima por rascunho, preservando drafts por VideoId sem salvar/descarte automático; (b) usar automaticamente cues sincronizadas já salvas ao preparar pedido/próxima; e (c) ajustar pesquisa/preview da Bíblia conforme o pedido.
+- Central Bíblica: localizar livro por prefixo, mostrar placas de capítulo/versículo, exibir texto de prévia real e identificar a tradução usada na prévia local quando a projeção final é Holyrics.
+- **Proteção reforçada:** não alterar player/áudio/roteamento, transporte geral, YouTube/WebView, Biblioteca Offline, Pedidos além do comportamento de preparar próxima solicitado, temas, integração compartilhada Holyrics, demais abas/serviços ou áreas não citadas. Não mesclar em main.
+- O layout atual do Cadastro está formalmente rejeitado e não deve ser recolocado como interface padrão.
