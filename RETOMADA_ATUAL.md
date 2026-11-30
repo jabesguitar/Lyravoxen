@@ -1,3 +1,45 @@
+# RETOMADA ATUAL — ETAPA CONCLUÍDA EM CI / TESTE MANUAL PENDENTE (29/11/2026)
+
+**Repositório:** `jabesguitar/Lyravoxen`  
+**Branch:** `feature/lyrics-structure-fast-sync`  
+**HEAD:** [`444baad`](https://github.com/jabesguitar/Lyravoxen/commit/444baad3c1bea6d884239fc42705b0efb01174ad)  
+**Base/backup:** `479d5b0`; `backup/pre-live-bible-studio-2026-11-29-479d5b0`  
+**CI:** [Windows build #1255 — SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456)  
+**Situação:** <b>build e testes automatizados concluídos</b>; testes manuais com PC/projetor/Holyrics e pedido real ainda pendentes. Não mesclar em `main`.
+
+## Estado atual
+- [x] Branch de backup preservada desde o último commit funcional `479d5b0`.
+- [x] Memória, histórico, escopo e retomada atualizados.
+- [x] Isolamento de rascunhos pela chave exata (VideoId/arquivo), sem herdar draft de gravação parecida.
+- [x] Bloqueio de edição/busca/substituição quando existe sincronização salva para o vídeo exato.
+- [x] Estúdio ampliado para duas colunas de cartões maiores, com sidebar mantida e clique simples para projetar.
+- [x] Bíblia com placas de livro, capítulo e versículo e prévia ampliada; busca por prefixo preservada.
+- [x] Controle remoto em modo somente projeção para faixa sincronizada; limpar telão e projetar cartões continuam ativos.
+- [x] Ajuda atualizada.
+- [x] Testes de formulário, controle remoto, cobertura da Ajuda, C# estático, Worker, offline media, compilação WPF e timeline passaram no CI #1255.
+- [x] ZIP portátil, build Windows e instalador foram gerados e enviados como artefatos.
+- [ ] Instalar no PC e validar com projetor/Holyrics reais.
+- [ ] Testar pedido real com letra já sincronizada e a próxima música.
+- [ ] Conferir prévia bíblica no PC com pesquisa `sa` → Salmos e seleção de capítulo/versículo.
+- [ ] Confirmar dimensão visual do Estúdio e controle remoto no dispositivo usado na igreja.
+
+## Artefatos de Windows do CI #1255
+- Instalador: `Lyravoxen-Installer-Windows-x64`, artifact ID `15342595709`.
+- ZIP portátil: `Lyravoxen-Windows-x64-portable`, artifact ID `15341912223`.
+- Pacote build: `Lyravoxen-Windows-x64`, artifact ID `15341418107`.
+- Todos disponíveis em [Actions run #1255](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456).
+
+## Diagnóstico preservado
+- O caminho padrão de Pedidos já procura cues pela identidade exata de vídeo e volta a carregá-las ao iniciar a faixa. Não alterar a lista, fila nem JSON sem reproduzir uma falha real.
+- A rotina do modal de “alterações pendentes” da captura estava sem chamador no código da branch auditada. Foi removida como método legado, mas a confirmação final deve ser feita no aplicativo instalado.
+- A Bíblia já possuía pesquisa de prefixo e carregamento de prévia local. O ajuste atual reorganiza a UI; o texto da prévia local não representa necessariamente a versão de saída instalada no Holyrics.
+- O primeiro teste mobile do run #1253 teve uma asserção incorreta do mock (comando registrado duas vezes); foi corrigida e #1255 passou.
+
+## Próxima ação exata
+Instalar o artefato de teste, validar os seis pontos manuais listados em `MEMORIA_CONTINUA.md`/histórico e relatar os resultados antes de alterar qualquer outra área. Preservar o backup. Não fazer merge em `main` sem autorização.
+
+---
+
 # RETOMADA ATUAL — AO VIVO, ESTÚDIO DE LETRAS E CENTRAL BÍBLICA (29/11/2026)
 
 **Repo:** jabesguitar/Lyravoxen  
