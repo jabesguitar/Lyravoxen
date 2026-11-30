@@ -102,6 +102,8 @@ public partial class MainWindow
     private readonly Stack<Action> _lyricsEditorUndo = new();
     private bool _updatingLyricsTimelineSlider;
     private bool _updatingLyricsProjectionToggle;
+    // Impede que eventos Checked/Unchecked do XAML executem lógica antes de todos os controles existirem.
+    private bool _lyricsProjectionUiReady;
     private bool _lyricsCardMousePressed;
     private bool _legacyCueDraftPendingSave;
     private System.Windows.Threading.DispatcherTimer? _lyricsCardsBuildTimer;
@@ -124,6 +126,7 @@ public partial class MainWindow
         _lyricsCardsBuildTimer.Tick -= LyricsCardsBuildTimer_Tick;
         _lyricsCardsBuildTimer.Tick += LyricsCardsBuildTimer_Tick;
         UpdateLyricsCardsEmptyState();
+        _lyricsProjectionUiReady = true;
         SyncLyricsProjectionModeControl();
     }
 
@@ -564,7 +567,7 @@ public partial class MainWindow
 
     private void LyricsProjectionMode_Checked(object sender, RoutedEventArgs e)
     {
-        if (_updatingLyricsProjectionToggle) return;
+        if (!_lyricsProjectionUiReady || _updatingLyricsProjectionToggle) return;
         _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
@@ -608,7 +611,7 @@ public partial class MainWindow
 
     private async void LyricsProjectionMode_Unchecked(object sender, RoutedEventArgs e)
     {
-        if (_updatingLyricsProjectionToggle) return;
+        if (!_lyricsProjectionUiReady || _updatingLyricsProjectionToggle) return;
         _manualProjectionMode = true;
         _manualCueIndex = -1;
         if (_liveRecognition is not null)
