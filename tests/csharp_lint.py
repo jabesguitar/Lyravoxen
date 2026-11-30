@@ -170,6 +170,14 @@ if 'id="t-help"' not in remote_help or 'id="p-help"' not in remote_help or "tab(
     problems.append('Controle remoto: deve ter uma aba Ajuda acessível no celular')
 if 'O rascunho é isolado pelo vídeo' not in remote_help or 'correspondência ambígua' not in remote_help:
     problems.append('Controle remoto: Ajuda deve explicar isolamento de rascunho e sincronização automática segura')
+remote_live_path=os.path.join(D,'MainWindow.RemoteLive.cs')
+remote_live=open(remote_live_path,encoding='utf-8').read()
+now_paste=re.search(r'private string LyricsTextForNowFromRemote\\(.*?(?=\\n    /// <summary>)',remote_live,re.S)
+rebuild_remote=re.search(r'private string RebuildRemoteLyricsCards\\(.*?(?=\\n    private string BuildRemoteLyricsStateJson)',remote_live,re.S)
+if not now_paste or 'if (_lyricsEditorHasUnsavedChanges)' not in now_paste.group(0):
+    problems.append('Controle remoto: colar letra na faixa atual deve preservar um rascunho pendente')
+if not rebuild_remote or 'if (_lyricsEditorHasUnsavedChanges)' not in rebuild_remote.group(0):
+    problems.append('Controle remoto: gerar/reconstruir cartões não pode substituir um rascunho pendente')
 
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
