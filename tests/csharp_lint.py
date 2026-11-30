@@ -164,6 +164,12 @@ if 'GetPreparedLyricsPreviewForPlaybackAsync' not in next_text:
     problems.append('Próxima música: a verificação de letras preparada precisa ser reutilizada ao tocar')
 if 'Rascunhos isolados por música' not in help_source or 'correspondência ambígua' not in help_source:
     problems.append('Ajuda: descrever isolamento de rascunho e limite da correspondência automática segura')
+remote_help_path=os.path.join(D,'Services','RemoteControlServer.cs')
+remote_help=open(remote_help_path,encoding='utf-8').read()
+if 'id="t-help"' not in remote_help or 'id="p-help"' not in remote_help or "tab('help')" not in remote_help:
+    problems.append('Controle remoto: deve ter uma aba Ajuda acessível no celular')
+if 'O rascunho é isolado pelo vídeo' not in remote_help or 'correspondência ambígua' not in remote_help:
+    problems.append('Controle remoto: Ajuda deve explicar isolamento de rascunho e sincronização automática segura')
 
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
