@@ -583,8 +583,9 @@ public partial class MainWindow : Window
 
     private void ApplyBibleVerseLayout(bool numbersOnly)
     {
-        BibleVersesList.ItemsPanel = (ItemsPanelTemplate)BibleWorkspaceTab.FindResource(numbersOnly ? "BibleVerseGridPanel" : "BibleVerseListPanel");
-        BibleVersesList.ItemTemplate = (DataTemplate)BibleWorkspaceTab.FindResource(numbersOnly ? "BibleVerseNumberTemplate" : "BibleVerseTextTemplate");
+        // Os templates de número/grade já são declarados diretamente no XAML de BibleVersesList.
+        // Não buscar recursos inexistentes em runtime: FindResource retornava um NamedObject e
+        // causava ResourceReferenceKeyNotFoundException/InvalidCastException ao abrir um livro.
     }
 
     private void SelectBibleVerses(int start, int? end)

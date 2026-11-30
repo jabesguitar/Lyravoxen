@@ -318,12 +318,12 @@ public partial class MainWindow
 
     private static readonly HelpPage BibleHelp = new(
         "Bíblia",
-        "A Central Bíblica ocupa a área de trabalho com leitura dos versículos à esquerda e seletores de livros, capítulos e versículos à direita. A pesquisa filtra os livros enquanto você digita; prefixos ambíguos mostram opções e um prefixo único seleciona o livro e carrega os capítulos. Favoritos e Histórico ficam guardados neste computador.",
+        "A Central Bíblica ocupa a área de trabalho com leitura dos versículos à esquerda e seletores de livros, capítulos e versículos à direita. Não há barra fixa de pesquisa: com a aba Bíblia ativa, digite diretamente pelo teclado para filtrar os livros e referências. Prefixos ambíguos mostram opções; um prefixo único seleciona o livro e carrega os capítulos. Pressione Enter para projetar a referência completa. Favoritos e Histórico ficam guardados neste computador.",
         new[]
         {
             new HelpItem("Versão / ↻ Holyrics", "Escolha a versão bíblica instalada/licenciada no Holyrics ou uma versão local. ↻ atualiza as versões do Holyrics. A projeção Holyrics usa a versão selecionada; a leitura local continua identificada separadamente e pode ter diferenças de edição."),
-            new HelpItem("Pesquisa incremental", "Digite uma ou mais letras para filtrar o mosaico. O mostra Oseias e Obadias; OS seleciona Oseias; Ob seleciona Obadias. Abreviações Sl, Jo e 1 Co também são aceitas. Filtrar não projeta automaticamente."),
-            new HelpItem("Localizar", "Depois de escolher ou digitar uma referência, use Localizar para abrir a leitura. A busca por prefixo já seleciona automaticamente o livro quando a correspondência é única, sem projetar o texto."),
+            new HelpItem("Pesquisa incremental", "Com a aba Bíblia ativa, digite diretamente pelo teclado, sem campo de pesquisa fixo. O mostra Oseias e Obadias; OS seleciona Oseias; Ob seleciona Obadias. Abreviações Sl, Jo e 1 Co também são aceitas. Enter projeta a referência completa; apenas filtrar não projeta."),
+            new HelpItem("Localizar", "A digitação direta atualiza a grade enquanto você escreve. Prefixos únicos abrem o livro; referências completas podem ser confirmadas com Enter."),
             new HelpItem("Capítulos e versículos", "Ao selecionar um livro, capítulos e versículos ficam disponíveis. Escolha o capítulo na grade inferior esquerda e um ou mais versículos na grade inferior direita. A leitura completa aparece à esquerda; as duas seleções permanecem sincronizadas."),
             new HelpItem("Leitura e projeção", "A seleção destaca o versículo na leitura e na grade. Duplo clique ou Enter sobre um versículo projeta. Projetar envia a referência selecionada. Limpar fecha a projeção própria e limpa a apresentação do Holyrics."),
             new HelpItem("✔ Projetar (Enter) / ✖ Descartar (Esc)", "Na confirmação do microfone, ✔ Projetar (Enter) aceita a referência reconhecida e envia ao telão. ✖ Descartar (Esc) fecha a confirmação sem projetar."),
