@@ -563,6 +563,15 @@ public partial class MainWindow
             if (activeIndex >= 0) PublishCueBlock(activeIndex);
         }
 
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            _autoSyncPending = false;
+            StatusText.Text = _cues.Count > 0
+                ? "Modo automático alinhado somente aos tempos salvos. O rascunho do Cadastro permanece suspenso e não altera a projeção ao vivo."
+                : "Há um rascunho não salvo no Cadastro. Ele permanece isolado; salve o cadastro antes de usá-lo no reconhecimento ao vivo.";
+            return;
+        }
+
         if (!string.IsNullOrWhiteSpace(ManualLyricsBox.Text) &&
             (_cues.Count == 0 || _lyricsEditorCards.Any(card => !card.Seconds.HasValue)))
         {
