@@ -1,3 +1,48 @@
+## FECHAMENTO DA ETAPA — Estúdio de Letras, proteção Ao Vivo e Bíblia (29/11/2026)
+
+**Resultado do CI: aprovado.** Workflow [Windows build #1255](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456), commit final `444baad3c1bea6d884239fc42705b0efb01174ad`, conclusão `success`. O workflow concluiu ambos os jobs: `cloud-worker-tests` e `build`.
+
+### O que foi implementado nesta etapa
+- Rascunhos do Estúdio voltam a ser carregados somente para a chave exata do vídeo/arquivo. Foi removida a exceção aproximada por título/intérprete (`AreSameRecording`) que podia manter o draft anterior aberto numa gravação diferente.
+- Removido o método legado `ConfirmDiscardLyricsEditorChanges` que continha o texto do modal da captura. **Auditoria importante:** no HEAD examinado antes da alteração não existia nenhum chamador desse método nos arquivos `MainWindow*.cs`; logo, não afirmar que essa rotina era o caminho ativo da captura no código analisado. O teste no aplicativo instalado deve confirmar que o modal não aparece mais.
+- Criada proteção `CurrentVideoHasSavedSynchronization()`, baseada em cues válidas do vídeo atual e em recuperação por VideoId exato na Biblioteca/arquivo permanente. Quando há sincronização salva, edição, busca/importação, correção de nomes, reconstrução, marcação de tempos, reordenação, salvar e cancelar edição ficam protegidos. O Ao Vivo continua usando as cues salvas.
+- Palco do Estúdio aumentado: coluna principal mais larga, grade em duas colunas, cartões mais altos e texto maior. Preservados seleção/projeção de um clique e atalhos existentes F6/F7/F8/F9, setas, Espaço e Ctrl+S; foram mantidos os comandos existentes de sair/limpar a projeção.
+- Central Bíblica reorganizada: livros em placas, capítulos/versículos maiores, instrução de pesquisa parcial e área de prévia ampliada. A busca por prefixo (`sa` → Salmos) já existia e foi preservada. A prévia local e a saída Holyrics são distintas; não rotular a versão local como ARC SBB 2009.
+- Controle remoto recebe o estado `synchronized`: numa faixa com sync salva, o celular desativa pesquisa, colagem, edição, marcação, reordenação e salvar/descartar; mantém cartões clicáveis para projetar e botão para sair/limpar projeção.
+- Ajuda atualizada para explicar o fluxo de sincronização salva e o modo somente projeção do celular.
+- Teste de regressão do controle remoto adicionado. O primeiro run #1253 acusou uma asserção falsa porque o mock registra cada comando em dois arrays; a expectativa foi corrigida para verificar existência do comando, e o run final #1255 passou.
+
+### Validação automática concluída
+- Protocolo de continuidade, cobertura da Ajuda, verificações estáticas de C#, testes do serviço offline, Worker Cloudflare, formulário público de Pedidos e página de controle remoto: sucesso.
+- Compilação Windows/WPF: sucesso.
+- Testes da timeline de cues: sucesso.
+- ZIP portátil, build Windows e instalador Windows: gerados e enviados com sucesso.
+- Artefatos do run #1255:
+  - `Lyravoxen-Installer-Windows-x64` — ID `15342595709` (61.859.117 bytes).
+  - `Lyravoxen-Windows-x64-portable` — ID `15341912223` (86.723.759 bytes).
+  - `Lyravoxen-Windows-x64` — ID `15341418107` (86.729.720 bytes).
+- Comparação com a base `479d5b0`: 16 commits à frente; 11 arquivos alterados nesta branch. A branch de backup `backup/pre-live-bible-studio-2026-11-29-479d5b0` continua apontando para a base de segurança.
+
+### Pedidos: decisão e situação
+Nenhuma mudança foi feita na lista, JSON, fila ou painel de Pedidos. A inspeção confirmou que `PrepareNextForRemote` já procura letra sincronizada na Biblioteca e no arquivo permanente pelo VideoId exato, e o carregamento da faixa recupera as cues salvas. Mantida essa implementação para evitar regressão. **Ainda é necessário testar fisicamente um pedido real que já tenha sincronização salva e confirmar que, ao preparar/tocar como próxima, a letra rola automaticamente sem busca manual.** Não declarar esse teste real concluído pelo simples fato de o código possuir o caminho.
+
+### Testes manuais que continuam pendentes
+1. No PC, abrir uma música com letra sincronizada salva, trocar por outra gravação de nome parecido e confirmar que nunca aparece o rascunho antigo nem diálogo de confirmação; voltar à primeira e verificar cues originais.
+2. Preparar um pedido real com sincronização salva por VideoId e tocar como próxima; conferir que a letra acompanha automaticamente a música sem abrir Cadastro.
+3. No projetor/Holyrics real, conferir um clique nos cartões, F6/F7/F8/F9, saída/limpeza, e confirmar que nenhum comando de edição altera a música em execução.
+4. Na Bíblia, digitar `sa`, conferir seleção de Salmos, escolher capítulo/versículo e confirmar que a prévia local aparece no PC e que a saída Holyrics é identificada separadamente.
+5. Conferir o tamanho dos cartões e a usabilidade da sidebar em resolução/tamanho da janela usados no computador da igreja; validar no telefone o modo somente projeção.
+6. Confirmar o comportamento do áudio/saída externa durante o culto. Áudio/player/roteamento não foram alterados nesta etapa, mas o hardware real não foi testado pelo CI.
+
+### Proteção do projeto / próxima etapa
+- Branch de trabalho: `feature/lyrics-structure-fast-sync`.
+- Base funcional/backup: `479d5b0` e branch `backup/pre-live-bible-studio-2026-11-29-479d5b0`.
+- CI final: [run #1255 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456).
+- Não houve merge em `main`; aguardar testes manuais e autorização do usuário.
+- Próxima ação: baixar/instalar o artefato de teste, executar a lista acima e registrar resultados reais, erros e evidências antes de qualquer nova alteração.
+
+---
+
 ## 29/11/2026 — continuidade solicitada pelo usuário — Isolamento ao vivo, Estúdio de Letras, Bíblia e preparação de Pedidos
 
 - **Pedido do usuário:** continuar do commit funcional `479d5b0` sem reiniciar o projeto; manter o histórico e fazer backup; garantir que rascunhos do Estúdio não interrompam Ao Vivo; se a música tiver letra sincronizada salva, usá-la automaticamente e não abrir diálogo de edição; editar somente quando não houver sincronização salva. Ao preparar música em Pedidos, usar automaticamente letra sincronizada já existente. Melhorar a prévia bíblica no PC e a pesquisa rápida por prefixo (ex.: “sa” → Salmos), com seleção de capítulo/versículo em uma tela central moderna. Reconstruir a experiência visual do Estúdio com cartões grandes inspirados no FreeShow, lateral de pesquisa/edição/transições, seleção de um clique projetando de imediato, comando para limpar/sair da projeção e atalhos; oferecer equivalentes no controle remoto e atualizar Ajuda.
