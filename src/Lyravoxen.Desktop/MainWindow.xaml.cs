@@ -31,6 +31,10 @@ public partial class MainWindow : Window
     private bool _manualDraftProjectionActive;
     private LiveAudioTranscriptionService? _liveRecognition;
     private readonly BibleReaderService _bibleReader = new();
+    private readonly List<string> _bibleFavorites = new();
+    private readonly List<string> _bibleHistory = new();
+    private readonly string _bibleShortcutsFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "bible-shortcuts.json");
     private IReadOnlyList<BibleBook> _bibleCatalog = Array.Empty<BibleBook>();
     private readonly Dictionary<int, BibleBook> _bibleLocalMap = new();
     private List<BibleVerseItem> _bibleVerses = new();
@@ -153,16 +157,21 @@ public partial class MainWindow : Window
     private sealed record BibleSourceOption(bool IsHolyrics, string Id, string Title, string Note);
 
     private sealed record BibleVerseItem(int Chapter, int Number, string Text);
+    private sealed record BibleShortcutStore(List<string> Favorites, List<string> History);
 
     private Task LoadBibleCatalogAsync()
     {
-        // Livros e capítulos vêm da tabela interna: a tela funciona mesmo sem internet.
         var view = new System.Windows.Data.ListCollectionView(BibleReferenceParser.Books.ToList());
-        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(BibleBookInfo.Testament)));
         BibleBooksList.ItemsSource = view;
+        LoadBibleShortcuts();
         RebuildBibleSources(null);
-        SetBibleStatus("Digite uma referência (ex.: Jo 3:16) ou escolha o livro, o capítulo e o versículo.");
-        BibleBooksList.SelectedItem = BibleReferenceParser.Books[0];
+        SetBibleStatus("Digite O para ver as opções, OS para Oseias, Ob para Obadias ou uma referência completa.");
+        _bibleUiUpdating = true;
+        try { BibleBooksList.SelectedItem = BibleReferenceParser.Books[0]; }
+        finally { _bibleUiUpdating = false; }
+        BibleChaptersList.ItemsSource = Enumerable.Range(1, BibleReferenceParser.Books[0].Chapters).ToList();
+        BibleChaptersList.SelectedItem = 1;
+        _ = ReloadBibleChapterTextAsync();
         _ = LoadBibleLocalCatalogAsync();
         _ = RefreshBibleHolyricsVersionsAsync(showErrors: false);
         return Task.CompletedTask;
@@ -333,35 +342,115 @@ public partial class MainWindow : Window
         _ = ReloadBibleChapterTextAsync(current.FirstOrDefault()?.Number, current.Count > 1 ? (int?)current[^1].Number : null);
     }
 
-    private void BibleBooksList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void BibleBooksList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating || BibleBooksList.SelectedItem is not BibleBookInfo book) return;
         _bibleTypedReference = null;
         _bibleUiUpdating = true;
-        try
-        {
-            BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
-            BibleChaptersList.SelectedItem = 1;
-        }
-        finally
-        {
-            _bibleUiUpdating = false;
-        }
-
-        _ = ReloadBibleChapterTextAsync();
+        try { BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList(); BibleChaptersList.SelectedItem = 1; }
+        finally { _bibleUiUpdating = false; }
+        await ReloadBibleChapterTextAsync();
+        RememberBibleHistory();
     }
 
-    private void BibleChaptersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void BibleChaptersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating || BibleChaptersList.SelectedItem is not int) return;
         _bibleTypedReference = null;
-        _ = ReloadBibleChapterTextAsync();
+        await ReloadBibleChapterTextAsync();
+        RememberBibleHistory();
+    }
+
+    private void BibleReadingList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_bibleUiUpdating) return;
+        SynchronizeBibleVerseSelection(BibleReadingList, BibleVersesList);
     }
 
     private void BibleVersesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_bibleUiUpdating) return;
+        SynchronizeBibleVerseSelection(BibleVersesList, BibleReadingList);
+    }
+
+    private void SynchronizeBibleVerseSelection(ListBox source, ListBox target)
+    {
+        var selected = source.SelectedItems.OfType<BibleVerseItem>().ToList();
+        _bibleUiUpdating = true;
+        try { target.SelectedItems.Clear(); foreach (var verse in selected) target.SelectedItems.Add(verse); }
+        finally { _bibleUiUpdating = false; }
         UpdateBiblePreview();
+        RememberBibleHistory();
+    }
+
+    private void LoadBibleShortcuts()
+    {
+        try
+        {
+            if (File.Exists(_bibleShortcutsFile))
+            {
+                var saved = JsonSerializer.Deserialize<BibleShortcutStore>(File.ReadAllText(_bibleShortcutsFile));
+                if (saved is not null)
+                {
+                    _bibleFavorites.Clear();
+                    _bibleFavorites.AddRange(saved.Favorites.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).Take(12));
+                    _bibleHistory.Clear();
+                    _bibleHistory.AddRange(saved.History.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).Take(20));
+                }
+            }
+        }
+        catch (Exception ex) { Services.AppLog.Info("[bíblia] Não foi possível ler favoritos/histórico: " + ex.Message); }
+        RefreshBibleShortcuts();
+    }
+
+    private void SaveBibleShortcuts()
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(_bibleShortcutsFile);
+            if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
+            File.WriteAllText(_bibleShortcutsFile, JsonSerializer.Serialize(new BibleShortcutStore(_bibleFavorites.ToList(), _bibleHistory.ToList())));
+        }
+        catch (Exception ex) { Services.AppLog.Info("[bíblia] Não foi possível guardar favoritos/histórico: " + ex.Message); }
+    }
+
+    private void RefreshBibleShortcuts()
+    {
+        BibleFavoritesList.ItemsSource = _bibleFavorites.ToList();
+        BibleHistoryList.ItemsSource = _bibleHistory.ToList();
+        var current = GetBibleSelectionReference()?.ToString();
+        BibleFavoriteToggleButton.Content = current is not null && _bibleFavorites.Contains(current, StringComparer.OrdinalIgnoreCase) ? "★ Favorito" : "☆ Favoritar";
+    }
+
+    private void RememberBibleHistory()
+    {
+        var reference = GetBibleSelectionReference()?.ToString();
+        if (string.IsNullOrWhiteSpace(reference)) return;
+        _bibleHistory.RemoveAll(value => string.Equals(value, reference, StringComparison.OrdinalIgnoreCase));
+        _bibleHistory.Insert(0, reference);
+        if (_bibleHistory.Count > 20) _bibleHistory.RemoveRange(20, _bibleHistory.Count - 20);
+        SaveBibleShortcuts();
+        RefreshBibleShortcuts();
+    }
+
+    private void BibleFavoriteToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var reference = GetBibleSelectionReference()?.ToString();
+        if (string.IsNullOrWhiteSpace(reference)) return;
+        var index = _bibleFavorites.FindIndex(value => string.Equals(value, reference, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0) _bibleFavorites.RemoveAt(index);
+        else { _bibleFavorites.Insert(0, reference); if (_bibleFavorites.Count > 12) _bibleFavorites.RemoveAt(_bibleFavorites.Count - 1); }
+        SaveBibleShortcuts();
+        RefreshBibleShortcuts();
+    }
+
+    private async void BibleShortcutList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not ListBox list || list.SelectedItem is not string reference) return;
+        _bibleUiUpdating = true;
+        try { BibleSearchBox.Text = reference; }
+        finally { _bibleUiUpdating = false; }
+        await LocateBibleReferenceAsync(project: false);
     }
 
     private async void BibleVersesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -415,6 +504,7 @@ public partial class MainWindow : Window
         }
 
         await ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        RememberBibleHistory();
         if (project && parsed.VerseStart.HasValue) await ProjectBibleSelectionAsync();
     }
 
@@ -436,6 +526,7 @@ public partial class MainWindow : Window
         {
             _bibleVerses = new List<BibleVerseItem>();
             BibleVersesList.ItemsSource = null;
+            BibleReadingList.ItemsSource = null;
         }
         finally
         {
@@ -465,6 +556,7 @@ public partial class MainWindow : Window
             {
                 _bibleVerses = verses;
                 BibleVersesList.ItemsSource = _bibleVerses;
+                BibleReadingList.ItemsSource = _bibleVerses;
             }
             finally
             {
@@ -501,22 +593,23 @@ public partial class MainWindow : Window
         try
         {
             BibleVersesList.SelectedItems.Clear();
+            BibleReadingList.SelectedItems.Clear();
             if (_bibleVerses.Count > 0)
             {
                 var first = start == int.MaxValue ? _bibleVerses.Count : Math.Clamp(start, 1, _bibleVerses.Count);
                 var last = end.HasValue ? Math.Clamp(end.Value, first, _bibleVerses.Count) : first;
                 foreach (var verse in _bibleVerses.Where(v => v.Number >= first && v.Number <= last))
+                {
                     BibleVersesList.SelectedItems.Add(verse);
+                    BibleReadingList.SelectedItems.Add(verse);
+                }
                 var anchor = _bibleVerses.FirstOrDefault(v => v.Number == first);
-                if (anchor is not null) BibleVersesList.ScrollIntoView(anchor);
+                if (anchor is not null) { BibleVersesList.ScrollIntoView(anchor); BibleReadingList.ScrollIntoView(anchor); }
             }
         }
-        finally
-        {
-            _bibleUiUpdating = false;
-        }
-
+        finally { _bibleUiUpdating = false; }
         UpdateBiblePreview();
+        RememberBibleHistory();
     }
 
     private List<BibleVerseItem> SelectedBibleVerses()

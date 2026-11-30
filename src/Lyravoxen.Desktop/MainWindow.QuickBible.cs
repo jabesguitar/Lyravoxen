@@ -22,22 +22,60 @@ public partial class MainWindow
     private void BibleSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!IsLoaded || _bibleUiUpdating) return;
-        var book = BibleReferenceParser.FindBookByPrefix(BibleSearchBox.Text, out _);
-        if (book is null || ReferenceEquals(BibleBooksList.SelectedItem, book)) return;
+        var text = BibleSearchBox.Text.Trim();
+        if (BibleBooksList.ItemsSource is not System.ComponentModel.ICollectionView view) return;
+        if (text.Length == 0)
+        {
+            _bibleUiUpdating = true;
+            try { view.Filter = null; view.Refresh(); }
+            finally { _bibleUiUpdating = false; }
+            return;
+        }
+        var matches = BibleReferenceParser.FindBooksByPrefix(text);
+        var numbers = matches.Select(book => book.Number).ToHashSet();
         _bibleUiUpdating = true;
         try
         {
-            _bibleTypedReference = null;
-            BibleBooksList.SelectedItem = book;
-            BibleBooksList.ScrollIntoView(book);
-            BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
-            BibleChaptersList.SelectedItem = 1;
+            view.Filter = item => item is BibleBookInfo candidate && numbers.Contains(candidate.Number);
+            view.Refresh();
+            if (matches.Count != 1)
+            {
+                Interlocked.Increment(ref _bibleLoadVersion);
+                BibleBooksList.SelectedItem = null;
+                BibleChaptersList.ItemsSource = null;
+                BibleChaptersList.SelectedItem = null;
+                BibleVersesList.ItemsSource = null;
+                BibleReadingList.ItemsSource = null;
+                _bibleVerses.Clear();
+                _bibleTypedReference = null;
+                BiblePreviewReferenceText.Text = matches.Count == 0 ? "Livro não encontrado" : matches.Count + " livros encontrados";
+                BiblePreviewVerseText.Text = matches.Count == 0 ? "Tente o nome completo ou uma abreviação bíblica." : "Digite mais letras para restringir a busca ou escolha um dos livros mostrados.";
+                BiblePreviewVersionText.Text = "";
+                BibleProjectionStateText.Text = matches.Count == 0 ? "NENHUM RESULTADO" : "ESCOLHA UM LIVRO";
+            }
+            else
+            {
+                var book = matches[0];
+                var parsed = BibleReferenceParser.TryParseReference(text, allowBookOnly: true);
+                var chapter = parsed?.Chapter ?? 1;
+                BibleBooksList.SelectedItem = book;
+                BibleBooksList.ScrollIntoView(book);
+                BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
+                BibleChaptersList.SelectedItem = Math.Clamp(chapter, 1, book.Chapters);
+                BibleChaptersList.ScrollIntoView(BibleChaptersList.SelectedItem);
+                _bibleTypedReference = parsed?.VerseStart.HasValue == true ? parsed : null;
+            }
         }
-        finally
+        finally { _bibleUiUpdating = false; }
+        if (matches.Count == 1)
         {
-            _bibleUiUpdating = false;
+            var parsed = BibleReferenceParser.TryParseReference(text, allowBookOnly: true);
+            _ = ReloadBibleChapterTextAsync(parsed?.VerseStart, parsed?.VerseEnd);
         }
-        _ = ReloadBibleChapterTextAsync();
+        else
+        {
+            SetBibleStatus(matches.Count == 0 ? "Nenhum livro corresponde a “" + text + "”." : matches.Count + " opções: " + string.Join(" · ", matches.Select(book => book.Name)) + ". Digite mais uma letra.");
+        }
     }
 
     /// <summary>Qualquer letra ou número digitado na aba Bíblia vai para o campo de referência.</summary>

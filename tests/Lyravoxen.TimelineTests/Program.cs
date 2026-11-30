@@ -265,6 +265,18 @@ var bookOnly = BibleReferenceParser.TryParseReference("Gênesis", allowBookOnly:
 Check(bookOnly is not null && bookOnly.Chapter == 1 && bookOnly.VerseStart is null, "livro sem capítulo abre o capítulo 1");
 Check(BibleReferenceParser.TryParseReference("Gênesis") is null, "sem permissão, livro sem capítulo não é referência");
 Check(BibleReferenceParser.Books.Count == 66 && BibleReferenceParser.Books.Sum(b => b.Chapters) == 1189, "66 livros e 1189 capítulos");
+var ambiguousOPrefix = BibleReferenceParser.FindBooksByPrefix("o");
+Check(ambiguousOPrefix.Count > 1 && ambiguousOPrefix.Any(book => book.Name == "Oseias") && ambiguousOPrefix.Any(book => book.Name == "Obadias"),
+    "prefixo ambíguo O mantém Oseias e Obadias visíveis");
+var oseiasPrefixOptions = BibleReferenceParser.FindBooksByPrefix("OS");
+Check(oseiasPrefixOptions.Count == 1 && oseiasPrefixOptions[0].Name == "Oseias",
+    "prefixo OS restringe a pesquisa a Oseias");
+var obadiasPrefixOptions = BibleReferenceParser.FindBooksByPrefix("Ob");
+Check(obadiasPrefixOptions.Count == 1 && obadiasPrefixOptions[0].Name == "Obadias",
+    "prefixo Ob restringe a pesquisa a Obadias");
+Check(BibleReferenceParser.Books[0].Genre == "Lei" && BibleReferenceParser.Books[39].Genre == "Evangelhos e Atos" &&
+      !string.IsNullOrWhiteSpace(BibleReferenceParser.Books[0].Abbreviation),
+    "metadados de gênero e abreviação para as placas de livros");
 var salmosPrefix = BibleReferenceParser.FindBookByPrefix("sa", out var salmosRest);
 Check(salmosPrefix?.Name == "Salmos" && salmosRest.Length == 0,
     "busca incremental: prefixo sa seleciona Salmos sem exigir Enter");

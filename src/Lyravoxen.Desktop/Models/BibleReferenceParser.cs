@@ -6,6 +6,16 @@ namespace Lyravoxen.Models;
 public sealed record BibleBookInfo(int Number, string Name, int Chapters, string[] Aliases)
 {
     public string Testament => Number <= 39 ? "ANTIGO TESTAMENTO" : "NOVO TESTAMENTO";
+    public string Genre => Number switch
+    {
+        <= 5 => "Lei", <= 17 => "Históricos", <= 22 => "Sabedoria",
+        <= 27 => "Profetas maiores", <= 39 => "Profetas menores",
+        <= 44 => "Evangelhos e Atos", <= 57 => "Cartas paulinas",
+        <= 65 => "Cartas gerais", _ => "Profecia"
+    };
+    public string Abbreviation => Aliases.Where(alias => alias.Length <= 3)
+        .OrderBy(alias => alias.Length).ThenBy(alias => alias, StringComparer.Ordinal)
+        .FirstOrDefault()?.ToUpperInvariant() ?? Name[..Math.Min(2, Name.Length)].ToUpperInvariant();
     public override string ToString() => Name;
 }
 
@@ -112,33 +122,34 @@ public static class BibleReferenceParser
     private static string FoldBookKey(string value) =>
         Regex.Replace(NormalizeText(value), @"[^a-z0-9]", "");
 
-    /// <summary>Finds a Bible book from a typed prefix or alias, preserving the remaining chapter/reference text.</summary>
+    /// <summary>Returns every book matching the leading typed prefix, keeping ambiguous prefixes visible.</summary>
+    public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return Array.Empty<BibleBookInfo>();
+        var match = LeadingBookPrefix.Match(text);
+        if (!match.Success) return Array.Empty<BibleBookInfo>();
+        var typedWord = match.Groups["word"].Value;
+        var key = FoldBookKey(match.Groups["num"].Value + typedWord);
+        if (key.Length == 0) return Array.Empty<BibleBookInfo>();
+        if (typedWord.Equals("Jó", StringComparison.OrdinalIgnoreCase) && match.Groups["num"].Value.Length == 0)
+            return Books.Where(book => book.Name == "Jó").ToArray();
+        var exactAlias = Books.Where(book => book.Aliases.Any(alias => FoldBookKey(alias) == key)).ToArray();
+        if (exactAlias.Length > 0) return exactAlias;
+        var exactName = Books.Where(book => FoldBookKey(book.Name) == key).ToArray();
+        if (exactName.Length > 0) return exactName;
+        return Books.Where(book => FoldBookKey(book.Name).StartsWith(key, StringComparison.Ordinal) ||
+            book.Aliases.Any(alias => FoldBookKey(alias).StartsWith(key, StringComparison.Ordinal))).ToArray();
+    }
+
+    /// <summary>Finds the first match and preserves any remaining chapter/reference text.</summary>
     public static BibleBookInfo? FindBookByPrefix(string text, out string rest)
     {
         rest = "";
         if (string.IsNullOrWhiteSpace(text)) return null;
         var match = LeadingBookPrefix.Match(text);
         if (!match.Success) return null;
-
-        var typedWord = match.Groups["word"].Value;
-        var key = FoldBookKey(match.Groups["num"].Value + typedWord);
-        if (key.Length == 0) return null;
         rest = text.Substring(match.Length);
-
-        // Jó (com acento) é o livro de número 18; Jo (sem acento) é a abreviação de João.
-        if (typedWord.Equals("Jó", StringComparison.OrdinalIgnoreCase) && match.Groups["num"].Value.Length == 0)
-            return Books.FirstOrDefault(book => book.Name == "Jó");
-
-        // Abreviações explícitas têm prioridade sobre nomes que ficam iguais após remover acentos.
-        var exactAlias = Books.FirstOrDefault(book => book.Aliases.Any(alias => FoldBookKey(alias) == key));
-        if (exactAlias is not null) return exactAlias;
-
-        var exactName = Books.FirstOrDefault(book => FoldBookKey(book.Name) == key);
-        if (exactName is not null) return exactName;
-
-        return Books.FirstOrDefault(book =>
-            FoldBookKey(book.Name).StartsWith(key, StringComparison.Ordinal) ||
-            book.Aliases.Any(alias => FoldBookKey(alias).StartsWith(key, StringComparison.Ordinal)));
+        return FindBooksByPrefix(text).FirstOrDefault();
     }
 
     public static string? TryParse(string spokenText) => TryParseReference(spokenText)?.ToString();

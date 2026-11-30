@@ -516,7 +516,76 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 </div>
 
 <div id="p-bible">
-<input id="ref" placeholder="Ex.: João 3 16 (use o microfone do teclado)" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')go()">
+<input id="ref" list="bible-books" placeholder="Digite OS (Oseias), Ob (Obadias), Sl 23 ou Jo 3:16" autocomplete="off" autocapitalize="none" onkeydown="if(event.key==='Enter')go()">
+<datalist id="bible-books">
+ <option value="Gênesis"></option>
+ <option value="Êxodo"></option>
+ <option value="Levítico"></option>
+ <option value="Números"></option>
+ <option value="Deuteronômio"></option>
+ <option value="Josué"></option>
+ <option value="Juízes"></option>
+ <option value="Rute"></option>
+ <option value="1 Samuel"></option>
+ <option value="2 Samuel"></option>
+ <option value="1 Reis"></option>
+ <option value="2 Reis"></option>
+ <option value="1 Crônicas"></option>
+ <option value="2 Crônicas"></option>
+ <option value="Esdras"></option>
+ <option value="Neemias"></option>
+ <option value="Ester"></option>
+ <option value="Jó"></option>
+ <option value="Salmos"></option>
+ <option value="Provérbios"></option>
+ <option value="Eclesiastes"></option>
+ <option value="Cantares"></option>
+ <option value="Isaías"></option>
+ <option value="Jeremias"></option>
+ <option value="Lamentações"></option>
+ <option value="Ezequiel"></option>
+ <option value="Daniel"></option>
+ <option value="Oseias"></option>
+ <option value="Joel"></option>
+ <option value="Amós"></option>
+ <option value="Obadias"></option>
+ <option value="Jonas"></option>
+ <option value="Miqueias"></option>
+ <option value="Naum"></option>
+ <option value="Habacuque"></option>
+ <option value="Sofonias"></option>
+ <option value="Ageu"></option>
+ <option value="Zacarias"></option>
+ <option value="Malaquias"></option>
+ <option value="Mateus"></option>
+ <option value="Marcos"></option>
+ <option value="Lucas"></option>
+ <option value="João"></option>
+ <option value="Atos"></option>
+ <option value="Romanos"></option>
+ <option value="1 Coríntios"></option>
+ <option value="2 Coríntios"></option>
+ <option value="Gálatas"></option>
+ <option value="Efésios"></option>
+ <option value="Filipenses"></option>
+ <option value="Colossenses"></option>
+ <option value="1 Tessalonicenses"></option>
+ <option value="2 Tessalonicenses"></option>
+ <option value="1 Timóteo"></option>
+ <option value="2 Timóteo"></option>
+ <option value="Tito"></option>
+ <option value="Filemom"></option>
+ <option value="Hebreus"></option>
+ <option value="Tiago"></option>
+ <option value="1 Pedro"></option>
+ <option value="2 Pedro"></option>
+ <option value="1 João"></option>
+ <option value="2 João"></option>
+ <option value="3 João"></option>
+ <option value="Judas"></option>
+ <option value="Apocalipse"></option>
+</datalist>
+<div class="dim">Sugestões dos 66 livros. Digite mais letras para restringir a lista.</div>
 <div class="row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="cmd('clear')">Limpar telão</button></div>
 <div class="row"><button onclick="cmd('prev')">◀ Versículo</button><button onclick="cmd('next')">Versículo ▶</button></div>
 <div class="row"><button onclick="cmd('chprev')">◀ Capítulo</button><button onclick="cmd('chnext')">Capítulo ▶</button></div>

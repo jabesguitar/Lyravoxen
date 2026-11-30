@@ -662,250 +662,71 @@
     </Border>
    </Grid>
   </TabItem>
-  <TabItem x:Name="BibleWorkspaceTab"><TabItem.Header>
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_8B4DE8}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0">
-      <TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-     </Border>
-     <TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+  
+<TabItem x:Name="BibleWorkspaceTab">
+ <TabItem.Header><StackPanel Orientation="Horizontal"><Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_087F9E}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0"><TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/></StackPanel></TabItem.Header>
+ <Grid Margin="7"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Grid.Row="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="10" Padding="9" Margin="0,0,0,7">
+   <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <StackPanel Grid.Column="0" Margin="0,0,7,0"><TextBlock Text="VERSÃO BÍBLICA" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="3,0,0,3"/><ComboBox x:Name="BibleSourceBox" Width="230" MinHeight="38" SelectionChanged="BibleSourceBox_SelectionChanged" ToolTip="Versão licenciada do Holyrics ou tradução local"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel>
+     <Button Grid.Column="1" Content="↻ Holyrics" Click="RefreshHolyricsBibleVersions_Click" VerticalAlignment="Bottom" MinHeight="38" Margin="0,0,8,0"/>
+     <StackPanel Grid.Column="2" Margin="4,0,8,0"><TextBlock Text="LOCALIZAR LIVRO, CAPÍTULO OU VERSÍCULO" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" Margin="3,0,0,3"/><TextBox x:Name="BibleSearchBox" MinHeight="38" FontSize="18" FontWeight="SemiBold" VerticalContentAlignment="Center" KeyDown="BibleSearchBox_KeyDown" TextChanged="BibleSearchBox_TextChanged" ToolTip="OS: Oseias · Ob: Obadias · Sl 23 · Jo 3:16 · 1 Co 13:4-7"/></StackPanel>
+     <Button Grid.Column="3" Content="Localizar" Click="BibleLocate_Click" Background="{DynamicResource Brush_087F9E}" VerticalAlignment="Bottom" MinHeight="38" Padding="18,6"/>
+    </Grid>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="3,8,0,0" VerticalAlignment="Center">
+     <TextBlock Text="MICROFONE" Foreground="{DynamicResource TextMuted}" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,7,0"/>
+     <ComboBox x:Name="BibleMicDeviceBox" Width="190" MinHeight="32" Loaded="BibleMicDeviceBox_Loaded" SelectionChanged="BibleMicDeviceBox_SelectionChanged"/>
+     <Button Content="↻" Click="RefreshMicDevices_Click" MinHeight="32" MinWidth="32" Margin="5,0,0,0"/>
+     <Button x:Name="BibleMicButton" Content="🎙 Segure para falar (F4)" PreviewMouseLeftButtonDown="BibleMicButton_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="BibleMicButton_PreviewMouseLeftButtonUp" Background="{DynamicResource Brush_087F9E}" MinHeight="32" Padding="13,4" Margin="8,0,0,0"/>
+     <ProgressBar x:Name="BibleMicLevelBar" Width="100" Height="8" Minimum="0" Maximum="1" Value="0" Foreground="{DynamicResource Brush_00D9F5}" Background="{DynamicResource Brush_071A3B}" BorderThickness="0" VerticalAlignment="Center" Margin="9,0,0,0"/>
+     <TextBlock Text="O → Oseias / Obadias · OS → Oseias · Ob → Obadias" Foreground="{DynamicResource TextMuted}" FontSize="10" VerticalAlignment="Center" Margin="12,0,0,0"/>
     </StackPanel>
-   </TabItem.Header>
-   <TabItem.Resources>
-    <ItemsPanelTemplate x:Key="BibleVerseGridPanel">
-     <WrapPanel/>
-    </ItemsPanelTemplate>
-    <ItemsPanelTemplate x:Key="BibleVerseListPanel">
-     <WrapPanel/>
-    </ItemsPanelTemplate>
-    <DataTemplate x:Key="BibleVerseNumberTemplate">
-     <TextBlock Text="{Binding Number}" MinWidth="28" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}"/>
-    </DataTemplate>
-    <DataTemplate x:Key="BibleVerseTextTemplate">
-     <TextBlock Text="{Binding Number}" MinWidth="28" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}" ToolTip="{Binding Text}"/>
-    </DataTemplate>
-   </TabItem.Resources>
-   <Grid Margin="12">
-    <Grid.RowDefinitions>
-     <RowDefinition Height="Auto"/>
-     <RowDefinition Height="Auto"/>
-     <RowDefinition Height="*"/>
-     <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-
-    <StackPanel Grid.Row="0" Margin="4,0,4,10">
-     <TextBlock Text="CENTRAL BÍBLICA" Foreground="{DynamicResource Accent}" FontSize="23" FontWeight="Bold"/>
-     <TextBlock Text="Pesquise pelo começo do livro (sa → Salmos), escolha capítulo e versículo nas placas e confira o texto antes de projetar." Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,3,0,0"/>
-    </StackPanel>
-
-    <Border Grid.Row="1" Background="{DynamicResource Panel}" CornerRadius="12" Padding="10,8" Margin="0,0,0,10">
-     <Grid>
-      <Grid.RowDefinitions>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>
-      </Grid.RowDefinitions>
-      <Grid.ColumnDefinitions>
-       <ColumnDefinition Width="Auto"/>
-       <ColumnDefinition Width="Auto"/>
-       <ColumnDefinition Width="*"/>
-       <ColumnDefinition Width="Auto"/>
-      </Grid.ColumnDefinitions>
-      <StackPanel Grid.Column="0">
-       <TextBlock Text="VERSÃO" Foreground="{DynamicResource TextMuted}" FontSize="10" FontWeight="Bold" Margin="5,0,0,0"/>
-       <ComboBox x:Name="BibleSourceBox" Width="280" MinHeight="38" SelectionChanged="BibleSourceBox_SelectionChanged" ToolTip="A ARC vem do Holyrics. As versões marcadas como local usam a projeção própria.">
-        <ComboBox.ItemTemplate>
-         <DataTemplate>
-          <TextBlock Text="{Binding Title}"/>
-         </DataTemplate>
-        </ComboBox.ItemTemplate>
-       </ComboBox>
-      </StackPanel>
-      <Button Grid.Column="1" Content="↻ Holyrics" Click="RefreshHolyricsBibleVersions_Click" VerticalAlignment="Bottom" MinHeight="38" Margin="8,0,0,0" ToolTip="Buscar as Bíblias instaladas no Holyrics"/>
-      <StackPanel Grid.Column="2" Margin="12,0,0,0">
-       <TextBlock Text="PESQUISA RÁPIDA — digite sa, Salmos, Sl 23 ou Jo 3:16 · Enter localiza" Foreground="{DynamicResource TextMuted}" FontSize="10" FontWeight="Bold" Margin="5,0,0,0"/>
-       <TextBox x:Name="BibleSearchBox" MinHeight="38" FontSize="18" FontWeight="SemiBold" VerticalContentAlignment="Center" KeyDown="BibleSearchBox_KeyDown" TextChanged="BibleSearchBox_TextChanged"/>
-      </StackPanel>
-      <Button Grid.Column="3" Content="Localizar" Click="BibleLocate_Click" Background="{DynamicResource Brush_087F9E}" VerticalAlignment="Bottom" MinHeight="38" Padding="20,6" Margin="8,0,0,0"/>
-      <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,10,0,0">
-       <TextBlock Text="MICROFONE" Foreground="{DynamicResource TextMuted}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
-       <ComboBox x:Name="BibleMicDeviceBox" Width="240" MinHeight="36" Loaded="BibleMicDeviceBox_Loaded" SelectionChanged="BibleMicDeviceBox_SelectionChanged" ToolTip="Escolha o microfone ou a interface de áudio externa"/>
-       <Button Content="↻" Click="RefreshMicDevices_Click" MinHeight="36" MinWidth="36" Margin="6,0,0,0" ToolTip="Procurar microfones e interfaces de áudio conectados"/>
-       <Button x:Name="BibleMicButton" Content="🎙 Segure para falar (F4)" PreviewMouseLeftButtonDown="BibleMicButton_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="BibleMicButton_PreviewMouseLeftButtonUp" Background="{DynamicResource Brush_087F9E}" MinHeight="36" Padding="18,6" Margin="12,0,0,0" ToolTip="Segure o botão (ou a tecla F4), fale a referência e solte. Ex.: João três dezesseis"/>
-       <ProgressBar x:Name="BibleMicLevelBar" Width="150" Height="10" Minimum="0" Maximum="1" Value="0" Foreground="{DynamicResource Brush_00D9F5}" Background="{DynamicResource Brush_071A3B}" BorderThickness="0" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Nível do microfone: deve se mover quando você fala"/>
-      </StackPanel>
-      <Border x:Name="BibleVoiceConfirmPanel" Grid.Row="2" Grid.ColumnSpan="4" Visibility="Collapsed" Background="{DynamicResource Brush_071A3B}" BorderBrush="{DynamicResource Brush_00D9F5}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,10,0,0">
-       <Grid>
-        <Grid.ColumnDefinitions>
-         <ColumnDefinition Width="*"/>
-         <ColumnDefinition Width="Auto"/>
-         <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-         <TextBlock x:Name="BibleVoiceHeardText" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
-         <TextBlock x:Name="BibleVoiceHintText" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
-        </StackPanel>
-        <Button x:Name="BibleVoiceConfirmButton" Grid.Column="1" Content="✔ Projetar (Enter)" Click="BibleVoiceConfirm_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="38" Padding="18,6" Margin="10,0,0,0"/>
-        <Button Grid.Column="2" Content="✖ Descartar (Esc)" Click="BibleVoiceDiscard_Click" MinHeight="38" Padding="14,6" Margin="6,0,0,0"/>
-       </Grid>
-      </Border>
+    <Border x:Name="BibleVoiceConfirmPanel" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource Brush_071A3B}" BorderBrush="{DynamicResource Brush_00D9F5}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,8,0,0">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Grid.Column="0"><TextBlock x:Name="BibleVoiceHeardText" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="16" FontWeight="Bold"/><TextBlock x:Name="BibleVoiceHintText" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,2,0,0"/></StackPanel><Button x:Name="BibleVoiceConfirmButton" Grid.Column="1" Content="✔ Projetar (Enter)" Click="BibleVoiceConfirm_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="34" Padding="14,4" Margin="8,0,0,0"/><Button Grid.Column="2" Content="✖ Descartar (Esc)" Click="BibleVoiceDiscard_Click" MinHeight="34" Padding="11,4" Margin="5,0,0,0"/></Grid>
+    </Border>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.82*"/></Grid.ColumnDefinitions>
+   <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,7,0">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" Margin="2,0,2,8"><Button x:Name="BibleFavoriteToggleButton" DockPanel.Dock="Right" Content="☆ Favoritar" Click="BibleFavoriteToggle_Click" MinHeight="32" Padding="10,4"/><StackPanel><TextBlock x:Name="BiblePreviewReferenceText" Text="Gênesis 1" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="20" FontWeight="Bold"/><TextBlock x:Name="BiblePreviewVersionText" Text="Escolha uma versão e um livro" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"/></StackPanel></DockPanel>
+     <ListBox x:Name="BibleReadingList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleReadingList_SelectionChanged" MouseDoubleClick="BibleVersesList_MouseDoubleClick" KeyDown="BibleVersesList_KeyDown">
+      <ListBox.ItemTemplate><DataTemplate><Border CornerRadius="8" Padding="10,8" Margin="2,2,2,4" Background="Transparent"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Number}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="13" FontWeight="Bold" VerticalAlignment="Top"/><TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="16" LineHeight="23" TextWrapping="Wrap"/></Grid></Border></DataTemplate></ListBox.ItemTemplate>
+      <ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="2,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><Border x:Name="ReadingTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="8"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="ReadingTile" Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter TargetName="ReadingTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ReadingTile" Property="BorderBrush" Value="{DynamicResource Brush_087F9E}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+     </ListBox>
+     <StackPanel Grid.Row="2" Margin="2,7,2,0"><TextBlock x:Name="BibleProjectionStateText" Text="PRONTO PARA PROJETAR" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" Margin="1,0,0,4"/><UniformGrid Columns="4"><Button Content="◀ Anterior" Click="BiblePrevious_Click" MinHeight="34" Margin="2"/><Button Content="Próximo ▶" Click="BibleNext_Click" MinHeight="34" Margin="2"/><Button Content="Projetar" Click="ProjectBibleSelection_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="34" FontWeight="Bold" Margin="2"/><Button Content="Limpar" Click="ClearBibleProjection_Click" MinHeight="34" Margin="2"/></UniformGrid></StackPanel>
+    </Grid>
+   </Border>
+   <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition Height="1.75*"/><RowDefinition Height="1.05*"/></Grid.RowDefinitions>
+    <TabControl Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" Margin="0,0,0,6">
+     <TabItem Header="♥ Favoritos"><ListBox x:Name="BibleFavoritesList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
+     <TabItem Header="▤ Histórico"><ListBox x:Name="BibleHistoryList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
+    </TabControl>
+    <Border Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="8" Margin="0,0,0,6">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><DockPanel Grid.Row="0" Margin="2,0,2,6"><TextBlock DockPanel.Dock="Right" Text="66 LIVROS" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="LIVROS DA BÍBLIA" Foreground="{DynamicResource Accent}" FontSize="11" FontWeight="Bold"/></DockPanel>
+      <ListBox x:Name="BibleBooksList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="BibleBooksList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+       <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="103" ItemHeight="50"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+       <ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Width" Value="99"/><Setter Property="Height" Value="46"/><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="3"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><Border x:Name="BookTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="6" Padding="4,3"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers>
+        <DataTrigger Binding="{Binding Genre}" Value="Lei"><Setter Property="Background" Value="#123A66"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Históricos"><Setter Property="Background" Value="#14527D"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Sabedoria"><Setter Property="Background" Value="#176B96"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Profetas maiores"><Setter Property="Background" Value="#155D8A"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Profetas menores"><Setter Property="Background" Value="#087F9E"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Evangelhos e Atos"><Setter Property="Background" Value="#0B739B"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Cartas paulinas"><Setter Property="Background" Value="#145A91"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Cartas gerais"><Setter Property="Background" Value="#176C9D"/></DataTrigger><DataTrigger Binding="{Binding Genre}" Value="Profecia"><Setter Property="Background" Value="#10466F"/></DataTrigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="BookTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/><Setter TargetName="BookTile" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="BookTile" Property="BorderBrush" Value="{DynamicResource Brush_F2F6F8}"/></Trigger>
+       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+       <ListBox.ItemTemplate><DataTemplate><Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><TextBlock Text="{Binding Abbreviation}" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="17" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock Grid.Row="1" Text="{Binding Name}" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="9" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
      </Grid>
     </Border>
-
-    <Grid Grid.Row="2">
-     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="1.15*"/>
-       <ColumnDefinition Width="0.78*"/>
-       <ColumnDefinition Width="0.98*"/>
-       <ColumnDefinition Width="1.8*"/>
-     </Grid.ColumnDefinitions>
-
-     <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="9" Margin="0,0,8,0">
-      <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-       <StackPanel Grid.Row="0" Margin="2,0,2,7">
-        <TextBlock Text="LIVROS" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
-        <TextBlock Text="Digite no campo acima para localizar pelo começo do nome." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/>
-       </StackPanel>
-       <ListBox x:Name="BibleBooksList" Grid.Row="1" FontSize="12" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="BibleBooksList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-         <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBox.GroupStyle>
-         <GroupStyle>
-          <GroupStyle.HeaderTemplate>
-           <DataTemplate>
-            <Border Background="{DynamicResource Brush_123A66}" CornerRadius="6" Padding="8,5" Margin="0,6,0,3">
-             <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="10" FontWeight="Bold"/>
-            </Border>
-           </DataTemplate>
-          </GroupStyle.HeaderTemplate>
-         </GroupStyle>
-        </ListBox.GroupStyle>
-        <ListBox.ItemContainerStyle>
-         <Style TargetType="{x:Type ListBoxItem}">
-          <Setter Property="Padding" Value="7,7"/><Setter Property="Margin" Value="3"/>
-          <Setter Property="Width" Value="92"/><Setter Property="MinHeight" Value="40"/>
-           <Setter Property="HorizontalContentAlignment" Value="Center"/>
-           <Setter Property="VerticalContentAlignment" Value="Center"/>
-           <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/>
-          <Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/>
-          <Setter Property="Template">
-           <Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}">
-            <Border x:Name="BookTile" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-             <ContentPresenter/>
-            </Border>
-            <ControlTemplate.Triggers>
-             <Trigger Property="IsSelected" Value="True"><Setter TargetName="BookTile" Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter TargetName="BookTile" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="BookTile" Property="BorderThickness" Value="1.5"/></Trigger>
-             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="BookTile" Property="Background" Value="{DynamicResource Brush_0B2D56}"/></Trigger>
-            </ControlTemplate.Triggers>
-           </ControlTemplate></Setter.Value>
-          </Setter>
-         </Style>
-        </ListBox.ItemContainerStyle>
-        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate>
-       </ListBox>
-      </Grid>
-     </Border>
-
-     <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="9" Margin="0,0,8,0">
-      <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-       <StackPanel Grid.Row="0" Margin="2,0,2,7">
-        <TextBlock Text="CAPÍTULOS" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
-        <TextBlock Text="Toque no número." Foreground="{DynamicResource TextMuted}" FontSize="9"/>
-       </StackPanel>
-       <ListBox x:Name="BibleChaptersList" Grid.Row="1" FontSize="15" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleChaptersList_SelectionChanged">
-        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBox.ItemContainerStyle>
-         <Style TargetType="{x:Type ListBoxItem}">
-          <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="3"/>
-          <Setter Property="MinWidth" Value="42"/><Setter Property="MinHeight" Value="42"/>
-          <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-          <Setter Property="Background" Value="{DynamicResource Brush_123A66}"/>
-          <Setter Property="Template">
-           <Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}">
-            <Border x:Name="ChapterTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="8" Padding="8,7">
-             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-             <Trigger Property="IsSelected" Value="True"><Setter TargetName="ChapterTile" Property="Background" Value="{DynamicResource Brush_087F9E}"/><Setter TargetName="ChapterTile" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ChapterTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/></Trigger>
-            </ControlTemplate.Triggers>
-           </ControlTemplate></Setter.Value>
-          </Setter>
-         </Style>
-        </ListBox.ItemContainerStyle>
-        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" MinWidth="24" TextAlignment="Center" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush_F2F6F8}"/></DataTemplate></ListBox.ItemTemplate>
-       </ListBox>
-      </Grid>
-     </Border>
-
-     <Border Grid.Column="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="9" Margin="0,0,8,0">
-      <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-       <StackPanel Grid.Row="0" Margin="2,0,2,7">
-        <TextBlock Text="VERSÍCULOS" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold"/>
-        <TextBlock Text="Selecione um ou vários; o texto completo aparece na prévia." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/>
-       </StackPanel>
-       <ListBox x:Name="BibleVersesList" Grid.Row="1" FontSize="16" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleVersesList_SelectionChanged" MouseDoubleClick="BibleVersesList_MouseDoubleClick" KeyDown="BibleVersesList_KeyDown">
-        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBox.ItemContainerStyle>
-         <Style TargetType="{x:Type ListBoxItem}">
-          <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="4"/>
-          <Setter Property="MinWidth" Value="44"/><Setter Property="MinHeight" Value="44"/>
-          <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-          <Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/>
-          <Setter Property="Template">
-           <Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}">
-            <Border x:Name="VerseTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="9,7">
-             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-             <Trigger Property="IsSelected" Value="True"><Setter TargetName="VerseTile" Property="Background" Value="{DynamicResource Brush_087F9E}"/><Setter TargetName="VerseTile" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="VerseTile" Property="BorderThickness" Value="2"/></Trigger>
-             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="VerseTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/></Trigger>
-            </ControlTemplate.Triggers>
-           </ControlTemplate></Setter.Value>
-          </Setter>
-         </Style>
-        </ListBox.ItemContainerStyle>
-       </ListBox>
-      </Grid>
-     </Border>
-
-     <Border Grid.Column="3" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="15" Padding="12">
-      <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <StackPanel Grid.Row="0">
-        <TextBlock Text="PRÉVIA DO TEXTO NO COMPUTADOR" Foreground="{DynamicResource Accent}" FontSize="11" FontWeight="Bold"/>
-        <TextBlock x:Name="BiblePreviewReferenceText" Text="Nenhum versículo selecionado" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
-        <TextBlock x:Name="BiblePreviewVersionText" Text="" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,3,0,0"/>
-       </StackPanel>
-       <TextBlock x:Name="BibleProjectionStateText" Grid.Row="1" Text="PRONTO PARA PROJETAR" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" Margin="0,8,0,0"/>
-       <Border Grid.Row="2" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,8,0,9" ClipToBounds="True">
-        <Grid>
-         <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Opacity="0.055" Stretch="Uniform" IsHitTestVisible="False"/>
-         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <TextBlock x:Name="BiblePreviewVerseText" Text="Digite o começo do livro, escolha capítulo e versículo para ver o texto aqui." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="23" TextWrapping="Wrap" LineHeight="35" Margin="6" VerticalAlignment="Center"/>
-         </ScrollViewer>
-        </Grid>
-       </Border>
-       <StackPanel Grid.Row="3">
-        <TextBlock x:Name="BibleSourceNoteText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,0,0,4"/>
-        <UniformGrid Columns="2">
-         <Button Content="◀ Anterior" Click="BiblePrevious_Click" MinHeight="35" Margin="2"/>
-         <Button Content="Próximo ▶" Click="BibleNext_Click" MinHeight="35" Margin="2"/>
-         <Button Content="Projetar" Click="ProjectBibleSelection_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="38" FontWeight="Bold" Margin="2"/>
-         <Button Content="Limpar telão" Click="ClearBibleProjection_Click" MinHeight="38" Margin="2"/>
-        </UniformGrid>
-       </StackPanel>
-      </Grid>
-     </Border>
+    <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.22*"/></Grid.ColumnDefinitions>
+     <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,5,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="CAPÍTULOS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="2,1,2,5"/>
+      <ListBox x:Name="BibleChaptersList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="BibleChaptersList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="MinWidth" Value="37"/><Setter Property="MinHeight" Value="34"/><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="3"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><Border x:Name="ChapterTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="5" Padding="5,3"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="ChapterTile" Property="Background" Value="{DynamicResource Brush_087F9E}"/><Setter TargetName="ChapterTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ChapterTile" Property="BorderBrush" Value="{DynamicResource Brush_F2F6F8}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" MinWidth="23" TextAlignment="Center" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Brush_F2F6F8}"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+     </Grid></Border>
+     <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="5,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="VERSÍCULOS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="2,1,2,5"/>
+      <ListBox x:Name="BibleVersesList" Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleVersesList_SelectionChanged" MouseDoubleClick="BibleVersesList_MouseDoubleClick" KeyDown="BibleVersesList_KeyDown"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="MinWidth" Value="35"/><Setter Property="MinHeight" Value="34"/><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="3"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><Border x:Name="VerseTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="5" Padding="5,3"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="VerseTile" Property="Background" Value="{DynamicResource Brush_087F9E}"/><Setter TargetName="VerseTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/><Setter TargetName="VerseTile" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="VerseTile" Property="BorderBrush" Value="{DynamicResource Brush_F2F6F8}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Number}" MinWidth="26" TextAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush_F2F6F8}"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+     </Grid></Border>
     </Grid>
-
-    <StackPanel Grid.Row="3" Margin="4,8,4,0">
-     <TextBlock x:Name="BibleStatusText" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap"/>
-     <TextBlock x:Name="BibleCopyrightText" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/>
-    </StackPanel>
    </Grid>
-  </TabItem>
+  </Grid>
+  <StackPanel Grid.Row="2" Margin="3,6,3,0"><TextBlock x:Name="BibleSourceNoteText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/><TextBlock x:Name="BibleStatusText" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/><TextBlock x:Name="BibleCopyrightText" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" Margin="0,1,0,0"/><TextBlock x:Name="BiblePreviewVerseText" Visibility="Collapsed"/></StackPanel>
+ </Grid>
+</TabItem>
 
  <TabItem x:Name="OfflineLibraryTab"><TabItem.Header>
   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

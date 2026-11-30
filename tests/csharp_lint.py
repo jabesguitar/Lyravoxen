@@ -114,10 +114,17 @@ else:
         problems.append('Ao Vivo: LoadVideoAsync não pode abrir confirmação para substituir o rascunho')
     if '_currentVideo = preparedVideo ?? archivedLyrics' not in load_body or 'CueTimeline.Normalize(_currentVideo.Cues)' not in load_body:
         problems.append('Ao Vivo: cues salvas devem ser recuperadas antes de inicializar o player')
-if 'BibleReferenceParser.FindBookByPrefix' not in quick_bible:
-    problems.append('Bíblia: a digitação rápida deve usar o localizador compartilhado de prefixos')
-if 'public static BibleBookInfo? FindBookByPrefix(string text, out string rest)' not in parser_text:
-    problems.append('Bíblia: falta função de prefixo testável no BibleReferenceParser')
+if 'BibleReferenceParser.FindBooksByPrefix' not in quick_bible or 'view.Filter' not in quick_bible:
+    problems.append('Bíblia: a busca incremental deve filtrar múltiplos livros por prefixo')
+if 'public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)' not in parser_text:
+    problems.append('Bíblia: falta função de múltiplos resultados no BibleReferenceParser')
+if 'BibleReadingList' not in xaml_text or 'BibleReadingList_SelectionChanged' not in main_text:
+    problems.append('Bíblia: painel de leitura e grade de versículos precisam compartilhar seleção')
+if 'BibleFavoritesList' not in xaml_text or 'BibleHistoryList' not in xaml_text:
+    problems.append('Bíblia: atalhos de Favoritos e Histórico ausentes no layout')
+remote_source=open(os.path.join(D,'Services','RemoteControlServer.cs'),encoding='utf-8').read()
+if 'bible-books' not in remote_source:
+    problems.append('Bíblia: controle móvel deve oferecer sugestões dos livros bíblicos')
 lyrics_list=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
 if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="272"\s+ItemHeight="170"',lyrics_list.group(0)):
     problems.append('Estúdio: a grade deve manter o WrapPanel responsivo atual (272x170), sem voltar a uma grade fixa')
