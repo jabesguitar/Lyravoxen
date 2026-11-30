@@ -28,6 +28,7 @@ function handle(c,a){
     S.lastLyricsPaste=a;S.lyricsState.unsaved=true;S.lyricsState.hasSourceText=true;
     return '✅ Letra recebida do Controle. 4 cartões gerados no rascunho.';
    case 'lyricsproject':S.lyricsState.selected=parseInt(a)||0;S.lyricsState.preview=S.lyricsState.items[S.lyricsState.selected]?.text||'';S.log.push(['lyricsproject',a]);return 'Bloco projetado.';
+   case 'lyricsclear':S.lyricsClearRequested=true;S.log.push(['lyricsclear','']);return 'Projeção limpa. A música continua tocando.';
    case 'lyricsmark':S.lyricsState.unsaved=true;S.log.push(['lyricsmark','']);return 'Início da frase marcado.';
    case 'lyricsstep':S.lyricsState.selected=Math.max(0,Math.min(S.lyricsState.items.length-1,S.lyricsState.selected+(parseInt(a)||1)));S.log.push(['lyricsstep',a]);return 'Sequência atualizada.';
    case 'lyricsmode':S.lyricsState.mode=a;S.log.push(['lyricsmode',a]);return 'Modo atualizado.';
@@ -343,6 +344,9 @@ await page.waitForSelector('#lyricslist .lyric-block');
 ok(await page.isEnabled('#b-lyrics-build'),'controle remoto mantém ação de regenerar cartões quando há letra-fonte');
 await page.click('#b-lyrics-build'); await page.waitForTimeout(250);
 ok(lastCall('lyricsbuild')!==undefined&&S.lyricsBuildRequested,'celular solicita atualização dos cartões no computador');
+const lyricsGridDisplay=await page.locator('#lyricslist').evaluate(node=>getComputedStyle(node).display);
+ok(lyricsGridDisplay==='grid','controle Letras apresenta os blocos numa grade de cartões');
+ok(await page.isVisible('#b-lyrics-clear'),'controle Letras mostra o botão dedicado para sair da projeção');
 ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
 ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
 await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
@@ -359,6 +363,8 @@ ok((await text('lyricsposition'))==='Bloco 1 de 2 · toque em qualquer cartão p
 ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
 ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
+await page.click('#b-lyrics-clear'); await page.waitForTimeout(250);
+ok(lastCall('lyricsclear')!==undefined&&S.lyricsClearRequested,'sair da projeção limpa o telão sem encerrar a música');
 ok(await page.isEnabled('#b-lyrics-mark'),'bloco selecionado com música tocando habilita marcar início');
 await page.click('#b-lyrics-mark'); await page.waitForTimeout(250);
 ok(lastCall('lyricsmark')!==undefined,'marcar início do bloco envia comando ao computador');

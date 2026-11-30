@@ -1175,12 +1175,10 @@ public partial class MainWindow : Window
             _audioTimer.Stop(); _isLocalAudioPlaying = false; LocalAudioPlayer.Stop(); LocalAudioPlayer.Visibility = Visibility.Collapsed; YoutubePlayer.Visibility = Visibility.Visible;
             _playerReady = false; _lastPlayerState = -1; _playerDurationSeconds = 0; _lastKnownPlaybackSeconds = 0; _lastAutomaticCue = -1;
             _manualCueIndex = -1;
-            if (!keepEditorDraftForSameSong)
-            {
-                _manualProjectionMode = false;
-                _manualDraftProjectionActive = false;
-                SyncLyricsProjectionModeControl();
-            }
+            // A reprodução sempre recomeça pelo cadastro salvo da faixa; o rascunho segue isolado no editor.
+            _manualProjectionMode = false;
+            _manualDraftProjectionActive = false;
+            SyncLyricsProjectionModeControl();
 
             // Pré-carrega as frases salvas para este vídeo antes de inicializar o player.
             var preparedVideo = _library.SelectMany(folder => folder.Videos)

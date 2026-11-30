@@ -127,6 +127,7 @@ public partial class MainWindow
                     case "lyricsuse": return UseRemoteLyricsSearchResult(argument);
                     case "lyricspaste": return PasteRemoteLyricsIntoDraft(argument);
                     case "lyricsproject": return ProjectRemoteLyricsBlock(argument);
+                    case "lyricsclear": return ClearLiveProjectionForRemote();
                     case "lyricsmark": return MarkRemoteLyricsCard();
                     case "lyricsstep": return StepRemoteLyricsBlock(argument);
                     case "lyricsmode": return await SetRemoteLyricsModeAsync(argument);

@@ -314,8 +314,10 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .item .t{flex:1;font-size:15px}
 .item .t small{display:block;color:var(--muted);font-size:12px}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 8px}
-.lyric-block{display:block;width:100%;text-align:left;margin:5px 0;padding:12px;border:1px solid rgba(49,113,164,.55);border-radius:12px;background:#091e3e;color:var(--text)}
+#lyricslist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.lyric-block{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:118px;width:100%;margin:0;padding:15px;border:1px solid rgba(49,113,164,.55);border-radius:13px;background:#091e3e;color:var(--text);font-size:15px;line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere}
 .lyric-block.active{border:2px solid var(--cyan);background:rgba(0,217,245,.11)}
+#lyricslist .lyric-meta{text-align:center}
 .lyric-meta{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .lyric-result{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--panel)}
 .lyric-result-title{font-weight:700;color:var(--text);font-size:14px}
@@ -327,7 +329,7 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 #pinbox:before{content:"ACESSO PROTEGIDO";display:block;color:var(--cyan);font-size:10px;letter-spacing:.18em;font-weight:800;margin-bottom:7px}
 #app{max-width:760px;margin:0 auto}
 @media(min-width:760px){body{padding-top:24px}.card{padding:16px}.brandbar{margin-bottom:22px}}
-@media(max-width:390px){.brandbar{gap:9px;padding:12px;min-height:76px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.row3{gap:6px}.row3 button{font-size:13px;padding:11px 5px}}
+@media(max-width:390px){.brandbar{gap:9px;padding:12px;min-height:76px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.row3{gap:6px}.row3 button{font-size:13px;padding:11px 5px}#lyricslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lyric-block{min-height:106px;padding:10px 8px;font-size:13px}}
 
 /* Tema claro: preserva hierarquia, contraste e identidade do controle. */
 body.theme-light{color-scheme:light;background:radial-gradient(ellipse at 50% -15%,#e5f2fa 0%,#f4f8fc 65%,#eaf2f8 100%);color:#17324d}
@@ -459,7 +461,8 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div>
   <div class="row"><button class="main" id="b-lyrics-build" onclick="act('lyricsbuild')">↻ Gerar/atualizar cartões</button></div>
   <div class="dim">Toque num cartão para selecioná-lo e projetá-lo. Com a música tocando, use Marcar início para gravar o tempo desse cartão no rascunho.</div>
-  <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
+  <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Voltar ao automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
+  <button class="warn gap" id="b-lyrics-clear" onclick="ask('lyricsclear','Sair da projeção e limpar o telão? A música continuará tocando.')">⏹ Sair da projeção</button>
   <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
   <div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button></div>
   <div class="row"><button id="b-lyrics-save" class="main" onclick="act('lyricssave')">💾 Salvar cadastro</button><button id="b-lyrics-discard" class="warn" onclick="ask('lyricsdiscard','Descartar todas as alterações não salvas da letra?')">✖ Descartar rascunho</button></div>
