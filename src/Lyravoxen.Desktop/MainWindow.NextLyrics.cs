@@ -268,8 +268,11 @@ public partial class MainWindow
             RefreshNextLyricsPreview();
         }
 
-        return (true, "Próxima preparada: " + (label.Length > 0 ? label : videoId) +
-            (immediate is { CueCount: > 0 } ? ". Letra sincronizada salva reconhecida e pronta para tocar." : ".");
+        var preparedStatus = "Próxima preparada: " + (label.Length > 0 ? label : videoId) +
+            (immediate is { CueCount: > 0 }
+                ? ". Letra sincronizada salva reconhecida e pronta para tocar."
+                : ".");
+        return (true, preparedStatus);
     }
 
     private string LibraryLabel(LibraryVideo video)
