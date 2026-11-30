@@ -492,7 +492,7 @@ internal static class LyricsPreviewService
         if (title.Length < 5) return null;
 
         var candidates = savedVideos
-            .Where(video => !video.IsOffline && HasLyrics(video) &&
+            .Where(video => !video.IsOffline && video.Cues.Count > 0 &&
                 Normalize(video.TrackName).Length >= 5 &&
                 ContainsPhrase(title, Normalize(video.TrackName)))
             .GroupBy(video => video.VideoId, StringComparer.Ordinal)
