@@ -107,7 +107,7 @@ public static class BibleReferenceParser
     }
 
     private static readonly Regex LeadingBookPrefix = new(
-        @"^\\s*(?<num>[1-3])?\\s*(?<word>\\p{L}+)", RegexOptions.CultureInvariant);
+        @"^\s*(?<num>[1-3])?\s*(?<word>\p{L}+)", RegexOptions.CultureInvariant);
 
     private static string FoldBookKey(string value) =>
         Regex.Replace(NormalizeText(value), @"[^a-z0-9]", "");
