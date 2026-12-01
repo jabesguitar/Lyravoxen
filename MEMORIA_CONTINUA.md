@@ -2839,3 +2839,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Preservação:** não alterar motor YouTube, timeline/projeção Holyrics, fila Worker, formulários públicos, biblioteca offline nem ficha-fonte. Opt-out reversível continua disponível.
 - **Backup:** `backup/pre-request-auto-sync-restore-2026-12-01-18ef238` aponta para o HEAD anterior `18ef2387eead02b18929655cb71f509a106e7f81`.
 - **Validação:** CI #1413 aprovou a base anterior; esta correção depende da nova CI e de teste físico com pedido de VideoId igual e outra gravação inequívoca por título/intérprete.
+
+
+## 01/12/2026 — Continuidade permanente e alinhamento do Controle remoto
+- **Pedido confirmado:** criar um arquivo MD de retomada no GitHub para impedir reinício de contexto; atualizar Ajuda e Controle remoto sem alterar funções já operantes.
+- **Arquivo de entrada rápida:** `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md`. A próxima conversa/agente deve ler primeiro este arquivo, depois `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e o histórico temático antes de alterar código.
+- **Backup antes desta etapa:** `backup/pre-continuity-remote-help-2026-12-01-679bf7a`.
+- **Escopo técnico:** sincronização salva de pedidos preparados pelo celular entregue diretamente à próxima faixa; estado visual no Controle remoto informa quando a letra já está pronta e dispensa confirmação; Ajuda alinhada; testes estáticos para impedir regressão.
+- **Limites de preservação:** não redesenhar Controle remoto nem alterar PIN/QR/rotas HTTP, áudio, Bíblia, player, Holyrics, biblioteca offline, Worker, formulário público ou fila além do caminho de pedido que vira próxima imediatamente.
+- **CI base:** execução #1414 (`46576391157`) do commit `679bf7a`, jobs `cloud-worker-tests` e `build` SUCCESS. Não confundir com a CI desta nova etapa.
+- **Validação desta etapa:** pendente de CI e teste físico no computador e celular.

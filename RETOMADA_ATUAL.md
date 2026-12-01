@@ -534,3 +534,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Preservado:** ambiguidade não aplica letra, ficha-fonte não é alterada, opt-out permite suspender sincronização incorreta, sem alteração ao player/Worker/Holyrics.
 - **Próxima ação:** conferir CI desta alteração e testar no Portable: (1) pedido com mesmo VideoId; (2) outra gravação com uma única ficha correspondente; (3) correspondência ambígua não deve projetar; (4) desmarcar sincronização libera a busca e mantém ficha original.
 - **Critério de encerramento:** CI completa aprovada e teste real com música de Pedidos no computador/Holyrics.
+
+
+## 01/12/2026 — Retomada permanente e Controle remoto
+- **Arquivo de retomada:** `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` criado nesta etapa como ponto de entrada obrigatório para novas conversas e agentes.
+- **Pedido do usuário:** atualizar Ajuda e Controle remoto sem alterar o que já funciona.
+- **Mudanças:** preparar pedido pelo celular injeta sincronização salva inequívoca; Controle remoto informa “Sincronização salva pronta” e não solicita confirmação dessa ficha; pedidos exibem estado de sincronização antes de preparar; Ajuda do PC/celular e testes estáticos atualizados.
+- **Backup:** `backup/pre-continuity-remote-help-2026-12-01-679bf7a`.
+- **Não alterado intencionalmente:** protocolo/rotas do controle, PIN/QR, áudio remoto, comandos Bíblicos, Holyrics, player, biblioteca offline, Worker, formulário público e layout geral do celular.
+- **CI base:** #1414 SUCCESS no commit `679bf7a` (jobs Worker e build). A nova etapa ainda precisa da própria CI.
+- **Validação:** pendente de CI desta etapa e teste físico no celular/PC; não declarar pronto antes dos dois.
