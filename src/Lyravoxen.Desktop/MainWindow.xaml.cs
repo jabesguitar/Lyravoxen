@@ -173,7 +173,7 @@ public partial class MainWindow : Window
         BibleChaptersList.ItemsSource = Enumerable.Range(1, BibleReferenceParser.Books[0].Chapters).ToList();
         BibleChaptersList.SelectedItem = 1;
         _ = ReloadBibleChapterTextAsync();
-        _ = LoadBibleLocalCatalogAsync();
+        _bibleLocalCatalogLoadTask = LoadBibleLocalCatalogAsync();
         _ = RefreshBibleHolyricsVersionsAsync(showErrors: false);
         return Task.CompletedTask;
     }
