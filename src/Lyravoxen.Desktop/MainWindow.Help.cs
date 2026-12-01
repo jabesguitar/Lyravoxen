@@ -173,7 +173,7 @@ public partial class MainWindow
     private static readonly HelpPage LiveHelp = new(
         "Ao vivo",
         "Aqui você toca a música (YouTube ou arquivo), acompanha as frases sincronizadas e projeta na tela própria e no Holyrics. " +
-        "A barra de botões do topo cuida da conexão, do backup e da projeção.",
+        "A navegação das abas fica na lateral esquerda em botões compactos. A área principal permanece dedicada à reprodução, sincronização e prévia. Na barra de ferramentas ficam os comandos de música, Holyrics, controle remoto, diagnóstico, backup, pedidos, fixar à frente e relatório. Os comandos de projeção própria e escolha de fundo não aparecem nesta interface; isso não altera o fluxo de projeção do Holyrics.",
         new[]
         {
             new HelpItem("Carregar YouTube", "Cole o link do vídeo e clique. O Lyravoxen recupera primeiro os tempos salvos da Biblioteca/arquivo; se não houver, consulta o catálogo. Quando encontra letra sincronizada com título e intérprete confirmados, carrega as frases no Ao Vivo automaticamente: basta tocar/rolar a música para projetar no tempo certo. Letra só em texto não rola sozinha. Se a versão do catálogo não estiver confirmada, ela fica como sugestão para conferência. Os metadados já cadastrados não são substituídos pelo título bruto do YouTube."),
@@ -303,7 +303,7 @@ public partial class MainWindow
 
     private static readonly HelpPage NextSongHelp = new(
         "Próxima música",
-        "Pesquise a próxima música (vídeo, letra, cifra) num navegador embutido e deixe-a preparada para tocar quando a atual terminar.",
+        "Pesquise a próxima música (vídeo, letra, cifra) num navegador embutido e deixe-a preparada para tocar quando a atual terminar. Os atalhos YouTube, Google e Letras permanecem na coluna lateral, junto dos controles do navegador; a área grande do navegador continua sendo a área principal de pesquisa e a prévia permanece abaixo dos controles laterais.",
         new[]
         {
             new HelpItem("Pesquisar", "Faz a busca na aba de navegador aberta."),
