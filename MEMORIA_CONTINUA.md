@@ -2710,3 +2710,28 @@ Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits 
 - Escopo: `MainWindow.QuickBible.cs`, atribuição/espera da tarefa de carregamento bíblico em `MainWindow.xaml.cs`, texto de Ajuda Bíblia e verificações em `tests/csharp_lint.py`. Não modificar o layout aprovado, projeção de um clique, limpeza dos popups do Holyrics, parser de 66 livros, Controle remoto ou qualquer outra aba.
 - Backup criado antes do código: `backup/pre-bible-quick-entry-autoadvance-2026-11-30-ae14e0e` (base `ae14e0e`).
 - Estado no registro: análise concluída; documentação pré-implementação registrada; código e CI ainda pendentes. Não declarar concluído antes de CI completa e teste manual.
+
+
+## 30/11/2026 — IMPLEMENTAÇÃO CONCLUÍDA: localização bíblica automática Livro → Capítulo → Versículo
+- **Solicitação do usuário:** ao abrir a aba Bíblia, manter a composição atual com os 66 livros, capítulos e versículos disponíveis; operar a localização rápida sem selecionar cada campo com o mouse. Livro único deve ser escolhido automaticamente; capítulo digitado deve levar automaticamente ao versículo; livros ambíguos precisam continuar oferecendo escolha segura.
+- **Diagnóstico confirmado:** o fluxo anterior exigia Enter para confirmar Livro e Capítulo. Na etapa Versículo, a validação consultava somente `BibleVersesList.Items`, uma lista alimentada assincronamente pela prévia local. Quando a saída era o Holyrics e a prévia local ainda não estava carregada (ou tinha contagem/edição diferente), um versículo que existia no Holyrics podia ser recusado. Esse era o caminho que podia produzir a mensagem da captura `Gênesis 10:1` inválido.
+- **Implementação no código:**
+  - `src/Lyravoxen.Desktop/MainWindow.QuickBible.cs` — commit `7dd81365bb3d7215cea2cda079b9d9fe1ae44b6d`: avanço automático após pausa de 450 ms; livro com resultado único é selecionado e passa a Capítulo; resultados múltiplos mantêm as setas ↑/↓ e Enter para escolha; capítulo numérico válido passa a Versículo; Enter final confirma a referência e projeta. Enter/Tab continuam como avanço imediato opcional. Backspace corrige e Esc fecha. O temporizador é cancelado quando a digitação continua, evitando avançar com prefixo incompleto.
+  - `src/Lyravoxen.Desktop/MainWindow.xaml.cs` — commit `7c32640848225653c3e7dd4184e1cefdc86165cb`: a tarefa de carregamento do catálogo local passa a ser guardada para que a entrada pela versão local possa aguardá-la.
+  - `src/Lyravoxen.Desktop/MainWindow.Help.cs` — commit `10ce53fe9911909e18249fbbe504277c1d889b54`: Ajuda atualizada para explicar livro único automático, ambiguidades, capítulo automático e confirmação final.
+  - `src/Lyravoxen.Desktop/MainWindow.xaml` — commit `408ae0149efdba94a6d051e94f25e76187513f8e`: texto de orientação do painel alinhado ao novo fluxo.
+  - `tests/csharp_lint.py` — commit `842f9b76d16559aa596f34932dccc58d099f33ed`: verificações para avanço automático, prontidão do catálogo local e validação independente da saída Holyrics.
+- **Validação por fonte:** quando uma versão Holyrics está selecionada, a contagem da prévia local não bloqueia a projeção; a versão selecionada no Holyrics valida o versículo. Quando uma versão local está selecionada, o aplicativo aguarda o catálogo e confere o número real de versículos carregados.
+- **Preservação do que já funcionava:** layout da Central Bíblica não foi redesenhado; os livros/capítulos e a abertura padrão em Gênesis 1 foram mantidos; parser de 66 livros, abreviações/iniciais, favoritos/histórico, projeção por clique único e limpeza das janelas rápidas do Holyrics não foram alterados por esta etapa. Outras abas e o Controle remoto não foram modificados; não houve necessidade de atualizar sua versão.
+- **Backup anterior ao código:** branch `backup/pre-bible-quick-entry-autoadvance-2026-11-30-ae14e0e`, baseada no commit `ae14e0e66889aa30033e47de5edbb9088157f0e6`.
+- **CI #1389 — SUCCESS nos dois jobs:** [execução 46561656199](https://github.com/jabesguitar/Lyravoxen/actions/runs/46561656199), commit `842f9b76d16559aa596f34932dccc58d099f33ed`. `cloud-worker-tests` e `build` concluíram com sucesso. Foram aprovados continuidade, serviço offline, cobertura da Ajuda, verificações C# estáticas, Worker, formulário público, página do Controle móvel, publicação Windows, mecanismo nativo, teste de timeline e geração dos pacotes.
+- **Artefatos da CI #1389 (não usar os arquivos antigos da #1380):**
+  - Portable ZIP — ID `15446265917`, 86.756.054 bytes.
+  - Windows x64 — ID `15445738200`, 86.761.661 bytes.
+  - Instalador — ID `15446965056`, 61.879.472 bytes.
+  - Download: abra [a execução #1389](https://github.com/jabesguitar/Lyravoxen/actions/runs/46561656199) e, em Artifacts, selecione `Lyravoxen-Windows-x64-portable` para o Portable.
+- **Teste manual ainda pendente no computador do usuário:** abrir o Portable da #1389 com o Holyrics ativo; na aba Bíblia digitar `Gn` ou `Gênesis`, aguardar a seleção única e conferir o foco lógico em Capítulo; digitar `10`, aguardar Versículo; digitar `1` e pressionar Enter uma vez para projetar Gênesis 10:1. Conferir que não aparece mais a falsa mensagem de versículo inválido. Testar também `SAM`/`S A M` com ↑/↓ e Enter, `1SM`, Backspace, Esc e uma fonte local. A confirmação real de projeção com a instalação/licença do Holyrics depende desse teste manual.
+- **Estado atual:** implementação e CI concluídas; aguardando somente validação prática do usuário no Portable. Não reabrir o layout nem alterar outros módulos sem evidência de falha.
+
+## Próxima ação
+Testar o Portable da CI #1389 com o Holyrics aberto usando primeiro `Gênesis 10:1`, depois os casos ambíguos `SAM` e `S A M`. Registrar o resultado observado antes de qualquer nova alteração.
