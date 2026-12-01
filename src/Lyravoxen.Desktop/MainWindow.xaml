@@ -12,10 +12,10 @@
    </Setter>
    <Setter Property="BorderBrush" Value="{DynamicResource Brush_267DA8}"/>
    <Setter Property="BorderThickness" Value="1.2"/>
-   <Setter Property="Padding" Value="13,8"/>
+   <Setter Property="Padding" Value="9,6"/>
    <Setter Property="Margin" Value="4"/>
    <Setter Property="FontSize" Value="12"/>
-   <Setter Property="MinHeight" Value="38"/>
+   <Setter Property="MinHeight" Value="34"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template">
@@ -214,15 +214,15 @@
  </Window.Resources>
  <Grid Margin="12,8,12,10">
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,35" Stretch="Uniform" Opacity="0.045" IsHitTestVisible="False"/>
- <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Top" SelectionChanged="WorkspaceTabs_SelectionChanged">
+ <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" SelectionChanged="WorkspaceTabs_SelectionChanged">
   <TabControl.ItemContainerStyle><Style TargetType="{x:Type TabItem}">
-  <Setter Property="MinHeight" Value="52"/><Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="4,3,4,8"/><Setter Property="Cursor" Value="Hand"/>
-  <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Bold"/>
+  <Setter Property="Width" Value="158"/><Setter Property="MinHeight" Value="43"/><Setter Property="Padding" Value="6,5"/><Setter Property="Margin" Value="2,2,2,4"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/>
   <Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/>
   <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="{DynamicResource Color_174A78}" Offset="0"/><GradientStop Color="{DynamicResource Color_0D2A50}" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
   <Setter Property="BorderBrush" Value="{DynamicResource Brush_267DA8}"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type TabItem}">
-   <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.5" CornerRadius="27" Padding="{TemplateBinding Padding}">
+   <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.5" CornerRadius="10" Padding="{TemplateBinding Padding}">
     <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
    </Border>
    <ControlTemplate.Triggers>
@@ -238,7 +238,7 @@
   </ControlTemplate></Setter.Value></Setter>
  </Style></TabControl.ItemContainerStyle><TabItem><TabItem.Header>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_0BAFC4}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0">
+     <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_0BAFC4}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
       <TextBlock Text="▶" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="Ao vivo" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
@@ -257,8 +257,8 @@
       <CheckBox x:Name="HolyricsEnabledBox" Content="Holyrics ativo" IsChecked="True" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="8,5,4,5" Checked="HolyricsEnabled_Changed" Unchecked="HolyricsEnabled_Changed" ToolTip="Desativar interrompe o envio e fecha a apresentação rápida, sem encerrar o Holyrics"/>
       <Button Content="📱 Controle pelo celular" Click="Remote_Click" ToolTip="Controlar a aba Bíblia pelo celular (QR code e PIN)"/>
       <TextBlock Text="PROJEÇÃO" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
-      <Button x:Name="LocalProjectionToggleButton" Content="Abrir projeção própria" Click="OpenLocalProjection_Click" ToolTip="Abrir ou fechar a tela independente de projeção"/>
-      <Button Content="Escolher fundo" Click="SelectProjectionBackground_Click" ToolTip="Importar um fundo JPG ou PNG para a projeção própria"/>
+      <Button x:Name="LocalProjectionToggleButton" Content="Abrir projeção própria" Click="OpenLocalProjection_Click" Visibility="Collapsed" ToolTip="Abrir ou fechar a tela independente de projeção"/>
+
       <Button Content="Sair da projeção" Click="ExitProjection_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Fechar a projeção própria e a apresentação atual do Holyrics"/>
       <Button Content="Encerrar música" Click="EndPlaybackManually_Click" Background="{DynamicResource Brush_8C3B3B}" ToolTip="Parar a música e fechar a projeção no Lyravoxen e no Holyrics"/>
       <TextBlock Text="FERRAMENTAS" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
@@ -272,7 +272,7 @@
     </Border>
     <Grid Grid.Row="1">
      <Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.22*"/></Grid.ColumnDefinitions>
-     <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" CornerRadius="14" Padding="8" Margin="0,0,8,0">
+     <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" CornerRadius="14" Padding="8" Margin="0,0,5,0">
       <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
        <TextBlock Text="REPRODUÇÃO — YOUTUBE" Foreground="{DynamicResource TextMuted}" Margin="8" FontWeight="Bold" FontSize="11"/>
        <wv2:WebView2 x:Name="YoutubePlayer" Grid.Row="1" MinHeight="220"/>
@@ -284,7 +284,7 @@
       <TabItem Header="Sincronização">
        <Grid Margin="4" MinHeight="340">
         <Grid.ColumnDefinitions><ColumnDefinition Width="0.36*"/><ColumnDefinition Width="0.64*"/></Grid.ColumnDefinitions>
-        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0">
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,5,0">
          <StackPanel>
           <TextBlock Text="SINCRONIZAÇÃO DA LETRA" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="14" Margin="4,4,4,8"/>
           <TextBlock Text="INTÉRPRETE" FontSize="9" Foreground="{DynamicResource TextMuted}" Margin="4,5,0,0"/>
@@ -325,13 +325,13 @@
             <TabItem x:Name="ManualControlsTab" Header="Controles manuais">
        <Grid Margin="8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="0.92*"/><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.06*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="8" Margin="0,0,8,0">
+        <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="8" Margin="0,0,5,0">
          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
           <TextBlock Text="FRASES SINCRONIZADAS" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="4,4,4,8"/>
           <ListBox x:Name="CueList" Grid.Row="1" Background="{DynamicResource Brush_071A3B}" Foreground="{DynamicResource Brush_F2F6F8}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="CueList_SelectionChanged"/>
          </Grid>
         </Border>
-        <Border Grid.Column="1" Background="{DynamicResource Panel}" CornerRadius="13" Padding="9" Margin="0,0,8,0">
+        <Border Grid.Column="1" Background="{DynamicResource Panel}" CornerRadius="13" Padding="9" Margin="0,0,5,0">
          <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"><StackPanel>
           <TextBlock Text="COMANDOS DA LETRA" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="4,4,4,8"/>
           <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -378,7 +378,7 @@
 <TabItem x:Name="ManualSyncTab">
  <TabItem.Header>
   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-   <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_E94F9B}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0">
+   <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_E94F9B}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
     <TextBlock Text="♫" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
    </Border>
    <TextBlock Text="Cadastro de letras" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
@@ -386,7 +386,7 @@
  </TabItem.Header>
  <Grid Margin="8" PreviewKeyDown="LyricsEditorNavigation_PreviewKeyDown">
   <Grid.ColumnDefinitions><ColumnDefinition Width="2.6*"/><ColumnDefinition Width="1*" MinWidth="350"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="8" Margin="0,0,8,0">
+  <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="8" Margin="0,0,5,0">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Grid.Row="0" Margin="2,0,2,6">
@@ -624,7 +624,7 @@
 </TabItem>
 <TabItem x:Name="NextMusicTab"><TabItem.Header>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_397CE8}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0">
+     <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_397CE8}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
       <TextBlock Text="▶|" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="Próxima música" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
@@ -701,7 +701,7 @@
   </TabItem>
   
 <TabItem x:Name="BibleWorkspaceTab">
- <TabItem.Header><StackPanel Orientation="Horizontal"><Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_087F9E}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0"><TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/></StackPanel></TabItem.Header>
+ <TabItem.Header><StackPanel Orientation="Horizontal"><Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_087F9E}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0"><TextBlock Text="✝" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Bíblia" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/></StackPanel></TabItem.Header>
  <Grid Margin="7"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Grid.Row="0" Visibility="Collapsed" Height="0" Width="0">
    <ComboBox x:Name="BibleMicDeviceBox"/>
@@ -832,7 +832,7 @@
 
  <TabItem x:Name="OfflineLibraryTab"><TabItem.Header>
   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-   <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_00AFCB}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,8,0">
+   <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Brush_00AFCB}" BorderBrush="{DynamicResource Brush_FFFFFF}" BorderThickness="1.5" Margin="0,0,5,0">
     <TextBlock Text="♫" Foreground="{DynamicResource Brush_FFFFFF}" FontSize="14" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"/>
    </Border>
    <TextBlock Text="Biblioteca Offline" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
@@ -850,7 +850,7 @@
    <TabItem Header="Biblioteca">
        <Grid Margin="8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource Panel}" CornerRadius="13" Padding="9" Margin="0,0,8,0">
+        <Border Grid.Column="0" Background="{DynamicResource Panel}" CornerRadius="13" Padding="9" Margin="0,0,5,0">
          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <TextBlock Text="PASTAS E COLEÇÕES" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="12" Margin="4,4,4,8"/>
           <ListBox x:Name="LibraryFolderList" Grid.Row="1" Background="{DynamicResource Brush_071A3B}" Foreground="{DynamicResource Brush_F2F6F8}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="LibraryFolder_SelectionChanged" DisplayMemberPath="Name"/>
@@ -861,7 +861,7 @@
           </StackPanel>
          </Grid>
         </Border>
-        <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="9" Margin="0,0,8,0">
+        <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="9" Margin="0,0,5,0">
          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <StackPanel Grid.Row="0">
            <TextBlock Text="MÚSICAS DA COLEÇÃO" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="12" Margin="4,4,4,5"/>
@@ -912,7 +912,7 @@
    <TabItem Header="Histórico de vídeos">
        <Grid Margin="8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="0.72*"/><ColumnDefinition Width="1.18*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource Panel}" CornerRadius="13" Padding="10" Margin="0,0,8,0">
+        <Border Grid.Column="0" Background="{DynamicResource Panel}" CornerRadius="13" Padding="10" Margin="0,0,5,0">
          <StackPanel>
           <TextBlock Text="PESQUISAR HISTÓRICO" Foreground="{DynamicResource Accent}" FontWeight="Bold" FontSize="13" Margin="2,4,2,8"/>
           <TextBox x:Name="HistorySearchBox" VerticalContentAlignment="Center" ToolTip="Pesquisar pelo título do vídeo" TextChanged="HistorySearch_TextChanged"/>
@@ -920,7 +920,7 @@
           <TextBlock Text="Selecione uma música na lista central para conferir os dados e carregá-la novamente." Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="6,8,4,2"/>
          </StackPanel>
         </Border>
-        <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="8" Margin="0,0,8,0">
+        <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="13" Padding="8" Margin="0,0,5,0">
          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
           <TextBlock Text="MÚSICAS UTILIZADAS" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="4,4,4,8"/>
           <ListBox x:Name="HistoryList" Grid.Row="1" Background="{DynamicResource Brush_071A3B}" Foreground="{DynamicResource Brush_F2F6F8}" BorderBrush="{DynamicResource Brush_245B88}" SelectionChanged="HistoryList_SelectionChanged" DisplayMemberPath="Title"/>
@@ -944,7 +944,7 @@
  </Grid>
  </TabItem>
 </TabControl>
-  <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="48" Height="48" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,8,0" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False">
+  <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,62" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False">
    <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
   </Image>
    <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,8" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
@@ -957,6 +957,6 @@
     <Slider x:Name="OfflinePositionSlider" Minimum="0" Maximum="100" Value="0" Width="190" Margin="8,0,4,0" VerticalAlignment="Center" ValueChanged="OfflinePositionSlider_Changed"/>
    </DockPanel>
   </Border>
-  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="38" Padding="4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,58,0" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="10"/>
+  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="10"/>
  </Grid>
 </Window>
