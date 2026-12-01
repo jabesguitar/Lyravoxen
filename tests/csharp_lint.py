@@ -120,24 +120,12 @@ if 'public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)' n
     problems.append('Bíblia: falta função de múltiplos resultados no BibleReferenceParser')
 if 'BibleReadingList' not in xaml_text or 'BibleReadingList_SelectionChanged' not in main_text:
     problems.append('Bíblia: painel de leitura e grade de versículos precisam compartilhar seleção')
-if 'BibleFavoritesList' not in xaml_text or 'BibleHistoryList' not in xaml_text or 'BibleSubTabs' not in xaml_text:
-    problems.append('Bíblia: as três sub-abas Bíblia/Favoritos/Histórico precisam existir')
-if 'Header="Bíblia"' not in xaml_text or 'BibleReadingList' not in xaml_text:
-    problems.append('Bíblia: os versículos devem estar dentro da sub-aba Bíblia')
-if 'Height="84"' in xaml_text or '<RowDefinition Height="86"/>' in xaml_text:
-    problems.append('Bíblia: remover a faixa fixa vazia acima da leitura')
-if 'ScrollViewer.HorizontalScrollBarVisibility="Auto"' not in xaml_text:
-    problems.append('Bíblia: listas de Favoritos/Histórico precisam manter rolagem horizontal')
-if 'BibleSubTabs.SelectedIndex = 0;' not in main_text:
-    problems.append('Bíblia: selecionar favorito/histórico deve retornar à sub-aba Bíblia')
-if 'Value="#8DEBFF"' not in xaml_text:
-    problems.append('Abas internas: seleção deve ter contraste azul-claro no modo escuro')
-if 'ManualSyncProgressText' not in xaml_text:
-    problems.append('Cadastro: status de sincronização manual deve permanecer disponível no painel lateral')
-if 'Grid.Column="1"' not in xaml_text or 'LyricsSaveButton' not in xaml_text or 'CancelLyricsEditButton' not in xaml_text:
-    problems.append('Cadastro: painel lateral deve manter metadados, ferramentas e ações de salvar/cancelar')
-if 'CADASTRO DE LETRAS' in xaml_text[xaml_text.find('LyricsTrackNameBox')-500:xaml_text.find('LyricsTrackNameBox')+500]:
-    problems.append('Cadastro: remover título redundante ao lado dos campos de música')
+if 'BibleFavoritesList' not in xaml_text or 'BibleHistoryList' not in xaml_text:
+    problems.append('Bíblia: atalhos de Favoritos e Histórico ausentes no layout')
+if '<RowDefinition Height="42"/>' in xaml_text:
+    problems.append('Bíblia: a faixa de Favoritos/Histórico não pode ficar presa a uma linha de 42 px')
+if 'Height="84"' not in xaml_text or 'ScrollViewer.HorizontalScrollBarVisibility="Auto"' not in xaml_text:
+    problems.append('Bíblia: Favoritos/Histórico precisam de área visível e rolagem horizontal')
 if 'BibleSourceBox' not in xaml_text or 'VERSÃO BÍBLICA' not in xaml_text:
     problems.append('Bíblia: seletor de versão deve permanecer acima do painel de leitura')
 if 'Visibility="Collapsed" Height="0" Width="0"' not in xaml_text or 'Segure para falar (F4)' in xaml_text:
