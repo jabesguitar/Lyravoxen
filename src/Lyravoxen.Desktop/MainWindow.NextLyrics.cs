@@ -468,6 +468,9 @@ public partial class MainWindow
     private void ApplySavedRequestLyricsPreviewForRemote(SongRequest request, string videoId)
     {
         var preview = LyricsPreviewService.LibraryMatch(videoId, _library);
+        var exactArchive = _permanentLyrics?.Find(videoId, request.Url);
+        if (preview is null && exactArchive is { Cues.Count: > 0 })
+            preview = LyricsPreviewService.FromSavedVideo(exactArchive, request.Name);
         if (preview is null && !string.IsNullOrWhiteSpace(request.Name) &&
             !string.IsNullOrWhiteSpace(request.Artist))
         {
@@ -548,13 +551,18 @@ public partial class MainWindow
         {
             var id = YouTubeLink.TryGetVideoId(item.Url);
             var cached = id is null ? null : LyricsPreviewService.Cached(id);
+            var saved = id is null ? null : LyricsPreviewService.LibraryMatch(id, _library);
+            var archived = id is null ? null : _permanentLyrics?.Find(id, item.Url);
+            var savedPreview = saved ?? (archived is { Cues.Count: > 0 }
+                ? LyricsPreviewService.FromSavedVideo(archived, item.Url)
+                : null);
             return new
             {
                 id = item.Id,
                 name = string.IsNullOrWhiteSpace(item.Name) ? "(sem nome)" : item.Name,
                 group = item.Group,
-                lyrics = id is null ? "Sem link de vídeo do YouTube" : cached?.Headline ?? "🔎 Verificando se tem letra…",
-                synchronized = cached is { Availability: LyricsAvailability.Library, CueCount: > 0 },
+                lyrics = id is null ? "Sem link de vídeo do YouTube" : savedPreview?.Headline ?? cached?.Headline ?? "🔎 Verificando se tem letra…",
+                synchronized = savedPreview is { CueCount: > 0 } || cached is { Availability: LyricsAvailability.Library, CueCount: > 0 },
                 offline = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
                     File.Exists(item.OfflineLocalPath) &&
                     (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now)

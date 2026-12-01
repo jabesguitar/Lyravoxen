@@ -226,6 +226,8 @@ if 'autoSync = preview is { Availability: LyricsAvailability.Library, CueCount: 
     problems.append('Controle remoto: indicar sincronização salva pronta e não pedir confirmação novamente')
 if 'r.synchronized?' not in remote_server_text:
     problems.append('Controle remoto: pedidos com sincronização salva devem ser identificados antes de preparar')
+if 'LyricsPreviewService.LibraryMatch(id, _library)' not in next_lyrics_text or '_permanentLyrics?.Find(id, item.Url)' not in next_lyrics_text:
+    problems.append('Controle remoto: cartão de pedido deve reconhecer sincronização salva na Biblioteca e no arquivo permanente')
 if '_nextLyrics = requestSavedPreview;' not in requests_text or 'FindEquivalentSavedVideo(' not in requests_text:
     problems.append('Pedidos: preparar próxima deve entregar a sincronização salva inequívoca ao carregamento da faixa')
 if 'Availability: LyricsAvailability.Library' not in main_text:
