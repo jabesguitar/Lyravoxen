@@ -4641,6 +4641,36 @@ public partial class MainWindow : Window
         }
     }
 
+
+    private void NavigateLive_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 0;
+    private void NavigateLyrics_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 1;
+    private void NavigateNext_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 2;
+    private void NavigateBible_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 3;
+    private void NavigateLibrary_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 4;
+    private void NavigateHelp_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = Math.Min(5, WorkspaceTabs.Items.Count - 1);
+
+    private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, WorkspaceTabs)) return;
+        var selected = WorkspaceTabs.SelectedIndex;
+        SetSidebarButtonState(NavLiveButton, selected == 0);
+        SetSidebarButtonState(NavLyricsButton, selected == 1);
+        SetSidebarButtonState(NavNextButton, selected == 2);
+        SetSidebarButtonState(NavBibleButton, selected == 3);
+        SetSidebarButtonState(NavLibraryButton, selected == 4);
+        SetSidebarButtonState(NavHelpButton, selected >= 5);
+    }
+
+    private static void SetSidebarButtonState(System.Windows.Controls.Button button, bool selected)
+    {
+        button.Background = selected
+            ? new System.Windows.Media.LinearGradientBrush(System.Windows.Media.Color.FromRgb(0, 205, 232), System.Windows.Media.Color.FromRgb(8, 103, 163), 90)
+            : new System.Windows.Media.LinearGradientBrush(System.Windows.Media.Color.FromRgb(20, 83, 133), System.Windows.Media.Color.FromRgb(9, 39, 75), 90);
+        button.BorderBrush = selected ? System.Windows.Media.Brushes.White : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(25, 132, 184));
+        button.BorderThickness = selected ? new Thickness(2) : new Thickness(1.2);
+        button.Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect { Color = System.Windows.Media.Color.FromRgb(0, 217, 245), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.38 } : null;
+    }
+
     private void ThemeToggle_Click(object sender, RoutedEventArgs e)
     {
         var useLight = !App.IsLightTheme;
