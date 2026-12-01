@@ -122,3 +122,13 @@ Consultar a CI mais recente da branch, concluir somente os testes relacionados �
 - **Teste real pendente:** a CI não reproduz a conta/sessão real do YouTube nem o conteúdo dos pedidos do usuário. Após a compilação final, validar uma faixa sincronizada em Pedidos, uma em Próxima música e uma pelo botão Carregar YouTube. O teste é apenas para confirmar a integração no PC; a correção do caminho de código não depende de ação manual de buscar/confirmar letra.
 - **Escopo protegido:** não redesenhar Bíblia, Holyrics, biblioteca offline, formulários, layout global ou outras abas. Não alterar a página do controle remoto além da mensagem de status, pois ela já aciona o mesmo caminho de reprodução.
 - **Etapa atual:** implementação e CI #1430 concluídas; a versão portátil está publicada. Falta somente o teste operacional no PC com uma faixa de Pedidos, uma da Próxima música e um link direto. Não é necessário buscar ou confirmar a letra manualmente; o teste serve para verificar a projeção real.
+
+## 01/12/2026 — Auditoria da compilação #1431
+## 01/12/2026 — Estado após auditoria da CI #1431
+- **HEAD:** `5ba79906a17b5a3ddd602b445bff48e3fe813a44`; CI #1431 SUCCESS nos jobs `cloud-worker-tests` e `build`. A alteração funcional entrou na #1430 (`4aa3ce2`); #1431 registra continuidade e recompila o mesmo código.
+- **Evidência antiga:** capturas 12:36/12:38 e relatório 12:43:42 foram produzidos antes da #1430 (12:56:10–13:01:03); o relatório informa executável compilado às 05:28. Portanto, mostram falha da versão antiga, não teste da correção #1430/#1431.
+- **Portable #1431:** artefato ID `15509735916`. Windows x64 ID `15510310817`; instalador ID `15510195970`. [Execução #1431](https://github.com/jabesguitar/Lyravoxen/actions/runs/46686243055).
+- **Auditoria do código:** Pedidos/Próxima entregam a sincronização salva ao caminho comum; Carregar YouTube consulta o resolvedor; cues confirmados alimentam `_cues`; associação ambígua ou versão sem intérprete confirmado não é aplicada. Ajuda PC/celular já documenta o fluxo.
+- **Pendência única:** teste físico no Portable #1431 com uma faixa de Pedidos, uma de Próxima música e um link direto. Apenas tocar/rolar; não usar Buscar letra/Confirmar letra/Salvar para fazer a sincronização funcionar. Conferir se as frases avançam no painel/telão.
+- **Suspeita não confirmada:** nas capturas, artes/vídeos “Sinceridade” e “Eu sonhei” aparecem junto de metadados “Paulo e Silas” e “Calmaria”. Sem URL/VideoId não é possível provar associação errada.
+- **Se falhar:** enviar o Relatório produzido na #1431, o VideoId/link exato e o caminho utilizado. Até então: CI aprovada; validação física pendente. Nenhum código nem área protegida foi alterado nesta auditoria.

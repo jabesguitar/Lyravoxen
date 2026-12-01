@@ -118,3 +118,12 @@ Preservar as funções aprovadas e fazer backup antes de qualquer correção de 
 - **Teste real pendente:** a CI não reproduz a conta/sessão real do YouTube nem o conteúdo dos pedidos do usuário. Após a compilação final, validar uma faixa sincronizada em Pedidos, uma em Próxima música e uma pelo botão Carregar YouTube. O teste é apenas para confirmar a integração no PC; a correção do caminho de código não depende de ação manual de buscar/confirmar letra.
 - **Escopo protegido:** não redesenhar Bíblia, Holyrics, biblioteca offline, formulários, layout global ou outras abas. Não alterar a página do controle remoto além da mensagem de status, pois ela já aciona o mesmo caminho de reprodução.
 - **Etapa atual:** implementação e CI #1430 concluídas; a versão portátil está publicada. Falta somente o teste operacional no PC com uma faixa de Pedidos, uma da Próxima música e um link direto. Não é necessário buscar ou confirmar a letra manualmente; o teste serve para verificar a projeção real.
+
+## Adendo — cronologia das capturas versus CI #1431 (01/12/2026)
+- As capturas anexadas mostram 12:36 e 12:38; o relatório foi gerado às 12:43:42 e identifica a versão local como compilada às 05:28.
+- A alteração funcional de sincronização automática entrou na CI #1430, iniciada às 12:56:10 e concluída às 13:01:03. A #1431 terminou às 13:06:40 no commit documental `5ba7990`, recompilando o código aprovado.
+- O relatório antigo registra zero frases temporizadas na faixa Calmaria. Isso confirma a falha na versão antiga; não testa a #1430/#1431.
+- A auditoria do código atual confirma os caminhos de Pedidos, Próxima música e Carregar YouTube para o carregamento comum, com filtros de correspondência e cues temporizados. A Ajuda PC/celular já cobre o comportamento.
+- **Pendente:** executar Portable #1431 (artefato `15509735916`) nos três caminhos. CI não substitui execução real do YouTube, pedidos e saída de projeção.
+- As artes/vídeos das capturas não parecem corresponder aos nomes editados, mas não há URL/VideoId para confirmar. É um alerta para verificar no teste, não uma causa provada.
+- Nenhuma alteração de código ocorreu nesta auditoria.
