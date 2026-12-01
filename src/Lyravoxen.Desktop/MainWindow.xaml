@@ -742,7 +742,7 @@
      <Border Background="#DDEBF4" CornerRadius="8" Padding="10" Margin="0,4,0,0">
       <TextBlock x:Name="BibleQuickEntryHintText" Text="LIVRO · Digite as iniciais; ↑/↓ escolhe entre resultados; Enter confirma" Foreground="#17324D" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
      </Border>
-     <TextBlock Text="Enter avança · Backspace corrige · Esc fecha" Foreground="#536D83" FontSize="10" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+     <TextBlock Text="Livro e capítulo avançam automaticamente · Enter confirma · Backspace corrige · Esc fecha" Foreground="#536D83" FontSize="10" HorizontalAlignment="Center" Margin="0,10,0,0"/>
     </StackPanel>
    </Border>
   </Grid>
