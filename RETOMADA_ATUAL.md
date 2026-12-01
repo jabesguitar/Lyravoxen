@@ -432,3 +432,15 @@ Baixar o Portable da CI #1380 e validar manualmente projeção de um clique e au
 
 ## Próxima ação
 Testar o Portable da CI #1389 com o Holyrics aberto usando primeiro `Gênesis 10:1`, depois os casos ambíguos `SAM` e `S A M`. Registrar o resultado observado antes de qualquer nova alteração.
+
+
+## 01/12/2026 — NOVA ETAPA PLANEJADA: telas exclusivas Favoritos/Histórico e acabamento visual do Cadastro de Letras
+- **Base verificada:** branch `feature/lyrics-structure-fast-sync`, HEAD antes da etapa `90c0145cabd6f729d9fea5ee8c66312ca7899b42`. Última etapa de código é a localização rápida Livro → Capítulo → Versículo; CI #1389 passou e os artefatos daquela compilação não incluem as mudanças visuais desta etapa.
+- **Backup criado antes de qualquer alteração de código:** `backup/bible-shortcuts-lyrics-layout-2026-12-01-90c0145`, apontando para `90c0145cabd6f729d9fea5ee8c66312ca7899b42`.
+- **Solicitação atual — Bíblia:** Favoritos e Histórico deixam de ser duas listas horizontais pequenas dentro da área de leitura. Devem abrir como duas visualizações exclusivas, ocupando toda a área de trabalho da aba Bíblia, com ação clara de voltar à Central Bíblica. Selecionar uma referência deve reutilizar a navegação já existente e não alterar parser, fonte, seleção de livro/capítulo/versículo, projeção nem persistência.
+- **Solicitação atual — Cadastro de Letras:** somente reorganização XAML/layout. Compactar cabeçalho de metadados; dar à grade de blocos a altura restante da aba; manter painel direito com prévia e ferramentas/tabs Letra, Buscar e Sincronizar; mover Cancelar edição/Salvar cadastro para a base do painel direito; remover a barra inferior larga. Corrigir o estilo de seleção/hover/foco de `SubTabItemStyle` no modo escuro para usar azul/ciano claro legível, sem texto branco sobre fundo branco.
+- **Restrições obrigatórias:** não alterar lógica C#, eventos de busca, importação, geração de blocos, sincronização, atalhos, projeção, salvamento, rascunhos, biblioteca, integração Holyrics ou Controle remoto. Preservar nomes de controles e handlers. Não atualizar versão do Controle; não é escopo desta etapa. Ajuda só será atualizada se a navegação das novas telas exigir orientação.
+- **Estado:** plano e backup registrados; implementação, testes estáticos, CI e nova compilação Windows ainda pendentes. Não declarar concluído até CI completa e teste visual/manual.
+
+## Próxima ação
+Implementar as duas mudanças exclusivamente na composição visual da aba Bíblia e do Cadastro de Letras, mantendo os controles existentes e seus eventos. Adicionar regressões estáticas para exigir as visualizações exclusivas e garantir que o fluxo funcional do Cadastro permaneça intacto.
