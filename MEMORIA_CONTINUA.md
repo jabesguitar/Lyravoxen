@@ -2972,3 +2972,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Prévia atual:** foram produzidas imagens anotadas baseadas nas capturas reais, com regiões preservadas e áreas propostas para ajuste. São propostas visuais, não alteração de código. Arquivos entregues ao usuário como `Lyravoxen_previas_correcao_layout.zip` e imagens individuais.
 - **Estado do código:** nenhuma alteração de XAML/C# nesta rodada de revisão; aguardando aprovação explícita das prévias antes de implementar a próxima correção.
 - **Próxima ação:** receber aprovação/correções do usuário. Depois implementar somente XAML/layout, criar backup/commit, atualizar Ajuda, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e registro cronológico, e aguardar CI antes de recomendar instalação.
+
+
+## 01/12/2026 — Implementação visual aprovada: navegação lateral e identidade Ao Vivo
+- **Aprovação do usuário:** aplicar ao aplicativo real o visual aprovado na prévia da aba Ao Vivo, sem tratar a imagem como mera ilustração. Padrões aprovados: logomarca, seletor claro/escuro, botões da barra de navegação, botões centrais e linguagem visual geral. Aplicar a mesma identidade às seis áreas: Ao Vivo, Cadastro de Letras, Próxima Música, Bíblia, Biblioteca Offline e Ajuda.
+- **Implementação existente nesta branch:** navegação lateral com botões compartilhados, conectados às abas já existentes; seletor de tema no rodapé; símbolo/logomarca na lateral; botões selecionados com gradiente ciano/azul e brilho. Não criar novas telas nem substituir controles funcionais.
+- **Falha CI encontrada:** Windows Build #1449 (run 46740022977) falhou por duplicação de WorkspaceTabs_SelectionChanged entre MainWindow.xaml.cs e MainWindow.QuickBible.cs (CS0111). O job de testes do Cloud Worker passou.
+- **Correção aplicada em 01/12:** consolidado o handler no MainWindow.xaml.cs, preservando atualização do estado dos seis botões laterais e fechamento da entrada rápida da Bíblia ao sair da aba Bíblia; removido somente o método duplicado de MainWindow.QuickBible.cs. Nenhum handler de reprodução, sincronização, projeção, player, YouTube, biblioteca ou pedidos foi alterado.
+- **Commits:** b545cd71fa996fe29f2b7436acadf8ddbbc8b21b e 263317ad17f71b8c419aaf6dc290f0e81a49a288.
+- **Estado:** correção enviada à branch feature/lyrics-structure-fast-sync; Windows Build #1451 foi iniciado para validar a versão combinada. Aguardando resultado. Não distribuir nem afirmar build verde antes da conclusão.
+- **Próxima ação:** conferir Build #1451; se verde, revisar artefatos e apresentar ao usuário para conferência visual antes da rodada funcional. Não mesclar em main sem aprovação.
