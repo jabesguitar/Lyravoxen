@@ -336,13 +336,6 @@ public partial class MainWindow
         }
     }
 
-    private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!ReferenceEquals(sender, WorkspaceTabs)) return;
-        if (WorkspaceTabs.SelectedItem != BibleWorkspaceTab && _bibleQuickEntryActive)
-            CloseBibleQuickEntry();
-    }
-
     private void ExpandTypedBookPrefix()
     {
         var text = BibleSearchBox.Text.Trim();
