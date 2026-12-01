@@ -132,3 +132,10 @@ Consultar a CI mais recente da branch, concluir somente os testes relacionados �
 - **Pendência única:** teste físico no Portable #1431 com uma faixa de Pedidos, uma de Próxima música e um link direto. Apenas tocar/rolar; não usar Buscar letra/Confirmar letra/Salvar para fazer a sincronização funcionar. Conferir se as frases avançam no painel/telão.
 - **Suspeita não confirmada:** nas capturas, artes/vídeos “Sinceridade” e “Eu sonhei” aparecem junto de metadados “Paulo e Silas” e “Calmaria”. Sem URL/VideoId não é possível provar associação errada.
 - **Se falhar:** enviar o Relatório produzido na #1431, o VideoId/link exato e o caminho utilizado. Até então: CI aprovada; validação física pendente. Nenhum código nem área protegida foi alterado nesta auditoria.
+
+## 01/12/2026 — Etapa visual após sincronização automática aprovada
+## 01/12/2026 — Ajustes compactos de layout (em validação)
+- Usuário confirmou sucesso dos três caminhos de sincronização automática. Não alterar lógica funcional.
+- Mudança somente em MainWindow.xaml: remover cabeçalhos redundantes de Ao vivo, Biblioteca Offline e navegador de Próxima música; elevar comandos; ampliar botões; usar área inferior da Próxima música para prévia ligada aos elementos atuais; Biblioteca primeiro e Histórico segundo; caminho de armazenamento abaixo do botão em fonte pequena.
+- Nomes de controles e eventos preservados. Ajuda/controle remoto sem mudança funcional necessária.
+- Status: aguardar CI antes de distribuir. Próxima ação: validar aparência no Windows.
