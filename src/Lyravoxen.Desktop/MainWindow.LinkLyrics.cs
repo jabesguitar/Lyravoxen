@@ -42,6 +42,7 @@ public partial class MainWindow
         var savedCount = optedOut || SavedLyricsRestoredActiveForCurrentVideo
             ? _savedLyricsBeforeOverride.Count
             : _cues.Count > 0 ? _cues.Count : _currentVideo?.Cues.Count ?? 0;
+        var reviewMode = SavedLyricsReviewModeActiveForCurrentVideo;
 
         _savedLyricsToggleUpdating = true;
         try
@@ -61,7 +62,6 @@ public partial class MainWindow
                     : $"Sincronização salva ativa ({savedCount} frases) e protegida. Marque Conferir / editar para liberar a edição.";
             if (SavedLyricsReviewModeBox is not null)
             {
-                var reviewMode = SavedLyricsReviewModeActiveForCurrentVideo;
                 SavedLyricsReviewModeBox.Visibility = savedCount > 0 && !optedOut ? Visibility.Visible : Visibility.Collapsed;
                 SavedLyricsReviewModeBox.IsChecked = reviewMode;
                 SavedLyricsReviewModeBox.IsEnabled = savedCount > 0 && (!_lyricsEditorHasUnsavedChanges || reviewMode);
