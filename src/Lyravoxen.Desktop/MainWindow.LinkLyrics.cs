@@ -321,43 +321,52 @@ public partial class MainWindow
         _catalogPlaybackVideoId = videoId;
         _cues.Clear();
         _cues.AddRange(cues);
-        CueList.ItemsSource = null;
-        CueList.ItemsSource = _cues;
         _lastAutomaticCue = -1;
         _manualCueIndex = -1;
         _currentCatalogLyrics = null;
-        UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
 
-        var wasLoading = _lyricsEditorLoadingDraft;
-        _lyricsEditorLoadingDraft = true;
+        // O motor de cues recebe a letra antes da interface secundária; falha no editor
+        // nunca pode impedir a projeção automática durante a reprodução.
         try
         {
-            if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
-                ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
-            if (string.IsNullOrWhiteSpace(MusicTrackBox.Text))
-                MusicTrackBox.Text = _currentVideo.TrackName;
-            if (string.IsNullOrWhiteSpace(MusicArtistBox.Text))
-                MusicArtistBox.Text = _currentVideo.Artist;
+            CueList.ItemsSource = null;
+            CueList.ItemsSource = _cues;
+            UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+            var wasLoading = _lyricsEditorLoadingDraft;
+            _lyricsEditorLoadingDraft = true;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+                    ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+                if (string.IsNullOrWhiteSpace(MusicTrackBox.Text))
+                    MusicTrackBox.Text = _currentVideo.TrackName;
+                if (string.IsNullOrWhiteSpace(MusicArtistBox.Text))
+                    MusicArtistBox.Text = _currentVideo.Artist;
+            }
+            finally { _lyricsEditorLoadingDraft = wasLoading; }
+
+            ResetLyricsEditorDraftFromCurrentVideo();
+            ReloadLyricsCardsFromCurrentVideo();
+            UpdateSavedLyricsToggleForCurrentVideo();
+            UpdateLyricsEditorAvailability();
+            SyncLyricsProjectionModeControl();
+
+            var activeCue = FindActiveCue(GetPlaybackSeconds());
+            if (_playerReady && _lastPlayerState == 1 && activeCue >= 0)
+            {
+                _lastAutomaticCue = activeCue;
+                PublishCueBlock(activeCue);
+            }
+            LyricsEditorStatus.Text = "Sincronização reconhecida do catálogo aplicada automaticamente. Confira em Conferir / editar; Salvar cadastro grava sua versão na Biblioteca.";
         }
-        finally { _lyricsEditorLoadingDraft = wasLoading; }
-
-        ResetLyricsEditorDraftFromCurrentVideo();
-        ReloadLyricsCardsFromCurrentVideo();
-        UpdateSavedLyricsToggleForCurrentVideo();
-        UpdateLyricsEditorAvailability();
-        SyncLyricsProjectionModeControl();
-
-        var activeCue = FindActiveCue(GetPlaybackSeconds());
-        if (_playerReady && _lastPlayerState == 1 && activeCue >= 0)
+        catch (Exception editorException)
         {
-            _lastAutomaticCue = activeCue;
-            PublishCueBlock(activeCue);
+            AppLog.Error("A sincronização do catálogo foi carregada no motor de projeção, mas o painel de edição não pôde ser atualizado.", editorException);
         }
 
         AppLog.Info("Sincronização LRCLIB aplicada automaticamente ao Ao Vivo: " +
             videoId + " — " + preview.FoundTrack + " / " + preview.FoundArtist +
             " (" + cues.Count + " frases; sem alterar a ficha salva).");
-        LyricsEditorStatus.Text = "Sincronização reconhecida do catálogo aplicada automaticamente. Confira em Conferir / editar; Salvar cadastro grava sua versão na Biblioteca.";
         return true;
     }
 

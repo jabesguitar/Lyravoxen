@@ -1344,6 +1344,8 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
+        if (!string.Equals(_catalogPlaybackVideoId, videoId, StringComparison.Ordinal))
+            _catalogPlaybackVideoId = "";
         if (!string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal) &&
             !string.Equals(_savedLyricsRestoredVideoId, videoId, StringComparison.Ordinal))
         {

@@ -280,12 +280,17 @@ public partial class MainWindow
         _nextTyped = track.Length > 0 ? (videoId, track, artist) : null;
         _nextLyrics = preview;
         _nextLyricsVideoId = videoId;
+        var automaticCatalogSync = preview is
+            { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
         NextLyricsText.Text = preview.Headline + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
-                              (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
+                              (automaticCatalogSync
+                                  ? "\n\n✅ Será carregada automaticamente ao tocar."
+                                  : IsLyricsCandidate(preview) ? "\n\nÉ esta? Toque em ✅ Confirmar letra." : "");
 
         var text = new System.Text.StringBuilder(preview.Headline);
         if (track.Length > 0) text.Append("\nProcurado: ").Append(track).Append(artist.Length > 0 ? " — " + artist : "");
-        if (IsLyricsCandidate(preview)) text.Append("\n\nÉ esta? Toque em ✅ Confirmar letra.");
+        if (automaticCatalogSync) text.Append("\n\nSincronização pronta: ao tocar, o vídeo e a letra acompanham-se automaticamente.");
+        else if (IsLyricsCandidate(preview)) text.Append("\n\nÉ esta? Toque em ✅ Confirmar letra.");
         else if (preview.Availability == LyricsAvailability.NotFound) text.Append("\n\nTente outro nome ou autor. Sem letra, a música toca sem projeção.");
         return text.ToString();
     }
