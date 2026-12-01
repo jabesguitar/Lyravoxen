@@ -19,9 +19,16 @@ public partial class MainWindow
     private string _bibleQuickVerseInput = "";
     private int _bibleQuickCandidateIndex;
     private BibleBookInfo? _bibleQuickSelectedBook;
+    private Task _bibleLocalCatalogLoadTask = Task.CompletedTask;
+    private int _bibleQuickEntryRevision;
+    private bool _bibleQuickEntryAdvancing;
+    private bool _bibleQuickEntryConfirmPending;
+    private const int BibleQuickEntryAutoAdvanceDelayMs = 450;
 
     private void BeginBibleQuickEntry()
     {
+        _bibleQuickEntryRevision++;
+        _bibleQuickEntryConfirmPending = false;
         _bibleQuickEntryActive = true;
         _bibleQuickEntryStage = BibleQuickEntryStage.Book;
         _bibleQuickBookInput.Clear();
@@ -34,6 +41,8 @@ public partial class MainWindow
 
     private void CloseBibleQuickEntry()
     {
+        _bibleQuickEntryRevision++;
+        _bibleQuickEntryConfirmPending = false;
         _bibleQuickEntryActive = false;
         BibleQuickEntryOverlay.Visibility = Visibility.Collapsed;
     }
@@ -41,9 +50,37 @@ public partial class MainWindow
     private IReadOnlyList<BibleBookInfo> BibleQuickEntryMatches() =>
         BibleReferenceParser.FindBooksByPrefix(_bibleQuickBookInput.ToString());
 
+    private void ScheduleBibleQuickEntryAutoAdvance()
+    {
+        if (!_bibleQuickEntryActive || _bibleQuickEntryStage == BibleQuickEntryStage.Verse) return;
+        if (_bibleQuickEntryStage == BibleQuickEntryStage.Book && BibleQuickEntryMatches().Count != 1) return;
+        if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter && _bibleQuickChapterInput.Length == 0) return;
+        var revision = ++_bibleQuickEntryRevision;
+        _ = AutoAdvanceBibleQuickEntryAsync(revision, _bibleQuickEntryStage);
+    }
+
+    private async Task AutoAdvanceBibleQuickEntryAsync(int revision, BibleQuickEntryStage stage)
+    {
+        await Task.Delay(BibleQuickEntryAutoAdvanceDelayMs);
+        while (_bibleQuickEntryActive && _bibleQuickEntryAdvancing && revision == _bibleQuickEntryRevision)
+            await Task.Delay(60);
+        if (!_bibleQuickEntryActive || revision != _bibleQuickEntryRevision || _bibleQuickEntryStage != stage) return;
+        if (stage == BibleQuickEntryStage.Book && BibleQuickEntryMatches().Count != 1) return;
+        if (stage == BibleQuickEntryStage.Chapter && _bibleQuickChapterInput.Length == 0) return;
+        await AdvanceBibleQuickEntryAsync();
+    }
+
     private void AppendBibleQuickEntryText(string value)
     {
         if (!_bibleQuickEntryActive) BeginBibleQuickEntry();
+        if (_bibleQuickEntryStage != BibleQuickEntryStage.Book && value.Any(char.IsLetter) &&
+            (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter ? _bibleQuickChapterInput.Length == 0 : _bibleQuickVerseInput.Length == 0))
+        {
+            _bibleQuickEntryStage = BibleQuickEntryStage.Book;
+            _bibleQuickSelectedBook = null;
+            _bibleQuickChapterInput = "";
+            _bibleQuickVerseInput = "";
+        }
         foreach (var character in value)
         {
             if (_bibleQuickEntryStage == BibleQuickEntryStage.Book)
@@ -63,6 +100,7 @@ public partial class MainWindow
         }
         _bibleQuickCandidateIndex = 0;
         UpdateBibleQuickEntryOverlay();
+        ScheduleBibleQuickEntryAutoAdvance();
     }
 
     private void UpdateBibleQuickEntryOverlay(string? message = null)
@@ -83,9 +121,9 @@ public partial class MainWindow
             : "Livro selecionado: " + (_bibleQuickSelectedBook?.Name ?? "—");
         BibleQuickEntryHintText.Text = message ?? _bibleQuickEntryStage switch
         {
-            BibleQuickEntryStage.Book => "LIVRO  ·  Digite as iniciais; ↑/↓ escolhe entre resultados; Enter confirma",
-            BibleQuickEntryStage.Chapter => "CAPÍTULO  ·  Digite o número e pressione Enter",
-            _ => "VERSÍCULO  ·  Digite o número e pressione Enter para localizar e projetar"
+            BibleQuickEntryStage.Book => "LIVRO  ·  Digite nome, sigla ou iniciais. Um único resultado avança automaticamente; ↑/↓ escolhe quando houver opções.",
+            BibleQuickEntryStage.Chapter => "CAPÍTULO  ·  Digite o número; o avanço para Versículo é automático.",
+            _ => "VERSÍCULO  ·  Digite o número e pressione Enter para localizar e projetar."
         };
     }
 
@@ -113,6 +151,7 @@ public partial class MainWindow
                 e.Handled = true;
                 return true;
             case Key.Back:
+                _bibleQuickEntryRevision++;
                 if (_bibleQuickEntryStage == BibleQuickEntryStage.Book && _bibleQuickBookInput.Length > 0)
                     _bibleQuickBookInput.Length--;
                 else if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter && _bibleQuickChapterInput.Length > 0)
@@ -122,6 +161,7 @@ public partial class MainWindow
                 else if (_bibleQuickEntryStage == BibleQuickEntryStage.Verse)
                 {
                     _bibleQuickEntryStage = BibleQuickEntryStage.Chapter;
+                    _bibleQuickVerseInput = "";
                     _bibleQuickChapterInput = "";
                 }
                 else if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter)
@@ -132,17 +172,18 @@ public partial class MainWindow
                 }
                 else CloseBibleQuickEntry();
                 UpdateBibleQuickEntryOverlay();
+                ScheduleBibleQuickEntryAutoAdvance();
                 e.Handled = true;
                 return true;
             case Key.Up:
             case Key.Down:
+                _bibleQuickEntryRevision++;
                 if (_bibleQuickEntryStage == BibleQuickEntryStage.Book)
                 {
                     var matches = BibleQuickEntryMatches();
                     if (matches.Count > 1)
                     {
-                        _bibleQuickCandidateIndex = (_bibleQuickCandidateIndex +
-                            (e.Key == Key.Down ? 1 : matches.Count - 1)) % matches.Count;
+                        _bibleQuickCandidateIndex = (_bibleQuickCandidateIndex + (e.Key == Key.Down ? 1 : matches.Count - 1)) % matches.Count;
                         UpdateBibleQuickEntryOverlay();
                     }
                     e.Handled = true;
@@ -151,7 +192,13 @@ public partial class MainWindow
                 return false;
             case Key.Enter:
             case Key.Tab:
-                _ = AdvanceBibleQuickEntryAsync();
+                _bibleQuickEntryRevision++;
+                if (_bibleQuickEntryAdvancing)
+                {
+                    if (_bibleQuickEntryStage == BibleQuickEntryStage.Verse && _bibleQuickVerseInput.Length > 0)
+                        _bibleQuickEntryConfirmPending = true;
+                }
+                else _ = AdvanceBibleQuickEntryAsync();
                 e.Handled = true;
                 return true;
             default:
@@ -161,72 +208,122 @@ public partial class MainWindow
 
     private async Task AdvanceBibleQuickEntryAsync()
     {
-        if (_bibleQuickEntryStage == BibleQuickEntryStage.Book)
+        if (!_bibleQuickEntryActive) return;
+        if (_bibleQuickEntryAdvancing)
         {
-            var matches = BibleQuickEntryMatches();
-            if (matches.Count == 0)
+            if (_bibleQuickEntryStage == BibleQuickEntryStage.Verse && _bibleQuickVerseInput.Length > 0)
+                _bibleQuickEntryConfirmPending = true;
+            return;
+        }
+
+        _bibleQuickEntryAdvancing = true;
+        try
+        {
+            if (_bibleQuickEntryStage == BibleQuickEntryStage.Book)
             {
-                UpdateBibleQuickEntryOverlay("Livro não encontrado. Digite mais letras ou corrija com Backspace.");
-                return;
-            }
-            _bibleQuickCandidateIndex = Math.Clamp(_bibleQuickCandidateIndex, 0, matches.Count - 1);
-            var book = matches[_bibleQuickCandidateIndex];
-            _bibleQuickSelectedBook = book;
-            _bibleUiUpdating = true;
-            try
-            {
-                if (BibleBooksList.ItemsSource is System.ComponentModel.ICollectionView view)
+                var matches = BibleQuickEntryMatches();
+                if (matches.Count == 0)
                 {
-                    view.Filter = null;
-                    view.Refresh();
+                    UpdateBibleQuickEntryOverlay("Livro não encontrado. Digite mais letras ou corrija com Backspace.");
+                    return;
                 }
-                BibleBooksList.SelectedItem = book;
-                BibleBooksList.ScrollIntoView(book);
-                BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
-                BibleChaptersList.SelectedItem = 1;
-            }
-            finally { _bibleUiUpdating = false; }
-            _bibleQuickEntryStage = BibleQuickEntryStage.Chapter;
-            _bibleQuickChapterInput = "";
-            await ReloadBibleChapterTextAsync();
-            UpdateBibleQuickEntryOverlay("CAPÍTULO  ·  Livro: " + book.Name + "  ·  Digite o capítulo e pressione Enter");
-            return;
-        }
-
-        if (_bibleQuickSelectedBook is null) return;
-        if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter)
-        {
-            if (!int.TryParse(_bibleQuickChapterInput, out var chapter) ||
-                chapter < 1 || chapter > _bibleQuickSelectedBook.Chapters)
-            {
-                UpdateBibleQuickEntryOverlay("Capítulo inválido. Digite de 1 a " + _bibleQuickSelectedBook.Chapters + ".");
+                _bibleQuickCandidateIndex = Math.Clamp(_bibleQuickCandidateIndex, 0, matches.Count - 1);
+                var book = matches[_bibleQuickCandidateIndex];
+                _bibleQuickSelectedBook = book;
+                _bibleUiUpdating = true;
+                try
+                {
+                    if (BibleBooksList.ItemsSource is System.ComponentModel.ICollectionView view)
+                    {
+                        view.Filter = null;
+                        view.Refresh();
+                    }
+                    BibleBooksList.SelectedItem = book;
+                    BibleBooksList.ScrollIntoView(book);
+                    BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
+                    BibleChaptersList.SelectedItem = 1;
+                    BibleChaptersList.ScrollIntoView(1);
+                }
+                finally { _bibleUiUpdating = false; }
+                _bibleQuickEntryStage = BibleQuickEntryStage.Chapter;
+                _bibleQuickChapterInput = "";
+                _bibleQuickVerseInput = "";
+                UpdateBibleQuickEntryOverlay("CAPÍTULO  ·  " + book.Name + " selecionado. Digite o capítulo.");
+                _ = ReloadBibleChapterTextAsync();
                 return;
             }
-            _bibleUiUpdating = true;
-            try
-            {
-                BibleChaptersList.SelectedItem = chapter;
-                BibleChaptersList.ScrollIntoView(chapter);
-            }
-            finally { _bibleUiUpdating = false; }
-            await ReloadBibleChapterTextAsync();
-            _bibleQuickEntryStage = BibleQuickEntryStage.Verse;
-            _bibleQuickVerseInput = "";
-            UpdateBibleQuickEntryOverlay("VERSÍCULO  ·  Capítulo " + chapter + "  ·  Digite o versículo e pressione Enter");
-            return;
-        }
 
-        if (!int.TryParse(_bibleQuickVerseInput, out var verse) || verse < 1 ||
-            !BibleVersesList.Items.OfType<BibleVerseItem>().Any(item => item.Number == verse))
-        {
-            UpdateBibleQuickEntryOverlay("Versículo inválido para o capítulo selecionado. Confira o número e tente novamente.");
-            return;
+            if (_bibleQuickSelectedBook is null) return;
+            if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter)
+            {
+                if (!int.TryParse(_bibleQuickChapterInput, out var chapter) || chapter < 1 || chapter > _bibleQuickSelectedBook.Chapters)
+                {
+                    UpdateBibleQuickEntryOverlay("Capítulo inválido. Digite de 1 a " + _bibleQuickSelectedBook.Chapters + ".");
+                    return;
+                }
+                _bibleUiUpdating = true;
+                try
+                {
+                    BibleChaptersList.SelectedItem = chapter;
+                    BibleChaptersList.ScrollIntoView(chapter);
+                }
+                finally { _bibleUiUpdating = false; }
+
+                _bibleQuickEntryStage = BibleQuickEntryStage.Verse;
+                _bibleQuickVerseInput = "";
+                var source = BibleSourceBox.SelectedItem as BibleSourceOption;
+                if (source is { IsHolyrics: true })
+                {
+                    // A prévia local é independente da saída Holyrics; não bloquear a busca ao vivo.
+                    _ = ReloadBibleChapterTextAsync();
+                }
+                else
+                {
+                    await _bibleLocalCatalogLoadTask;
+                    await ReloadBibleChapterTextAsync();
+                }
+                UpdateBibleQuickEntryOverlay("VERSÍCULO  ·  Capítulo " + chapter + " selecionado. Digite o versículo e pressione Enter para projetar.");
+                return;
+            }
+
+            if (!int.TryParse(_bibleQuickVerseInput, out var verse) || verse < 1 || verse > 176)
+            {
+                UpdateBibleQuickEntryOverlay("Versículo inválido. Digite um número de 1 a 176.");
+                return;
+            }
+            var selectedSource = BibleSourceBox.SelectedItem as BibleSourceOption;
+            if (selectedSource is not { IsHolyrics: true })
+            {
+                var currentChapter = int.TryParse(_bibleQuickChapterInput, out var parsedChapter) ? parsedChapter : 0;
+                var chapterVerses = _bibleVerses.Where(item => item.Chapter == currentChapter).ToList();
+                if (chapterVerses.Count == 0)
+                {
+                    UpdateBibleQuickEntryOverlay("A prévia local ainda não carregou os versículos deste capítulo. Aguarde o carregamento ou selecione uma versão Holyrics.");
+                    return;
+                }
+                if (!chapterVerses.Any(item => item.Number == verse))
+                {
+                    UpdateBibleQuickEntryOverlay("Versículo inválido para o capítulo selecionado. O capítulo tem " + chapterVerses.Count + " versículos.");
+                    return;
+                }
+            }
+            // A versão Holyrics instalada valida a saída; a prévia local pode ter outra contagem.
+            var reference = _bibleQuickSelectedBook.Name + " " + _bibleQuickChapterInput + ":" + verse;
+            CloseBibleQuickEntry();
+            BibleSearchBox.Text = reference;
+            await LocateBibleReferenceAsync(project: true);
         }
-        var reference = _bibleQuickSelectedBook.Name + " " + _bibleQuickChapterInput + ":" + verse;
-        CloseBibleQuickEntry();
-        BibleSearchBox.Text = reference;
-        await LocateBibleReferenceAsync(project: true);
+        finally
+        {
+            _bibleQuickEntryAdvancing = false;
+            if (_bibleQuickEntryConfirmPending && _bibleQuickEntryActive && _bibleQuickEntryStage == BibleQuickEntryStage.Verse && _bibleQuickVerseInput.Length > 0)
+            {
+                _bibleQuickEntryConfirmPending = false;
+                await AdvanceBibleQuickEntryAsync();
+            }
+        }
     }
+
     private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(sender, WorkspaceTabs)) return;
