@@ -584,9 +584,10 @@
    </Border>
    <Border Grid.Row="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="6,5" Margin="0,6,0,0">
      <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock Grid.Row="0" Text="Rascunho só entra na biblioteca ao salvar. A troca de música preserva a edição." Foreground="{DynamicResource TextMuted}" FontSize="8" TextWrapping="Wrap" Margin="2,0,2,3"/>
-      <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.2*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" Text="Rascunho só entra na biblioteca ao salvar. A troca de música preserva a edição." Foreground="{DynamicResource TextMuted}" FontSize="8" TextWrapping="Wrap" Margin="2,0,2,2"/>
+      <TextBlock x:Name="ManualSyncProgressText" Grid.Row="1" Text="Selecione um bloco para projetar. Salve quando terminar." Foreground="{DynamicResource Brush_B8CAD5}" FontSize="8" TextWrapping="Wrap" Margin="2,0,2,2"/>
+      <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.2*"/></Grid.ColumnDefinitions>
        <Button x:Name="CancelLyricsEditButton" Grid.Column="0" Content="Cancelar" Click="CancelLyricsEdit_Click" IsEnabled="False" MinHeight="31" Padding="6,3" Margin="2" FontSize="10" Background="{DynamicResource Brush_0B2450}"/>
        <Button x:Name="LyricsSaveButton" Grid.Column="1" Content="▣ Salvar · Ctrl+S" Click="SaveLyricsEditor_Click" MinHeight="31" Padding="6,3" Margin="2" FontSize="10" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
       </Grid>

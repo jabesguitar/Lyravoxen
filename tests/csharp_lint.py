@@ -132,6 +132,8 @@ if 'BibleSubTabs.SelectedIndex = 0;' not in main_text:
     problems.append('Bíblia: selecionar favorito/histórico deve retornar à sub-aba Bíblia')
 if 'Value="#8DEBFF"' not in xaml_text:
     problems.append('Abas internas: seleção deve ter contraste azul-claro no modo escuro')
+if 'ManualSyncProgressText' not in xaml_text:
+    problems.append('Cadastro: status de sincronização manual deve permanecer disponível no painel lateral')
 if 'Grid.Column="1"' not in xaml_text or 'LyricsSaveButton' not in xaml_text or 'CancelLyricsEditButton' not in xaml_text:
     problems.append('Cadastro: painel lateral deve manter metadados, ferramentas e ações de salvar/cancelar')
 if 'CADASTRO DE LETRAS' in xaml_text[xaml_text.find('LyricsTrackNameBox')-500:xaml_text.find('LyricsTrackNameBox')+500]:

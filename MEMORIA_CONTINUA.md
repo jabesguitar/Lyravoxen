@@ -2793,3 +2793,8 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Ajuda:** atualizada para explicar as três sub-abas e o retorno automático após duplo clique.
 - **Testes estáticos:** `tests/csharp_lint.py` atualizado para exigir as três sub-abas, a leitura dentro da sub-aba Bíblia, ausência da faixa fixa vazia, retorno após seleção e contraste ciano.
 - **Validação pendente:** build Windows/Portable e teste visual real. Não considerar finalizado antes da CI e do teste no Portable. Controle remoto não precisa de alteração; seus recursos não fazem parte deste ajuste.
+
+
+### Preservação adicional de controle do Cadastro de Letras
+- Na reorganização da coluna direita, o texto de estado `ManualSyncProgressText` foi mantido no rodapé junto de Cancelar/Salvar, pois o código de sincronização manual atualiza esse controle. Nenhum handler ou serviço de sincronização foi alterado.
+- O teste estático passou a exigir que esse controle continue no XAML.
