@@ -130,6 +130,10 @@
    <Setter Property="MinHeight" Value="38"/><Setter Property="Padding" Value="15,7"/><Setter Property="Margin" Value="3,2,3,6"/>
    <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Foreground" Value="{DynamicResource Brush_DCEBFA}"/><Setter Property="Background" Value="{DynamicResource Brush_102D52}"/><Setter Property="BorderBrush" Value="{DynamicResource Brush_245B88}"/>
+   <Style.Triggers>
+    <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#8DEBFF"/><Setter Property="Background" Value="#0B5478"/><Setter Property="BorderBrush" Value="#00D9F5"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#8DEBFF"/><Setter Property="Background" Value="#123A66"/></Trigger>
+   </Style.Triggers>
   </Style>
   <Style TargetType="{x:Type TabItem}">
    <Setter Property="MinHeight" Value="38"/>
@@ -356,30 +360,9 @@
    <TextBlock Text="Cadastro de letras" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
   </StackPanel>
  </TabItem.Header>
- <Grid Margin="8">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <!-- Barra superior única: identificação + busca + estado -->
-  <Border Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="8,6" Margin="0,0,0,8">
-   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Grid.Column="0" Text="CADASTRO DE LETRAS" Foreground="{DynamicResource Accent}" FontSize="15" FontWeight="Black" VerticalAlignment="Center" Margin="4,0,12,0"/>
-    <StackPanel Grid.Column="1" Margin="2,0,6,0"><TextBlock Text="TÍTULO DA MÚSICA" Foreground="{DynamicResource TextMuted}" FontSize="8" FontWeight="Bold" Margin="2,0,0,1"/><TextBox x:Name="LyricsTrackNameBox" Text="{Binding Text, ElementName=MusicTrackBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="34" FontSize="14" Padding="10,5" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus"/></StackPanel>
-    <StackPanel Grid.Column="2" Margin="2,0,6,0"><TextBlock Text="INTÉRPRETE" Foreground="{DynamicResource TextMuted}" FontSize="8" FontWeight="Bold" Margin="2,0,0,1"/><TextBox x:Name="LyricsArtistNameBox" Text="{Binding Text, ElementName=MusicArtistBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="34" FontSize="14" Padding="10,5" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus"/></StackPanel>
-    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
-     <Button Content="🔍 Buscar letra" Click="SearchLyricsForCurrentTrack_Click" MinHeight="34" Padding="14,4" Margin="2,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
-     <Button x:Name="LyricsMoreSourcesButton" Content="Outras fontes" Click="OpenLyricsWebSearches_Click" MinHeight="34" Padding="11,4" Margin="2,0"/>
-    </StackPanel>
-    <Border Grid.Column="4" Background="{DynamicResource Brush_0B2D56}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="10,6" Margin="6,0,0,0" VerticalAlignment="Bottom">
-     <TextBlock x:Name="LyricsSaveStateText" Text="CADASTRO SALVO" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold"/>
-    </Border>
-    <TextBox x:Name="LyricsComposerNameBox" Text="{Binding Text, ElementName=MusicComposerBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" IsTabStop="False"/>
-    <TextBlock x:Name="LyricsRightsStatusText" Text="" Visibility="Collapsed" ToolTip="Metadados de copyright/CCLI preservados na ficha."/>
-   </Grid>
-  </Border>
-  <!-- Área principal: grade de blocos ocupa quase toda a tela + painel de ferramentas -->
-  <Grid Grid.Row="1" PreviewKeyDown="LyricsEditorNavigation_PreviewKeyDown">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="2.6*"/><ColumnDefinition Width="1*" MinWidth="350" MaxWidth="520"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="8" Margin="0,0,8,0">
+ <Grid Margin="8" PreviewKeyDown="LyricsEditorNavigation_PreviewKeyDown">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="2.6*"/><ColumnDefinition Width="1*" MinWidth="350" MaxWidth="520"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="8" Margin="0,0,8,0">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Grid.Row="0" Margin="2,0,2,6">
@@ -464,7 +447,27 @@
      </Grid>
     </Grid>
    </Border>
-   <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="14" Padding="6">
+  <Grid Grid.Column="1">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Border Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="7" Margin="0,0,0,6">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid Grid.Row="0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+       <StackPanel Grid.Column="0" Margin="2,0,5,3"><TextBlock Text="TÍTULO DA MÚSICA" Foreground="{DynamicResource TextMuted}" FontSize="8" FontWeight="Bold" Margin="2,0,0,1"/><TextBox x:Name="LyricsTrackNameBox" Text="{Binding Text, ElementName=MusicTrackBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="31" FontSize="12" Padding="8,4" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus"/></StackPanel>
+       <StackPanel Grid.Column="1" Margin="2,0,2,3"><TextBlock Text="INTÉRPRETE" Foreground="{DynamicResource TextMuted}" FontSize="8" FontWeight="Bold" Margin="2,0,0,1"/><TextBox x:Name="LyricsArtistNameBox" Text="{Binding Text, ElementName=MusicArtistBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="31" FontSize="12" Padding="8,4" VerticalContentAlignment="Center" LostFocus="MusicMetadata_LostFocus"/></StackPanel>
+      </Grid>
+      <Grid Grid.Row="1" Margin="1,2,1,0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Button Grid.Column="0" Content="⌕ Buscar letra" Click="SearchLyricsForCurrentTrack_Click" MinHeight="29" Padding="9,3" Margin="2,0" FontSize="10" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+       <Button x:Name="LyricsMoreSourcesButton" Grid.Column="1" Content="Fontes" Click="OpenLyricsWebSearches_Click" MinHeight="29" Padding="9,3" Margin="2,0" FontSize="10"/>
+       <Border Grid.Column="2" Background="{DynamicResource Brush_0B2D56}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="8" Padding="7,4" Margin="3,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock x:Name="LyricsSaveStateText" Text="CADASTRO SALVO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold"/></Border>
+      </Grid>
+      <TextBox x:Name="LyricsComposerNameBox" Text="{Binding Text, ElementName=MusicComposerBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="Collapsed" IsTabStop="False"/>
+      <TextBlock x:Name="LyricsRightsStatusText" Text="" Visibility="Collapsed" ToolTip="Metadados de copyright/CCLI preservados na ficha."/>
+     </Grid>
+    </Border>
+   <Border Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="14" Padding="6">
     <TabControl Background="Transparent" BorderThickness="0" Padding="0">
      <TabItem Header="▶ Projetar" Style="{StaticResource SubTabItemStyle}" MinHeight="32" Padding="10,4" Margin="2,2,2,4" FontSize="11"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="4">
       <Border x:Name="LyricsPreviewPanel" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="12" Padding="11" Margin="0,0,0,8">
@@ -579,21 +582,17 @@
      </StackPanel></ScrollViewer></TabItem>
     </TabControl>
    </Border>
+   <Border Grid.Row="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="11" Padding="6,5" Margin="0,6,0,0">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" Text="Rascunho só entra na biblioteca ao salvar. A troca de música preserva a edição." Foreground="{DynamicResource TextMuted}" FontSize="8" TextWrapping="Wrap" Margin="2,0,2,3"/>
+      <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.2*"/></Grid.ColumnDefinitions>
+       <Button x:Name="CancelLyricsEditButton" Grid.Column="0" Content="Cancelar" Click="CancelLyricsEdit_Click" IsEnabled="False" MinHeight="31" Padding="6,3" Margin="2" FontSize="10" Background="{DynamicResource Brush_0B2450}"/>
+       <Button x:Name="LyricsSaveButton" Grid.Column="1" Content="▣ Salvar · Ctrl+S" Click="SaveLyricsEditor_Click" MinHeight="31" Padding="6,3" Margin="2" FontSize="10" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
+      </Grid>
+     </Grid>
+    </Border>
   </Grid>
-  <!-- Rodapé compacto -->
-  <Border Grid.Row="2" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="8,5" Margin="0,8,0,0">
-   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel VerticalAlignment="Center">
-     <TextBlock Text="O rascunho só entra na biblioteca quando você salvar. A troca de música ao vivo preserva este rascunho sem interromper a reprodução." Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap"/>
-     <TextBlock x:Name="ManualSyncProgressText" Text="Selecione um bloco para projetar. Salve quando terminar." Foreground="{DynamicResource Brush_B8CAD5}" FontSize="9" TextWrapping="Wrap" Margin="0,2,0,0"/>
-    </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-     <Button x:Name="CancelLyricsEditButton" Content="Cancelar edição" Click="CancelLyricsEdit_Click" IsEnabled="False" MinHeight="36" Padding="12,4" Margin="3,0" Background="{DynamicResource Brush_0B2450}"/>
-     <Button x:Name="LyricsSaveButton" Content="💾 Salvar cadastro · Ctrl+S" Click="SaveLyricsEditor_Click" MinHeight="36" Padding="17,4" Margin="3,0" Background="{DynamicResource Brush_087F9E}" FontWeight="Bold"/>
-    </StackPanel>
-   </Grid>
-  </Border>
  </Grid>
 </TabItem>
 <TabItem x:Name="NextMusicTab"><TabItem.Header>
@@ -676,7 +675,7 @@
   </StackPanel>
   <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1.02*"/><ColumnDefinition Width="1.82*"/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="12" Padding="9" Margin="0,0,7,0">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="86"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Grid.Row="0" Margin="2,0,2,6">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Grid.Row="0" Margin="0,0,0,4"><Button x:Name="BibleFavoriteToggleButton" DockPanel.Dock="Right" Content="☆ Favoritar" Click="BibleFavoriteToggle_Click" MinHeight="30" Padding="9,3"/><StackPanel><TextBlock x:Name="BiblePreviewReferenceText" Text="Gênesis 1" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="Bold"/><TextBlock x:Name="BiblePreviewVersionText" Text="Escolha uma versão e um livro" Foreground="{DynamicResource TextMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel></DockPanel>
@@ -687,14 +686,14 @@
        <TextBlock Text="Digite para pesquisar · Enter projeta" Foreground="{DynamicResource TextMuted}" FontSize="9" VerticalAlignment="Bottom" Margin="8,0,0,5"/>
       </StackPanel>
      </Grid>
-     <TabControl Grid.Row="1" Height="84" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" Margin="0,0,0,3">
-      <TabItem Header="♥ Favoritos"><ListBox x:Name="BibleFavoritesList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="MinWidth" Value="88"/><Setter Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
-      <TabItem Header="▤ Histórico"><ListBox x:Name="BibleHistoryList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="MinWidth" Value="88"/><Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
-     </TabControl>
-     <ListBox x:Name="BibleReadingList" Grid.Row="2" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleReadingList_SelectionChanged" KeyDown="BibleVersesList_KeyDown">
+     <TabControl x:Name="BibleSubTabs" Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_245B88}" Margin="0,0,0,3">
+      <TabItem Header="Bíblia" Style="{StaticResource SubTabItemStyle}"><ListBox x:Name="BibleReadingList" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="BibleReadingList_SelectionChanged" KeyDown="BibleVersesList_KeyDown">
       <ListBox.ItemTemplate><DataTemplate><Border CornerRadius="8" Padding="10,8" Margin="2,2,2,4" Background="Transparent"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Number}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="13" FontWeight="Bold" VerticalAlignment="Top"/><TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="16" LineHeight="23" TextWrapping="Wrap"/></Grid></Border></DataTemplate></ListBox.ItemTemplate>
       <ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="2,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><Border x:Name="ReadingTile" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="8"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="ReadingTile" Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter TargetName="ReadingTile" Property="BorderBrush" Value="{DynamicResource Brush_00D9F5}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ReadingTile" Property="BorderBrush" Value="{DynamicResource Brush_087F9E}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
-     </ListBox>
+     </ListBox></TabItem>
+      <TabItem Header="♥ Favoritos" Style="{StaticResource SubTabItemStyle}"><ListBox x:Name="BibleFavoritesList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="MinWidth" Value="88"/><Setter Property="Background" Value="{DynamicResource Brush_123A66}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
+      <TabItem Header="▤ Histórico" Style="{StaticResource SubTabItemStyle}"><ListBox x:Name="BibleHistoryList" Background="{DynamicResource Brush_020A18}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="BibleShortcutList_MouseDoubleClick"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="8,4"/><Setter Property="Margin" Value="3"/><Setter Property="MinWidth" Value="88"/><Setter Property="Background" Value="{DynamicResource Brush_0B2450}"/><Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/></Style></ListBox.ItemContainerStyle></ListBox></TabItem>
+     </TabControl>
      <StackPanel Grid.Row="3" Margin="2,7,2,0"><TextBlock x:Name="BibleProjectionStateText" Text="PRONTO PARA PROJETAR" Foreground="{DynamicResource Brush_00D9F5}" FontSize="9" FontWeight="Bold" Margin="1,0,0,4"/><UniformGrid Columns="4"><Button Content="◀ Anterior" Click="BiblePrevious_Click" MinHeight="34" Margin="2"/><Button Content="Próximo ▶" Click="BibleNext_Click" MinHeight="34" Margin="2"/><Button Content="Projetar" Click="ProjectBibleSelection_Click" Background="{DynamicResource Brush_087F9E}" MinHeight="34" FontWeight="Bold" Margin="2"/><Button Content="Limpar" Click="ClearBibleProjection_Click" MinHeight="34" Margin="2"/></UniformGrid></StackPanel>
     </Grid>
    </Border>
