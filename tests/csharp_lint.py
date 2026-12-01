@@ -214,6 +214,18 @@ if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.Vide
     problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
 if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'CreateEquivalentSavedPlaybackSnapshot' not in main_text:
     problems.append('Pedidos: Tocar próxima deve reutilizar uma ficha salva equivalente sem alterar a original')
+next_lyrics_path=os.path.join(D,'MainWindow.NextLyrics.cs')
+next_lyrics_text=open(next_lyrics_path,encoding='utf-8').read()
+remote_queue_path=os.path.join(D,'MainWindow.RemoteQueue.cs')
+remote_queue_text=open(remote_queue_path,encoding='utf-8').read()
+remote_server_path=os.path.join(D,'Services','RemoteControlServer.cs')
+remote_server_text=open(remote_server_path,encoding='utf-8').read()
+if 'ApplySavedRequestLyricsPreviewForRemote(request, videoId);' not in next_lyrics_text or 'ApplySavedRequestLyricsPreviewForRemote(request, videoId);' not in remote_queue_text:
+    problems.append('Controle remoto: pedido preparado diretamente deve receber a sincronização salva inequívoca')
+if 'autoSync = preview is { Availability: LyricsAvailability.Library, CueCount: > 0 }' not in next_lyrics_text or 'nx.autoSync' not in remote_server_text:
+    problems.append('Controle remoto: indicar sincronização salva pronta e não pedir confirmação novamente')
+if 'r.synchronized?' not in remote_server_text:
+    problems.append('Controle remoto: pedidos com sincronização salva devem ser identificados antes de preparar')
 if '_nextLyrics = requestSavedPreview;' not in requests_text or 'FindEquivalentSavedVideo(' not in requests_text:
     problems.append('Pedidos: preparar próxima deve entregar a sincronização salva inequívoca ao carregamento da faixa')
 if 'Availability: LyricsAvailability.Library' not in main_text:

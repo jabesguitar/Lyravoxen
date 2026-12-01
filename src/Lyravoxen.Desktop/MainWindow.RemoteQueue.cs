@@ -71,7 +71,11 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(_nextVideoUrl))
         {
             var prepared = PrepareNextForRemote(videoId, label, replace: false);
-            if (prepared.Ok && request is not null) RemoveRequest(request);
+            if (prepared.Ok && request is not null)
+            {
+                ApplySavedRequestLyricsPreviewForRemote(request, videoId);
+                RemoveRequest(request);
+            }
             return prepared.Message;
         }
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) == videoId || _queue.Any(item => item.VideoId == videoId))

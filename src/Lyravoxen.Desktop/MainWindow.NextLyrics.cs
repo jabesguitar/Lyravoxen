@@ -453,8 +453,47 @@ public partial class MainWindow
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
         if (videoId is null) return "Esse pedido não tem link de vídeo do YouTube.";
         var (ok, message) = PrepareNextForRemote(videoId, request.Name, replace: parts.Length > 1 && parts[1] == "1");
-        if (ok) RemoveRequest(request);
+        if (ok)
+        {
+            ApplySavedRequestLyricsPreviewForRemote(request, videoId);
+            RemoveRequest(request);
+        }
         return message + (ok && !string.IsNullOrWhiteSpace(request.Group) ? " (pedido de " + request.Group + ")" : "");
+    }
+
+    /// <summary>
+    /// Ao preparar um pedido pelo celular, entrega uma sincronização salva inequívoca
+    /// à próxima faixa imediatamente. Não grava nem modifica a ficha de origem.
+    /// </summary>
+    private void ApplySavedRequestLyricsPreviewForRemote(SongRequest request, string videoId)
+    {
+        var preview = LyricsPreviewService.LibraryMatch(videoId, _library);
+        if (preview is null && !string.IsNullOrWhiteSpace(request.Name) &&
+            !string.IsNullOrWhiteSpace(request.Artist))
+        {
+            var savedVideos = _library.SelectMany(folder => folder.Videos)
+                .Where(video => !video.IsOffline && video.Cues.Count > 0)
+                .ToList();
+            var equivalent = LyricsPreviewService.FindEquivalentSavedVideo(
+                request.Name, request.Artist, savedVideos)
+                ?? _permanentLyrics?.FindEquivalentSavedVideo(request.Name, request.Artist);
+            if (equivalent is { Cues.Count: > 0 })
+                preview = LyricsPreviewService.FromSavedVideo(equivalent, request.Name);
+        }
+
+        if (preview is not { Availability: LyricsAvailability.Library, CueCount: > 0 })
+            return;
+
+        _nextLyricsToken++;
+        _nextLyrics = preview;
+        _nextLyricsVideoId = videoId;
+        _nextLyricsLookupVideoId = videoId;
+        _nextLyricsLookupTask = null;
+        NextLyricsText.Text = preview.Headline +
+            "\n\n✅ Sincronização salva pronta. Será projetada automaticamente ao tocar.";
+        NextLyricsText.Visibility = Visibility.Visible;
+        AppLog.Info("Controle remoto: pedido " + request.Id +
+            " preparado com sincronização salva (" + preview.CueCount + " frases).");
     }
 
     private static string FirstFilled(params string?[] values) => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
@@ -495,7 +534,10 @@ public partial class MainWindow
                 preview = (preview?.Preview ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries),
                 track = typedTrack.Length > 0 ? typedTrack : FirstFilled(preview?.FoundTrack, preview?.GuessTrack),
                 artist = typedTrack.Length > 0 ? typedArtist : FirstFilled(preview?.FoundArtist, preview?.GuessArtist),
-                canConfirm = preview is not null && IsLyricsCandidate(preview) && _nextRejectedVideoId != nextId,
+                autoSync = preview is { Availability: LyricsAvailability.Library, CueCount: > 0 },
+                canConfirm = preview is not null && IsLyricsCandidate(preview) &&
+                    !(preview.Availability == LyricsAvailability.Library && preview.CueCount > 0) &&
+                    _nextRejectedVideoId != nextId,
                 rejected = _nextRejectedVideoId == nextId,
                 namesRev = _namesRev,
                 warning = preview is null ? "" : NextLyricsWarning().Trim(' ', '(', ')')
@@ -512,6 +554,7 @@ public partial class MainWindow
                 name = string.IsNullOrWhiteSpace(item.Name) ? "(sem nome)" : item.Name,
                 group = item.Group,
                 lyrics = id is null ? "Sem link de vídeo do YouTube" : cached?.Headline ?? "🔎 Verificando se tem letra…",
+                synchronized = cached is { Availability: LyricsAvailability.Library, CueCount: > 0 },
                 offline = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
                     File.Exists(item.OfflineLocalPath) &&
                     (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now)

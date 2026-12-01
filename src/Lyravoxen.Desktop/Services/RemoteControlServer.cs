@@ -501,8 +501,8 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  <details class="card collapsible">
   <summary>📥 Pedidos e próxima música</summary>
   <div class="dim">
-   <p>Preparar um pedido coloca o vídeo na próxima posição sem interromper a música atual. Ao tocar, o Lyravoxen procura primeiro a sincronização salva para o VideoId exato.</p>
-   <p>Se for outra gravação, pode reaproveitar uma única ficha sincronizada da Biblioteca quando título e intérprete identificarem a mesma música sem ambiguidade. A ficha original permanece intacta; os tempos são usados apenas na reprodução do vídeo preparado.</p>
+   <p>Preparar um pedido coloca o vídeo na próxima posição sem interromper a música atual. Se o cartão mostrar <b>Sincronização salva pronta</b>, não é necessário tocar em Verificar nem Confirmar: ao tocar a próxima, a letra acompanha a música automaticamente.</p>
+   <p>O Lyravoxen procura primeiro a ficha com tempos do VideoId exato. Se for outra gravação, pode reaproveitar uma única ficha sincronizada quando título e intérprete identificarem a mesma música sem ambiguidade. A ficha original permanece intacta; os tempos são usados apenas na reprodução do vídeo preparado.</p>
    <p>Se houver mais de uma música possível, apenas texto sem tempos ou uma sugestão externa ainda não salva, não será associada automaticamente. Nesses casos a música toca sem uma letra incerta, e você poderá conferir os nomes/versão antes de usar.</p>
   </div>
  </details>
@@ -887,7 +887,7 @@ function render(s){
   $('ntitle').textContent=nx.title||'Próxima música';
   var th=$('thumb');
   if(th.getAttribute('data-id')!==nx.videoId){th.setAttribute('data-id',nx.videoId);th.style.display='block';th.onerror=function(){th.style.display='none';};th.src='https://i.ytimg.com/vi/'+nx.videoId+'/mqdefault.jpg';}
-  $('nstatus').textContent=nx.headline||'';
+  $('nstatus').textContent=(nx.autoSync?'✅ Sincronização salva pronta. A letra será projetada automaticamente.\n':'')+(nx.headline||'');
   $('nextslide').textContent=(nx.preview&&nx.preview.length)?nx.preview.join('\n'):'(sem prévia da letra)';
   $('confirmbox').style.display=nx.canConfirm?'block':'none';
   if(nx.canConfirm){$('conftxt').textContent='Encontrei esta letra: '+(nx.track||'')+(nx.artist?' — '+nx.artist:'')+'. Se for a música certa, confirme: ela é salva e roda sozinha no telão quando você tocar.';}
@@ -899,7 +899,7 @@ function render(s){
  $('reqhead').textContent='📥 Pedidos ('+(s.requestCount||0)+')';
  fillRows($('reqlist'),'req',s.requests,'Nenhum pedido na lista.',function(r){
   var row=el('div','item'),t=el('div','t',r.name+(r.group?' — '+r.group:''));
-  t.appendChild(el('small','',r.lyrics||''));
+  t.appendChild(el('small','',r.synchronized?'✅ Sincronização salva pronta; será projetada automaticamente ao tocar.':(r.lyrics||'')));
   var b=el('button','small main','Preparar'),bq=el('button','small','➕ Fila');
   var bo=el('button','small',r.offline?'✓ Offline':'⬇ Offline');
   b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
