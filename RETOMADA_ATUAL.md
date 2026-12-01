@@ -552,3 +552,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Commits de implementação remota: `d8272b8f69937c16f2e551a479f0016e0a5aff52` e `4325bf1c1cafde17c0d96a04f154d2c1338c132d`.
 - CI #1414 SUCCESS apenas para a base desktop anterior. CI #1416 (`46577292871`) verifica `d8272b8`; a revisão `4325bf1` requer conferir a execução subsequente.
 - Próxima ação: confirmar CI mais recente, depois testar pedidos com sincronização salva no PC e celular; validar que casos ambíguos não recebem letra automaticamente.
+
+
+## 01/12/2026 — Revisão do relatório do usuário
+- Criado `docs/REVISAO_RELATORIO_EXECUCAO_2026-12-01.md` com achados, evidências por linha/captura, classificação (confirmado/suspeito/comportamento correto), testes pendentes e próxima ação.
+- Relatório indica timeout de 8 s no Holyrics, `No presentation available` em duas ocasiões, consultas de capítulo repetidas e faixa atual sem cues sincronizadas/offline correspondente no momento do diagnóstico.
+- Metadados `- Videoletra — Tua presença` suspeitos; falta URL/VideoId e título/canal originais para confirmar extração errada.
+- Captura do Cadastro de letras mostra dica/ToolTip estreita; verificar com cursor fora antes de alterar layout.
+- Validação bíblica de capítulo inválido está correta; prévia Almeida 1911 e saída ARC são diferenciadas no log.
+- CI #1418 SUCCESS no HEAD `c77cc57dfe026043be18845a98c531752167e873`, jobs Worker e build SUCCESS; artefatos Portable, Windows x64 e instalador disponíveis.
+- Nenhum código foi alterado; próximo passo é reproduzir os pontos prioritários sem tocar no que funciona.

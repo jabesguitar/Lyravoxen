@@ -1,0 +1,93 @@
+> Antes de continuar, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório deste repositório.
+
+# Revisão do relatório de execução — 01/12/2026
+
+**Fonte examinada:** relatório fornecido pelo usuário em `Texto colado(10).txt`, mais três capturas de tela anexadas na mesma mensagem.  
+**Versão informada no relatório:** compilada em 01/12/2026 às 04:45.  
+**Ambiente:** Windows 10 (build 19045), 64 bits, 4 núcleos, sem AVX2.  
+**Branch auditada:** `feature/lyrics-structure-fast-sync`.  
+**HEAD auditado:** `c77cc57dfe026043be18845a98c531752167e873`.
+
+## Resultado geral
+
+Não há no trecho de relatório fornecido evidência de encerramento inesperado do Lyravoxen, exceção fatal não tratada ou falha de inicialização. O aplicativo iniciou repetidamente, ativou o controle remoto na porta 5280, criou backups, consultou 20 versões bíblicas do Holyrics e conseguiu projetar diversas referências.
+
+Há, porém, ocorrências reais a investigar na integração com Holyrics e uma ausência de sincronização na faixa que estava selecionada ao gerar o relatório. As capturas também mostram um aviso de versão de letra diferente e uma dica de interface muito estreita; esta última não deve ser confundida com defeito confirmado do editor.
+
+## Checklist de ocorrências
+
+### 1. Timeout na integração Holyrics — confirmado
+- Evidência: relatório, linha 15: requisição cancelada ao atingir `HttpClient.Timeout` de 8 segundos.
+- Código auditado: `src/Lyravoxen/Integration/HolyricsClient.cs` configura o cliente HTTP com timeout de 8 segundos e `ShowBibleVerseAsync` consulta/limpa apresentações rápidas antes de enviar `ShowVerse`.
+- Interpretação: a chamada ao Holyrics não respondeu dentro do limite configurado naquela tentativa. A projeção voltou a funcionar depois, portanto não foi uma indisponibilidade contínua.
+- Próximo teste: repetir a navegação bíblica observando se o Holyrics está ocupado e registrar se o timeout ocorre ao consultar, fechar ou projetar.
+
+### 2. Resposta “Holyrics: No presentation available” — confirmada
+- Evidência: relatório, linhas 196 e 270–271.
+- Há projeções bem-sucedidas antes e depois dessas ocorrências; por isso a integração não estava totalmente indisponível.
+- Código auditado: `ShowBibleVerseAsync` usa `ShowVerse` com `quick_presentation=true`, após limpar apresentações rápidas antigas.
+- Interpretação: o Holyrics recusou algumas tentativas por não haver apresentação disponível naquele instante. O relatório sozinho não determina se a causa foi estado interno do Holyrics, corrida durante a limpeza ou disponibilidade da apresentação.
+- Próximo teste: repetir com Holyrics aberto e pronto para apresentar, comparar com o cenário sem apresentação aberta e guardar o log do Holyrics no mesmo horário.
+
+### 3. Consultas repetidas de capítulos bíblicos — observadas; causa ainda não comprovada
+- Evidência: sequências de “Carregando” para o mesmo capítulo em intervalos muito curtos, por exemplo Gênesis 10, Salmos 25, Lucas 10, 1 Crônicas 1, 1 Timóteo 1, Mateus 28 e Lucas 15.
+- Algumas consultas duplicadas podem ser consequência de seleção sincronizada entre listas, prévia e projeção; o relatório não prova que geraram conteúdo errado.
+- Próximo teste: instrumentar os eventos de seleção/carregamento com identificador de solicitação e verificar se uma ação do usuário gera mais de uma chamada efetiva. Não alterar a navegação antes de confirmar.
+
+### 4. Faixa atual sem cues sincronizadas — confirmado no instante do relatório
+- Evidência: linhas 308–315: `Frases temporizadas carregadas: 0`, posição 00:00, player state 5, reprodução pretendida `False`, sonda do YouTube OK e nenhuma cópia offline correspondente.
+- Interpretação: no momento da geração do relatório, a faixa `- Videoletra — Tua presença` estava carregada, mas não havia reprodução pretendida nem cues temporizadas. O estado 5 do player YouTube é compatível com vídeo em estado “cued”/preparado, não com reprodução efetiva.
+- A sonda do YouTube estava OK; portanto não há evidência de falha de conexão naquele instante.
+- Existem 11 arquivos locais válidos, mas nenhum foi identificado como cópia correspondente a essa faixa. Isso não significa que os 11 arquivos estejam inválidos.
+- Próximo teste: confirmar se existe ficha sincronizada para o VideoId exato de “Tua presença”; se não existir, conferir se há uma única ficha inequívoca por título/intérprete e se há arquivo offline correspondente.
+
+### 5. Possível extração incorreta de metadados do pedido — suspeita, não confirmada
+- Evidência: linha 279 registra o nome `- Videoletra — Tua presença`; a linha 309 repete a mesma composição como faixa atual.
+- O prefixo `- Videoletra` parece poder ser parte do título do vídeo, e não o título real da música. Se for metadado extraído do título do YouTube, pode prejudicar a busca de letra e o casamento com a Biblioteca.
+- O relatório não contém o URL/VideoId nem o título/canal original do YouTube; por isso não é possível afirmar qual campo foi interpretado incorretamente.
+- Próximo teste: comparar o título e o canal originais do vídeo com os campos Título/Intérprete preenchidos pelo Lyravoxen antes de corrigir o parser.
+
+### 6. Versão bíblica local diferente da versão enviada ao Holyrics — comportamento identificado, não erro comprovado
+- Evidência: linhas 17–19, 65–71 e demais entradas indicam prévia local `Almeida 1911 histórica` e saída `Almeida Revista e Corrigida (ARC) — Holyrics`.
+- A interface e os logs distinguem as duas versões. O texto da prévia local pode, portanto, não ser idêntico ao texto projetado pela ARC instalada no Holyrics.
+- Não alterar isso como defeito sem decisão explícita sobre qual versão deve ser a fonte visual da prévia.
+
+### 7. Captura do Cadastro de letras — aparência de dica flutuante estreita; confirmar antes de alterar
+- Evidência: captura `image(20261201-040416).png` mostra uma caixa estreita com o texto de ajuda sobre o rascunho, ao lado dos botões Cancelar/Salvar.
+- O XAML contém ToolTips nos textos do rodapé (`Rascunho não salvo...` e `ManualSyncProgressText`). A captura pode mostrar um ToolTip aberto e comprimido, e não necessariamente o painel de edição ou a largura real da coluna.
+- Próximo teste: mover o cursor para fora da área, aguardar o ToolTip desaparecer e tirar outra captura. Só então decidir se há problema real de dimensionamento do painel.
+- Não alterar a estrutura da aba nem o layout aprovado antes dessa confirmação.
+
+### 8. Validação de referência bíblica — comportamento correto observado
+- Evidência: captura `image(20261201-040128).png` mostra `1 Timóteo`, capítulo `100` e a mensagem `Capítulo inválido. Digite de 1 a 6.`
+- A validação está correta; não registrar como bug.
+
+### 9. Versão do Windows e AVX2 — observação de compatibilidade
+- O computador tem 4 núcleos e não informa suporte AVX2.
+- Isso não impediu a inicialização, o controle remoto nem as projeções bíblicas observadas.
+- Pode afetar desempenho/compatibilidade do motor Whisper nativo. O relatório não mostra teste do Whisper nem erro de reconhecimento; não classificar como falha comprovada.
+
+## Validação da compilação e artefatos
+
+- GitHub Actions Windows build #1418: **SUCCESS** no HEAD `c77cc57dfe026043be18845a98c531752167e873`.
+- Jobs `cloud-worker-tests` e `build`: ambos concluídos com sucesso.
+- Artefatos publicados e não expirados na consulta:
+  - Portable: [Lyravoxen-Windows-x64-portable](https://github.com/jabesguitar/Lyravoxen/actions/runs/46577533212/artifacts/15453467199)
+  - Windows x64: [Lyravoxen-Windows-x64](https://github.com/jabesguitar/Lyravoxen/actions/runs/46577533212/artifacts/15453482455)
+  - Instalador: [Lyravoxen-Installer-Windows-x64](https://github.com/jabesguitar/Lyravoxen/actions/runs/46577533212/artifacts/15453577053)
+- A CI comprova build e verificações automatizadas, não substitui teste manual de Holyrics, YouTube, sincronização real ou comportamento da interface no PC.
+
+## Limite desta revisão
+
+Nenhum arquivo de código foi alterado nesta revisão. Foram analisados o relatório, as capturas e os trechos correspondentes do código-fonte. Não declarar resolvidos os itens 1–5 sem reprodução e teste específico.
+
+## Próxima ação recomendada
+
+Priorizar:
+1. Reproduzir e diagnosticar o timeout e “No presentation available” no Holyrics.
+2. Conferir o VideoId e a ficha sincronizada da faixa “Tua presença”.
+3. Confirmar os metadados originais do vídeo “Videoletra — Tua presença”.
+4. Repetir a captura do Cadastro de letras sem ToolTip aberto.
+5. Investigar as consultas bíblicas duplicadas somente após instrumentar os eventos.
+
+Preservar as funções aprovadas e fazer backup antes de qualquer correção de código.

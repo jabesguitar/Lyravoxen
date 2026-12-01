@@ -2857,3 +2857,12 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Implementação do Controle remoto: commits `d8272b8f69937c16f2e551a479f0016e0a5aff52` e `4325bf1c1cafde17c0d96a04f154d2c1338c132d`.
 - CI #1414 (`46576391157`) SUCCESS para a etapa desktop anterior. CI #1416 (`46577292871`) estava em andamento para `d8272b8`; conferir a CI do commit posterior `4325bf1`.
 - Teste físico PC/celular ainda pendente. Não baixar como versão final antes da CI e do teste manual.
+
+
+## 01/12/2026 — Revisão do relatório de execução (sem alteração de código)
+- Fonte: `Texto colado(10).txt` e capturas `image(20261201-040128).png`, `image(20261201-040416).png`, `image(20261201-042707).png`.
+- Documento de análise: `docs/REVISAO_RELATORIO_EXECUCAO_2026-12-01.md`.
+- Problemas/alertas registrados: timeout Holyrics 8 s; `No presentation available`; chamadas de carregamento bíblico repetidas; faixa `- Videoletra — Tua presença` sem cues no momento do diagnóstico e sem offline correspondente; metadado potencialmente incorreto a confirmar; ToolTip estreito na captura do Cadastro de letras a verificar sem hover.
+- Não são bugs: validação de 1 Timóteo capítulo 100 rejeitada corretamente; Almeida 1911 usada como prévia local e ARC enviada ao Holyrics é distinção já indicada no log; 11 arquivos locais válidos não implica que algum corresponda à faixa atual.
+- Windows build #1418 SUCCESS no commit `c77cc57dfe026043be18845a98c531752167e873`; jobs `cloud-worker-tests` e `build` SUCCESS; três artefatos publicados.
+- Nenhuma alteração de código feita. Próxima ação é reproduzir os pontos prioritários, preservando as funções que já funcionam.

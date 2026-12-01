@@ -63,3 +63,12 @@ Não redesenhar o Controle remoto, não alterar rotas/protocolo HTTP, PIN, QR co
 
 ## Próxima ação
 Consultar a CI mais recente da branch, concluir somente os testes relacionados à mudança e atualizar este arquivo, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` com o resultado real. Não fazer refatorações gerais nem reabrir áreas já aprovadas.
+
+
+## 01/12/2026 — Revisão do relatório de execução e capturas
+- Revisado o arquivo `Texto colado(10).txt` e as três capturas fornecidas pelo usuário.
+- Relatório detalhado: `docs/REVISAO_RELATORIO_EXECUCAO_2026-12-01.md`.
+- Achados: timeout Holyrics de 8 s; duas ocorrências de `No presentation available`; consultas de capítulos repetidas; faixa `- Videoletra — Tua presença` sem cues e sem cópia offline correspondente no momento do diagnóstico; possível metadado extraído incorretamente a confirmar; ToolTip do rodapé do Cadastro de letras aparece estreito na captura e precisa ser reavaliado sem hover.
+- Comportamentos corretos: validação do capítulo 100 para 1 Timóteo (limite 1–6), inicialização, controle remoto, backups e projeções bíblicas bem-sucedidas. A prévia Almeida 1911 versus saída ARC está explicitamente identificada e não foi classificada como bug.
+- **Nenhum código alterado** nesta revisão. Pendentes reprodução dos problemas e teste manual com Holyrics e a faixa mencionada.
+- Build correspondente: Windows build #1418 SUCCESS no HEAD `c77cc57dfe026043be18845a98c531752167e873`; jobs Worker e build SUCCESS; Portable/Windows x64/instalador publicados.
