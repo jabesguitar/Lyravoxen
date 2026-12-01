@@ -139,3 +139,10 @@ Consultar a CI mais recente da branch, concluir somente os testes relacionados �
 - Mudança somente em MainWindow.xaml: remover cabeçalhos redundantes de Ao vivo, Biblioteca Offline e navegador de Próxima música; elevar comandos; ampliar botões; usar área inferior da Próxima música para prévia ligada aos elementos atuais; Biblioteca primeiro e Histórico segundo; caminho de armazenamento abaixo do botão em fonte pequena.
 - Nomes de controles e eventos preservados. Ajuda/controle remoto sem mudança funcional necessária.
 - Status: aguardar CI antes de distribuir. Próxima ação: validar aparência no Windows.
+
+## 01/12/2026 — Execução do layout aprovado
+## 01/12/2026 — Layout aprovado, execução em validação
+- Prévia visual aprovada pelo usuário.
+- Aplicado somente ajuste XAML: Ao vivo sem tab fantasma e prévia ampliada/mais alta; Próxima música sem faixa sob o navegador, com prévia transferida para o espaço inferior da coluna esquerda; Biblioteca Offline com espaçamento vertical reduzido e caminho da pasta compacto.
+- Lógica funcional e handlers mantidos. Não alterar player, sincronização, pedidos, navegador, biblioteca persistida, Bíblia, Holyrics ou controle remoto.
+- Status: aguardando CI Windows. Próximo passo: verificar CI e depois solicitar conferência visual do usuário.

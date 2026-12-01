@@ -311,8 +311,8 @@
         </ScrollViewer>
         <Grid Grid.Column="1">
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-         <TextBlock Text="PRÉVIA AO VIVO — O QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="5,5,5,9" TextWrapping="Wrap"/>
-         <Border Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="18" MinHeight="290" ClipToBounds="True" VerticalAlignment="Stretch">
+         <TextBlock Text="PRÉVIA AO VIVO — O QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="Bold" Margin="2,1,2,4" TextWrapping="Wrap"/>
+         <Border Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1.5" CornerRadius="14" Padding="18" MinHeight="350" ClipToBounds="True" VerticalAlignment="Stretch">
           <Grid>
            <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Opacity="0.055" Stretch="Uniform" IsHitTestVisible="False"/>
            <TextBlock x:Name="ProjectionPreviewText" Text="Aguardando uma frase sincronizada..." Foreground="{DynamicResource Brush_F2F6F8}" FontSize="30" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12" MinHeight="90"/>
@@ -368,8 +368,6 @@
         </Border>
        </Grid>
       </TabItem>
-            >
-            >
      </TabControl>
      </Border>
     </Grid>
@@ -635,7 +633,9 @@
    <Grid Margin="10">
     <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border Grid.Column="0" Background="{DynamicResource Panel}" CornerRadius="14" Padding="7" Margin="0,0,9,0">
-     <StackPanel>
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <StackPanel Grid.Row="0">
       <Border Background="{DynamicResource Brush_0B2D56}" BorderBrush="{DynamicResource Brush_00BFD8}" BorderThickness="1" CornerRadius="9" Padding="6" Margin="0,0,0,5">
        <StackPanel>
         <TextBlock Text="PRÓXIMA MÚSICA" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="2,0,2,2"/>
@@ -674,30 +674,27 @@
        <Button Content="＋ Nova aba" Click="NewBrowserTab_Click" MinHeight="23" Height="23" Padding="4,1" Margin="1" FontSize="8"/>
        <Button Content="Fechar aba" Click="CloseBrowserTab_Click" MinHeight="23" Height="23" Padding="4,1" Margin="1" FontSize="8"/>
       </WrapPanel>
-     </StackPanel>
+      </StackPanel>
+      <Border Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1" CornerRadius="12" Padding="8" Margin="0,8,0,0" MinHeight="125">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock Text="PRÉVIA DO QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" Margin="2,1,2,5"/>
+        <Border Grid.Row="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="8" Padding="7" ClipToBounds="True">
+         <Grid>
+          <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Opacity="0.055" Stretch="Uniform" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding Text, ElementName=ProjectionPreviewText}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="16" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4"/>
+         </Grid>
+        </Border>
+        <TextBlock Grid.Row="2" Text="{Binding Text, ElementName=NextProjectionPreviewText}" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" TextAlignment="Center" Margin="2,4,2,0"/>
+       </Grid>
+      </Border>
+     </Grid>
     </Border>
     <Border Grid.Column="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1" CornerRadius="16" Padding="10" MinWidth="420">
      <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TabControl x:Name="BrowserTabs" Grid.Row="0" Background="{DynamicResource Brush_07172C}" BorderThickness="0" MinHeight="250" SelectionChanged="BrowserTabs_SelectionChanged">
+      <TabControl x:Name="BrowserTabs" Background="{DynamicResource Brush_07172C}" BorderThickness="0" MinHeight="250" SelectionChanged="BrowserTabs_SelectionChanged">
        <TabItem Header="YouTube 1"><wv2:WebView2 x:Name="YoutubeSearchView"/></TabItem>
       </TabControl>
-      <Border Grid.Row="1" Background="{DynamicResource Brush_07172C}" BorderBrush="{DynamicResource Brush_00AFCB}" BorderThickness="1" CornerRadius="12" Padding="10,7" Margin="0,8,0,0" MinHeight="112">
-       <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center" Margin="4,0,10,0">
-         <TextBlock Text="PRÉVIA DO QUE ESTÁ SENDO PROJETADO" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="0,0,0,5"/>
-         <TextBlock Text="{Binding Text, ElementName=ProjectionPreviewText}" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" MaxHeight="58"/>
-         <TextBlock Text="{Binding Text, ElementName=NextProjectionPreviewText}" Foreground="{DynamicResource Brush_B8CAD5}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-        </StackPanel>
-        <Border Grid.Column="1" Background="{DynamicResource Brush_020A18}" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" CornerRadius="9" Padding="9" MinWidth="92" VerticalAlignment="Stretch">
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="AO VIVO" Foreground="{DynamicResource Accent}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
-          <TextBlock Text="▶" Foreground="{DynamicResource Brush_00D9F5}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
-         </StackPanel>
-        </Border>
-       </Grid>
-      </Border>
      </Grid>
     </Border>
    </Grid>
@@ -841,12 +838,12 @@
    <TextBlock Text="Biblioteca Offline" VerticalAlignment="Center" FontSize="12" FontWeight="Bold"/>
   </StackPanel>
  </TabItem.Header>
- <Grid Margin="8,4,8,8">
+ <Grid Margin="2,0,2,6">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <DockPanel Grid.Row="0" Margin="4,0,4,5" LastChildFill="True">
+  <DockPanel Grid.Row="0" Margin="0,0,2,2" LastChildFill="True">
    <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="8,0,0,0">
-    <Button Content="📁 Escolher pasta de armazenamento" Click="ChooseOfflineStorageFolder_Click" MinHeight="32" Padding="12,5" Margin="2,0,2,1"/>
-    <TextBlock x:Name="OfflineStoragePathText" Text="Armazenamento local do Lyravoxen" Foreground="{DynamicResource TextMuted}" FontSize="8" TextAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="3,0,4,0"/>
+    <Button Content="📁 Escolher pasta de armazenamento" Click="ChooseOfflineStorageFolder_Click" MinHeight="28" Padding="10,3" Margin="1,0,1,0"/>
+    <TextBlock x:Name="OfflineStoragePathText" Text="Armazenamento local do Lyravoxen" Foreground="{DynamicResource TextMuted}" FontSize="8" TextAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="2,0,3,0"/>
    </StackPanel>
   </DockPanel>
   <TabControl Grid.Row="1" Background="{DynamicResource Panel}" BorderThickness="0" MinHeight="370">

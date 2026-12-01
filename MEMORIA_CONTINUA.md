@@ -2938,3 +2938,11 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Próxima música:** removido o título Navegador e prévia de pesquisa. Botões compactos ampliados. A área inferior do navegador agora exibe a prévia ao vivo vinculada a ProjectionPreviewText e NextProjectionPreviewText, sem duplicar o motor de projeção.
 - **Escopo protegido:** nenhuma alteração no player, WebView2, sincronizador, fila, pedidos, dados persistidos, Bíblia, Holyrics ou controle remoto. Os nomes x:Name e handlers foram mantidos. Ajuda não alterada porque não houve mudança funcional.
 - **Status:** XAML atualizado; aguardar CI. Após CI, usuário deve conferir visualmente os três espaços e reportar eventual controle oculto ou sobreposição.
+
+## 01/12/2026 — Execução do layout aprovado pelo usuário
+- Usuário aprovou a prévia composta das três abas. Escopo limitado a layout; não alterar funcionalidades.
+- **Ao vivo:** removidos dois elementos vazios residuais ao fim do TabControl interno que causavam a aba fantasma “>>”. Prévia ampliada (MinHeight 350) e cabeçalho aproximado ao topo para reduzir espaço vazio, mantendo a mesma coluna/largura efetiva do player. Player e nomes ProjectionPreviewText/NextProjectionPreviewText preservados.
+- **Próxima música:** removida a faixa de prévia que ficava abaixo do navegador. A prévia foi reposicionada na área inferior vazia da coluna esquerda, abaixo dos comandos, usando bindings existentes ProjectionPreviewText e NextProjectionPreviewText. BrowserTabs/WebView2 e todos os handlers de pesquisa/preparação/confirmar/verificar/proteção preservados.
+- **Biblioteca Offline:** margens verticais e faixa de escolha da pasta compactadas para aproximar subabas do topo, mantendo caminho em fonte pequena abaixo do botão. Biblioteca e Histórico de vídeos, listas e eventos preservados.
+- **Escopo protegido:** nenhuma alteração em player, sincronizador, fila, Pedidos, biblioteca persistida, Bíblia, Holyrics, projeção própria ou controle remoto. Apenas MainWindow.xaml e documentação.
+- **Status:** alterações aplicadas; aguardar compilação Windows e validação de estrutura antes de distribuir. Após CI, usuário deve conferir as três abas.
