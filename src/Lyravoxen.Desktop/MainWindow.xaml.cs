@@ -1539,7 +1539,6 @@ public partial class MainWindow : Window
                     ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
                 }
                 finally { _lyricsEditorLoadingDraft = wasLoadingDraft; }
-                UpdateLyricsRightsStatus();
             }
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
                 ? "Esta música ainda não tem letra completa salva."

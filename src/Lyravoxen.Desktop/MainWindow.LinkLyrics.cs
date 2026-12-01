@@ -49,12 +49,16 @@ public partial class MainWindow
             SavedLyricsEnabledBox.Visibility = savedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
             SavedLyricsEnabledBox.Content = "Usar sincronização salva";
             SavedLyricsEnabledBox.IsChecked = savedCount > 0 && !optedOut;
-            SavedLyricsEnabledBox.IsEnabled = !optedOut || !_lyricsEditorHasUnsavedChanges;
+            SavedLyricsEnabledBox.IsEnabled = optedOut
+                ? !_lyricsEditorHasUnsavedChanges
+                : reviewMode && !_lyricsEditorHasUnsavedChanges;
             SavedLyricsEnabledBox.ToolTip = optedOut
                 ? _lyricsEditorHasUnsavedChanges
                     ? "Há um rascunho não salvo. Salve ou descarte esse rascunho para reativar a sincronização salva."
                     : $"Marque para restaurar a sincronização anterior ({savedCount} frases). A ficha original não foi apagada."
-                : $"Sincronização salva ativa ({savedCount} frases). Desmarque somente se quiser suspender esta versão nesta reprodução.";
+                                : reviewMode
+                    ? $"Conferência ativa ({savedCount} frases). Você pode suspender esta versão nesta reprodução."
+                    : $"Sincronização salva ativa ({savedCount} frases) e protegida. Marque Conferir / editar para liberar a edição.";
             if (SavedLyricsReviewModeBox is not null)
             {
                 var reviewMode = SavedLyricsReviewModeActiveForCurrentVideo;

@@ -338,6 +338,8 @@ if 'SavedLyricsReviewModeBox' not in xaml_text or 'Checked="SavedLyricsReviewMod
     problems.append('Ao Vivo: falta a opção explícita para conferir/editar sem suspender a sincronização ativa')
 if 'SavedLyricsReviewModeActiveForCurrentVideo' not in link_text or 'SavedLyricsReviewMode_Changed' not in link_text:
     problems.append('Ao Vivo: modo de conferência precisa ser separado do opt-out da sincronização')
+if 'SavedLyricsEnabledBox.IsEnabled = optedOut' not in link_text or 'reviewMode && !_lyricsEditorHasUnsavedChanges' not in link_text:
+    problems.append('Ao Vivo: sincronização salva deve ficar marcada e desabilitada até o operador abrir a conferência')
 if 'editorLocked = synchronized && !reviewMode' not in editor_text or 'CONFERÊNCIA ATIVA' not in editor_text:
     problems.append('Cadastro: conferir sincronização precisa liberar edição em rascunho sem desligar os cues do Ao Vivo')
 if 'CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo' not in editor_text:
