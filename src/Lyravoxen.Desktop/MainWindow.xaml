@@ -212,12 +212,37 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
  </Window.Resources>
- <Grid Margin="12,8,12,10">
+ <Grid Margin="0">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="154"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="#04152C" BorderBrush="#0879A5" BorderThickness="0,0,1.5,0" Padding="8,12,8,12">
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,14">
+     <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="78" Height="78" Stretch="Uniform" Margin="0,0,0,5"/>
+     <TextBlock Text="Lyravoxen" Foreground="#F2F8FF" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center"/>
+     <Border Height="1" Background="#155078" Margin="3,15,3,0"/>
+    </StackPanel>
+    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+     <Button x:Name="NavLiveButton" Content="▶  Ao Vivo" Click="NavigateLive_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
+     <Button x:Name="NavLyricsButton" Content="♫  Cadastro&#10;     de Letras" Click="NavigateLyrics_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
+     <Button x:Name="NavNextButton" Content="▷  Próxima&#10;     Música" Click="NavigateNext_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
+     <Button x:Name="NavBibleButton" Content="✝  Bíblia" Click="NavigateBible_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
+     <Button x:Name="NavLibraryButton" Content="♫  Biblioteca&#10;     Offline" Click="NavigateLibrary_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
+     <Button x:Name="NavHelpButton" Content="ⓘ  Ajuda" Click="NavigateHelp_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" HorizontalAlignment="Center" Margin="0,8,0,2">
+     <Border Height="1" Background="#155078" Margin="3,0,3,14"/>
+     <Button x:Name="ThemeToggleButton" Content="☾" Width="108" Height="43" Padding="4" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" FontSize="22" FontWeight="Bold" Background="#062D50" BorderBrush="#00D9F5" BorderThickness="1.5"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Column="1" Margin="10,8,12,10">
+
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,35" Stretch="Uniform" Opacity="0.045" IsHitTestVisible="False"/>
- <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Left" SelectionChanged="WorkspaceTabs_SelectionChanged">
+ <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Top" SelectionChanged="WorkspaceTabs_SelectionChanged">
   <TabControl.ItemContainerStyle><Style TargetType="{x:Type TabItem}">
-  <Setter Property="Width" Value="142"/><Setter Property="MinHeight" Value="43"/><Setter Property="Padding" Value="6,5"/><Setter Property="Margin" Value="2,2,2,4"/><Setter Property="Cursor" Value="Hand"/>
-  <Setter Property="FontSize" Value="10"/><Setter Property="FontWeight" Value="Bold"/>
+  <Setter Property="Visibility" Value="Collapsed"/><Setter Property="Width" Value="0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="FontSize" Value="0"/><Setter Property="FontWeight" Value="Bold"/>
   <Setter Property="Foreground" Value="{DynamicResource Brush_F2F6F8}"/>
   <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="{DynamicResource Color_174A78}" Offset="0"/><GradientStop Color="{DynamicResource Color_0D2A50}" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
   <Setter Property="BorderBrush" Value="{DynamicResource Brush_267DA8}"/>
@@ -944,9 +969,7 @@
  </Grid>
  </TabItem>
 </TabControl>
-  <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="58,0,0,62" Stretch="Uniform" Opacity="0.92" IsHitTestVisible="False">
-   <Image.Effect><DropShadowEffect Color="{DynamicResource Color_13C8E4}" BlurRadius="18" ShadowDepth="0" Opacity="0.62"/></Image.Effect>
-  </Image>
+  
    <Border x:Name="OfflinePlaybackBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,8" Padding="8,5" Background="#E9081B36" BorderBrush="#00D9F5" BorderThickness="1" CornerRadius="14" Panel.ZIndex="20" Visibility="Collapsed">
    <DockPanel LastChildFill="True">
     <TextBlock x:Name="OfflinePlaybackTitle" DockPanel.Dock="Left" Text="Reprodução offline" Foreground="#FFFFFF" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,12,0" MaxWidth="190" TextTrimming="CharacterEllipsis"/>
@@ -957,6 +980,7 @@
     <Slider x:Name="OfflinePositionSlider" Minimum="0" Maximum="100" Value="0" Width="190" Margin="8,0,4,0" VerticalAlignment="Center" ValueChanged="OfflinePositionSlider_Changed"/>
    </DockPanel>
   </Border>
-  <Button x:Name="ThemeToggleButton" Content="☀" Width="42" Height="36" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" Panel.ZIndex="10"/>
+
+  </Grid>
  </Grid>
 </Window>
