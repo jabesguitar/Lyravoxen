@@ -353,3 +353,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - A execução #1409 [falhou apenas na cobertura da Ajuda](https://github.com/jabesguitar/Lyravoxen/actions/runs/46568231841): a interface passou a exibir o rótulo compacto `▣ Salvar · Ctrl+S` e o botão existente `☆ Favoritar`, mas a Ajuda não continha essas duas legendas literais.
 - A Ajuda foi atualizada com os dois rótulos e com a explicação das três sub-abas reais `Bíblia | Favoritos | Histórico`. A falha era de documentação/coverage, não dos testes de mídia offline.
 - O status de sincronização manual `ManualSyncProgressText` também foi mantido no rodapé da coluna direita, preservando todas as referências usadas pelo código existente.
+
+
+## 01/12/2026 — Correção efetiva do layout no XAML (não apenas documentação)
+- **Falha identificada:** a revisão anterior atualizou textos da Ajuda e registros, mas o XAML da branch ainda mantinha o TabControl de Favoritos/Histórico com Height=84 e o BibleReadingList fora dele. O editor ainda tinha cabeçalho horizontal com “CADASTRO DE LETRAS” e rodapé atravessando a tela. Portanto, a mudança visual anterior não estava implementada como o usuário pediu.
+- **Correção aplicada diretamente ao arquivo que compila a janela:** `src/Lyravoxen.Desktop/MainWindow.xaml`.
+- **Bíblia:** a única área de leitura agora é um TabControl chamado `BibleSubTabs`, com três abas reais: `Bíblia` (contém o BibleReadingList), `Favoritos` e `Histórico`. A faixa fixa de 84/86 px e a linha separada dos versículos foram removidas. O duplo clique em Favoritos/Histórico seleciona primeiro a aba Bíblia e localiza a referência sem projetar.
+- **Cadastro de Letras:** o Grid raiz agora tem duas colunas. A esquerda preserva integralmente o painel/grade de blocos existente e ocupa toda a altura. A direita tem três linhas: metadados e busca no topo; painel de prévia/abas no centro; aviso de rascunho, estado da sincronização manual e botões originais Cancelar/Salvar no rodapé. O rótulo redundante “CADASTRO DE LETRAS” junto aos campos foi removido.
+- **Contraste:** estilo das sub-abas selecionadas usa texto ciano claro `#8DEBFF` sobre azul escuro; o estilo geral de TabItem também deixa de usar texto branco no estado selecionado.
+- **Preservação:** os ListBoxes existentes, bindings dos metadados, Click handlers, preview, abas internas, controles de sincronização manual, Cancelar/Salvar, serviços bíblicos, Holyrics, armazenamento e Controle remoto não foram reescritos. O ajuste é de composição visual e retorno de navegação.
+- **Ajuda:** os textos de Ajuda que descrevem Bíblia/Favoritos/Histórico e salvar/favoritar permanecem alinhados com as legendas reais dos botões. O Controle remoto não requer alteração para este layout de desktop.
+- **Validação obrigatória:** CI Windows precisa concluir build, pacote Portable e instalador. Só considerar a mudança entregue depois de confirmar os artefatos da execução desta revisão.

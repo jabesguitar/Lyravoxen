@@ -472,6 +472,7 @@ public partial class MainWindow : Window
         _bibleUiUpdating = true;
         try { BibleSearchBox.Text = reference; }
         finally { _bibleUiUpdating = false; }
+        BibleSubTabs.SelectedIndex = 0;
         await LocateBibleReferenceAsync(project: false);
     }
 
