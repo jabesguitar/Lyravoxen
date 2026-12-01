@@ -269,7 +269,15 @@ if 'BibleQuickEntryOverlay' not in xaml_text or 'BibleQuickEntryBookText' not in
 if 'HandleBibleQuickEntryText(e)' not in quick_bible or 'HandleBibleQuickEntryKey(e)' not in main_text:
     problems.append('Bíblia: teclado global precisa alimentar e controlar a localização rápida')
 if 'AdvanceBibleQuickEntryAsync' not in quick_bible or 'LocateBibleReferenceAsync(project: true)' not in quick_bible:
-    problems.append('Bíblia: Enter deve avançar Livro/Capítulo/Versículo e projetar somente ao confirmar o versículo')
+    problems.append('Bíblia: o fluxo rápido precisa projetar somente após confirmar o versículo')
+if 'ScheduleBibleQuickEntryAutoAdvance' not in quick_bible or 'BibleQuickEntryAutoAdvanceDelayMs = 450' not in quick_bible:
+    problems.append('Bíblia: livro único e capítulo devem avançar automaticamente após breve pausa de digitação')
+if '_bibleLocalCatalogLoadTask = LoadBibleLocalCatalogAsync()' not in main_text or 'await _bibleLocalCatalogLoadTask' not in quick_bible:
+    problems.append('Bíblia: a etapa local deve aguardar o catálogo assíncrono antes de validar o total de versículos')
+if 'selectedSource is not { IsHolyrics: true }' not in quick_bible:
+    problems.append('Bíblia: a saída Holyrics não pode ser bloqueada pela contagem da prévia local')
+if 'Enter continua disponível para avançar imediatamente' not in help_source:
+    problems.append('Bíblia: a Ajuda deve documentar avanço automático e Enter como confirmação opcional')
 if 'SAM' not in help_source or 'S A M' not in help_source or 'LOCALIZAÇÃO RÁPIDA' not in help_source:
     problems.append('Ajuda: explicar pesquisa por iniciais e painel de localização rápida')
 if 'BibleQuickEntryOverlay' not in quick_bible or 'BibleQuickEntryOverlay.Visibility = Visibility.Collapsed' not in quick_bible:
