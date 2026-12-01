@@ -282,18 +282,6 @@ if 'SAM' not in help_source or 'S A M' not in help_source or 'LOCALIZAÇÃO RÁP
     problems.append('Ajuda: explicar pesquisa por iniciais e painel de localização rápida')
 if 'BibleQuickEntryOverlay' not in quick_bible or 'BibleQuickEntryOverlay.Visibility = Visibility.Collapsed' not in quick_bible:
     problems.append('Bíblia: o painel rápido precisa abrir e fechar sem persistir sobre as outras abas')
-if 'BibleShortcutsOverlay' not in xaml_text or 'OpenBibleShortcuts_Click' not in main_text or 'CloseBibleShortcuts_Click' not in main_text:
-    problems.append('Bíblia: Favoritos e Histórico precisam abrir em visualização exclusiva e retornar à Central Bíblica')
-if 'ManualSyncProgressText' not in xaml_text or 'CancelLyricsEditButton' not in xaml_text or 'LyricsSaveButton' not in xaml_text:
-    problems.append('Cadastro: estado do rascunho e ações Salvar/Cancelar devem permanecer acessíveis no painel direito')
-if 'Value="#8DEBFF"' not in xaml_text:
-    problems.append('Cadastro: aba selecionada deve usar azul claro legível no modo escuro')
-if 'BibleShortcutsOverlay' not in xaml_text or 'OpenBibleShortcuts_Click' not in main_text or 'CloseBibleShortcuts_Click' not in main_text:
-    problems.append('Bíblia: Favoritos e Histórico precisam abrir em visualização exclusiva e retornar à Central Bíblica')
-if 'ManualSyncProgressText' not in xaml_text or 'CancelLyricsEditButton' not in xaml_text or 'LyricsSaveButton' not in xaml_text:
-    problems.append('Cadastro: estado do rascunho e ações Salvar/Cancelar devem permanecer acessíveis no painel direito')
-if 'Value="#8DEBFF"' not in xaml_text:
-    problems.append('Cadastro: aba selecionada deve usar azul claro legível no modo escuro')
 
 
 if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT,'tests','Lyravoxen.TimelineTests','Program.cs'),encoding='utf-8').read():

@@ -466,42 +466,6 @@ public partial class MainWindow : Window
         RefreshBibleShortcuts();
     }
 
-    private void OpenBibleShortcuts_Click(object sender, RoutedEventArgs e)
-    {
-        var index = sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out var selected) ? selected : 0;
-        BibleShortcutsTabControl.SelectedIndex = Math.Clamp(index, 0, 1);
-        BibleShortcutsOverlay.Visibility = Visibility.Visible;
-        UpdateBibleShortcutsTitle();
-    }
-    private void CloseBibleShortcuts_Click(object sender, RoutedEventArgs e) => BibleShortcutsOverlay.Visibility = Visibility.Collapsed;
-    private void BibleShortcutsTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.Source == BibleShortcutsTabControl) UpdateBibleShortcutsTitle();
-    }
-    private void UpdateBibleShortcutsTitle()
-    {
-        if (BibleShortcutsTitle is null || BibleShortcutsTabControl is null) return;
-        BibleShortcutsTitle.Text = BibleShortcutsTabControl.SelectedIndex == 1 ? "Histórico de referências bíblicas" : "Favoritos bíblicos";
-    }
-
-    private void OpenBibleShortcuts_Click(object sender, RoutedEventArgs e)
-    {
-        var index = sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out var selected) ? selected : 0;
-        BibleShortcutsTabControl.SelectedIndex = Math.Clamp(index, 0, 1);
-        BibleShortcutsOverlay.Visibility = Visibility.Visible;
-        UpdateBibleShortcutsTitle();
-    }
-    private void CloseBibleShortcuts_Click(object sender, RoutedEventArgs e) => BibleShortcutsOverlay.Visibility = Visibility.Collapsed;
-    private void BibleShortcutsTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.Source == BibleShortcutsTabControl) UpdateBibleShortcutsTitle();
-    }
-    private void UpdateBibleShortcutsTitle()
-    {
-        if (BibleShortcutsTitle is null || BibleShortcutsTabControl is null) return;
-        BibleShortcutsTitle.Text = BibleShortcutsTabControl.SelectedIndex == 1 ? "Histórico de referências bíblicas" : "Favoritos bíblicos";
-    }
-
     private async void BibleShortcutList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (sender is not System.Windows.Controls.ListBox list || list.SelectedItem is not string reference) return;

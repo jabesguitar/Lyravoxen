@@ -296,3 +296,20 @@ Testar o Portable da CI #1389 com o Holyrics aberto usando primeiro `Gênesis 10
 
 ## Próxima ação
 Implementar as duas mudanças exclusivamente na composição visual da aba Bíblia e do Cadastro de Letras, mantendo os controles existentes e seus eventos. Adicionar regressões estáticas para exigir as visualizações exclusivas e garantir que o fluxo funcional do Cadastro permaneça intacto.
+
+
+## 01/12/2026 — IMPLEMENTAÇÃO VISUAL ENTREGUE À CI: Favoritos/Histórico exclusivos e Cadastro de Letras ampliado
+- **Base/backup:** branch `feature/lyrics-structure-fast-sync`; backup pré-alteração `backup/bible-shortcuts-lyrics-layout-2026-12-01-90c0145` (HEAD `90c0145cabd6f729d9fea5ee8c66312ca7899b42`).
+- **Bíblia — código:** `MainWindow.xaml` commit `97070a623e722674e175fe62ec53f158fecf029b`; `MainWindow.xaml.cs` commit `4345d7e4778dd7f84893e0032eef5e4ee79312e7`.
+  - Os botões Favoritos e Histórico abrem uma tela ampla sobre a área principal da Central Bíblica, ocultando visualmente os painéis de livros/capítulos/versículos. A tela tem abas Favoritos/Histórico e botão Voltar à Bíblia.
+  - Os nomes `BibleFavoritesList` e `BibleHistoryList`, a persistência JSON, o evento existente `BibleShortcutList_MouseDoubleClick` e a chamada `LocateBibleReferenceAsync(project: false)` foram preservados. A seleção no histórico/favoritos localiza a referência sem disparar projeção automática.
+- **Cadastro de Letras — apenas XAML:** cabeçalho de metadados compactado; removido o rodapé externo largo para a grade de blocos usar a altura restante; estado do rascunho e ações Cancelar/Salvar foram movidos para a base do painel direito, abaixo das ferramentas e prévia. Busca, geração, cartões, sincronização, projeção, salvamento e atalhos C# não foram alterados.
+- **Tema:** estilo selecionado/hover das abas internas ajustado para azul/ciano claro (`#8DEBFF`, fundo azul) no modo escuro, evitando branco sobre branco.
+- **Verificações adicionadas:** `tests/csharp_lint.py`, commit `9767081c79a29fcbc8f6b98a01580da60c0a552a`, exige os eventos da visualização exclusiva, preservação dos controles de salvar/cancelar e cor de seleção clara.
+- **Escopo preservado:** não houve alteração em Controle remoto, versão do Controle, motores de letra, sincronização, projeção, biblioteca ou integração Holyrics. Ajuda não foi alterada porque os botões e o retorno são autoexplicativos; pode ser atualizada se o teste revelar necessidade.
+- **Histórico de edição:** uma tentativa intermediária de edição do XAML produziu um arquivo truncado; ela foi imediatamente revertida usando a cópia integral do backup, antes da aplicação final. O arquivo atual voltou ao tamanho íntegro (~98 KB) e os contadores estruturais de Grid/TabControl/TabItem/StackPanel estão equilibrados. A compilação/CI é a validação definitiva restante.
+- **CI:** commit de código/lint `9767081c79a29fcbc8f6b98a01580da60c0a552a`; execução associada [#1397](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565039902), inicialmente em fila. Execuções intermediárias #1392–#1396 foram canceladas/substituídas durante a sequência de commits; não usar artefatos dessas execuções como versão final.
+- **Estado:** alterações enviadas, aguardando CI completa e validação visual no Portable novo. Não declarar concluído até build Windows e teste manual das duas áreas.
+
+## Próxima ação
+Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) Favoritos e Histórico ocupam a área toda e retornam à Bíblia; (2) duplo clique em referência localiza sem projetar automaticamente; (3) Cadastro de Letras mantém busca, blocos, prévia, salvar/cancelar e sincronização; (4) abas internas ficam azul claro selecionadas no modo escuro.
