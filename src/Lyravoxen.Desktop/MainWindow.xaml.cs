@@ -1625,9 +1625,10 @@ public partial class MainWindow : Window
             VideoId = videoId,
             Url = url,
             Title = string.IsNullOrWhiteSpace(videoTitle) ? target.Title : videoTitle,
-            TrackName = string.IsNullOrWhiteSpace(target.TrackName) ? savedSource.TrackName : target.TrackName,
-            Artist = string.IsNullOrWhiteSpace(target.Artist) ? savedSource.Artist : target.Artist,
-            Composer = string.IsNullOrWhiteSpace(target.Composer) ? savedSource.Composer : target.Composer,
+            // A ficha salva é a fonte confiável dos metadados; o título do vídeo pedido não a substitui.
+            TrackName = string.IsNullOrWhiteSpace(savedSource.TrackName) ? target.TrackName : savedSource.TrackName,
+            Artist = string.IsNullOrWhiteSpace(savedSource.Artist) ? target.Artist : savedSource.Artist,
+            Composer = string.IsNullOrWhiteSpace(savedSource.Composer) ? target.Composer : savedSource.Composer,
             CopyrightNotice = savedSource.CopyrightNotice,
             CcliSongNumber = savedSource.CcliSongNumber,
             IsOffline = false,

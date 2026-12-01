@@ -348,6 +348,8 @@ if 'AppLog.Error("Erro ao carregar o player na etapa' not in main_text or 'A rep
     problems.append('Player: registrar stack trace/etapa e não deixar falha visual do editor bloquear os cues do Ao Vivo')
 if 'equivalentCandidates.Count == 1' not in requests_text:
     problems.append('Pedidos: combinar Biblioteca e arquivo permanente antes de decidir se a correspondência salva é única')
+if 'TrackName = string.IsNullOrWhiteSpace(savedSource.TrackName) ? target.TrackName : savedSource.TrackName' not in main_text:
+    problems.append('Pedidos: metadados da ficha salva devem prevalecer sobre o título bruto do vídeo ao reutilizar sincronização equivalente')
 if 'Sugestão sincronizada do catálogo preparada' not in link_text:
     problems.append('Ao Vivo: diferenciar sugestão de catálogo ainda não salva de sincronização salva')
 if 'SavedLyricsEnabled_Changed' not in link_text or '_savedLyricsBeforeOverride = savedCues.Select(CloneLyricCue).ToList()' not in link_text:
