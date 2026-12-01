@@ -396,3 +396,14 @@ Aguardar CI após `2532230`. Se passar, baixar o Portable e validar: clicar uma 
 
 ## Próxima ação
 Baixar o Portable da CI #1380 e validar manualmente projeção de um clique e ausência de janelas rápidas acumuladas. Se o teste passar, encerrar a etapa. Não alterar o layout aprovado.
+
+
+## 30/11/2026 — Ajuste aprovado em análise: localização bíblica sem Enter entre Livro e Capítulo
+- Base confirmada: branch `feature/lyrics-structure-fast-sync`, HEAD `ae14e0e66889aa30033e47de5edbb9088157f0e6`; o commit/CI #1381 é documental e a última compilação de código aprovada segue sendo a #1380 (`3003c16`).
+- Evidência do usuário: a janela LOCALIZAÇÃO RÁPIDA mostra `Gênesis 10:1` e informa versículo inválido. A tela anterior da Central Bíblica deve continuar mostrando o mosaico dos 66 livros e as grades de capítulos/versículos; não redesenhar a distribuição.
+- Diagnóstico no código: o fluxo atual exige Enter para confirmar Livro e novamente para Capítulo. A validação final consulta apenas `BibleVersesList.Items`, que é alimentada assincronamente pelo catálogo local; isso pode recusar um número válido enquanto a prévia local ainda carrega, mesmo quando a saída selecionada é o Holyrics.
+- Próxima implementação: resultado único de livro seleciona automaticamente e avança para Capítulo após breve pausa de digitação; resultados ambíguos (ex.: 1/2 Samuel) continuam visíveis e exigem ↑/↓ + Enter; o número do Capítulo avança automaticamente para Versículo após breve pausa; Versículo mantém Enter como confirmação final da projeção. Backspace e Esc permanecem disponíveis.
+- Ao usar uma versão Holyrics, a aplicação não deve rejeitar a referência por falta/atraso da lista local: a validação final cabe à API/versão Holyrics. Em fonte local, manter validação exata pelo número de versículos efetivamente carregado e aguardar a tarefa de catálogo quando necessário.
+- Escopo: `MainWindow.QuickBible.cs`, atribuição/espera da tarefa de carregamento bíblico em `MainWindow.xaml.cs`, texto de Ajuda Bíblia e verificações em `tests/csharp_lint.py`. Não modificar o layout aprovado, projeção de um clique, limpeza dos popups do Holyrics, parser de 66 livros, Controle remoto ou qualquer outra aba.
+- Backup criado antes do código: `backup/pre-bible-quick-entry-autoadvance-2026-11-30-ae14e0e` (base `ae14e0e`).
+- Estado no registro: análise concluída; documentação pré-implementação registrada; código e CI ainda pendentes. Não declarar concluído antes de CI completa e teste manual.
