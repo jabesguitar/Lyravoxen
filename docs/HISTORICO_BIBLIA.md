@@ -319,3 +319,10 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - A CI #1398 [falhou na etapa Check Help coverage](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565044221), exclusivamente porque o novo botão `← Voltar à Bíblia` ainda não estava documentado. Os testes offline passaram; o job Windows foi corretamente ignorado pelo bloqueio de cobertura.
 - Correção aplicada em `MainWindow.Help.cs`, commit `a5be84c8e661828b2b13e6eb9f4dade0dbc38bf7`: nova seção explica como abrir Favoritos/Histórico em tela ampla, localizar por duplo clique sem projetar automaticamente e retornar à Bíblia.
 - Próxima CI após a atualização da Ajuda: #1400 (46565134116), estado inicial `pending`. Ainda não há Portable novo desta etapa.
+
+
+### Ajustes adicionais após CI #1398 (01/12/2026)
+- A Ajuda foi corrigida para documentar o botão literal `← Voltar à Bíblia` (commit `a5be84c8e661828b2b13e6eb9f4dade0dbc38bf7`), resolvendo a única falha de cobertura da CI #1398.
+- O estilo `SubTabItemStyle` também recebeu gatilhos próprios para `IsSelected` e `IsMouseOver`, com texto ciano claro e fundo azul (commit `c78b864839338c86dd8cd264c44154e00efff8bc`). Isso é necessário porque o estilo explícito das abas internas não herda os gatilhos do estilo implícito global.
+- Foi criada e removida uma cópia XAML em caminho incorreto durante o ajuste; o arquivo duplicado foi removido no commit `deebc319dbb79de37d9f1db711d552b48c75067b`. O arquivo correto permanece `src/Lyravoxen.Desktop/MainWindow.xaml`.
+- CI mais recente para o XAML corrigido: [#1404](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565238020), commit `c78b864839338c86dd8cd264c44154e00efff8bc`, em execução. Não baixar nem testar artefatos de runs anteriores cancelados.

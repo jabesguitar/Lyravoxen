@@ -130,10 +130,6 @@
    <Setter Property="MinHeight" Value="38"/><Setter Property="Padding" Value="15,7"/><Setter Property="Margin" Value="3,2,3,6"/>
    <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Foreground" Value="{DynamicResource Brush_DCEBFA}"/><Setter Property="Background" Value="{DynamicResource Brush_102D52}"/><Setter Property="BorderBrush" Value="{DynamicResource Brush_245B88}"/>
-   <Style.Triggers>
-    <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#8DEBFF"/><Setter Property="Background" Value="#0B5478"/><Setter Property="BorderBrush" Value="#00D9F5"/></Trigger>
-    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#8DEBFF"/><Setter Property="Background" Value="#123A66"/></Trigger>
-   </Style.Triggers>
   </Style>
   <Style TargetType="{x:Type TabItem}">
    <Setter Property="MinHeight" Value="38"/>
