@@ -91,3 +91,12 @@ Priorizar:
 5. Investigar as consultas bíblicas duplicadas somente após instrumentar os eventos.
 
 Preservar as funções aprovadas e fazer backup antes de qualquer correção de código.
+
+
+## 01/12/2026 — Nova captura: erro ao tocar pedido preparado
+- Captura `image(20261201-045451.png)`: `Index was outside the bounds of the array` ao tocar próxima. A interface mostrava 69 frases preparadas por `UseCatalogLyrics_Click`; isso era sugestão de catálogo ainda não salva, não prova de sincronização salva.
+- Implementado fluxo de autoplay para Tocar a próxima, correspondência única Biblioteca+arquivo permanente, metadados da ficha salva prevalecendo, isolamento de falhas secundárias do editor/histórico e logging completo de etapa/stack trace.
+- Adicionada caixa Conferir/editar; sincronização salva fica marcada/desabilitada até conferência explícita. Ajuda atualizada.
+- Backup `backup/pre-request-player-index-sync-fix-2026-12-01-d057b0d` preservado.
+- CI #1425 SUCCESS: https://github.com/jabesguitar/Lyravoxen/actions/runs/46581842309. A origem exata do IndexOutOfRange ainda depende de reprodução no PC se voltar a ocorrer.
+- Teste manual com pedido real ainda pendente.
