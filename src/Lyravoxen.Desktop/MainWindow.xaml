@@ -213,26 +213,58 @@
   </Style>
  </Window.Resources>
  <Grid Margin="0">
-  <Grid.ColumnDefinitions><ColumnDefinition Width="154"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#04152C" BorderBrush="#0879A5" BorderThickness="0,0,1.5,0" Padding="8,12,8,12">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="#04152C" BorderBrush="#0879A5" BorderThickness="0,0,1.5,0" Padding="7,12,7,12">
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,14">
-     <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="78" Height="78" Stretch="Uniform" Margin="0,0,0,5"/>
-     <TextBlock Text="Lyravoxen" Foreground="#F2F8FF" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center"/>
-     <Border Height="1" Background="#155078" Margin="3,15,3,0"/>
+    <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,12">
+     <Border Width="78" Height="78" CornerRadius="18" Background="#062344" BorderBrush="#00D9F5" BorderThickness="1.5" Padding="3">
+      <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Stretch="Uniform"/>
+     </Border>
+     <TextBlock Text="Lyravoxen" Foreground="#F2F8FF" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+     <Border Height="1" Background="#155078" Margin="3,13,3,0"/>
     </StackPanel>
-    <StackPanel Grid.Row="1" Margin="0,0,0,10">
-     <Button x:Name="NavLiveButton" Content="▶  Ao Vivo" Click="NavigateLive_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
-     <Button x:Name="NavLyricsButton" Content="♫  Cadastro&#10;     de Letras" Click="NavigateLyrics_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
-     <Button x:Name="NavNextButton" Content="▷  Próxima&#10;     Música" Click="NavigateNext_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
-     <Button x:Name="NavBibleButton" Content="✝  Bíblia" Click="NavigateBible_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
-     <Button x:Name="NavLibraryButton" Content="♫  Biblioteca&#10;     Offline" Click="NavigateLibrary_Click" MinHeight="53" FontSize="12" HorizontalContentAlignment="Left" Padding="13,5" Margin="0,4"/>
-     <Button x:Name="NavHelpButton" Content="ⓘ  Ajuda" Click="NavigateHelp_Click" MinHeight="49" FontSize="12" HorizontalContentAlignment="Left" Padding="13,6" Margin="0,4"/>
+    <StackPanel Grid.Row="1" Margin="0,0,0,8">
+     <Button x:Name="NavLiveButton" Click="NavigateLive_Click" MinHeight="49" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#087F9E" BorderBrush="#D9FBFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="▶" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Ao Vivo" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="NavLyricsButton" Click="NavigateLyrics_Click" MinHeight="53" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="♫" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Cadastro&#10;de Letras" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="NavNextButton" Click="NavigateNext_Click" MinHeight="53" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="▷" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Próxima&#10;Música" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="NavBibleButton" Click="NavigateBible_Click" MinHeight="49" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="✝" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Bíblia" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="NavLibraryButton" Click="NavigateLibrary_Click" MinHeight="53" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#0B426B" BorderBrush="#A8EFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="♫" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Biblioteca&#10;Offline" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="NavHelpButton" Click="NavigateHelp_Click" MinHeight="49" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="#8B4DE8" BorderBrush="#FFFFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="?" FontSize="17" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="Ajuda" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
     </StackPanel>
     <StackPanel Grid.Row="3" HorizontalAlignment="Center" Margin="0,8,0,2">
-     <Border Height="1" Background="#155078" Margin="3,0,3,14"/>
-     <Button x:Name="ThemeToggleButton" Content="☾" Width="108" Height="43" Padding="4" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" FontSize="22" FontWeight="Bold" Background="#062D50" BorderBrush="#00D9F5" BorderThickness="1.5"/>
+     <Border Height="1" Background="#155078" Margin="3,0,3,13"/>
+     <Button x:Name="ThemeToggleButton" Content="☾     ☼" Width="112" Height="43" Padding="4" Click="ThemeToggle_Click" ToolTip="Alternar entre modo claro e modo escuro" FontSize="21" FontWeight="Bold" Background="#062D50" BorderBrush="#00D9F5" BorderThickness="1.5"/>
     </StackPanel>
    </Grid>
   </Border>
