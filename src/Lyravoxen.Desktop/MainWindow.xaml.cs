@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeLyricsEditor();
-        ThemeToggleButton.Content = App.IsLightTheme ? "☾" : "☀";
+        ThemeToggleButton.Content = "☾     ☼";
         ThemeToggleButton.ToolTip = App.IsLightTheme ? "Mudar para modo escuro" : "Mudar para modo claro";
         InitializeBackup();
         InitializeRemote();
@@ -4675,7 +4675,7 @@ public partial class MainWindow : Window
     {
         var useLight = !App.IsLightTheme;
         App.SetTheme(useLight);
-        ThemeToggleButton.Content = useLight ? "☾" : "☀";
+        ThemeToggleButton.Content = "☾     ☼";
         ThemeToggleButton.ToolTip = useLight ? "Mudar para modo escuro" : "Mudar para modo claro";
     }
 
