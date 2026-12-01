@@ -76,10 +76,16 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return null; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
+            var automaticCatalogSync = preview is
+                { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
             NextLyricsText.Text = preview.Headline +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
-                (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
+                (automaticCatalogSync
+                    ? "\n\n✅ Sincronização reconhecida: será carregada automaticamente ao tocar."
+                    : IsLyricsCandidate(preview)
+                        ? "\n\nConfira a versão e clique em Confirmar letra para salvar."
+                        : "");
             return preview;
         }
         catch (Exception ex)
@@ -247,6 +253,7 @@ public partial class MainWindow
         null => "",
         { Availability: LyricsAvailability.NotFound } => " (sem letra cadastrada: não vai projetar)",
         { Availability: LyricsAvailability.PlainOnly } => " (letra sem tempos: não roda sozinha)",
+        { Availability: LyricsAvailability.Synced, ArtistMatches: false } => " (sincronização encontrada; intérprete/versão precisa de conferência)",
         { Availability: LyricsAvailability.Library, CueCount: 0 } => " (letra sem tempos: não roda sozinha)",
         _ => ""
     };

@@ -1380,12 +1380,16 @@ public partial class MainWindow : Window
             var exactArchiveSyncExists = !ignoreSavedLyricsForVideo && _permanentLyrics?.Find(videoId, url) is { Cues.Count: > 0 };
             if (!ignoreSavedLyricsForVideo && !exactLibrarySyncExists && !exactArchiveSyncExists)
             {
-                // O fluxo preparado reutiliza a consulta já iniciada; tocar diretamente também
-                // procura uma sincronização já salva, sem exigir seleção prévia em Pedidos.
-                if (isPreparedNext)
-                    preparedLyricsPreview = await GetPreparedLyricsPreviewForPlaybackAsync(videoId);
+                // Todas as entradas usam o mesmo resolvedor: Pedidos, Próxima música e Carregar YouTube.
+                // A prévia preparada é reaproveitada; se não existir, consulta biblioteca e catálogo.
+                preparedLyricsPreview = isPreparedNext
+                    ? await GetPreparedLyricsPreviewForPlaybackAsync(videoId)
+                    : await LyricsPreviewService.CheckAsync(videoId, _library);
 
-                if (preparedLyricsPreview is not { Availability: LyricsAvailability.Library, CueCount: > 0 })
+                // Uma sincronização do catálogo com título e intérprete confirmados também alimenta
+                // o Ao Vivo automaticamente; somente versões incertas continuam exigindo conferência.
+                if (preparedLyricsPreview is not { Availability: LyricsAvailability.Library, CueCount: > 0 } &&
+                    preparedLyricsPreview is not { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 })
                 {
                     var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(videoId, KnownArtists());
                     if (metadata is { Confident: true })
@@ -1567,12 +1571,18 @@ public partial class MainWindow : Window
                 AppLog.Error("Falha ao atualizar o painel de edição durante o carregamento. A reprodução seguirá com os cues já carregados.", editorException);
                 try { LyricsEditorStatus.Text = "A sincronização foi carregada para o Ao Vivo. O painel de edição precisa ser atualizado separadamente."; } catch { }
             }
+            var appliedCatalogSynchronizedLyrics = false;
+            if (_cues.Count == 0 && preparedLyricsPreview is { Availability: LyricsAvailability.Synced })
+                appliedCatalogSynchronizedLyrics = TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview);
+
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
-                ? appliedEquivalentSavedLyrics
-                    ? $"Sincronização salva equivalente reconhecida ({_cues.Count} frases). A ficha original foi preservada; inicializando o vídeo..."
-                    : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
-                : "Vídeo identificado. Nenhuma sincronização salva equivalente foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
+                ? appliedCatalogSynchronizedLyrics
+                    ? $"Sincronização do catálogo carregada automaticamente ({_cues.Count} frases). A letra acompanhará o vídeo; marque Conferir / editar se precisar corrigir."
+                    : appliedEquivalentSavedLyrics
+                        ? $"Sincronização salva equivalente reconhecida ({_cues.Count} frases). A ficha original foi preservada; inicializando o vídeo..."
+                        : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
+                : "Vídeo identificado. Nenhuma sincronização salva ou versão sincronizada confiável foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
             loadStage = "inicializando o player do YouTube";
             await YoutubePlayer.EnsureCoreWebView2Async();
@@ -1595,10 +1605,12 @@ public partial class MainWindow : Window
             // O título salvo no histórico pode conter também o nome do canal.
             // A busca usa o título puro do vídeo; o intérprete é informado separadamente.
             StatusText.Text = _cues.Count > 0
-                ? appliedEquivalentSavedLyrics
-                    ? $"Player preparado com {_cues.Count} frases de uma ficha sincronizada equivalente. A letra acompanhará a reprodução; o cadastro original foi preservado."
-                    : $"Player preparado com {_cues.Count} frases salvas. A letra acompanhará a reprodução automaticamente."
-                : "Player preparado sem sincronização salva equivalente. A música tocará normalmente, sem associar tempos de outra letra.";
+                ? appliedCatalogSynchronizedLyrics
+                    ? $"Player preparado com {_cues.Count} frases sincronizadas reconhecidas no catálogo. A projeção acompanhará a música automaticamente."
+                    : appliedEquivalentSavedLyrics
+                        ? $"Player preparado com {_cues.Count} frases de uma ficha sincronizada equivalente. A letra acompanhará a reprodução; o cadastro original foi preservado."
+                        : $"Player preparado com {_cues.Count} frases salvas. A letra acompanhará a reprodução automaticamente."
+                : "Player preparado sem sincronização automática confiável. A música tocará normalmente, sem associar tempos de outra letra.";
             return true;
         }
         catch (Exception ex)

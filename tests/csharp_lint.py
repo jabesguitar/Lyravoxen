@@ -368,6 +368,18 @@ if 'if (found && !SavedLyricsOptOutActiveForCurrentVideo &&' not in link_text:
     problems.append('Buscar letra: prévia alternativa não pode criar rascunho de metadados antes de o operador escolher o resultado')
 if 'Usar sincronização salva' not in help_source or 'desmarque Usar sincronização salva' not in help_source:
     problems.append('Ajuda: explicar como suspender temporariamente uma sincronização salva')
+if 'LyricsPreviewService.CheckAsync(videoId, _library)' not in main_text:
+    problems.append('Ao Vivo: Carregar YouTube também precisa consultar automaticamente biblioteca/catálogo quando não há tempos salvos')
+if 'TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview)' not in main_text:
+    problems.append('Ao Vivo: a prévia sincronizada da próxima precisa entrar no motor de cues antes de iniciar o player')
+if 'TryApplyCatalogSynchronizedLyrics(videoId, preview)' not in link_text:
+    problems.append('Ao Vivo: uma sincronização LRCLIB confirmada precisa ser aplicada automaticamente após a verificação')
+if 'preview.ArtistMatches' not in link_text or 'preview.Cues.Count < 2' not in link_text:
+    problems.append('Ao Vivo: só aplicar automaticamente sincronização temporizada com intérprete/versão confirmados')
+if '_catalogPlaybackVideoId = videoId' not in link_text or 'Usar sincronização do catálogo' not in link_text:
+    problems.append('Ao Vivo: identificar sincronização do catálogo separadamente da ficha salva para permitir conferência')
+if 'Sincronização reconhecida: será carregada automaticamente ao tocar.' not in next_text:
+    problems.append('Próxima música: informar que sincronização de catálogo confirmada será aplicada sem Confirmar letra')
 
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)

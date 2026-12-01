@@ -203,9 +203,13 @@ public partial class MainWindow
             if (SavedLyricsOptOutActiveForCurrentVideo)
                 LyricsEditorStatus.Text = "Sincronização salva desmarcada somente nesta sessão. A ficha original está preservada; você pode buscar outra versão.";
             else if (synchronized && reviewMode)
-                LyricsEditorStatus.Text = "CONFERÊNCIA ATIVA · edição em rascunho. O Ao Vivo continua usando a sincronização salva até Salvar cadastro.";
+                LyricsEditorStatus.Text = _catalogPlaybackVideoId == _currentVideo?.VideoId
+                    ? "CONFERÊNCIA ATIVA · sincronização reconhecida do catálogo em rascunho. O Ao Vivo continua usando os tempos atuais até Salvar cadastro."
+                    : "CONFERÊNCIA ATIVA · edição em rascunho. O Ao Vivo continua usando a sincronização salva até Salvar cadastro.";
             else if (synchronized)
-                LyricsEditorStatus.Text = "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
+                LyricsEditorStatus.Text = _catalogPlaybackVideoId == _currentVideo?.VideoId
+                    ? "Sincronização do catálogo carregada automaticamente no Ao Vivo. Marque Conferir / editar se esta versão precisar de correção."
+                    : "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
             else if (LyricsEditorStatus.Text.StartsWith("Esta faixa já tem letra sincronizada", StringComparison.Ordinal))
                 LyricsEditorStatus.Text = "Esta música ainda não tem sincronização salva. Pesquise ou cole a letra para montar os blocos.";
         }
@@ -1493,6 +1497,7 @@ public partial class MainWindow
         _savedLyricsRestoredVideoId = "";
         _savedLyricsReviewVideoId = "";
         _savedLyricsBeforeOverride.Clear();
+        _catalogPlaybackVideoId = "";
 
         _manualDraftCues.Clear();
         _manualDraftCuesPendingSave = false;

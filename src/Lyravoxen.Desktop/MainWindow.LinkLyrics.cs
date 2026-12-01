@@ -20,6 +20,8 @@ public partial class MainWindow
     private List<LyricCue> _savedLyricsBeforeOverride = new();
     private bool _savedLyricsToggleUpdating;
     private string _savedLyricsReviewVideoId = "";
+    // Cues LRCLIB usados nesta reprodução, distintos de uma ficha salva pelo usuário.
+    private string _catalogPlaybackVideoId = "";
 
     private bool SavedLyricsReviewModeActiveForCurrentVideo =>
         _currentVideo is not null &&
@@ -48,7 +50,11 @@ public partial class MainWindow
         try
         {
             SavedLyricsEnabledBox.Visibility = savedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-            SavedLyricsEnabledBox.Content = "Usar sincronização salva";
+            var catalogSync = _currentVideo is not null &&
+                string.Equals(_catalogPlaybackVideoId, _currentVideo.VideoId, StringComparison.Ordinal);
+            SavedLyricsEnabledBox.Content = catalogSync
+                ? "Usar sincronização do catálogo"
+                : "Usar sincronização salva";
             SavedLyricsEnabledBox.IsChecked = savedCount > 0 && !optedOut;
             SavedLyricsEnabledBox.IsEnabled = optedOut
                 ? !_lyricsEditorHasUnsavedChanges
@@ -59,7 +65,9 @@ public partial class MainWindow
                     : $"Marque para restaurar a sincronização anterior ({savedCount} frases). A ficha original não foi apagada."
                                 : reviewMode
                     ? $"Conferência ativa ({savedCount} frases). Você pode suspender esta versão nesta reprodução."
-                    : $"Sincronização salva ativa ({savedCount} frases) e protegida. Marque Conferir / editar para liberar a edição.";
+                    : catalogSync
+                        ? $"Sincronização reconhecida do catálogo ativa ({savedCount} frases). Marque Conferir / editar somente se precisar corrigir esta versão."
+                        : $"Sincronização salva ativa ({savedCount} frases) e protegida. Marque Conferir / editar para liberar a edição.";
             if (SavedLyricsReviewModeBox is not null)
             {
                 SavedLyricsReviewModeBox.Visibility = savedCount > 0 && !optedOut ? Visibility.Visible : Visibility.Collapsed;
@@ -86,7 +94,9 @@ public partial class MainWindow
         {
             _savedLyricsReviewVideoId = videoId;
             UpdateLyricsEditorAvailability();
-            StatusText.Text = "Conferência ativada. Você pode editar a letra em rascunho; a sincronização salva continua no Ao Vivo até Salvar cadastro.";
+            StatusText.Text = _catalogPlaybackVideoId == videoId
+                ? "Conferência ativada. Você pode corrigir a sincronização reconhecida do catálogo em rascunho; o Ao Vivo continua usando os tempos atuais até Salvar cadastro."
+                : "Conferência ativada. Você pode editar a letra em rascunho; a sincronização salva continua no Ao Vivo até Salvar cadastro.";
             return;
         }
 
@@ -281,6 +291,76 @@ public partial class MainWindow
         else await CheckCurrentVideoLyricsAsync(_currentVideo.VideoId);
     }
 
+    /// <summary>
+    /// Adota uma letra LRCLIB sincronizada somente quando o catálogo confirmou título e intérprete.
+    /// Os cues entram no mesmo motor temporal do Ao Vivo, sem gravar ou substituir a ficha original.
+    /// </summary>
+    private bool TryApplyCatalogSynchronizedLyrics(string videoId, LyricsPreview preview)
+    {
+        if (_currentVideo is null || _currentVideo.VideoId != videoId ||
+            SavedLyricsOptOutActiveForCurrentVideo ||
+            _currentVideo.Cues.Count > 0 || _cues.Count > 0 ||
+            _lyricsEditorHasUnsavedChanges ||
+            preview.Availability != LyricsAvailability.Synced ||
+            !preview.ArtistMatches ||
+            string.IsNullOrWhiteSpace(preview.FoundTrack) ||
+            preview.Cues.Count < 2)
+            return false;
+
+        var cues = CueTimeline.Normalize(preview.Cues.Select(CloneLyricCue));
+        if (cues.Count < 2 || !HasUsableSavedCues(cues)) return false;
+
+        _currentVideo.Cues = cues.Select(CloneLyricCue).ToList();
+        if (string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
+            _currentVideo.FullLyrics = preview.PlainText;
+        if (string.IsNullOrWhiteSpace(_currentVideo.TrackName))
+            _currentVideo.TrackName = preview.FoundTrack;
+        if (string.IsNullOrWhiteSpace(_currentVideo.Artist))
+            _currentVideo.Artist = preview.FoundArtist;
+
+        _catalogPlaybackVideoId = videoId;
+        _cues.Clear();
+        _cues.AddRange(cues);
+        CueList.ItemsSource = null;
+        CueList.ItemsSource = _cues;
+        _lastAutomaticCue = -1;
+        _manualCueIndex = -1;
+        _currentCatalogLyrics = null;
+        UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+
+        var wasLoading = _lyricsEditorLoadingDraft;
+        _lyricsEditorLoadingDraft = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+                ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
+            if (string.IsNullOrWhiteSpace(MusicTrackBox.Text))
+                MusicTrackBox.Text = _currentVideo.TrackName;
+            if (string.IsNullOrWhiteSpace(MusicArtistBox.Text))
+                MusicArtistBox.Text = _currentVideo.Artist;
+        }
+        finally { _lyricsEditorLoadingDraft = wasLoading; }
+
+        ResetLyricsEditorDraftFromCurrentVideo();
+        ReloadLyricsCardsFromCurrentVideo();
+        UpdateSavedLyricsToggleForCurrentVideo();
+        UpdateLyricsEditorAvailability();
+        SyncLyricsProjectionModeControl();
+
+        var activeCue = FindActiveCue(GetPlaybackSeconds());
+        if (_playerReady && _lastPlayerState == 1 && activeCue >= 0)
+        {
+            _lastAutomaticCue = activeCue;
+            PublishCueBlock(activeCue);
+        }
+
+        AppLog.Info("Sincronização LRCLIB aplicada automaticamente ao Ao Vivo: " +
+            videoId + " — " + preview.FoundTrack + " / " + preview.FoundArtist +
+            " (" + cues.Count + " frases; sem alterar a ficha salva).");
+        LyricsEditorStatus.Text = "Sincronização reconhecida do catálogo aplicada automaticamente. Confira em Conferir / editar; Salvar cadastro grava sua versão na Biblioteca.";
+        return true;
+    }
+
     // ----- já tem letra? -----
 
     private async Task CheckCurrentVideoLyricsAsync(string videoId)
@@ -334,6 +414,17 @@ public partial class MainWindow
                         Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('\n')),
                         PlainText = vagalume.Text
                     };
+            }
+
+            if (preview.Availability == LyricsAvailability.Synced &&
+                TryApplyCatalogSynchronizedLyrics(videoId, preview))
+            {
+                var automaticHeadline = "✅ Sincronização do catálogo carregada automaticamente (" +
+                    _cues.Count + " frases). A letra acompanhará o vídeo e será projetada no tempo certo.";
+                LinkLyricsStatusText.Text = automaticHeadline;
+                UrlLyricsHintText.Text = automaticHeadline;
+                StatusText.Text = automaticHeadline + " Use Conferir / editar somente se esta for a versão errada.";
+                return;
             }
 
             var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
