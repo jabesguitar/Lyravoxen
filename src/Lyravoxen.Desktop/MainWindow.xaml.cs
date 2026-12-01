@@ -1549,6 +1549,9 @@ public partial class MainWindow : Window
                     ReloadLyricsCardsFromCurrentVideo();
                 UpdateLyricsRightsStatus();
             }
+            // Recalcula os campos protegidos depois de carregar os cues (inclusive equivalentes
+            // vindos de Pedidos). Sem isso os metadados permanecem editáveis com sync ativa.
+            UpdateLyricsEditorAvailability();
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
                 ? appliedEquivalentSavedLyrics

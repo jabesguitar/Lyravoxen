@@ -523,3 +523,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Não alterado:** Controle remoto, bibliotecas/serviços, integração Holyrics, áudio, Ao Vivo, biblioteca offline, pedidos, persistência e lógica do editor de letras.
 - **Próxima validação:** conferir CI acionada pelo commit; depois baixar somente o Portable da nova execução e verificar visualmente (a) 1 Timóteo + capítulo 100 vira 6 sem erro; (b) Histórico mostra cartões compactos em várias linhas; (c) abas internas selecionadas ficam azuis com texto branco; (d) no Cadastro, texto do rodapé não quebra em coluna estreita, Cancelar/Salvar ficam pequenos e a prévia/ações aparecem na lateral sem barra de rolagem na aba Projetar.
 - **Critério de encerramento:** CI completa aprovada e teste visual no Portable. Se houver falha, corrigir somente o item comprovadamente defeituoso, sem reabrir componentes já validados.
+
+
+## 01/12/2026 — Estado atual: restauração do fluxo Pedidos → Próxima → Ao Vivo
+- **Branch:** `feature/lyrics-structure-fast-sync`.
+- **Base:** commit `18ef2387eead02b18929655cb71f509a106e7f81`, CI #1413 SUCCESS.
+- **Backup:** `backup/pre-request-auto-sync-restore-2026-12-01-18ef238`.
+- **Objetivo:** pedido com sincronização salva deve tocar e projetar automaticamente; campos de título/intérprete não devem exigir edição/busca quando a sincronização está ativa.
+- **Mudanças:** Pedidos injeta a prévia da ficha sincronizada (VideoId exato ou correspondência única por título/intérprete) na fila antes de tocar; o carregamento atualiza o estado do editor após carregar cues e restaura bloqueio dos campos; Ajuda e C# static checks atualizados.
+- **Preservado:** ambiguidade não aplica letra, ficha-fonte não é alterada, opt-out permite suspender sincronização incorreta, sem alteração ao player/Worker/Holyrics.
+- **Próxima ação:** conferir CI desta alteração e testar no Portable: (1) pedido com mesmo VideoId; (2) outra gravação com uma única ficha correspondente; (3) correspondência ambígua não deve projetar; (4) desmarcar sincronização libera a busca e mantém ficha original.
+- **Critério de encerramento:** CI completa aprovada e teste real com música de Pedidos no computador/Holyrics.

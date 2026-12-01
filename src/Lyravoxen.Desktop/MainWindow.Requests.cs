@@ -1336,6 +1336,36 @@ public partial class MainWindow
             return;
         }
 
+        // O pedido pode apontar para outra gravação da mesma música. Entrega a ficha salva
+        // inequívoca diretamente ao carregamento da próxima faixa, sem depender de consulta tardia.
+        var requestSavedPreview = LyricsPreviewService.LibraryMatch(videoId, _library);
+        if (requestSavedPreview is null &&
+            !string.IsNullOrWhiteSpace(request.Name) &&
+            !string.IsNullOrWhiteSpace(request.Artist))
+        {
+            var savedVideos = _library.SelectMany(folder => folder.Videos)
+                .Where(video => !video.IsOffline && video.Cues.Count > 0)
+                .ToList();
+            var equivalentSaved = LyricsPreviewService.FindEquivalentSavedVideo(
+                request.Name, request.Artist, savedVideos)
+                ?? _permanentLyrics?.FindEquivalentSavedVideo(request.Name, request.Artist);
+            if (equivalentSaved is { Cues.Count: > 0 })
+                requestSavedPreview = LyricsPreviewService.FromSavedVideo(equivalentSaved, request.Name);
+        }
+
+        if (requestSavedPreview is { CueCount: > 0, Availability: LyricsAvailability.Library })
+        {
+            _nextLyricsToken++;
+            _nextLyrics = requestSavedPreview;
+            _nextLyricsVideoId = videoId;
+            _nextLyricsLookupVideoId = videoId;
+            _nextLyricsLookupTask = null;
+            NextLyricsText.Visibility = Visibility.Visible;
+            NextLyricsText.Text = requestSavedPreview.Headline +
+                "\n\n✅ A sincronização salva será usada automaticamente ao tocar.";
+            message = "Próxima preparada: sincronização salva encontrada por título e intérprete.";
+        }
+
         StatusText.Text = "Próxima música preparada a partir do pedido" +
                           (string.IsNullOrWhiteSpace(request.Group) ? "." : " de " + request.Group + ".") +
                           (message.Contains("sincronizada salva reconhecida", StringComparison.OrdinalIgnoreCase)

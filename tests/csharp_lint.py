@@ -114,6 +114,8 @@ else:
         problems.append('Ao Vivo: LoadVideoAsync não pode abrir confirmação para substituir o rascunho')
     if '_currentVideo = preparedVideo ?? archivedLyrics' not in load_body or 'CueTimeline.Normalize(_currentVideo.Cues)' not in load_body:
         problems.append('Ao Vivo: cues salvas devem ser recuperadas antes de inicializar o player')
+    if 'UpdateLyricsEditorAvailability();' not in load_body:
+        problems.append('Ao Vivo: campos de título/intérprete precisam ser bloqueados após carregar uma sincronização salva')
 if 'BibleReferenceParser.FindBooksByPrefix' not in quick_bible or 'view.Filter' not in quick_bible:
     problems.append('Bíblia: a busca incremental deve filtrar múltiplos livros por prefixo')
 if 'public static IReadOnlyList<BibleBookInfo> FindBooksByPrefix(string text)' not in parser_text:
@@ -212,6 +214,8 @@ if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.Vide
     problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
 if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'CreateEquivalentSavedPlaybackSnapshot' not in main_text:
     problems.append('Pedidos: Tocar próxima deve reutilizar uma ficha salva equivalente sem alterar a original')
+if '_nextLyrics = requestSavedPreview;' not in requests_text or 'FindEquivalentSavedVideo(' not in requests_text:
+    problems.append('Pedidos: preparar próxima deve entregar a sincronização salva inequívoca ao carregamento da faixa')
 if 'Availability: LyricsAvailability.Library' not in main_text:
     problems.append('Pedidos: equivalência automática deve aceitar somente sincronização já salva na Biblioteca')
 if 'GetPreparedLyricsPreviewForPlaybackAsync' not in next_text:
