@@ -334,6 +334,22 @@ if 'limpeza remove também a indicação tom alto' not in open(os.path.join(ROOT
 # sem apagar a ficha salva nem reoferecer imediatamente a mesma correspondência local.
 if 'SavedLyricsEnabledBox' not in xaml_text or 'Checked="SavedLyricsEnabled_Changed"' not in xaml_text:
     problems.append('Ao Vivo: falta o controle marcado por padrão para desativar a sincronização salva')
+if 'SavedLyricsReviewModeBox' not in xaml_text or 'Checked="SavedLyricsReviewMode_Changed"' not in xaml_text:
+    problems.append('Ao Vivo: falta a opção explícita para conferir/editar sem suspender a sincronização ativa')
+if 'SavedLyricsReviewModeActiveForCurrentVideo' not in link_text or 'SavedLyricsReviewMode_Changed' not in link_text:
+    problems.append('Ao Vivo: modo de conferência precisa ser separado do opt-out da sincronização')
+if 'editorLocked = synchronized && !reviewMode' not in editor_text or 'CONFERÊNCIA ATIVA' not in editor_text:
+    problems.append('Cadastro: conferir sincronização precisa liberar edição em rascunho sem desligar os cues do Ao Vivo')
+if 'CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo' not in editor_text:
+    problems.append('Cadastro: salvar/substituir sincronização exige conferência explícita')
+if 'autoplay: autoplay' not in main_text or 'LoadVideoAsync(url, true, autoplay: true)' not in main_text:
+    problems.append('Tocar a próxima: precisa iniciar o player YouTube com autoplay explícito')
+if 'AppLog.Error("Erro ao carregar o player na etapa' not in main_text or 'A reprodução seguirá com os cues já carregados' not in main_text:
+    problems.append('Player: registrar stack trace/etapa e não deixar falha visual do editor bloquear os cues do Ao Vivo')
+if 'equivalentCandidates.Count == 1' not in requests_text:
+    problems.append('Pedidos: combinar Biblioteca e arquivo permanente antes de decidir se a correspondência salva é única')
+if 'Sugestão sincronizada do catálogo preparada' not in link_text:
+    problems.append('Ao Vivo: diferenciar sugestão de catálogo ainda não salva de sincronização salva')
 if 'SavedLyricsEnabled_Changed' not in link_text or '_savedLyricsBeforeOverride = savedCues.Select(CloneLyricCue).ToList()' not in link_text:
     problems.append('Ao Vivo: desmarcar precisa guardar os tempos para restaurá-los sem alterar a ficha original')
 if 'SavedLyricsOptOutActiveForCurrentVideo' not in editor_text or 'SavedLyricsRestoredActiveForCurrentVideo' not in editor_text:

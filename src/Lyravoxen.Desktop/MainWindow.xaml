@@ -300,9 +300,13 @@
           <Button x:Name="LyricsFixNamesButton" Content="✨ Corrigir nomes" Click="FixNames_Click" Margin="3" ToolTip="Separa intérprete e título a partir do título do vídeo e tira Playback, Legendado, Ao vivo etc."/>
           <TextBlock x:Name="LinkLyricsStatusText" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="4,8"/>
           <CheckBox x:Name="SavedLyricsEnabledBox" Content="Usar sincronização salva" Visibility="Collapsed"
-           FontSize="10" MinHeight="28" Margin="4,0,2,4"
+           FontSize="10" MinHeight="28" Margin="4,0,2,1"
            Checked="SavedLyricsEnabled_Changed" Unchecked="SavedLyricsEnabled_Changed"
-           ToolTip="Desmarque para suspender os tempos desta letra somente nesta reprodução e buscar outra versão. A ficha original será preservada."/>
+           ToolTip="Marcada por padrão quando há tempos salvos. Desmarque somente se quiser suspender esta versão nesta reprodução."/>
+          <CheckBox x:Name="SavedLyricsReviewModeBox" Content="Conferir / editar esta sincronização" Visibility="Collapsed"
+           FontSize="10" MinHeight="28" Margin="4,0,2,4"
+           Checked="SavedLyricsReviewMode_Changed" Unchecked="SavedLyricsReviewMode_Changed"
+           ToolTip="Marque para liberar a edição em rascunho sem interromper a sincronização salva que está no Ao Vivo."/>
           <Button x:Name="UseCatalogLyricsButton" Content="Usar esta letra" Click="UseCatalogLyrics_Click" Visibility="Collapsed" Background="{DynamicResource Brush_087F9E}" HorizontalAlignment="Stretch" Padding="14,6" Margin="2,4"/>
           <TextBlock Text="LINHAS NA PROJEÇÃO" Foreground="{DynamicResource TextMuted}" FontSize="10" FontWeight="Bold" Margin="4,10,0,0"/>
           <ComboBox x:Name="LineCountBox" SelectedIndex="3" SelectionChanged="LineCount_SelectionChanged"><ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="3"/><ComboBoxItem Content="4"/><ComboBoxItem Content="5"/><ComboBoxItem Content="6"/><ComboBoxItem Content="7"/><ComboBoxItem Content="8"/><ComboBoxItem Content="9"/><ComboBoxItem Content="10"/></ComboBox>

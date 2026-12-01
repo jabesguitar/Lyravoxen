@@ -179,27 +179,31 @@ public partial class MainWindow
     private void UpdateLyricsEditorAvailability()
     {
         var synchronized = CurrentVideoHasSavedSynchronization();
-        if (ManualLyricsBox is not null) ManualLyricsBox.IsReadOnly = synchronized;
-        if (MusicTrackBox is not null) MusicTrackBox.IsReadOnly = synchronized;
-        if (MusicArtistBox is not null) MusicArtistBox.IsReadOnly = synchronized;
-        if (MusicComposerBox is not null) MusicComposerBox.IsReadOnly = synchronized;
-        if (LyricsTrackNameBox is not null) LyricsTrackNameBox.IsReadOnly = synchronized;
-        if (LyricsArtistNameBox is not null) LyricsArtistNameBox.IsReadOnly = synchronized;
-        if (LyricsComposerNameBox is not null) LyricsComposerNameBox.IsReadOnly = synchronized;
-        if (LyricsTextEditPanel is not null) LyricsTextEditPanel.IsEnabled = !synchronized;
-        if (LyricsSearchImportPanel is not null) LyricsSearchImportPanel.IsEnabled = !synchronized;
-        if (LyricsQuickSearchButton is not null) LyricsQuickSearchButton.IsEnabled = !synchronized;
-        if (LyricsFixNamesButton is not null) LyricsFixNamesButton.IsEnabled = !synchronized;
-        if (LyricsMoreSourcesButton is not null) LyricsMoreSourcesButton.IsEnabled = !synchronized;
-        if (LyricsRepeatOccurrenceButton is not null) LyricsRepeatOccurrenceButton.IsEnabled = !synchronized;
-        if (LyricsMoveUpButton is not null) LyricsMoveUpButton.IsEnabled = !synchronized;
-        if (LyricsMoveDownButton is not null) LyricsMoveDownButton.IsEnabled = !synchronized;
-        if (LyricsBuildEmptyStateButton is not null) LyricsBuildEmptyStateButton.IsEnabled = !synchronized;
+        var reviewMode = SavedLyricsReviewModeActiveForCurrentVideo;
+        var editorLocked = synchronized && !reviewMode;
+        if (ManualLyricsBox is not null) ManualLyricsBox.IsReadOnly = editorLocked;
+        if (MusicTrackBox is not null) MusicTrackBox.IsReadOnly = editorLocked;
+        if (MusicArtistBox is not null) MusicArtistBox.IsReadOnly = editorLocked;
+        if (MusicComposerBox is not null) MusicComposerBox.IsReadOnly = editorLocked;
+        if (LyricsTrackNameBox is not null) LyricsTrackNameBox.IsReadOnly = editorLocked;
+        if (LyricsArtistNameBox is not null) LyricsArtistNameBox.IsReadOnly = editorLocked;
+        if (LyricsComposerNameBox is not null) LyricsComposerNameBox.IsReadOnly = editorLocked;
+        if (LyricsTextEditPanel is not null) LyricsTextEditPanel.IsEnabled = !editorLocked;
+        if (LyricsSearchImportPanel is not null) LyricsSearchImportPanel.IsEnabled = !editorLocked;
+        if (LyricsQuickSearchButton is not null) LyricsQuickSearchButton.IsEnabled = !editorLocked;
+        if (LyricsFixNamesButton is not null) LyricsFixNamesButton.IsEnabled = !editorLocked;
+        if (LyricsMoreSourcesButton is not null) LyricsMoreSourcesButton.IsEnabled = !editorLocked;
+        if (LyricsRepeatOccurrenceButton is not null) LyricsRepeatOccurrenceButton.IsEnabled = !editorLocked;
+        if (LyricsMoveUpButton is not null) LyricsMoveUpButton.IsEnabled = !editorLocked;
+        if (LyricsMoveDownButton is not null) LyricsMoveDownButton.IsEnabled = !editorLocked;
+        if (LyricsBuildEmptyStateButton is not null) LyricsBuildEmptyStateButton.IsEnabled = !editorLocked;
 
         if (LyricsEditorStatus is not null)
         {
             if (SavedLyricsOptOutActiveForCurrentVideo)
                 LyricsEditorStatus.Text = "Sincronização salva desmarcada somente nesta sessão. A ficha original está preservada; você pode buscar outra versão.";
+            else if (synchronized && reviewMode)
+                LyricsEditorStatus.Text = "CONFERÊNCIA ATIVA · edição em rascunho. O Ao Vivo continua usando a sincronização salva até Salvar cadastro.";
             else if (synchronized)
                 LyricsEditorStatus.Text = "Esta faixa já tem letra sincronizada salva. O Ao Vivo usa essa versão automaticamente; edição e busca ficam protegidas.";
             else if (LyricsEditorStatus.Text.StartsWith("Esta faixa já tem letra sincronizada", StringComparison.Ordinal))
@@ -213,7 +217,7 @@ public partial class MainWindow
         string? composer = null, string? copyrightNotice = null, string? ccliSongNumber = null)
     {
         if (_currentVideo is null) return false;
-        if (CurrentVideoHasSavedSynchronization())
+        if (CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo)
         {
             StatusText.Text = "Esta gravação já possui letra sincronizada salva. Ela será usada automaticamente ao tocar; o cadastro existente não será substituído por uma busca.";
             UpdateLyricsEditorAvailability();
@@ -293,11 +297,13 @@ public partial class MainWindow
             LyricsSaveStateText.Text = _lyricsEditorHasUnsavedChanges
                 ? "ALTERAÇÕES NÃO SALVAS"
                 : CurrentVideoHasSavedSynchronization() ? "SINCRONIZAÇÃO SALVA · SOMENTE LEITURA" : "SALVAMENTO MANUAL";
-        var synchronized = CurrentVideoHasSavedSynchronization();
+        var editorLocked = CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo;
+        if (SavedLyricsReviewModeActiveForCurrentVideo && !_lyricsEditorHasUnsavedChanges && LyricsSaveStateText is not null)
+            LyricsSaveStateText.Text = "CONFERÊNCIA · RASCUNHO";
         if (CancelLyricsEditButton is not null)
-            CancelLyricsEditButton.IsEnabled = !synchronized && _lyricsEditorHasUnsavedChanges;
+            CancelLyricsEditButton.IsEnabled = !editorLocked && _lyricsEditorHasUnsavedChanges;
         if (LyricsSaveButton is not null)
-            LyricsSaveButton.IsEnabled = !synchronized && _currentVideo is not null;
+            LyricsSaveButton.IsEnabled = !editorLocked && _currentVideo is not null;
     }
 
     private void CancelLyricsEdit_Click(object sender, RoutedEventArgs e)
@@ -504,6 +510,7 @@ public partial class MainWindow
         _manualDraftIndex = 0;
         _manualDraftCuesPendingSave = false;
         _manualDraftProjectionActive = false;
+        _savedLyricsReviewVideoId = "";
         ResetLyricsEditorDraftFromCurrentVideo();
         if (_currentVideo is null) return;
 
@@ -1432,7 +1439,7 @@ public partial class MainWindow
             WorkspaceTabs.SelectedIndex = 0;
             return;
         }
-        if (CurrentVideoHasSavedSynchronization())
+        if (CurrentVideoHasSavedSynchronization() && !SavedLyricsReviewModeActiveForCurrentVideo)
         {
             StatusText.Text = "Esta gravação já possui sincronização salva. A reprodução usa essa letra automaticamente; o salvamento manual fica bloqueado para proteger a versão sincronizada.";
             UpdateLyricsEditorAvailability();
@@ -1484,6 +1491,7 @@ public partial class MainWindow
         PersistCurrentCues();
         _savedLyricsOptOutVideoId = "";
         _savedLyricsRestoredVideoId = "";
+        _savedLyricsReviewVideoId = "";
         _savedLyricsBeforeOverride.Clear();
 
         _manualDraftCues.Clear();

@@ -1346,9 +1346,20 @@ public partial class MainWindow
             var savedVideos = _library.SelectMany(folder => folder.Videos)
                 .Where(video => !video.IsOffline && video.Cues.Count > 0)
                 .ToList();
-            var equivalentSaved = LyricsPreviewService.FindEquivalentSavedVideo(
-                request.Name, request.Artist, savedVideos)
-                ?? _permanentLyrics?.FindEquivalentSavedVideo(request.Name, request.Artist);
+            var libraryEquivalent = LyricsPreviewService.FindEquivalentSavedVideo(
+                request.Name, request.Artist, savedVideos);
+            var archiveEquivalent = _permanentLyrics?.FindEquivalentSavedVideo(request.Name, request.Artist);
+            var equivalentCandidates = new[] { libraryEquivalent, archiveEquivalent }
+                .Where(item => item is { Cues.Count: > 0 })
+                .Cast<LibraryVideo>()
+                .GroupBy(item => item.VideoId, StringComparer.Ordinal)
+                .Select(group => group.First())
+                .ToList();
+            // Biblioteca e arquivo permanente contam juntos: duas fichas distintas são ambíguas.
+            var equivalentSaved = equivalentCandidates.Count == 1 ? equivalentCandidates[0] : null;
+            if (equivalentCandidates.Count > 1)
+                AppLog.Info("Pedido não recebeu sincronização automática: mais de uma ficha salva corresponde a '" +
+                    request.Name + "' — '" + request.Artist + "'.");
             if (equivalentSaved is { Cues.Count: > 0 })
                 requestSavedPreview = LyricsPreviewService.FromSavedVideo(equivalentSaved, request.Name);
         }

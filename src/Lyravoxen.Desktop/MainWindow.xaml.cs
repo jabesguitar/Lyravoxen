@@ -1262,7 +1262,7 @@ public partial class MainWindow : Window
                 var onlineUrl = "https://www.youtube.com/watch?v=" + originalVideoId;
                 WorkspaceTabs.SelectedIndex = 0;
                 _pendingOfflineFallbackVideo = localBackupAvailable ? offline : null;
-                if (await LoadVideoAsync(onlineUrl, true))
+                if (await LoadVideoAsync(onlineUrl, true, autoplay: true))
                 {
                     _nextOfflineVideo = null;
                     _nextVideoUrl = null;
@@ -1318,7 +1318,7 @@ public partial class MainWindow : Window
         if (queuedVideoId is null) return;
         _pendingQueueVideoId = queuedVideoId;
         WorkspaceTabs.SelectedIndex = 0;
-        if (!await LoadVideoAsync(url, true))
+        if (!await LoadVideoAsync(url, true, autoplay: true))
         {
             _pendingQueueVideoId = null;
             PlayNextButton.IsEnabled = !string.IsNullOrWhiteSpace(_nextVideoUrl);
@@ -1330,7 +1330,7 @@ public partial class MainWindow : Window
         await LoadVideoAsync(YoutubeUrlBox.Text, true);
     }
 
-    private async Task<bool> LoadVideoAsync(string url, bool addToHistory)
+    private async Task<bool> LoadVideoAsync(string url, bool addToHistory, bool autoplay = false)
     {
         var incomingVideoId = YouTubeLink.TryGetVideoId(url);
         var keepEditorDraftForSameSong =
@@ -1352,6 +1352,9 @@ public partial class MainWindow : Window
             _savedLyricsBeforeOverride.Clear();
         }
         SavedLyricsEnabledBox.Visibility = Visibility.Collapsed;
+        SavedLyricsReviewModeBox.Visibility = Visibility.Collapsed;
+        if (!string.Equals(_savedLyricsReviewVideoId, videoId, StringComparison.Ordinal))
+            _savedLyricsReviewVideoId = "";
         var ignoreSavedLyricsForVideo = string.Equals(_savedLyricsOptOutVideoId, videoId, StringComparison.Ordinal);
         if (_pendingOfflineFallbackVideo is { } pendingFallback)
         {
@@ -1364,10 +1367,12 @@ public partial class MainWindow : Window
             string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), videoId, StringComparison.Ordinal) ||
             string.Equals(_nextOfflineVideo?.VideoId, videoId, StringComparison.Ordinal);
         _isLoadingVideo = true;
+        var loadStage = "procurando sincronização salva";
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
         try
         {
+            loadStage = "procurando sincronização salva";
             LyricsPreview? preparedLyricsPreview = null;
             var exactLibrarySyncExists = !ignoreSavedLyricsForVideo && _library.SelectMany(folder => folder.Videos)
                 .Any(item => item.VideoId == videoId && item.Cues.Count > 0 &&
@@ -1408,6 +1413,7 @@ public partial class MainWindow : Window
                 }
             }
 
+            loadStage = "preparando a transição de mídia";
             if (_liveRecognition is not null)
                 await StopAutoRecognitionAsync(savePartial: false);
             if (!keepEditorDraftForSameSong)
@@ -1443,6 +1449,7 @@ public partial class MainWindow : Window
             SyncLyricsProjectionModeControl();
 
             // Pré-carrega as frases salvas para este vídeo antes de inicializar o player.
+            loadStage = "montando a ficha da música e recuperando os tempos";
             var preparedVideo = _library.SelectMany(folder => folder.Videos)
                 .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId);
             var offlineBackupVideo = _library.SelectMany(folder => folder.Videos)
@@ -1542,16 +1549,25 @@ public partial class MainWindow : Window
                 _cues.AddRange(CueTimeline.Normalize(_currentVideo.Cues));
             CueList.ItemsSource = null;
             CueList.ItemsSource = _cues;
-            UpdateSavedLyricsToggleForCurrentVideo();
-            if (!keepEditorDraftForSameSong)
+            // O painel de edição é secundário: se sua montagem falhar, a reprodução e os cues
+            // já carregados continuam funcionando normalmente.
+            loadStage = "atualizando o painel de edição";
+            try
             {
-                if (!RestoreLyricsEditorSessionForCurrentVideo())
-                    ReloadLyricsCardsFromCurrentVideo();
-                UpdateLyricsRightsStatus();
+                UpdateSavedLyricsToggleForCurrentVideo();
+                if (!keepEditorDraftForSameSong)
+                {
+                    if (!RestoreLyricsEditorSessionForCurrentVideo())
+                        ReloadLyricsCardsFromCurrentVideo();
+                    UpdateLyricsRightsStatus();
+                }
+                UpdateLyricsEditorAvailability();
             }
-            // Recalcula os campos protegidos depois de carregar os cues (inclusive equivalentes
-            // vindos de Pedidos). Sem isso os metadados permanecem editáveis com sync ativa.
-            UpdateLyricsEditorAvailability();
+            catch (Exception editorException)
+            {
+                AppLog.Error("Falha ao atualizar o painel de edição durante o carregamento. A reprodução seguirá com os cues já carregados.", editorException);
+                try { LyricsEditorStatus.Text = "A sincronização foi carregada para o Ao Vivo. O painel de edição precisa ser atualizado separadamente."; } catch { }
+            }
             _lastAutomaticCue = -1;
             StatusText.Text = _cues.Count > 0
                 ? appliedEquivalentSavedLyrics
@@ -1559,6 +1575,7 @@ public partial class MainWindow : Window
                     : $"Letra preparada: {_cues.Count} frases carregadas. Inicializando o vídeo..."
                 : "Vídeo identificado. Nenhuma sincronização salva equivalente foi confirmada; o vídeo será reproduzido sem associar uma letra incerta.";
 
+            loadStage = "inicializando o player do YouTube";
             await YoutubePlayer.EnsureCoreWebView2Async();
             Directory.CreateDirectory(_playerFolder);
             if (!_virtualHostMapped)
@@ -1566,11 +1583,16 @@ public partial class MainWindow : Window
                 YoutubePlayer.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local", _playerFolder, CoreWebView2HostResourceAccessKind.Allow);
                 _virtualHostMapped = true;
             }
-            var html = YouTubePlayerPage.Build(videoId, _playerSessionId);
+            var html = YouTubePlayerPage.Build(videoId, _playerSessionId, autoplay: autoplay);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.CoreWebView2.Navigate("https://lyravoxen.local/index.html");
             YoutubeUrlBox.Text = url;
-            await AddVideoToHistoryAsync(videoId, url, addToHistory);
+            loadStage = "atualizando o histórico da música";
+            try { await AddVideoToHistoryAsync(videoId, url, addToHistory); }
+            catch (Exception historyException)
+            {
+                AppLog.Error("Não foi possível atualizar o histórico após enviar o vídeo ao player. A reprodução continuará.", historyException);
+            }
             // O título salvo no histórico pode conter também o nome do canal.
             // A busca usa o título puro do vídeo; o intérprete é informado separadamente.
             StatusText.Text = _cues.Count > 0
@@ -1583,7 +1605,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _playerReady = false;
-            StatusText.Text = "Erro ao carregar o player: " + ex.Message;
+            AppLog.Error("Erro ao carregar o player na etapa '" + loadStage + "'.", ex);
+            StatusText.Text = "Erro ao carregar o player (" + loadStage + "): " + ex.Message;
             return false;
         }
         finally

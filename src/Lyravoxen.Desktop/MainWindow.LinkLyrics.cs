@@ -19,6 +19,11 @@ public partial class MainWindow
     private string _savedLyricsRestoredVideoId = "";
     private List<LyricCue> _savedLyricsBeforeOverride = new();
     private bool _savedLyricsToggleUpdating;
+    private string _savedLyricsReviewVideoId = "";
+
+    private bool SavedLyricsReviewModeActiveForCurrentVideo =>
+        _currentVideo is not null &&
+        string.Equals(_savedLyricsReviewVideoId, _currentVideo.VideoId, StringComparison.Ordinal);
 
     private bool SavedLyricsOptOutActiveForCurrentVideo =>
         _currentVideo is not null &&
@@ -49,12 +54,50 @@ public partial class MainWindow
                 ? _lyricsEditorHasUnsavedChanges
                     ? "Há um rascunho não salvo. Salve ou descarte esse rascunho para reativar a sincronização salva."
                     : $"Marque para restaurar a sincronização anterior ({savedCount} frases). A ficha original não foi apagada."
-                : $"Desmarque para suspender os tempos salvos ({savedCount} frases) somente nesta reprodução e buscar outra letra. O cadastro original permanece intacto.";
+                : $"Sincronização salva ativa ({savedCount} frases). Desmarque somente se quiser suspender esta versão nesta reprodução.";
+            if (SavedLyricsReviewModeBox is not null)
+            {
+                var reviewMode = SavedLyricsReviewModeActiveForCurrentVideo;
+                SavedLyricsReviewModeBox.Visibility = savedCount > 0 && !optedOut ? Visibility.Visible : Visibility.Collapsed;
+                SavedLyricsReviewModeBox.IsChecked = reviewMode;
+                SavedLyricsReviewModeBox.IsEnabled = savedCount > 0 && (!_lyricsEditorHasUnsavedChanges || reviewMode);
+                SavedLyricsReviewModeBox.ToolTip = reviewMode
+                    ? "Conferência ativa. Você pode editar em rascunho; o Ao Vivo continua usando os tempos salvos até clicar em Salvar cadastro."
+                    : "Marque para liberar a edição e conferir esta letra. A sincronização atual continua ativa durante a revisão.";
+            }
         }
         finally
         {
             _savedLyricsToggleUpdating = false;
         }
+    }
+
+    private void SavedLyricsReviewMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_savedLyricsToggleUpdating || _currentVideo is null) return;
+        var videoId = _currentVideo.VideoId;
+        if (string.IsNullOrWhiteSpace(videoId)) return;
+
+        if (SavedLyricsReviewModeBox.IsChecked == true)
+        {
+            _savedLyricsReviewVideoId = videoId;
+            UpdateLyricsEditorAvailability();
+            StatusText.Text = "Conferência ativada. Você pode editar a letra em rascunho; a sincronização salva continua no Ao Vivo até Salvar cadastro.";
+            return;
+        }
+
+        if (_lyricsEditorHasUnsavedChanges)
+        {
+            _savedLyricsToggleUpdating = true;
+            try { SavedLyricsReviewModeBox.IsChecked = true; }
+            finally { _savedLyricsToggleUpdating = false; }
+            StatusText.Text = "Há alterações não salvas. Salve ou cancele o rascunho antes de fechar a conferência.";
+            return;
+        }
+
+        _savedLyricsReviewVideoId = "";
+        UpdateLyricsEditorAvailability();
+        StatusText.Text = "Conferência encerrada. A sincronização salva voltou a ficar protegida para edição.";
     }
 
     private async void SavedLyricsEnabled_Changed(object sender, RoutedEventArgs e)
@@ -84,6 +127,7 @@ public partial class MainWindow
                 _savedLyricsBeforeOverride = savedCues.Select(CloneLyricCue).ToList();
                 _savedLyricsOptOutVideoId = videoId;
                 _savedLyricsRestoredVideoId = "";
+                _savedLyricsReviewVideoId = "";
             }
 
             // Suspende somente os tempos usados pelo player. A ficha da Biblioteca/arquivo continua intacta.
@@ -127,6 +171,7 @@ public partial class MainWindow
 
             _savedLyricsOptOutVideoId = "";
             _savedLyricsRestoredVideoId = videoId;
+            _savedLyricsReviewVideoId = "";
             _cues.Clear();
             _cues.AddRange(CueTimeline.Normalize(restoredCues));
             CueList.ItemsSource = null;
@@ -323,7 +368,7 @@ public partial class MainWindow
         if (!StageLyricsCatalogResult(found.FoundTrack, found.FoundArtist, found.PlainText, found.Cues))
             return;
         var message = found.Cues.Count >= 2
-            ? $"Letra sincronizada preparada ({found.Cues.Count} frases). Confira e clique em Salvar cadastro."
+            ? $"Sugestão sincronizada do catálogo preparada ({found.Cues.Count} frases). Ainda não está salva; confira e clique em Salvar cadastro."
             : "Texto importado para o Cadastro de Letras. Confira e marque antes de salvar.";
         LinkLyricsStatusText.Text = message;
         UrlLyricsHintText.Text = message;
