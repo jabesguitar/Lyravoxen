@@ -9,9 +9,10 @@ Leia nesta ordem:
 2. `.github/copilot-instructions.md`, quando a tarefa envolver agente Copilot.
 3. `MEMORIA_CONTINUA.md` — memória cronológica completa e decisões antigas.
 4. `RETOMADA_ATUAL.md` — estado compacto mais recente e próxima ação.
-5. `docs/HISTORICO_CADASTRO_LETRAS.md` — histórico técnico/funcional do cadastro de letras.
-6. `docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md` — escopo aprovado para o trabalho atual.
-7. Outros arquivos/relatórios/roteiros indicados pela retomada.
+5. `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` — protocolo de retomada e proteção contra reinício de contexto; consultar sempre que existir.
+6. `docs/HISTORICO_CADASTRO_LETRAS.md` — histórico técnico/funcional do cadastro de letras.
+7. `docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md` — escopo aprovado para o trabalho atual.
+8. Outros arquivos/relatórios/roteiros indicados pela retomada.
 
 Se algum arquivo obrigatório não existir ou estiver indisponível, registre a lacuna e não invente o seu conteúdo.
 

@@ -2849,3 +2849,11 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Limites de preservação:** não redesenhar Controle remoto nem alterar PIN/QR/rotas HTTP, áudio, Bíblia, player, Holyrics, biblioteca offline, Worker, formulário público ou fila além do caminho de pedido que vira próxima imediatamente.
 - **CI base:** execução #1414 (`46576391157`) do commit `679bf7a`, jobs `cloud-worker-tests` e `build` SUCCESS. Não confundir com a CI desta nova etapa.
 - **Validação desta etapa:** pendente de CI e teste físico no computador e celular.
+
+
+## 01/12/2026 — Protocolo de leitura automática da retomada
+- Atualizado `AGENTS.md` para tornar `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` leitura obrigatória dos agentes, além da memória e retomada compacta existentes.
+- O novo arquivo MD começa com orientação explícita para ler `AGENTS.md`.
+- Implementação do Controle remoto: commits `d8272b8f69937c16f2e551a479f0016e0a5aff52` e `4325bf1c1cafde17c0d96a04f154d2c1338c132d`.
+- CI #1414 (`46576391157`) SUCCESS para a etapa desktop anterior. CI #1416 (`46577292871`) estava em andamento para `d8272b8`; conferir a CI do commit posterior `4325bf1`.
+- Teste físico PC/celular ainda pendente. Não baixar como versão final antes da CI e do teste manual.

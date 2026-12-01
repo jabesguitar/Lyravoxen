@@ -544,3 +544,11 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Não alterado intencionalmente:** protocolo/rotas do controle, PIN/QR, áudio remoto, comandos Bíblicos, Holyrics, player, biblioteca offline, Worker, formulário público e layout geral do celular.
 - **CI base:** #1414 SUCCESS no commit `679bf7a` (jobs Worker e build). A nova etapa ainda precisa da própria CI.
 - **Validação:** pendente de CI desta etapa e teste físico no celular/PC; não declarar pronto antes dos dois.
+
+
+## 01/12/2026 — Protocolo de leitura obrigatória e estado da atualização remota
+- `AGENTS.md` agora exige leitura de `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` em toda nova tarefa/agente.
+- O novo MD inclui regra funcional, limites de escopo, backups, histórico temático e checklist para retomar sem recomeçar.
+- Commits de implementação remota: `d8272b8f69937c16f2e551a479f0016e0a5aff52` e `4325bf1c1cafde17c0d96a04f154d2c1338c132d`.
+- CI #1414 SUCCESS apenas para a base desktop anterior. CI #1416 (`46577292871`) verifica `d8272b8`; a revisão `4325bf1` requer conferir a execução subsequente.
+- Próxima ação: confirmar CI mais recente, depois testar pedidos com sincronização salva no PC e celular; validar que casos ambíguos não recebem letra automaticamente.

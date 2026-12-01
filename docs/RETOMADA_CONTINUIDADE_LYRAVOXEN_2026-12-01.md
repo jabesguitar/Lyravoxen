@@ -1,3 +1,5 @@
+> Antes de continuar, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório deste repositório.
+
 # Lyravoxen — Retomada de continuidade
 **Atualizado em:** 01/12/2026  
 **Repositório:** https://github.com/jabesguitar/Lyravoxen  
@@ -27,7 +29,7 @@ Restaurar o comportamento anterior de **Pedidos → preparar próxima → Tocar 
 - Commit base: `679bf7abcb996377b3fc52849b6e51703c8ea214`.
 - Backup da base: `backup/pre-continuity-remote-help-2026-12-01-679bf7a`.
 - Backup anterior: `backup/pre-request-auto-sync-restore-2026-12-01-18ef238`.
-- A correção desktop injetou a prévia salva em `_nextLyrics) na preparação do pedido e atualizou `UpdateLyricsEditorAvailability()` após carregar cues.
+- A correção desktop injetou a prévia salva em `_nextLyrics`) na preparação do pedido e atualizou `UpdateLyricsEditorAvailability()` após carregar cues.
 - **CI #1414 aprovada** para o commit `679bf7a`: execução `46576391157`; jobs `cloud-worker-tests` e `build` concluídos com sucesso. Isso valida a etapa desktop anterior, não a etapa de Controle remoto descrita abaixo.
 
 ## Atualização desta etapa — Controle remoto e documentação
@@ -49,7 +51,7 @@ Não redesenhar o Controle remoto, não alterar rotas/protocolo HTTP, PIN, QR co
 - Histórico cronológico legado: `HISTORICO_LYRAVOXEN_8.md`.
 
 ## Checklist obrigatório antes de encerrar a etapa
-- [ ] CI da revisão atual concluída com sucesso (jobs Worker e build).
+- [ ] CI da revisão atual concluída com sucesso (jobs Worker e build). A execução #1416 (`46577292871`) verifica `d8272b8`; conferir também a execução acionada pelo commit posterior `4325bf1`.
 - [ ] Verificar Portable/instalador gerados pela mesma execução da CI atual.
 - [ ] Teste no PC: pedido com VideoId igual a uma ficha sincronizada.
 - [ ] Teste no PC: outra gravação, mas título/intérprete correspondem a uma única ficha.
