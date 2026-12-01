@@ -126,12 +126,16 @@ if 'Header="Bíblia"' not in xaml_text or 'BibleReadingList' not in xaml_text:
     problems.append('Bíblia: os versículos precisam estar dentro da sub-aba Bíblia')
 if 'Height="84"' in xaml_text or '<RowDefinition Height="86"/>' in xaml_text:
     problems.append('Bíblia: remover a faixa fixa vazia acima da leitura')
-if 'ScrollViewer.HorizontalScrollBarVisibility="Auto"' not in xaml_text:
-    problems.append('Bíblia: listas de Favoritos/Histórico precisam manter rolagem horizontal')
+shortcut_lists=re.findall(r'<ListBox x:Name="Bible(?:Favorites|History)List".*?</ListBox>',xaml_text,re.S)
+if len(shortcut_lists) != 2 or any('WrapPanel ItemWidth="88" ItemHeight="48"' not in item for item in shortcut_lists):
+    problems.append('Bíblia: Favoritos/Histórico precisam usar cartões compactos em grade responsiva')
+if any('ScrollViewer.HorizontalScrollBarVisibility="Auto"' in item or 'ScrollViewer.VerticalScrollBarVisibility="Auto"' in item for item in shortcut_lists):
+    problems.append('Bíblia: cartões de Favoritos/Histórico não devem exigir rolagem interna')
 if 'BibleSubTabs.SelectedIndex = 0;' not in main_text:
     problems.append('Bíblia: selecionar favorito/histórico deve retornar à sub-aba Bíblia')
-if 'Value="#8DEBFF"' not in xaml_text:
-    problems.append('Abas internas: seleção deve ter contraste azul-claro no modo escuro')
+subtab_style=re.search(r'<Style x:Key="SubTabItemStyle".*?</Style>',xaml_text,re.S)
+if not subtab_style or 'ControlTemplate' not in subtab_style.group(0) or 'Value="#087F9E"' not in subtab_style.group(0) or 'Value="#FFFFFF"' not in subtab_style.group(0):
+    problems.append('Abas internas: seleção deve usar botão azul e texto branco, sem superfície branca do tema Windows')
 if 'LyricsTrackNameBox' not in xaml_text or 'LyricsArtistNameBox' not in xaml_text or 'LyricsMoreSourcesButton' not in xaml_text:
     problems.append('Cadastro: metadados e busca precisam permanecer no topo da coluna direita')
 if 'Grid.Column="1"' not in xaml_text or 'LyricsLineCardsList' not in xaml_text or 'LyricsSaveButton' not in xaml_text or 'CancelLyricsEditButton' not in xaml_text:
@@ -140,12 +144,19 @@ if '<TextBlock Grid.Column="0" Text="CADASTRO DE LETRAS"' in xaml_text:
     problems.append('Cadastro: remover o rótulo redundante junto aos campos de título e intérprete')
 if 'ManualSyncProgressText' not in xaml_text:
     problems.append('Cadastro: preservar o estado da sincronização manual no rodapé')
+footer_start=xaml_text.rfind('<Border',0,xaml_text.find('x:Name="ManualSyncProgressText"'))
+footer_end=xaml_text.find('</Border>',xaml_text.find('x:Name="ManualSyncProgressText"')) + len('</Border>')
+lyrics_footer=xaml_text[footer_start:footer_end] if footer_start >= 0 and footer_end > footer_start else ''
+if 'Grid.RowDefinitions' not in lyrics_footer or 'Grid.ColumnDefinitions' in lyrics_footer or 'Grid.Row="1"' not in lyrics_footer:
+    problems.append('Cadastro: rodapé precisa separar texto e botões em linhas, sem comprimir a coluna de avisos')
 if 'BibleSourceBox' not in xaml_text or 'VERSÃO BÍBLICA' not in xaml_text:
     problems.append('Bíblia: seletor de versão deve permanecer acima do painel de leitura')
 if 'Visibility="Collapsed" Height="0" Width="0"' not in xaml_text or 'Segure para falar (F4)' in xaml_text:
     problems.append('Bíblia: controles visíveis de microfone/voz devem ser removidos sem quebrar referências internas')
 if 'matches.Count == 0' not in quick_bible or 'BibleSearchBox.Clear()' not in quick_bible or '!numericBookPrefix' not in quick_bible:
     problems.append('Bíblia: prefixo inválido deve limpar a busca, preservando prefixos numéricos incompletos')
+if 'private int ClampBibleQuickChapter(int chapter)' not in quick_bible or quick_bible.count('ClampBibleQuickChapter(') < 3:
+    problems.append('Bíblia: capítulo digitado precisa ser limitado ao total do livro, tanto ao digitar quanto ao confirmar')
 if 'File.Move(temporaryFile, _bibleShortcutsFile, overwrite: true)' not in main_text:
     problems.append('Bíblia: histórico/favoritos devem ser persistidos com gravação atômica')
 if 'RememberBibleHistory();' not in main_text[main_text.find('private async Task ProjectBibleSelectionAsync'):]:

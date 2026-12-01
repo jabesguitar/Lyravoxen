@@ -70,6 +70,12 @@ public partial class MainWindow
         await AdvanceBibleQuickEntryAsync();
     }
 
+    private int ClampBibleQuickChapter(int chapter)
+    {
+        var maximum = Math.Max(1, _bibleQuickSelectedBook?.Chapters ?? 1);
+        return Math.Clamp(chapter, 1, maximum);
+    }
+
     private void AppendBibleQuickEntryText(string value)
     {
         if (!_bibleQuickEntryActive) BeginBibleQuickEntry();
@@ -93,7 +99,11 @@ public partial class MainWindow
             else if (char.IsDigit(character))
             {
                 if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter && _bibleQuickChapterInput.Length < 3)
-                    _bibleQuickChapterInput += character;
+                {
+                    var candidateText = _bibleQuickChapterInput + character;
+                    if (int.TryParse(candidateText, out var candidateChapter))
+                        _bibleQuickChapterInput = ClampBibleQuickChapter(candidateChapter).ToString();
+                }
                 else if (_bibleQuickEntryStage == BibleQuickEntryStage.Verse && _bibleQuickVerseInput.Length < 3)
                     _bibleQuickVerseInput += character;
             }
@@ -122,7 +132,7 @@ public partial class MainWindow
         BibleQuickEntryHintText.Text = message ?? _bibleQuickEntryStage switch
         {
             BibleQuickEntryStage.Book => "LIVRO  ·  Digite nome, sigla ou iniciais. Um único resultado avança automaticamente; ↑/↓ escolhe quando houver opções.",
-            BibleQuickEntryStage.Chapter => "CAPÍTULO  ·  Digite o número; o avanço para Versículo é automático.",
+            BibleQuickEntryStage.Chapter => "CAPÍTULO  ·  Digite de 1 a " + (_bibleQuickSelectedBook?.Chapters ?? 1) + ". Acima do limite, o último capítulo é usado.",
             _ => "VERSÍCULO  ·  Digite o número e pressione Enter para localizar e projetar."
         };
     }
@@ -256,11 +266,13 @@ public partial class MainWindow
             if (_bibleQuickSelectedBook is null) return;
             if (_bibleQuickEntryStage == BibleQuickEntryStage.Chapter)
             {
-                if (!int.TryParse(_bibleQuickChapterInput, out var chapter) || chapter < 1 || chapter > _bibleQuickSelectedBook.Chapters)
+                if (!int.TryParse(_bibleQuickChapterInput, out var requestedChapter))
                 {
                     UpdateBibleQuickEntryOverlay("Capítulo inválido. Digite de 1 a " + _bibleQuickSelectedBook.Chapters + ".");
                     return;
                 }
+                var chapter = ClampBibleQuickChapter(requestedChapter);
+                _bibleQuickChapterInput = chapter.ToString();
                 _bibleUiUpdating = true;
                 try
                 {

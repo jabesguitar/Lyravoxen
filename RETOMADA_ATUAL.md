@@ -512,3 +512,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Preservação:** os ListBoxes existentes, bindings dos metadados, Click handlers, preview, abas internas, controles de sincronização manual, Cancelar/Salvar, serviços bíblicos, Holyrics, armazenamento e Controle remoto não foram reescritos. O ajuste é de composição visual e retorno de navegação.
 - **Ajuda:** os textos de Ajuda que descrevem Bíblia/Favoritos/Histórico e salvar/favoritar permanecem alinhados com as legendas reais dos botões. O Controle remoto não requer alteração para este layout de desktop.
 - **Validação obrigatória:** CI Windows precisa concluir build, pacote Portable e instalador. Só considerar a mudança entregue depois de confirmar os artefatos da execução desta revisão.
+
+
+## 01/12/2026 — Estado atual após correções visuais e limite bíblico
+- **Branch:** `feature/lyrics-structure-fast-sync`.
+- **Base validada antes desta correção:** commit `97226c804c4729b946afa5ddfa4a522a609d3afe`; Windows build #1412, execução `46570567417`, jobs `cloud-worker-tests` e `build` com sucesso.
+- **Backup:** `backup/pre-chapter-history-sidebar-2026-12-01-97226c8`, apontando para a base anterior à alteração.
+- **Alterações nesta rodada:** (1) Favoritos/Histórico em cartões pequenos e responsivos, várias referências por linha; (2) capítulos rápidos limitados ao total do livro, com saturação no máximo — ex.: 1 Timóteo 100 → 6; (3) rodapé do Cadastro com aviso/status em largura total e Cancelar/Salvar minimalistas na linha inferior; (4) abas Projetar/Letra/Buscar/Sincronizar com seleção azul e texto branco; (5) Ajuda e testes de regressão estática atualizados.
+- **Arquivos alterados:** `MainWindow.xaml`, `MainWindow.QuickBible.cs`, `MainWindow.Help.cs`, `tests/csharp_lint.py`, `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md`.
+- **Não alterado:** Controle remoto, bibliotecas/serviços, integração Holyrics, áudio, Ao Vivo, biblioteca offline, pedidos, persistência e lógica do editor de letras.
+- **Próxima validação:** conferir CI acionada pelo commit; depois baixar somente o Portable da nova execução e verificar visualmente (a) 1 Timóteo + capítulo 100 vira 6 sem erro; (b) Histórico mostra cartões compactos em várias linhas; (c) abas internas selecionadas ficam azuis com texto branco; (d) no Cadastro, texto do rodapé não quebra em coluna estreita, Cancelar/Salvar ficam pequenos e a prévia/ações aparecem na lateral sem barra de rolagem na aba Projetar.
+- **Critério de encerramento:** CI completa aprovada e teste visual no Portable. Se houver falha, corrigir somente o item comprovadamente defeituoso, sem reabrir componentes já validados.
