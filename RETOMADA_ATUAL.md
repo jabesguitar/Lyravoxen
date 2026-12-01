@@ -461,3 +461,9 @@ Implementar as duas mudanças exclusivamente na composição visual da aba Bíbl
 
 ## Próxima ação
 Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) Favoritos e Histórico ocupam a área toda e retornam à Bíblia; (2) duplo clique em referência localiza sem projetar automaticamente; (3) Cadastro de Letras mantém busca, blocos, prévia, salvar/cancelar e sincronização; (4) abas internas ficam azul claro selecionadas no modo escuro.
+
+
+### Correção da Ajuda e resultado de CI intermediária (01/12/2026)
+- A CI #1398 [falhou na etapa Check Help coverage](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565044221), exclusivamente porque o novo botão `← Voltar à Bíblia` ainda não estava documentado. Os testes offline passaram; o job Windows foi corretamente ignorado pelo bloqueio de cobertura.
+- Correção aplicada em `MainWindow.Help.cs`, commit `a5be84c8e661828b2b13e6eb9f4dade0dbc38bf7`: nova seção explica como abrir Favoritos/Histórico em tela ampla, localizar por duplo clique sem projetar automaticamente e retornar à Bíblia.
+- Próxima CI após a atualização da Ajuda: #1400 (46565134116), estado inicial `pending`. Ainda não há Portable novo desta etapa.
