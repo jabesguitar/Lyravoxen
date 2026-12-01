@@ -4652,6 +4652,11 @@ public partial class MainWindow : Window
     private void WorkspaceTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, WorkspaceTabs)) return;
+
+        // Preserve the Bible quick-entry lifecycle when navigating away from its tab.
+        if (WorkspaceTabs.SelectedItem != BibleWorkspaceTab && _bibleQuickEntryActive)
+            CloseBibleQuickEntry();
+
         var selected = WorkspaceTabs.SelectedIndex;
         SetSidebarButtonState(NavLiveButton, selected == 0);
         SetSidebarButtonState(NavLyricsButton, selected == 1);
