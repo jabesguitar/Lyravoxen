@@ -326,3 +326,9 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - O estilo `SubTabItemStyle` também recebeu gatilhos próprios para `IsSelected` e `IsMouseOver`, com texto ciano claro e fundo azul (commit `c78b864839338c86dd8cd264c44154e00efff8bc`). Isso é necessário porque o estilo explícito das abas internas não herda os gatilhos do estilo implícito global.
 - Foi criada e removida uma cópia XAML em caminho incorreto durante o ajuste; o arquivo duplicado foi removido no commit `deebc319dbb79de37d9f1db711d552b48c75067b`. O arquivo correto permanece `src/Lyravoxen.Desktop/MainWindow.xaml`.
 - CI mais recente para o XAML corrigido: [#1404](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565238020), commit `c78b864839338c86dd8cd264c44154e00efff8bc`, em execução. Não baixar nem testar artefatos de runs anteriores cancelados.
+
+
+### Comportamento final da seleção de Favoritos/Histórico
+- Ao dar duplo clique em uma referência, o painel exclusivo agora fecha automaticamente, a Central Bíblica volta a aparecer e a referência é localizada com `LocateBibleReferenceAsync(project: false)`. A projeção continua manual/segura, sem disparo acidental. Código: commit `072102301e1eca8021e8efadda7b98e1f76054d3`.
+- A Ajuda descreve o retorno automático e o botão Voltar à Bíblia: commit `5f790000438ed335294551d35f48017e2de81b1b`.
+- CI #1407 (execução `46565434172`) foi iniciada para essa revisão; no momento deste registro ainda estava em execução, sem artefatos novos.
