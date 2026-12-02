@@ -357,7 +357,8 @@ public partial class MainWindow
             canMark = playing && selected >= 0,
             hasSourceText = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text),
             unsaved = _lyricsEditorHasUnsavedChanges,
-            synchronized = CurrentVideoHasSavedSynchronization(),
+            // A proteção remota vale enquanto a faixa está ativa; EndPlayback libera o cadastro sem apagar a sincronização salva.
+            synchronized = CurrentVideoHasSavedSynchronization() && !_playbackEnded,
             items
         });
     }
