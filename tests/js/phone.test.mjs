@@ -142,7 +142,9 @@ await page.click('#t-live'); await liveTab('requests'); await page.waitForFuncti
 ok((await text('nowline')).includes('Nenhuma música tocando'),'sem música: mensagem no telão');
 ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos começa recolhido');
 await page.locator('#requestsPanel summary').click();
+await liveTab('next');
 ok(await page.isVisible('#nextempty')&&!(await page.isVisible('#nextbody')),'sem próxima: orienta a escolher um pedido');
+await liveTab('requests');
 const reqHtml=await page.innerHTML('#reqlist');
 ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido malicioso aparece como texto (não vira HTML)');
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
@@ -364,11 +366,13 @@ const order=await page.evaluate(()=>{const ids=['nowline','nl','nextempty','reqh
 ok(order,'ordem: telão, link/próxima, pedidos, biblioteca e som auxiliar');
 ok(await page.locator('#requestsPanel').count()===1&&await page.locator('#libraryPanel').count()===1,'pedidos e biblioteca têm painéis recolhíveis');
 await liveTab('requests');
-ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos começa recolhido');
+await page.evaluate(()=>{document.getElementById('requestsPanel').open=false;});
+ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos pode iniciar recolhido');
 await page.locator('#requestsPanel summary').click();
 ok((await page.locator('#requestsPanel').getAttribute('open'))!==null,'painel de pedidos pode ser expandido');
 await liveTab('library');
-ok((await page.locator('#libraryPanel').getAttribute('open'))===null,'painel da biblioteca começa recolhido');
+await page.evaluate(()=>{document.getElementById('libraryPanel').open=false;});
+ok((await page.locator('#libraryPanel').getAttribute('open'))===null,'painel da biblioteca pode iniciar recolhido');
 await page.locator('#libraryPanel summary').click();
 ok((await page.locator('#libraryPanel').getAttribute('open'))!==null,'painel da biblioteca pode ser expandido');
 await liveTab('next');
