@@ -2982,3 +2982,72 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Commits:** b545cd71fa996fe29f2b7436acadf8ddbbc8b21b e 263317ad17f71b8c419aaf6dc290f0e81a49a288.
 - **Estado:** correção enviada à branch feature/lyrics-structure-fast-sync; Windows Build #1451 foi iniciado para validar a versão combinada. Aguardando resultado. Não distribuir nem afirmar build verde antes da conclusão.
 - **Próxima ação:** conferir Build #1451; se verde, revisar artefatos e apresentar ao usuário para conferência visual antes da rodada funcional. Não mesclar em main sem aprovação.
+
+## 01/12/2026 — Proposta visual do Controle Remoto (aguardando aprovação)
+
+**Solicitação do usuário:** reorganizar o controle móvel para reduzir rolagem e complexidade, sem alterar o que funciona. O usuário pediu uma prévia antes de qualquer implementação; o código não pode ser alterado até a aprovação dessa prévia.
+
+### Estado consultado
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch de trabalho: `feature/lyrics-structure-fast-sync`.
+- HEAD de referência antes do registro da proposta: `016f8dda61b6a7679a89fea8f45312d1eb99d163`.
+- CI de referência: #1453 SUCCESS — https://github.com/jabesguitar/Lyravoxen/actions/runs/46776093266.
+- Arquivo da página: `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`.
+- Backup criado antes do layout: `backup/pre-remote-control-layout-2026-12-01-016f8dda`, exatamente no commit `016f8dda`.
+- Documento detalhado: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+
+### Auditoria confirmada
+- A navegação tem quatro botões principais, mas o CSS usa três colunas, fazendo Ajuda cair para uma segunda linha.
+- QR dos pedidos está fora dos painéis das abas, por isso aparece em todas.
+- Cabeçalho inclui subtítulo “CONTROLE REMOTO”.
+- Ao Vivo e Letras são páginas longas, com funções secundárias empilhadas.
+- Cartões móveis de letras são renderizados como `item.section + item.text` e mostram `item.time`/`item.status`; esses elementos podem ser retirados apenas da apresentação, mantendo cues, seção, tempo e status no C#/JSON.
+- Todos os 68 botões encontrados têm ação inline ou ID para ligação JavaScript; não foi identificado botão comprovadamente sem ação. Não remover controles por suposição.
+- O estado JSON do Ao Vivo ainda não fornece a prévia bíblica. O desktop já possui `BiblePreviewReferenceText`, `BiblePreviewVerseText`, `BiblePreviewVersionText` e `BibleProjectionStateText`, que podem alimentar o JSON sem alterar o comando existente de projeção.
+
+### Proposta visual apresentada — não implementada
+- Cabeçalho menor com somente “Lyravoxen”, mantendo rede local e tema.
+- Quatro abas principais em uma única linha: Bíblia, Ao Vivo, Letras e Ajuda.
+- QR dos pedidos somente na Bíblia.
+- Bíblia preserva os controles e ganha prévia ampliada do versículo selecionado/projetado, identificando corretamente prévia local e saída Holyrics.
+- Ao Vivo mantém no painel principal telão, frases anterior/próxima, limpar, seek, volume, pausa/continuar e encerrar; Próxima/Pedidos/Fila/Biblioteca/Mais vão para subabas.
+- Letras passa a ter Preparar/Blocos/Sincronizar.
+- Blocos: quatro por página em grade 2×2; cartões mostram apenas número e texto da letra; paginação evita longa rolagem; manter Sair da projeção, Anterior/Próximo e projeção pelo índice global correto.
+- Sincronizar: automático/manual, marcar início, salvar/descartar, repetir e mover.
+- Ajuda mantém o conteúdo aprovado e só adapta navegação/localização das funções.
+- Manter navy/ciano, botões arredondados, modo claro/escuro, comandos e APIs existentes.
+
+### Arquivos de prévia gerados
+- `/mnt/data/lyravoxen_controle_remoto_preview_6telas.png` — visão geral em seis telas.
+- `/mnt/data/lyravoxen_preview_biblia_proposta.png`
+- `/mnt/data/lyravoxen_preview_ao_vivo_proposta.png`
+- `/mnt/data/lyravoxen_preview_letras_preparar_proposta.png`
+- `/mnt/data/lyravoxen_preview_letras_blocos_proposta.png`
+- `/mnt/data/lyravoxen_preview_letras_sincronizar_proposta.png`
+- `/mnt/data/lyravoxen_preview_ajuda_proposta.png`
+(As imagens são mockups estáticos da proposta, não screenshots de uma implementação já existente.)
+
+### Testes previstos após aprovação
+- Playwright: as quatro abas numa linha em telas móveis; QR exclusivo da Bíblia; subabas alternam e não duplicam IDs.
+- Prévia bíblica lê os novos dados de estado e distingue a fonte local da saída Holyrics.
+- Ao Vivo continua chamando os mesmos comandos existentes de player, volume, busca, fila e Pedidos.
+- Cartões mostram só número e texto; paginação mantém o índice original ao enviar `lyricsproject`.
+- Letras mantém modo somente projeção quando sincronização salva existe; controles de edição permanecem bloqueados nessa situação.
+- Ajuda preservada; Help coverage, C# static, Worker/forms, Playwright mobile, WPF build, timeline e artefatos.
+- Sem merge em `main`; teste manual do celular permanece necessário.
+
+### Estado e próxima ação
+- [x] Capturas recebidas e analisadas.
+- [x] Estado atual e comandos remotos consultados.
+- [x] Auditoria do número de colunas, localização do QR e cartões feita.
+- [x] Seis telas de prévia criadas.
+- [x] Backup pré-layout criado.
+- [x] Histórico específico criado no GitHub.
+- [ ] **Aprovação do usuário da prévia e do plano.**
+- [ ] Implementar o layout depois da aprovação, sem alterar a semântica dos comandos funcionais.
+- [ ] Atualizar Ajuda apenas se a localização das funções exigir.
+- [ ] Testar e gerar nova versão.
+
+**Regra de continuidade:** não iniciar alterações de código até o usuário aprovar a prévia. A aprovação não deve ser inferida a partir de solicitações anteriores de outros módulos.
+
+---
