@@ -82,3 +82,11 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
 - **Preservação:** nenhum endpoint, comando, contrato JSON, player, áudio, projeção, Holyrics, fila, biblioteca ou lógica de sincronização será alterado nesta correção.
 - **Próxima ação:** aplicar a correção mínima do painel/paginação, adaptar os testes mobile, executar a suíte Playwright e inspecionar a diff antes de abrir a CI completa.
+
+## Pré-registro da correção dos testes de subabas — 02/12/2026
+- Workflow testado: https://github.com/jabesguitar/Lyravoxen/actions/runs/46803909271, commit `a0063dab0e830558cd1b669ca6028825351910fc`.
+- Resultados: continuidade, offline media, Help coverage, C# static checks, Worker tests e formulário público passaram. Playwright móvel executou 159 verificações e reportou 5 falhas; a build Windows foi `skipped` por depender do job móvel.
+- Falhas exatas: `sem próxima: orienta a escolher um pedido` (teste verifica `nextempty` enquanto Pedidos está selecionado); `painel de pedidos começa recolhido` e `painel de pedidos pode ser expandido`, `painel da biblioteca começa recolhido` e `painel da biblioteca pode ser expandido` (os testes repetiram essas verificações depois de os painéis terem sido abertos em verificações anteriores).
+- Diagnóstico: expectativas de visibilidade/estado persistido dos testes não acompanharam as novas subabas; não há evidência nestas falhas de defeito nos comandos de pedidos/biblioteca ou de falha de compilação.
+- Correção planejada, somente em `tests/js/phone.test.mjs`: alternar para Próxima antes de verificar a mensagem sem música preparada e retornar a Pedidos para selecionar; forçar `details.open=false` antes de verificar que Pedidos/Biblioteca começam recolhidos e podem ser expandidos. Nenhum arquivo de produção, comando, contrato ou comportamento do app será alterado nesta correção.
+- Próxima ação: executar a suíte Playwright novamente; se passar, aguardar a CI completa e validar build Windows. Se aparecer falha funcional real, registrar antes de alterar produção.
