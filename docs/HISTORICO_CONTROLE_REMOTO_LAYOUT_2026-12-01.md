@@ -194,3 +194,12 @@ Seis telas de prévia foram geradas nesta conversa:
 - **Backup:** `backup/pre-live-lyrics-remote-finetune-2026-12-02-a618c8f` aponta para o estado anterior aos dois ajustes finos.
 - **Status:** implementação e testes gravados; CI final consolidada ainda pendente. Runs intermediários anteriores foram interrompidos/substituídos por commits posteriores; não tratá-los como validação do estado final.
 - **Próxima ação:** executar Playwright da página móvel, Worker/forms/Help/static checks e build Windows completa no commit consolidado; corrigir qualquer falha real pelo log; confirmar a geração dos artefatos. Teste físico no celular e projeção real no Holyrics continuam dependendo da instalação e teste do usuário.
+## Resultado da primeira CI consolidada e correção pontual da prévia — 02/12/2026
+- Workflow final da rodada: [#46892758271](https://github.com/jabesguitar/Lyravoxen/actions/runs/46892758271), commit `213bda926021212d908cc49b24484c29d15987a6`.
+- Passaram: protocolo de continuidade, testes do serviço offline, Help coverage, C# static checks, Worker Cloudflare, instalação do Chromium e formulário público (25 verificações).
+- Playwright móvel executou 181 verificações: **180 ok, 1 falha**. A falha foi a única asserção `a prévia da Bíblia ficou bem maior (96 px)`. Não houve falha nas asserções novas da ordem dos três botões do Ao Vivo, na grade de três colunas/seis cartões ou no índice global de projeção.
+- Diagnóstico CSS: o elemento da prévia bíblica conserva as classes `slide mini bible-preview-text`. A regra `.slide.mini` é mais específica do que `.bible-preview-text`, portanto a altura mínima antiga de 96 px prevalece. Corrigir com seletor ID `#biblePreviewText` para que o tamanho ampliado seja aplicado também em navegador móvel.
+- Correção planejada: somente CSS de `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, definindo `min-height`/`max-height` do `#biblePreviewText` a 260/340 px no geral e 245/320 px em viewport de até 390 px. Preservar HTML, comandos, estado de seleção, posição do QR, botões Ao Vivo, grade e paginação.
+- Nenhuma alteração adicional de teste é necessária porque a própria asserção de geometria detectou corretamente o conflito de especificidade.
+- Build Windows ficou `skipped` por depender do Playwright móvel. Não existe artefato final desta rodada ainda.
+- Próxima ação: aplicar a regra CSS específica, conferir a ordem da cascata, submeter CI e verificar Playwright móvel + build Windows antes de concluir.
