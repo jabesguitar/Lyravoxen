@@ -258,3 +258,10 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Teste Playwright atualizado para aguardar o estado carregado, em vez de apenas aguardar o painel ficar visível.
 - Correção de escopo JavaScript: a liberação usa `panel.querySelectorAll('input,textarea,button')`, evitando referências a variáveis locais inexistentes.
 - Ainda pendente: confirmar a execução do workflow no commit atual e verificar o resultado completo do teste móvel e da compilação Windows. Nenhum resultado de CI foi declarado como aprovado nesta etapa.
+
+
+### Ajuste complementar do teste de seleção de versão (02/12/2026)
+- O CI passou pelo carregamento do painel e pela busca; a falha seguinte ocorreu após selecionar uma versão, ao aguardar a troca para a aba Próxima.
+- Causa identificada no mock de `tests/js/phone.test.mjs`: a resposta simulada usava “próxima música preparada” com inicial minúscula, enquanto o controle procura a frase “Próxima música preparada” para abrir a aba. A resposta real do servidor usa a inicial maiúscula.
+- Correção: texto da resposta simulada alinhado ao contrato real, sem alterar código de produção ou comportamento funcional.
+- Commit do teste: `b5e84417480d93a6dd46e88f616bed1c5dc62635`. Aguardar nova execução do Actions para validar a suíte completa e a compilação.
