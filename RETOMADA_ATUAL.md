@@ -276,3 +276,14 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Testes:** Playwright atualizado para simular o prompt móvel e verificar que 14 dias e o ID do pedido chegam ao comando remoto; teste estático verifica que o computador chama a rotina compartilhada. Execução do CI/build ainda pendente.
 - **Arquivos alterados:** `MainWindow.Requests.cs`, `MainWindow.Remote.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, este registro e `MEMORIA_CONTINUA.md`.
 - **Escopo protegido:** nenhuma alteração intencional em reprodução, fila, sincronização de letras, Bíblia, layout geral ou demais controles de Ao Vivo.
+
+
+## 02/12/2026 — Correção do teste de confirmação após o prompt Offline no celular
+
+- Falha observada no Actions: `FALHOU: preparar sem próxima anterior não pede confirmação` (celular: 200 ok, 1 falhas).
+- Causa confirmada no teste `tests/js/phone.test.mjs`: o teste global acumula diálogos do Playwright. A nova etapa Offline abre corretamente um `window.prompt` para escolher 5/7/14/30 dias; esse prompt permanecia no array `dialogs`. Mais adiante, a asserção de preparar pedido sem próxima anterior verificava `dialogs.length===0` e interpretava o prompt esperado de prazo como se fosse uma confirmação indevida.
+- Correção mínima: o teste agora verifica que o prompt de prazo realmente apareceu e, após validar o payload enviado ao computador, limpa o histórico de diálogos antes do teste independente de preparação da próxima música. Nenhum comportamento de produção foi alterado nesta correção.
+- Arquivo alterado: `tests/js/phone.test.mjs`.
+- Commit: `b149e6baf3dcc51273f57408ff89fabd74352014`.
+- Estado de validação: correção enviada para a branch; ainda é necessário confirmar o resultado do GitHub Actions no commit novo. Não declarar build/testes aprovados até a execução terminar.
+- Observação separada: o relatório técnico do usuário também registra `System.IndexOutOfRangeException` em `BuildCurrentLyricsDraftCues()` (LyricsEditor.cs:1538) durante failover YouTube→offline, com zero frases temporizadas. Esse problema é independente e permanece pendente de investigação própria.
