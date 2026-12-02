@@ -5,7 +5,7 @@
 ## Objetivo ativo
 Implementar no controle remoto móvel o layout aprovado pelo usuário, reorganizando somente apresentação e navegação e preservando comandos, serviços, contratos JSON/API e comportamentos funcionais.
 
-**Status:** aprovação explícita recebida; auditoria concluída; backup criado; pré-registro em andamento. Implementação e CI pendentes.
+**Status:** aprovação explícita recebida; auditoria concluída; backup criado; documentação pré-registrada; primeira implementação do layout gravada. Correções de encaixe e testes Playwright/CI pendentes.
 
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch: `feature/lyrics-structure-fast-sync`.
@@ -61,3 +61,14 @@ Não alterar a semântica dos comandos remotos, player, áudio, volume, seek, pr
 
 ## Próxima ação
 Implementar a organização visual com alterações mínimas, executar testes, corrigir somente falhas comprovadas e registrar resultados reais neste arquivo, na memória e no histórico.
+
+## Atualização de implementação — 02/12/2026 (etapa visual 1)
+- Commit da página móvel: `6fa45bcaf32205aeef3a38d6014515a2c3d59ebd`, arquivo `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`.
+- Commit da prévia bíblica no JSON já existente: `0f3a05af7a5a0ac1e0c763520887fefce27b9b95`, arquivo `src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs`.
+- Implementados na página servida: cabeçalho compacto, quatro abas principais, QR movido para Bíblia, cartão de prévia Bíblia, área Ao Vivo com controles compactos e subabas Próxima/Pedidos/Fila/Biblioteca/Mais, Letras com Preparar/Blocos/Sincronizar, paginação visual de quatro cartões e orientação adicional na Ajuda.
+- Cartões usam `index` e `text` originais para `lyricsproject`; `section/time/status` e demais dados continuam no objeto recebido, mas não são apresentados nos cartões.
+- O JSON `livejson` só recebeu o objeto adicional `biblePreview` usando os TextBlocks existentes; nenhum comando remoto novo foi criado.
+- Revisão já identificou uma correção necessária antes dos testes: `pastepanel` foi agrupado em Mais, mas também pode ser aberto pelo comando Criar letra na subaba Próxima; deve ser colocado fora das subabas e permanecer acessível. Testes Playwright precisam trocar explicitamente para a subaba que contém cada controle.
+- Uma tentativa intermediária publicou o HTML em caminho incorreto `src/Lyravoxen/Services/RemoteControlServer.cs`; foi removida no commit `b4d6aa092fd9b7a2fe66a198edc88ccac3a9182f`. O serviço correto é somente `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`; a cópia indevida já não existe na branch.
+- Ainda **não** houve execução de Playwright, Worker tests ou build Windows para estes commits. Não considerar concluído.
+- Próxima ação: pré-registrar e corrigir o painel de colagem, revisar IDs e estado dos painéis, adaptar `tests/js/phone.test.mjs`, executar testes e somente então iniciar CI completa.
