@@ -381,3 +381,11 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Alterados: `MainWindow.RemoteLive.cs`, `tests/js/phone.test.mjs`, `MainWindow.Help.cs`; commits `d78ea69`, `f704b0e`, `9aca7cc`.
 - CI #1592 estava em andamento; aguardar nova execução após este registro. Teste físico no celular pendente.
 - Próxima ação: validar CI e testar fim natural, encerramento manual, pausa e áudio offline.
+
+
+## NOVA ETAPA — Download offline pelo Controle remoto (02/12/2026)
+- **Pedido:** selecionar 5/7/14/30 dias em Pedidos no celular deve iniciar no PC anfitrião o mesmo download/salvamento que funciona no desktop.
+- **Auditoria:** o comando móvel já chega como `reqdownload` e chama a rotina compartilhada `ImportOfflineForRequestAsync`. A rota HTTP espera a conclusão do handler e tem timeout de 45 s; os testes atuais validam somente prompt/payload/chamada, não o início independente nem a gravação final.
+- **Escopo:** desacoplar a resposta HTTP da execução no PC, reutilizar a rotina desktop e impedir duplicação do mesmo pedido. Preservar autorização, fallback, armazenamento, validade e o botão desktop; nenhuma mudança em outras abas/funções.
+- **Estado:** pré-registro concluído; implementação ainda não iniciada.
+- **Próxima ação:** implementar e testar o disparo remoto assíncrono, atualizar Ajuda se necessário, registrar commits e aguardar CI verde antes de instalar.
