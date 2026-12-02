@@ -325,10 +325,17 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .live-stage button{min-height:38px;padding:9px 8px;font-size:13px}
 .live-stage .row,.live-stage .row3{gap:6px;margin:7px 0}
 .live-stage .row button,.live-stage .row3 button{padding:9px 5px}
-.bible-nav-row{gap:7px;margin:6px 0}
-.bible-nav-row button{min-height:40px;padding:9px 8px;font-size:14px}
-.bible-preview-text{min-height:108px;max-height:190px;font-size:18px;line-height:1.35;white-space:pre-wrap;overflow:auto}
-#biblePreviewReference{font-size:17px;font-weight:800;color:#8feaff;margin:3px 0 7px}
+.bible-nav-row{gap:6px;margin:5px 0}
+.bible-nav-row button{min-height:36px;padding:7px 6px;font-size:13px}
+.bible-controls{margin-top:8px}
+.bible-controls button{min-height:36px;padding:7px 6px;font-size:13px}
+.bible-preview-text{min-height:260px;max-height:340px;font-size:21px;line-height:1.42;white-space:pre-wrap;overflow:auto;padding:20px;display:flex;align-items:center;justify-content:center}
+#biblePreviewReference{font-size:18px;font-weight:850;color:#8feaff;margin:3px 0 9px}
+.bible-chapter-picker{margin-top:8px;padding:10px}
+.bible-chapter-row{align-items:center;gap:7px;margin:7px 0 0}
+.bible-chapter-row input{min-width:0;flex:1;text-align:center;font-size:16px;padding:8px 10px;min-height:38px}
+.bible-chapter-row button{width:auto;min-width:82px}
+#bibleChapterInfo{font-size:12px;line-height:1.35}
 #lyrics-page-info{align-self:center;text-align:center;color:var(--muted);font-size:12px}
 #lyrics-page-prev,#lyrics-page-next{width:auto;min-width:48px}
 #lyricslist .lyric-block{min-height:118px;font-size:15px;white-space:pre-wrap}
@@ -347,7 +354,10 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 #pinbox:before{content:"ACESSO PROTEGIDO";display:block;color:var(--cyan);font-size:10px;letter-spacing:.18em;font-weight:800;margin-bottom:7px}
 #app{max-width:760px;margin:0 auto}
 @media(min-width:760px){body{padding-top:24px}.card{padding:16px}.brandbar{margin-bottom:22px}}
-@media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:12px;padding:8px 3px}#lyricslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#lyricslist .lyric-block{min-height:106px;padding:10px 8px;font-size:13px}}
+@media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:11px;padding:7px 3px;min-height:34px}
+ .bible-controls button{font-size:11px;min-height:34px;padding:7px 3px}
+ .bible-preview-text{min-height:245px;max-height:320px;font-size:20px;padding:15px}
+ .bible-chapter-row button{min-width:72px}#lyricslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#lyricslist .lyric-block{min-height:106px;padding:10px 8px;font-size:13px}}
 
 /* Tema claro: preserva hierarquia, contraste e identidade do controle. */
 body.theme-light{color-scheme:light;background:radial-gradient(ellipse at 50% -15%,#e5f2fa 0%,#f4f8fc 65%,#eaf2f8 100%);color:#17324d}
@@ -435,7 +445,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <h2>❔ Ajuda do controle</h2>
   <div class="dim">Orientações rápidas para usar o celular sem interromper a música nem substituir sincronizações salvas.</div>
  </div>
- <details class="card collapsible" open><summary>🧭 Onde encontrar cada função</summary><div class="dim"><p><b>Ao Vivo:</b> a área principal mantém o telão e os controles essenciais. Use Próxima para preparar link/música, Pedidos para atender solicitações, Fila para organizar a sequência, Biblioteca para localizar músicas e Mais para áudio do PC e ferramentas auxiliares.</p><p><b>Letras:</b> Preparar reúne pesquisa e colagem; Blocos mostra os cartões para projetar (somente número e letra); Sincronizar reúne modo automático/manual, marcação e salvamento.</p><p><b>Bíblia:</b> QR dos pedidos e prévia do versículo ficam nesta aba. A prévia local pode ser diferente da versão enviada ao Holyrics.</p></div></details>
+ <details class="card collapsible" open><summary>🧭 Onde encontrar cada função</summary><div class="dim"><p><b>Ao Vivo:</b> a área principal mantém o telão e os controles essenciais. Use Próxima para preparar link/música, Pedidos para atender solicitações, Fila para organizar a sequência, Biblioteca para localizar músicas e Mais para áudio do PC e ferramentas auxiliares.</p><p><b>Letras:</b> Preparar reúne pesquisa e colagem; Blocos mostra os cartões para projetar (somente número e letra); Sincronizar reúne modo automático/manual, marcação e salvamento.</p><p><b>Bíblia:</b> QR dos pedidos e prévia ampliada ficam nesta aba. O QR aparece entre a prévia e os controles. Digite o número em “Ir para capítulo” para abrir o capítulo atual do livro selecionado no computador; a troca de capítulo projeta o versículo 1. Uma referência completa, como João 10:2, projeta o versículo indicado. A prévia local pode ser diferente da versão enviada ao Holyrics.</p></div></details>
  <details class="card collapsible" open>
   <summary>▶ Ao vivo e projeção</summary>
   <div class="dim">
@@ -540,11 +550,14 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  <option value="Apocalipse"></option>
 </datalist>
 <div class="dim">Sugestões dos 66 livros. Digite mais letras para restringir a lista.</div>
-<div class="row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="cmd('clear')">Limpar telão</button></div>
-<div class="row bible-nav-row"><button onclick="cmd('prev')">◀ Versículo</button><button onclick="cmd('next')">Versículo ▶</button></div>
-<div class="row bible-nav-row"><button onclick="cmd('chprev')">◀ Capítulo</button><button onclick="cmd('chnext')">Capítulo ▶</button></div>
-<div class="card" id="bible-preview-card"><h2>👁 Prévia do telão</h2><div id="biblePreviewReference">Nenhum versículo selecionado</div><div class="slide mini bible-preview-text" id="biblePreviewText">Digite uma referência ou escolha livro, capítulo e versículo.</div><div class="dim" id="biblePreviewSource"></div><div class="dim" id="biblePreviewState">PRONTO PARA PROJETAR</div></div>
+<div class="card" id="bible-preview-card"><h2>👁 Prévia do telão</h2><div id="biblePreviewReference">Nenhum versículo selecionado</div><div class="slide mini bible-preview-text" id="biblePreviewText">Digite uma referência ou escolha livro, capítulo e versículo.</div><div class="dim" id="biblePreviewSource">A prévia usa a edição local disponível no computador.</div><div class="dim" id="biblePreviewState">PRONTO PARA PROJETAR</div></div>
 <button id="qrbutton" class="gap" onclick="showQr()">📲 QR code dos pedidos online</button>
+<div class="bible-controls">
+ <div class="row bible-nav-row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="bibleCommand('clear')">Limpar telão</button></div>
+ <div class="row bible-nav-row"><button onclick="bibleCommand('prev')">◀ Versículo</button><button onclick="bibleCommand('next')">Versículo ▶</button></div>
+ <div class="row bible-nav-row"><button onclick="bibleCommand('chprev')">◀ Capítulo</button><button onclick="bibleCommand('chnext')">Capítulo ▶</button></div>
+ <div class="card bible-chapter-picker"><div id="bibleChapterInfo" class="dim">Livro e capítulo atuais do computador</div><div class="row bible-chapter-row"><input id="bibleChapterInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Nº do capítulo" aria-label="Número do capítulo" onkeydown="if(event.key==='Enter')goBibleChapter()"><button id="bibleChapterGo" class="main" onclick="goBibleChapter()">Ir para capítulo</button></div></div>
+</div>
 </div>
 <div id="st"></div></div>
 <div id="qrover" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:20;text-align:center;padding:6vh 14px 0" onclick="this.style.display='none'">
@@ -560,7 +573,7 @@ function applyTheme(mode){themeMode=mode==='light'?'light':'dark';document.body.
 function toggleTheme(){applyTheme(themeMode==='dark'?'light':'dark');}
 try{themeMode=localStorage.getItem('lyra-theme')||'dark';}catch(e){}
 
-var curTab='bible',holdUntil=0,lastNextId='',lastNamesRev=-1,live=null,pasteTarget='next',sigs={},liveSubtabKey='next',lyricsSubtabKey='prepare',lyricsPage=0,lastLyricsItems=[],lastLyricsSelected=-1,aud={on:false,ctx:null,ctl:null,next:0,rate:24000,chunks:0,dropped:0};
+var curTab='bible',holdUntil=0,lastNextId='',lastNamesRev=-1,live=null,bibleNavigation=null,pasteTarget='next',sigs={},liveSubtabKey='next',lyricsSubtabKey='prepare',lyricsPage=0,lastLyricsItems=[],lastLyricsSelected=-1,aud={on:false,ctx:null,ctl:null,next:0,rate:24000,chunks:0,dropped:0};
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text!==undefined){e.textContent=text;}return e;}
 function show(){$('pinbox').style.display=pin?'none':'block';$('app').style.display=pin?'block':'none';}
@@ -585,7 +598,25 @@ function setSubtab(prefix,names,key){names.forEach(function(name){var panel=$(pr
 function liveSubtab(key){liveSubtabKey=key;setSubtab('live',['next','requests','queue','library','more'],key);}
 function lyricsSubtab(key){lyricsSubtabKey=key;setSubtab('lyrics',['prepare','blocks','sync'],key);if(key==='blocks'){renderRemoteLyricsBlocks(lastLyricsItems,lastLyricsSelected);}}
 function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='live'){liveSubtab(liveSubtabKey);pollLive();}else if(t==='lyrics'){lyricsSubtab(lyricsSubtabKey);pollLive();}else if(t==='bible'){pollLive();}}
-function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
+function go(){var v=$('ref').value.trim();if(v){cmd('ref',v).then(pollLive);$('ref').select();}}
+function bibleCommand(c){cmd(c).then(pollLive);}
+function renderBibleNavigation(nav){
+ bibleNavigation=nav||null;
+ var info=$('bibleChapterInfo'),input=$('bibleChapterInput');
+ if(!info||!input)return;
+ if(!nav||!nav.book||!nav.chapter){info.textContent='Selecione um livro no computador para navegar por capítulo.';input.value='';input.removeAttribute('max');return;}
+ info.textContent='Livro atual: '+nav.book+' · capítulo '+nav.chapter+' de '+nav.chapterCount;
+ input.max=String(nav.chapterCount||999);
+ if(document.activeElement!==input)input.value=String(nav.chapter);
+}
+function goBibleChapter(){
+ var nav=bibleNavigation,raw=$('bibleChapterInput').value.trim(),chapter=Number(raw);
+ if(!nav||!nav.book){$('st').textContent='Selecione um livro na Bíblia do computador primeiro.';return;}
+ if(!raw||!Number.isInteger(chapter)||chapter<1||chapter>(Number(nav.chapterCount)||999)){
+  $('st').textContent='Digite um capítulo entre 1 e '+(nav.chapterCount||'o limite do livro')+'.';return;
+ }
+ cmd('biblechapter',String(chapter)).then(pollLive);
+}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
  var q='Tocar a próxima música agora?';
@@ -818,7 +849,7 @@ function renderRemoteLyricsBlocks(items,selected){
  $('lyrics-page-prev').disabled=lyricsPage<=0;$('lyrics-page-next').disabled=lyricsPage>=pages-1;
 }
 function changeLyricsPage(delta){var pages=Math.max(1,Math.ceil(lastLyricsItems.length/4));lyricsPage=Math.max(0,Math.min(pages-1,lyricsPage+delta));renderRemoteLyricsBlocks(lastLyricsItems,lastLyricsSelected);}
-function renderBiblePreview(p){p=p||{};$('biblePreviewReference').textContent=p.reference||'Nenhum versículo selecionado';$('biblePreviewText').textContent=p.text||'A prévia local ainda não está disponível.';$('biblePreviewSource').textContent=p.source||'';$('biblePreviewState').textContent=p.state||'PRONTO PARA PROJETAR';}
+function renderBiblePreview(p){p=p||{};$('biblePreviewReference').textContent=p.reference||'Nenhum versículo selecionado';$('biblePreviewText').textContent=p.text||'A prévia local ainda não está disponível.';$('biblePreviewSource').textContent=p.source||'Selecione uma versão da Bíblia no computador.';$('biblePreviewState').textContent=p.state||'PRONTO PARA PROJETAR';}
 function renderLyricsState(s){
  var locked=!!s.synchronized;
  if(!$('lyrics-search-title').value&&s.title){$('lyrics-search-title').value=s.title;}
@@ -851,6 +882,7 @@ function renderLyricsState(s){
 function render(s){
  live=s;
  renderBiblePreview(s.biblePreview);
+ renderBibleNavigation(s.bibleNavigation);
  var now=s.now||{};
  $('nowline').textContent=now.line||(now.state==='parada'?'Nenhuma música tocando':'…');
  $('nowinfo').textContent=now.title?(now.title+' · '+now.state+(now.manual?' · modo manual':'')):'';
@@ -921,7 +953,7 @@ async function pollLive(){
  try{
   if(curTab==='live'){var j=await api('livejson');if(j.status){render(JSON.parse(j.status));}}
   else if(curTab==='lyrics'){var j=await api('lyricsstate');if(j.status){renderLyricsState(JSON.parse(j.status));}}
-  else if(curTab==='bible'){var j=await api('livejson');if(j.status){renderBiblePreview(JSON.parse(j.status).biblePreview);}}
+  else if(curTab==='bible'){var j=await api('livejson');if(j.status){var bibleState=JSON.parse(j.status);renderBiblePreview(bibleState.biblePreview);renderBibleNavigation(bibleState.bibleNavigation);}}
   else{await cmd('state','',true);}
  }catch(e){}
  polling=false;
