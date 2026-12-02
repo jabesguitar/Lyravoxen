@@ -1018,13 +1018,15 @@ function render(s){
   var row=el('div','item');row.style.display='block';
   var head=el('div','request-item-head'),t=el('div','t',r.name+(r.group?' — '+r.group:''));
   t.appendChild(el('small','',r.synchronized?'✅ Sincronização salva pronta; será projetada automaticamente ao tocar.':(r.lyrics||'')));
+  if(r.offlineStatus){t.appendChild(el('small','',r.offlineStatus));}
   var actions=el('div','request-item-actions');
   var b=el('button','small main','Preparar'),bq=el('button','small','➕ Fila');
   var bo=el('button','small',r.offline?'✓ Offline':'⬇ Offline');
   var bs=el('button','small','🔎 Buscar letra');
   b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
-  bo.disabled=!!r.offline;
-  if(!r.offline)bo.onclick=async function(){
+  bo.disabled=!!r.offline||!!r.offlinePending;
+  bo.textContent=r.offline?'✓ Offline':(r.offlinePending?'⏳ Baixando':'⬇ Offline');
+  if(!r.offline&&!r.offlinePending)bo.onclick=async function(){
    var retention=window.prompt('Por quantos dias manter esta cópia offline?\n\nDigite 5, 7, 14 ou 30 dias.','30');
    if(retention===null)return;
    var days=Number(String(retention).trim());
