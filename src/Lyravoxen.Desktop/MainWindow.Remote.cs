@@ -111,6 +111,10 @@ public partial class MainWindow
                     case "vol":
                     case "seek": return await RemotePlayerActionAsync(command, argument);
                     case "reqpick": return RequestPickForRemote(argument);
+                    case "reqlyricsstate": return RequestLyricsStateForRemote(argument);
+                    case "reqlyricssearch": return await SearchRequestLyricsForRemoteAsync(argument);
+                    case "reqlyricspaste": return PasteRequestLyricsForRemote(argument);
+                    case "reqlyricsuse": return UseRequestLyricsCandidateForRemote(argument);
                     case "reqdownload":
                     {
                         var request = _requests.FirstOrDefault(item => item.Id == argument);
