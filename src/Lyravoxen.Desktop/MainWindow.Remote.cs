@@ -18,6 +18,8 @@ public partial class MainWindow
 
 
     private RemoteControlServer? _remote;
+    // Evita que toques repetidos no celular iniciem downloads concorrentes para o mesmo pedido.
+    private readonly HashSet<string> _remoteRequestOfflineDownloads = new(StringComparer.Ordinal);
 
     private static readonly string RemotePinFile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "remote-pin.txt");
@@ -65,6 +67,24 @@ public partial class MainWindow
         {
             _remote = null;
             AppLog.Error("Controle remoto indisponível", ex);
+        }
+    }
+
+    private async Task CompleteRemoteRequestOfflineAsync(SongRequest request, int days)
+    {
+        try
+        {
+            var result = await ImportOfflineForRequestAsync(request, days);
+            AppLog.Info("Download offline solicitado pelo controle remoto para o pedido " +
+                        request.Id + ": " + result);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Falha inesperada no download offline iniciado pelo controle remoto", ex);
+        }
+        finally
+        {
+            _remoteRequestOfflineDownloads.Remove(request.Id);
         }
     }
 
@@ -137,7 +157,13 @@ public partial class MainWindow
                             File.Exists(request.OfflineLocalPath) &&
                             (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now))
                             return "Este pedido já possui cópia offline válida.";
-                        return await ImportOfflineForRequestAsync(request, input.Days);
+                        if (!_remoteRequestOfflineDownloads.Add(request.Id))
+                            return "O download deste pedido já está em andamento no computador.";
+                        StatusText.Text = "Download offline iniciado pelo controle remoto: " + request.Name +
+                                          " · validade de " + input.Days + " dias.";
+                        _ = CompleteRemoteRequestOfflineAsync(request, input.Days);
+                        return "Download iniciado no computador para " + request.Name +
+                               ". O arquivo será salvo na Biblioteca Offline com validade de " + input.Days + " dias.";
                     }
                     case "lyricsstate": return BuildRemoteLyricsStateJson();
                     case "lyricsbuild": return RebuildRemoteLyricsCards();
