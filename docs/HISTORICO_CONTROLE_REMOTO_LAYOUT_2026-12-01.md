@@ -1,0 +1,103 @@
+# Proposta de reorganização do Controle Remoto — 01/12/2026
+
+**Status:** PRÉVIA APRESENTADA — aguardando aprovação do usuário.  
+**Nenhum código do controle remoto foi alterado nesta etapa.**
+
+## Base protegida
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch de trabalho: `feature/lyrics-structure-fast-sync`.
+- HEAD analisado: `016f8dda61b6a7679a89fea8f45312d1eb99d163`.
+- CI de referência: Windows build #1453 SUCCESS — https://github.com/jabesguitar/Lyravoxen/actions/runs/46776093266.
+- Backup pré-layout: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
+- Artefatos da base #1453: portátil ID `15553319272`, pacote Windows x64 ID `15553977464`, instalador ID `15554022628`.
+
+## Solicitação do usuário
+1. Reduzir o cabeçalho do controle; retirar a linha secundária “CONTROLE REMOTO” e deixar somente a marca Lyravoxen pequena/em relevo.
+2. Manter Bíblia, Ao Vivo, Letras e Ajuda em uma única barra horizontal no topo de TODAS as abas.
+3. QR dos pedidos online apenas na aba Bíblia.
+4. Evitar rolagem longa da página principal: usar subabas internas para as funções secundárias.
+5. Bíblia: preservar o layout atual e acrescentar uma prévia do conteúdo atual/selecionado que será projetado.
+6. Ao Vivo: a tela inicial deve ficar até os controles principais de player; abaixo, funções secundárias em subabas; diminuir botões grandes.
+7. Letras: a tela “Preparar” deve conter pesquisa, fontes externas, área de colagem e gerar blocos; demais controles em subabas.
+8. Nos cartões de projeção, exibir apenas número do bloco e letra. Remover da visualização móvel “Parte/Verso/ocorrência” e metadados de tempo, revisão/baixa confiança. Dados internos de sincronização continuam preservados.
+9. Ajuda está aprovada; manter conteúdo, adaptando somente a navegação comum e, se necessário, explicar a nova localização das funções.
+10. Remover botões apenas se comprovadamente inutilizados; não alterar comandos que já funcionam.
+
+## Auditoria do código atual
+Arquivo principal da página móvel: `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`.
+- Cabeçalho atual ocupa altura com marca e subtítulo “CONTROLE REMOTO”.
+- Quatro botões de abas principais existem, mas a regra CSS `.tabs` usa três colunas; por isso Ajuda cai para a segunda linha.
+- O botão QR está fora dos contêineres de abas e por isso aparece em todas.
+- Bíblia, Ao Vivo, Letras e Ajuda são blocos separados; Ao Vivo e Letras acumulam muitas seções verticais.
+- A página de letras monta cartões com `item.section + item.text` e acrescenta `item.time + item.status`; essa é a origem dos rótulos e status que poluem a projeção no celular.
+- O JSON de letras já fornece `index`, `section`, `text`, `time`, `status`, `marked` e `selected`. A visualização pode ocultar campos sem apagar os dados.
+- `BuildLiveJson()` informa estado musical, próxima música, pedidos, fila e áudio, mas atualmente não inclui campos da prévia bíblica.
+- A interface WPF já possui `BiblePreviewReferenceText`, `BiblePreviewVerseText`, `BiblePreviewVersionText` e `BibleProjectionStateText`; estes podem alimentar um objeto `biblePreview` adicionado ao JSON existente, sem criar um novo comando de projeção.
+- Auditoria estática: 68 botões HTML; todos têm `onclick` ou `id` para ligação JavaScript. Não foi encontrado botão comprovadamente sem ação. A proposta move/reorganiza; não remove ações por suposição.
+
+## Prévia visual proposta
+Seis telas de prévia foram geradas nesta conversa:
+- Bíblia: pesquisa, QR exclusivo da aba, projeção/limpeza, navegação de versículo/capítulo e prévia ampliada.
+- Ao Vivo: “No telão agora”, anterior/próxima frase, limpar telão e player; subabas Próxima, Pedidos, Fila, Biblioteca e Mais.
+- Letras — Preparar: LRCLIB, busca externa, colagem e gerar blocos.
+- Letras — Blocos: grade 2×2, quatro cartões por página; cada cartão contém somente número e texto da letra; paginação e Sair da projeção.
+- Letras — Sincronizar: automático/manual, marcar início, salvar/descartar, repetir e mover.
+- Ajuda: conteúdo atual preservado, com cabeçalho e barra principais compartilhados.
+
+## Plano de implementação (somente após aprovação)
+### Navegação comum
+- Reduzir o cabeçalho, mantendo marca, selo Rede Local e alternância de tema.
+- Corrigir a grade de navegação para quatro colunas e validar em largura estreita.
+- Mover o botão QR para dentro de `p-bible`; manter `showQr()` e endpoint `/qr.png`.
+- Preservar o rodapé de status/próxima música/pedidos em formato compacto e fixo.
+
+### Bíblia
+- Manter controles e comandos atuais (`ref`, `clear`, `prev`, `next`, `chprev`, `chnext`).
+- Acrescentar no `livejson` um objeto `biblePreview` com referência, texto de prévia, versão/fonte e estado de seleção/projeção; atualizar a tela ao consultar o estado.
+- Identificar claramente prévia local versus saída Holyrics; não prometer que a tradução local é idêntica à versão instalada no Holyrics.
+
+### Ao Vivo
+- Tela principal: prévia atual, frases anterior/próxima, limpar telão, voltar ao automático quando aplicável, seek relativo `-10 s/+10 s`, volume `-/Mudo/+`, pausar/continuar e encerrar.
+- Subabas internas: `Próxima`, `Pedidos`, `Fila`, `Biblioteca`, `Mais`.
+- Mover para subabas, sem alterar comandos existentes: URL do YouTube, próxima música, verificar/confirmar/rejeitar letra, tocar próxima/avanço automático, fila, pedidos/preparar/offline, busca/últimas músicas, áudio do PC, marcação por toque/estimativa e ferramentas auxiliares.
+- Listas longas devem usar paginação/recorte interno, sem alongar a página principal.
+
+### Letras
+- Subabas: `Preparar`, `Blocos`, `Sincronizar`.
+- Preparar: manter LRCLIB, fontes externas, caixa de colagem e gerar blocos.
+- Blocos: mostrar quatro cartões por página (2×2), com número e texto apenas; ocultar no cartão mobile etiqueta de seção/ocorrência, tempo e confiança/status. Não apagar `section`, `time`, `status`, cues nem metadados do C#/JSON.
+- Ao tocar num cartão, continuar enviando o índice original para `lyricsproject`, não o índice visual da página.
+- Manter Sair da projeção, Anterior/Próximo e paginação.
+- Sincronizar: automático/manual, marcar início, salvar/descartar, repetir, mover acima/abaixo. Respeitar o bloqueio `synchronized` já existente: letra sincronizada salva continua somente projeção.
+- Não modificar APIs/comandos remotos: `lyricsstate`, `lyricsbuild`, `lyricssearch`, `lyricsuse`, `lyricspaste`, `lyricsproject`, `lyricsclear`, `lyricsmark`, `lyricsstep`, `lyricsmode`, `lyricssave`, `lyricsdiscard`, `lyricsrepeat`, `lyricsmove`.
+
+### Ajuda e aparência
+- Preservar os tópicos e orientações atuais. Ajustar somente localização/menção das subabas, se necessário.
+- Preservar paleta navy/ciano, cartões arredondados, tipografia e modo claro/escuro.
+- A página principal não deve alongar verticalmente. A grade de letras usa paginação para evitar rolagem dos cartões.
+
+## Testes previstos
+- Playwright: quatro abas principais permanecem em uma única linha em larguras mobile relevantes.
+- QR aparece na Bíblia e não aparece em Ao Vivo, Letras ou Ajuda.
+- Subabas alternam conteúdo sem duplicar controles nem perder seleção.
+- Bíblia atualiza a prévia a partir do JSON e identifica a fonte/versão local corretamente.
+- Ao Vivo: cada controle ainda envia o comando original; player e projeção mantêm o comportamento existente.
+- Letras: cards não exibem seção, ocorrência, tempo ou status; somente número e texto. Paginação apresenta quatro cartões e envia o índice global correto para `lyricsproject`.
+- Letras: automático/manual, marcar, salvar, descartar, repetir/mover, sair da projeção continuam chamando os comandos esperados.
+- Faixa sincronizada salva mantém edição/busca bloqueadas e projeção ativa.
+- Ajuda mantém o conteúdo atual.
+- Rodar `phone.test.mjs`, Worker/forms, Help coverage, C# static, build WPF, timeline e gerar Portable/instalador. Não mesclar em `main`.
+
+## Estado e próxima ação
+- [x] Prints do usuário analisados.
+- [x] Código da página, comandos remotos, JSON e testes Playwright auditados.
+- [x] Confirmada a causa da quebra de linha da Ajuda (CSS 3 colunas para 4 botões).
+- [x] Confirmado QR global fora das abas e ausência de botão comprovadamente inerte.
+- [x] Prévia visual de seis telas produzida.
+- [x] Backup pré-layout criado.
+- [ ] **Aguardando aprovação do usuário da prévia e do plano.**
+- [ ] Implementar somente após aprovação, seguindo a prévia aprovada.
+- [ ] Rodar testes/CI e atualizar memória/retomada com resultado.
+- [ ] Teste manual do usuário no celular, mantendo áudio, projeção, fila e Holyrics intocados.
+
+**Não começar a implementação até o usuário aprovar a prévia.**
