@@ -185,13 +185,15 @@ ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido 
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
 
 // Offline pelo celular: a validade é confirmada no próprio controle e enviada ao computador.
-const offlinePromptAccepted=true;
+const offlinePromptAccepted=dialogs.some(d=>d.includes('Por quantos dias manter esta cópia offline?'));
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Offline'}).click();
 await page.waitForTimeout(250);
 const offlinePayload=lastCall('reqdownload')?JSON.parse(lastCall('reqdownload')[1]):null;
 ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
 ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
 ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, input.Days)'),'computador executa a rotina de salvamento existente com a validade recebida');
+// O prompt de prazo é esperado; zerar o histórico para testar apenas confirmações posteriores.
+dialogs.length=0;
 
 // Buscar letra por pedido: campos são isolados por cartão e os resultados aparecem no próprio controle.
 ok(await page.locator('#reqlist button').filter({hasText:'Buscar letra'}).count()===2,'cada pedido oferece a opção Buscar letra');
