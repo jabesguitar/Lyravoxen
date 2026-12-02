@@ -5,7 +5,7 @@ import http from 'http';
 import fs from 'fs';
 let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('FALHOU:',m);} };
 const page_html=fs.readFileSync('./phone_page.html','utf8');
-const remoteBibleSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs','utf8');
+const remoteLiveSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs','utf8');
 const remoteCommandSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.Remote.cs','utf8');
 const bibleWindowSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.xaml.cs','utf8');
 
