@@ -464,12 +464,12 @@
        <StackPanel><TextBlock Text="♫" Foreground="{DynamicResource Accent}" FontSize="120" FontWeight="Black" HorizontalAlignment="Center"/><TextBlock Text="CADASTRO DE LETRAS" Foreground="{DynamicResource Accent}" FontSize="48" FontWeight="Black" HorizontalAlignment="Center"/></StackPanel>
       </Viewbox>
             <ListBox x:Name="LyricsLineCardsList" Background="Transparent" BorderBrush="{DynamicResource Brush_245B88}" BorderThickness="1" SelectionMode="Single" SelectionChanged="LyricsLineCardsList_SelectionChanged" PreviewMouseLeftButtonDown="LyricsLineCardsList_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="LyricsLineCardsList_PreviewMouseLeftButtonUp" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="5" Focusable="True" IsTabStop="True" ToolTip="Um clique seleciona e projeta. Use F6/F7 ou as setas para percorrer os blocos." KeyboardNavigation.DirectionalNavigation="Contained">
-       <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="272" ItemHeight="170"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+       <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="244" ItemHeight="150"/></ItemsPanelTemplate></ListBox.ItemsPanel>
        <ListBox.ItemContainerStyle>
         <Style TargetType="{x:Type ListBoxItem}">
          <Setter Property="Padding" Value="0"/>
-         <Setter Property="Margin" Value="5"/>
-         <Setter Property="MinHeight" Value="148"/>
+         <Setter Property="Margin" Value="4"/>
+         <Setter Property="MinHeight" Value="138"/>
          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
          <Setter Property="VerticalContentAlignment" Value="Stretch"/>
          <Setter Property="BorderThickness" Value="1"/>
@@ -478,7 +478,7 @@
          <Setter Property="Template">
           <Setter.Value>
            <ControlTemplate TargetType="{x:Type ListBoxItem}">
-            <Border x:Name="Tile" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="11">
+            <Border x:Name="Tile" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="8">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -499,15 +499,11 @@
        <ListBox.ItemTemplate>
         <DataTemplate>
          <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <DockPanel Grid.Row="0">
-           <TextBlock Text="{Binding TimeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold"/>
-           <TextBlock Text="{Binding SectionLabel}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="10" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-          </DockPanel>
-          <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="4,6" ClipToBounds="True">
-           <TextBlock Text="{Binding Text}" Width="242" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center"/>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="{Binding BlockLabel}" Foreground="{DynamicResource Brush_00D9F5}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
+          <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="3,4" ClipToBounds="True">
+           <TextBlock Text="{Binding Text}" Width="214" Foreground="{DynamicResource Brush_F2F6F8}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center"/>
           </Viewbox>
-          <TextBlock Grid.Row="2" Text="{Binding StatusLabel}" Foreground="{DynamicResource TextMuted}" FontSize="9" TextWrapping="Wrap" TextAlignment="Center"/>
          </Grid>
         </DataTemplate>
        </ListBox.ItemTemplate>

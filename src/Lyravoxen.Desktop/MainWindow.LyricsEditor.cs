@@ -20,6 +20,8 @@ public sealed class LyricsEditorCard : INotifyPropertyChanged
 
     public string SectionId { get; init; } = "";
     public string SectionLabel { get; init; } = "";
+    public int CardNumber { get; set; }
+    public string BlockLabel => "Bloco " + CardNumber;
     public string Text { get; init; } = "";
     public int SourceLineIndex { get; init; }
     public int SourceLineCount { get; init; } = 1;
@@ -802,6 +804,7 @@ public partial class MainWindow
         {
             _lyricsEditorCards.Add(new LyricsEditorCard
             {
+                CardNumber = _lyricsEditorCards.Count + 1,
                 SectionId = definition.SectionId,
                 SectionLabel = definition.SectionLabel,
                 Text = definition.Text,

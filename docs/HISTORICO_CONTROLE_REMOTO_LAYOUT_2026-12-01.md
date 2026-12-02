@@ -231,3 +231,8 @@ Seis telas de prévia foram geradas nesta conversa:
 - **Testes requeridos:** Playwright para opções dos 66 livros, encadeamento livro→capítulo→versículo, seleção sem projeção, confirmação exclusiva ao tocar Projetar, ações anteriores ainda preservadas, QR entre controles e prévia, altura intermediária, fonte PC versus prévia local, e conjunto compacto no viewport móvel. C# static/lint para roteamento sem projeção. Teste estático da grade e build WPF para garantir que três cartões caibam por linha. Help coverage precisa refletir a nova ordem.
 - **Status no momento do pré-registro:** backup e registros operacionais confirmados; código ainda não alterado para esta etapa; CI e artefatos desta revisão ainda não executados.
 - **Próxima ação:** implementar os dois ajustes numa única rodada, atualizar apenas a Ajuda da Bíblia móvel, revisar diff contra o backup e rodar testes automáticos + build Windows/ZIP/instalador. Teste físico no PC/Holyrics continua pendente.
+
+## 02/12/2026 — Grade do Estúdio implementada; CI pendente
+- `LyricsLineCardsList` agora usa WrapPanel 244×150 e margens/padding menores para caber três cartões por linha na largura útil. O cartão mostra somente “Bloco N” e o texto da letra.
+- Dados internos de seção, ocorrência, tempo, confiança, revisão e estado continuam preservados na classe `LyricsEditorCard`; apenas a apresentação foi simplificada. Eventos, ordem dos controles, clique/projeção e sincronização não foram alterados.
+- Verificador estático atualizado para as novas dimensões e largura interna. Build/CI ainda pendentes.

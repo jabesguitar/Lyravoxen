@@ -167,8 +167,8 @@ remote_source=open(os.path.join(D,'Services','RemoteControlServer.cs'),encoding=
 if 'bible-books' not in remote_source:
     problems.append('Bíblia: controle móvel deve oferecer sugestões dos livros bíblicos')
 lyrics_list=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
-if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="272"\s+ItemHeight="170"',lyrics_list.group(0)):
-    problems.append('Estúdio: a grade deve manter o WrapPanel responsivo atual (272x170), sem voltar a uma grade fixa')
+if not lyrics_list or not re.search(r'<WrapPanel\s+ItemWidth="244"\s+ItemHeight="150"',lyrics_list.group(0)):
+    problems.append('Estúdio: a grade deve usar cartões compactos (244x150) para acomodar três colunas')
 if lyrics_list and 'UniformGrid Columns="2"' in lyrics_list.group(0):
     problems.append('Estúdio: grade fixa de duas colunas ainda está presente')
 if 'várias colunas conforme a largura da janela' not in help_source:
@@ -176,7 +176,7 @@ if 'várias colunas conforme a largura da janela' not in help_source:
 
 # 7) Cartões do Estúdio: o conteúdo do bloco precisa caber inteiro na miniatura.
 lyrics_card_template=re.search(r'<ListBox x:Name="LyricsLineCardsList".*?</ListBox>',xaml_text,re.S)
-if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch="Uniform"[^>]*StretchDirection="DownOnly"[^>]*>[\s\S]*?<TextBlock Text="\{Binding Text\}" Width="242"',lyrics_card_template.group(0)):
+if not lyrics_card_template or not re.search(r'<Viewbox Grid.Row="1"[^>]*Stretch="Uniform"[^>]*StretchDirection="DownOnly"[^>]*>[\s\S]*?<TextBlock Text="\{Binding Text\}" Width="214"',lyrics_card_template.group(0)):
     print('ERRO: o texto integral do cartão precisa caber na miniatura sem corte.')
     sys.exit(1)
 

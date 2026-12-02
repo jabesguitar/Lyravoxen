@@ -908,3 +908,9 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Interpretação do histórico:** as execuções #1316–#1329 que aparecem antes no Actions foram tentativas intermediárias, falhas em verificadores/documentação ou canceladas durante as correções. Elas não invalidam a execução final #1330, na qual os dois jobs terminaram SUCCESS e os três artefatos foram enviados.
 - **Limite restante:** a CI comprova os testes automatizados, a compilação e o empacotamento; ela não executa o portable no PC do usuário nem testa a projeção física/integração real com Holyrics. Esse teste manual continua pendente.
 - **Não houve merge em `main` nesta rodada.** A branch de trabalho e o backup `backup/pre-live-request-isolation-2026-11-30-609fbaa` foram preservados.
+
+
+## 02/12/2026 — Grade do Estúdio implementada; CI pendente
+- `LyricsLineCardsList` agora usa WrapPanel 244×150 e margens/padding menores para caber três cartões por linha na largura útil. O cartão mostra somente “Bloco N” e o texto da letra.
+- Dados internos de seção, ocorrência, tempo, confiança, revisão e estado continuam preservados na classe `LyricsEditorCard`; apenas a apresentação foi simplificada. Eventos, ordem dos controles, clique/projeção e sincronização não foram alterados.
+- Verificador estático atualizado para as novas dimensões e largura interna. Build/CI ainda pendentes.

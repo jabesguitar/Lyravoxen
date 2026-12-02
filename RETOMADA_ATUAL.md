@@ -197,3 +197,9 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Controle remoto > Bíblia: seletores Livro/Capítulo/Versículo com comandos de seleção sem projeção; Projetar é confirmação explícita. Pesquisa por referência e comandos legados preservados. QR reposicionado para entre ações e prévia; botão QR mantém classe e estilo. Prévia reduzida para 155–175 px.
 - Estúdio desktop: atualização de grade e cartões está em preparação separada; ainda não foi aplicada neste commit.
 - Testes da Bíblia atualizados para seleção sem projeção, confirmação e layout. Nenhum teste/build desta alteração foi executado ainda.
+
+
+## 02/12/2026 — Grade do Estúdio implementada; CI pendente
+- `LyricsLineCardsList` agora usa WrapPanel 244×150 e margens/padding menores para caber três cartões por linha na largura útil. O cartão mostra somente “Bloco N” e o texto da letra.
+- Dados internos de seção, ocorrência, tempo, confiança, revisão e estado continuam preservados na classe `LyricsEditorCard`; apenas a apresentação foi simplificada. Eventos, ordem dos controles, clique/projeção e sincronização não foram alterados.
+- Verificador estático atualizado para as novas dimensões e largura interna. Build/CI ainda pendentes.
