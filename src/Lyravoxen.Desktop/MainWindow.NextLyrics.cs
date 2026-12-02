@@ -590,6 +590,12 @@ public partial class MainWindow
                 source = BiblePreviewVersionText?.Text ?? "",
                 state = BibleProjectionStateText?.Text ?? ""
             },
+            bibleNavigation = new
+            {
+                book = (BibleBooksList.SelectedItem as BibleBookInfo)?.Name ?? "",
+                chapter = BibleChaptersList.SelectedItem is int bibleChapter ? bibleChapter : 0,
+                chapterCount = (BibleBooksList.SelectedItem as BibleBookInfo)?.Chapters ?? 0
+            },
             now = new
             {
                 title = nowTitle,
