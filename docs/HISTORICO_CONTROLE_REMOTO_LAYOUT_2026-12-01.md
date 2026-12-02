@@ -126,3 +126,13 @@ Seis telas de prévia foram geradas nesta conversa:
 - **Preservação:** não remover botões por suposição. Manter semântica dos comandos, player, áudio, volume, seek, projeção, sincronização, Pedidos, fila, biblioteca, PIN, Holyrics e contratos JSON/API. Ocultar section/time/status apenas na camada visual; não apagar metadados internos.
 - **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, campos mínimos da prévia bíblica no produtor do JSON se necessário, `tests/js/phone.test.mjs`, Ajuda móvel e os registros de continuidade.
 - **Próxima ação:** implementar, executar testes mobile/Worker/Help/C#/Windows, revisar logs e diff, gerar artefatos somente após CI verde. Teste manual no telefone permanece pendente.
+
+## 02/12/2026 — Pré-registro: integração das subabas e testes móveis
+- **Nova intenção desta etapa:** corrigir o acesso transversal do painel de colagem e alinhar os testes existentes à nova localização dos controles, sem mudar os comandos.
+- **Risco encontrado na revisão:** `pastepanel` está dentro de `live-more`, mas pode ser aberto pela ação “Criar letra” em `live-next`; mover o painel para fora das subabas, ainda dentro de `p-live`, para que permaneça visível em qualquer subaba.
+- **Paginação:** evitar que o polling de estado force a página de volta à página do bloco selecionado; só reposicionar automaticamente quando o índice selecionado ficar fora da página atualmente visível.
+- **Testes previstos:** adaptar `tests/js/phone.test.mjs` para abrir explicitamente as subabas Pedidos, Próxima, Biblioteca, Mais e Preparar/Blocos/Sincronizar antes de interagir; atualizar a asserção de ordem DOM para a nova estrutura.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- **Preservação:** nenhum endpoint, comando, contrato JSON, player, áudio, projeção, Holyrics, fila, biblioteca ou lógica de sincronização será alterado nesta correção.
+- **Etapa:** identificada na revisão de código, ainda não implementada nem testada.
+- **Próxima ação:** corrigir o painel global de colagem e a paginação; adaptar `phone.test.mjs` para navegar nas subabas; executar Playwright e CI. Não declarar sucesso antes dos resultados reais.
