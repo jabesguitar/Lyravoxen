@@ -3389,3 +3389,27 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Commits:** implementação `45c9876`; teste `221e271`; Ajuda `f9f7407`.
 - **Testes:** novas asserções estáticas verificam disparo sem aguardar a transferência, proteção contra duplicação, reutilização da rotina desktop e confirmação de início. Ainda não há CI verde nem teste real de download; não declarar a funcionalidade validada até confirmar ambos.
 - **Escopo preservado:** nenhum ajuste na rotina de download compartilhada, botão desktop, player, fila, sincronização, Bíblia ou demais abas.
+
+
+# OBJETIVO ATIVO — VERSÃO LYRAVOXEN EQUIPE (02/12/2026)
+
+- Branch isolada: `feature/equipe-layout-right-sidebar`, criada a partir de `feature/lyrics-structure-fast-sync`.
+- A versão Principal permanece na branch original, sem alterações por esta tarefa.
+- Pedido aprovado: criar uma cópia Equipe com a barra lateral de navegação e o logotipo reposicionados para a direita, mantendo exatamente as dimensões, proporções, espaçamentos, identidade visual e seis destinos atuais (Ao Vivo, Cadastro de Letras, Próxima Música, Bíblia, Biblioteca Offline e Ajuda).
+- Escopo exclusivo: apresentação/posicionamento da barra lateral no XAML; nenhuma alteração de handlers, comandos, player, sincronização, biblioteca, Bíblia, controle remoto, serviços ou contratos.
+- A versão Equipe deve ter artefatos identificáveis separadamente da Principal. Antes de alterar identidade de assembly/instalador ou diretórios de dados, verificar referências e evitar mudanças de comportamento ou colisão de instalação.
+- Registro prévio: esta intenção e os arquivos planejados foram registrados antes da implementação. Arquivos de código previstos: `src/Lyravoxen.Desktop/MainWindow.xaml`; workflow Windows e script de instalador somente se forem estritamente necessários para distinguir os artefatos; documentação de continuidade.
+- Validação: diff restrito ao layout lateral e empacotamento; testes de continuidade/Help/Worker/mobile/timeline e build Windows; conferir que a Principal não recebeu commits. Não declarar teste físico concluído.
+- Estado: pré-registro concluído; implementação pendente.
+- Próxima ação: aplicar o espelhamento horizontal da barra lateral na Equipe, sem tocar nos controles internos.
+
+
+## Objetivo ativo — Lyravoxen Equipe (02/12/2026)
+
+- Branch: `feature/equipe-layout-right-sidebar`; base funcional: branch `feature/lyrics-structure-fast-sync`.
+- Versão Principal preservada na branch original. Não houve alteração nela.
+- Implementação Equipe: barra lateral de 150 px e área principal foram espelhadas no XAML; logo e seis botões permanecem no mesmo painel e com os mesmos tamanhos, ordem, margens e conteúdo. Alterada somente a posição horizontal e a borda divisória.
+- Executável/instalador/artefatos identificados como Equipe para coexistir com a Principal: assembly `LyravoxenEquipe.exe`, diretório e AppId próprios, nomes de artefatos próprios.
+- Commits: pré-registro `a3922ef`, `c9f1cd2`, `cf66cd1`; layout `283d075`; identidade de build `54b36fa`; instalador `903fc67`, correção do instalador `44fdc0d`; workflow `812fb5c`, correção de caminho `e3b8466`.
+- CI desta branch: ainda não confirmada no momento deste registro. Build e testes pendentes; não distribuir até CI verde.
+- Próxima ação: acompanhar/acionar CI completa, conferir os três artefatos e revisar diff final. Teste visual no PC da equipe ainda pendente.

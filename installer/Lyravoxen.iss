@@ -1,9 +1,9 @@
-#define MyAppName "Lyravoxen"
+#define MyAppName "Lyravoxen Equipe"
 #define MyAppVersion "1.1.0"
 #define MyAppPublisher "Lyravoxen"
 
 [Setup]
-AppId={{A65D1E0C-4C2A-4D79-9D73-9F3B7D26A8C1}
+AppId={{C9D8E2A1-75B4-4F31-AE62-9A5E7D2C8410}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -13,19 +13,19 @@ VersionInfoVersion=1.1.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Estúdio de letras, sincronização musical e projeção
 VersionInfoProductName={#MyAppName}
-DefaultDirName={localappdata}\Programs\Lyravoxen
+DefaultDirName={localappdata}\Programs\Lyravoxen Equipe
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\artifacts\installer
-OutputBaseFilename=Lyravoxen-Setup-Windows-x64
+OutputBaseFilename=Lyravoxen-Equipe-Setup-Windows-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=..\artifacts\Lyravoxen.ico
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-UninstallDisplayIcon={app}\Lyravoxen.exe
+UninstallDisplayIcon={app}\LyravoxenEquipe.exe
 SetupLogging=yes
 
 [Languages]
@@ -38,8 +38,8 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDesc
 Source: "..\artifacts\windows-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Lyravoxen"; Filename: "{app}\Lyravoxen.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Lyravoxen"; Filename: "{app}\Lyravoxen.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Lyravoxen Equipe"; Filename: "{app}\LyravoxenEquipe.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Lyravoxen Equipe"; Filename: "{app}\LyravoxenEquipe.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Lyravoxen.exe"; Description: "Abrir Lyravoxen"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\LyravoxenEquipe.exe"; Description: "Abrir Lyravoxen Equipe"; Flags: postinstall nowait skipifsilent
