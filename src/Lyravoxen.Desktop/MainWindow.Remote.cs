@@ -10,6 +10,13 @@ namespace Lyravoxen;
 // 📱 Controle pelo celular: página na rede local (Wi-Fi) protegida por PIN.
 public partial class MainWindow
 {
+    private sealed class RemoteRequestOfflineInput
+    {
+        public string RequestId { get; set; } = "";
+        public int Days { get; set; }
+    }
+
+
     private RemoteControlServer? _remote;
 
     private static readonly string RemotePinFile = Path.Combine(
@@ -117,14 +124,20 @@ public partial class MainWindow
                     case "reqlyricsuse": return UseRequestLyricsCandidateForRemote(argument);
                     case "reqdownload":
                     {
-                        var request = _requests.FirstOrDefault(item => item.Id == argument);
+                        RemoteRequestOfflineInput? input;
+                        try { input = System.Text.Json.JsonSerializer.Deserialize<RemoteRequestOfflineInput>(argument); }
+                        catch { input = null; }
+                        if (input is null || string.IsNullOrWhiteSpace(input.RequestId))
+                            return "Não foi possível identificar o pedido.";
+                        if (input.Days is not (5 or 7 or 14 or 30))
+                            return "Escolha 5, 7, 14 ou 30 dias de validade.";
+                        var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
                         if (request is null) return "Esse pedido não está mais na lista.";
                         if (!string.IsNullOrWhiteSpace(request.OfflineLocalPath) &&
                             File.Exists(request.OfflineLocalPath) &&
                             (!request.OfflineExpiresAt.HasValue || request.OfflineExpiresAt.Value > DateTime.Now))
                             return "Este pedido já possui cópia offline válida.";
-                        ImportOfflineForRequest(request);
-                        return "Download offline iniciado no computador. Confira a confirmação e o prazo de validade na janela do Lyravoxen.";
+                        return await ImportOfflineForRequestAsync(request, input.Days);
                     }
                     case "lyricsstate": return BuildRemoteLyricsStateJson();
                     case "lyricsbuild": return RebuildRemoteLyricsCards();
