@@ -186,7 +186,7 @@ ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido fo
 // Buscar letra por pedido: campos são isolados por cartão e os resultados aparecem no próprio controle.
 ok(await page.locator('#reqlist button').filter({hasText:'Buscar letra'}).count()===2,'cada pedido oferece a opção Buscar letra');
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Buscar letra'}).click();
-await page.waitForFunction(()=>document.querySelector('#reqlist .request-lyrics-panel').style.display==='block');
+await page.waitForFunction(()=>{const panel=document.querySelector('#reqlist .request-lyrics-panel');return panel&&panel.style.display==='block'&&panel.dataset.stateLoaded==='1';});
 const requestLyricsPanel=page.locator('#reqlist .request-lyrics-panel').first();
 ok((await requestLyricsPanel.locator('[data-role="track"]').inputValue())==='Grande é o Senhor','Buscar letra carrega o título do pedido');
 ok((await requestLyricsPanel.locator('[data-role="artist"]').inputValue())==='Adhemar','Buscar letra carrega o intérprete');
