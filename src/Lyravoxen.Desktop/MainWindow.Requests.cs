@@ -1282,7 +1282,7 @@ public partial class MainWindow
     }
 
     /// <summary>Importa um arquivo autorizado e o associa ao pedido e ao ID exato do vídeo quando disponível.</summary>
-    private async void ImportOfflineForRequest(SongRequest request)
+    private void ImportOfflineForRequest(SongRequest request)
     {
         var retention = PromptForText("Validade da cópia offline", "Por quantos dias manter esta cópia local? (5, 7, 14 ou 30)", "30");
         if (retention is null) return;
