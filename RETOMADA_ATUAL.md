@@ -1,3 +1,27 @@
+# RETOMADA ATUAL — PRÉVIA REFINADA DO CONTROLE REMOTO (01/12/2026)
+
+**Status:** prévia revisada apresentada; aguardando aprovação final, sem alteração de código.
+
+## Ajustes específicos nesta revisão
+- Cabeçalho: somente “Lyravoxen”; retirar a linha “CONTROLE REMOTO”; manter “REDE LOCAL”.
+- Bíblia: reduzir levemente a tela; primeira linha com Versículo anterior/próximo; segunda linha com Capítulo anterior/próximo. Manter busca, seletores, Projetar, Limpar e prévia do telão.
+- Ao Vivo: ampliar a área “No telão agora”; compactar e aproximar os botões; manter navegação de frases, limpeza, seek ±10 s, pausa/continuação e volume.
+- Letras e Ajuda: continuam exatamente como na proposta anterior, sem alterações.
+- Arquivo da prévia revisada: `/mnt/data/a_polished_high_contrast_ui_mockup_graphic_showin.png`.
+- O mockup é estático; não representa código implementado.
+
+## Continuidade protegida
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch: `feature/lyrics-structure-fast-sync`.
+- Backup: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
+- Histórico: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- Código do app continua sem alterações. Não mexer em contratos remotos, player, áudio, projeção, sincronização, fila, Pedidos ou integração Holyrics.
+
+## Próxima ação
+Aguardar aprovação explícita da prévia refinada. Depois implementar somente o visual aprovado, atualizar Ajuda se necessário, adicionar testes e executar CI completa. Não mesclar em `main`.
+
+---
+
 # RETOMADA PRIORITÁRIA — REFINAMENTO DA PRÉVIA DO CONTROLE REMOTO (01/12/2026)
 
 **Status:** prévia refinada apresentada; implementação não iniciada e aguardando aprovação final.
