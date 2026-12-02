@@ -192,7 +192,10 @@ const offlinePromptAccepted=dialogs.some(d=>d.includes('Por quantos dias manter 
 const offlinePayload=lastCall('reqdownload')?JSON.parse(lastCall('reqdownload')[1]):null;
 ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
 ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
-ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, input.Days)'),'computador executa a rotina de salvamento existente com a validade recebida');
+ok(remoteCommandSource.includes('CompleteRemoteRequestOfflineAsync(request, input.Days)'),'comando móvel inicia no computador a rotina offline sem aguardar o download inteiro na conexão HTTP');
+ok(remoteCommandSource.includes('_remoteRequestOfflineDownloads.Add(request.Id)'),'controle remoto impede downloads duplicados para o mesmo pedido');
+ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, days)'),'execução remota reutiliza exatamente a rotina de download já usada pelo desktop');
+ok(remoteCommandSource.includes('Download iniciado no computador'),'controle recebe confirmação explícita de que o PC iniciou o download');
 // O prompt de prazo é esperado; zerar o histórico para testar apenas confirmações posteriores.
 dialogs.length=0;
 
