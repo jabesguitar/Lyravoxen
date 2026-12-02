@@ -591,7 +591,7 @@ ok(remoteCommandSource.includes('case "reqlyricssearch"')&&remoteCommandSource.i
 ok(remoteRequestsSource.includes('SaveRequestPlainLyrics')&&remoteRequestsSource.includes('SearchRequestLyricsAsync')&&remoteRequestsSource.includes('PrepareRequestLyricsAsNextIfAvailable'),'controle reutiliza o fluxo de Pedidos do computador e prepara a próxima sem trocar uma próxima ocupada');
 
 // 13) PIN trocado no computador: volta a pedir
-S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
+S.pin='7777'; await page.evaluate(()=>tab('live')); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
 ok(true,'PIN trocado: celular volta a pedir o PIN');
 await page.screenshot({path:'/tmp/shot_phone_pin.png'});
 ok(errors.length===0,'sem erros de JavaScript: '+errors.join('|'));
