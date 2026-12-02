@@ -1,5 +1,16 @@
 > Antes de continuar, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório deste repositório.
 
+## Objetivo ativo — Lyravoxen Equipe (02/12/2026)
+
+- Branch: `feature/equipe-layout-right-sidebar`; base funcional: branch `feature/lyrics-structure-fast-sync`.
+- Versão Principal preservada na branch original. Não houve alteração nela.
+- Implementação Equipe: barra lateral de 150 px e área principal foram espelhadas no XAML; logo e seis botões permanecem no mesmo painel e com os mesmos tamanhos, ordem, margens e conteúdo. Alterada somente a posição horizontal e a borda divisória.
+- Executável/instalador/artefatos identificados como Equipe para coexistir com a Principal: assembly `LyravoxenEquipe.exe`, diretório e AppId próprios, nomes de artefatos próprios.
+- Commits: pré-registro `a3922ef`, `c9f1cd2`, `cf66cd1`; layout `283d075`; identidade de build `54b36fa`; instalador `903fc67`, correção do instalador `44fdc0d`; workflow `812fb5c`, correção de caminho `e3b8466`.
+- CI desta branch: ainda não confirmada no momento deste registro. Build e testes pendentes; não distribuir até CI verde.
+- Próxima ação: acompanhar/acionar CI completa, conferir os três artefatos e revisar diff final. Teste visual no PC da equipe ainda pendente.
+
+
 # RETOMADA PRIORITÁRIA — IMPLEMENTAÇÃO DO LAYOUT DO CONTROLE REMOTO (02/12/2026)
 
 ## Objetivo ativo
