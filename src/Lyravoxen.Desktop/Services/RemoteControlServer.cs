@@ -488,6 +488,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  <details class="card collapsible">
   <summary>📥 Pedidos e próxima música</summary>
   <div class="dim">
+   <p>Em cada pedido, use <b>Buscar letra</b> para pesquisar versões no catálogo gratuito ou cole uma letra autorizada no campo do próprio pedido. Confira título, intérprete e prévia antes de usar. Ao salvar o texto, o controle prepara essa música na área <b>Próxima</b> quando a posição estiver livre; se outra música já estiver preparada, ela é preservada. A música atual não é interrompida. A letra sem tempos fica disponível para conferência e projeção manual; não será tratada como sincronização automática.</p>
    <p>Preparar um pedido coloca o vídeo na próxima posição sem interromper a música atual. Se o cartão mostrar <b>Sincronização salva pronta</b>, não é necessário tocar em Verificar nem Confirmar: ao tocar a próxima, a letra acompanha a música automaticamente.</p>
    <p>O Lyravoxen procura primeiro a ficha com tempos do VideoId exato. Se for outra gravação, pode reaproveitar uma única ficha sincronizada quando título e intérprete identificarem a mesma música sem ambiguidade. A ficha original permanece intacta; os tempos são usados apenas na reprodução do vídeo preparado.</p>
    <p>Se houver mais de uma música possível, apenas texto sem tempos ou uma sugestão externa ainda não salva, não será associada automaticamente. Nesses casos a música toca sem uma letra incerta, e você poderá conferir os nomes/versão antes de usar.</p>
