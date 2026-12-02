@@ -333,6 +333,8 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .bible-controls{margin-top:8px}
 .bible-controls button{min-height:36px;padding:7px 6px;font-size:13px}
 .bible-preview-text{min-height:260px;max-height:340px;font-size:21px;line-height:1.42;white-space:pre-wrap;overflow:auto;padding:20px;display:flex;align-items:center;justify-content:center}
+#biblePreviewText{min-height:260px;max-height:340px}
+
 #biblePreviewReference{font-size:18px;font-weight:850;color:#8feaff;margin:3px 0 9px}
 .bible-chapter-picker{margin-top:8px;padding:10px}
 .bible-chapter-row{align-items:center;gap:7px;margin:7px 0 0}
@@ -360,6 +362,8 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 @media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:11px;padding:7px 3px;min-height:34px}
  .bible-controls button{font-size:11px;min-height:34px;padding:7px 3px}
  .bible-preview-text{min-height:245px;max-height:320px;font-size:20px;padding:15px}
+ #biblePreviewText{min-height:245px;max-height:320px}
+
  .bible-chapter-row button{min-width:72px}
  .live-stage .live-end-row{grid-template-columns:1.2fr .8fr 1fr;gap:4px}
  .live-stage .live-end-row button{font-size:10px;min-height:32px;padding:6px 2px}
