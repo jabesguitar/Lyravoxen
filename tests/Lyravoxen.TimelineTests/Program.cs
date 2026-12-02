@@ -813,6 +813,7 @@ var playerHealth = new YouTubePlaybackHealthMonitor();
 playerHealth.Observe(1, 0.0, healthStart);
 playerHealth.Observe(3, 0.0, healthStart.AddSeconds(0.2));
 Check(!playerHealth.IsStalled(healthStart.AddSeconds(1.6)), "player health: buffering below 1.5 seconds is tolerated");
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(1.6)), "player health: no-progress clock does not override active buffering grace period");
 Check(playerHealth.IsStalled(healthStart.AddSeconds(1.7)), "player health: persistent buffering triggers failover after 1.5 seconds");
 playerHealth.Observe(1, 0.5, healthStart.AddSeconds(1.8));
 Check(!playerHealth.IsStalled(healthStart.AddSeconds(3.2)), "player health: resumed progress clears buffering stall");
