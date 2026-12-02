@@ -23,6 +23,7 @@ const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='s
 function handle(c,a){
   S.log.push([c,a]);
   switch(c){
+   case 'reqdownload':{const p=JSON.parse(a);S.requestOffline=p;return 'Cópia offline validada e associada ao pedido. Validade até 16/12/2026.';}
    case 'reqlyricsstate':return JSON.stringify({ok:true,requestId:a,track:'Grande é o Senhor',artist:'Adhemar',manualText:'',status:'Pronto para buscar ou colar.',candidates:[]});
    case 'reqlyricssearch':{const p=JSON.parse(a);S.requestLyricsSearch=p;return JSON.stringify({ok:true,requestId:p.requestId,track:p.track,artist:p.artist,manualText:'',status:'2 versões encontradas.',candidates:[{index:0,track:'Grande é o Senhor',artist:'Adhemar',preview:'Grande é o Senhor\nE digno de louvor',availability:'Synced',cueCount:12,artistMatches:true},{index:1,track:'Grande é o Senhor (ao vivo)',artist:'Adhemar',preview:'Grande é o Senhor',availability:'PlainOnly',cueCount:0,artistMatches:true}]});}
    case 'reqlyricspaste':{const p=JSON.parse(a);S.requestLyricsPaste=p;const request=S.requests.find(x=>x.id===p.requestId);if(!request)return 'Esse pedido não está mais na lista.';if(!S.next)S.next=mkNext(request.videoId,p.track||request.name,'notfound');return '🟡 Texto salvo sem tempos. Próxima música preparada para conferência manual; a música atual não foi interrompida.';}
@@ -182,6 +183,15 @@ await liveTab('requests');
 const reqHtml=await page.innerHTML('#reqlist');
 ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido malicioso aparece como texto (não vira HTML)');
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
+
+// Offline pelo celular: a validade é confirmada no próprio controle e enviada ao computador.
+let offlinePromptAccepted=false;
+page.on('dialog',async dialog=>{offlinePromptAccepted=dialog.type()==='prompt';await dialog.accept('14');});
+await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Offline'}).click();
+await page.waitForFunction(()=>S.requestOffline&&S.requestOffline.requestId==='r1');
+ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
+ok(S.requestOffline.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
+ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, input.Days)'),'computador executa a rotina de salvamento existente com a validade recebida');
 
 // Buscar letra por pedido: campos são isolados por cartão e os resultados aparecem no próprio controle.
 ok(await page.locator('#reqlist button').filter({hasText:'Buscar letra'}).count()===2,'cada pedido oferece a opção Buscar letra');
