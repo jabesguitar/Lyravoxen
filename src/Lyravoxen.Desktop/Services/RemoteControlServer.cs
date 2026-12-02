@@ -691,12 +691,14 @@ function libRow(m){
 function pickReq(id){
  var has=live&&live.next;
  if(has&&!confirm('Trocar a próxima música preparada por este pedido?')){return;}
+ liveSubtab('next');
  act('reqpick',id+'|'+(has?'1':'0'));
 }
 function pickLib(id,play){
  var has=live&&live.next,playing=live&&live.now&&live.now.state!=='parada';
  if(play){if(!confirm('Tocar esta música agora?'+(playing?'\n\nA música atual será trocada.':''))){return;}}
  else if(has&&!confirm('Trocar a próxima música preparada por esta?')){return;}
+ if(!play){liveSubtab('next');}
  act('libpick',id+'|'+(play?'play':'next'));
 }
 async function libSearch(){
