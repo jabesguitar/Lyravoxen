@@ -3311,3 +3311,9 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Snapshot preserva cues ativos quando disponíveis e mantém o vínculo da reserva. Relatório real mostra Cues=0; nesse caso a letra não pode avançar automaticamente até haver sincronização temporizada válida.
 - Escopo: LyricsEditor, MainWindow, MediaFailover, monitor, TimelineTests, Ajuda e continuidade. Nenhuma mudança no controle remoto, Pedidos, layout, biblioteca persistida, fila, Bíblia ou Holyrics.
 - CI/build e teste real de rede ainda pendentes; não distribuir antes de Actions verde.
+
+
+## 02/12/2026 — Integridade dos cues na volta do YouTube (ajuste complementar)
+- Correção complementar ao commit `c9f3f057014aca416b11544010260c14866b66e7`: ao voltar do offline, a projeção usa exclusivamente cues salvos do snapshot de reprodução; o rascunho do Cadastro continua isolado e não substitui tempos do Ao Vivo.
+- Na entrada da cópia offline, evita-se reconstruir/capturar o rascunho no caminho crítico; o estado visual é atualizado sem descartar o rascunho. A rotina de armazenamento por VideoId permanece nas mudanças normais de faixa.
+- CI e teste físico continuam pendentes.

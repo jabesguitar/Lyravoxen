@@ -4387,7 +4387,7 @@ public partial class MainWindow : Window
         var keepSameSongDraft = _currentVideo is not null &&
             OfflineLibraryMatcher.AreSameRecording(_currentVideo, video);
         if (keepSameSongDraft)
-            TryCaptureLyricsEditorDraftBeforeMediaTransition();
+            UpdateLyricsSaveState();
         else
             StoreLyricsEditorSessionBeforeMediaTransition();
 

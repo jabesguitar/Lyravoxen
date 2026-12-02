@@ -326,3 +326,9 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Monitor reduz para 2 s em buffering persistente e 3 s sem avanço. A cópia local só é pausada depois que o YouTube confirma reprodução e alinhamento.
 - Cues ativos são preservados; o relatório tem Cues=0, portanto a letra não avança automaticamente sem sincronização temporizada preparada.
 - Próxima ação: revisar diff, fazer commit, confirmar CI/artefatos e testar perda/retorno real de rede.
+
+
+## Ajuste complementar — cues salvos no retorno online (02/12/2026)
+- O Ao Vivo usa cues da ficha de reprodução salva no retorno YouTube; o rascunho permanece isolado no Cadastro.
+- Entrada no failover não refaz a captura do editor; atualiza apenas o estado do editor da mesma faixa e preserva os dados pendentes.
+- CI e validação física de rede pendentes.

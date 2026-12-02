@@ -467,30 +467,28 @@ public partial class MainWindow
         var onlineVersion = CreateOnlinePlaybackCopy(_pendingOnlineResumeVideo);
         var preserveEditorDraft = _lyricsEditorHasUnsavedChanges && _lyricsEditorDraft is not null &&
             OfflineLibraryMatcher.AreSameRecording(_currentVideo, onlineVersion);
-        if (preserveEditorDraft) TryCaptureLyricsEditorDraftBeforeMediaTransition();
 
+        // Os cues do Ao Vivo pertencem ao snapshot salvo da reprodução, não ao rascunho.
         LocalAudioPlayer.Pause();
         _isLocalAudioPlaying = false;
         _audioTimer.Stop();
         _currentVideo = onlineVersion;
+        _cues.Clear();
+        _cues.AddRange(CueTimeline.Normalize(onlineVersion.Cues));
+        CueList.ItemsSource = null;
+        CueList.ItemsSource = _cues;
         if (preserveEditorDraft)
         {
             _lyricsTimelineDraftOwner = onlineVersion;
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(_lyricsEditorDraft!.Cues));
+            UpdateLyricsSaveState();
         }
         else
         {
             MusicTrackBox.Text = onlineVersion.TrackName;
             MusicArtistBox.Text = onlineVersion.Artist;
             ManualLyricsBox.Text = onlineVersion.FullLyrics ?? "";
-            _cues.Clear();
-            _cues.AddRange(CueTimeline.Normalize(onlineVersion.Cues));
+            ReloadLyricsCardsFromCurrentVideo();
         }
-        CueList.ItemsSource = null;
-        CueList.ItemsSource = _cues;
-        if (!preserveEditorDraft) ReloadLyricsCardsFromCurrentVideo();
-        else UpdateLyricsSaveState();
         _pendingOnlineResume = false;
         _onlineResumeCompleting = false;
         _pendingOnlineResumeVideo = null;
