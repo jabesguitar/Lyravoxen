@@ -3235,3 +3235,11 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Testes preparados:** Playwright cobre presença do botão por pedido, carregamento dos metadados, busca e apresentação de candidatos, envio da letra com quebras de estrofe e preparação de Próxima sem tocar a faixa atual. Também verifica que Preparar/Fila/Offline continuam presentes.
 - **Backup:** `backup/before-mobile-request-lyrics-2026-12-02` criado antes da implementação.
 - **Status:** revisão estática dos arquivos e rotas passou; GitHub Actions ainda não reportou execução associada aos commits desta alteração. Não declarar compilação nem testes Playwright aprovados até o workflow terminar com sucesso.
+
+
+### Correção de teste — carregamento do painel Buscar letra (02/12/2026)
+- Falha observada no CI: os campos Título e Intérprete eram verificados antes de terminar a resposta assíncrona de `reqlyricsstate`; o painel já estava visível, mas ainda não havia concluído a hidratação dos dados. O clique de busca também podia ocorrer antes da liberação dos controles.
+- Ajuste: o painel agora mostra “Carregando título e intérprete do pedido…”, mantém campos e ações desabilitados durante a carga, libera os controles a partir dos elementos do próprio painel e marca `data-state-loaded=1` ao concluir.
+- Teste Playwright atualizado para aguardar o estado carregado, em vez de apenas aguardar o painel ficar visível.
+- Correção de escopo JavaScript: a liberação usa `panel.querySelectorAll('input,textarea,button')`, evitando referências a variáveis locais inexistentes.
+- Ainda pendente: confirmar a execução do workflow no commit atual e verificar o resultado completo do teste móvel e da compilação Windows. Nenhum resultado de CI foi declarado como aprovado nesta etapa.
