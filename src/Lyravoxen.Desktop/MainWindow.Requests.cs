@@ -769,6 +769,7 @@ public partial class MainWindow
         var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
         if (request is null) return "Esse pedido não está mais na lista.";
         var workspace = GetRequestLyricsWorkspace(request);
+        workspace.IsExpanded = true;
         if (!string.IsNullOrWhiteSpace(input.Track)) workspace.Track = input.Track.Trim();
         workspace.Artist = (input.Artist ?? "").Trim();
         workspace.ManualText = input.Text ?? "";
@@ -786,6 +787,7 @@ public partial class MainWindow
         var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
         if (request is null) return "Esse pedido não está mais na lista.";
         var workspace = GetRequestLyricsWorkspace(request);
+        workspace.IsExpanded = true;
         if (input.CandidateIndex < 0 || input.CandidateIndex >= workspace.Candidates.Count)
             return "Essa versão não está mais disponível. Pesquise novamente.";
         var candidate = workspace.Candidates[input.CandidateIndex];
