@@ -920,15 +920,15 @@ function renderLyricsState(s){
 function requestLyricsPanel(r){
  var panel=el('div','request-lyrics-panel');panel.style.display='none';
  panel.appendChild(el('div','dim','Pesquise uma versão ou cole uma letra autorizada. O texto será vinculado a este pedido e, se a próxima estiver livre, preparado para conferência manual sem interromper a música atual.'));
- var track=el('input');track.placeholder='Título da música';track.setAttribute('data-role','track');
- var artist=el('input');artist.placeholder='Autor / intérprete';artist.setAttribute('data-role','artist');
+ var track=el('input');track.placeholder='Título da música';track.setAttribute('data-role','track');track.value=r.name||'';track.disabled=true;
+ var artist=el('input');artist.placeholder='Autor / intérprete';artist.setAttribute('data-role','artist');artist.disabled=true;
  var searchActions=el('div','request-lyrics-actions');
- var search=el('button','small main','🔍 Buscar versões');
- var status=el('div','dim','');status.setAttribute('data-role','status');
+ var search=el('button','small main','🔍 Buscar versões');search.disabled=true;
+ var status=el('div','dim','Carregando título e intérprete do pedido…');status.setAttribute('data-role','status');
  var results=el('div','');results.setAttribute('data-role','results');
- var lyrics=el('textarea');lyrics.placeholder='Ou cole aqui a letra completa. Separe as estrofes com uma linha em branco.';lyrics.setAttribute('data-role','lyrics');
+ var lyrics=el('textarea');lyrics.placeholder='Ou cole aqui a letra completa. Separe as estrofes com uma linha em branco.';lyrics.setAttribute('data-role','lyrics');lyrics.disabled=true;
  var saveActions=el('div','request-lyrics-actions');
- var save=el('button','small main','💾 Salvar e enviar para Próxima');
+ var save=el('button','small main','💾 Salvar e enviar para Próxima');save.disabled=true;panel.dataset.stateLoaded='0';
  search.onclick=async function(){
   if(!track.value.trim()){status.textContent='Informe o título da música para pesquisar.';track.focus();return;}
   search.disabled=true;status.textContent='Consultando o catálogo gratuito de letras…';results.textContent='';
@@ -958,6 +958,7 @@ function requestLyricsPanel(r){
 function applyRequestLyricsState(panel,state){
  var track=panel.querySelector('[data-role="track"]'),artist=panel.querySelector('[data-role="artist"]'),lyrics=panel.querySelector('[data-role="lyrics"]'),status=panel.querySelector('[data-role="status"]'),results=panel.querySelector('[data-role="results"]');
  if(state.track)track.value=state.track;if(state.artist)artist.value=state.artist;if(state.manualText)lyrics.value=state.manualText;
+ panel.dataset.stateLoaded='1';[track,artist,lyrics,search,save].forEach(function(control){control.disabled=false;});
  status.textContent=state.status||'Pesquisa concluída.';
  results.textContent='';
  (state.candidates||[]).forEach(function(candidate){
@@ -982,9 +983,10 @@ function applyRequestLyricsState(panel,state){
 async function loadRequestLyricsState(requestId,panel){
  try{
   var response=await api('reqlyricsstate',requestId),state=JSON.parse(response.status||'{}');
-  if(!state.ok){panel.querySelector('[data-role="status"]').textContent=state.message||'Pedido indisponível.';return;}
+  if(!state.ok){panel.dataset.stateLoaded='1';panel.querySelector('[data-role="status"]').textContent=state.message||'Pedido indisponível.';return;}
   applyRequestLyricsState(panel,state);
- }catch(e){panel.querySelector('[data-role="status"]').textContent='Não foi possível carregar os dados deste pedido.';}
+ }catch(e){panel.dataset.stateLoaded='1';panel.querySelector('[data-role="status"]').textContent='Não foi possível carregar os dados deste pedido.';}
+ finally{['track','artist','lyrics'].forEach(function(role){var control=panel.querySelector('[data-role="'+role+'"]');if(control)control.disabled=false;});panel.querySelectorAll('button').forEach(function(control){control.disabled=false;});}
 }
 function render(s){
  live=s;
