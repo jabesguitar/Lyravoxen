@@ -1,3 +1,17 @@
+# RETOMADA — REFINAMENTO DA PRÉVIA DO CONTROLE REMOTO (01/12/2026)
+
+**Status:** nova prévia apresentada; implementação continua aguardando aprovação.
+- Prévia refinada: `/mnt/data/a_polished_high_contrast_ui_mockup_graphic_showin.png`.
+- Cabeçalho simplificado para somente “Lyravoxen”; selo REDE LOCAL e abas Bíblia/Ao Vivo/Letras/Ajuda permanecem.
+- Bíblia: navegação em duas linhas — versículos anterior/próximo acima, capítulos anterior/próximo abaixo; reduzir levemente a tela mantendo seletores, Projetar, Limpar telão e prévia.
+- Ao Vivo: painel “No telão agora” maior; botões de frase, limpar, seek, pausa e volume menores e próximos; Mais opções recolhe funções secundárias.
+- Letras e Ajuda permanecem como na proposta anterior, sem alterações.
+- Nenhum código foi modificado. Aguardar aprovação da prévia refinada antes de implementar.
+- Histórico detalhado: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- Backup: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
+
+---
+
 
 
 ## 30/11/2026 — Resultado final da navegação por setas: CI #1358 SUCCESS
