@@ -583,6 +583,13 @@ public partial class MainWindow
 
         return JsonSerializer.Serialize(new
         {
+            biblePreview = new
+            {
+                reference = BiblePreviewReferenceText?.Text ?? "",
+                text = BiblePreviewVerseText?.Text ?? "",
+                source = BiblePreviewVersionText?.Text ?? "",
+                state = BibleProjectionStateText?.Text ?? ""
+            },
             now = new
             {
                 title = nowTitle,
