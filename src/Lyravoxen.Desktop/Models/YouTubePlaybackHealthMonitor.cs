@@ -6,8 +6,8 @@ namespace Lyravoxen.Models;
 /// </summary>
 public sealed class YouTubePlaybackHealthMonitor
 {
-    private static readonly TimeSpan BufferingThreshold = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan NoProgressThreshold = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan BufferingThreshold = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan NoProgressThreshold = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan MinimumProgress = TimeSpan.FromSeconds(0.15);
     private static readonly TimeSpan BackwardSeekThreshold = TimeSpan.FromSeconds(0.5);
 

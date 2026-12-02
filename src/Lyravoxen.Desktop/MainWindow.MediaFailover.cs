@@ -34,6 +34,7 @@ public partial class MainWindow
     private double _lastPersistedPlaybackPositionSeconds = double.NaN;
     private bool? _lastYoutubeProbeSucceeded;
     private DateTime _lastYoutubeProbeUtc = DateTime.MinValue;
+    private double _lastYoutubeVolume = 1d;
 
     private void InitializeMediaConnectivityMonitor()
     {
@@ -352,6 +353,7 @@ public partial class MainWindow
 
         var position = Math.Max(0, GetPlaybackSeconds());
         PersistCurrentPlaybackPosition(position, force: true);
+        OfflineVolumeSlider.Value = Math.Clamp(_lastYoutubeVolume, 0d, 1d);
         var match = FindOfflineBackupMatchForCurrentVideo();
         if (match is null)
         {
@@ -413,7 +415,8 @@ public partial class MainWindow
                 YoutubePlayer.CoreWebView2.SetVirtualHostNameToFolderMapping("lyravoxen.local", _playerFolder, CoreWebView2HostResourceAccessKind.Allow);
                 _virtualHostMapped = true;
             }
-            var html = YouTubePlayerPage.Build(videoId, _playerSessionId, position, autoplay: true);
+            var resumeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);
+            var html = YouTubePlayerPage.Build(videoId, _playerSessionId, position, autoplay: true, startVolume: resumeVolume);
             await File.WriteAllTextAsync(Path.Combine(_playerFolder, "index.html"), html);
             YoutubePlayer.Visibility = Visibility.Visible;
             LocalAudioPlayer.Visibility = Visibility.Visible;
@@ -465,6 +468,7 @@ public partial class MainWindow
         }
         if (!_pendingOnlineResume || _pendingOnlineResumeVideo is null) return;
         var onlineVersion = CreateOnlinePlaybackCopy(_pendingOnlineResumeVideo);
+        _lastYoutubeVolume = Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d);
         var preserveEditorDraft = _lyricsEditorHasUnsavedChanges && _lyricsEditorDraft is not null &&
             OfflineLibraryMatcher.AreSameRecording(_currentVideo, onlineVersion);
 
@@ -516,9 +520,11 @@ public partial class MainWindow
         if (YoutubePlayer.CoreWebView2 is null) return false;
         var initial = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds)
             .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        var volumePercent = Math.Round(Math.Clamp(LocalAudioPlayer.Volume, 0d, 1d) * 100d)
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
         await YoutubePlayer.CoreWebView2.ExecuteScriptAsync(
             "if(typeof player !== 'undefined' && player){" +
-            "player.seekTo(" + initial + ", true);player.playVideo();}");
+            "player.setVolume(" + volumePercent + ");player.seekTo(" + initial + ", true);player.playVideo();}");
 
         for (var attempt = 0; attempt < 8; attempt++)
         {

@@ -2778,6 +2778,8 @@ public partial class MainWindow : Window
             if (!root.TryGetProperty("seconds", out var secondsElement)) return;
             var seconds = secondsElement.GetDouble();
             if (!double.IsFinite(seconds) || seconds < 0) return;
+            if (root.TryGetProperty("volume", out var volumeElement) && volumeElement.TryGetDouble(out var volumePercent) && double.IsFinite(volumePercent))
+                _lastYoutubeVolume = Math.Clamp(volumePercent / 100d, 0d, 1d);
             _lastKnownPlaybackSeconds = seconds;
             PersistCurrentPlaybackPosition(seconds);
             var state = root.TryGetProperty("state", out var stateElement) ? stateElement.GetInt32() : -1;
@@ -4422,7 +4424,9 @@ public partial class MainWindow : Window
             SetPendingLocalPlaybackStart(targetSeconds);
             LocalAudioPlayer.Stop();
             LocalAudioPlayer.Source = null;
-            LocalAudioPlayer.Volume = OfflineVolumeSlider.Value;
+            if (_wasAutomaticallySwitchedToOffline)
+                OfflineVolumeSlider.Value = Math.Clamp(_lastYoutubeVolume, 0d, 1d);
+            LocalAudioPlayer.Volume = Math.Clamp(OfflineVolumeSlider.Value, 0d, 1d);
 
             _lastAutomaticCue = -1;
             _manualCueIndex = -1;
@@ -4513,7 +4517,9 @@ public partial class MainWindow : Window
 
     private void OfflineVolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (LocalAudioPlayer is not null) LocalAudioPlayer.Volume = Math.Clamp(e.NewValue, 0d, 1d);
+        var volume = Math.Clamp(e.NewValue, 0d, 1d);
+        _lastYoutubeVolume = volume;
+        if (LocalAudioPlayer is not null) LocalAudioPlayer.Volume = volume;
     }
 
     private void OfflinePositionSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
