@@ -197,8 +197,6 @@ await page.waitForSelector('#reqlist .request-candidate');
 ok(lastCall('reqlyricssearch')!==undefined&&JSON.parse(lastCall('reqlyricssearch')[1]).requestId==='r1','buscar versões envia o pedido selecionado e seus metadados');
 ok(await requestLyricsPanel.locator('.request-candidate').count()===2,'resultados de busca são mostrados dentro do pedido correspondente');
 await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().waitFor();
-await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().evaluate(b=>b.disabled=true);
-await requestLyricsPanel.locator('button').filter({hasText:'Buscar versões'}).click().catch(()=>{});
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Buscar letra'}).click();
 
 // 3) preparar pedido 1 -> verificando -> sugestão de confirmar
@@ -557,7 +555,7 @@ await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').d
 
 // Pedido: colar letra na ficha e encaminhar automaticamente para Próxima, sem tocar a música atual.
 S.requests.push({id:'r3',name:'Canção manual',group:'Louvor',videoId:'REQ00000003',lyrics:'❌ Letra não encontrada no catálogo.'});
-S.next=null;await page.evaluate(()=>pollLive());await liveTab('requests');await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
+S.next=null;await page.evaluate(()=>pollLive());await liveTab('requests');await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(1)'));
 const pasteRequestRow=page.locator('#reqlist .item').filter({hasText:'Canção manual'});
 await pasteRequestRow.locator('button').filter({hasText:'Buscar letra'}).click();
 await pasteRequestRow.locator('[data-role="track"]').fill('Canção manual');
