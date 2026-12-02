@@ -1333,7 +1333,7 @@ public partial class MainWindow
                         "O endereço do pedido não entregou um arquivo MP3/WAV direto.\n\nMotivo: " + downloadError.Message +
                         "\n\nDeseja escolher um MP3/WAV autorizado no computador?",
                         "Download direto indisponível", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                    if (fallback != MessageBoxResult.Yes) return;
+                    if (fallback != MessageBoxResult.Yes) return "Download cancelado.";
                     importLocal = true;
                 }
             }
