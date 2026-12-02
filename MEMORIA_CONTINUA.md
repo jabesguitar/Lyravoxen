@@ -3378,3 +3378,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Arquivos previstos:** `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `tests/js/phone.test.mjs`, Ajuda se o texto precisar esclarecer que o PC executa a tarefa; `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e este relatório.
 - **Critério:** ao escolher prazo no celular, o PC inicia a mesma rotina; o celular recebe confirmação de início sem depender de aguardar o download inteiro; chamadas repetidas para o mesmo pedido não iniciam downloads concorrentes; o arquivo continua sendo salvo no PC com prazo escolhido. CI e teste físico ainda pendentes.
 - **Estado deste registro:** pré-registro feito antes de qualquer alteração de código. Implementação não iniciada.
+
+
+## Implementação — início assíncrono do download Offline pelo Controle remoto (02/12/2026)
+- **Comportamento corrigido:** o comando `reqdownload` do celular não espera mais a conclusão do arquivo na requisição HTTP. Depois de validar pedido e prazo, inicia no computador anfitrião a rotina `ImportOfflineForRequestAsync` em segundo plano e responde imediatamente que o download foi iniciado.
+- **Proteção:** conjunto local impede dois downloads simultâneos do mesmo pedido quando há toques repetidos no celular; a trava é liberada ao terminar a rotina.
+- **Reutilização:** o desktop continua chamando diretamente a mesma rotina e não teve seu fluxo alterado. Permanecem intactos consentimento/autorização, download direto MP3/WAV, fallback para arquivo local, pasta Pedidos recebidos, associação ao pedido, prazo de expiração e gravação da Biblioteca.
+- **Ajuda:** esclarece que o telefone apenas comanda; o PC executa e eventuais confirmações/seleção de arquivo ocorrem no PC.
+- **Arquivos:** `MainWindow.Remote.cs`, `tests/js/phone.test.mjs`, `MainWindow.Help.cs`.
+- **Commits:** implementação `45c9876`; teste `221e271`; Ajuda `f9f7407`.
+- **Testes:** novas asserções estáticas verificam disparo sem aguardar a transferência, proteção contra duplicação, reutilização da rotina desktop e confirmação de início. Ainda não há CI verde nem teste real de download; não declarar a funcionalidade validada até confirmar ambos.
+- **Escopo preservado:** nenhum ajuste na rotina de download compartilhada, botão desktop, player, fila, sincronização, Bíblia ou demais abas.
