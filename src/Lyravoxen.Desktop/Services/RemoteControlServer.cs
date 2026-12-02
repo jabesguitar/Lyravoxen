@@ -313,6 +313,18 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .item:first-child{border-top:0}
 .item .t{flex:1;font-size:15px}
 .item .t small{display:block;color:var(--muted);font-size:12px}
+.request-item-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.request-item-head .t{flex:1;min-width:150px}
+.request-item-actions{display:flex;gap:5px;flex-wrap:wrap}
+.request-item-actions button{width:auto;min-width:0;flex:0 1 auto;padding:7px 9px;font-size:11px}
+.request-lyrics-panel{margin-top:9px;padding:10px;border:1px solid rgba(0,217,245,.22);border-radius:12px;background:rgba(4,18,39,.72)}
+.request-lyrics-panel input,.request-lyrics-panel textarea{width:100%;box-sizing:border-box;margin:5px 0;padding:9px 10px;font-size:14px}
+.request-lyrics-panel textarea{min-height:110px;resize:vertical;white-space:pre-wrap}
+.request-lyrics-panel .request-lyrics-actions{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.request-lyrics-panel .request-lyrics-actions button{width:auto;flex:1;min-width:125px}
+.request-lyrics-panel .request-candidate{border:1px solid rgba(49,113,164,.45);border-radius:10px;padding:9px;margin:7px 0;background:rgba(9,30,62,.75)}
+.request-lyrics-panel .request-candidate-title{font-weight:750;margin-bottom:4px}
+.request-lyrics-panel .request-candidate-preview{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:100px;overflow:auto;margin:6px 0}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .tabs button{font-size:13px;padding:10px 4px;min-height:42px;white-space:nowrap}
 .subtabs{display:grid;gap:5px;margin:8px 0}
@@ -904,6 +916,75 @@ function renderLyricsState(s){
  $('b-lyrics-down').disabled=locked||!hasItems||s.selected>=s.items.length-1;
  // Section, timing and confidence remain in the received data and are not shown on the projection cards.
 }
+function requestLyricsPanel(r){
+ var panel=el('div','request-lyrics-panel');panel.style.display='none';
+ panel.appendChild(el('div','dim','Pesquise uma versão ou cole uma letra autorizada. O texto será vinculado a este pedido e, se a próxima estiver livre, preparado para conferência manual sem interromper a música atual.'));
+ var track=el('input');track.placeholder='Título da música';track.setAttribute('data-role','track');
+ var artist=el('input');artist.placeholder='Autor / intérprete';artist.setAttribute('data-role','artist');
+ var searchActions=el('div','request-lyrics-actions');
+ var search=el('button','small main','🔍 Buscar versões');
+ var status=el('div','dim','');status.setAttribute('data-role','status');
+ var results=el('div','');results.setAttribute('data-role','results');
+ var lyrics=el('textarea');lyrics.placeholder='Ou cole aqui a letra completa. Separe as estrofes com uma linha em branco.';lyrics.setAttribute('data-role','lyrics');
+ var saveActions=el('div','request-lyrics-actions');
+ var save=el('button','small main','💾 Salvar e enviar para Próxima');
+ search.onclick=async function(){
+  if(!track.value.trim()){status.textContent='Informe o título da música para pesquisar.';track.focus();return;}
+  search.disabled=true;status.textContent='Consultando o catálogo gratuito de letras…';results.textContent='';
+  try{
+   var response=await api('reqlyricssearch',JSON.stringify({requestId:r.id,track:track.value.trim(),artist:artist.value.trim()}));
+   var state=JSON.parse(response.status||'{}');
+   if(!state.ok){status.textContent=state.message||'Não foi possível pesquisar.';return;}
+   applyRequestLyricsState(panel,state);
+  }catch(e){status.textContent='Não foi possível concluir a busca. Confira a conexão e tente novamente.';}
+  finally{search.disabled=false;}
+ };
+ save.onclick=async function(){
+  if(lyrics.value.trim().length<20){status.textContent='Cole a letra completa antes de salvar.';lyrics.focus();return;}
+  save.disabled=true;status.textContent='Salvando a letra do pedido…';
+  try{
+   var response=await api('reqlyricspaste',JSON.stringify({requestId:r.id,track:track.value.trim(),artist:artist.value.trim(),text:lyrics.value}));
+   status.textContent=response.status||response.error||'Resposta recebida.';
+   if((response.status||'').includes('Próxima música preparada')){liveSubtab('next');}
+   pollLive();
+  }catch(e){status.textContent='Não foi possível salvar a letra agora.';}
+  finally{save.disabled=false;}
+ };
+ searchActions.appendChild(search);saveActions.appendChild(save);
+ panel.appendChild(track);panel.appendChild(artist);panel.appendChild(searchActions);panel.appendChild(status);panel.appendChild(results);panel.appendChild(el('div','dim','OU COLE UMA LETRA AUTORIZADA'));panel.appendChild(lyrics);panel.appendChild(saveActions);
+ return panel;
+}
+function applyRequestLyricsState(panel,state){
+ var track=panel.querySelector('[data-role="track"]'),artist=panel.querySelector('[data-role="artist"]'),lyrics=panel.querySelector('[data-role="lyrics"]'),status=panel.querySelector('[data-role="status"]'),results=panel.querySelector('[data-role="results"]');
+ if(state.track)track.value=state.track;if(state.artist)artist.value=state.artist;if(state.manualText)lyrics.value=state.manualText;
+ status.textContent=state.status||'Pesquisa concluída.';
+ results.textContent='';
+ (state.candidates||[]).forEach(function(candidate){
+  var card=el('div','request-candidate');
+  var title=el('div','request-candidate-title',(candidate.track||'Música sem título')+(candidate.artist?' — '+candidate.artist:''));
+  var meta=el('div','dim',(candidate.availability==='Synced'?'✅ SINCRONIZADA · '+candidate.cueCount+' tempos':'🟡 SOMENTE TEXTO · sem tempos')+(!candidate.artistMatches?' · confira o intérprete':''));
+  var preview=el('div','request-candidate-preview',candidate.preview||'Prévia não disponível.');
+  var use=el('button','small main','Usar esta versão');
+  use.onclick=async function(){
+   use.disabled=true;status.textContent='Preparando a versão escolhida…';
+   try{
+    var response=await api('reqlyricsuse',JSON.stringify({requestId:state.requestId,candidateIndex:candidate.index}));
+    status.textContent=response.status||response.error||'Resposta recebida.';
+    if((response.status||'').includes('Próxima música preparada')){liveSubtab('next');}
+    pollLive();
+   }catch(e){status.textContent='Não foi possível usar esta versão agora.';}
+   finally{use.disabled=false;}
+  };
+  card.appendChild(title);card.appendChild(meta);card.appendChild(preview);card.appendChild(use);results.appendChild(card);
+ });
+}
+async function loadRequestLyricsState(requestId,panel){
+ try{
+  var response=await api('reqlyricsstate',requestId),state=JSON.parse(response.status||'{}');
+  if(!state.ok){panel.querySelector('[data-role="status"]').textContent=state.message||'Pedido indisponível.';return;}
+  applyRequestLyricsState(panel,state);
+ }catch(e){panel.querySelector('[data-role="status"]').textContent='Não foi possível carregar os dados deste pedido.';}
+}
 function render(s){
  live=s;
  renderBiblePreview(s.biblePreview);
@@ -931,14 +1012,21 @@ function render(s){
  }
  $('reqhead').textContent='📥 Pedidos ('+(s.requestCount||0)+')';
  fillRows($('reqlist'),'req',s.requests,'Nenhum pedido na lista.',function(r){
-  var row=el('div','item'),t=el('div','t',r.name+(r.group?' — '+r.group:''));
+  var row=el('div','item');row.style.display='block';
+  var head=el('div','request-item-head'),t=el('div','t',r.name+(r.group?' — '+r.group:''));
   t.appendChild(el('small','',r.synchronized?'✅ Sincronização salva pronta; será projetada automaticamente ao tocar.':(r.lyrics||'')));
+  var actions=el('div','request-item-actions');
   var b=el('button','small main','Preparar'),bq=el('button','small','➕ Fila');
   var bo=el('button','small',r.offline?'✓ Offline':'⬇ Offline');
+  var bs=el('button','small','🔎 Buscar letra');
   b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
   bo.disabled=!!r.offline;
   if(!r.offline)bo.onclick=function(){act('reqdownload',r.id,true);};
-  row.appendChild(t);row.appendChild(b);row.appendChild(bq);row.appendChild(bo);return row;
+  var panel=requestLyricsPanel(r);
+  bs.onclick=function(){var opening=panel.style.display==='none';panel.style.display=opening?'block':'none';if(opening&&!panel.dataset.loaded){panel.dataset.loaded='1';loadRequestLyricsState(r.id,panel);}};
+  actions.appendChild(b);actions.appendChild(bq);actions.appendChild(bo);actions.appendChild(bs);
+  head.appendChild(t);head.appendChild(actions);
+  row.appendChild(head);row.appendChild(panel);return row;
  });
  fillRows($('recentlist'),'recent',s.recent,'Nenhuma música salva ainda.',libRow);
  var q=s.queue||[];
