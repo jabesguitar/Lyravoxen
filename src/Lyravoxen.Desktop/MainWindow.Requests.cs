@@ -1291,7 +1291,12 @@ public partial class MainWindow
             System.Windows.MessageBox.Show(_requestsWindow ?? this, "Escolha 5, 7, 14 ou 30 dias.", "Validade offline", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        _ = ImportOfflineForRequestAsync(request, days);
+    }
 
+    private async Task<string> ImportOfflineForRequestAsync(SongRequest request, int days)
+    {
+        if (days is not (5 or 7 or 14 or 30)) return "Escolha 5, 7, 14 ou 30 dias.";
         try
         {
             OfflineMediaResult result = null!;
@@ -1299,7 +1304,7 @@ public partial class MainWindow
             var importLocal = false;
             if (isYouTube)
             {
-                if (!EnsureYoutubeDownloadConsent()) return;
+                if (!EnsureYoutubeDownloadConsent()) return "Download cancelado: autorização não confirmada.";
                 try
                 {
                     StatusText.Text = "Preparando componente gratuito e baixando áudio autorizado do YouTube...";
@@ -1311,7 +1316,7 @@ public partial class MainWindow
                         "Não foi possível obter a faixa de áudio M4A deste vídeo.\n\nMotivo: " + downloadError.Message +
                         "\n\nDeseja associar um arquivo MP3/WAV que você já possui e tem autorização para usar?",
                         "Download indisponível", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                    if (fallback != MessageBoxResult.Yes) return;
+                    if (fallback != MessageBoxResult.Yes) return "Download cancelado.";
                     importLocal = true;
                 }
             }
@@ -1340,7 +1345,7 @@ public partial class MainWindow
                     Filter = "Áudios MP3 ou WAV (*.mp3;*.wav)|*.mp3;*.wav",
                     Multiselect = false
                 };
-                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return "Importação cancelada.";
                 result = await _offlineMedia.ImportLocalAsync(dialog.FileName, OfflineMediaFolder);
             }
 
@@ -1383,11 +1388,13 @@ public partial class MainWindow
             RefreshFolders(folder.Id);
             StatusText.Text = "Cópia offline validada e associada ao pedido. Validade até " + expires.ToString("dd/MM/yyyy HH:mm") + ".";
             RefreshRequestsWindow();
+            return StatusText.Text;
         }
         catch (Exception ex)
         {
             AppLog.Error("Falha ao preparar áudio offline para pedido", ex);
             System.Windows.MessageBox.Show(_requestsWindow ?? this, "Não foi possível preparar o áudio: " + ex.Message, "Biblioteca Offline", MessageBoxButton.OK, MessageBoxImage.Error);
+            return "Não foi possível preparar o áudio: " + ex.Message;
         }
     }
 
