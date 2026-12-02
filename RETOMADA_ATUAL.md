@@ -306,3 +306,15 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Arquivo de produção alterado: `src/Lyravoxen.Desktop/MainWindow.Requests.cs`. Nenhuma outra funcionalidade foi modificada. O aviso CS8629 em `LyricsEditor.cs` e avisos CS8602/CS4014 em `MainWindow.xaml.cs` não são erros bloqueantes deste publish e ficaram fora do escopo.
 - Commit: `5645e55c9939ccca2093ae720f3e13fc21de2491`.
 - Validação pendente: executar novamente `dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows-x64` e os testes JS/Playwright no Actions. Não declarar compilação aprovada antes de ver o resultado verde.
+
+
+## ETAPA EM ANDAMENTO — failover automático YouTube ↔ offline (02/12/2026)
+- **Base:** `feature/lyrics-structure-fast-sync`, commit `803613a72a8fd18448f92849b034724ba1ff0d8b` (último build #1572 informado pelo usuário como SUCCESS).
+- **Pedido:** reduzir o atraso de failover/retorno, usar automaticamente a cópia offline já baixada e manter áudio, posição e letra sem operação manual; não alterar o que já funciona.
+- **Relatório analisado:** cópia local correspondente encontrada por ID, mas `Cues=0`; transição tentou iniciar, porém falhou por `IndexOutOfRangeException` em `BuildCurrentLyricsDraftCues → CaptureLyricsEditorDraftBeforeMediaTransition → PlayLocalAudio → SwitchToOfflineAtCurrentPositionAsync`. O estado final também reporta zero frases temporizadas no Ao Vivo.
+- **Diagnóstico de código:** monitor de 1 s, limiares de 3 s buffering/5 s sem avanço, mais duas falhas de sonda; página de player já publica tempo/estado a cada 200 ms. Caminho automático passa pela captura de rascunho do editor, que não deve bloquear o áudio.
+- **Escopo autorizado:** arquivos do monitor/failover e snapshot do editor estritamente necessários; testes de timeline; Ajuda apenas no texto da troca automática; documentação e continuidade. Não alterar layout, ordem/controles, Pedidos, biblioteca persistida, controle remoto, fila, Bíblia, Holyrics ou tema. Não mesclar em `main`.
+- **Critério de sincronização:** preservar e usar cues válidos já carregados. Se tanto a ficha online quanto a cópia offline não tiverem cues, não há tempos para avanço automático da letra; registrar como pré-requisito/limite, nunca fabricar tempos.
+- **Concluído antes do código:** AGENTS, instruções Copilot, memória/retomada e arquivos obrigatórios de continuidade foram consultados; branch e HEAD conferidos; roteiro antigo de failover revisado. Pré-registro foi preparado para commit separado antes do código.
+- **Pendências:** implementar; incluir testes para transições/limiares e captura resiliente; rodar cloud-worker-tests, Help coverage, C# static, offline media tests, timeline e build Windows; revisar diff; testar queda/retorno de rede e projeção no PC do usuário.
+- **Próxima ação:** concluir o pré-registro no GitHub e então aplicar a correção mínima; confirmar o run/artefatos antes de pedir instalação.
