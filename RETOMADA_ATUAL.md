@@ -339,3 +339,13 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - A lista de execuções do GitHub Actions ainda não apresenta run associado a esse HEAD (nem ao commit anterior `c9f3f05`); o último verde continua sendo #1572 no código-base `803613a`.
 - O conector disponível permite editar/commitar, mas não executar `workflow_dispatch`. Portanto, não há build, testes, Portable ZIP ou instalador validados para esta etapa.
 - Próximo passo: GitHub → Actions → Windows build → Run workflow → selecionar `feature/lyrics-structure-fast-sync`; depois conferir os dois jobs e artefatos.
+
+
+## ETAPA EM ANDAMENTO — limites da Bíblia + retomada automática do failover (02/12/2026)
+- Pedido: corrigir excesso de versículo para o máximo real do capítulo, manter capítulo no máximo do livro; failover deve retomar ponto/volume e voltar ao YouTube sem clique manual; investigar latência aproximada de 4 s.
+- Evidências: três capturas do usuário em 02/12/2026; Bíblia Habacuque 3 com entrada 201; failover offline reiniciou do começo/volume diferente; retorno online exigiu Play.
+- Auditoria: capítulo já tem clamp; versículo apenas valida 1–176 e rejeita excesso. Contagem precisa vir da fonte selecionada. Failover usa GetPlaybackSeconds + MediaOpened seek; offline recebe OfflineVolumeSlider.Value; retorno depende de sonda HTTP e confirmação.
+- Backup: backup/pre-bible-clamp-failover-resume-2026-12-02-2679701, base 2679701e34a8a1e2dc10317795b87eeaec95f594.
+- Escopo: QuickBible e contagem; failover/volume/posição; testes; Ajuda; Controle remoto apenas se necessário. Não tocar nas demais abas; sem merge em main.
+- Estado: pré-registro e auditoria inicial concluídos; implementação ainda não iniciada. Build #1576 anterior cancelado; #1575 sucesso apenas documental.
+- Próxima ação: confirmar fonte da contagem e rastrear posição/volume/estado; implementar e rodar testes/CI.
