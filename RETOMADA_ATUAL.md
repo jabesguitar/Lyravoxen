@@ -1,3 +1,29 @@
+# RETOMADA PRIORITÁRIA — REFINAMENTO DA PRÉVIA DO CONTROLE REMOTO (01/12/2026)
+
+**Status:** prévia refinada apresentada; implementação não iniciada e aguardando aprovação final.
+
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch: `feature/lyrics-structure-fast-sync`.
+- HEAD de referência do layout atual: `016f8dda61b6a7679a89fea8f45312d1eb99d163`.
+- Backup: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
+- Histórico detalhado: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+
+## Alterações da prévia refinada
+- Cabeçalho com somente “Lyravoxen”; remover texto “CONTROLE REMOTO”; manter “REDE LOCAL”.
+- Quatro abas principais em uma linha.
+- **Bíblia:** diminuir um pouco o painel; Versículo anterior/próximo na primeira linha e Capítulo anterior/próximo abaixo; manter pesquisa, seletores, projetar, limpar e prévia.
+- **Ao Vivo:** painel “No telão agora” maior; botões menores e agrupados; preservar frase anterior/próxima, limpar, ±10 segundos, pausa/continuar e volume.
+- **Letras e Ajuda:** permanecem idênticas à proposta anterior, sem refinamentos nesta revisão.
+- Mockup revisado: `/mnt/data/a_polished_high_contrast_ui_mockup_graphic_showin.png`.
+
+## Preservações
+Nenhuma alteração no código foi feita. Não remover comandos existentes, não mexer na reprodução, áudio, projeção, sincronização, fila, Pedidos ou integração Holyrics. Ocultar metadados de blocos somente na apresentação; manter dados internos de sincronização.
+
+## Próxima ação
+Aguardar aprovação explícita da prévia revisada. Depois implementar apenas o layout aprovado, atualizar a Ajuda se a posição dos comandos mudar, rodar os testes mobile/Worker/Help/C#/WPF e gerar os novos artefatos. Não mesclar em `main`.
+
+---
+
 # RETOMADA — REFINAMENTO DA PRÉVIA DO CONTROLE REMOTO (01/12/2026)
 
 **Status:** nova prévia apresentada; implementação continua aguardando aprovação.
