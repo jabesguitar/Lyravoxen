@@ -11,7 +11,7 @@ const S={pin:'1234',now:null,next:null,manual:false,lib:[{id:'LIB00000001',title
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
  log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,synchronized:false,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
-const live=()=>({queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
+const live=()=>({biblePreview:{reference:'João 3:16',text:'Porque Deus amou o mundo de tal maneira',source:'Almeida Revista e Corrigida · prévia local',state:'PRONTO PARA PROJETAR'},queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
  next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
 const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
@@ -109,6 +109,8 @@ const dialogs=[]; page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
 await page.route(/ytimg\.com/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64')}));
 const text=async id=>(await page.textContent('#'+id))||'';
 const lastCall=c=>[...S.log].reverse().find(x=>x[0]===c);
+const liveTab=async key=>page.click('#live-tab-'+key);
+const lyricsTab=async key=>page.click('#lyrics-tab-'+key);
 
 // 1) PIN errado e certo
 await page.goto(base);
@@ -118,6 +120,10 @@ ok(await page.isVisible('#pinbox'),'PIN errado volta a pedir o PIN');
 await page.fill('#pin','1234'); await page.click('text=Entrar'); await page.waitForSelector('#app',{state:'visible'});
 await page.waitForFunction(()=>document.getElementById('st').textContent.includes('Bíblia'),null,{timeout:6000});
 ok((await text('st')).includes('Bíblia'),'PIN certo mostra o estado da Bíblia');
+await page.setViewportSize({width:360,height:900});
+const mainTabRects=await page.locator('.tabs button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width};}));
+ok(mainTabRects.length===4&&mainTabRects.every(r=>r.width>0&&Math.abs(r.top-mainTabRects[0].top)<2),'as quatro abas principais permanecem na mesma linha em tela de 360 px');
+await page.setViewportSize({width:390,height:900});
 
 // Ajuda do controle móvel deve abrir sem comandar player, fila ou sincronização.
 await page.click('#t-help');
@@ -126,9 +132,13 @@ ok((await text('p-help')).includes('O rascunho é isolado pelo vídeo'),'aba Aju
 ok((await text('p-help')).includes('correspondência ambígua'),'aba Ajuda explica quando não reaproveitar tempos');
 await page.click('#t-bible');
 await page.waitForFunction(()=>document.getElementById('p-bible').style.display==='block');
+await page.waitForFunction(()=>document.getElementById('biblePreviewReference').textContent==='João 3:16');
+ok((await text('biblePreviewText')).includes('Porque Deus amou o mundo'),'prévia bíblica mostra o versículo selecionado');
+ok((await text('biblePreviewSource')).includes('prévia local'),'a prévia informa a fonte local');
+ok(await page.evaluate(()=>document.getElementById('qrbutton').closest('#p-bible')!==null),'QR dos pedidos pertence à aba Bíblia');
 
 // 2) aba Ao vivo vazia
-await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
+await page.click('#t-live'); await liveTab('requests'); await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
 ok((await text('nowline')).includes('Nenhuma música tocando'),'sem música: mensagem no telão');
 ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos começa recolhido');
 await page.locator('#requestsPanel summary').click();
@@ -159,6 +169,7 @@ ok((await text('st')).includes('Letra confirmada'),'a mensagem de confirmação 
 
 // 5) tentar preparar outro pedido com próxima existente => pergunta
 dialogs.length=0;
+await liveTab('requests');
 await page.locator('#reqlist button').first().click(); await page.waitForTimeout(500);
 ok(dialogs.some(d=>d.includes('Trocar a próxima')),'pede confirmação antes de trocar a próxima');
 ok(lastCall('reqpick')[1]==='r2|1','troca enviada com flag de substituição');
@@ -190,12 +201,14 @@ await page.click('text=⏯ Pausar / continuar'); await page.waitForFunction(()=>
 ok(true,'pausar atualiza o estado');
 
 // 9) biblioteca: buscar e escolher
+await liveTab('library');
 ok((await page.locator('#libraryPanel').getAttribute('open'))===null,'painel da biblioteca começa recolhido');
 await page.locator('#libraryPanel summary').click();
 await page.fill('#lq','santo'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 ok((await page.locator('#liblist .item').count())===1&&(await text('liblist')).includes('letra sincronizada'),'busca na biblioteca mostra o resultado e a situação da letra');
 dialogs.length=0; await page.click('#liblist button:has-text("Próxima")'); await page.waitForFunction(()=>document.getElementById('nextbody').style.display==='block');
-ok(lastCall('libpick')[1]==='LIB00000001|next'&&dialogs.length===0,'biblioteca: preparar como próxima (sem próxima anterior, sem confirmação)');
+ok(lastCall('libpick')[1]==='LIB00000001|next'&&dialogs.length===0&&await page.evaluate(()=>document.getElementById('live-next').style.display==='block'),'biblioteca: preparar como próxima muda automaticamente para a subaba Próxima');
+await liveTab('library');
 dialogs.length=0; await page.click('#liblist button:has-text("Tocar já")'); await page.waitForTimeout(500);
 ok(dialogs.some(d=>d.includes('Tocar esta música agora')&&d.includes('será trocada')),'tocar já pede confirmação e avisa que troca a atual');
 ok(lastCall('libpick')[1]==='LIB00000001|play','biblioteca: tocar já');
@@ -209,6 +222,7 @@ await page.waitForFunction(()=>document.getElementById('nowline').textContent.in
 ok(true,'encerrar limpa o telão');
 
 // 11) verificar com nomes digitados
+await liveTab('library');
 await page.fill('#lq','reconstr'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 await page.click('#liblist button:has-text("Próxima")'); await page.waitForFunction(()=>document.getElementById('nextbody').style.display==='block');
 await page.fill('#nt','Reconstrução'); await page.fill('#na','Eliã Oliveira'); await page.click('text=🔎 Verificar com estes nomes'); await page.waitForTimeout(500);
@@ -221,7 +235,7 @@ ok(lastCall('ref')[1]==='João 3 16','aba Bíblia continua enviando a referênci
 
 
 // 12b) novidades: limpar telão, não usar / criar letra, nomes, marcação por toque, salvas
-await page.click('#t-live');
+await page.click('#t-live'); await liveTab('next');
 S.now={title:'Grande é o Senhor — Adhemar',state:'tocando',line:'Grande é o Senhor',nextLine:'E digno de louvor'}; S.manual=false; S.hasCues=true; S.hasText=false;
 S.next=mkNext('REQ00000077','Santo — Fernandinho','synced'); S.checkingUntil=0; S.next.track='Fernandinho'; S.next.artist='Santo';
 await page.waitForFunction(()=>document.getElementById('confirmbox').style.display==='block',null,{timeout:6000});
@@ -271,7 +285,7 @@ S.hasCues=true; S.tap={active:false,marked:0,total:0,nextLine:''};
 
 
 // 12c) som do computador no celular
-S.level='55'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('vu').style.width==='55%',null,{timeout:4000});
+S.level='55'; await page.click('#t-live'); await liveTab('more'); await page.waitForFunction(()=>document.getElementById('vu').style.width==='55%',null,{timeout:4000});
 ok((await text('vutxt')).includes('saindo som'),'medidor mostra que está saindo som no PC');
 S.level='0'; await page.waitForFunction(()=>document.getElementById('vu').style.width==='0%',null,{timeout:4000});
 ok((await text('vutxt')).includes('Silêncio'),'medidor mostra silêncio');
@@ -293,6 +307,7 @@ await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show
 
 // 12d) link colado, fila, tocar sozinha, buscar texto
 S.next=null; S.queue=[]; S.requests=[{id:'rq1',name:'Pedido um',group:'Jovens',videoId:'REQ00000011',lyrics:'🟡 Letra só em texto'}]; S.now={title:'Tocando — X',state:'tocando',line:'linha',nextLine:'outra'}; S.hasCues=false; S.hasText=false; S.tap={active:false,marked:0,total:0,nextLine:''};
+await liveTab('next');
 await page.waitForFunction(()=>document.getElementById('nextempty').style.display!=='none',null,{timeout:6000});
 await page.fill('#nl','isso não é link'); await page.click('text=▶ Como próxima'); await page.waitForTimeout(400);
 ok((await text('st')).includes('Esse link não é')&&(await page.inputValue('#nl'))==='isso não é link','link inválido: avisa e mantém o texto digitado');
@@ -306,22 +321,27 @@ await page.fill('#nl','https://youtu.be/qqqqqqqqqqq'); await page.click('text=�
 ok(lastCall('qadd')[1]==='url|https://youtu.be/qqqqqqqqqqq','➕ Na fila envia o link');
 await page.waitForFunction(()=>document.getElementById('queuecard').style.display==='block',null,{timeout:6000});
 ok((await text('queuehead')).includes('(1)')&&(await text('queuelist')).includes('1. url:https://youtu.be/qqqqqqqqqqq'),'fila aparece com a música');
+await liveTab('requests');
 await page.locator('#reqlist button:has-text("Fila")').first().click(); await page.waitForTimeout(400);
 ok(lastCall('qadd')[1]==='req|rq1','pedido ➕ Fila');
 await page.waitForFunction(()=>document.getElementById('queuehead').textContent.includes('(2)'),null,{timeout:6000}); ok(true,'fila com 2 músicas');
+await liveTab('library');
 await page.click('#liblist button:has-text("Fila")').catch(()=>{});
 await page.fill('#lq','santo'); await page.click('text=🔍 Buscar'); await page.waitForSelector('#liblist .item');
 await page.locator('#liblist button:has-text("Fila")').first().click(); await page.waitForTimeout(400); ok(lastCall('qadd')[1]==='LIB00000001'.replace(/^/,'lib|'),'biblioteca ➕ Fila');
+await liveTab('queue');
 await page.locator('#queuelist button:has-text("✖")').first().click(); await page.waitForTimeout(500); ok(lastCall('qremove')[1]==='0','✖ tira da fila');
 dialogs.length=0; await page.click('text=🗑 Limpar fila'); await page.waitForTimeout(500); ok(dialogs.some(d=>d.includes('Limpar a fila'))&&lastCall('qclear')!==undefined,'limpar fila pede confirmação');
 await page.waitForFunction(()=>document.getElementById('queuecard').style.display==='none',null,{timeout:6000}); ok(true,'fila vazia some');
 // tocar a próxima sozinha
+await liveTab('next');
 ok((await text('advbtn')).includes('DESLIGADO'),'tocar sozinha começa desligado'); await page.click('#advbtn'); await page.waitForFunction(()=>document.getElementById('advbtn').textContent.includes('LIGADO')&&!document.getElementById('advbtn').textContent.includes('DESLIGADO'),null,{timeout:6000}); ok(true,'ligar tocar sozinha');
 // buscar texto automático (só com chave)
 ok(!(await page.isVisible('#fetchbtn'))&&!(await page.isVisible('#b-fetch-now')),'sem chave do Vagalume: botões de buscar texto escondidos');
 S.canFetchText=true; await page.waitForFunction(()=>document.getElementById('fetchbtn').style.display==='block'&&document.getElementById('b-fetch-now').style.display==='block',null,{timeout:6000}); ok(true,'com chave: botões de buscar texto aparecem (próxima e música atual)');
 await page.fill('#nt','Santo'); await page.fill('#na','Fernandinho'); await page.click('#fetchbtn'); await page.waitForTimeout(500);
 ok(lastCall('lyricsfetch')[1]==='next|Santo\nFernandinho'&&(await text('st')).includes('Vagalume'),'buscar texto da próxima envia música e intérprete');
+await liveTab('more');
 await page.click('#b-fetch-now'); await page.waitForTimeout(500); ok(lastCall('lyricsfetch')[1]==='now|','buscar texto da música que toca');
 S.canFetchText=false; S.hasCues=true; S.next=null; S.queue=[];
 
