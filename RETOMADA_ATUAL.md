@@ -225,3 +225,12 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Preservação:** sem alteração da ordem dos controles da aba Cadastro de Letras, nem dos comandos antigos de busca/navegação/projeção, player/áudio, fila, pedidos, biblioteca, sincronização ou integração Holyrics.
 - **Limite da validação:** Playwright e build Windows passaram. Falta teste físico no computador/celular do usuário, inclusive seleção de livro/capítulo/versículo com catálogo real e projeção no Holyrics. Nenhum merge em `main` foi realizado.
 - **Próxima ação:** baixar o instalador ou ZIP do run #1522, instalar/testar e relatar qualquer diferença visual ou funcional concreta. Não refazer etapas automáticas já aprovadas sem evidência de regressão.
+
+
+## 02/12/2026 — Ajuste final do Controle remoto > Bíblia (em validação)
+- **Pedido autorizado:** retirar somente o quadro inferior de capítulo numérico (informação “Selecionado”, campo e botão “Ir para capítulo”); mover o QR dos pedidos para logo após os controles; ampliar a prévia do telão. Manter pesquisa, seletores Livro/Capítulo/Versículo, Projetar, Limpar telão e navegação por versículo/capítulo.
+- **Baseline:** branch `feature/lyrics-structure-fast-sync`, versão documental #1523 / commit de referência `d5d469568204fd6b08a853c8395d1ad8a98b77a5`. Backup criado: `backup/pre-remove-bible-chapter-box-2026-12-02-d5d4695`.
+- **Implementação:** removido apenas o cartão de capítulo manual e seus estilos/atualização visual no HTML móvel; mantido o comando legado `biblechapter` no servidor para não quebrar compatibilidade. QR já estava depois dos controles e permanece nesse lugar. Prévia ampliada de 155–175 px para 230–250 px, inclusive no breakpoint móvel. Ajuda atualizada para refletir seletores, confirmação explícita por Projetar e nova ordem QR/prévia.
+- **Proteção funcional:** não alterados comandos bíblicos ativos, integração Holyrics, Ao Vivo, Letras, Cadastro de Letras, Pedidos, fila, Biblioteca, player, sincronização ou código WPF de projeção.
+- **Testes atualizados:** Playwright agora exige ausência do campo/botão removidos, prévia entre 220–270 px e QR entre controles e prévia; mantém testes de seleção Livro/Capítulo/Versículo sem projeção automática, botão Projetar, referência completa e demais abas.
+- **Status:** alterações registradas no código e nos arquivos de continuidade; testes/CI ainda precisam executar. Não declarar compilação aprovada até o GitHub Actions concluir com sucesso.
