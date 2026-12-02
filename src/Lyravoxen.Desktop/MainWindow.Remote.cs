@@ -145,7 +145,7 @@ public partial class MainWindow
                     case "reqdownload":
                     {
                         RemoteRequestOfflineInput? input;
-                        try { input = System.Text.Json.JsonSerializer.Deserialize<RemoteRequestOfflineInput>(argument); }
+                        try { input = System.Text.Json.JsonSerializer.Deserialize<RemoteRequestOfflineInput>(argument, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
                         catch { input = null; }
                         if (input is null || string.IsNullOrWhiteSpace(input.RequestId))
                             return "Não foi possível identificar o pedido.";
