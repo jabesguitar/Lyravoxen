@@ -3343,3 +3343,11 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Ajuda do Ao Vivo e da Bíblia atualizada. Controle remoto não alterado: não há controle móvel relacionado a esses dois comportamentos que precise mudar.
 - CI: #1579 (commit 16a5d12) e #1580 (f4e079a) falharam no C# static checks porque a versão inicial aguardava a prévia local antes de prosseguir com a saída Holyrics. Correção aplicada em fce3b46. #1581 (0232a41) foi interrompida por push posterior. Execução #1582 (fce3b46) estava em andamento na hora deste registro; confirmar o resultado final e artefatos antes de instalar.
 - Validação ainda pendente: build WPF/Windows, testes Timeline, geração de Portable/instalador e teste físico de queda/retorno da internet, conferência do volume e do ponto real. O CI não substitui o teste no computador do usuário.
+
+
+## Correção da CI #1583 — prioridade do buffering (02/12/2026)
+- Diagnóstico confirmado no log: o teste falhou em `player health: buffering below 1.5 seconds is tolerated` (Program.cs linha 815). O monitor aplicava o relógio de ausência de progresso mesmo enquanto o estado do player era BUFFERING, causando failover antes do fim da tolerância de buffering.
+- Correção em `YouTubePlaybackHealthMonitor.IsStalled`: quando existe buffering ativo, somente o cronômetro de buffering decide; o relógio de ausência de progresso volta a valer após sair do buffering.
+- A bateria de testes já cobre a tolerância de buffering, disparo após o limite, retomada de progresso, ausência de progresso, pausa e seek para trás.
+- A CI #1583 falhou apenas na etapa `Test cue timeline`; `cloud-worker-tests` passou e os testes de limites bíblicos passaram antes da falha. A compilação/artefatos ainda não foram validados.
+- Próxima etapa: confirmar o novo run completo e corrigir qualquer falha adicional antes de distribuir o Portable.
