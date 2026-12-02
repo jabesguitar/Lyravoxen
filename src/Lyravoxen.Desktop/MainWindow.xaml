@@ -213,8 +213,8 @@
   </Style>
  </Window.Resources>
  <Grid Margin="0">
-  <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#04152C" BorderBrush="#0879A5" BorderThickness="0,0,1.5,0" Padding="7,12,7,12">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="1" Background="#04152C" BorderBrush="#0879A5" BorderThickness="1.5,0,0,0" Padding="7,12,7,12">
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,12">
@@ -268,7 +268,7 @@
     </StackPanel>
    </Grid>
   </Border>
-  <Grid Grid.Column="1" Margin="10,8,12,10">
+  <Grid Grid.Column="0" Margin="10,8,12,10">
 
   <Image Source="pack://siteoforigin:,,,/Assets/Lyravoxen_Icone_App_1024.png" Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,35" Stretch="Uniform" Opacity="0.045" IsHitTestVisible="False"/>
  <TabControl x:Name="WorkspaceTabs" Background="{DynamicResource Bg}" BorderThickness="0" TabStripPlacement="Top" SelectionChanged="WorkspaceTabs_SelectionChanged">
