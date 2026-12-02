@@ -114,3 +114,15 @@ Seis telas de prévia foram geradas nesta conversa:
 - **Próxima ação:** após aprovação, implementar somente o layout aprovado em `RemoteControlServer.cs`, preservando os contratos de comandos/JSON, player, áudio, projeção, sincronização, fila, pedidos, PIN e integração Holyrics. Atualizar Help se a localização das funções mudar e rodar os testes/CI antes de gerar Portable/instalador.
 
 ---
+
+## 02/12/2026 — Aprovação explícita e pré-registro da implementação
+
+- **Decisão do usuário:** a prévia refinada do controle remoto está aprovada; implementar conforme ela. O usuário pediu conferir a execução #1462 e continuar do estado atual, sem reiniciar o trabalho.
+- **Auditoria #1462:** workflow run `46799814584`, commit `473771e`; falha na etapa `Check project continuity protocol` porque `RETOMADA_ATUAL.md` não continha o marcador `Objetivo ativo`. As etapas seguintes foram ignoradas e o job `build` ficou `skipped`. Não houve compilação Windows nesta execução.
+- **Arquivos do commit #1462:** somente este histórico temático foi alterado; `RemoteControlServer.cs` permaneceu com a interface antiga.
+- **Evidência da interface ainda não implementada no HEAD-base:** cabeçalho ainda mostra “CONTROLE REMOTO”; quatro abas usam CSS de três colunas; QR global fora de `p-bible`; Bíblia sem cartão de prévia; Ao Vivo e Letras continuam em sequência vertical; cartões incluem seção/ocorrência, tempo e estado.
+- **Backup antes do código:** criada a branch `backup/pre-remote-layout-implementation-2026-12-02-473771e`, sobre o HEAD-base `473771e`.
+- **Escopo aprovado:** cabeçalho compacto; quatro abas numa linha; QR exclusivo da Bíblia; prévia bíblica; Bíblia compacta com versículo anterior/próximo e capítulo anterior/próximo em linhas separadas; Ao Vivo com área atual maior e subabas para Próxima/Pedidos/Fila/Biblioteca/Mais; Letras com Preparar/Blocos/Sincronizar; cartões somente com número e texto; Ajuda com a navegação atualizada.
+- **Preservação:** não remover botões por suposição. Manter semântica dos comandos, player, áudio, volume, seek, projeção, sincronização, Pedidos, fila, biblioteca, PIN, Holyrics e contratos JSON/API. Ocultar section/time/status apenas na camada visual; não apagar metadados internos.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, campos mínimos da prévia bíblica no produtor do JSON se necessário, `tests/js/phone.test.mjs`, Ajuda móvel e os registros de continuidade.
+- **Próxima ação:** implementar, executar testes mobile/Worker/Help/C#/Windows, revisar logs e diff, gerar artefatos somente após CI verde. Teste manual no telefone permanece pendente.
