@@ -365,7 +365,6 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
  .bible-preview-text{min-height:230px;max-height:250px;font-size:18px;padding:10px}
  #biblePreviewText{min-height:230px;max-height:250px}
 
- .bible-chapter-row button{min-width:72px}
  .live-stage .live-end-row{grid-template-columns:1.2fr .8fr 1fr;gap:4px}
  .live-stage .live-end-row button{font-size:10px;min-height:32px;padding:6px 2px}
  #lyricslist{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
