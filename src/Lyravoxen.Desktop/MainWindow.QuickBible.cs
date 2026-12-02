@@ -299,10 +299,17 @@ public partial class MainWindow
 
                 _bibleQuickEntryStage = BibleQuickEntryStage.Verse;
                 _bibleQuickVerseInput = "";
-                // A prévia local também fornece a contagem para limitar a digitação,
-                // mesmo quando a saída final selecionada é o Holyrics.
-                await _bibleLocalCatalogLoadTask;
-                await ReloadBibleChapterTextAsync();
+                var selectedBibleSource = BibleSourceBox.SelectedItem as BibleSourceOption;
+                if (selectedBibleSource is { IsHolyrics: true })
+                {
+                    // A saída Holyrics não pode aguardar o catálogo local; a prévia carrega em paralelo.
+                    _ = ReloadBibleChapterTextAsync();
+                }
+                else
+                {
+                    await _bibleLocalCatalogLoadTask;
+                    await ReloadBibleChapterTextAsync();
+                }
                 UpdateBibleQuickEntryOverlay("VERSÍCULO  ·  Capítulo " + chapter + " selecionado. Digite o versículo e pressione Enter para projetar.");
                 return;
             }
@@ -312,14 +319,19 @@ public partial class MainWindow
                 UpdateBibleQuickEntryOverlay("Digite um número de versículo válido.");
                 return;
             }
+            var selectedSource = BibleSourceBox.SelectedItem as BibleSourceOption;
             var maximumVerse = GetBibleQuickVerseMaximum();
-            if (!maximumVerse.HasValue)
+            if (!maximumVerse.HasValue && selectedSource is not { IsHolyrics: true })
             {
                 UpdateBibleQuickEntryOverlay("A contagem de versículos da prévia ainda não está disponível. Aguarde o carregamento do capítulo e tente novamente.");
                 return;
             }
-            verse = BibleReferenceParser.ClampVerseNumber(verse, maximumVerse.Value);
-            _bibleQuickVerseInput = verse.ToString();
+            // Se a saída for Holyrics e a prévia local ainda não chegou, a validação é delegada ao Holyrics.
+            if (maximumVerse.HasValue)
+            {
+                verse = BibleReferenceParser.ClampVerseNumber(verse, maximumVerse.Value);
+                _bibleQuickVerseInput = verse.ToString();
+            }
             var reference = _bibleQuickSelectedBook.Name + " " + _bibleQuickChapterInput + ":" + verse;
             CloseBibleQuickEntry();
             BibleSearchBox.Text = reference;
