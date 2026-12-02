@@ -195,6 +195,7 @@ ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'co
 ok(remoteCommandSource.includes('CompleteRemoteRequestOfflineAsync(request, input.Days)'),'comando móvel inicia no computador a rotina offline sem aguardar o download inteiro na conexão HTTP');
 ok(remoteCommandSource.includes('_remoteRequestOfflineDownloads.Add(request.Id)'),'controle remoto impede downloads duplicados para o mesmo pedido');
 ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, days)'),'execução remota reutiliza exatamente a rotina de download já usada pelo desktop');
+ok(remoteCommandSource.includes('_remoteRequestOfflineDownloads.Remove(request.Id)'),'trava do pedido é liberada quando o download remoto termina');
 ok(remoteCommandSource.includes('Download iniciado no computador'),'controle recebe confirmação explícita de que o PC iniciou o download');
 // O prompt de prazo é esperado; zerar o histórico para testar apenas confirmações posteriores.
 dialogs.length=0;
