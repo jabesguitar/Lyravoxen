@@ -3149,3 +3149,10 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Nenhuma alteração adicional de teste é necessária porque a própria asserção de geometria detectou corretamente o conflito de especificidade.
 - Build Windows ficou `skipped` por depender do Playwright móvel. Não existe artefato final desta rodada ainda.
 - Próxima ação: aplicar a regra CSS específica, conferir a ordem da cascata, submeter CI e verificar Playwright móvel + build Windows antes de concluir.
+## Marco de validação — Playwright verde; build Windows em andamento (02/12/2026)
+- Workflow: [#46893186313](https://github.com/jabesguitar/Lyravoxen/actions/runs/46893186313), HEAD `2d4a304fe3eace2c84ad4a7e68b44d22ded6b4ff`.
+- Correção CSS da prévia: `#biblePreviewText` agora define altura mínima 260 px em geral e 245 px em viewport móvel até 390 px; seletor ID tem especificidade suficiente para vencer a regra antiga `.slide.mini`.
+- **cloud-worker-tests concluído com sucesso:** continuidade, offline service, Help coverage, C# static checks, Worker, Chromium, formulário público e Playwright móvel, tudo `success`. A asserção anterior de 96 px foi resolvida; agora a prévia satisfaz a medida mínima, e os testes do Ao Vivo/Letras continuam verdes.
+- **build Windows:** job `build` em execução. Já passaram `Generate application icon`, `Generate compact Windows splash`, `Setup .NET`, `Restore` e `Setup Rust toolchain`. O passo corrente é `Build native adblock engine`; ainda não houve confirmação do WPF `Build`, timeline, ZIP ou instalador.
+- **Status real:** controle remoto e testes móveis aprovados; compilação e artefatos Windows ainda não concluídos. Não liberar artefato final até o job `build` concluir `success` e disponibilizar os uploads.
+- **Próxima ação de retomada:** consultar run #46893186313, continuar pelo passo `Build native adblock engine`, verificar build WPF, native bundle, uBlock Origin Lite, teste cue timeline, ZIP portátil e instalador. Em caso de falha, ler o log exato e corrigir antes de concluir.
