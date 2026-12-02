@@ -20,6 +20,8 @@ public partial class MainWindow
     private RemoteControlServer? _remote;
     // Evita que toques repetidos no celular iniciem downloads concorrentes para o mesmo pedido.
     private readonly HashSet<string> _remoteRequestOfflineDownloads = new(StringComparer.Ordinal);
+    // Último retorno do download remoto, exibido no cartão do mesmo pedido no celular.
+    private readonly Dictionary<string, string> _remoteRequestOfflineResults = new(StringComparer.Ordinal);
 
     private static readonly string RemotePinFile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "remote-pin.txt");
@@ -75,11 +77,13 @@ public partial class MainWindow
         try
         {
             var result = await ImportOfflineForRequestAsync(request, days);
+            _remoteRequestOfflineResults[request.Id] = result;
             AppLog.Info("Download offline solicitado pelo controle remoto para o pedido " +
                         request.Id + ": " + result);
         }
         catch (Exception ex)
         {
+            _remoteRequestOfflineResults[request.Id] = "Não foi possível concluir o download offline: " + ex.Message;
             AppLog.Error("Falha inesperada no download offline iniciado pelo controle remoto", ex);
         }
         finally
@@ -159,6 +163,7 @@ public partial class MainWindow
                             return "Este pedido já possui cópia offline válida.";
                         if (!_remoteRequestOfflineDownloads.Add(request.Id))
                             return "O download deste pedido já está em andamento no computador.";
+                        _remoteRequestOfflineResults[request.Id] = "";
                         StatusText.Text = "Download offline iniciado pelo controle remoto: " + request.Name +
                                           " · validade de " + input.Days + " dias.";
                         _ = CompleteRemoteRequestOfflineAsync(request, input.Days);
