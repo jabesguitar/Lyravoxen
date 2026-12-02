@@ -367,7 +367,7 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 @media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:11px;padding:7px 3px;min-height:34px}
  .bible-controls button{font-size:11px;min-height:34px;padding:7px 3px}
  .bible-preview-text{min-height:155px;max-height:175px;font-size:18px;padding:10px}
- #biblePreviewText{min-height:245px;max-height:320px}
+ #biblePreviewText{min-height:155px;max-height:175px}
 
  .bible-chapter-row button{min-width:72px}
  .live-stage .live-end-row{grid-template-columns:1.2fr .8fr 1fr;gap:4px}

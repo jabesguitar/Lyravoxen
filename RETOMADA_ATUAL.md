@@ -203,3 +203,8 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - `LyricsLineCardsList` agora usa WrapPanel 244×150 e margens/padding menores para caber três cartões por linha na largura útil. O cartão mostra somente “Bloco N” e o texto da letra.
 - Dados internos de seção, ocorrência, tempo, confiança, revisão e estado continuam preservados na classe `LyricsEditorCard`; apenas a apresentação foi simplificada. Eventos, ordem dos controles, clique/projeção e sincronização não foram alterados.
 - Verificador estático atualizado para as novas dimensões e largura interna. Build/CI ainda pendentes.
+
+
+## 02/12/2026 — Correção da cascata CSS da prévia móvel
+- Primeiro Playwright da etapa detectou uma falha: no breakpoint de até 390 px, o seletor `#biblePreviewText` ainda mantinha min-height 245 px, vencendo a regra geral de 155 px. Corrigido o override móvel para 155–175 px. A falha foi de cascata CSS, não de QR ou comandos.
+- Novo Playwright e build Windows ainda pendentes.
