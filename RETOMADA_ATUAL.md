@@ -72,3 +72,13 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Uma tentativa intermediária publicou o HTML em caminho incorreto `src/Lyravoxen/Services/RemoteControlServer.cs`; foi removida no commit `b4d6aa092fd9b7a2fe66a198edc88ccac3a9182f`. O serviço correto é somente `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`; a cópia indevida já não existe na branch.
 - Ainda **não** houve execução de Playwright, Worker tests ou build Windows para estes commits. Não considerar concluído.
 - Próxima ação: pré-registrar e corrigir o painel de colagem, revisar IDs e estado dos painéis, adaptar `tests/js/phone.test.mjs`, executar testes e somente então iniciar CI completa.
+
+
+## Pré-registro da etapa de integração e testes — 02/12/2026
+- **Nova intenção desta etapa:** corrigir o acesso transversal do painel de colagem e alinhar os testes existentes à nova localização dos controles, sem mudar os comandos.
+- **Risco encontrado na revisão:** `pastepanel` está dentro de `live-more`, mas pode ser aberto pela ação “Criar letra” em `live-next`; mover o painel para fora das subabas, ainda dentro de `p-live`, para que permaneça visível em qualquer subaba.
+- **Paginação:** evitar que o polling de estado force a página de volta à página do bloco selecionado; só reposicionar automaticamente quando o índice selecionado ficar fora da página atualmente visível.
+- **Testes previstos:** adaptar `tests/js/phone.test.mjs` para abrir explicitamente as subabas Pedidos, Próxima, Biblioteca, Mais e Preparar/Blocos/Sincronizar antes de interagir; atualizar a asserção de ordem DOM para a nova estrutura.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- **Preservação:** nenhum endpoint, comando, contrato JSON, player, áudio, projeção, Holyrics, fila, biblioteca ou lógica de sincronização será alterado nesta correção.
+- **Próxima ação:** aplicar a correção mínima do painel/paginação, adaptar os testes mobile, executar a suíte Playwright e inspecionar a diff antes de abrir a CI completa.
