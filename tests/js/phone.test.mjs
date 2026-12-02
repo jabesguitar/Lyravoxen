@@ -69,7 +69,7 @@ function handle(c,a){
    case 'tapcancel':S.tap={active:false,marked:0,total:0,nextLine:''};return 'Marcação cancelada.';
    case 'audiolevel':return S.level===undefined?'0':S.level;
    case 'onlinelink':return 'https://lyravoxen-pedidos.ferkt319.workers.dev/pedido';
-   case 'ref':{S.lastBibleRef=a;const m=a.match(/^(.*?)\\s+(\\d{1,3})(?:[:.,]\\s*(\\d{1,3}))?$/);if(m){S.chapter=parseInt(m[2],10);S.bibleNavigation.book=m[1];S.biblePreview.reference=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');S.biblePreview.text=m[3]?'Versículo '+m[3]+' de '+m[1]+' '+m[2]:'Primeiro versículo de '+m[1]+' '+m[2];}return 'Referência processada: '+a;}
+   case 'ref':{S.lastBibleRef=a;const m=a.match(/^(.*?)\s+(\d{1,3})(?:[:.,]\s*(\d{1,3}))?$/);if(m){S.chapter=parseInt(m[2],10);S.bibleNavigation.book=m[1];S.biblePreview.reference=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');S.biblePreview.text=m[3]?'Versículo '+m[3]+' de '+m[1]+' '+m[2]:'Primeiro versículo de '+m[1]+' '+m[2];}return 'Referência processada: '+a;}
    case 'biblechapter':S.chapter=parseInt(a,10);S.bibleNavigation.chapter=S.chapter;S.biblePreview.reference=S.bibleNavigation.book+' '+S.chapter+':1';S.biblePreview.text='Versículo 1 do capítulo '+S.chapter;return S.bibleNavigation.book+' '+S.chapter+':1 projetado.';
    case 'chnext':S.chapter=(S.chapter||3)+1;S.bibleNavigation.chapter=S.chapter;S.biblePreview.reference=S.bibleNavigation.book+' '+S.chapter+':1';return 'João '+S.chapter+':1 projetado.';
    case 'chprev':S.chapter=(S.chapter||3)-1;S.bibleNavigation.chapter=S.chapter;S.biblePreview.reference=S.bibleNavigation.book+' '+S.chapter+':1';return 'João '+S.chapter+':1 projetado.';
