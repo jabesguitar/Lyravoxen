@@ -936,3 +936,13 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Arquivos planejados:** `MainWindow.RemoteLive.cs` (estado JSON do controle), teste estático/regressão do contrato remoto, Ajuda do Cadastro se necessário, `RemoteControlServer.cs` somente se a auditoria mostrar necessidade; documentação de continuidade.
 - **Preservações:** botão desktop de conferência/edição, sincronização salva, projeção, player/áudio, fila, Pedidos e demais áreas do controle remoto.
 - **Estado antes do código:** diagnóstico feito; pré-registro concluído. Build/CI e teste físico ainda pendentes.
+
+## Implementação registrada — desbloqueio remoto após fim da faixa (02/12/2026)
+- Diagnóstico confirmado: `BuildRemoteLyricsStateJson()` marcava `synchronized` apenas pela existência de sincronização salva, mesmo depois de `EndPlayback()` definir `_playbackEnded=true`.
+- Correção: o estado remoto agora considera `CurrentVideoHasSavedSynchronization() && !_playbackEnded`. A proteção continua ativa durante execução e pausa; quando a faixa termina/é encerrada, o controle recebe estado liberado. A ficha/cues salvas não são apagadas.
+- Mantido sem alteração o botão desktop “Conferir / editar esta sincronização”.
+- Controle remoto HTML não precisou de alteração: ele já atualiza os campos conforme o booleano `synchronized` recebido do computador.
+- Teste de regressão acrescentado em `tests/js/phone.test.mjs`, verificando que o contrato C# inclui a condição `!_playbackEnded`. O fluxo de interface existente já verifica bloqueio sincronizado e desbloqueio quando o estado remoto passa a falso.
+- Ajuda Cadastro atualizada para explicar o bloqueio durante reprodução/pausa e a liberação após encerramento.
+- Commits: implementação `d78ea69`; teste `f704b0e`; Ajuda `9aca7cc`.
+- CI #1592 foi disparada no HEAD de Ajuda e estava em andamento na última consulta; ainda não há build/testes completos confirmados. Aguardar a execução mais recente depois deste registro documental.

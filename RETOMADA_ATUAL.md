@@ -374,3 +374,10 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Escopo previsto:** `MainWindow.RemoteLive.cs`, teste de regressão do estado remoto, Ajuda/documentação somente se necessário. Sem alterações ao player, cues, salvamento, outras abas ou ao botão desktop de conferência.
 - **Estado:** diagnóstico e pré-registro concluídos; implementação ainda não iniciada.
 - **Próxima ação:** corrigir a condição de bloqueio remota, validar fim natural/manual e pausa, atualizar docs e executar CI. Não recomendar instalação antes da CI verde.
+
+## Implementação — desbloqueio remoto após fim da música (02/12/2026)
+- Corrigido `synchronized` no JSON remoto: sincronização salva só mantém o Cadastro bloqueado enquanto `!_playbackEnded`.
+- Preservados botão desktop de conferência/edição, cues salvas e bloqueio durante pausa.
+- Alterados: `MainWindow.RemoteLive.cs`, `tests/js/phone.test.mjs`, `MainWindow.Help.cs`; commits `d78ea69`, `f704b0e`, `9aca7cc`.
+- CI #1592 estava em andamento; aguardar nova execução após este registro. Teste físico no celular pendente.
+- Próxima ação: validar CI e testar fim natural, encerramento manual, pausa e áudio offline.

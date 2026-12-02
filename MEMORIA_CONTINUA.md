@@ -3358,3 +3358,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Diagnóstico no HEAD: `EndPlayback()` marca `_playbackEnded=true`, mas `BuildRemoteLyricsStateJson()` transmite apenas `CurrentVideoHasSavedSynchronization()`; o HTML remoto usa esse booleano para desativar os campos. Por isso a página continua travada após a música acabar.
 - Plano: estado remoto bloqueado = sincronização salva && reprodução ainda não encerrada; quando `_playbackEnded` estiver true, liberar os campos de Cadastro no celular, sem apagar a sincronização ou cues. Pausa não deve liberar. Preservar o controle desktop existente.
 - Pré-registro commit separado antes do código. Implementação/testes/CI ainda pendentes.
+
+## Implementação registrada — desbloqueio remoto após fim da faixa (02/12/2026)
+- Diagnóstico confirmado: `BuildRemoteLyricsStateJson()` marcava `synchronized` apenas pela existência de sincronização salva, mesmo depois de `EndPlayback()` definir `_playbackEnded=true`.
+- Correção: o estado remoto agora considera `CurrentVideoHasSavedSynchronization() && !_playbackEnded`. A proteção continua ativa durante execução e pausa; quando a faixa termina/é encerrada, o controle recebe estado liberado. A ficha/cues salvas não são apagadas.
+- Mantido sem alteração o botão desktop “Conferir / editar esta sincronização”.
+- Controle remoto HTML não precisou de alteração: ele já atualiza os campos conforme o booleano `synchronized` recebido do computador.
+- Teste de regressão acrescentado em `tests/js/phone.test.mjs`, verificando que o contrato C# inclui a condição `!_playbackEnded`. O fluxo de interface existente já verifica bloqueio sincronizado e desbloqueio quando o estado remoto passa a falso.
+- Ajuda Cadastro atualizada para explicar o bloqueio durante reprodução/pausa e a liberação após encerramento.
+- Commits: implementação `d78ea69`; teste `f704b0e`; Ajuda `9aca7cc`.
+- CI #1592 foi disparada no HEAD de Ajuda e estava em andamento na última consulta; ainda não há build/testes completos confirmados. Aguardar a execução mais recente depois deste registro documental.
