@@ -39,7 +39,7 @@ Source: "..\artifacts\windows-x64\*"; DestDir: "{app}"; Flags: ignoreversion rec
 
 [Icons]
 Name: "{group}\Lyravoxen Equipe"; Filename: "{app}\LyravoxenEquipe.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Lyravoxen Equipe"; Filename: "{app}\Lyravoxen.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\Lyravoxen Equipe"; Filename: "{app}\LyravoxenEquipe.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Lyravoxen.exe"; Description: "Abrir Lyravoxen Equipe"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\LyravoxenEquipe.exe"; Description: "Abrir Lyravoxen Equipe"; Flags: postinstall nowait skipifsilent
