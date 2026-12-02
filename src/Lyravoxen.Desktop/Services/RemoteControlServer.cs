@@ -272,12 +272,12 @@ internal sealed class RemoteControlServer : IDisposable
 :root{color-scheme:dark;--navy:#06152f;--panel:#0b2450;--panel2:#0a1d3d;--cyan:#00d9f5;--cyan2:#24bfe5;--violet:#873cff;--gold:#f3c928;--text:#f2f6fb;--muted:#a9bfdc;--line:#214c79;--danger:#a83d58}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% -15%,#123c72 0%,#081d40 38%,var(--navy) 78%);color:var(--text);padding:16px 14px 130px}
-.brandbar{position:relative;overflow:hidden;max-width:760px;margin:0 auto 18px;display:flex;align-items:center;gap:12px;padding:18px 20px;min-height:94px;border:1px solid rgba(0,217,245,.28);border-radius:18px;background:linear-gradient(135deg,rgba(10,39,81,.96),rgba(6,21,47,.94));box-shadow:0 12px 34px rgba(0,0,0,.24)}
+.brandbar{position:relative;overflow:hidden;max-width:760px;margin:0 auto 10px;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:58px;border:1px solid rgba(0,217,245,.28);border-radius:16px;background:linear-gradient(135deg,rgba(10,39,81,.96),rgba(6,21,47,.94));box-shadow:0 8px 22px rgba(0,0,0,.2)}
 .brandbar:before{content:"";position:absolute;right:4px;top:50%;transform:translateY(-50%);width:230px;height:230px;background:url('/brand.png') center/contain no-repeat;opacity:.17;mix-blend-mode:screen;pointer-events:none}
 .brandbar>*{position:relative;z-index:1}
 body:before{content:"";position:fixed;right:-90px;bottom:-110px;width:min(72vw,560px);height:min(72vw,560px);background:url('/brand.png') center/contain no-repeat;opacity:.055;mix-blend-mode:screen;pointer-events:none;z-index:0}
 body>*{position:relative;z-index:1}
-.brandname{font-size:20px;font-weight:800;letter-spacing:.035em;line-height:1.1;color:#fff}
+.brandname{font-size:19px;font-weight:850;letter-spacing:.025em;line-height:1.1;color:#fff}
 .brandname span{color:var(--cyan)}
 .brandtag{display:block;margin-top:5px;font-size:10px;letter-spacing:.18em;font-weight:700;color:var(--muted)}
 .networktag{margin-left:auto;align-self:center;padding:6px 9px;border:1px solid rgba(0,217,245,.3);border-radius:999px;color:var(--cyan);font-size:9px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
@@ -313,7 +313,25 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .item:first-child{border-top:0}
 .item .t{flex:1;font-size:15px}
 .item .t small{display:block;color:var(--muted);font-size:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.tabs button{font-size:13px;padding:10px 4px;min-height:42px;white-space:nowrap}
+.subtabs{display:grid;gap:5px;margin:8px 0}
+.live-subtabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lyrics-subtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.subtabs button{font-size:12px;padding:9px 4px;min-height:38px;white-space:nowrap}
+.subtabs button.active{background:linear-gradient(135deg,#00bcd9,#0879bd);border-color:#31dff5;color:#04172d}
+.live-subpage,.lyrics-subpage{display:none}
+.live-stage .slide.big{min-height:220px;aspect-ratio:16/9;font-size:24px}
+.live-stage button{min-height:38px;padding:9px 8px;font-size:13px}
+.live-stage .row,.live-stage .row3{gap:6px;margin:7px 0}
+.live-stage .row button,.live-stage .row3 button{padding:9px 5px}
+.bible-nav-row{gap:7px;margin:6px 0}
+.bible-nav-row button{min-height:40px;padding:9px 8px;font-size:14px}
+.bible-preview-text{min-height:108px;max-height:190px;font-size:18px;line-height:1.35;white-space:pre-wrap;overflow:auto}
+#biblePreviewReference{font-size:17px;font-weight:800;color:#8feaff;margin:3px 0 7px}
+#lyrics-page-info{align-self:center;text-align:center;color:var(--muted);font-size:12px}
+#lyrics-page-prev,#lyrics-page-next{width:auto;min-width:48px}
+#lyricslist .lyric-block{min-height:118px;font-size:15px;white-space:pre-wrap}
 #lyricslist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
 .lyric-block{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:118px;width:100%;margin:0;padding:15px;border:1px solid rgba(49,113,164,.55);border-radius:13px;background:#091e3e;color:var(--text);font-size:15px;line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere}
 .lyric-block.active{border:2px solid var(--cyan);background:rgba(0,217,245,.11)}
@@ -329,7 +347,7 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 #pinbox:before{content:"ACESSO PROTEGIDO";display:block;color:var(--cyan);font-size:10px;letter-spacing:.18em;font-weight:800;margin-bottom:7px}
 #app{max-width:760px;margin:0 auto}
 @media(min-width:760px){body{padding-top:24px}.card{padding:16px}.brandbar{margin-bottom:22px}}
-@media(max-width:390px){.brandbar{gap:9px;padding:12px;min-height:76px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.row3{gap:6px}.row3 button{font-size:13px;padding:11px 5px}#lyricslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lyric-block{min-height:106px;padding:10px 8px;font-size:13px}}
+@media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:12px;padding:8px 3px}#lyricslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#lyricslist .lyric-block{min-height:106px;padding:10px 8px;font-size:13px}}
 
 /* Tema claro: preserva hierarquia, contraste e identidade do controle. */
 body.theme-light{color-scheme:light;background:radial-gradient(ellipse at 50% -15%,#e5f2fa 0%,#f4f8fc 65%,#eaf2f8 100%);color:#17324d}
@@ -356,7 +374,7 @@ body.theme-light .tabs button:not(.main){background:linear-gradient(180deg,#fff,
 body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9e}
 </style></head><body>
 <header class="brandbar">
- <div><div class="brandname">Lyra<span>voxen</span></div><small class="brandtag">CONTROLE REMOTO</small></div>
+ <div><div class="brandname">Lyra<span>voxen</span></div></div>
  <button id="themeToggle" class="theme-toggle small" type="button" onclick="toggleTheme()" aria-label="Alternar tema">☀</button>
  <span class="networktag">REDE LOCAL</span>
 </header>
@@ -364,117 +382,52 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div class="row"><button class="main" onclick="savePin()">Entrar</button></div></div>
 <div id="app" style="display:none">
 <div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
-<button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
 <div id="p-live" style="display:none">
-<div class="card"><h2>🎬 No telão agora</h2>
-  <div class="slide big" id="nowline">Nenhuma música tocando</div>
-  <div class="dim" id="nowinfo"></div>
-  <div class="dim" id="nownext"></div>
+ <div class="card live-stage"><h2>🎬 No telão agora</h2>
+  <div class="slide big" id="nowline">Nenhuma música tocando</div><div class="dim" id="nowinfo"></div><div class="dim" id="nownext"></div>
   <div class="row"><button onclick="act('cueprev')">◀ Frase</button><button onclick="act('cuenext')">Frase ▶</button></div>
-  <button class="warn gap" onclick="ask('clearlive','Limpar o telão? A letra só volta quando você tocar em Voltar ao automático.')">🧹 Limpar telão</button>
-  <button id="autobtn" class="main gap" style="display:none" onclick="act('auto')">🔄 Voltar ao automático</button>
+  <div class="row"><button class="warn" onclick="ask('clearlive','Limpar o telão? A letra só volta quando você tocar em Voltar ao automático.')">🧹 Limpar telão</button><button id="autobtn" class="main" style="display:none" onclick="act('auto')">🔄 Automático</button></div>
   <div class="row"><button onclick="act('seek','-10')">⏪ −10 s</button><button onclick="act('seek','10')">+10 s ⏩</button></div>
   <div class="row3"><button onclick="act('vol','-10')">🔉 −</button><button onclick="act('vol','mute')">🔇 Mudo</button><button onclick="act('vol','10')">🔊 +</button></div>
   <div class="row"><button onclick="act('toggle')">⏯ Pausar / continuar</button><button class="warn" onclick="ask('endlive','Encerrar a música e limpar a projeção?')">⏹ Encerrar</button></div>
-  <div class="suggest" id="nolyrics" style="display:none">
-   <div class="dim" id="nolyricstxt"></div>
-   <button class="main" id="b-paste-now" onclick="openPaste('now')">✎ Colar a letra desta música</button>
-   <button id="b-fetch-now" class="gap" style="display:none" onclick="fetchText('now')">📝 Buscar o texto automaticamente</button>
-   <div class="row"><button id="b-estimate" onclick="act('estimate')">⏱ Estimar tempos</button><button class="main" id="b-tapstart" onclick="act('tapstart')">👆 Marcar por toque</button></div>
-  </div>
-  <div class="suggest" id="tappanel" style="display:none">
-   <div class="dim" id="taptxt"></div>
-   <button class="tapbig" id="tapbig" onclick="act('tapmark')">TOQUE</button>
-   <div class="row3"><button onclick="act('tapundo')">↩ Desfazer</button><button onclick="act('tapfinish')">✔ Concluir</button><button class="warn" onclick="act('tapcancel')">✖ Cancelar</button></div>
-  </div>
- </div><div class="card"><h2>🎧 Som do computador</h2>
-  <div class="vubox"><div id="vu"></div></div>
-  <div class="dim" id="vutxt">Medindo o som do PC…</div>
-  <button id="audiobtn" onclick="toggleAudio()">🔈 Ouvir a música do PC: DESLIGADO</button>
- </div><div class="card"><h2>🔗 Colar link do YouTube</h2>
-  <input id="nl" placeholder="Cole o link do vídeo" inputmode="url" autocapitalize="none" autocomplete="off">
-  <div class="row"><button class="main" onclick="useLink(false)">▶ Como próxima</button><button onclick="useLink(true)">➕ Na fila</button></div>
- </div><div class="card"><h2>⏭ Próxima música</h2>
-  <div id="nextempty" class="dim">Nenhuma preparada. Escolha um pedido ou busque na biblioteca abaixo.</div>
-  <div id="nextbody" style="display:none">
-   <div class="mini-head"><img id="thumb" alt=""><div><b id="ntitle"></b><div class="dim" id="nstatus"></div></div></div>
-   <div class="slide mini" id="nextslide"></div>
-   <div class="suggest" id="confirmbox" style="display:none">
-    <div id="conftxt" class="dim"></div>
-    <div class="row"><button class="main" onclick="act('nextconfirm',undefined,true)">✅ Confirmar letra</button><button class="warn" onclick="act('nextreject',undefined,true)">✖ Não usar</button></div>
+ </div>
+ <div class="subtabs live-subtabs" id="live-subtabs">
+  <button id="live-tab-next" class="active" onclick="liveSubtab('next')">⏭ Próxima</button><button id="live-tab-requests" onclick="liveSubtab('requests')">📥 Pedidos</button><button id="live-tab-queue" onclick="liveSubtab('queue')">📋 Fila</button><button id="live-tab-library" onclick="liveSubtab('library')">📚 Biblioteca</button><button id="live-tab-more" onclick="liveSubtab('more')">⚙ Mais</button>
+ </div>
+ <div id="live-next" class="live-subpage" style="display:block">
+  <div class="card"><h2>🔗 Colar link do YouTube</h2><input id="nl" placeholder="Cole o link do vídeo" inputmode="url" autocapitalize="none" autocomplete="off"><div class="row"><button class="main" onclick="useLink(false)">▶ Como próxima</button><button onclick="useLink(true)">➕ Na fila</button></div></div>
+  <div class="card"><h2>⏭ Próxima música</h2><div id="nextempty" class="dim">Nenhuma preparada. Escolha um pedido ou busque na biblioteca abaixo.</div>
+   <div id="nextbody" style="display:none"><div class="mini-head"><img id="thumb" alt=""><div><b id="ntitle"></b><div class="dim" id="nstatus"></div></div></div><div class="slide mini" id="nextslide"></div>
+    <div class="suggest" id="confirmbox" style="display:none"><div id="conftxt" class="dim"></div><div class="row"><button class="main" onclick="act('nextconfirm',undefined,true)">✅ Confirmar letra</button><button class="warn" onclick="act('nextreject',undefined,true)">✖ Não usar</button></div></div>
+    <div class="dim" id="rejectedtxt" style="display:none">Sugestão descartada. Corrija os nomes abaixo e verifique de novo, ou crie a letra.</div>
+    <button id="createbtn" class="gap" onclick="openPaste('next')">✎ Criar letra (colar o texto)</button><button id="fetchbtn" class="gap" style="display:none" onclick="fetchText('next')">📝 Buscar o texto automaticamente</button>
+    <input id="nt" placeholder="Música (use o microfone do teclado)" autocomplete="off"><input id="na" placeholder="Autor / intérprete" autocomplete="off">
+    <div class="row"><button onclick="swapNames()">⇄ Trocar campos</button><button onclick="fixNames()">✨ Corrigir nomes</button></div><button onclick="nextCheck()">🔎 Verificar com estes nomes</button>
+    <div class="row"><button class="main" id="playbtn" onclick="playNext()">⏭ Tocar próxima</button><button onclick="act('reqnext')">📥 Pedido → próxima</button></div><button id="advbtn" class="gap" onclick="act('autoadvance')">⏩ Tocar a próxima sozinha ao terminar: DESLIGADO</button>
    </div>
-   <div class="dim" id="rejectedtxt" style="display:none">Sugestão descartada. Corrija os nomes abaixo e verifique de novo, ou crie a letra.</div>
-   <button id="createbtn" class="gap" onclick="openPaste('next')">✎ Criar letra (colar o texto)</button>
-   <button id="fetchbtn" class="gap" style="display:none" onclick="fetchText('next')">📝 Buscar o texto automaticamente</button>
-   <input id="nt" placeholder="Música (use o microfone do teclado)" autocomplete="off">
-   <input id="na" placeholder="Autor / intérprete" autocomplete="off">
-   <div class="row"><button onclick="swapNames()">⇄ Trocar campos</button><button onclick="fixNames()">✨ Corrigir nomes</button></div>
-   <button onclick="nextCheck()">🔎 Verificar com estes nomes</button>
-   <div class="row"><button class="main" id="playbtn" onclick="playNext()">⏭ Tocar próxima</button><button onclick="act('reqnext')">📥 Pedido → próxima</button></div>
-   <button id="advbtn" class="gap" onclick="act('autoadvance')">⏩ Tocar a próxima sozinha ao terminar: DESLIGADO</button>
   </div>
- </div><div class="card" id="queuecard" style="display:none"><h2 id="queuehead">📋 Fila</h2><div id="queuelist"></div>
-  <button class="gap" onclick="ask('qclear','Limpar a fila inteira?')">🗑 Limpar fila</button>
  </div>
-<div class="card" id="pastepanel" style="display:none"><h2>✎ Colar a letra</h2>
-  <div class="dim" id="pastehint"></div>
-  <textarea id="pastebox" rows="7" placeholder="Cole aqui a letra completa (copie no Letras.mus.br, Cifra Club...). Uma linha em branco entre as estrofes."></textarea>
-  <div class="row"><button class="main" onclick="sendPaste()">💾 Salvar letra</button><button onclick="closePaste()">✖ Cancelar</button></div>
+ <div id="live-requests" class="live-subpage"><details class="card collapsible" id="requestsPanel"><summary>📥 Pedidos em espera <span>Toque para expandir ou recolher</span></summary><div class="card"><h2 id="reqhead">📥 Pedidos</h2><div id="reqlist" class="dim">Nenhum pedido na lista.</div></div></details></div>
+ <div id="live-queue" class="live-subpage"><div class="card"><h2>📋 Fila</h2><div id="queueEmpty" class="dim">Nenhuma música na fila.</div><div id="queuecard" style="display:none"><h2 id="queuehead">📋 Fila</h2><div id="queuelist"></div><button class="gap" onclick="ask('qclear','Limpar a fila inteira?')">🗑 Limpar fila</button></div></div></div>
+ <div id="live-library" class="live-subpage"><details class="card collapsible" id="libraryPanel"><summary>📚 Biblioteca e últimas músicas <span>Toque para expandir ou recolher</span></summary><div class="card"><h2>📚 Buscar na biblioteca</h2><input id="lq" placeholder="Nome da música ou autor" autocomplete="off" onkeydown="if(event.key==='Enter')libSearch()"><button onclick="libSearch()">🔍 Buscar</button><div id="liblist" class="dim"></div></div><div class="card"><h2>🕘 Últimas músicas salvas</h2><div id="recentlist" class="dim">Nenhuma música salva ainda.</div></div></details></div>
+ <div id="live-more" class="live-subpage">
+  <div class="card"><h2>🎧 Som do computador</h2><div class="vubox"><div id="vu"></div></div><div class="dim" id="vutxt">Medindo o som do PC…</div><button id="audiobtn" onclick="toggleAudio()">🔈 Ouvir a música do PC: DESLIGADO</button></div>
+  <div class="card suggest" id="nolyrics" style="display:none"><h2>⚠ Letra da música atual</h2><div class="dim" id="nolyricstxt"></div><button class="main" id="b-paste-now" onclick="openPaste('now')">✎ Colar a letra desta música</button><button id="b-fetch-now" class="gap" style="display:none" onclick="fetchText('now')">📝 Buscar o texto automaticamente</button><div class="row"><button id="b-estimate" onclick="act('estimate')">⏱ Estimar tempos</button><button class="main" id="b-tapstart" onclick="act('tapstart')">👆 Marcar por toque</button></div></div>
+  <div class="card suggest" id="tappanel" style="display:none"><div class="dim" id="taptxt"></div><button class="tapbig" id="tapbig" onclick="act('tapmark')">TOQUE</button><div class="row3"><button onclick="act('tapundo')">↩ Desfazer</button><button onclick="act('tapfinish')">✔ Concluir</button><button class="warn" onclick="act('tapcancel')">✖ Cancelar</button></div></div>
+  <div class="card" id="pastepanel" style="display:none"><h2>✎ Colar a letra</h2><div class="dim" id="pastehint"></div><textarea id="pastebox" rows="7" placeholder="Cole aqui a letra completa (copie no Letras.mus.br, Cifra Club...). Uma linha em branco entre as estrofes."></textarea><div class="row"><button class="main" onclick="sendPaste()">💾 Salvar letra</button><button onclick="closePaste()">✖ Cancelar</button></div></div>
  </div>
-<details class="card collapsible" id="requestsPanel"><summary>📥 Pedidos em espera <span>Toque para expandir ou recolher</span></summary><div class="card"><h2 id="reqhead">📥 Pedidos</h2><div id="reqlist" class="dim">Nenhum pedido na lista.</div></div></details>
-<details class="card collapsible" id="libraryPanel"><summary>📚 Biblioteca e últimas músicas <span>Toque para expandir ou recolher</span></summary><div class="card"><h2>📚 Buscar na biblioteca</h2>
-  <input id="lq" placeholder="Nome da música ou autor" autocomplete="off" onkeydown="if(event.key==='Enter')libSearch()">
-  <button onclick="libSearch()">🔍 Buscar</button>
-  <div id="liblist" class="dim"></div>
- </div><div class="card"><h2>🕘 Últimas músicas salvas</h2><div id="recentlist" class="dim">Nenhuma música salva ainda.</div></div></details>
 </div>
 
 <div id="p-lyrics" style="display:none">
- <div class="card">
-  <h2>🔎 Pesquisar letra online</h2>
-  <div class="dim">Busca gratuita no LRCLIB. Informe o título e, se souber, o intérprete. Escolha a versão e importe para o rascunho do computador.</div>
-  <input id="lyrics-search-title" placeholder="Título da música" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()">
-  <input id="lyrics-search-artist" placeholder="Intérprete (opcional)" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()">
-  <button class="main" id="b-lyrics-search" onclick="searchRemoteLyrics()">🔍 Pesquisar letras</button>
-  <div class="dim" id="lyrics-search-status" aria-live="polite">A pesquisa não pausa nem reposiciona a música.</div>
-  <div id="lyrics-search-results"></div>
+ <div class="subtabs lyrics-subtabs" id="lyrics-subtabs"><button id="lyrics-tab-prepare" class="active" onclick="lyricsSubtab('prepare')">🔎 Preparar</button><button id="lyrics-tab-blocks" onclick="lyricsSubtab('blocks')">▤ Blocos</button><button id="lyrics-tab-sync" onclick="lyricsSubtab('sync')">⏱ Sincronizar</button></div>
+ <div id="lyrics-prepare" class="lyrics-subpage" style="display:block">
+  <div class="card"><h2>🔎 Pesquisar letra online</h2><div class="dim">Busca gratuita no LRCLIB. Informe o título e, se souber, o intérprete. Escolha a versão e importe para o rascunho do computador.</div><input id="lyrics-search-title" placeholder="Título da música" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()"><input id="lyrics-search-artist" placeholder="Intérprete (opcional)" autocomplete="off" onkeydown="if(event.key == &quot;Enter&quot;)searchRemoteLyrics()"><button class="main" id="b-lyrics-search" onclick="searchRemoteLyrics()">🔍 Pesquisar letras</button><div class="dim" id="lyrics-search-status" aria-live="polite">A pesquisa não pausa nem reposiciona a música.</div><div id="lyrics-search-results"></div></div>
+  <div class="card"><h2>🌐 Pesquisar em sites externos</h2><div class="dim">Abre uma pesquisa no navegador do celular. Copie a letra de uma fonte à qual você tenha acesso e volte para colar abaixo. O Lyravoxen não faz extração automática desses sites.</div><button id="b-lyrics-web-search" onclick="searchExternalLyrics()">🌐 Pesquisar em sites externos</button><div class="dim" id="lyrics-web-search-status" aria-live="polite"></div></div>
+  <div class="card"><h2>📋 Colar letra e gerar blocos</h2><div class="dim">Cole a letra completa. Separe estrofes com uma linha em branco. O computador monta os cartões automaticamente para você conferir; nada é salvo na biblioteca até tocar em Salvar cadastro.</div><textarea id="lyrics-external-paste" rows="8" maxlength="20000" placeholder="Cole aqui a letra completa. Uma linha em branco entre estrofes e partes da música."></textarea><div class="row"><button class="main" id="b-lyrics-paste" onclick="pasteExternalLyrics()">⚙ Gerar blocos no editor</button><button id="b-lyrics-paste-clear" onclick="$('lyrics-external-paste').value='';$('lyrics-paste-status').textContent='Texto apagado.'">Limpar</button></div><div class="dim" id="lyrics-paste-status" aria-live="polite"></div></div>
  </div>
- <div class="card">
-  <h2>🌐 Pesquisar em sites externos</h2>
-  <div class="dim">Abre uma pesquisa no navegador do celular. Copie a letra de uma fonte à qual você tenha acesso e volte para colar abaixo. O Lyravoxen não faz extração automática desses sites.</div>
-  <button id="b-lyrics-web-search" onclick="searchExternalLyrics()">🌐 Pesquisar em sites externos</button>
-  <div class="dim" id="lyrics-web-search-status" aria-live="polite"></div>
- </div>
- <div class="card">
-  <h2>📋 Colar letra e gerar blocos</h2>
-  <div class="dim">Cole a letra completa. Separe estrofes com uma linha em branco. O computador monta os cartões automaticamente para você conferir; nada é salvo na biblioteca até tocar em Salvar cadastro.</div>
-  <textarea id="lyrics-external-paste" rows="8" maxlength="20000" placeholder="Cole aqui a letra completa. Uma linha em branco entre estrofes e partes da música."></textarea>
-  <div class="row"><button class="main" id="b-lyrics-paste" onclick="pasteExternalLyrics()">⚙ Gerar blocos no editor</button><button id="b-lyrics-paste-clear" onclick="$('lyrics-external-paste').value='';$('lyrics-paste-status').textContent='Texto apagado.'">Limpar</button></div>
-  <div class="dim" id="lyrics-paste-status" aria-live="polite"></div>
- </div>
- <div class="card">
-  <h2>♫ Cadastro de letras v1.1 — música atual</h2>
-  <div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div>
-  <div id="lyricsdetails" class="dim"></div>
-  <div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div>
-  <div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div>
-  <div class="row"><button class="main" id="b-lyrics-build" onclick="act('lyricsbuild')">↻ Gerar/atualizar cartões</button></div>
-  <div class="dim">Toque num cartão para selecioná-lo e projetá-lo. Com a música tocando, use Marcar início para gravar o tempo desse cartão no rascunho.</div>
-  <div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Voltar ao automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div>
-  <button class="warn gap" id="b-lyrics-clear" onclick="ask('lyricsclear','Sair da projeção e limpar o telão? A música continuará tocando.')">⏹ Sair da projeção</button>
-  <div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div>
-  <div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button></div>
-  <div class="row"><button id="b-lyrics-save" class="main" onclick="act('lyricssave')">💾 Salvar cadastro</button><button id="b-lyrics-discard" class="warn" onclick="ask('lyricsdiscard','Descartar todas as alterações não salvas da letra?')">✖ Descartar rascunho</button></div>
-  <div class="dim" id="lyricsstatus"></div>
- </div>
- <div class="card">
-  <h2>Sequência da letra</h2>
-  <div class="dim">Toque em um slide para enviar ao telão. Repetir e mover atuam na ocorrência inteira, mantendo os slides do bloco juntos.</div>
-  <div id="lyricslist" class="dim">Carregando letras…</div>
-  <div class="row"><button id="b-lyrics-repeat" onclick="act('lyricsrepeat')">＋ Repetir bloco</button><button id="b-lyrics-up" onclick="act('lyricsmove','-1')">↑ Mover bloco</button><button id="b-lyrics-down" onclick="act('lyricsmove','1')">↓ Mover bloco</button></div>
-  <button class="gap" onclick="focusExternalLyricsPaste()">📋 Colar texto para gerar blocos</button>
- </div>
+ <div id="lyrics-blocks" class="lyrics-subpage"><div class="card"><h2>♫ Blocos da música atual</h2><div id="lyricsmeta" class="dim">A letra acompanha a música que está tocando no computador.</div><div id="lyricsdetails" class="dim"></div><div class="slide mini" id="lyricscurrent">Nenhuma letra selecionada</div><div id="lyricsposition" class="dim" aria-live="polite">Nenhum bloco selecionado</div><div class="row"><button class="main" id="b-lyrics-build" onclick="act('lyricsbuild')">↻ Gerar/atualizar cartões</button><button class="warn" id="b-lyrics-clear" onclick="ask('lyricsclear','Sair da projeção e limpar o telão? A música continuará tocando.')">⏹ Sair da projeção</button></div><div class="row"><button onclick="act('lyricsstep','-1')">◀ Anterior</button><button onclick="act('lyricsstep','1')">Próximo ▶</button></div><div id="lyricslist" class="dim">Carregando letras…</div><div class="row"><button id="lyrics-page-prev" onclick="changeLyricsPage(-1)">◀</button><div id="lyrics-page-info">Página 1 de 1</div><button id="lyrics-page-next" onclick="changeLyricsPage(1)">▶</button></div><div class="dim">Toque em um cartão para projetar somente a letra. A paginação mantém a ordem original dos blocos.</div></div></div>
+ <div id="lyrics-sync" class="lyrics-subpage"><div class="card"><h2>⏱ Sincronização e cadastro</h2><div class="dim" id="lyricsstatus">Não há alterações pendentes.</div><div class="row"><button class="main" onclick="act('lyricsmode','auto')">⚡ Voltar ao automático</button><button onclick="act('lyricsmode','manual')">✋ Manual</button></div><div class="row"><button id="b-lyrics-mark" class="main" onclick="act('lyricsmark')">⏱ Marcar início do bloco</button><button id="b-lyrics-save" class="main" onclick="act('lyricssave')">💾 Salvar cadastro</button></div><button id="b-lyrics-discard" class="warn gap" onclick="ask('lyricsdiscard','Descartar todas as alterações não salvas da letra?')">✖ Descartar rascunho</button></div><div class="card"><h2>Organizar a sequência</h2><div class="dim">Repetir e mover atuam na ocorrência inteira, mantendo todos os cartões do bloco juntos.</div><div class="row"><button id="b-lyrics-repeat" onclick="act('lyricsrepeat')">＋ Repetir bloco</button><button id="b-lyrics-up" onclick="act('lyricsmove','-1')">↑ Mover bloco</button><button id="b-lyrics-down" onclick="act('lyricsmove','1')">↓ Mover bloco</button></div><button class="gap" onclick="lyricsSubtab('prepare');focusExternalLyricsPaste()">📋 Voltar para preparar letra</button></div></div>
 </div>
 
 <div id="p-help" style="display:none">
@@ -482,6 +435,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <h2>❔ Ajuda do controle</h2>
   <div class="dim">Orientações rápidas para usar o celular sem interromper a música nem substituir sincronizações salvas.</div>
  </div>
+ <details class="card collapsible" open><summary>🧭 Onde encontrar cada função</summary><div class="dim"><p><b>Ao Vivo:</b> a área principal mantém o telão e os controles essenciais. Use Próxima para preparar link/música, Pedidos para atender solicitações, Fila para organizar a sequência, Biblioteca para localizar músicas e Mais para áudio do PC e ferramentas auxiliares.</p><p><b>Letras:</b> Preparar reúne pesquisa e colagem; Blocos mostra os cartões para projetar (somente número e letra); Sincronizar reúne modo automático/manual, marcação e salvamento.</p><p><b>Bíblia:</b> QR dos pedidos e prévia do versículo ficam nesta aba. A prévia local pode ser diferente da versão enviada ao Holyrics.</p></div></details>
  <details class="card collapsible" open>
   <summary>▶ Ao vivo e projeção</summary>
   <div class="dim">
@@ -587,8 +541,10 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 </datalist>
 <div class="dim">Sugestões dos 66 livros. Digite mais letras para restringir a lista.</div>
 <div class="row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="cmd('clear')">Limpar telão</button></div>
-<div class="row"><button onclick="cmd('prev')">◀ Versículo</button><button onclick="cmd('next')">Versículo ▶</button></div>
-<div class="row"><button onclick="cmd('chprev')">◀ Capítulo</button><button onclick="cmd('chnext')">Capítulo ▶</button></div>
+<div class="row bible-nav-row"><button onclick="cmd('prev')">◀ Versículo</button><button onclick="cmd('next')">Versículo ▶</button></div>
+<div class="row bible-nav-row"><button onclick="cmd('chprev')">◀ Capítulo</button><button onclick="cmd('chnext')">Capítulo ▶</button></div>
+<div class="card" id="bible-preview-card"><h2>👁 Prévia do telão</h2><div id="biblePreviewReference">Nenhum versículo selecionado</div><div class="slide mini bible-preview-text" id="biblePreviewText">Digite uma referência ou escolha livro, capítulo e versículo.</div><div class="dim" id="biblePreviewSource"></div><div class="dim" id="biblePreviewState">PRONTO PARA PROJETAR</div></div>
+<button id="qrbutton" class="gap" onclick="showQr()">📲 QR code dos pedidos online</button>
 </div>
 <div id="st"></div></div>
 <div id="qrover" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:20;text-align:center;padding:6vh 14px 0" onclick="this.style.display='none'">
@@ -604,7 +560,7 @@ function applyTheme(mode){themeMode=mode==='light'?'light':'dark';document.body.
 function toggleTheme(){applyTheme(themeMode==='dark'?'light':'dark');}
 try{themeMode=localStorage.getItem('lyra-theme')||'dark';}catch(e){}
 
-var curTab='bible',holdUntil=0,lastNextId='',lastNamesRev=-1,live=null,pasteTarget='next',sigs={},aud={on:false,ctx:null,ctl:null,next:0,rate:24000,chunks:0,dropped:0};
+var curTab='bible',holdUntil=0,lastNextId='',lastNamesRev=-1,live=null,pasteTarget='next',sigs={},liveSubtabKey='next',lyricsSubtabKey='prepare',lyricsPage=0,lastLyricsItems=[],lastLyricsSelected=-1,aud={on:false,ctx:null,ctl:null,next:0,rate:24000,chunks:0,dropped:0};
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text!==undefined){e.textContent=text;}return e;}
 function show(){$('pinbox').style.display=pin?'none':'block';$('app').style.display=pin?'block':'none';}
@@ -625,7 +581,10 @@ async function act(c,a,hold){
  pollLive();
 }
 function ask(c,q,a){if(confirm(q)){act(c,a);}}
-function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='live'||t==='lyrics'){pollLive();}}
+function setSubtab(prefix,names,key){names.forEach(function(name){var panel=$(prefix+'-'+name),button=$(prefix+'-tab-'+name);if(panel){panel.style.display=name===key?'block':'none';}if(button){button.className=name===key?'active':'';}});}
+function liveSubtab(key){liveSubtabKey=key;setSubtab('live',['next','requests','queue','library','more'],key);}
+function lyricsSubtab(key){lyricsSubtabKey=key;setSubtab('lyrics',['prepare','blocks','sync'],key);if(key==='blocks'){renderRemoteLyricsBlocks(lastLyricsItems,lastLyricsSelected);}}
+function tab(t){curTab=t;$('p-bible').style.display=t==='bible'?'block':'none';$('p-live').style.display=t==='live'?'block':'none';$('p-lyrics').style.display=t==='lyrics'?'block':'none';$('p-help').style.display=t==='help'?'block':'none';$('t-bible').className=t==='bible'?'main':'';$('t-live').className=t==='live'?'main':'';$('t-lyrics').className=t==='lyrics'?'main':'';$('t-help').className=t==='help'?'main':'';if(t==='live'){liveSubtab(liveSubtabKey);pollLive();}else if(t==='lyrics'){lyricsSubtab(lyricsSubtabKey);pollLive();}else if(t==='bible'){pollLive();}}
 function go(){var v=$('ref').value.trim();if(v){cmd('ref',v);$('ref').select();}}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
@@ -840,6 +799,23 @@ async function useRemoteLyricsResult(index,mode){
   if(message.indexOf('✅')===0){$('lyrics-search-results').textContent='';await pollLive();}
  }catch(e){$('lyrics-search-status').textContent='Não foi possível importar esta versão.';}
 }
+function renderRemoteLyricsBlocks(items,selected){
+ lastLyricsItems=items||[];lastLyricsSelected=Number.isInteger(selected)?selected:-1;
+ var total=lastLyricsItems.length,pages=Math.max(1,Math.ceil(total/4));
+ if(lastLyricsSelected>=0){lyricsPage=Math.floor(lastLyricsSelected/4);}
+ lyricsPage=Math.max(0,Math.min(lyricsPage,pages-1));
+ var box=$('lyricslist');box.textContent='';
+ if(!total){box.textContent='Nenhum bloco de letra disponível para esta música.';}
+ else{lastLyricsItems.slice(lyricsPage*4,lyricsPage*4+4).forEach(function(item,offset){
+  var globalIndex=Number.isInteger(item.index)?item.index:lyricsPage*4+offset;
+  var b=el('button','lyric-block'+(item.selected?' active':''),String(globalIndex+1)+'\n'+(item.text||''));
+  b.onclick=function(){lyricsPage=Math.floor(globalIndex/4);act('lyricsproject',String(globalIndex));};box.appendChild(b);
+ });}
+ $('lyrics-page-info').textContent='Página '+(lyricsPage+1)+' de '+pages+' · '+total+' bloco(s)';
+ $('lyrics-page-prev').disabled=lyricsPage<=0;$('lyrics-page-next').disabled=lyricsPage>=pages-1;
+}
+function changeLyricsPage(delta){var pages=Math.max(1,Math.ceil(lastLyricsItems.length/4));lyricsPage=Math.max(0,Math.min(pages-1,lyricsPage+delta));renderRemoteLyricsBlocks(lastLyricsItems,lastLyricsSelected);}
+function renderBiblePreview(p){p=p||{};$('biblePreviewReference').textContent=p.reference||'Nenhum versículo selecionado';$('biblePreviewText').textContent=p.text||'A prévia local ainda não está disponível.';$('biblePreviewSource').textContent=p.source||'';$('biblePreviewState').textContent=p.state||'PRONTO PARA PROJETAR';}
 function renderLyricsState(s){
  var locked=!!s.synchronized;
  if(!$('lyrics-search-title').value&&s.title){$('lyrics-search-title').value=s.title;}
@@ -856,7 +832,8 @@ function renderLyricsState(s){
  $('lyricsdetails').textContent=s.artist||'';
  $('lyricscurrent').textContent=s.preview||'Selecione um bloco para visualizar.';
  var totalBlocks=(s.items||[]).length;
- $('lyricsposition').textContent=totalBlocks?(('Bloco '+(s.selected>=0?s.selected+1:0)+' de '+totalBlocks+' · toque em qualquer cartão para voltar a ele.')):'Nenhum bloco disponível para esta música.';
+ $('lyricsposition').textContent=totalBlocks?(('Bloco '+(s.selected>=0?s.selected+1:0)+' de '+totalBlocks+' · toque em qualquer cartão para projetar.')):'Nenhum bloco disponível para esta música.';
+ renderRemoteLyricsBlocks(s.items||[],s.selected);
  $('lyricsstatus').textContent=locked?'Esta faixa já possui letra sincronizada salva. No celular, os blocos continuam disponíveis para projetar e limpar o telão; pesquisa, colagem, edição, marcação de tempos e salvamento estão bloqueados.':s.unsaved?'Edite aqui e salve neste celular ou no PC. Descartar restaura o último cadastro salvo.':'Não há alterações pendentes.';
  $('b-lyrics-save').disabled=locked||!s.unsaved;
  $('b-lyrics-discard').disabled=locked||!s.unsaved;
@@ -866,15 +843,11 @@ function renderLyricsState(s){
  $('b-lyrics-mark').disabled=locked||!s.canMark;
  $('b-lyrics-up').disabled=locked||!hasItems||s.selected<=0;
  $('b-lyrics-down').disabled=locked||!hasItems||s.selected>=s.items.length-1;
- fillRows($('lyricslist'),'lyrics',s.items,'Nenhum bloco de letra disponível para esta música.',function(item){
-  var b=el('button','lyric-block'+(item.selected?' active':''),(item.section?item.section+' · ':'')+item.text);
-  b.appendChild(el('small','lyric-meta',(item.time||'')+' · '+(item.status||'')));
-  b.onclick=function(){act('lyricsproject',String(item.index));};
-  return b;
- });
+ // Section, timing and confidence remain in the received data and are not shown on the projection cards.
 }
 function render(s){
  live=s;
+ renderBiblePreview(s.biblePreview);
  var now=s.now||{};
  $('nowline').textContent=now.line||(now.state==='parada'?'Nenhuma música tocando':'…');
  $('nowinfo').textContent=now.title?(now.title+' · '+now.state+(now.manual?' · modo manual':'')):'';
@@ -911,6 +884,7 @@ function render(s){
  var q=s.queue||[];
  $('queuecard').style.display=q.length?'block':'none';
  $('queuehead').textContent='📋 Fila ('+q.length+')';
+ if($('queueEmpty'))$('queueEmpty').style.display=q.length?'none':'block';
  fillRows($('queuelist'),'queue',q,'',function(m){
   var row=el('div','item'),t=el('div','t',(m.i+1)+'. '+m.title);
   t.appendChild(el('small','',m.lyrics||''));
@@ -944,6 +918,7 @@ async function pollLive(){
  try{
   if(curTab==='live'){var j=await api('livejson');if(j.status){render(JSON.parse(j.status));}}
   else if(curTab==='lyrics'){var j=await api('lyricsstate');if(j.status){renderLyricsState(JSON.parse(j.status));}}
+  else if(curTab==='bible'){var j=await api('livejson');if(j.status){renderBiblePreview(JSON.parse(j.status).biblePreview);}}
   else{await cmd('state','',true);}
  }catch(e){}
  polling=false;
