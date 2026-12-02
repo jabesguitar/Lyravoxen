@@ -205,7 +205,8 @@ ok(page_html.includes("r.offlinePending?'⏳ Baixando':'⬇ Offline'"),'controle
 dialogs.length=0;
 // Confirmação final publicada pelo PC: o cartão deve mostrar validade e manter o botão como concluído.
 S.requests[0].offline=true;S.requests[0].offlineStatus='✓ CÓPIA OFFLINE PRONTA · válida até 16/12/2026';
-await page.evaluate(()=>render(live()));
+const finalOfflineState=live();
+await page.evaluate(state=>render(state),finalOfflineState);
 ok((await page.locator('#reqlist').innerText()).includes('CÓPIA OFFLINE PRONTA · válida até 16/12/2026'),'celular exibe a confirmação final e a validade informadas pelo PC');
 ok(await page.locator('#reqlist .item').first().locator('button').filter({hasText:'✓ Offline'}).isDisabled(),'pedido confirmado não permite disparar outro download');
 
