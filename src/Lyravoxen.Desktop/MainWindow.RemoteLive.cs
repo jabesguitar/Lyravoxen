@@ -34,12 +34,96 @@ public partial class MainWindow
         LocalProjectionToggleButton.Content = "Fechar projeção própria";
     }
 
-    /// <summary>Capítulo anterior/próximo pelo celular: além de trocar o capítulo, projeta o versículo 1 (como o passo de versículo).</summary>
+    /// <summary>Capítulo anterior/próximo pelo celular: carrega e projeta o versículo 1 do capítulo de destino.</summary>
     private async Task ChangeBibleChapterForRemoteAsync(int direction)
     {
-        var bookBefore = BibleBooksList.SelectedItem;
-        await ChangeBibleChapterAsync(direction);
-        if (!ReferenceEquals(bookBefore, BibleBooksList.SelectedItem)) await Task.Delay(700); // mudou de livro: espera carregar o capítulo
+        if (direction is not (-1 or 1)) return;
+        if (BibleBooksList.SelectedItem is not BibleBookInfo book ||
+            BibleChaptersList.SelectedItem is not int currentChapter)
+        {
+            SetBibleStatus("Escolha um livro e um capítulo antes de navegar.");
+            return;
+        }
+
+        var books = BibleReferenceParser.Books;
+        var bookIndex = books.ToList().FindIndex(item => item.Number == book.Number);
+        var targetBook = book;
+        var targetChapter = currentChapter + direction;
+
+        if (targetChapter < 1)
+        {
+            if (bookIndex <= 0)
+            {
+                SetBibleStatus("Este é o primeiro capítulo da Bíblia.");
+                return;
+            }
+            targetBook = books[bookIndex - 1];
+            targetChapter = targetBook.Chapters;
+        }
+        else if (targetChapter > book.Chapters)
+        {
+            if (bookIndex < 0 || bookIndex >= books.Count - 1)
+            {
+                SetBibleStatus("Este é o último capítulo da Bíblia.");
+                return;
+            }
+            targetBook = books[bookIndex + 1];
+            targetChapter = 1;
+        }
+
+        await SelectBibleChapterForRemoteAsync(targetBook, targetChapter);
+    }
+
+    /// <summary>Seleciona capítulo digitado no controle e projeta seu primeiro versículo.</summary>
+    private async Task SelectBibleChapterForRemoteAsync(string rawChapter)
+    {
+        if (!int.TryParse(rawChapter.Trim(), out var chapter))
+        {
+            SetBibleStatus("Digite o número do capítulo.");
+            return;
+        }
+        if (BibleBooksList.SelectedItem is not BibleBookInfo book)
+        {
+            SetBibleStatus("Escolha primeiro um livro na aba Bíblia do computador.");
+            return;
+        }
+        if (chapter < 1 || chapter > book.Chapters)
+        {
+            SetBibleStatus(book.Name + " possui capítulos de 1 a " + book.Chapters + ".");
+            return;
+        }
+
+        await SelectBibleChapterForRemoteAsync(book, chapter);
+    }
+
+    private async Task SelectBibleChapterForRemoteAsync(BibleBookInfo book, int chapter)
+    {
+        if (BibleSourceBox.SelectedItem is not BibleSourceOption)
+        {
+            SetBibleStatus("Escolha uma versão da Bíblia no computador antes de projetar.");
+            return;
+        }
+
+        ResetBibleKeyboardSearch();
+        _bibleUiUpdating = true;
+        try
+        {
+            BibleBooksList.SelectedItem = book;
+            BibleBooksList.ScrollIntoView(book);
+            BibleChaptersList.ItemsSource = Enumerable.Range(1, book.Chapters).ToList();
+            BibleChaptersList.SelectedItem = chapter;
+            BibleChaptersList.ScrollIntoView(chapter);
+        }
+        finally
+        {
+            _bibleUiUpdating = false;
+        }
+
+        // Define a referência mesmo se o catálogo local ainda estiver indisponível:
+        // nesse caso o Holyrics ainda pode receber o endereço do versículo.
+        _bibleTypedReference = new BibleReference(book, chapter, 1, null);
+        await _bibleLocalCatalogLoadTask;
+        await ReloadBibleChapterTextAsync(1, null);
         await ProjectBibleSelectionAsync();
     }
 
