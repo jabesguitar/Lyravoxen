@@ -807,26 +807,26 @@ var healthStart = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
 var playerHealth = new YouTubePlaybackHealthMonitor();
 playerHealth.Observe(1, 0.0, healthStart);
 playerHealth.Observe(3, 0.0, healthStart.AddSeconds(0.2));
-Check(!playerHealth.IsStalled(healthStart.AddSeconds(2.1)), "player health: buffering below two seconds is tolerated");
-Check(playerHealth.IsStalled(healthStart.AddSeconds(2.2)), "player health: persistent buffering triggers failover after two seconds");
-playerHealth.Observe(1, 0.5, healthStart.AddSeconds(2.3));
-Check(!playerHealth.IsStalled(healthStart.AddSeconds(4.9)), "player health: resumed progress clears buffering stall");
-Check(playerHealth.IsStalled(healthStart.AddSeconds(5.4)), "player health: unchanged position triggers failover after three seconds");
-playerHealth.Observe(2, 0.5, healthStart.AddSeconds(5.5));
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(1.6)), "player health: buffering below 1.5 seconds is tolerated");
+Check(playerHealth.IsStalled(healthStart.AddSeconds(1.7)), "player health: persistent buffering triggers failover after 1.5 seconds");
+playerHealth.Observe(1, 0.5, healthStart.AddSeconds(1.8));
+Check(!playerHealth.IsStalled(healthStart.AddSeconds(3.2)), "player health: resumed progress clears buffering stall");
+Check(playerHealth.IsStalled(healthStart.AddSeconds(3.4)), "player health: unchanged position triggers failover after 1.5 seconds");
+playerHealth.Observe(2, 0.5, healthStart.AddSeconds(3.5));
 Check(!playerHealth.IsStalled(healthStart.AddDays(1)), "player health: paused playback is never classified as stalled");
 
 var transientBuffering = new YouTubePlaybackHealthMonitor();
 transientBuffering.Observe(1, 10.0, healthStart);
 transientBuffering.Observe(3, 10.0, healthStart.AddSeconds(1));
-Check(!transientBuffering.IsStalled(healthStart.AddSeconds(2.5)), "player health: transient buffering does not trigger failover");
-transientBuffering.Observe(1, 10.2, healthStart.AddSeconds(2.6));
-Check(!transientBuffering.IsStalled(healthStart.AddSeconds(5.0)), "player health: forward progress resets the stall clock");
+Check(!transientBuffering.IsStalled(healthStart.AddSeconds(2.4)), "player health: transient buffering does not trigger failover");
+transientBuffering.Observe(1, 10.2, healthStart.AddSeconds(2.5));
+Check(!transientBuffering.IsStalled(healthStart.AddSeconds(3.9)), "player health: forward progress resets the stall clock");
 
 var seekWhilePlaying = new YouTubePlaybackHealthMonitor();
 seekWhilePlaying.Observe(1, 50.0, healthStart);
 seekWhilePlaying.Observe(1, 10.0, healthStart.AddSeconds(1));
-Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(3)), "player health: backward seek resets the stall clock");
-Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(4.1)), "player health: playback still stalls after a backward seek");
+Check(!seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.4)), "player health: backward seek resets the stall clock");
+Check(seekWhilePlaying.IsStalled(healthStart.AddSeconds(2.6)), "player health: playback still stalls after a backward seek");
 
 
 var openLyricsExample = """

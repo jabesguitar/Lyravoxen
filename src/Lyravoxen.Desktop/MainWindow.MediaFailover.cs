@@ -68,41 +68,57 @@ public partial class MainWindow
         _pendingLocalSeek = true;
     }
 
-    private void LocalAudioPlayer_MediaOpened(object sender, RoutedEventArgs e)
+    private async void LocalAudioPlayer_MediaOpened(object sender, RoutedEventArgs e)
     {
         if (!_pendingLocalSeek) return;
+        var targetRequested = _pendingLocalPlaybackStartSeconds;
+        var sourcePath = _currentVideo?.LocalPath;
         try
         {
-            var target = _pendingLocalPlaybackStartSeconds;
+            var target = targetRequested;
             if (LocalAudioPlayer.NaturalDuration.HasTimeSpan)
             {
                 var duration = LocalAudioPlayer.NaturalDuration.TimeSpan.TotalSeconds;
                 if (duration > 0) target = Math.Clamp(target, 0, Math.Max(0, duration - 0.1));
             }
 
+            // Alguns decoders podem perder o primeiro seek enquanto o clock inicia.
+            // Reaplica e verifica a posição real antes de anunciar que a retomada foi alinhada.
             LocalAudioPlayer.Pause();
+            LocalAudioPlayer.Play();
             LocalAudioPlayer.Position = TimeSpan.FromSeconds(target);
-            _lastKnownPlaybackSeconds = target;
+            await Task.Delay(140);
+            if (!_pendingLocalSeek || !string.Equals(_currentVideo?.LocalPath, sourcePath, StringComparison.OrdinalIgnoreCase)) return;
+
+            var actual = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
+            if (Math.Abs(actual - target) > 1.25)
+            {
+                LocalAudioPlayer.Pause();
+                LocalAudioPlayer.Position = TimeSpan.FromSeconds(target);
+                LocalAudioPlayer.Play();
+                await Task.Delay(160);
+                actual = Math.Max(0, LocalAudioPlayer.Position.TotalSeconds);
+            }
+
             _pendingLocalSeek = false;
             _isLocalAudioPlaying = true;
             _playbackEnded = false;
-            LocalAudioPlayer.Play();
+            _lastKnownPlaybackSeconds = actual;
             _audioTimer.Start();
             _lastAutomaticCue = -1;
             UpdateOfflinePlaybackPosition();
-
             if (_cues.Count > 0 && !_manualProjectionMode && !_automaticLyricsActive)
             {
-                var cueIndex = FindActiveCue(target);
+                var cueIndex = FindActiveCue(actual);
                 _lastAutomaticCue = cueIndex;
                 if (cueIndex >= 0) PublishCueBlock(cueIndex);
             }
-
-            PersistCurrentPlaybackPosition(target, force: true);
-            AppLog.Info($"Áudio local aberto e posicionado em {TimeSpan.FromSeconds(target):mm\\:ss}; cues={_cues.Count}; posição confirmada após MediaOpened.");
-            StatusText.Text = target > 0.05
-                ? $"Cópia offline retomada em {TimeSpan.FromSeconds(target):mm\\:ss}. Música e letra alinhadas."
-                : "Reprodução offline iniciada do começo.";
+            PersistCurrentPlaybackPosition(actual, force: true);
+            var aligned = Math.Abs(actual - target) <= 1.25;
+            AppLog.Info($"Áudio local aberto: solicitado={target:0.###}s; real={actual:0.###}s; alinhado={aligned}; volume={LocalAudioPlayer.Volume:0.00}; cues={_cues.Count}.");
+            StatusText.Text = aligned
+                ? $"Cópia offline retomada em {TimeSpan.FromSeconds(actual):mm\\:ss}. Música e letra alinhadas."
+                : $"Áudio offline iniciou em {TimeSpan.FromSeconds(actual):mm\\:ss}; posição solicitada {TimeSpan.FromSeconds(target):mm\\:ss}. Verifique o arquivo.";
         }
         catch (Exception ex)
         {
