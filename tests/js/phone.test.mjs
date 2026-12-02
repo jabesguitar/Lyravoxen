@@ -138,6 +138,8 @@ await page.click('#t-help');
 await page.waitForFunction(()=>document.getElementById('p-help').style.display==='block');
 ok((await text('p-help')).includes('O rascunho é isolado pelo vídeo'),'aba Ajuda explica o isolamento dos rascunhos');
 ok((await text('p-help')).includes('correspondência ambígua'),'aba Ajuda explica quando não reaproveitar tempos');
+ok((await text('p-help')).includes('três colunas')&&(await text('p-help')).includes('seis cartões por página'),'Ajuda explica grade de Letras com três colunas e paginação de seis cartões');
+ok((await text('p-help')).includes('Pausar / continuar, Encerrar e Limpar telão'),'Ajuda explica a nova linha de controles do Ao Vivo');
 await page.click('#t-bible');
 await page.waitForFunction(()=>document.getElementById('p-bible').style.display==='block');
 await page.waitForFunction(()=>document.getElementById('biblePreviewReference').textContent==='João 3:16');
@@ -269,8 +271,12 @@ await page.waitForFunction(()=>document.getElementById('confirmbox').style.displ
 // salvas recentes (e texto malicioso só como texto)
 ok((await text('recentlist')).includes('Aleluia <b>x</b> — Coral'),'últimas salvas listadas (texto, não HTML)');
 ok((await page.locator('#recentlist b').count())===0,'sem HTML injetado na lista de salvas');
-// limpar telão
-dialogs.length=0; await page.click('text=🧹 Limpar telão'); await page.waitForTimeout(400);
+// limpar telão permanece depois de Encerrar, na mesma linha de Pausar/continuar
+const liveActionLabels=await page.locator('#live-end-row button').allTextContents();
+ok(liveActionLabels.length===3&&liveActionLabels[0].includes('Pausar / continuar')&&liveActionLabels[1].includes('Encerrar')&&liveActionLabels[2].includes('Limpar telão'),'Ao Vivo reúne Pausar, Encerrar e Limpar telão na mesma linha e nessa ordem');
+ok(await page.locator('#live-clear').evaluate(node=>node.parentElement.id==='live-end-row'),'Limpar telão não permanece numa linha isolada');
+ok((await page.locator('#live-pause').getAttribute('onclick'))==="act('toggle')"&&(await page.locator('#live-end').getAttribute('onclick')).includes("ask('endlive'")&&(await page.locator('#live-clear').getAttribute('onclick')).includes("ask('clearlive'"),'os três botões conservam seus comandos originais');
+dialogs.length=0; await page.click('#live-clear'); await page.waitForTimeout(400);
 ok(dialogs.some(d=>d.includes('Limpar o telão')),'limpar telão pede confirmação');
 ok(lastCall('clearlive')!==undefined,'comando clearlive enviado');
 await page.waitForFunction(()=>document.getElementById('autobtn').style.display==='block'); ok(true,'depois de limpar aparece "Voltar ao automático"');
@@ -417,6 +423,15 @@ await page.click('#b-lyrics-build'); await page.waitForTimeout(250);
 ok(lastCall('lyricsbuild')!==undefined&&S.lyricsBuildRequested,'celular solicita atualização dos cartões no computador');
 const lyricsGridDisplay=await page.locator('#lyricslist').evaluate(node=>getComputedStyle(node).display);
 ok(lyricsGridDisplay==='grid','controle Letras apresenta os blocos numa grade de cartões');
+const gridColumnCount=await page.locator('#lyricslist').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);
+ok(gridColumnCount===3,'grade de letras ocupa três colunas em tela móvel');
+await page.evaluate(()=>renderRemoteLyricsBlocks(Array.from({length:7},(_,i)=>({index:i,text:'Bloco '+(i+1)})),0));
+ok(await page.locator('#lyricslist .lyric-block').count()===6,'a primeira página preenche duas linhas de três cartões');
+await page.click('#lyrics-page-next');
+ok(await page.locator('#lyricslist .lyric-block').count()===1&&(await text('lyrics-page-info')).includes('Página 2 de 2'),'a segunda página mantém o sétimo cartão sem criar coluna lateral vazia');
+await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(200);
+ok(lastCall('lyricsproject')[1]==='6','cartão da segunda página preserva o índice global para projetar o sétimo bloco');
+S.lyricsState.selected=0; await page.evaluate(()=>pollLive()); await page.waitForFunction(()=>document.querySelectorAll('#lyricslist .lyric-block').length===2);
 ok(await page.isVisible('#b-lyrics-clear'),'controle Letras mostra o botão dedicado para sair da projeção');
 const cardsText=await page.locator('#lyricslist').innerText();
 ok(cardsText.includes('Verso de teste')&&cardsText.includes('1')&&!/Parte|ocorrência|REVISAR|AGUARDANDO MARCAÇÃO|00:10|Pendente|Marcado/.test(cardsText),'cartões mostram somente número e letra, sem rótulos de seção, tempo ou status');
