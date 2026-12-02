@@ -350,24 +350,38 @@ S.canFetchText=false; S.hasCues=true; S.next=null; S.queue=[];
 await page.click('#t-bible'); S.chapter=3;
 await page.click('text=Capítulo ▶'); await page.waitForTimeout(400); ok(lastCall('chnext')!==undefined&&(await text('st')).includes('João 4:1 projetado'),'Capítulo ▶ chega ao computador e mostra o resultado');
 await page.click('text=◀ Capítulo'); await page.waitForTimeout(400); ok(lastCall('chprev')!==undefined&&(await text('st')).includes('João 3:1 projetado'),'◀ Capítulo funciona');
-await page.click('#t-live');
-const order=await page.evaluate(()=>{const ids=['nowline','audiobtn','nl','nextempty','reqhead','liblist'];return ids.every((id,i)=>ids.slice(i+1).every(next=>!!(document.getElementById(id).compareDocumentPosition(document.getElementById(next))&Node.DOCUMENT_POSITION_FOLLOWING)));});
-ok(order,'ordem: telão, áudio PC, link YouTube, próxima, pedidos e biblioteca');
-ok(await page.locator('#requestsPanel').count()===1&&await page.locator('#libraryPanel').count()===1,'pedidos e biblioteca têm painéis recolhíveis');
-ok((await page.locator('#requestsPanel').getAttribute('open'))!==null&&(await page.locator('#libraryPanel').getAttribute('open'))!==null,'os dois painéis podem ser expandidos');
-dialogs.length=0; await page.click('text=🧹 Limpar telão'); await page.waitForTimeout(400);
-ok(dialogs.some(d=>d.includes('Limpar o telão')),'limpar telão (Ao vivo) continua pedindo confirmação'); ok(lastCall('clearlive')!==undefined,'limpar telão chama o computador');
-await page.click('#autobtn').catch(()=>{});
+ok(await page.evaluate(()=>document.getElementById('qrbutton').closest('#p-bible')!==null),'QR está restrito à aba Bíblia');
+ok(await page.locator('#qrbutton').count()===1,'há somente um botão de QR no controle remoto');
 // QR
 await page.click('text=📲 QR code dos pedidos online'); await page.waitForFunction(()=>document.getElementById('qrover').style.display==='block');
 ok((await text('qrlink')).includes('lyravoxen-pedidos.ferkt319.workers.dev/pedido'),'o link dos pedidos online aparece junto do QR code');
 await page.waitForFunction(()=>document.getElementById('qrimg').complete&&document.getElementById('qrimg').naturalWidth>0); ok((S.qrRequested||0)>=1,'a imagem do QR code é pedida ao computador (com o PIN)');
 await page.click('#qrover'); await page.waitForFunction(()=>document.getElementById('qrover').style.display==='none'); ok(true,'tocar fecha o QR code');
 S.pin='0000'; await page.click('text=📲 QR code dos pedidos online'); await page.waitForTimeout(500); ok((await page.evaluate(()=>document.getElementById('qrover').style.display))!=='block','PIN errado: o QR code NÃO abre (e nada fica por cima da tela)'); S.pin='1234'; await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show();});
-
+await page.click('#t-live');
+await page.click('#t-live');
+const order=await page.evaluate(()=>{const ids=['nowline','nl','nextempty','reqhead','liblist','audiobtn'];return ids.every((id,i)=>ids.slice(i+1).every(next=>!!(document.getElementById(id).compareDocumentPosition(document.getElementById(next))&Node.DOCUMENT_POSITION_FOLLOWING)));});
+ok(order,'ordem: telão, link/próxima, pedidos, biblioteca e som auxiliar');
+ok(await page.locator('#requestsPanel').count()===1&&await page.locator('#libraryPanel').count()===1,'pedidos e biblioteca têm painéis recolhíveis');
+await liveTab('requests');
+ok((await page.locator('#requestsPanel').getAttribute('open'))===null,'painel de pedidos começa recolhido');
+await page.locator('#requestsPanel summary').click();
+ok((await page.locator('#requestsPanel').getAttribute('open'))!==null,'painel de pedidos pode ser expandido');
+await liveTab('library');
+ok((await page.locator('#libraryPanel').getAttribute('open'))===null,'painel da biblioteca começa recolhido');
+await page.locator('#libraryPanel summary').click();
+ok((await page.locator('#libraryPanel').getAttribute('open'))!==null,'painel da biblioteca pode ser expandido');
+await liveTab('next');
+dialogs.length=0; await page.click('text=🧹 Limpar telão'); await page.waitForTimeout(400);
+ok(dialogs.some(d=>d.includes('Limpar o telão')),'limpar telão (Ao vivo) continua pedindo confirmação'); ok(lastCall('clearlive')!==undefined,'limpar telão chama o computador');
+await page.click('#autobtn').catch(()=>{});
 // 12f) fluxo completo de letras pelo controle remoto
 S.pin='1234'; S.lyricsState.unsaved=true; S.lyricsState.selected=0;
 await page.click('#t-lyrics');
+await lyricsTab('prepare');
+await page.waitForFunction(()=>document.getElementById('lyrics-search-title').disabled===false);
+await page.fill('#lyrics-search-title','Canção de teste');
+await lyricsTab('blocks');
 await page.waitForSelector('#lyricslist .lyric-block');
 ok(await page.isEnabled('#b-lyrics-build'),'controle remoto mantém ação de regenerar cartões quando há letra-fonte');
 await page.click('#b-lyrics-build'); await page.waitForTimeout(250);
@@ -375,8 +389,11 @@ ok(lastCall('lyricsbuild')!==undefined&&S.lyricsBuildRequested,'celular solicita
 const lyricsGridDisplay=await page.locator('#lyricslist').evaluate(node=>getComputedStyle(node).display);
 ok(lyricsGridDisplay==='grid','controle Letras apresenta os blocos numa grade de cartões');
 ok(await page.isVisible('#b-lyrics-clear'),'controle Letras mostra o botão dedicado para sair da projeção');
+const cardsText=await page.locator('#lyricslist').innerText();
+ok(cardsText.includes('Verso de teste')&&cardsText.includes('1')&&!/Parte|ocorrência|REVISAR|AGUARDANDO MARCAÇÃO|00:10|Pendente|Marcado/.test(cardsText),'cartões mostram somente número e letra, sem rótulos de seção, tempo ou status');
 ok((await text('lyricsdetails'))==='Grupo teste'&&!(await text('lyricsdetails')).includes('Autor teste'),'Letras remotas mostram somente o intérprete, sem expor autor/compositor');
 ok((await page.inputValue('#lyrics-search-title'))==='Canção de teste'&&(await page.inputValue('#lyrics-search-artist'))==='Grupo teste','pesquisa remota pré-preenche título e intérprete da música atual');
+await lyricsTab('prepare');
 await page.fill('#lyrics-search-title','Canção de teste'); await page.fill('#lyrics-search-artist','Grupo teste');
 await page.press('#lyrics-search-title','Enter'); await page.waitForSelector('#lyrics-search-results .lyric-result');
 ok(lastCall('lyricssearch')[1]===JSON.stringify({title:'Canção de teste',artist:'Grupo teste'}),'controle envia título e intérprete à pesquisa online LRCLIB');
@@ -387,12 +404,14 @@ ok((await text('lyrics-search-status')).includes('✅'),'resultado importado apa
 await page.click('#b-lyrics-search'); await page.waitForSelector('#lyrics-search-results .lyric-result');
 await page.locator('#lyrics-search-results .lyric-result').nth(1).locator('button:has-text("Importar texto")').click(); await page.waitForTimeout(250);
 ok(lastCall('lyricsuse')[1]==='1|text','importar somente texto envia a versão escolhida ao computador');
-ok((await text('lyricsposition'))==='Bloco 1 de 2 · toque em qualquer cartão para voltar a ele.','Remote mostra a posição do bloco selecionado e a quantidade total');
-ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
+ok((await text('lyricsposition'))==='Bloco 1 de 2 · toque em qualquer cartão para projetar.','Remote mostra a posição do bloco selecionado e a quantidade total');
+await lyricsTab('blocks');
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(250);
 ok(lastCall('lyricsproject')[1]==='0','tocar num slide projeta o bloco selecionado');
 await page.click('#b-lyrics-clear'); await page.waitForTimeout(250);
 ok(lastCall('lyricsclear')!==undefined&&S.lyricsClearRequested,'sair da projeção limpa o telão sem encerrar a música');
+await lyricsTab('sync');
+ok(await page.isEnabled('#b-lyrics-save')&&await page.isEnabled('#b-lyrics-discard'),'ações salvar e descartar habilitadas quando existe rascunho');
 ok(await page.isEnabled('#b-lyrics-mark'),'bloco selecionado com música tocando habilita marcar início');
 await page.click('#b-lyrics-mark'); await page.waitForTimeout(250);
 ok(lastCall('lyricsmark')!==undefined,'marcar início do bloco envia comando ao computador');
@@ -403,9 +422,12 @@ S.lyricsState.canMark=true; await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>!document.getElementById('b-lyrics-mark').disabled);
 await page.click('#b-lyrics-repeat'); await page.waitForTimeout(250);
 ok(lastCall('lyricsrepeat')!==undefined,'repetir bloco envia comando ao computador');
+await lyricsTab('blocks');
 await page.locator('#lyricslist .lyric-block').nth(1).click(); await page.waitForTimeout(250);
-ok(lastCall('lyricsproject')[1]==='1' && await page.isEnabled('#b-lyrics-up'),'selecionar o segundo bloco habilita mover para cima');
+ok(lastCall('lyricsproject')[1]==='1','selecionar o segundo cartão envia o índice global correto');
 ok((await text('lyricsposition')).startsWith('Bloco 2 de 2'),'posição remota acompanha a seleção do segundo bloco');
+await lyricsTab('sync');
+ok(await page.isEnabled('#b-lyrics-up'),'segundo bloco selecionado habilita mover para cima');
 await page.click('#b-lyrics-up'); await page.waitForTimeout(250);
 ok(lastCall('lyricsmove')[1]==='-1','mover bloco para cima envia comando e atualiza a seleção');
 await page.click('#b-lyrics-down'); await page.waitForTimeout(250);
@@ -419,6 +441,7 @@ dialogs.length=0; await page.click('#b-lyrics-discard'); await page.waitForTimeo
 ok(dialogs.some(d=>d.includes('Descartar todas as alterações'))&&lastCall('lyricsdiscard')!==undefined,'descartar rascunho pede confirmação e restaura a versão salva');
 
 // Pesquisa externa abre uma busca no navegador com título e intérprete, sem scraping.
+await lyricsTab('prepare');
 await page.evaluate(()=>{window.__externalSearchOpened='';window.open=(url)=>{window.__externalSearchOpened=url;return null;};});
 await page.click('#b-lyrics-web-search');
 const externalSearchUrl=await page.evaluate(()=>window.__externalSearchOpened);
@@ -444,6 +467,7 @@ ok(await page.isEnabled('#b-lyrics-save'),'letra colada permanece como rascunho 
 S.lyricsState.unsaved=true; await page.evaluate(()=>pollLive());
 
 // 12g) letra sincronizada salva: controle remoto só projeta, não edita
+await lyricsTab('sync');
 S.lyricsState.synchronized=true; S.lyricsState.canMark=true; S.lyricsState.unsaved=true;
 await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>document.getElementById('lyricsstatus').textContent.includes('letra sincronizada salva'));
@@ -452,6 +476,7 @@ ok(await page.isDisabled('#lyrics-external-paste')&&await page.isDisabled('#b-ly
 ok(await page.isDisabled('#b-lyrics-search')&&await page.isDisabled('#b-lyrics-web-search'),'música sincronizada bloqueia pesquisa online e externa no celular');
 ok(await page.isDisabled('#b-lyrics-save')&&await page.isDisabled('#b-lyrics-discard'),'música sincronizada bloqueia salvar/descartar rascunhos no celular');
 ok(await page.isDisabled('#b-lyrics-mark')&&await page.isDisabled('#b-lyrics-repeat')&&await page.isDisabled('#b-lyrics-up')&&await page.isDisabled('#b-lyrics-down'),'música sincronizada bloqueia marcação e alteração da sequência no celular');
+await lyricsTab('blocks');
 ok(await page.isEnabled('#b-lyrics-clear')&&await page.isEnabled('#lyricslist .lyric-block'),'música sincronizada mantém limpeza do telão e cartões de projeção disponíveis');
 const projectCountBeforeLock=S.log.filter(x=>x[0]==='lyricsproject').length;
 await page.locator('#lyricslist .lyric-block').first().click(); await page.waitForTimeout(200);
