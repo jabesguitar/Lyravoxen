@@ -568,6 +568,17 @@ public partial class MainWindow
             var savedPreview = saved ?? (archived is { Cues.Count: > 0 }
                 ? LyricsPreviewService.FromSavedVideo(archived, item.Url)
                 : null);
+            var offlineValid = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
+                File.Exists(item.OfflineLocalPath) &&
+                (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now);
+            var offlinePending = _remoteRequestOfflineDownloads.Contains(item.Id);
+            var offlineStatus = offlinePending
+                ? "⏳ Download em andamento no computador…"
+                : offlineValid
+                    ? "✓ CÓPIA OFFLINE PRONTA · válida até " + (item.OfflineExpiresAt?.ToString("dd/MM/yyyy") ?? "sem vencimento")
+                    : !string.IsNullOrWhiteSpace(item.OfflineLocalPath)
+                        ? "Cópia offline expirada ou arquivo não encontrado."
+                        : _remoteRequestOfflineResults.TryGetValue(item.Id, out var lastOfflineResult) ? lastOfflineResult : "";
             return new
             {
                 id = item.Id,
@@ -575,9 +586,9 @@ public partial class MainWindow
                 group = item.Group,
                 lyrics = id is null ? "Sem link de vídeo do YouTube" : savedPreview?.Headline ?? cached?.Headline ?? "🔎 Verificando se tem letra…",
                 synchronized = savedPreview is { CueCount: > 0 } || cached is { Availability: LyricsAvailability.Library, CueCount: > 0 },
-                offline = !string.IsNullOrWhiteSpace(item.OfflineLocalPath) &&
-                    File.Exists(item.OfflineLocalPath) &&
-                    (!item.OfflineExpiresAt.HasValue || item.OfflineExpiresAt.Value > DateTime.Now)
+                offline = offlineValid,
+                offlinePending,
+                offlineStatus
             };
         }).ToList();
 
