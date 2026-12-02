@@ -555,7 +555,7 @@ await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').d
 
 // Pedido: colar letra na ficha e encaminhar automaticamente para Próxima, sem tocar a música atual.
 S.requests.push({id:'r3',name:'Canção manual',group:'Louvor',videoId:'REQ00000003',lyrics:'❌ Letra não encontrada no catálogo.'});
-S.next=null;await page.evaluate(()=>pollLive());await liveTab('requests');await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(1)'));
+S.next=null;await page.click('#t-live');await liveTab('requests');await page.evaluate(()=>pollLive());await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(1)'));
 const pasteRequestRow=page.locator('#reqlist .item').filter({hasText:'Canção manual'});
 await pasteRequestRow.locator('button').filter({hasText:'Buscar letra'}).click();
 await pasteRequestRow.locator('[data-role="track"]').fill('Canção manual');
