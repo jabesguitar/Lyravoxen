@@ -443,3 +443,11 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - CI Principal #1616 / run `46977530901`: em andamento no registro inicial. CI Equipe #1620 / run `46977565625`: na fila. Não afirmar aprovação antes da conclusão.
 - Não alterados: tela/estrutura visual do controle remoto, fluxo de outros comandos, rotina de importação, player, sincronização, Bíblia, pedidos no desktop, biblioteca offline ou qualquer comportamento que já funciona.
 - Próxima ação: acompanhar ambas as CIs; se verdes, validar em uso real com um pedido pendente, selecionar 30 dias no celular, confirmar o início no PC e verificar a cópia na Biblioteca Offline com validade correta.
+
+
+### Correção de teste após CI — 02/12/2026
+
+- A execução #1637 falhou no passo **Test mobile remote page**, linha 208 de `tests/js/phone.test.mjs`: `TypeError: live is not a function`. Os passos anteriores, incluindo verificações C# e serviço offline, passaram; não foi falha de compilação do aplicativo.
+- Causa: a função auxiliar `live()` pertence ao contexto Node.js do teste e foi chamada incorretamente dentro de `page.evaluate`, que executa no contexto do navegador.
+- Correção isolada: calcular `const finalOfflineState = live()` no Node e passar esse objeto serializável para `page.evaluate(state => render(state), finalOfflineState)`. Nenhuma lógica do aplicativo, fluxo de download, layout ou funcionalidade foi modificada por essa correção.
+- Commits de correção do teste: Principal `dad77c3`; Equipe `5d26213`. Aguardar novas execuções CI antes de declarar aprovado.
