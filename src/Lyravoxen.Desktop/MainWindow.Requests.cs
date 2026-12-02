@@ -684,6 +684,120 @@ public partial class MainWindow
         return expander;
     }
 
+    private sealed class RemoteRequestLyricsInput
+    {
+        public string RequestId { get; set; } = "";
+        public string Track { get; set; } = "";
+        public string Artist { get; set; } = "";
+        public string Text { get; set; } = "";
+        public int CandidateIndex { get; set; } = -1;
+    }
+
+    private static RemoteRequestLyricsInput? ParseRemoteRequestLyricsInput(string json)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<RemoteRequestLyricsInput>(
+                json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Estado isolado da busca/colagem de letra de um pedido específico no controle móvel.</summary>
+    private string RequestLyricsStateForRemote(string requestId)
+    {
+        var request = _requests.FirstOrDefault(item => item.Id == requestId);
+        if (request is null) return System.Text.Json.JsonSerializer.Serialize(new { ok = false, message = "Esse pedido não está mais na lista." });
+        var workspace = GetRequestLyricsWorkspace(request);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            ok = true,
+            requestId = request.Id,
+            track = workspace.Track,
+            artist = workspace.Artist,
+            manualText = workspace.ManualText,
+            status = workspace.Status,
+            isSearching = workspace.IsSearching,
+            candidates = workspace.Candidates.Select((candidate, index) => new
+            {
+                index,
+                track = candidate.FoundTrack,
+                artist = candidate.FoundArtist,
+                preview = candidate.Preview,
+                availability = candidate.Availability.ToString(),
+                cueCount = candidate.CueCount,
+                artistMatches = candidate.ArtistMatches
+            }).ToList()
+        });
+    }
+
+    private async Task<string> SearchRequestLyricsForRemoteAsync(string json)
+    {
+        var input = ParseRemoteRequestLyricsInput(json);
+        if (input is null || string.IsNullOrWhiteSpace(input.RequestId)) return "Dados da busca inválidos.";
+        var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
+        if (request is null) return "Esse pedido não está mais na lista.";
+        var workspace = GetRequestLyricsWorkspace(request);
+        if (!string.IsNullOrWhiteSpace(input.Track))
+        {
+            workspace.Track = input.Track.Trim();
+            workspace.IsTrackManuallyEdited = true;
+        }
+        workspace.Artist = (input.Artist ?? "").Trim();
+        workspace.IsArtistManuallyEdited = true;
+        await SearchRequestLyricsAsync(request, workspace);
+        return RequestLyricsStateForRemote(request.Id);
+    }
+
+    private string PrepareRequestLyricsAsNextIfAvailable(SongRequest request, string videoId)
+    {
+        var nextId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+        if (_nextOfflineVideo is not null && nextId is null)
+            return " A letra foi salva para este pedido, mas há uma faixa offline já preparada. Ela foi preservada; libere a próxima antes de enviar este pedido.";
+        if (nextId is not null && nextId != videoId)
+            return " A letra foi salva para este pedido, mas outra música já está preparada como próxima. Ela foi preservada; use Preparar quando quiser substituir.";
+        var prepared = PrepareNextForRemote(videoId, request.Name, replace: nextId == videoId);
+        return prepared.Ok
+            ? " Próxima música preparada para conferência manual; a música atual não foi interrompida."
+            : " A letra foi salva, mas não foi possível preparar a próxima: " + prepared.Message;
+    }
+
+    private string PasteRequestLyricsForRemote(string json)
+    {
+        var input = ParseRemoteRequestLyricsInput(json);
+        if (input is null || string.IsNullOrWhiteSpace(input.RequestId)) return "Dados da letra inválidos.";
+        var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
+        if (request is null) return "Esse pedido não está mais na lista.";
+        var workspace = GetRequestLyricsWorkspace(request);
+        if (!string.IsNullOrWhiteSpace(input.Track)) workspace.Track = input.Track.Trim();
+        workspace.Artist = (input.Artist ?? "").Trim();
+        workspace.ManualText = input.Text ?? "";
+        SaveRequestPlainLyrics(request, workspace, workspace.Track, workspace.Artist, workspace.ManualText);
+        var videoId = YouTubeLink.TryGetVideoId(request.Url);
+        if (videoId is not null && workspace.StagedVideoId == videoId)
+            return workspace.Status + PrepareRequestLyricsAsNextIfAvailable(request, videoId);
+        return workspace.Status;
+    }
+
+    private string UseRequestLyricsCandidateForRemote(string json)
+    {
+        var input = ParseRemoteRequestLyricsInput(json);
+        if (input is null || string.IsNullOrWhiteSpace(input.RequestId)) return "Dados da versão inválidos.";
+        var request = _requests.FirstOrDefault(item => item.Id == input.RequestId);
+        if (request is null) return "Esse pedido não está mais na lista.";
+        var workspace = GetRequestLyricsWorkspace(request);
+        if (input.CandidateIndex < 0 || input.CandidateIndex >= workspace.Candidates.Count)
+            return "Essa versão não está mais disponível. Pesquise novamente.";
+        var candidate = workspace.Candidates[input.CandidateIndex];
+        SaveRequestLyricsCandidate(request, workspace, candidate);
+        var videoId = YouTubeLink.TryGetVideoId(request.Url);
+        if (videoId is not null && workspace.Status.StartsWith("✅", StringComparison.Ordinal))
+            return workspace.Status + PrepareRequestLyricsAsNextIfAvailable(request, videoId);
+        if (videoId is not null && workspace.StagedVideoId == videoId)
+            return workspace.Status + PrepareRequestLyricsAsNextIfAvailable(request, videoId);
+        return workspace.Status;
+    }
+
     private async Task SearchRequestLyricsAsync(SongRequest request, RequestLyricsWorkspace workspace)
     {
         if (workspace.IsSearching) return;
