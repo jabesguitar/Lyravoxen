@@ -1024,7 +1024,19 @@ function render(s){
   var bs=el('button','small','🔎 Buscar letra');
   b.onclick=function(){pickReq(r.id);};bq.onclick=function(){act('qadd','req|'+r.id);};
   bo.disabled=!!r.offline;
-  if(!r.offline)bo.onclick=function(){act('reqdownload',r.id,true);};
+  if(!r.offline)bo.onclick=async function(){
+   var retention=window.prompt('Por quantos dias manter esta cópia offline?\n\nDigite 5, 7, 14 ou 30 dias.','30');
+   if(retention===null)return;
+   var days=Number(String(retention).trim());
+   if([5,7,14,30].indexOf(days)<0){$('st').textContent='Escolha 5, 7, 14 ou 30 dias.';return;}
+   bo.disabled=true;$('st').textContent='Enviando pedido para salvar offline por '+days+' dias…';
+   try{
+    var response=await api('reqdownload',JSON.stringify({requestId:r.id,days:days}));
+    $('st').textContent=response.status||response.error||'Resposta recebida.';
+    pollLive();
+   }catch(e){$('st').textContent='Não foi possível iniciar o salvamento offline.';}
+   finally{bo.disabled=false;}
+  };
   var panel=requestLyricsPanel(r);
   bs.onclick=function(){var opening=panel.style.display==='none';panel.style.display=opening?'block':'none';if(opening&&!panel.dataset.loaded){panel.dataset.loaded='1';loadRequestLyricsState(r.id,panel);}};
   actions.appendChild(b);actions.appendChild(bq);actions.appendChild(bo);actions.appendChild(bs);
