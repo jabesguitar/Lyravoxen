@@ -12,3 +12,11 @@
 - **Testes acrescentados:** verificam que o controle mostra a mensagem final de validade recebida do PC, que o botão fica concluído/desabilitado e que o estado de download é exibido enquanto pendente.
 - **CI:** execução da Principal e da Equipe iniciada; aguardar resultado do job cloud-worker-tests e build Windows. Não distribuir instalador/ZIP antes de CI verde.
 - **Teste real pendente:** concluir download de um pedido no PC com celular conectado e confirmar que o cartão atualiza sozinho para “CÓPIA OFFLINE PRONTA · válida até …”; conferir falha/cancelamento sem mensagem de sucesso.
+
+
+### Correção de teste após CI — 02/12/2026
+
+- A execução #1637 falhou no passo **Test mobile remote page**, linha 208 de `tests/js/phone.test.mjs`: `TypeError: live is not a function`. Os passos anteriores, incluindo verificações C# e serviço offline, passaram; não foi falha de compilação do aplicativo.
+- Causa: a função auxiliar `live()` pertence ao contexto Node.js do teste e foi chamada incorretamente dentro de `page.evaluate`, que executa no contexto do navegador.
+- Correção isolada: calcular `const finalOfflineState = live()` no Node e passar esse objeto serializável para `page.evaluate(state => render(state), finalOfflineState)`. Nenhuma lógica do aplicativo, fluxo de download, layout ou funcionalidade foi modificada por essa correção.
+- Commits de correção do teste: Principal `dad77c3`; Equipe `5d26213`. Aguardar novas execuções CI antes de declarar aprovado.
