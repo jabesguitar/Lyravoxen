@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync]
+    branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync, feature/equipe-layout-right-sidebar]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -63,7 +63,7 @@ jobs:
           node phone.test.mjs
 
   build:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar'
     needs: cloud-worker-tests
     runs-on: windows-latest
     steps:
@@ -114,16 +114,16 @@ jobs:
       - name: Package portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-Windows-x64-portable.zip -CompressionLevel Optimal
+          Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-Equipe-Windows-x64-portable.zip -CompressionLevel Optimal
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Windows-x64
+          name: Lyravoxen-Equipe-Windows-x64
           path: artifacts/windows-x64/
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Windows-x64-portable
+          name: Lyravoxen-Equipe-Windows-x64-portable
           path: artifacts/Lyravoxen-Windows-x64-portable.zip
       - name: Install Inno Setup
         shell: pwsh
@@ -136,5 +136,5 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Lyravoxen-Installer-Windows-x64
-          path: artifacts/installer/Lyravoxen-Setup-Windows-x64.exe
+          name: Lyravoxen-Equipe-Installer-Windows-x64
+          path: artifacts/installer/Lyravoxen-Equipe-Setup-Windows-x64.exe
