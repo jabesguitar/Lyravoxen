@@ -3074,3 +3074,12 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Decisão aprovada: cabeçalho compacto, quatro abas numa linha, QR somente na Bíblia, prévia bíblica, Bíblia compacta, Ao Vivo principal ampliado e subabas, Letras com Preparar/Blocos/Sincronizar, cartões apenas número/texto, Ajuda atualizada.
 - Preservar semântica de comandos/API/JSON, player, áudio, volume, seek, projeção, sincronização, pedidos, fila, biblioteca, PIN e Holyrics. Section/time/status permanecem no modelo interno; só ficam ocultos na apresentação dos cartões.
 - Pré-registro da etapa gravado em `RETOMADA_ATUAL.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`. Implementação e testes ainda não foram concluídos.
+## 02/12/2026 — Pré-registro: integração de subabas do controle remoto
+- **Intenção desta etapa:** corrigir o acesso transversal do painel de colagem e alinhar os testes existentes à nova localização dos controles, sem mudar comandos.
+- **Risco encontrado na revisão:** `pastepanel` está dentro de `live-more`, mas pode ser aberto por “Criar letra” em `live-next`; mover o painel para fora das subabas e mantê-lo dentro de `p-live` para continuar acessível em qualquer subaba.
+- **Paginação:** evitar que o polling de estado force a página de volta à página do bloco selecionado; só reposicionar automaticamente quando o índice selecionado estiver fora da página atualmente visível.
+- **Testes previstos:** adaptar `tests/js/phone.test.mjs` para abrir explicitamente as subabas Pedidos, Próxima, Fila, Biblioteca, Mais, Preparar, Blocos e Sincronizar antes de interagir; atualizar a asserção da posição e a ordem DOM.
+- **Arquivos planejados:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- **Preservação:** nenhum endpoint, comando, contrato JSON, player, áudio, projeção, Holyrics, fila, biblioteca ou lógica de sincronização será alterado nesta correção.
+- **Status do pré-registro:** `RETOMADA_ATUAL.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md` já receberam esta etapa; este registro completa a memória cronológica antes da correção de código/testes.
+- **Próxima ação:** corrigir o painel de colagem e o comportamento da paginação, adaptar os testes mobile, executar Playwright/CI e revisar a diff.
