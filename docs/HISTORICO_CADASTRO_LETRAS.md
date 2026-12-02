@@ -926,3 +926,13 @@ A versão íntegra dos documentos foi recuperada do commit 7a958db. O patch de c
 - **Preservação:** sem alteração da ordem dos controles da aba Cadastro de Letras, nem dos comandos antigos de busca/navegação/projeção, player/áudio, fila, pedidos, biblioteca, sincronização ou integração Holyrics.
 - **Limite da validação:** Playwright e build Windows passaram. Falta teste físico no computador/celular do usuário, inclusive seleção de livro/capítulo/versículo com catálogo real e projeção no Holyrics. Nenhum merge em `main` foi realizado.
 - **Próxima ação:** baixar o instalador ou ZIP do run #1522, instalar/testar e relatar qualquer diferença visual ou funcional concreta. Não refazer etapas automáticas já aprovadas sem evidência de regressão.
+
+
+## 02/12/2026 — Investigação: desbloqueio do Cadastro de Letras no controle remoto após fim da música
+
+- **Pedido do usuário:** manter o bloqueio remoto enquanto a faixa com sincronização salva está em execução; ao terminar a música, liberar automaticamente pesquisa, título, intérprete e colagem/geração de blocos. Atualizar a página não pode ser necessário para corrigir o estado. Preservar o botão desktop existente de “Conferir / editar esta sincronização” para corrigir sincronizações incorretas.
+- **Diagnóstico confirmado no código:** `EndPlayback()` define `_playbackEnded = true`, limpa a projeção e encerra a reprodução, mas `BuildRemoteLyricsStateJson()` envia `synchronized = CurrentVideoHasSavedSynchronization()` sem considerar `_playbackEnded`. No celular, `renderLyricsState()` usa diretamente `s.synchronized` para desativar pesquisa, campos e colagem. Portanto, o bloqueio persiste mesmo depois do fim e após atualizar a página.
+- **Correção planejada:** derivar o estado de bloqueio remoto da sincronização salva **e** da reprodução ainda não encerrada; quando `_playbackEnded` for verdadeiro, enviar `synchronized=false` para liberar o Cadastro no controle. Não apagar nem modificar cues, não alterar a proteção desktop, não liberar enquanto a música estiver apenas pausada.
+- **Arquivos planejados:** `MainWindow.RemoteLive.cs` (estado JSON do controle), teste estático/regressão do contrato remoto, Ajuda do Cadastro se necessário, `RemoteControlServer.cs` somente se a auditoria mostrar necessidade; documentação de continuidade.
+- **Preservações:** botão desktop de conferência/edição, sincronização salva, projeção, player/áudio, fila, Pedidos e demais áreas do controle remoto.
+- **Estado antes do código:** diagnóstico feito; pré-registro concluído. Build/CI e teste físico ainda pendentes.
