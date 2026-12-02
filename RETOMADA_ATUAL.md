@@ -387,5 +387,7 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Pedido:** selecionar 5/7/14/30 dias em Pedidos no celular deve iniciar no PC anfitrião o mesmo download/salvamento que funciona no desktop.
 - **Auditoria:** o comando móvel já chega como `reqdownload` e chama a rotina compartilhada `ImportOfflineForRequestAsync`. A rota HTTP espera a conclusão do handler e tem timeout de 45 s; os testes atuais validam somente prompt/payload/chamada, não o início independente nem a gravação final.
 - **Escopo:** desacoplar a resposta HTTP da execução no PC, reutilizar a rotina desktop e impedir duplicação do mesmo pedido. Preservar autorização, fallback, armazenamento, validade e o botão desktop; nenhuma mudança em outras abas/funções.
-- **Estado:** pré-registro concluído; implementação ainda não iniciada.
-- **Próxima ação:** implementar e testar o disparo remoto assíncrono, atualizar Ajuda se necessário, registrar commits e aguardar CI verde antes de instalar.
+- **Implementação:** o comando remoto agora dispara `CompleteRemoteRequestOfflineAsync` no PC e responde sem esperar o download completo; downloads simultâneos do mesmo pedido são bloqueados. A rotina compartilhada do desktop permanece intacta.
+- **Commits:** `45c9876` (código), `221e271` (testes), `f9f7407` (Ajuda). Pré-registro: `130d9ff`, `c3599b9`, `cbba827`.
+- **Estado:** código e documentação enviados; CI ainda precisa ser conferida. Teste real no computador/celular ainda pendente.
+- **Próxima ação:** confirmar CI verde e depois testar um pedido real: selecionar 30 dias no celular, confirmar que o PC inicia o download e que o arquivo aparece em Biblioteca Offline > Pedidos recebidos com validade de 30 dias.
