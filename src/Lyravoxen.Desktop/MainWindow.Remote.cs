@@ -157,8 +157,9 @@ public partial class MainWindow
                         if (string.IsNullOrWhiteSpace(argument)) return "Digite uma referência.";
                         BibleSearchBox.Text = argument.Trim();
                         ExpandTypedBookPrefix();
-                        await LocateBibleReferenceAsync(project: true);
+                        await LocateBibleReferenceAsync(project: true, selectFirstVerseWhenChapterOnly: true);
                         break;
+                    case "biblechapter": await SelectBibleChapterForRemoteAsync(argument); break;
                     case "next": await StepBibleVerseAsync(1); break;
                     case "prev": await StepBibleVerseAsync(-1); break;
                     case "chnext": await ChangeBibleChapterForRemoteAsync(1); break;
