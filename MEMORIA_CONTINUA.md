@@ -3051,3 +3051,16 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 **Regra de continuidade:** não iniciar alterações de código até o usuário aprovar a prévia. A aprovação não deve ser inferida a partir de solicitações anteriores de outros módulos.
 
 ---
+
+## Refinamento da prévia solicitado pelo usuário — 01/12/2026
+
+- O usuário pediu que a tela geral de Ao Vivo fosse maior; os botões podem ser compactados/reduzidos e aproximados, sem retirar comandos funcionais.
+- Na Bíblia, reduzir um pouco a ocupação geral. Organizar os botões de navegação em duas linhas: **Versículo anterior / Versículo próximo** na linha de cima e **Capítulo anterior / Capítulo próximo** logo abaixo. Manter pesquisa, seletores de livro/capítulo/versículo, Projetar, Limpar telão e prévia do telão.
+- Refinamento visual adicional aplicado à prévia: cabeçalho somente “Lyravoxen”, sem o subtítulo “CONTROLE REMOTO”; manter selo “REDE LOCAL” e quatro abas principais alinhadas em uma linha.
+- Ao Vivo: expandir “No telão agora” e agrupar os controles de frase, limpar, −10s/+10s, pausa e volume em botões menores, mais próximos; opções secundárias permanecem recolhidas em “Mais opções”.
+- Letras e Ajuda permanecem exatamente como a proposta anterior. Sem alterações de layout nelas nesta revisão.
+- Prévia revisada (mockup estático, ainda não implementado): `/mnt/data/a_polished_high_contrast_ui_mockup_graphic_showin.png`.
+- O código da aplicação permanece sem alterações. Não interpretar esta revisão como aprovação da implementação.
+- Estado: aguardar confirmação da prévia refinada; só depois alterar `RemoteControlServer.cs`, os testes e a Ajuda caso a localização das funções exija.
+
+---
