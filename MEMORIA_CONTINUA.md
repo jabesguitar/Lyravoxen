@@ -3064,3 +3064,13 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Estado: aguardar confirmação da prévia refinada; só depois alterar `RemoteControlServer.cs`, os testes e a Ajuda caso a localização das funções exija.
 
 ---
+
+## 02/12/2026 — Continuidade: implementação do layout aprovado do Controle Remoto
+- O usuário aprovou explicitamente a prévia refinada do controle remoto e pediu verificar a compilação #1462 antes de continuar, sem reiniciar o trabalho.
+- Auditoria da CI #1462 (run `46799814584`, commit `473771e`): falha na etapa `Check project continuity protocol`, com mensagem `RETOMADA_ATUAL.md: missing required continuity marker: Objetivo ativo`; o job build ficou `skipped`. Não houve compilação do aplicativo nessa execução.
+- O commit #1462 alterou somente `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`; o controle remoto ainda não implementava a prévia aprovada.
+- Código real de `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs` examinado: subtítulo CONTROLE REMOTO ainda visível; CSS de abas com três colunas; QR ainda global; Bíblia sem cartão de prévia; Ao Vivo e Letras longas; cartões mostravam seção, tempo e status.
+- Backup pré-código criado: `backup/pre-remote-layout-implementation-2026-12-02-473771e`, baseado no commit `473771e`.
+- Decisão aprovada: cabeçalho compacto, quatro abas numa linha, QR somente na Bíblia, prévia bíblica, Bíblia compacta, Ao Vivo principal ampliado e subabas, Letras com Preparar/Blocos/Sincronizar, cartões apenas número/texto, Ajuda atualizada.
+- Preservar semântica de comandos/API/JSON, player, áudio, volume, seek, projeção, sincronização, pedidos, fila, biblioteca, PIN e Holyrics. Section/time/status permanecem no modelo interno; só ficam ocultos na apresentação dos cartões.
+- Pré-registro da etapa gravado em `RETOMADA_ATUAL.md` e `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`. Implementação e testes ainda não foram concluídos.
