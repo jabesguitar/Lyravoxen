@@ -366,3 +366,11 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - A bateria de testes já cobre a tolerância de buffering, disparo após o limite, retomada de progresso, ausência de progresso, pausa e seek para trás.
 - A CI #1583 falhou apenas na etapa `Test cue timeline`; `cloud-worker-tests` passou e os testes de limites bíblicos passaram antes da falha. A compilação/artefatos ainda não foram validados.
 - Próxima etapa: confirmar o novo run completo e corrigir qualquer falha adicional antes de distribuir o Portable.
+
+
+## NOVA ETAPA — desbloqueio remoto de Letras ao fim da música (02/12/2026)
+- **Pedido ativo:** manter a proteção de faixa sincronizada durante reprodução; liberar automaticamente Preparar/Pesquisar/Colar no controle remoto assim que a música terminar. O refresh do navegador deve refletir o estado correto. Manter o botão desktop existente de conferência/edição.
+- **Diagnóstico:** `EndPlayback()` seta `_playbackEnded=true`, mas `BuildRemoteLyricsStateJson()` não considera essa flag ao gerar `synchronized`. O HTML do controle bloqueia campos baseado nesse valor. A raiz está no estado JSON enviado pelo desktop, não em cache do navegador.
+- **Escopo previsto:** `MainWindow.RemoteLive.cs`, teste de regressão do estado remoto, Ajuda/documentação somente se necessário. Sem alterações ao player, cues, salvamento, outras abas ou ao botão desktop de conferência.
+- **Estado:** diagnóstico e pré-registro concluídos; implementação ainda não iniciada.
+- **Próxima ação:** corrigir a condição de bloqueio remota, validar fim natural/manual e pausa, atualizar docs e executar CI. Não recomendar instalação antes da CI verde.
