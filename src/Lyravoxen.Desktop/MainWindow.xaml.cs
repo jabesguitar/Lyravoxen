@@ -494,7 +494,7 @@ public partial class MainWindow : Window
     private async void BibleLocate_Click(object sender, RoutedEventArgs e)
         => await LocateBibleReferenceAsync(project: false);
 
-    private async Task LocateBibleReferenceAsync(bool project)
+    private async Task LocateBibleReferenceAsync(bool project, bool selectFirstVerseWhenChapterOnly = false)
     {
         var text = BibleSearchBox.Text.Trim();
         if (text.Length == 0) return;
@@ -506,7 +506,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        _bibleTypedReference = parsed.VerseStart.HasValue ? parsed : null;
+        int? selectedVerseStart = parsed.VerseStart;
+        if (!selectedVerseStart.HasValue && project && selectFirstVerseWhenChapterOnly)
+            selectedVerseStart = 1;
+        _bibleTypedReference = selectedVerseStart.HasValue
+            ? new BibleReference(parsed.Book, parsed.Chapter, selectedVerseStart, parsed.VerseEnd)
+            : null;
         _bibleUiUpdating = true;
         try
         {
@@ -523,9 +528,9 @@ public partial class MainWindow : Window
             _bibleUiUpdating = false;
         }
 
-        await ReloadBibleChapterTextAsync(parsed.VerseStart, parsed.VerseEnd);
+        await ReloadBibleChapterTextAsync(selectedVerseStart, parsed.VerseEnd);
         RememberBibleHistory();
-        if (project && parsed.VerseStart.HasValue) await ProjectBibleSelectionAsync();
+        if (project) await ProjectBibleSelectionAsync();
     }
 
     private async Task ReloadBibleChapterTextAsync(int? selectVerseStart = null, int? selectVerseEnd = null)
