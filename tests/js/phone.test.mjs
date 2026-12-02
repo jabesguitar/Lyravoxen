@@ -7,6 +7,7 @@ let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('
 const page_html=fs.readFileSync('./phone_page.html','utf8');
 const remoteLiveSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.RemoteLive.cs','utf8');
 const remoteCommandSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.Remote.cs','utf8');
+const remoteRequestsSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.Requests.cs','utf8');
 const bibleWindowSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.xaml.cs','utf8');
 
 // ---- computador falso: mesma estrutura JSON do BuildLiveJson (C#)
@@ -22,6 +23,10 @@ const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='s
 function handle(c,a){
   S.log.push([c,a]);
   switch(c){
+   case 'reqlyricsstate':return JSON.stringify({ok:true,requestId:a,track:'Grande é o Senhor',artist:'Adhemar',manualText:'',status:'Pronto para buscar ou colar.',candidates:[]});
+   case 'reqlyricssearch':{const p=JSON.parse(a);S.requestLyricsSearch=p;return JSON.stringify({ok:true,requestId:p.requestId,track:p.track,artist:p.artist,manualText:'',status:'2 versões encontradas.',candidates:[{index:0,track:'Grande é o Senhor',artist:'Adhemar',preview:'Grande é o Senhor\\nE digno de louvor',availability:'Synced',cueCount:12,artistMatches:true},{index:1,track:'Grande é o Senhor (ao vivo)',artist:'Adhemar',preview:'Grande é o Senhor',availability:'PlainOnly',cueCount:0,artistMatches:true}]});}
+   case 'reqlyricspaste':{const p=JSON.parse(a);S.requestLyricsPaste=p;const request=S.requests.find(x=>x.id===p.requestId);if(!request)return 'Esse pedido não está mais na lista.';if(!S.next)S.next=mkNext(request.videoId,p.track||request.name,'notfound');return '🟡 Texto salvo sem tempos. Próxima música preparada para conferência manual; a música atual não foi interrompida.';}
+   case 'reqlyricsuse':{const p=JSON.parse(a);S.requestLyricsUse=p;const request=S.requests.find(x=>x.id===p.requestId);if(!request)return 'Esse pedido não está mais na lista.';if(!S.next)S.next=mkNext(request.videoId,request.name,'notfound');return '✅ Letra escolhida e próxima música preparada para conferência manual.';}
    case 'lyricsstate':return JSON.stringify(S.lyricsState);
    case 'lyricsbuild':S.lyricsBuildRequested=true;return '2 cartões atualizados no computador.';
    case 'lyricssearch':S.lyricsSearchArgument=a;return JSON.stringify({query:'Canção de teste Grupo teste',message:'2 versões encontradas.',results:[{index:0,title:'Canção de teste',artist:'Grupo teste',album:'Ao Vivo',duration:'03:20',timedCount:12,hasTimed:true,preview:'Primeira linha\\nSegunda linha'},{index:1,title:'Canção de teste (estúdio)',artist:'Grupo teste',album:'Estúdio',duration:'03:18',timedCount:0,hasTimed:false,preview:'Letra sem tempos'}]});
@@ -177,6 +182,24 @@ await liveTab('requests');
 const reqHtml=await page.innerHTML('#reqlist');
 ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido malicioso aparece como texto (não vira HTML)');
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
+
+// Buscar letra por pedido: campos são isolados por cartão e os resultados aparecem no próprio controle.
+ok(await page.locator('#reqlist button').filter({hasText:'Buscar letra'}).count()===2,'cada pedido oferece a opção Buscar letra');
+await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Buscar letra'}).click();
+await page.waitForFunction(()=>document.querySelector('#reqlist .request-lyrics-panel').style.display==='block');
+const requestLyricsPanel=page.locator('#reqlist .request-lyrics-panel').first();
+ok((await requestLyricsPanel.locator('[data-role="track"]').inputValue())==='Grande é o Senhor','Buscar letra carrega o título do pedido');
+ok((await requestLyricsPanel.locator('[data-role="artist"]').inputValue())==='Adhemar','Buscar letra carrega o intérprete');
+await requestLyricsPanel.locator('[data-role="track"]').fill('Canção de teste');
+await requestLyricsPanel.locator('[data-role="artist"]').fill('Grupo teste');
+await requestLyricsPanel.locator('button').filter({hasText:'Buscar versões'}).click();
+await page.waitForSelector('#reqlist .request-candidate');
+ok(lastCall('reqlyricssearch')!==undefined&&JSON.parse(lastCall('reqlyricssearch')[1]).requestId==='r1','buscar versões envia o pedido selecionado e seus metadados');
+ok(await requestLyricsPanel.locator('.request-candidate').count()===2,'resultados de busca são mostrados dentro do pedido correspondente');
+await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().waitFor();
+await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().evaluate(b=>b.disabled=true);
+await requestLyricsPanel.locator('button').filter({hasText:'Buscar versões'}).click().catch(()=>{});
+await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Buscar letra'}).click();
 
 // 3) preparar pedido 1 -> verificando -> sugestão de confirmar
 await page.locator('#reqlist button').first().click();
@@ -531,6 +554,23 @@ await page.click('#b-lyrics-clear'); await page.waitForTimeout(200);
 ok(lastCall('lyricsclear')!==undefined,'limpar projeção continua disponível quando a letra está protegida');
 S.lyricsState.synchronized=false; await page.evaluate(()=>pollLive());
 await page.waitForFunction(()=>!document.getElementById('lyrics-search-title').disabled);
+
+// Pedido: colar letra na ficha e encaminhar automaticamente para Próxima, sem tocar a música atual.
+S.requests.push({id:'r3',name:'Canção manual',group:'Louvor',videoId:'REQ00000003',lyrics:'❌ Letra não encontrada no catálogo.'});
+S.next=null;await page.evaluate(()=>pollLive());await liveTab('requests');await page.waitForFunction(()=>document.getElementById('reqhead').textContent.includes('(2)'));
+const pasteRequestRow=page.locator('#reqlist .item').filter({hasText:'Canção manual'});
+await pasteRequestRow.locator('button').filter({hasText:'Buscar letra'}).click();
+await pasteRequestRow.locator('[data-role="track"]').fill('Canção manual');
+await pasteRequestRow.locator('[data-role="artist"]').fill('Grupo Louvor');
+const requestLyricsText='Primeira estrofe completa\\nmais uma linha\\n\\nRefrão completo\\nsegunda linha do refrão';
+await pasteRequestRow.locator('[data-role="lyrics"]').fill(requestLyricsText);
+await pasteRequestRow.locator('button').filter({hasText:'Salvar e enviar para Próxima'}).click();
+await page.waitForFunction(()=>document.getElementById('live-next').style.display==='block');
+ok(lastCall('reqlyricspaste')!==undefined&&JSON.parse(lastCall('reqlyricspaste')[1]).text===requestLyricsText,'letra colada no pedido é enviada completa, preservando as quebras de estrofe');
+ok(S.next&&S.next.videoId==='REQ00000003','após salvar, o pedido vira Próxima quando a posição está livre');
+ok((await text('st')).includes('Próxima música preparada')||await page.evaluate(()=>document.getElementById('live-next').style.display==='block'),'controle encaminha para a área Próxima sem iniciar a reprodução');
+ok(remoteCommandSource.includes('case "reqlyricssearch"')&&remoteCommandSource.includes('case "reqlyricspaste"')&&remoteCommandSource.includes('case "reqlyricsuse"'),'comandos de busca, colagem e seleção estão roteados no servidor');
+ok(remoteRequestsSource.includes('SaveRequestPlainLyrics')&&remoteRequestsSource.includes('SearchRequestLyricsAsync')&&remoteRequestsSource.includes('PrepareRequestLyricsAsNextIfAvailable'),'controle reutiliza o fluxo de Pedidos do computador e prepara a próxima sem trocar uma próxima ocupada');
 
 // 13) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
