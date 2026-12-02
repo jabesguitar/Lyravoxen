@@ -184,10 +184,10 @@ const reqHtml=await page.innerHTML('#reqlist');
 ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido malicioso aparece como texto (não vira HTML)');
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
 
-// Offline pelo celular: a validade é confirmada no próprio controle e enviada ao computador.
-const offlinePromptAccepted=dialogs.some(d=>d.includes('Por quantos dias manter esta cópia offline?'));
+// Offline pelo celular: primeiro dispara a ação, depois verifica o prompt exibido.
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Offline'}).click();
 await page.waitForTimeout(250);
+const offlinePromptAccepted=dialogs.some(d=>d.includes('Por quantos dias manter esta cópia offline?'));
 const offlinePayload=lastCall('reqdownload')?JSON.parse(lastCall('reqdownload')[1]):null;
 ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
 ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
