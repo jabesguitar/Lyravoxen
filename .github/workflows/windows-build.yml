@@ -8,7 +8,7 @@ on:
   push:
     branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync, feature/equipe-layout-right-sidebar]
   pull_request:
-    branches: [main]
+    branches: [main, feature/lyrics-structure-fast-sync]
   workflow_dispatch:
   schedule:
     - cron: '17 10 * * *'
@@ -63,7 +63,7 @@ jobs:
           node phone.test.mjs
 
   build:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feature/lyrics-structure-fast-sync') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/offline-library-on-redesign' || github.ref == 'refs/heads/feature/lyrics-structure-fast-sync' || github.ref == 'refs/heads/feature/equipe-layout-right-sidebar'
     needs: cloud-worker-tests
     runs-on: windows-latest
     steps:
