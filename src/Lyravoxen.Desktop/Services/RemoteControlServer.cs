@@ -958,7 +958,7 @@ function requestLyricsPanel(r){
 function applyRequestLyricsState(panel,state){
  var track=panel.querySelector('[data-role="track"]'),artist=panel.querySelector('[data-role="artist"]'),lyrics=panel.querySelector('[data-role="lyrics"]'),status=panel.querySelector('[data-role="status"]'),results=panel.querySelector('[data-role="results"]');
  if(state.track)track.value=state.track;if(state.artist)artist.value=state.artist;if(state.manualText)lyrics.value=state.manualText;
- panel.dataset.stateLoaded='1';[track,artist,lyrics,search,save].forEach(function(control){control.disabled=false;});
+ panel.dataset.stateLoaded='1';panel.querySelectorAll('input,textarea,button').forEach(function(control){control.disabled=false;});
  status.textContent=state.status||'Pesquisa concluída.';
  results.textContent='';
  (state.candidates||[]).forEach(function(candidate){
