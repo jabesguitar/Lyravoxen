@@ -563,7 +563,7 @@ const pasteRequestRow=page.locator('#reqlist .item').filter({hasText:'Canção m
 await pasteRequestRow.locator('button').filter({hasText:'Buscar letra'}).click();
 await pasteRequestRow.locator('[data-role="track"]').fill('Canção manual');
 await pasteRequestRow.locator('[data-role="artist"]').fill('Grupo Louvor');
-const requestLyricsText='Primeira estrofe completa\\nmais uma linha\\n\\nRefrão completo\\nsegunda linha do refrão';
+const requestLyricsText='Primeira estrofe completa\nmais uma linha\n\nRefrão completo\nsegunda linha do refrão';
 await pasteRequestRow.locator('[data-role="lyrics"]').fill(requestLyricsText);
 await pasteRequestRow.locator('button').filter({hasText:'Salvar e enviar para Próxima'}).click();
 await page.waitForFunction(()=>document.getElementById('live-next').style.display==='block');
