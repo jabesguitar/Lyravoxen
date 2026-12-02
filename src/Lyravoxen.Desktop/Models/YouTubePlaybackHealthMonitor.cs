@@ -1,11 +1,16 @@
 namespace Lyravoxen.Models;
 
 /// <summary>
-/// Detects a YouTube player that remains in buffering or stops advancing while playback is intended.
-/// This does not use network reachability as a proxy for actual media progress.
+/// Detects persistent YouTube buffering or a playback clock that stopped advancing.
+/// The monitor consumes player events; network probes remain a secondary signal.
 /// </summary>
 public sealed class YouTubePlaybackHealthMonitor
 {
+    private static readonly TimeSpan BufferingThreshold = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan NoProgressThreshold = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan MinimumProgress = TimeSpan.FromSeconds(0.15);
+    private static readonly TimeSpan BackwardSeekThreshold = TimeSpan.FromSeconds(0.5);
+
     private DateTime? _lastProgressUtc;
     private DateTime? _bufferingSinceUtc;
     private double? _lastPositionSeconds;
@@ -25,8 +30,10 @@ public sealed class YouTubePlaybackHealthMonitor
         else _bufferingSinceUtc = null;
 
         if (!double.IsFinite(currentSeconds) || currentSeconds < 0) return;
-        var movedForward = _lastPositionSeconds.HasValue && currentSeconds >= _lastPositionSeconds.Value + 0.15;
-        var movedBackwardBySeek = _lastPositionSeconds.HasValue && currentSeconds < _lastPositionSeconds.Value - 0.5;
+        var movedForward = _lastPositionSeconds.HasValue &&
+            currentSeconds >= _lastPositionSeconds.Value + MinimumProgress.TotalSeconds;
+        var movedBackwardBySeek = _lastPositionSeconds.HasValue &&
+            currentSeconds < _lastPositionSeconds.Value - BackwardSeekThreshold.TotalSeconds;
         if (!_lastPositionSeconds.HasValue || movedForward || movedBackwardBySeek)
         {
             _lastPositionSeconds = currentSeconds;
@@ -37,9 +44,9 @@ public sealed class YouTubePlaybackHealthMonitor
     public bool IsStalled(DateTime nowUtc)
     {
         if (!_playbackActive) return false;
-        if (_bufferingSinceUtc.HasValue && nowUtc - _bufferingSinceUtc.Value >= TimeSpan.FromSeconds(3))
+        if (_bufferingSinceUtc.HasValue && nowUtc - _bufferingSinceUtc.Value >= BufferingThreshold)
             return true;
-        return _lastProgressUtc.HasValue && nowUtc - _lastProgressUtc.Value >= TimeSpan.FromSeconds(5);
+        return _lastProgressUtc.HasValue && nowUtc - _lastProgressUtc.Value >= NoProgressThreshold;
     }
 
     public void Reset()

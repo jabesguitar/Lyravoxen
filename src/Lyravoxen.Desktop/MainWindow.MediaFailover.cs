@@ -281,19 +281,21 @@ public partial class MainWindow
             if (!checkOnline && !checkReturn) { _consecutiveNetworkFailures = 0; return; }
             if (checkOnline && DateTime.UtcNow < _retryOnlineAfterUtc) return;
 
-            if (checkOnline && _youtubePlaybackHealth.IsStalled(DateTime.UtcNow))
-            {
-                AppLog.Error($"O player YouTube permaneceu em buffering ou sem avanço de tempo; posição={TimeSpan.FromSeconds(GetPlaybackSeconds()):mm\\:ss}. Tentando a reserva offline.");
-                _consecutiveNetworkFailures = 0;
-                await SwitchToOfflineAtCurrentPositionAsync();
-                return;
-            }
-
-            // A sonda converte timeout/HTTP exceptions em false; perda de rede conta como falha,
-            // em vez de cair silenciosamente no catch externo.
-            var online = await IsYoutubeReachableAsync();
             if (checkOnline)
             {
+                // O player publica estado/posição a cada 200 ms. Um travamento persistente
+                // já é evidência suficiente; não aguardar duas sondagens adicionais.
+                if (_youtubePlaybackHealth.IsStalled(DateTime.UtcNow))
+                {
+                    AppLog.Error($"O player YouTube permaneceu em buffering ou sem avanço de tempo; posição={TimeSpan.FromSeconds(GetPlaybackSeconds()):mm\\:ss}. Tentando a reserva offline.");
+                    _consecutiveNetworkFailures = 0;
+                    await SwitchToOfflineAtCurrentPositionAsync();
+                    return;
+                }
+
+                // A sonda HTTP permanece como proteção secundária para falhas ainda não
+                // refletidas no estado do player.
+                var online = await IsYoutubeReachableAsync();
                 if (online)
                 {
                     _consecutiveNetworkFailures = 0;
@@ -302,15 +304,21 @@ public partial class MainWindow
 
                 _consecutiveNetworkFailures++;
                 AppLog.Info($"Sonda do YouTube falhou ({_consecutiveNetworkFailures}/2) durante reprodução em {TimeSpan.FromSeconds(GetPlaybackSeconds()):mm\\:ss}.");
-                if (_consecutiveNetworkFailures >= 2)
+                if (_consecutiveNetworkFailures >= 2 || _youtubePlaybackHealth.IsStalled(DateTime.UtcNow))
                 {
                     _consecutiveNetworkFailures = 0;
                     await SwitchToOfflineAtCurrentPositionAsync();
                 }
+                return;
             }
-            else if (checkReturn && online && DateTime.UtcNow >= _retryOnlineAfterUtc)
+
+            if (checkReturn && DateTime.UtcNow >= _retryOnlineAfterUtc)
             {
-                await BeginOnlineResumeAsync();
+                // Primeira sondagem bem-sucedida inicia o retorno. O áudio local continua
+                // até o player confirmar o estado PLAYING e o alinhamento do segundo.
+                var online = await IsYoutubeReachableAsync();
+                if (online && _wasAutomaticallySwitchedToOffline && _isLocalAudioPlaying)
+                    await BeginOnlineResumeAsync();
             }
         }
         catch (Exception ex)
@@ -359,7 +367,14 @@ public partial class MainWindow
 
         var backup = match.Video;
         BindOfflineBackupToCurrentRecording(backup, _currentVideo);
-        var localVersion = CreateOfflinePlaybackCopy(_currentVideo, backup);
+        // Captura protegida: erro no editor não pode impedir a troca automática de mídia.
+        TryCaptureLyricsEditorDraftBeforeMediaTransition();
+        var sourceForPlayback = CreateOnlinePlaybackCopy(_currentVideo);
+        if (sourceForPlayback.Cues.Count == 0 && _cues.Count > 0)
+            sourceForPlayback.Cues = CueTimeline.Normalize(_cues);
+        var localVersion = CreateOfflinePlaybackCopy(sourceForPlayback, backup);
+        if (localVersion.Cues.Count == 0 && _cues.Count > 0)
+            localVersion.Cues = CueTimeline.Normalize(_cues);
         _wasAutomaticallySwitchedToOffline = true;
         try
         {
@@ -381,7 +396,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(videoId)) return;
         try
         {
-            CaptureLyricsEditorDraftBeforeMediaTransition();
+            TryCaptureLyricsEditorDraftBeforeMediaTransition();
             _pendingOnlineResume = true;
             _onlineResumeCompleting = false;
             _pendingOnlineResumeVideo = CreateOnlinePlaybackCopy(_currentVideo);
@@ -452,7 +467,7 @@ public partial class MainWindow
         var onlineVersion = CreateOnlinePlaybackCopy(_pendingOnlineResumeVideo);
         var preserveEditorDraft = _lyricsEditorHasUnsavedChanges && _lyricsEditorDraft is not null &&
             OfflineLibraryMatcher.AreSameRecording(_currentVideo, onlineVersion);
-        if (preserveEditorDraft) CaptureLyricsEditorDraftBeforeMediaTransition();
+        if (preserveEditorDraft) TryCaptureLyricsEditorDraftBeforeMediaTransition();
 
         LocalAudioPlayer.Pause();
         _isLocalAudioPlaying = false;

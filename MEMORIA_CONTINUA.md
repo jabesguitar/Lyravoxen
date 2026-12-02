@@ -3302,3 +3302,12 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - **Restrições e limites:** letra só pode rolar automaticamente se houver cues temporizadas válidas. Uma cópia com zero cues não se torna sincronizada apenas por trocar o áudio; não inventar tempos nem alterar a ficha original. Se a faixa atual tiver cues carregadas, devem ser mantidas através da cópia local. A latência exata requer teste físico com perda/retorno real de rede e WebView2.
 - **Sugestões do agente (ainda não declaradas como aprovadas separadamente):** reduzir limiares de buffering/sem avanço e retirar a necessidade de duas falhas HTTP quando o player já indicar interrupção real; isolar a captura do editor da troca de fonte; adicionar regressões unitárias/estáticas específicas para o monitor e para o failover.
 - **Status no pré-registro:** investigação concluída; nenhuma alteração de código feita ainda. O próximo passo é implementar o menor diff possível e testar antes de registrar o fechamento.
+
+
+## 02/12/2026 — Failover automático com captura tolerante do rascunho (aguardando CI)
+- Pré-registro obrigatório gravado antes do código no commit `cdc4d8c25f6a092951f06ce3cd78cbaaf1ac654f`.
+- O erro do relatório estava na captura do editor `BuildCurrentLyricsDraftCues` durante a transição. Foi adicionada captura tolerante: exceção é registrada e não bloqueia o áudio/cues salvos. O armazenamento do rascunho por faixa permanece.
+- Monitor reduz buffering persistente para 2 s e ausência de avanço para 3 s. Sondagem HTTP é auxiliar; no retorno a fonte local continua tocando até o YouTube confirmar reprodução/posição.
+- Snapshot preserva cues ativos quando disponíveis e mantém o vínculo da reserva. Relatório real mostra Cues=0; nesse caso a letra não pode avançar automaticamente até haver sincronização temporizada válida.
+- Escopo: LyricsEditor, MainWindow, MediaFailover, monitor, TimelineTests, Ajuda e continuidade. Nenhuma mudança no controle remoto, Pedidos, layout, biblioteca persistida, fila, Bíblia ou Holyrics.
+- CI/build e teste real de rede ainda pendentes; não distribuir antes de Actions verde.

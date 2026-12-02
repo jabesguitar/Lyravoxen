@@ -318,3 +318,11 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Concluído antes do código:** AGENTS, instruções Copilot, memória/retomada e arquivos obrigatórios de continuidade foram consultados; branch e HEAD conferidos; roteiro antigo de failover revisado. Pré-registro foi preparado para commit separado antes do código.
 - **Pendências:** implementar; incluir testes para transições/limiares e captura resiliente; rodar cloud-worker-tests, Help coverage, C# static, offline media tests, timeline e build Windows; revisar diff; testar queda/retorno de rede e projeção no PC do usuário.
 - **Próxima ação:** concluir o pré-registro no GitHub e então aplicar a correção mínima; confirmar o run/artefatos antes de pedir instalação.
+
+
+## ATUALIZAÇÃO — failover online/offline (02/12/2026, CI pendente)
+- Pré-registro: `cdc4d8c25f6a092951f06ce3cd78cbaaf1ac654f`, feito antes do código.
+- Captura do rascunho do Cadastro agora é protegida: exceção registrada, mas não bloqueia `PlayLocalAudio`. Armazenamento e isolamento por faixa permanecem.
+- Monitor reduz para 2 s em buffering persistente e 3 s sem avanço. A cópia local só é pausada depois que o YouTube confirma reprodução e alinhamento.
+- Cues ativos são preservados; o relatório tem Cues=0, portanto a letra não avança automaticamente sem sincronização temporizada preparada.
+- Próxima ação: revisar diff, fazer commit, confirmar CI/artefatos e testar perda/retorno real de rede.

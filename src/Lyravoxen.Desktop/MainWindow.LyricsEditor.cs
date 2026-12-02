@@ -1573,6 +1573,20 @@ public partial class MainWindow
         return marked;
     }
 
+    private void TryCaptureLyricsEditorDraftBeforeMediaTransition()
+    {
+        try
+        {
+            CaptureLyricsEditorDraftBeforeMediaTransition();
+        }
+        catch (Exception ex)
+        {
+            // O rascunho e a ficha salva são preservados. Uma falha estrutural do
+            // editor nunca pode bloquear o áudio nem a continuidade do Ao Vivo.
+            AppLog.Error("Não foi possível atualizar o rascunho do Cadastro antes da troca de mídia; a reprodução seguirá com a sincronização salva.", ex);
+        }
+    }
+
     private void CaptureLyricsEditorDraftBeforeMediaTransition()
     {
         if (!_lyricsEditorHasUnsavedChanges || _lyricsEditorDraft is null) return;
