@@ -1,26 +1,63 @@
-# RETOMADA PRIORITÁRIA — PRÉVIA FINAL DO CONTROLE REMOTO (01/12/2026)
+> Antes de continuar, leia `AGENTS.md` e siga o protocolo de continuidade obrigatório deste repositório.
 
-**Status:** proposta visual refinada apresentada; aguardando aprovação final. Implementação ainda não iniciada.
+# RETOMADA PRIORITÁRIA — IMPLEMENTAÇÃO DO LAYOUT DO CONTROLE REMOTO (02/12/2026)
+
+## Objetivo ativo
+Implementar no controle remoto móvel o layout aprovado pelo usuário, reorganizando somente apresentação e navegação e preservando comandos, serviços, contratos JSON/API e comportamentos funcionais.
+
+**Status:** aprovação explícita recebida; auditoria concluída; backup criado; pré-registro em andamento. Implementação e CI pendentes.
 
 - Repositório: `jabesguitar/Lyravoxen`.
 - Branch: `feature/lyrics-structure-fast-sync`.
-- Backup pré-layout: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
-- Histórico específico: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
-- Mockup final: `/mnt/data/a_high_detail_ui_mockup_two_modern_black_android.png`.
+- HEAD-base: `473771edefcc7f3c2fca80e051fae929147b0d28` (commit documental; CI #1462 falhou antes da compilação).
+- Backup pré-implementação: `backup/pre-remote-layout-implementation-2026-12-02-473771e`.
+- Histórico: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
 
-## Especificação consolidada
-1. Cabeçalho só com “Lyravoxen”; retirar “CONTROLE REMOTO”; manter “REDE LOCAL”.
-2. Quatro abas principais (Bíblia, Ao Vivo, Letras e Ajuda) numa única linha.
-3. QR dos pedidos somente na aba Bíblia.
-4. **Bíblia:** compactar um pouco; Versículo anterior/próximo na primeira linha; Capítulo anterior/próximo logo abaixo; preservar pesquisa, seletores, Projetar, Limpar telão e prévia.
-5. **Ao Vivo:** área “No telão agora” maior; botões menores e mais próximos; manter navegação por frase, limpar telão, seek ±10 s, pausa/continuação e volume; funções secundárias em “Mais opções”.
-6. **Letras:** subabas Preparar/Blocos/Sincronizar; os cartões mostram apenas número e letra, com paginação; manter sincronização e metadados internos intactos.
-7. **Ajuda:** manter o conteúdo já aprovado; ajustar somente a localização das funções se necessário.
+## Auditoria da compilação #1462
+- Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/46799814584.
+- Commit `473771e`: `docs(remote): record final compact Bible and expanded Live mockup`.
+- `cloud-worker-tests` falhou em `Check project continuity protocol`: `RETOMADA_ATUAL.md: missing required continuity marker: Objetivo ativo`.
+- As etapas seguintes foram ignoradas e o job `build` ficou `skipped`. Não houve compilação Windows nessa execução.
+- O commit alterou somente `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`; nenhum código de interface foi alterado.
+
+## Estado real no HEAD-base
+- Cabeçalho ainda mostra `CONTROLE REMOTO`.
+- Navegação ainda usa 3 colunas; Ajuda quebra para outra linha.
+- QR continua global, fora de `p-bible`.
+- Bíblia ainda não tem cartão móvel de prévia.
+- Ao Vivo e Letras ainda acumulam funções em páginas verticais longas.
+- Cartões móveis ainda exibem seção, tempo e status junto da letra.
+- Ajuda móvel ainda não explica subabas, pois elas não existem no código atual.
+
+## Especificação aprovada
+1. Cabeçalho compacto: somente Lyravoxen; manter REDE LOCAL e alternância claro/escuro.
+2. Bíblia, Ao Vivo, Letras e Ajuda numa única linha.
+3. QR de pedidos somente em Bíblia.
+4. Bíblia um pouco mais compacta; versículo anterior/próximo na primeira linha e capítulo anterior/próximo na segunda; incluir prévia da referência/texto/fonte, distinguindo prévia local e saída Holyrics.
+5. Ao Vivo com área “No telão agora” maior; manter frase, limpar, voltar ao automático, seek, volume, pausa/continuar e encerrar em controles compactos. Funções secundárias nas subabas Próxima, Pedidos, Fila, Biblioteca e Mais.
+6. Letras com subabas Preparar, Blocos e Sincronizar. Preparar mantém pesquisa LRCLIB, fontes externas, colagem e gerar blocos. Blocos mostra grade 2×2/paginação de quatro itens, cartões somente com número e texto. Sincronizar reúne modos, marcação, salvar/descartar, repetir e mover.
+7. Ajuda mantém o conteúdo e indica as novas localizações.
+8. Não remover botões sem prova de inutilidade.
 
 ## Preservações obrigatórias
-Não alterar semântica dos comandos remotos, player, áudio, volume, projeção, sincronização, Pedidos, fila, PIN, integração Holyrics ou contratos JSON/API. Não remover botões funcionais por suposição. Não mesclar em `main`.
+Não alterar a semântica dos comandos remotos, player, áudio, volume, seek, projeção, sincronização, Pedidos, fila, biblioteca, PIN, QR endpoint, integração Holyrics ou contratos JSON/API. Ocultar seção/tempo/status apenas na apresentação dos cartões, preservando cues e metadados internos. Não mesclar em `main`.
+
+## Arquivos no escopo
+- `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs` — HTML/CSS/JS móvel.
+- Partial C# responsável por `BuildLiveJson` — acrescentar somente os campos atuais da prévia bíblica, se identificada a declaração; reaproveitar os TextBlocks WPF existentes e não criar novo comando de projeção.
+- `tests/js/phone.test.mjs` — regressões de layout, subabas, cartões e comandos.
+- Ajuda móvel em `p-help` no HTML servido.
+- Este arquivo, `MEMORIA_CONTINUA.md` e histórico temático.
+
+## Validação exigida
+- Corrigir o marcador que interrompeu #1462.
+- Playwright/mobile: abas em uma linha; QR somente Bíblia; subabas alternam; comandos seguem iguais.
+- Prévia bíblica identifica referência, texto local, fonte e estado sem alegar equivalência com Holyrics.
+- Cartões mostram número/texto; paginação preserva índice global de `lyricsproject`.
+- Sincronização salva segue bloqueando edição e permitindo projeção.
+- Help coverage, testes mobile/Worker, checks C#, build WPF/Windows e Portable/Windows/instalador.
+- Inspecionar logs e diff; não declarar sucesso sem CI verde.
+- Teste manual no telefone segue pendente após CI.
 
 ## Próxima ação
-Aguardar aprovação explícita deste mockup. Depois implementar exatamente o layout aprovado, registrar os commits, executar testes mobile/Worker/Help/C#/WPF, gerar novo Portable/instalador e solicitar teste manual no celular.
-
----
+Implementar a organização visual com alterações mínimas, executar testes, corrigir somente falhas comprovadas e registrar resultados reais neste arquivo, na memória e no histórico.
