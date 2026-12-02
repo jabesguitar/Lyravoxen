@@ -391,3 +391,16 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Commits:** `45c9876` (código), `221e271` (testes), `f9f7407` (Ajuda). Pré-registro: `130d9ff`, `c3599b9`, `cbba827`.
 - **Estado:** código e documentação enviados; CI ainda precisa ser conferida. Teste real no computador/celular ainda pendente.
 - **Próxima ação:** confirmar CI verde e depois testar um pedido real: selecionar 30 dias no celular, confirmar que o PC inicia o download e que o arquivo aparece em Biblioteca Offline > Pedidos recebidos com validade de 30 dias.
+
+
+# OBJETIVO ATIVO — VERSÃO LYRAVOXEN EQUIPE (02/12/2026)
+
+- Branch isolada: `feature/equipe-layout-right-sidebar`, criada a partir de `feature/lyrics-structure-fast-sync`.
+- A versão Principal permanece na branch original, sem alterações por esta tarefa.
+- Pedido aprovado: criar uma cópia Equipe com a barra lateral de navegação e o logotipo reposicionados para a direita, mantendo exatamente as dimensões, proporções, espaçamentos, identidade visual e seis destinos atuais (Ao Vivo, Cadastro de Letras, Próxima Música, Bíblia, Biblioteca Offline e Ajuda).
+- Escopo exclusivo: apresentação/posicionamento da barra lateral no XAML; nenhuma alteração de handlers, comandos, player, sincronização, biblioteca, Bíblia, controle remoto, serviços ou contratos.
+- A versão Equipe deve ter artefatos identificáveis separadamente da Principal. Antes de alterar identidade de assembly/instalador ou diretórios de dados, verificar referências e evitar mudanças de comportamento ou colisão de instalação.
+- Registro prévio: esta intenção e os arquivos planejados foram registrados antes da implementação. Arquivos de código previstos: `src/Lyravoxen.Desktop/MainWindow.xaml`; workflow Windows e script de instalador somente se forem estritamente necessários para distinguir os artefatos; documentação de continuidade.
+- Validação: diff restrito ao layout lateral e empacotamento; testes de continuidade/Help/Worker/mobile/timeline e build Windows; conferir que a Principal não recebeu commits. Não declarar teste físico concluído.
+- Estado: pré-registro concluído; implementação pendente.
+- Próxima ação: aplicar o espelhamento horizontal da barra lateral na Equipe, sem tocar nos controles internos.
