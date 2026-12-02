@@ -101,3 +101,16 @@ Seis telas de prévia foram geradas nesta conversa:
 - [ ] Teste manual do usuário no celular, mantendo áudio, projeção, fila e Holyrics intocados.
 
 **Não começar a implementação até o usuário aprovar a prévia.**
+
+## PRÉVIA FINAL REFINADA — 01/12/2026
+
+- **Cabeçalho:** mostrar apenas “Lyravoxen”; remover o subtítulo “CONTROLE REMOTO”; preservar o selo “REDE LOCAL”.
+- **Bíblia:** reduzir levemente a área geral; manter pesquisa, seletores de livro/capítulo/versículo, Projetar, Limpar telão e prévia. Botões Versículo anterior/próximo lado a lado na primeira linha; Capítulo anterior/próximo lado a lado abaixo.
+- **Ao Vivo:** aumentar “No telão agora”; compactar e aproximar os botões, mantendo frase anterior/próxima, limpar telão, seek ±10 s, pausar/continuar e volume; funções secundárias em “Mais opções”.
+- **Letras e Ajuda:** permanecem conforme a proposta anterior, sem novas alterações.
+- **Mockup estático final:** `/mnt/data/a_high_detail_ui_mockup_two_modern_black_android.png`.
+- A imagem é uma prévia estática, não captura nem implementação do aplicativo.
+- Nenhum código do controle remoto foi alterado. A implementação aguarda aprovação explícita do usuário.
+- **Próxima ação:** após aprovação, implementar somente o layout aprovado em `RemoteControlServer.cs`, preservando os contratos de comandos/JSON, player, áudio, projeção, sincronização, fila, pedidos, PIN e integração Holyrics. Atualizar Help se a localização das funções mudar e rodar os testes/CI antes de gerar Portable/instalador.
+
+---
