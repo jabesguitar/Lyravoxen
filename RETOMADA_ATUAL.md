@@ -349,3 +349,12 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Escopo: QuickBible e contagem; failover/volume/posição; testes; Ajuda; Controle remoto apenas se necessário. Não tocar nas demais abas; sem merge em main.
 - Estado: pré-registro e auditoria inicial concluídos; implementação ainda não iniciada. Build #1576 anterior cancelado; #1575 sucesso apenas documental.
 - Próxima ação: confirmar fonte da contagem e rastrear posição/volume/estado; implementar e rodar testes/CI.
+
+
+## ESTADO ATUAL — clamp bíblico + failover (02/12/2026)
+- HEAD de código: fce3b46a2cf612166086ab61b3193dfe8f2ff1cf. Backup: backup/pre-bible-clamp-failover-resume-2026-12-02-2679701.
+- Bíblia: clamp por contagem real da prévia local; saída Holyrics não espera a prévia e delega validação quando a contagem ainda não chegou. Testes adicionados para 20/21/201 com máximo 19 e capítulo acima do máximo.
+- Failover: volume capturado no heartbeat YouTube, transferido para o player local e restaurado ao retornar; autoplay online mudo até estado PLAYING; seek local reaplicado e posição real verificada; limiares 1,5 s.
+- Ajuda Ao Vivo e Bíblia atualizadas; Controle remoto não alterado por não haver função remota relacionada.
+- CI #1579/#1580 falhou em C# static por uma versão inicial que bloqueava a saída Holyrics pela prévia local; correção no HEAD fce3b46. CI #1582 estava em andamento no último registro. Confirmar resultado, build e artefatos.
+- Teste físico ainda pendente. Não distribuir build até Actions verde e não declarar comportamento real aprovado antes do teste de rede.

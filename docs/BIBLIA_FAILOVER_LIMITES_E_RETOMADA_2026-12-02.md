@@ -32,3 +32,9 @@ Alterar somente localização rápida e fonte de contagem; failover/volume/posi�
 
 ## Estado
 Backup e pré-registro concluídos. Implementação, testes, CI e validação física pendentes. Não declarar concluído antes do build verde e teste real de queda/retorno.
+
+
+## Implementação enviada à CI
+- Commits: 16a5d12 (volume e autoplay), f4e079a (seek verificado, limiares e Ajuda Ao Vivo), 0232a41 (helper de clamp e testes), fce3b46 (não bloquear Holyrics pela prévia local e Ajuda Bíblia).
+- A saída Holyrics não aguarda o catálogo local; se a contagem local já estiver disponível, o campo é limitado por essa prévia, caso contrário a validação é delegada ao Holyrics.
+- Primeiras CI #1579 e #1580 falharam no C# static checks por aguardar o catálogo local mesmo com saída Holyrics. A causa foi corrigida em fce3b46. CI #1582 estava em andamento no momento deste registro. O build e o teste físico permanecem pendentes.
