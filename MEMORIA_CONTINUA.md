@@ -3250,3 +3250,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Causa identificada no mock de `tests/js/phone.test.mjs`: a resposta simulada usava “próxima música preparada” com inicial minúscula, enquanto o controle procura a frase “Próxima música preparada” para abrir a aba. A resposta real do servidor usa a inicial maiúscula.
 - Correção: texto da resposta simulada alinhado ao contrato real, sem alterar código de produção ou comportamento funcional.
 - Commit do teste: `b5e84417480d93a6dd46e88f616bed1c5dc62635`. Aguardar nova execução do Actions para validar a suíte completa e a compilação.
+
+
+## 02/12/2026 — Validade de cópia offline confirmada no celular
+- **Pedido do usuário:** em Ao Vivo > Pedidos, ao tocar em ⬇ Offline, a escolha da validade (5, 7, 14 ou 30 dias) deve acontecer no próprio celular; após confirmar, o computador deve executar o download/validação e salvar a cópia na Biblioteca Offline, sem abrir a pergunta dos dias no PC.
+- **Causa encontrada:** o botão móvel enviava apenas o ID e o comando remoto chamava diretamente `ImportOfflineForRequest`, que abria `PromptForText` no computador.
+- **Implementação:** botão Offline móvel agora solicita os dias no próprio navegador do celular, valida somente 5/7/14/30 e envia `requestId` + `days`. O roteador remoto valida os dados e aguarda a nova rotina assíncrona compartilhada `ImportOfflineForRequestAsync(request, days)`.
+- **Preservação:** a janela Pedidos do computador continua usando o mesmo diálogo e agora chama a rotina compartilhada com os dias confirmados. Download YouTube/autorização, download direto MP3/WAV, fallback para arquivo local, pasta Pedidos recebidos, vínculo pelo ID, expiração, salvamento da biblioteca e estado do pedido foram mantidos. A confirmação de autorização de áudio YouTube na primeira utilização e a seleção de arquivo local em caso de fallback continuam no computador, pois são etapas distintas da escolha de validade.
+- **Ajuda:** atualizada para explicar a confirmação dos dias no celular e o salvamento no computador.
+- **Testes:** Playwright atualizado para simular o prompt móvel e verificar que 14 dias e o ID do pedido chegam ao comando remoto; teste estático verifica que o computador chama a rotina compartilhada. Execução do CI/build ainda pendente.
+- **Arquivos alterados:** `MainWindow.Requests.cs`, `MainWindow.Remote.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, este registro e `MEMORIA_CONTINUA.md`.
+- **Escopo protegido:** nenhuma alteração intencional em reprodução, fila, sincronização de letras, Bíblia, layout geral ou demais controles de Ao Vivo.
