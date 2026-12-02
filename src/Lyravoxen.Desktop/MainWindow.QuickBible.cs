@@ -118,7 +118,7 @@ public partial class MainWindow
                     {
                         var maximumVerse = GetBibleQuickVerseMaximum();
                         _bibleQuickVerseInput = maximumVerse.HasValue
-                            ? Math.Clamp(candidateVerse, 1, maximumVerse.Value).ToString()
+                            ? BibleReferenceParser.ClampVerseNumber(candidateVerse, maximumVerse.Value).ToString()
                             : candidateText;
                     }
                 }
@@ -318,7 +318,7 @@ public partial class MainWindow
                 UpdateBibleQuickEntryOverlay("A contagem de versículos da prévia ainda não está disponível. Aguarde o carregamento do capítulo e tente novamente.");
                 return;
             }
-            verse = Math.Clamp(verse, 1, maximumVerse.Value);
+            verse = BibleReferenceParser.ClampVerseNumber(verse, maximumVerse.Value);
             _bibleQuickVerseInput = verse.ToString();
             var reference = _bibleQuickSelectedBook.Name + " " + _bibleQuickChapterInput + ":" + verse;
             CloseBibleQuickEntry();

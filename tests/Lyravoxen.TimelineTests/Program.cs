@@ -803,6 +803,11 @@ Check(LyricsNavigation.WrapIndex(-1, 1, 3) == 0, "lyrics navigation: forward wit
 Check(LyricsNavigation.WrapIndex(-1, -1, 3) == 2, "lyrics navigation: backward with no selection starts at last");
 Check(LyricsNavigation.WrapIndex(0, 1, 0) == -1, "lyrics navigation: empty list has no selected index");
 
+Check(BibleReferenceParser.ClampVerseNumber(20, 19) == 19, "Bíblia: versículo 20 em capítulo com 19 retorna ao 19");
+Check(BibleReferenceParser.ClampVerseNumber(21, 19) == 19, "Bíblia: versículo 21 em capítulo com 19 retorna ao 19");
+Check(BibleReferenceParser.ClampVerseNumber(201, 19) == 19, "Bíblia: entrada 201 em capítulo com 19 retorna ao 19");
+Check(BibleReferenceParser.ClampVerseNumber(10, 3) == 3, "Bíblia: capítulo acima do máximo retorna ao capítulo 3");
+
 var healthStart = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
 var playerHealth = new YouTubePlaybackHealthMonitor();
 playerHealth.Observe(1, 0.0, healthStart);

@@ -78,6 +78,9 @@ public static class BibleReferenceParser
         Book(65, "Judas", 1, "judas", "jd"), Book(66, "Apocalipse", 22, "apocalipse", "ap")
     };
 
+    public static int ClampVerseNumber(int requestedVerse, int maximumVerse)
+        => Math.Clamp(requestedVerse, 1, Math.Max(1, maximumVerse));
+
     private static readonly List<(BibleBookInfo Book, Regex Pattern)> AliasPatterns = BuildAliasPatterns();
 
     // "Jó" (com acento) é o livro de Jó; "Jo" sem acento é a abreviação usual de João.
