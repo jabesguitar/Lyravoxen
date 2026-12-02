@@ -3272,3 +3272,12 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Commit: `b149e6baf3dcc51273f57408ff89fabd74352014`.
 - Estado de validação: correção enviada para a branch; ainda é necessário confirmar o resultado do GitHub Actions no commit novo. Não declarar build/testes aprovados até a execução terminar.
 - Observação separada: o relatório técnico do usuário também registra `System.IndexOutOfRangeException` em `BuildCurrentLyricsDraftCues()` (LyricsEditor.cs:1538) durante failover YouTube→offline, com zero frases temporizadas. Esse problema é independente e permanece pendente de investigação própria.
+
+
+### 02/12/2026 — correção do teste de validade Offline no celular (segunda falha)
+- Falha reportada: `FALHOU: controle móvel solicita a validade no próprio celular`.
+- Causa confirmada por inspeção do teste: `offlinePromptAccepted` era calculado antes do clique no botão Offline. Assim, o teste consultava o histórico de diálogos antes de o `window.prompt` ser disparado e falhava mesmo com o código de produção contendo o prompt e enviando `{requestId, days}` ao computador.
+- Correção mínima: mover a verificação de `dialogs.some(...)` para depois do clique e da espera pelo diálogo. O payload continua validado para 14 dias e o teste verifica que o computador chama `ImportOfflineForRequestAsync(request, input.Days)`.
+- Nenhum código de produção, fluxo de download ou funcionalidade do aplicativo foi alterado nesta correção; somente `tests/js/phone.test.mjs` foi modificado.
+- Commit da correção: `bd320dcc9c328a0fd1ac15be20ceed70ad516e42`.
+- Validação: aguardando execução do GitHub Actions acionada pelo push. Não declarar testes ou compilação aprovados até conferir os resultados da execução.
