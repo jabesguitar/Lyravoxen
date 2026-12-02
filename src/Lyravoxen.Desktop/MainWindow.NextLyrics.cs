@@ -590,11 +590,15 @@ public partial class MainWindow
                 source = BiblePreviewVersionText?.Text ?? "",
                 state = BibleProjectionStateText?.Text ?? ""
             },
+            bibleBooks = BibleReferenceParser.Books.Select(book => new { number = book.Number, name = book.Name, chapters = book.Chapters }).ToList(),
             bibleNavigation = new
             {
                 book = (BibleBooksList.SelectedItem as BibleBookInfo)?.Name ?? "",
+                bookNumber = (BibleBooksList.SelectedItem as BibleBookInfo)?.Number ?? 0,
                 chapter = BibleChaptersList.SelectedItem is int bibleChapter ? bibleChapter : 0,
-                chapterCount = (BibleBooksList.SelectedItem as BibleBookInfo)?.Chapters ?? 0
+                chapterCount = (BibleBooksList.SelectedItem as BibleBookInfo)?.Chapters ?? 0,
+                verse = SelectedBibleVerses().FirstOrDefault()?.Number ?? _bibleTypedReference?.VerseStart ?? 0,
+                verseCount = _bibleVerses.Count
             },
             now = new
             {

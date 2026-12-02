@@ -191,3 +191,9 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - **Testes requeridos:** encadeamento livro→capítulo→versículo; nenhum comando de projeção durante seleção; Projetar envia a seleção; Limpar e navegações antigas continuam; QR e prévia na ordem; fonte PC versus prévia local; rolagem vertical ausente no viewport alvo; três colunas verificadas por XAML/build e teste visual/estrutural. Executar Help coverage, C# static, Worker/Playwright e build Windows + ZIP + instalador.
 - **Status pré-código:** inspeção e backup concluídos; implementação desta etapa ainda não iniciada; nenhum teste novo executado. Não considerar #1516 validação destas mudanças.
 - **Próxima ação:** implementar diff mínimo, testar seleção sem projeção, validar grade e layout; registrar resultados reais e submeter a CI completa. Teste físico de Holyrics/celular fica pendente após o build.
+
+
+## 02/12/2026 — Código atualizado; CI pendente
+- Controle remoto > Bíblia: seletores Livro/Capítulo/Versículo com comandos de seleção sem projeção; Projetar é confirmação explícita. Pesquisa por referência e comandos legados preservados. QR reposicionado para entre ações e prévia; botão QR mantém classe e estilo. Prévia reduzida para 155–175 px.
+- Estúdio desktop: atualização de grade e cartões está em preparação separada; ainda não foi aplicada neste commit.
+- Testes da Bíblia atualizados para seleção sem projeção, confirmação e layout. Nenhum teste/build desta alteração foi executado ainda.

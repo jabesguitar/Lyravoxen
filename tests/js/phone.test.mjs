@@ -10,11 +10,11 @@ const remoteCommandSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindo
 const bibleWindowSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.xaml.cs','utf8');
 
 // ---- computador falso: mesma estrutura JSON do BuildLiveJson (C#)
-const S={pin:'1234',now:null,next:null,manual:false,chapter:3,biblePreview:{reference:'João 3:16',text:'Porque Deus amou o mundo de tal maneira',source:'Almeida Revista e Corrigida · prévia local',state:'PRONTO PARA PROJETAR'},bibleNavigation:{book:'João',chapter:3,chapterCount:21},lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
+const S={pin:'1234',now:null,next:null,manual:false,chapter:3,biblePreview:{reference:'João 3:16',text:'Porque Deus amou o mundo de tal maneira',source:'Almeida Revista e Corrigida · prévia local',state:'PRONTO PARA PROJETAR'},bibleNavigation:{book:'João',bookNumber:43,chapter:3,chapterCount:21,verse:16,verseCount:36},bibleBooks:[{number:1,name:'Gênesis',chapters:50},{number:19,name:'Salmos',chapters:150},{number:43,name:'João',chapters:21},{number:66,name:'Apocalipse',chapters:22}],lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
  requests:[{id:'r1',name:'Grande é o Senhor',group:'Jovens',videoId:'REQ00000001',lyrics:'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.'},
            {id:'r2',name:'<img src=x onerror="window.__xss=1">',group:'<b>x</b>',videoId:'REQ00000002',lyrics:'❌ Letra não encontrada no catálogo. Será preciso cadastrar.'}],
  log:[],checkingUntil:0,lyricsState:{track:'Canção de teste',title:'Canção de teste',composer:'Autor teste',artist:'Grupo teste',playing:true,mode:'manual',selected:0,canMark:true,hasSourceText:true,synchronized:false,preview:'Verso de teste',unsaved:true,items:[{index:0,section:'Verso 1 · ocorrência 1',text:'Verso de teste',time:'00:10',status:'Marcado',selected:true},{index:1,section:'Coro · ocorrência 1',text:'Coro de teste',time:'--:--',status:'Pendente',selected:false}]},tap:{active:false,marked:0,total:0,nextLine:''},recent:[{id:'REC00000001',title:'Aleluia <b>x</b> — Coral',lyrics:'sync'}],hasText:false,hasCues:true,namesRev:0,queue:[],autoAdvance:false,canFetchText:false};
-const live=()=>({biblePreview:S.biblePreview,bibleNavigation:{book:S.bibleNavigation.book,chapter:S.chapter||S.bibleNavigation.chapter,chapterCount:S.bibleNavigation.chapterCount},queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
+const live=()=>({biblePreview:S.biblePreview,bibleBooks:S.bibleBooks,bibleNavigation:{book:S.bibleNavigation.book,bookNumber:S.bibleNavigation.bookNumber,chapter:S.chapter||S.bibleNavigation.chapter,chapterCount:S.bibleNavigation.chapterCount,verse:S.bibleNavigation.verse,verseCount:S.bibleNavigation.verseCount},queue:S.queue.map((q,i)=>({i,id:q.id,title:q.title,lyrics:'🔎 Verificando se tem letra…'})),autoAdvance:S.autoAdvance,canFetchText:S.canFetchText,now:{title:S.now?S.now.title:'',state:S.now?S.now.state:'parada',line:S.now?S.now.line:'',next:S.now?S.now.nextLine:'',manual:!!(S.now&&S.manual),cues:S.now?12:0,hasCues:S.hasCues,hasText:S.hasText},tap:S.tap,recent:S.recent,
  next:S.next?{videoId:S.next.videoId,title:S.next.title,status:Date.now()<S.checkingUntil?'checking':S.next.status,headline:Date.now()<S.checkingUntil?'🔎 Verificando se tem letra…':S.next.headline,preview:Date.now()<S.checkingUntil?[]:S.next.preview,track:S.next.track,artist:S.next.artist,canConfirm:Date.now()>=S.checkingUntil&&S.next.status==='synced'&&!S.next.rejected,rejected:!!S.next.rejected,namesRev:S.namesRev,warning:S.next.warning}:null,
  requestCount:S.requests.length,requests:S.requests.map(r=>({id:r.id,name:r.name,group:r.group,lyrics:r.lyrics}))});
 const mkNext=(videoId,title,status)=>({videoId,title,status,headline:status==='synced'?'✅ Letra sincronizada no catálogo: Grande é o Senhor — Adhemar.':status==='library'?'✅ Letra já cadastrada na sua biblioteca (12 frases sincronizadas).':'❌ Letra não encontrada no catálogo. Será preciso cadastrar.',
@@ -125,8 +125,8 @@ ok(await page.isVisible('#pinbox'),'PIN errado volta a pedir o PIN');
 await page.fill('#pin','1234'); await page.click('text=Entrar'); await page.waitForSelector('#app',{state:'visible'});
 await page.waitForFunction(()=>document.getElementById('st').textContent.includes('Bíblia'),null,{timeout:6000});
 ok((await text('st')).includes('Bíblia'),'PIN certo mostra o estado da Bíblia');
-ok(remoteLiveSource.includes('await ReloadBibleChapterTextAsync(1, null);')&&remoteLiveSource.includes('await ProjectBibleSelectionAsync();'),'C# de navegação carrega o versículo 1 antes da projeção do capítulo');
-ok(remoteCommandSource.includes('case "biblechapter"')&&remoteCommandSource.includes('selectFirstVerseWhenChapterOnly: true'),'C# roteia o seletor numérico e referências sem versículo');
+ok(remoteLiveSource.includes('await ReloadBibleChapterTextAsync(project ? 1 : null, null);')&&remoteLiveSource.includes('if (project) await ProjectBibleSelectionAsync();'),'seleção de capítulo não projeta; navegação antiga continua');
+ok(remoteCommandSource.includes('case "biblebook"')&&remoteCommandSource.includes('case "biblechapterselect"')&&remoteCommandSource.includes('case "bibleverse"')&&remoteCommandSource.includes('case "biblechapter"'),'C# roteia os três seletores e mantém capítulo legado');
 ok(bibleWindowSource.includes('selectedVerseStart = 1')&&bibleWindowSource.includes('await ProjectBibleSelectionAsync();'),'localizador do PC seleciona o primeiro versículo para capítulo remoto');
 await page.setViewportSize({width:360,height:900});
 const mainTabRects=await page.locator('.tabs button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width};}));
@@ -145,15 +145,17 @@ await page.waitForFunction(()=>document.getElementById('p-bible').style.display=
 await page.waitForFunction(()=>document.getElementById('biblePreviewReference').textContent==='João 3:16');
 ok((await text('biblePreviewText')).includes('Porque Deus amou o mundo'),'prévia bíblica mostra o versículo selecionado');
 ok((await text('biblePreviewSource')).includes('prévia local'),'a prévia informa a fonte local');
-const bibleGeometry=await page.evaluate(()=>({
- previewHeight:document.getElementById('biblePreviewText').getBoundingClientRect().height,
- previewToQr:!!(document.getElementById('bible-preview-card').compareDocumentPosition(document.getElementById('qrbutton'))&Node.DOCUMENT_POSITION_FOLLOWING),
- qrToButtons:!!(document.getElementById('qrbutton').compareDocumentPosition(document.querySelector('.bible-controls'))&Node.DOCUMENT_POSITION_FOLLOWING),
- chapterInfo:document.getElementById('bibleChapterInfo').textContent
-}));
-ok(bibleGeometry.previewHeight>=240,'a prévia da Bíblia ficou bem maior ('+Math.round(bibleGeometry.previewHeight)+' px)');
-ok(bibleGeometry.previewToQr&&bibleGeometry.qrToButtons,'QR fica entre a prévia e os botões');
+const bibleGeometry=await page.evaluate(()=>{const qr=document.getElementById('qrbutton'),r=qr.getBoundingClientRect();return {previewHeight:document.getElementById('biblePreviewText').getBoundingClientRect().height,controlsToQr:!!(document.querySelector('.bible-controls').compareDocumentPosition(qr)&Node.DOCUMENT_POSITION_FOLLOWING),qrToPreview:!!(qr.compareDocumentPosition(document.getElementById('bible-preview-card'))&Node.DOCUMENT_POSITION_FOLLOWING),qrHeight:r.height,qrWidth:r.width,chapterInfo:document.getElementById('bibleChapterInfo').textContent};});
+ok(bibleGeometry.previewHeight>=150&&bibleGeometry.previewHeight<=185,'prévia intermediária ('+Math.round(bibleGeometry.previewHeight)+' px)');
+ok(bibleGeometry.controlsToQr&&bibleGeometry.qrToPreview,'QR fica entre as ações e a prévia');
+ok(bibleGeometry.qrHeight>=46&&bibleGeometry.qrWidth>=340,'QR mantém botão original em largura total');
 ok(bibleGeometry.chapterInfo.includes('João')&&bibleGeometry.chapterInfo.includes('3 de 21'),'controle mostra livro e capítulo atuais');
+ok(await page.locator('#bibleBookSelect option').count()===5,'catálogo bíblico carregado');
+await page.selectOption('#bibleBookSelect','43');await page.waitForTimeout(100);ok(lastCall('biblebook')[1]==='43','seleciona livro');
+await page.selectOption('#bibleChapterSelect','10');await page.waitForTimeout(100);ok(lastCall('biblechapterselect')[1]==='10','seleciona capítulo');
+await page.selectOption('#bibleVerseSelect','2');await page.waitForTimeout(100);ok(lastCall('bibleverse')[1]==='2','seleciona versículo');
+ok(!S.log.slice(-3).some(x=>x[0]==='project'),'seleção não projeta automaticamente');
+await page.locator('#p-bible .bible-controls button').filter({hasText:'Projetar'}).first().click();await page.waitForTimeout(100);ok(lastCall('project')!==undefined,'Projetar confirma a seleção');
 await page.fill('#bibleChapterInput','10');
 await page.click('#bibleChapterGo');
 await page.waitForTimeout(250);

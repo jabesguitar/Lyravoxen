@@ -159,6 +159,13 @@ public partial class MainWindow
                         ExpandTypedBookPrefix();
                         await LocateBibleReferenceAsync(project: true, selectFirstVerseWhenChapterOnly: true);
                         break;
+                    case "biblebook": await SelectBibleBookForRemoteAsync(argument); break;
+                    case "biblechapterselect":
+                        if (BibleBooksList.SelectedItem is BibleBookInfo selectedBook && int.TryParse(argument, out var selectedChapter) && selectedChapter>=1 && selectedChapter<=selectedBook.Chapters)
+                            await SelectBibleChapterForRemoteAsync(selectedBook,selectedChapter,project:false);
+                        else SetBibleStatus("Escolha um capítulo válido para o livro selecionado.");
+                        break;
+                    case "bibleverse": await SelectBibleVerseForRemoteAsync(argument); break;
                     case "biblechapter": await SelectBibleChapterForRemoteAsync(argument); break;
                     case "next": await StepBibleVerseAsync(1); break;
                     case "prev": await StepBibleVerseAsync(-1); break;

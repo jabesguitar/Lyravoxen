@@ -96,9 +96,9 @@ public partial class MainWindow
         await SelectBibleChapterForRemoteAsync(book, chapter);
     }
 
-    private async Task SelectBibleChapterForRemoteAsync(BibleBookInfo book, int chapter)
+    private async Task SelectBibleChapterForRemoteAsync(BibleBookInfo book, int chapter, bool project = true)
     {
-        if (BibleSourceBox.SelectedItem is not BibleSourceOption)
+        if (project && BibleSourceBox.SelectedItem is not BibleSourceOption)
         {
             SetBibleStatus("Escolha uma versão da Bíblia no computador antes de projetar.");
             return;
@@ -121,10 +121,33 @@ public partial class MainWindow
 
         // Define a referência mesmo se o catálogo local ainda estiver indisponível:
         // nesse caso o Holyrics ainda pode receber o endereço do versículo.
-        _bibleTypedReference = new BibleReference(book, chapter, 1, null);
+        _bibleTypedReference = project ? new BibleReference(book, chapter, 1, null) : new BibleReference(book, chapter, null, null);
         await _bibleLocalCatalogLoadTask;
-        await ReloadBibleChapterTextAsync(1, null);
-        await ProjectBibleSelectionAsync();
+        await ReloadBibleChapterTextAsync(project ? 1 : null, null);
+        if (project) await ProjectBibleSelectionAsync();
+        else { RememberBibleHistory(); SetBibleStatus(book.Name + " " + chapter + " selecionado. Escolha o versículo e toque em Projetar."); }
+    }
+
+    private async Task SelectBibleBookForRemoteAsync(string rawBook)
+    {
+        if (!int.TryParse(rawBook, out var number)) { SetBibleStatus("Selecione um livro válido."); return; }
+        var book = BibleReferenceParser.Books.FirstOrDefault(item => item.Number == number);
+        if (book is null) { SetBibleStatus("Livro não encontrado."); return; }
+        await SelectBibleChapterForRemoteAsync(book, 1, project: false);
+    }
+
+    private async Task SelectBibleVerseForRemoteAsync(string rawVerse)
+    {
+        if (!int.TryParse(rawVerse, out var number) || number < 1) { SetBibleStatus("Selecione um versículo válido."); return; }
+        if (BibleBooksList.SelectedItem is not BibleBookInfo book || BibleChaptersList.SelectedItem is not int chapter) { SetBibleStatus("Escolha primeiro o livro e o capítulo."); return; }
+        await _bibleLocalCatalogLoadTask;
+        var verse = _bibleVerses.FirstOrDefault(item => item.Number == number);
+        if (verse is null) { SetBibleStatus("O versículo " + number + " não está disponível no texto local deste capítulo."); return; }
+        _bibleUiUpdating = true;
+        try { BibleVersesList.SelectedItems.Clear(); BibleReadingList.SelectedItems.Clear(); BibleVersesList.SelectedItems.Add(verse); BibleReadingList.SelectedItems.Add(verse); _bibleTypedReference = new BibleReference(book, chapter, number, null); }
+        finally { _bibleUiUpdating = false; }
+        UpdateBiblePreview(); RememberBibleHistory();
+        SetBibleStatus(book.Name + " " + chapter + ":" + number + " selecionado. Toque em Projetar para enviar ao telão.");
     }
 
     private string RejectNextLyricsForRemote()
