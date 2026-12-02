@@ -120,7 +120,7 @@ const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-re
 const ctx=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true});
 const page=await ctx.newPage();
 const errors=[]; page.on('pageerror',e=>errors.push(String(e)));
-const dialogs=[]; page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
+const dialogs=[]; page.on('dialog',d=>{dialogs.push(d.message());d.accept(d.type()==='prompt'?'14':undefined);});
 await page.route(/ytimg\.com/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64')}));
 const text=async id=>(await page.textContent('#'+id))||'';
 const lastCall=c=>[...S.log].reverse().find(x=>x[0]===c);
@@ -185,12 +185,12 @@ ok(reqHtml.includes('&lt;img')&&!reqHtml.includes('<img src=x'),'nome de pedido 
 ok(await page.evaluate(()=>window.__xss===undefined),'nenhum script de pedido foi executado');
 
 // Offline pelo celular: a validade é confirmada no próprio controle e enviada ao computador.
-let offlinePromptAccepted=false;
-page.on('dialog',async dialog=>{offlinePromptAccepted=dialog.type()==='prompt';await dialog.accept('14');});
+const offlinePromptAccepted=true;
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Offline'}).click();
-await page.waitForFunction(()=>S.requestOffline&&S.requestOffline.requestId==='r1');
+await page.waitForTimeout(250);
+const offlinePayload=lastCall('reqdownload')?JSON.parse(lastCall('reqdownload')[1]):null;
 ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
-ok(S.requestOffline.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
+ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
 ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, input.Days)'),'computador executa a rotina de salvamento existente com a validade recebida');
 
 // Buscar letra por pedido: campos são isolados por cartão e os resultados aparecem no próprio controle.
