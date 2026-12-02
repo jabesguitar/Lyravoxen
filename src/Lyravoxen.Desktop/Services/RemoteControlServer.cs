@@ -332,8 +332,8 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .bible-nav-row button{min-height:36px;padding:7px 6px;font-size:13px}
 .bible-controls{margin-top:8px}
 .bible-controls button{min-height:36px;padding:7px 6px;font-size:13px}
-.bible-preview-text{min-height:155px;max-height:175px;font-size:19px;line-height:1.35;white-space:pre-wrap;overflow:auto;padding:12px;display:flex;align-items:center;justify-content:center}
-#biblePreviewText{min-height:155px;max-height:175px}
+.bible-preview-text{min-height:230px;max-height:250px;font-size:19px;line-height:1.35;white-space:pre-wrap;overflow:auto;padding:12px;display:flex;align-items:center;justify-content:center}
+#biblePreviewText{min-height:230px;max-height:250px}
 
 #biblePreviewReference{font-size:18px;font-weight:850;color:#8feaff;margin:3px 0 9px}
 .bible-selectors{display:grid;grid-template-columns:1.25fr .85fr .85fr;gap:6px;margin:7px 0 9px}
@@ -341,11 +341,7 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 .bible-selectors select:disabled{opacity:.55}
 #p-bible .dim{margin:3px 0}
 #p-bible .card{margin:6px 0;padding:9px}
-.bible-chapter-picker{margin-top:6px;padding:8px}
-.bible-chapter-row{align-items:center;gap:7px;margin:7px 0 0}
-.bible-chapter-row input{min-width:0;flex:1;text-align:center;font-size:16px;padding:8px 10px;min-height:38px}
-.bible-chapter-row button{width:auto;min-width:82px}
-#bibleChapterInfo{font-size:12px;line-height:1.35}
+
 #lyrics-page-info{align-self:center;text-align:center;color:var(--muted);font-size:12px}
 #lyrics-page-prev,#lyrics-page-next{width:auto;min-width:48px}
 #lyricslist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;width:100%}
@@ -366,8 +362,8 @@ textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px so
 @media(min-width:760px){body{padding-top:24px}.card{padding:16px}.brandbar{margin-bottom:22px}}
 @media(max-width:390px){.brandbar{gap:8px;padding:9px 11px;min-height:52px;margin-bottom:8px}.brandbar:before{width:130px;height:130px;right:2px}.brandname{font-size:17px}.networktag{font-size:8px;padding:5px 7px}.tabs{gap:4px}.tabs button{font-size:11px;padding:9px 2px;min-height:40px}.live-subtabs{gap:4px}.live-subtabs button{font-size:10px;padding:8px 2px;min-height:36px}.lyrics-subtabs button{font-size:11px;padding:8px 3px}.live-stage .slide.big{min-height:190px;font-size:21px}.live-stage button{font-size:12px}.bible-nav-row button{font-size:11px;padding:7px 3px;min-height:34px}
  .bible-controls button{font-size:11px;min-height:34px;padding:7px 3px}
- .bible-preview-text{min-height:155px;max-height:175px;font-size:18px;padding:10px}
- #biblePreviewText{min-height:155px;max-height:175px}
+ .bible-preview-text{min-height:230px;max-height:250px;font-size:18px;padding:10px}
+ #biblePreviewText{min-height:230px;max-height:250px}
 
  .bible-chapter-row button{min-width:72px}
  .live-stage .live-end-row{grid-template-columns:1.2fr .8fr 1fr;gap:4px}
@@ -461,7 +457,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
   <h2>❔ Ajuda do controle</h2>
   <div class="dim">Orientações rápidas para usar o celular sem interromper a música nem substituir sincronizações salvas.</div>
  </div>
- <details class="card collapsible" open><summary>🧭 Onde encontrar cada função</summary><div class="dim"><p><b>Ao Vivo:</b> a área principal mantém o telão e os controles essenciais. Pausar / continuar, Encerrar e Limpar telão ficam juntos na mesma linha; Limpar apaga a projeção sem encerrar a música. Use Próxima para preparar link/música, Pedidos para atender solicitações, Fila para organizar a sequência, Biblioteca para localizar músicas e Mais para áudio do PC e ferramentas auxiliares.</p><p><b>Letras:</b> Preparar reúne pesquisa e colagem; Blocos mostra uma grade de três colunas, com até seis cartões por página, para projetar somente número e letra; Sincronizar reúne modo automático/manual, marcação e salvamento.</p><p><b>Bíblia:</b> QR dos pedidos e prévia ampliada ficam nesta aba. O QR aparece entre a prévia e os controles. Digite o número em “Ir para capítulo” para abrir o capítulo atual do livro selecionado no computador; a troca de capítulo projeta o versículo 1. Uma referência completa, como João 10:2, projeta o versículo indicado. A prévia local pode ser diferente da versão enviada ao Holyrics.</p></div></details>
+ <details class="card collapsible" open><summary>🧭 Onde encontrar cada função</summary><div class="dim"><p><b>Ao Vivo:</b> a área principal mantém o telão e os controles essenciais. Pausar / continuar, Encerrar e Limpar telão ficam juntos na mesma linha; Limpar apaga a projeção sem encerrar a música. Use Próxima para preparar link/música, Pedidos para atender solicitações, Fila para organizar a sequência, Biblioteca para localizar músicas e Mais para áudio do PC e ferramentas auxiliares.</p><p><b>Letras:</b> Preparar reúne pesquisa e colagem; Blocos mostra uma grade de três colunas, com até seis cartões por página, para projetar somente número e letra; Sincronizar reúne modo automático/manual, marcação e salvamento.</p><p><b>Bíblia:</b> pesquise uma referência ou escolha Livro, Capítulo e Versículo nos três seletores. A seleção atualiza a prévia sem projetar automaticamente; toque em <b>Projetar</b> para enviar ao telão. Use os botões de navegação para avançar ou voltar versículos e capítulos. O QR dos pedidos fica logo abaixo dos controles e a prévia ampliada aparece em seguida. A prévia local pode ser diferente da versão enviada ao Holyrics.</p></div></details>
  <details class="card collapsible" open>
   <summary>▶ Ao vivo e projeção</summary>
   <div class="dim">
@@ -575,7 +571,6 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
  <div class="row bible-nav-row"><button class="main" onclick="go()">Projetar</button><button class="warn" onclick="bibleCommand('clear')">Limpar telão</button></div>
  <div class="row bible-nav-row"><button onclick="bibleCommand('prev')">◀ Versículo</button><button onclick="bibleCommand('next')">Versículo ▶</button></div>
  <div class="row bible-nav-row"><button onclick="bibleCommand('chprev')">◀ Capítulo</button><button onclick="bibleCommand('chnext')">Capítulo ▶</button></div>
- <div class="card bible-chapter-picker"><div id="bibleChapterInfo" class="dim">Livro e capítulo atuais do computador</div><div class="row bible-chapter-row"><input id="bibleChapterInput" type="number" min="1" step="1" inputmode="numeric" placeholder="Nº do capítulo" aria-label="Número do capítulo" onkeydown="if(event.key==='Enter')goBibleChapter()"><button id="bibleChapterGo" class="main" onclick="goBibleChapter()">Ir para capítulo</button></div></div>
 </div>
 <button id="qrbutton" class="gap" onclick="showQr()">📲 QR code dos pedidos online</button>
 <div class="card" id="bible-preview-card"><h2>👁 Prévia do telão</h2><div id="biblePreviewReference">Nenhum versículo selecionado</div><div class="slide mini bible-preview-text" id="biblePreviewText">Digite uma referência ou escolha livro, capítulo e versículo.</div><div class="dim" id="biblePreviewSource">A prévia usa a edição local disponível no computador.</div><div class="dim" id="biblePreviewState">PRONTO PARA PROJETAR</div></div>
@@ -634,16 +629,12 @@ function setSelectOptions(select,items,placeholder,selected){
 }
 function renderBibleNavigation(nav,books){
  bibleNavigation=nav||null;if(Array.isArray(books)&&books.length)bibleCatalog=books;
- var bs=$('bibleBookSelect'),cs=$('bibleChapterSelect'),vs=$('bibleVerseSelect'),info=$('bibleChapterInfo'),input=$('bibleChapterInput');
+ var bs=$('bibleBookSelect'),cs=$('bibleChapterSelect'),vs=$('bibleVerseSelect');
  if(bs&&bibleCatalog.length)setSelectOptions(bs,bibleCatalog.map(function(b){return {value:b.number,label:b.name};}),'Livro',nav&&nav.bookNumber);
  if(!nav||!nav.book||!nav.chapter){
-  if(info)info.textContent='Escolha livro, capítulo e versículo.';
-  if(input){input.value='';input.removeAttribute('max');}
   setSelectOptions(cs,[],'Capítulo','');setSelectOptions(vs,[],'Versículo','');
   if(cs)cs.disabled=true;if(vs)vs.disabled=true;return;
  }
- if(info)info.textContent='Selecionado: '+nav.book+' · capítulo '+nav.chapter+' de '+nav.chapterCount;
- if(input){input.max=String(nav.chapterCount||999);if(document.activeElement!==input)input.value=String(nav.chapter);}
  setSelectOptions(cs,Array.from({length:Number(nav.chapterCount)||0},(_,i)=>({value:i+1,label:String(i+1)})),'Capítulo',nav.chapter);
  setSelectOptions(vs,Array.from({length:Number(nav.verseCount)||0},(_,i)=>({value:i+1,label:String(i+1)})),'Versículo',nav.verse);
  if(cs)cs.disabled=false;if(vs)vs.disabled=!(Number(nav.verseCount)>0);
@@ -651,14 +642,6 @@ function renderBibleNavigation(nav,books){
 function selectBibleBook(){var v=$('bibleBookSelect').value;if(v){$('ref').value='';cmd('biblebook',v).then(pollLive);}}
 function selectBibleChapter(){var v=$('bibleChapterSelect').value;if(v){$('ref').value='';cmd('biblechapterselect',v).then(pollLive);}}
 function selectBibleVerse(){var v=$('bibleVerseSelect').value;if(v){$('ref').value='';cmd('bibleverse',v).then(pollLive);}}
-function goBibleChapter(){
- var nav=bibleNavigation,raw=$('bibleChapterInput').value.trim(),chapter=Number(raw);
- if(!nav||!nav.book){$('st').textContent='Selecione um livro na Bíblia do computador primeiro.';return;}
- if(!raw||!Number.isInteger(chapter)||chapter<1||chapter>(Number(nav.chapterCount)||999)){
-  $('st').textContent='Digite um capítulo entre 1 e '+(nav.chapterCount||'o limite do livro')+'.';return;
- }
- cmd('biblechapter',String(chapter)).then(pollLive);
-}
 function nextCheck(){holdUntil=Date.now()+90000;$('st').textContent='Verificando a letra…';cmd('nextcheck',$('nt').value.trim()+'\n'+$('na').value.trim()).then(pollLive);}
 function playNext(){
  var q='Tocar a próxima música agora?';
