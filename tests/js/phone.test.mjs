@@ -196,7 +196,10 @@ await requestLyricsPanel.locator('button').filter({hasText:'Buscar versões'}).c
 await page.waitForSelector('#reqlist .request-candidate');
 ok(lastCall('reqlyricssearch')!==undefined&&JSON.parse(lastCall('reqlyricssearch')[1]).requestId==='r1','buscar versões envia o pedido selecionado e seus metadados');
 ok(await requestLyricsPanel.locator('.request-candidate').count()===2,'resultados de busca são mostrados dentro do pedido correspondente');
-await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().waitFor();
+await requestLyricsPanel.locator('button').filter({hasText:'Usar esta versão'}).first().click();
+await page.waitForFunction(()=>document.getElementById('live-next').style.display==='block');
+ok(lastCall('reqlyricsuse')!==undefined&&S.next&&S.next.videoId==='REQ00000001','selecionar uma versão no pedido prepara a música para Próxima');
+S.next=null;await liveTab('requests');await page.evaluate(()=>pollLive());
 await page.locator('#reqlist .item').first().locator('button').filter({hasText:'Buscar letra'}).click();
 
 // 3) preparar pedido 1 -> verificando -> sugestão de confirmar
