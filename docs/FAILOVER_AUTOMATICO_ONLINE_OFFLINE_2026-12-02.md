@@ -17,4 +17,4 @@ Com `Cues=0`, o áudio pode continuar no arquivo local, mas não há tempos para
 ## Escopo e validação
 Arquivos: LyricsEditor, MainWindow, MediaFailover, YouTubePlaybackHealthMonitor, Ajuda, timeline tests e continuidade. Sem alterações no layout, Controle remoto, Pedidos, fila, Biblioteca persistida, Bíblia ou Holyrics. A CI executará continuidade, offline tests, Help coverage, C# static, Worker/Playwright, build Windows, timeline e pacotes. Teste físico com queda/retorno de rede é obrigatório.
 
-**Status:** alterações preparadas na branch; commit/CI/teste físico pendentes. Não mesclar em `main`.
+**Status:** alterações gravadas na branch nos commits `c9f3f057014aca416b11544010260c14866b66e7` e `469369ceba317cc1449c8143718cf288da567170`. Ainda não há execução do Actions associada a esses HEADs; build/testes e teste físico de rede continuam pendentes. Não mesclar em `main`.

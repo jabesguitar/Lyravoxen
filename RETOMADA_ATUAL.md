@@ -332,3 +332,10 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - O Ao Vivo usa cues da ficha de reprodução salva no retorno YouTube; o rascunho permanece isolado no Cadastro.
 - Entrada no failover não refaz a captura do editor; atualiza apenas o estado do editor da mesma faixa e preserva os dados pendentes.
 - CI e validação física de rede pendentes.
+
+
+## BLOQUEIO EXTERNO — workflow não disparado (02/12/2026)
+- HEAD atual: `469369ceba317cc1449c8143718cf288da567170`.
+- A lista de execuções do GitHub Actions ainda não apresenta run associado a esse HEAD (nem ao commit anterior `c9f3f05`); o último verde continua sendo #1572 no código-base `803613a`.
+- O conector disponível permite editar/commitar, mas não executar `workflow_dispatch`. Portanto, não há build, testes, Portable ZIP ou instalador validados para esta etapa.
+- Próximo passo: GitHub → Actions → Windows build → Run workflow → selecionar `feature/lyrics-structure-fast-sync`; depois conferir os dois jobs e artefatos.

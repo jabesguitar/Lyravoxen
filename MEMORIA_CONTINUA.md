@@ -3317,3 +3317,10 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Correção complementar ao commit `c9f3f057014aca416b11544010260c14866b66e7`: ao voltar do offline, a projeção usa exclusivamente cues salvos do snapshot de reprodução; o rascunho do Cadastro continua isolado e não substitui tempos do Ao Vivo.
 - Na entrada da cópia offline, evita-se reconstruir/capturar o rascunho no caminho crítico; o estado visual é atualizado sem descartar o rascunho. A rotina de armazenamento por VideoId permanece nas mudanças normais de faixa.
 - CI e teste físico continuam pendentes.
+
+
+## 02/12/2026 — Situação da CI do failover
+- Commits de implementação na branch: `c9f3f057014aca416b11544010260c14866b66e7` e complemento `469369ceba317cc1449c8143718cf288da567170`.
+- Foi conferido o endpoint de Actions por branch e por SHA; a lista ainda retorna apenas o build #1572 do commit anterior `803613a`. Nenhum run do workflow foi criado para os dois commits novos.
+- O conector GitHub desta sessão não disponibiliza `workflow_dispatch`; por isso não foi possível disparar o run manualmente. Não afirmar CI, compilação ou artefatos como concluídos.
+- Próxima ação externa: abrir Actions → Windows build → Run workflow → branch `feature/lyrics-structure-fast-sync`; conferir os jobs `cloud-worker-tests` e `build`, em especial `C# static checks`, `Test cue timeline` e `dotnet publish`.
