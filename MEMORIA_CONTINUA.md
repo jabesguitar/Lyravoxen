@@ -3351,3 +3351,10 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - A bateria de testes já cobre a tolerância de buffering, disparo após o limite, retomada de progresso, ausência de progresso, pausa e seek para trás.
 - A CI #1583 falhou apenas na etapa `Test cue timeline`; `cloud-worker-tests` passou e os testes de limites bíblicos passaram antes da falha. A compilação/artefatos ainda não foram validados.
 - Próxima etapa: confirmar o novo run completo e corrigir qualquer falha adicional antes de distribuir o Portable.
+
+
+## 02/12/2026 — Controle remoto Letras: bloqueio persistente após fim da música
+- Pedido: manter pesquisa/edição remota bloqueadas enquanto música sincronizada toca; liberar automaticamente quando a faixa terminar. Atualizar página não deve ser o único modo de recuperar. Preservar botão desktop de “Conferir / editar” para sincronização errada.
+- Diagnóstico no HEAD: `EndPlayback()` marca `_playbackEnded=true`, mas `BuildRemoteLyricsStateJson()` transmite apenas `CurrentVideoHasSavedSynchronization()`; o HTML remoto usa esse booleano para desativar os campos. Por isso a página continua travada após a música acabar.
+- Plano: estado remoto bloqueado = sincronização salva && reprodução ainda não encerrada; quando `_playbackEnded` estiver true, liberar os campos de Cadastro no celular, sem apagar a sincronização ou cues. Pausa não deve liberar. Preservar o controle desktop existente.
+- Pré-registro commit separado antes do código. Implementação/testes/CI ainda pendentes.
