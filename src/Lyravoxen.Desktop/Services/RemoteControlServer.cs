@@ -666,7 +666,7 @@ async function showQr(){
 }
 function swapNames(){var a=$('nt').value;$('nt').value=$('na').value;$('na').value=a;$('st').textContent='Campos trocados. Toque em Verificar para procurar a letra.';}
 function fixNames(){act('fixnames',undefined,true);}
-function openPaste(t){pasteTarget=t;$('pastehint').textContent=t==='now'?'Cole a letra da música que está tocando agora.':'Cole a letra da próxima música.';$('pastepanel').style.display='block';$('pastebox').focus();}
+function openPaste(t){if(curTab==='live'){liveSubtab('more');}pasteTarget=t;$('pastehint').textContent=t==='now'?'Cole a letra da música que está tocando agora.':'Cole a letra da próxima música.';$('pastepanel').style.display='block';$('pastebox').focus();}
 function closePaste(){$('pastepanel').style.display='none';}
 async function sendPaste(){
  var t=$('pastebox').value;
@@ -800,9 +800,10 @@ async function useRemoteLyricsResult(index,mode){
  }catch(e){$('lyrics-search-status').textContent='Não foi possível importar esta versão.';}
 }
 function renderRemoteLyricsBlocks(items,selected){
+ var selectionChanged=Number.isInteger(selected)&&selected!==lastLyricsSelected;
+ if(selectionChanged&&selected>=0){lyricsPage=Math.floor(selected/4);}
  lastLyricsItems=items||[];lastLyricsSelected=Number.isInteger(selected)?selected:-1;
  var total=lastLyricsItems.length,pages=Math.max(1,Math.ceil(total/4));
- if(lastLyricsSelected>=0){lyricsPage=Math.floor(lastLyricsSelected/4);}
  lyricsPage=Math.max(0,Math.min(lyricsPage,pages-1));
  var box=$('lyricslist');box.textContent='';
  if(!total){box.textContent='Nenhum bloco de letra disponível para esta música.';}
