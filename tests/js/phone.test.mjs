@@ -193,6 +193,7 @@ const offlinePayload=lastCall('reqdownload')?JSON.parse(lastCall('reqdownload')[
 ok(offlinePromptAccepted,'controle móvel solicita a validade no próprio celular');
 ok(offlinePayload&&offlinePayload.requestId==='r1'&&offlinePayload.days===14,'controle envia ao computador os 14 dias escolhidos no celular');
 ok(remoteCommandSource.includes('CompleteRemoteRequestOfflineAsync(request, input.Days)'),'comando móvel inicia no computador a rotina offline sem aguardar o download inteiro na conexão HTTP');
+ok(remoteCommandSource.includes('PropertyNameCaseInsensitive = true'),'computador reconhece requestId enviado pelo celular sem diferenciar maiúsculas e minúsculas');
 ok(remoteCommandSource.includes('_remoteRequestOfflineDownloads.Add(request.Id)'),'controle remoto impede downloads duplicados para o mesmo pedido');
 ok(remoteCommandSource.includes('ImportOfflineForRequestAsync(request, days)'),'execução remota reutiliza exatamente a rotina de download já usada pelo desktop');
 ok(remoteCommandSource.includes('_remoteRequestOfflineDownloads.Remove(request.Id)'),'trava do pedido é liberada quando o download remoto termina');
