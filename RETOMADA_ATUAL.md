@@ -296,3 +296,13 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Nenhum código de produção, fluxo de download ou funcionalidade do aplicativo foi alterado nesta correção; somente `tests/js/phone.test.mjs` foi modificado.
 - Commit da correção: `bd320dcc9c328a0fd1ac15be20ceed70ad516e42`.
 - Validação: aguardando execução do GitHub Actions acionada pelo push. Não declarar testes ou compilação aprovados até conferir os resultados da execução.
+
+
+### 02/12/2026 — correção do erro de compilação no salvamento Offline
+- Erro reportado no `dotnet publish`: `MainWindow.Requests.cs(1336,59): CS0126 An object of a type convertible to 'string' is required`.
+- Causa confirmada: `ImportOfflineForRequestAsync` foi refatorado para retornar `Task<string>`, mas o caminho de cancelamento do fallback para endereço direto ainda continha um `return;` sem valor.
+- Correção mínima: substituir esse retorno por `return "Download cancelado.";`, mantendo o cancelamento e a lógica de download/importação intactos.
+- Varredura do método completo após a correção: nenhum `return;` sem valor restante; os caminhos de sucesso e exceção já retornavam string.
+- Arquivo de produção alterado: `src/Lyravoxen.Desktop/MainWindow.Requests.cs`. Nenhuma outra funcionalidade foi modificada. O aviso CS8629 em `LyricsEditor.cs` e avisos CS8602/CS4014 em `MainWindow.xaml.cs` não são erros bloqueantes deste publish e ficaram fora do escopo.
+- Commit: `5645e55c9939ccca2093ae720f3e13fc21de2491`.
+- Validação pendente: executar novamente `dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows-x64` e os testes JS/Playwright no Actions. Não declarar compilação aprovada antes de ver o resultado verde.
