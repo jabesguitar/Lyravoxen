@@ -9,6 +9,7 @@ const remoteLiveSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.R
 const remoteCommandSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.Remote.cs','utf8');
 const remoteRequestsSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.Requests.cs','utf8');
 const bibleWindowSource=fs.readFileSync('../../src/Lyravoxen.Desktop/MainWindow.xaml.cs','utf8');
+ok(remoteLiveSource.includes('synchronized = CurrentVideoHasSavedSynchronization() && !_playbackEnded'), 'estado remoto libera o Cadastro quando EndPlayback marca a faixa como encerrada, sem remover a sincronização salva');
 
 // ---- computador falso: mesma estrutura JSON do BuildLiveJson (C#)
 const S={pin:'1234',now:null,next:null,manual:false,chapter:3,biblePreview:{reference:'João 3:16',text:'Porque Deus amou o mundo de tal maneira',source:'Almeida Revista e Corrigida · prévia local',state:'PRONTO PARA PROJETAR'},bibleNavigation:{book:'João',bookNumber:43,chapter:3,chapterCount:21,verse:16,verseCount:36},bibleBooks:[{number:1,name:'Gênesis',chapters:50},{number:19,name:'Salmos',chapters:150},{number:43,name:'João',chapters:21},{number:66,name:'Apocalipse',chapters:22}],lib:[{id:'LIB00000001',title:'Santo — Fernandinho',lyrics:'sync'},{id:'LIB00000002',title:'Reconstrução — Eliã Oliveira',lyrics:'none'}],
