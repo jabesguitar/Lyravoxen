@@ -208,3 +208,8 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 ## 02/12/2026 — Correção da cascata CSS da prévia móvel
 - Primeiro Playwright da etapa detectou uma falha: no breakpoint de até 390 px, o seletor `#biblePreviewText` ainda mantinha min-height 245 px, vencendo a regra geral de 155 px. Corrigido o override móvel para 155–175 px. A falha foi de cascata CSS, não de QR ou comandos.
 - Novo Playwright e build Windows ainda pendentes.
+
+
+## 02/12/2026 — Correção de compilação após CI #1521
+- Build WPF identificou `CS0246` em `MainWindow.Remote.cs`: o novo roteamento de seleção de livro usava `BibleBookInfo`, mas esse arquivo parcial não importava `Lyravoxen.Models`. Adicionado somente o using correspondente.
+- A etapa `cloud-worker-tests` passou integralmente. A build Windows parou no compile C# antes de gerar artefatos; novo run será executado após esta correção.
