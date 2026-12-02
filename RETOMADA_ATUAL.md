@@ -1,3 +1,28 @@
+# RETOMADA PRIORITÁRIA — PRÉVIA REFINADA DO CONTROLE REMOTO (01/12/2026)
+
+**Status:** prévia visual revisada e conferida; aguardando aprovação final do usuário. Nenhuma alteração de código foi feita.
+
+- Repositório: `jabesguitar/Lyravoxen`.
+- Branch: `feature/lyrics-structure-fast-sync`.
+- Backup: `backup/pre-remote-control-layout-2026-12-01-016f8dda`.
+- Histórico específico: `docs/HISTORICO_CONTROLE_REMOTO_LAYOUT_2026-12-01.md`.
+- Prévia refinada: `/mnt/data/a_polished_high_contrast_ui_mockup_graphic_showin.png`.
+
+## O que a prévia final mostra
+- **Cabeçalho:** apenas “Lyravoxen”, sem a linha “CONTROLE REMOTO”; selo “REDE LOCAL” mantido.
+- **Barra principal:** Bíblia, Ao Vivo, Letras e Ajuda alinhadas em uma linha.
+- **Bíblia:** tela levemente reduzida; busca e seletores preservados; botões de Versículo anterior/próximo na primeira linha e Capítulo anterior/próximo logo abaixo; Projetar, Limpar telão e prévia do telão mantidos.
+- **Ao Vivo:** área “No telão agora” ampliada; controles de frase, limpar, ±10 s, pausa/continuação e volume compactados e aproximados.
+- **Letras e Ajuda:** exatamente como na prévia anterior, sem alterações nesta rodada.
+
+## Preservações obrigatórias
+Não modificar comandos remotos, JSON/APIs, player, áudio, projeção, sincronização de letras, fila, Pedidos ou integração Holyrics. Não excluir botões funcionais. Os metadados dos blocos podem ficar ocultos na apresentação, mas continuam preservados internamente.
+
+## Próxima ação
+Aguardar aprovação explícita desta prévia. Depois implementar exatamente o visual aprovado, ajustar Ajuda se a localização das funções mudar, rodar testes Playwright/Worker/Help/C#/WPF e publicar artefatos para teste no celular. Não mesclar em `main`.
+
+---
+
 # RETOMADA ATUAL — PRÉVIA REFINADA DO CONTROLE REMOTO (01/12/2026)
 
 **Status:** prévia revisada apresentada; aguardando aprovação final, sem alteração de código.
