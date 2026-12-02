@@ -415,3 +415,18 @@ Implementar a organização visual com alterações mínimas, executar testes, c
 - Validação: diff restrito ao layout lateral e empacotamento; testes de continuidade/Help/Worker/mobile/timeline e build Windows; conferir que a Principal não recebeu commits. Não declarar teste físico concluído.
 - Estado: pré-registro concluído; implementação pendente.
 - Próxima ação: aplicar o espelhamento horizontal da barra lateral na Equipe, sem tocar nos controles internos.
+
+
+## Correção do download offline pelo controle remoto — 02/12/2026
+
+- Relato confirmado pelo usuário com captura: no controle móvel, Pedidos → Offline → validade (ex.: 30 dias) retornava “Não foi possível identificar o pedido.”; o PC não iniciava o download.
+- Causa no código: a página do controle envia JSON com a propriedade camelCase `requestId`; `MainWindow.Remote.cs` desserializava `RemoteRequestOfflineInput` com as opções padrão de `System.Text.Json`, que por padrão não ignoram diferença entre maiúsculas/minúsculas. A propriedade C# é `RequestId`, portanto ficava vazia e a validação rejeitava o comando.
+- Correção mínima em ambas as variantes: configurar somente essa desserialização com `PropertyNameCaseInsensitive = true`. Aceita o formato enviado pelo celular e também mantém compatibilidade com o nome PascalCase. Não altera o payload do controle, o protocolo geral nem o caminho do download.
+- A execução continua usando `ImportOfflineForRequestAsync(request, days)`, a mesma rotina do botão desktop, com a trava de download duplicado já existente.
+- Teste mobile reforçado em `tests/js/phone.test.mjs` para verificar que o handler ativa a desserialização case-insensitive e mantém a chamada à rotina desktop.
+- Ajuda atualizada em `MainWindow.Help.cs` com o passo a passo no controle móvel e validade 5/7/14/30 dias.
+- Arquivos alterados nas duas branches: `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `tests/js/phone.test.mjs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs`, além dos dois registros de continuidade.
+- Commits Principal: `7ce088c` (handler), `f0c25e7` (teste), `aab6b37` (Ajuda). Commits Equipe: `7acbae0` (handler), `c963d14` (teste), `7a0a984` (Ajuda).
+- CI Principal #1616 / run `46977530901`: em andamento no registro inicial. CI Equipe #1620 / run `46977565625`: na fila. Não afirmar aprovação antes da conclusão.
+- Não alterados: tela/estrutura visual do controle remoto, fluxo de outros comandos, rotina de importação, player, sincronização, Bíblia, pedidos no desktop, biblioteca offline ou qualquer comportamento que já funciona.
+- Próxima ação: acompanhar ambas as CIs; se verdes, validar em uso real com um pedido pendente, selecionar 30 dias no celular, confirmar o início no PC e verificar a cópia na Biblioteca Offline com validade correta.
