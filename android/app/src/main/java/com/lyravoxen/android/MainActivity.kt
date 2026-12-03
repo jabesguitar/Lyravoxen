@@ -54,6 +54,8 @@ import com.lyravoxen.android.data.CloudRequestStore
 import com.lyravoxen.android.data.CloudRequestsClient
 import com.lyravoxen.android.data.RequestSyncPolicy
 import com.lyravoxen.android.data.SongRequest
+import com.lyravoxen.android.data.OfflineRequestStore
+import com.lyravoxen.android.data.OfflineRequestCopy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -112,6 +114,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
     val requestStore = remember { CloudRequestStore(context) }
+    val offlineRequestStore = remember { OfflineRequestStore(context) }
+    var offlineCopies by remember { mutableStateOf(offlineRequestStore.all()) }
+    var offlineTtlDays by remember { mutableIntStateOf(prefs.getInt("offline_request_ttl_days", 14).let { if (it in setOf(7, 14, 30)) it else 14 }) }
+    var offlineBusyId by remember { mutableStateOf("") }
     val requestClient = remember { CloudRequestsClient() }
     val requestSyncMutex = remember { Mutex() }
     var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
@@ -363,6 +369,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        offlineRequestStore.purgeExpired()
+        offlineCopies = offlineRequestStore.all()
+    }
+
     LaunchedEffect(requestAuto, requestUrl, requestToken) {
         var failures = 0
         while (true) {
@@ -530,7 +541,50 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onOpen = { openRequest(it) }, onPrepare = { prepareRequestAsNext(it) },
                                 onQueue = { addRequestToQueue(it) },
                                 onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
-                                onRemove = { removeRequest(it) }
+                                onRemove = { removeRequest(it) },
+                                offlineCopies = offlineCopies,
+                                offlineTtlDays = offlineTtlDays,
+                                offlineBusyId = offlineBusyId,
+                                onOfflineTtlDays = { days ->
+                                    if (days in setOf(7, 14, 30)) {
+                                        offlineTtlDays = days
+                                        prefs.edit().putInt("offline_request_ttl_days", days).apply()
+                                    }
+                                },
+                                onSaveOffline = { item ->
+                                    if (item.url.isBlank()) {
+                                        requestStatus = "Este pedido não possui um link direto para download. Associe um arquivo MP3/WAV local."
+                                    } else {
+                                        scope.launch {
+                                            offlineBusyId = item.id
+                                            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                            }
+                                            result.onSuccess {
+                                                offlineCopies = offlineRequestStore.all()
+                                                requestStatus = "Cópia offline confirmada (${it.sizeBytes} bytes, SHA-256 validado). O pedido original foi mantido na fila."
+                                            }.onFailure {
+                                                requestStatus = it.message ?: "Não foi possível salvar o pedido offline."
+                                            }
+                                            offlineBusyId = ""
+                                        }
+                                    }
+                                },
+                                onImportAudio = { item, uri ->
+                                    scope.launch {
+                                        offlineBusyId = item.id
+                                        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
+                                        }
+                                        result.onSuccess {
+                                            offlineCopies = offlineRequestStore.all()
+                                            requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
+                                        }.onFailure {
+                                            requestStatus = it.message ?: "Não foi possível importar o áudio."
+                                        }
+                                        offlineBusyId = ""
+                                    }
+                                }
                             ) }
                             
                             )
@@ -706,7 +760,41 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onOpen = { openRequest(it) }, onPrepare = { prepareRequestAsNext(it) },
                                 onQueue = { addRequestToQueue(it) },
                                 onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
-                                onRemove = { removeRequest(it) }
+                                onRemove = { removeRequest(it) },
+                                offlineCopies = offlineCopies,
+                                offlineTtlDays = offlineTtlDays,
+                                offlineBusyId = offlineBusyId,
+                                onOfflineTtlDays = { days ->
+                                    if (days in setOf(7, 14, 30)) {
+                                        offlineTtlDays = days
+                                        prefs.edit().putInt("offline_request_ttl_days", days).apply()
+                                    }
+                                },
+                                onSaveOffline = { item ->
+                                    if (item.url.isBlank()) requestStatus = "Pedido sem link: associe um áudio MP3/WAV local."
+                                    else scope.launch {
+                                        offlineBusyId = item.id
+                                        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                        }
+                                        result.onSuccess {
+                                            offlineCopies = offlineRequestStore.all()
+                                            requestStatus = "Cópia offline confirmada; pedido original mantido na inbox."
+                                        }.onFailure { requestStatus = it.message ?: "Falha ao salvar offline." }
+                                        offlineBusyId = ""
+                                    }
+                                },
+                                onImportAudio = { item, uri ->
+                                    scope.launch {
+                                        offlineBusyId = item.id
+                                        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
+                                        }
+                                        result.onSuccess { offlineCopies = offlineRequestStore.all(); requestStatus = "Áudio importado; pedido original mantido." }
+                                        .onFailure { requestStatus = it.message ?: "Falha ao importar áudio." }
+                                        offlineBusyId = ""
+                                    }
+                                }
                             ) }
                             )
                     }
@@ -1074,8 +1162,24 @@ private fun RequestsScreen(
     onSave: () -> Unit, onTest: () -> Unit, onSync: () -> Unit,
     onOpen: (SongRequest) -> Unit, onPrepare: (SongRequest) -> Unit,
     onQueue: (SongRequest) -> Unit, onCopy: (String) -> Unit,
-    onRemove: (SongRequest) -> Unit
+    onRemove: (SongRequest) -> Unit,
+    offlineCopies: List<OfflineRequestCopy> = emptyList(),
+    offlineTtlDays: Int = 14,
+    offlineBusyId: String = "",
+    onOfflineTtlDays: (Int) -> Unit = {},
+    onSaveOffline: (SongRequest) -> Unit = {},
+    onImportAudio: (SongRequest, Uri) -> Unit = { _, _ -> }
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var importTarget by remember { mutableStateOf<SongRequest?>(null) }
+    val audioImportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val target = importTarget
+        if (uri != null && target != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            onImportAudio(target, uri)
+        }
+        importTarget = null
+    }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp),
         contentPadding = PaddingValues(bottom = 12.dp)) {
         item {
@@ -1092,6 +1196,12 @@ private fun RequestsScreen(
                     Switch(checked = autoSync, onCheckedChange = onAutoSync)
                 }
                 Text(status, color = if (status.startsWith("Conectado")) accent else Muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Validade offline", color = fg, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                    listOf(7, 14, 30).forEach { days ->
+                        FilterChip(selected = offlineTtlDays == days, onClick = { onOfflineTtlDays(days) }, label = { Text("${days}d") })
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onSave, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Salvar") }
                     OutlinedButton(onClick = onTest, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Testar conexão") }
@@ -1126,6 +1236,10 @@ private fun RequestsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(onClick = { onPrepare(item) }, enabled = item.url.isNotBlank() && !busy, modifier = Modifier.weight(1f)) { Text("Preparar próxima") }
                         OutlinedButton(onClick = { onQueue(item) }, enabled = item.url.isNotBlank() && !busy, modifier = Modifier.weight(1f)) { Text("Adicionar à fila") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(onClick = { onSaveOffline(item) }, enabled = !busy && offlineBusyId != item.id && savedOffline == null, modifier = Modifier.weight(1f)) { Text(if (offlineBusyId == item.id) "Salvando…" else if (savedOffline != null) "Salvo offline" else "Baixar offline") }
+                        OutlinedButton(onClick = { importTarget = item; audioImportPicker.launch(arrayOf("audio/*")) }, enabled = offlineBusyId != item.id, modifier = Modifier.weight(1f)) { Text("Importar MP3/WAV") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(onClick = { onOpen(item) }, enabled = item.url.isNotBlank(), modifier = Modifier.weight(1f)) { Text("Abrir") }
