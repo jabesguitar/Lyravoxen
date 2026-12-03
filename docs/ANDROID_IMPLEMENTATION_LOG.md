@@ -337,3 +337,9 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 3. Implementar atalhos de teclado e interação mouse/trackpad no desktop externo.
 4. Consolidar estado operacional Android único (player, fila, letras, Bíblia, biblioteca) e conectar o desktop às ações reais.
 5. Testes automatizados e matriz por família de hardware; sem teste físico, status permanece “não validado”.
+
+
+### Interação com teclado no desktop externo
+- Commit `0fe09485e7138f362b41446db46e6dce4793daaf`: Presentation agora aceita teclas de navegação para blocos de letra e teclas F1–F5 para alternar as áreas Ao vivo, Letras, Próxima, Bíblia e Ajuda.
+- Setas esquerda/direita e PageUp/PageDown avançam/retornam blocos. Ações são encaminhadas ao estado do workspace no telefone.
+- Ainda falta testar teclado/mouse físicos e implementar atalhos de reprodução quando o player Android local estiver implementado.
