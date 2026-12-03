@@ -125,3 +125,41 @@ Orientar o usuário a executar o workflow Windows build na branch `redesign/bran
 - Documentação: `android/README.md` e `docs/ANDROID_ARCHITECTURE.md` descrevem arquitetura, etapas e limites.
 - Importante: esta entrega é a fundação de interface/CI/conectividade, não a versão Android completa. Player YouTube, biblioteca e banco local, sincronização real, reconhecimento, Bíblia local, prévia/projeção Android e operação independente ainda não foram implementados. O APK ainda não foi compilado nem testado em aparelho.
 - Próxima ação: executar o workflow **Android APK build** na branch `feature/android-foundation`, corrigir eventuais erros de compilação e só então instalar o APK debug para validar ícone, abertura, navegação e temas. Depois avançar em lotes funcionais até paridade definida.
+
+
+---
+
+## Atualização de continuidade — 02/12/2026 — Android/DeX
+
+### Estado e decisões atuais
+- O foco ativo desta etapa é a versão Android nativa, na branch isolada `feature/android-foundation`.
+- A aplicação Windows permanece separada e não deve ser alterada por esta etapa Android.
+- Não fazer merge para `main` sem autorização do usuário.
+- A interface adaptativa atual é uma base visual; não significa que as funções Windows já estejam portadas.
+
+### Trabalho realizado nesta sessão
+- Atualizado `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt` com navegação adaptativa: painel lateral em telas largas e abas em telas estreitas.
+- Estruturadas as áreas Ao Vivo, Letras, Próxima Música, Bíblia e Ajuda.
+- Em Letras, editor e cartões de blocos; três colunas no modo de tela larga.
+- Em Próxima Música, área principal de pesquisa/navegação e painel secundário compacto em telas largas.
+- Tema claro/escuro e prévia local.
+- Criado `RETOMADA_ATUAL.md` para registrar o ponto de parada e a lista operacional de pendências.
+- Atualizado `docs/ANDROID_IMPLEMENTATION_LOG.md` com a implementação e o status do CI.
+
+### Correção do workflow
+- A execução anterior falhava porque o workflow pedia o pacote legado Android SDK `tools`.
+- Corrigido `.github/workflows/android-build.yml` para solicitar `platform-tools` e aceitar as licenças.
+- Commit da correção: `da7b3810ab55a3dc9a553202d23ecf59e089f677`.
+- Execução #5: https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046
+- Último estado consultado: configuração JDK/SDK/Gradle e verificação Gradle concluídas; compilação Kotlin em andamento. APK ainda não confirmado.
+
+### Limites e pendências
+- Player, pesquisa musical real, sincronização de letras, Bíblia com texto, biblioteca offline, projeção externa e integração de rede ainda precisam ser conectados e testados no Android.
+- A seleção de bloco na interface atualiza somente a prévia local.
+- Próxima ação: consultar o run #5; corrigir erros de compilação se houver; confirmar geração e upload do APK; depois testar em aparelho antes de avançar para integrações.
+- Ao iniciar uma nova conversa, ler primeiro `RETOMADA_ATUAL.md`, depois este arquivo e `docs/ANDROID_IMPLEMENTATION_LOG.md`; consultar o Actions atualizado antes de modificar código.
+
+### Commits de referência desta etapa
+- `98fd65fe7bc209cb7be9943f8a63fe93a5bb8ad0` — interface adaptativa inicial.
+- `cb06d2666cf5417c7c08ac2331271b9c711d51b0` — registro Android inicial.
+- `da7b3810ab55a3dc9a553202d23ecf59e089f677` — correção de CI Android.
