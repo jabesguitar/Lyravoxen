@@ -118,6 +118,16 @@ class ExternalDesktopController(
                 }.getOrDefault(0L)
             }
 
+    private fun handlePresentationStopped(displayId: Int) {
+        if (presentation?.display?.displayId != displayId) return
+        presentation = null
+        // Android can dismiss a Presentation itself when focus/eligibility changes.
+        // Clear the stale reference and recover if the display is still available.
+        if (started && !manuallyHidden) {
+            mainHandler.post { openIfAvailable() }
+        }
+    }
+
     private fun dismissPresentation() {
         val old = presentation
         presentation = null
@@ -138,7 +148,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
+            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
                 presentation = it
                 it.show()
             }
@@ -159,7 +169,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
+            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
                 presentation = it
                 it.show()
             }
@@ -203,9 +213,15 @@ class ExternalDesktopController(
         private val onBlockStep: (Int) -> Unit,
         private val onAudioToggle: () -> Unit,
         private val onAudioPrevious: () -> Unit,
-        private val onAudioNext: () -> Unit
+        private val onAudioNext: () -> Unit,
+        private val onStopped: (Int) -> Unit
     ) : Presentation(presentationContext, display) {
         private var current by mutableStateOf(initial)
+
+        override fun onStop() {
+            super.onStop()
+            onStopped(display.displayId)
+        }
 
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
