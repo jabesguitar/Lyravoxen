@@ -1561,3 +1561,19 @@ Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792
 - Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
 - Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
 - O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
+
+
+---
+
+## Memória cronológica — auditoria final do build #243 — 03/12/2026
+
+- Run 47201830287 (#243), commit f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76, terminou completed/success. Job 144595301111: compile, setup emulador KVM/TCG, instrumentação, debug APK, uploads APK/reports todos success.
+- Reports artifact 15772323424 foi baixado e XMLs conferidos: unitários 50/50 e instrumentados 15/15; zero failure/error/skipped.
+- Instrumentados: ExternalDesktopController 1; CleanupWorker 1; OfflineRequestStore 10; RequestTokenVault 3. replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot passou.
+- test-result.textproto não contém kotlin.jvm.internal.Intrinsics, NoClassDefFoundError, failure ou error. Fixture Java corrigida no f3db4a1 validada em teste.
+- APK artifact separado 15772843097, ZIP 15.765.688 bytes; APK app-debug.apk 16.395.027 bytes; SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. Reports artifact separado. Expiração metadata 17/12/2026.
+- CI/emulador aprovados. Ainda não é homologação física nem release assinado.
+- AndroidLibraryStore all/save/delete sync SharedPreferences + JSON, chamados na UI. CloudRequestStore all/merge/remove/cloudVersion/setCloudVersion sync; fetch da rede é IO, mas merge/persist/reload pós-fetch continuam no caller UI. Fazer repository suspend/IO, cache e escrita serializada com testes.
+- OfflineRequestStore library call sites revisados estão em Dispatchers.IO.
+- ExternalDesktopController fecha Presentation no ON_STOP; requisito desktop persistente com telefone livre continua pendente. Media3 segue em MediaSessionService.
+- DevicePowerPolicy sem histerese; AndroidPowerMonitor monitora thermal status API29, sem headroom. DisplayLink Direct é tecnologia candidata non-root USB host; licença precisa ser confirmada antes de produção.
