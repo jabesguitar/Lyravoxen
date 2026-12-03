@@ -197,3 +197,49 @@ Branch: feature/android-foundation
 HEAD: b0990b546e813df371f130e5942e2fbbb6097776
 
 Primeiro leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os documentos Android indicados. Depois consulte a execução #232 (run 47172897808), logs, XMLs, APK e artifacts. Se ainda estiver ativa, aguarde; se falhar, corrija somente a causa comprovada. Preserve main, Windows/PC e workflows Windows; não faça merge; mantenha minSdk23; sem root/Shizuku; diferencie emulador de homologação física. Continue as prioridades descritas neste arquivo e atualize todos os registros Markdown.
+
+
+## CHECKPOINT DE CONTINUIDADE — 03/12/2026 (CI #240–#243)
+
+**HEAD de código:** `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76` na branch `feature/android-foundation`. Confirmado por leitura do branch remoto. Nenhuma alteração em main/Windows e nenhum merge.
+
+### Auditoria de CI
+- #240 / run `47177962612` / commit `9fa3e478`: Kotlin/layout e setup do emulador passaram; falhou antes da instrumentação iniciar por erro Java em `OfflineTestAudioProvider.openFile`: declaração `throws IOException` não é permitida na sobrescrita de `ContentProvider.openFile`. APK build e upload foram pulados. Artifact de relatórios: `15762551221` (não é APK).
+- #241 / run `47178238188` / commit `906a346`: falha pela mesma assinatura Java; StrictMode ainda não validado por CI verde.
+- #242 / run `47178295451` / commit `6db6e72`: falha pela mesma assinatura Java; compilação principal passou, instrumentação/compilação androidTest falhou. Artifact de relatórios: `15760688091` (não é APK).
+- O erro Kotlin Intrinsics do #238 não foi reproduzido como causa final nos logs #240–#242; porém a instrumentação não executou, então a fixture ainda não foi validada funcionalmente.
+
+### Correção aplicada
+- Commit `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`: `openFile` agora declara `FileNotFoundException`, captura `IOException` de `ParcelFileDescriptor.createPipe()` e converte mantendo a causa. O writer continua usando `AutoCloseOutputStream` e tratamento de cancelamento/fechamento antecipado.
+- Build #243 / run `47201830287`: acionado pelo commit f3db4a1, em execução na última consulta. Resultado, XMLs e artifacts ainda pendentes. Não declarar APK aprovado.
+
+### StrictMode
+- #241 e #242 confirmam que os commits `906a346` e `6db6e72` chegaram ao workflow, mas ambos ficaram bloqueados pela compilação da fixture Java. O gate final usa `ApplicationInfo.FLAG_DEBUGGABLE`; o StrictMode é debug-only e usa `penaltyLog`.
+
+### Auditoria de arquitetura baseada no código
+- `LocalAudioService` contém ExoPlayer e MediaSession dentro de `MediaSessionService`, mantendo a reprodução separada da Activity/Compose. Preservar esta fronteira; UI deve operar via MediaController.
+- `ExternalDesktopController` ainda observa lifecycle do host e chama `dismissPresentation()` em `ON_STOP`. Isso não cumpre a independência desejada do telefone. Não remover o guard unilateralmente: implementar uma Activity/task no display externo quando suportada, com verificação de `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS`, permissão de lançamento e fallback Presentation.
+- `AndroidPowerMonitor` já observa bateria/Battery Saver e thermal status API29+, mas ainda não consulta thermal headroom e não implementa histerese.
+- `DevicePowerPolicy` usa thermal status >= MODERATE e bateria <=20% sem histerese. Próxima etapa: política pura com estados/transições testáveis e thresholds com histerese; preservar o áudio.
+- `MainActivity` contém leituras síncronas de preferências/stores em caminhos Compose; fazer auditoria de main-thread após CI, movendo I/O real para Dispatchers.IO e sem reescrever o player.
+
+### Pesquisa técnica oficial incorporada ao plano
+- ANR: manter main thread sem I/O/bloqueios; usar StrictMode e coroutines/dispatchers para encontrar acessos indevidos.
+- Rendering: slow frame >16ms; frozen frame >700ms; ANR é categoria distinta. Usar FrameTimeline/Perfetto para diagnóstico.
+- Macrobenchmark é recomendado para fluxos Compose e pode produzir traces/JSON; Baseline Profiles não substituem medição física.
+- Media3 recomenda Player + MediaSession no MediaSessionService para playback em segundo plano.
+- Connected Displays Android 16 QPR3 está disponível somente em dispositivos compatíveis; ActivityOptions.setLaunchDisplayId existe desde API26 e depende de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS. Não prometer suporte universal em minSdk23.
+
+### Próxima sequência obrigatória
+1. Verificar #243: compilação Java, instrumentação completa, XMLs, artifact de relatórios e APK artifact separado.
+2. Se falhar, corrigir somente o erro real do novo log e repetir CI.
+3. Confirmar StrictMode no CI verde do HEAD que o contém.
+4. Auditar I/O na main thread e acrescentar testes específicos, sem mover trabalho de player/MediaSession indevidamente.
+5. Implementar histerese térmica/bateria e testes unitários puros.
+6. Implementar proteção de recomposição/jank baseada em traces.
+7. Projetar Activity externa independente, testar display simulado e lifecycle; Presentation continua fallback.
+8. Memory Guardian, storage/rede/USB, profiling e benchmarks.
+
+**Links:** #240 https://github.com/jabesguitar/Lyravoxen/actions/runs/47177962612 · #241 https://github.com/jabesguitar/Lyravoxen/actions/runs/47178238188 · #242 https://github.com/jabesguitar/Lyravoxen/actions/runs/47178295451 · #243 https://github.com/jabesguitar/Lyravoxen/actions/runs/47201830287
+
+**Comando para retomada:** CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DE feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md e docs/ANDROID_BUILD_INDEX.md. HEAD conhecido f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76. #240–#242 falharam porque OfflineTestAudioProvider.openFile declarava throws IOException incompatível com ContentProvider; StrictMode foi submetido mas não validado em CI verde. Commit f3db4a1 corrigiu para FileNotFoundException e converte IOException da criação do pipe. Verifique #243 (run 47201830287), XMLs, relatórios e APK artifact separado. Não declarar APK aprovado sem CI, XMLs e artifact. Priorizar ANR/main thread, Compose/jank, continuidade Media3, DeX externo independente, memória, térmico/bateria, GPU/ARR, storage/rede/USB e profiling. Preservar áudio, fila, letras, pedidos/ACKs e sessão desktop; telefone livre quando suportado. minSdk23, sem root/Shizuku, sem tocar Windows/main e sem merge. Atualize todos os MDs e gere novo checkpoint.
