@@ -621,3 +621,10 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47029512447`: success, artifact `15682717650`, SHA-256 `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`.
 - Manifest declara `android.hardware.usb.host` como opcional, evitando filtragem de aparelhos sem USB Host.
 - #137 atualiza diagnóstico/Ajuda sobre licença Direct.
+
+
+
+## 2026-12-03 — DisplayLink Direct: licença e uso em produção
+
+- Revisão confirma modo técnico não-rooted Android, mas EULA limita uso a configuração/teste e deixa ambíguo o runtime/redistribuição em APK público. Não integrar binários até confirmação escrita de licença/custo.
+- Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`; contato Synaptics aguarda autorização do usuário.
