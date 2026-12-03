@@ -51,3 +51,11 @@
 - Configuração KVM/TCG/emulador concluída `success`.
 - `connectedDebugAndroidTest` está em andamento; assembleDebug e uploads ainda pendentes.
 - Não declarar teste instrumentado/APK aprovados até conclusão do job.
+
+
+### Diagnóstico de duração do run #165 (03/12/2026)
+- Run `47143785154` permanece `in_progress`; iniciou `2026-12-03T15:52:25Z`, último `updated_at` retornado pelo endpoint `2026-12-03T15:52:30Z`.
+- Step 8 `1b - Run Android instrumentation tests on a secondary-display emulator` permanece `in_progress`; passos 6 (compile/Kotlin/JUnit) e 7 (KVM/TCG) concluíram success.
+- Passos 9 (assembleDebug), 10 (upload APK) e 11 (upload reports) ainda pending. Nenhum artefato #165 listado.
+- Download de logs do job retorna `BlobNotFound` no endpoint GitHub Actions; isto não equivale a falha da build. Não existe ação de cancelamento de workflow disponível pela conexão atual.
+- Não iniciar rerun nem marcar aprovado; próxima consulta deve verificar status, logs e artefatos reais.
