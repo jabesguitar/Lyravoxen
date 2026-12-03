@@ -503,3 +503,12 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - CI #66 falhou por ausência do import android.content.Context no helper de metadados; correção aplicada em #67. A lógica de desktop/player externo foi compilada junto e está no APK #67.
 - O desktop Presentation agora exibe faixa atual/estado e botão Tocar/Pausar; botão e tecla Media Play/Pause acionam o mesmo MediaController do telefone. Estado do MediaSession é refletido no snapshot do monitor.
 - Próxima etapa: controles anterior/próxima no desktop externo e reforçar reconexão/estado do serviço; ainda precisa de teste físico de áudio e monitor.
+
+
+## VALIDAÇÃO — CI #72 (03/12/2026)
+
+- CI #72 passou no commit a554a3c0797bc1edf5035e069880d36a60307b5b. Compilação, assembleDebug e upload aprovados.
+- Artefato ID 15677653006, 12.776.784 bytes, SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525
+- O desktop externo agora tem faixa atual, Tocar/Pausar, Anterior e Próxima ligados ao mesmo MediaController; botões anterior/próxima ficam desativados quando a fila tem uma faixa ou está vazia. Teclas multimídia play/pause/previous/next também são tratadas.
+- Próxima etapa: adicionar testes de lógica do snapshot/queue e auditoria de dimensões do desktop em 4:3, 16:9, 720p e 1080p; teste físico ainda pendente.
