@@ -139,3 +139,10 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Compose compiler plugin 2.5.0 permanece.
 - Build #143 pode falhar por essa duplicidade; build #144 valida a correção.
 - Registro: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-144.md.
+
+
+## Etapa corrente — build #145
+- Preservado minSdk 23; Compose BOM ajustado para 2026.09.00 após BOM 2026.11.01 puxar material3-ripple 1.5.0 com minSdk24.
+- AGP9.1.1 / Gradle9.3.1 / Kotlin2.5.0 / compileSdk37 / targetSdk35 mantidos.
+- Build #145 aguardando CI.
+- Registro: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-145.md.

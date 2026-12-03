@@ -301,3 +301,12 @@ A política `DesktopKeyPolicy` agora mapeia Ctrl+1..5 para as cinco áreas do wo
 - Correção commitada em #144: removida a aplicação do plugin org.jetbrains.kotlin.android do módulo. O plugin Compose 2.5.0 permanece, e AGP 9.1.1 fornece Kotlin integrado.
 - Build #143 estava em execução sobre o commit anterior; resultado final deve ser registrado separadamente. Build #144 valida a remoção do plugin legado.
 - Nenhum código de runtime foi alterado. minSdk 23 e targetSdk 35 mantidos.
+
+
+## 03/12/2026 — Builds #143–#145: Kotlin integrado e preservação minSdk 23
+
+- #143 falhou por plugin org.jetbrains.kotlin.android ainda aplicado em conjunto com Kotlin integrado AGP9; #144 removeu o plugin legado do módulo.
+- #144 avançou até Manifest merge e falhou porque Compose Material3 ripple 1.5.0 declara minSdk 24. Não usar tools:overrideLibrary nem elevar minSdk silenciosamente.
+- #145 altera somente Compose BOM para 2026.09.00, cuja linha estável inclui Material3 1.4.0/Compose 1.12.1, mantendo minSdk 23. AGP9.1.1, Gradle9.3.1, Kotlin2.5.0, compileSdk37, targetSdk35 e Kotlin integrado permanecem.
+- Motivo: preservar instalação em Android 6.0 enquanto mantém toolchain moderno; validação do BOM e das dependências fica a cargo do CI #145.
+- CI #145 pendente; APK não aprovado até build completo.
