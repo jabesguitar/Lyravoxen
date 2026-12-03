@@ -1,0 +1,35 @@
+package com.lyravoxen.android.data
+
+import android.view.KeyEvent
+
+internal enum class DesktopKeyAction {
+    PREVIOUS_BLOCK,
+    NEXT_BLOCK,
+    LIVE,
+    LYRICS,
+    NEXT,
+    BIBLE,
+    HELP,
+    AUDIO_TOGGLE,
+    AUDIO_PREVIOUS,
+    AUDIO_NEXT
+}
+
+/** Pure mapping so desktop keyboard shortcuts can be regression-tested without a display. */
+internal object DesktopKeyPolicy {
+    fun resolve(keyCode: Int, ctrlPressed: Boolean): DesktopKeyAction? = when (keyCode) {
+        KeyEvent.KEYCODE_PAGE_UP -> DesktopKeyAction.PREVIOUS_BLOCK
+        KeyEvent.KEYCODE_PAGE_DOWN -> DesktopKeyAction.NEXT_BLOCK
+        KeyEvent.KEYCODE_DPAD_LEFT -> if (ctrlPressed) DesktopKeyAction.PREVIOUS_BLOCK else null
+        KeyEvent.KEYCODE_DPAD_RIGHT -> if (ctrlPressed) DesktopKeyAction.NEXT_BLOCK else null
+        KeyEvent.KEYCODE_F1 -> DesktopKeyAction.LIVE
+        KeyEvent.KEYCODE_F2 -> DesktopKeyAction.LYRICS
+        KeyEvent.KEYCODE_F3 -> DesktopKeyAction.NEXT
+        KeyEvent.KEYCODE_F4 -> DesktopKeyAction.BIBLE
+        KeyEvent.KEYCODE_F5 -> DesktopKeyAction.HELP
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> DesktopKeyAction.AUDIO_TOGGLE
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS -> DesktopKeyAction.AUDIO_PREVIOUS
+        KeyEvent.KEYCODE_MEDIA_NEXT -> DesktopKeyAction.AUDIO_NEXT
+        else -> null
+    }
+}

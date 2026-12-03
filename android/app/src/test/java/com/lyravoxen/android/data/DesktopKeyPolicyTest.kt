@@ -1,0 +1,35 @@
+package com.lyravoxen.android.data
+
+import android.view.KeyEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DesktopKeyPolicyTest {
+    @Test
+    fun mapsFunctionKeysToWorkspaceSections() {
+        assertEquals(DesktopKeyAction.LIVE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F1, false))
+        assertEquals(DesktopKeyAction.LYRICS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F2, false))
+        assertEquals(DesktopKeyAction.NEXT, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F3, false))
+        assertEquals(DesktopKeyAction.BIBLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F4, false))
+        assertEquals(DesktopKeyAction.HELP, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F5, false))
+    }
+
+    @Test
+    fun mapsPageKeysAndCtrlArrowsToBlockNavigation() {
+        assertEquals(DesktopKeyAction.PREVIOUS_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_UP, false))
+        assertEquals(DesktopKeyAction.NEXT_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_DOWN, false))
+        assertEquals(DesktopKeyAction.PREVIOUS_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_LEFT, true))
+        assertEquals(DesktopKeyAction.NEXT_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_RIGHT, true))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_LEFT, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_RIGHT, false))
+    }
+
+    @Test
+    fun mapsMediaKeysAndLeavesOtherKeysAlone() {
+        assertEquals(DesktopKeyAction.AUDIO_TOGGLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, false))
+        assertEquals(DesktopKeyAction.AUDIO_PREVIOUS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PREVIOUS, false))
+        assertEquals(DesktopKeyAction.AUDIO_NEXT, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_NEXT, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_ESCAPE, false))
+    }
+}

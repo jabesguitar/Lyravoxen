@@ -327,39 +327,19 @@ class ExternalDesktopController(
         }
 
         override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-            when (keyCode) {
-                KeyEvent.KEYCODE_PAGE_UP -> {
-                    onBlockStep(-1)
-                    return true
-                }
-                KeyEvent.KEYCODE_PAGE_DOWN -> {
-                    onBlockStep(1)
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (event.isCtrlPressed) {
-                        onBlockStep(-1)
-                        return true
-                    }
-                    return super.onKeyDown(keyCode, event)
-                }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (event.isCtrlPressed) {
-                        onBlockStep(1)
-                        return true
-                    }
-                    return super.onKeyDown(keyCode, event)
-                }
-                KeyEvent.KEYCODE_F1 -> { onSectionSelected("Ao vivo"); current = current.copy(section = "Ao vivo"); return true }
-                KeyEvent.KEYCODE_F2 -> { onSectionSelected("Letras"); current = current.copy(section = "Letras"); return true }
-                KeyEvent.KEYCODE_F3 -> { onSectionSelected("Próxima"); current = current.copy(section = "Próxima"); return true }
-                KeyEvent.KEYCODE_F4 -> { onSectionSelected("Bíblia"); current = current.copy(section = "Bíblia"); return true }
-                KeyEvent.KEYCODE_F5 -> { onSectionSelected("Ajuda"); current = current.copy(section = "Ajuda"); return true }
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { onAudioToggle(); return true }
-                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { onAudioPrevious(); return true }
-                KeyEvent.KEYCODE_MEDIA_NEXT -> { onAudioNext(); return true }
+            return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed)) {
+                DesktopKeyAction.PREVIOUS_BLOCK -> { onBlockStep(-1); true }
+                DesktopKeyAction.NEXT_BLOCK -> { onBlockStep(1); true }
+                DesktopKeyAction.LIVE -> { onSectionSelected("Ao vivo"); current = current.copy(section = "Ao vivo"); true }
+                DesktopKeyAction.LYRICS -> { onSectionSelected("Letras"); current = current.copy(section = "Letras"); true }
+                DesktopKeyAction.NEXT -> { onSectionSelected("Próxima"); current = current.copy(section = "Próxima"); true }
+                DesktopKeyAction.BIBLE -> { onSectionSelected("Bíblia"); current = current.copy(section = "Bíblia"); true }
+                DesktopKeyAction.HELP -> { onSectionSelected("Ajuda"); current = current.copy(section = "Ajuda"); true }
+                DesktopKeyAction.AUDIO_TOGGLE -> { onAudioToggle(); true }
+                DesktopKeyAction.AUDIO_PREVIOUS -> { onAudioPrevious(); true }
+                DesktopKeyAction.AUDIO_NEXT -> { onAudioNext(); true }
+                null -> super.onKeyDown(keyCode, event)
             }
-            return super.onKeyDown(keyCode, event)
         }
 
         fun update(value: DesktopSnapshot) {
