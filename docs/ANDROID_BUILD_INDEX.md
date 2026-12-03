@@ -486,3 +486,19 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - KVM/TCG setup concluído success.
 - connectedDebugAndroidTest em andamento; assembleDebug e upload de APK/relatórios aguardam.
 - Nenhum artefato #166 listado na última consulta. Resultado global ainda in_progress.
+
+---
+
+## Build #166 — SUCCESS final
+- Run `47145048035`; commit `2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39`; sucesso em todos os passos: compilação/Kotlin/JUnit, KVM, instrumentação, APK e uploads.
+- APK artifact `15747560955`, ZIP 15.124.947 bytes, digest `sha256:cfef0957941b2fe7621b8819c1ebc84223c9da2232b56989f57c1379cf4633e7`; reports `15746311406`, ZIP 50.122 bytes, digest `sha256:ce8f42b19b606fc2db8de032e57c98e4dbe1c8c3a2f3bb4ad36a2a8c3c17f1aa`. Expiram 17/12/2026.
+- Registro de continuidade: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-166.md`.
+- Instrumentação exercita display secundário simulado e lifecycle Presentation; não comprova saída HDMI física.
+
+## Builds #167–#170 — camada de biblioteca offline de Pedidos
+- #167 `47149315886` commit `32d7653...`: em execução quando registrado; armazenamento offline isolado.
+- #168 `47149346464` commit `3987558...`: em execução quando registrado; testes da política offline.
+- #169 `47149437780` commit `b24509b...`: em execução quando registrado; ligação inicial da tela Pedidos.
+- #170 acionado por correção de HTTPS/idempotência; consultar status e commit exato.
+- Código mais recente no registro: `be9139043e1b541f0a07c727efa93a5ad0bf941e`, hardening de assinatura/magic bytes. CI para esse HEAD ainda precisa ser identificado/confirmado.
+- Não declarar aprovado até CI final verde e artefatos.
