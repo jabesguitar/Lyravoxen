@@ -38,7 +38,7 @@ class AudioQueueStoreTest {
     fun encodingIsStableAfterNormalization() {
         val raw = listOf(" content://media/a ", "", "content://media/b", "content://media/a")
         val normalized = AudioQueueStore.encode(raw)
-        assertEquals("content://media/a\\ncontent://media/b", normalized)
+        assertEquals("content://media/a\ncontent://media/b", normalized)
         assertEquals(normalized, AudioQueueStore.encode(AudioQueueStore.decode(normalized)))
     }
 }
