@@ -365,3 +365,11 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Telefone e monitor agora usam a mesma política `DesktopLayoutProfile.isCompact(widthDp,heightDp)`; layout considera largura e altura lógica/densidade, não apenas largura.
 - #135 guarda eventos de lifecycle duplicados; #136 declara USB Host opcional; #137 esclarece licença Direct. Runs `47029475485`, `47029512447`, `47029803412` em andamento.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-134.md`; índice atualizado.
+
+
+
+## Build #135 aprovada — lifecycle protegido
+
+- Run `47029475485`, commit `fc9e735f542e4d370b5b23ed9d50e7fd9d5e7c48`: success; artifact `15683755445`, 12.816.566 bytes, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445).
+- Lifecycle da Presentation evita transições duplicadas e save após DESTROYED. #136 USB Host opcional e #137 licença Direct em validação.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-135.md`.
