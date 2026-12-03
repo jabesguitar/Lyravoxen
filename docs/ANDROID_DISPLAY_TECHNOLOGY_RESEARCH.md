@@ -323,3 +323,10 @@ Nova matriz testada em #143:
 A migração para Kotlin integrado segue a documentação oficial. Build #143 ainda precisa passar CI completo, testes e APK antes de ser considerada concluída.
 
 Fontes: https://developer.android.com/build/releases/agp-9-1-0-release-notes ; https://developer.android.com/build/migrate-to-built-in-kotlin ; https://kotlinlang.org/docs/whatsnew25.html ; https://kotlinlang.org/docs/gradle-configure-project.html
+
+
+## Decisão de compatibilidade Android 23 — Compose BOM
+
+Build #144 confirmou que Compose Material3 1.5.0 inclui material3-ripple 1.5.0, cujo Manifest declara minSdk 24. Não elevaremos minSdk sem autorização, nem usaremos tools:overrideLibrary. A documentação oficial do Compose BOM recomenda 2026.09.00 e o mapeamento oficial associa Material3 1.4.0/Compose 1.12.1. O build #145 valida essa linha, mantendo minSdk23, targetSdk35 e toolchain AGP9.1.1/Gradle9.3.1/Kotlin2.5.0/compileSdk37.
+
+Fontes: https://developer.android.com/develop/ui/compose/bom ; https://developer.android.com/develop/ui/compose/bom/bom-mapping ; https://developer.android.com/jetpack/androidx/releases/compose-material3

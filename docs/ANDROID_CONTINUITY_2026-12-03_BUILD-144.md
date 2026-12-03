@@ -34,3 +34,8 @@ AGP 9.1.1; Gradle 9.3.1; Kotlin/Compose compiler 2.5.0; compileSdk 37; Compose B
 
 ## Proteção de escopo
 Somente Android/documentação em feature/android-foundation; Windows/PC, main e merge não tocados.
+
+
+## Resultado final #144
+
+A remoção do plugin legado foi reconhecida; o build avançou por AAR metadata e recursos até Manifest merge. Falha exata: material3-ripple 1.5.0 declara minSdk 24, enquanto o app mantém minSdk 23. Não usar tools:overrideLibrary, pois pode gerar falha de runtime. Em #145, Compose BOM mudou de 2026.11.01 para 2026.09.00 (Material3 1.4.0/Compose 1.12.1) para preservar Android 23. AGP9.1.1/Gradle9.3.1/Kotlin2.5.0/compileSdk37 permanecem.

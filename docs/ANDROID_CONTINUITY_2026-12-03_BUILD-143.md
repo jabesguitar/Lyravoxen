@@ -42,3 +42,8 @@ Somente Android e documentação em `feature/android-foundation`; Windows/PC, `m
 - Correção commitada em #144: removida a aplicação do plugin org.jetbrains.kotlin.android do módulo. O plugin Compose 2.5.0 permanece, e AGP 9.1.1 fornece Kotlin integrado.
 - Build #143 estava em execução sobre o commit anterior; resultado final deve ser registrado separadamente. Build #144 valida a remoção do plugin legado.
 - Nenhum código de runtime foi alterado. minSdk 23 e targetSdk 35 mantidos.
+
+
+## Resultado final #143
+
+CI #143 falhou porque o módulo ainda aplicava org.jetbrains.kotlin.android junto com o Kotlin integrado do AGP 9.1.1. Log explícito: remover org.jetbrains.kotlin.android de app/build.gradle.kts. Correção enviada em #144.
