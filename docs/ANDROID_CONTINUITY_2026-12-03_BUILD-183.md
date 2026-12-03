@@ -175,3 +175,14 @@ A compilação falhou em #196 por duplicação de handlers. Foram feitas tentati
 5. Migrar requests_token de SharedPreferences para AES-GCM Android Keystore com migração reversível (KeyGenParameterSpec é API23); só remover legado depois de readback validado.
 6. Revisar ACK setnext e reconexão sem descartar pedido em resposta ambígua.
 7. Continuar testes de mouse/teclado/multimonitor e homologação em dispositivo físico DeX/HDMI. Emulador não é homologação física.
+
+
+## Correção do provider de teste e Build #206 — 03/12/2026
+
+- Run #205: 47161643828, commit `4fcb4333ae609b53f875eacc577fd45f7e80ca0a`. Compile do app principal SUCCESS, compile dos testes instrumentados falhou.
+- Log real: `OfflineTestAudioProvider.kt:37`, tipo reificado de `MatrixCursor.addRow` inferido como interseção `Comparable<*>? & Serializable?`; Kotlin exigiu tipo explícito.
+- Correção: `val row: Array<Any?> = columns.map {...}` + casts explícitos para `String as Any?` e `Long as Any?`, commit `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`.
+- Build #206, run `47162696191`, HEAD `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`. Último estado: setup completo; etapa compile Android sources/unit tests in_progress; connectedDebugAndroidTest, APK e uploads pendentes.
+- #202 (run 47160178407) XML foi verificado: 42 unitários aprovados, 11 instrumentados executados, 10 aprovados e 1 falhou em `replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot` na asserção `result.isSuccess`; o teste antigo com `Uri.fromFile` não exercitava ContentResolver válido. Substituído por `content://` usando provider de teste.
+- #205 foi verificada e a instrumentação não chegou a executar; erro no próprio provider de teste, não no app principal.
+- Próxima ação: consultar #206. Se compile passar, aguardar instrumentação. Se a importação falhar, usar exceptionOrNull e stack trace do resultado para diagnóstico. Não remover a asserção de confinamento do arquivo externo.
