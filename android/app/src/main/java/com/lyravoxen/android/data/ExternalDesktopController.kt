@@ -102,16 +102,16 @@ class ExternalDesktopController(context: Context) : DisplayManager.DisplayListen
     override fun onDisplayChanged(displayId: Int) = openIfAvailable()
 
     private class DesktopPresentation(
-        context: Context,
+        private val presentationContext: Context,
         display: Display,
         initial: DesktopSnapshot
-    ) : Presentation(context, display) {
+    ) : Presentation(presentationContext, display) {
         private var current by mutableStateOf(initial)
 
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            setContentView(ComposeView(context).apply {
+            setContentView(ComposeView(presentationContext).apply {
                 setContent {
                     MaterialTheme {
                         DesktopWorkspace(snapshot = current, onSection = { section ->
