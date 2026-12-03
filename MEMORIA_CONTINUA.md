@@ -1364,3 +1364,79 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Corrigida tipagem em commit `17a3f33505d52d59b0c503cadc9b0b6631f4de2e` com `Array<Any?>` e casts explícitos. #206 run 47162696191 criado para HEAD igual; último estado em compileDebugKotlin/testDebugUnitTest, instrumentação ainda pendente.
 - #202 teve 42 unit +11 instrumentados; 10 instrumentados passam e novo teste falha prematuramente em `result.isSuccess` com Uri.fromFile. Essa tentativa foi substituída pelo provider real. Os logs de #205 confirmaram a falha de compilação do provider antes da instrumentação.
 - A #183 permanece a última suíte totalmente aprovada (42 unit +10 instrumentados); a nova Biblioteca Offline ainda aguarda CI integral.
+
+
+---
+
+# CONTINUIDADE PRIORITÁRIA — Android / Desktop DeX — 03/12/2026
+
+## Prevalência das decisões atuais
+Este bloco atualiza as prioridades operacionais. As seções mais antigas permanecem como histórico e não devem ser interpretadas como autorização para continuar o Windows primeiro.
+
+- Objetivo atual: Lyravoxen Android autônomo, com interface adaptativa e desktop Android independente no monitor externo (experiência DeX); o computador Windows pode ser integração opcional, não dependência obrigatória.
+- Repo: https://github.com/jabesguitar/Lyravoxen | branch: `feature/android-foundation`.
+- Proibições: não mexer em `main`, não fazer merge, não alterar nenhum arquivo/serviço/workflow Windows ou lógica PC. Preservar minSdk 23; sem root e sem Shizuku.
+- Registrar separadamente código implementado, testes de unidade, instrumentação/emulador e homologação física. Nenhum teste de emulador confirma HDMI/DP Alt Mode/DeX em hardware real.
+
+## O que já foi construído no Android
+
+### Fundação e desktop Android
+- Projeto Android nativo Kotlin + Jetpack Compose; workspace adaptativo para celular e monitor externo.
+- `Presentation` para área externa e perfil de layout compacto/expandido/largo (tier adaptativo, rail/chips, gutters e limite de largura responsivos).
+- Estado e ações do workspace compartilhados entre telefone e tela externa. Ciclo de vida/recuperação de display e diagnóstico de display/USB já começaram a ser portados.
+- Player local baseado em Media3/ExoPlayer e MediaSessionService; MediaController existente reutilizado.
+- Navegação inicial: Ao Vivo, Letras, Próxima, Bíblia, Ajuda; Pedidos e Biblioteca Offline adicionados posteriormente. Isso ainda é uma fundação funcional parcial, não paridade completa.
+- Testes de display secundário em emulador API35 são virtuais; teclado, mouse, foco, hot-plug, múltiplos monitores, cabo/dock e sleep/wake ainda precisam cobertura e homologação física por SKU.
+
+### Pedidos, rede e armazenamento offline
+- Cliente Android de sincronização Cloudflare/Worker, inbox persistente, parsing #LYRA e texto simples, deduplicação e polling com backoff/reconexão inicial.
+- Ações da inbox incluem abrir/copiar/descartar e comandos remotos preparativos para o PC; fila e avanço totalmente nativos Android ainda parciais. ACK precisa auditoria antes de modificar.
+- `OfflineRequestStore` foi implementado: armazenamento privado do app, download HTTPS direto apenas, bloqueio de YouTube/googlevideo, redirecionamentos limitados, máximo 100 MiB, arquivos .part, SHA-256, validação de MIME/magic bytes, índice JSON e backup, recuperação de corrupção, canonical-path guard e TTL 7/14/30 dias.
+- Cópias locais não devem se confundir com a inbox: remover pedido cloud não remove a cópia offline; falha de download/import não remove o pedido original.
+- Importação MP3/WAV/áudio local via SAF e UI Biblioteca Offline independente foram adicionadas. A tela mostra título, tamanho/formato, fonte, data/validade e estado; ações tocar/remover/atualizar. Usa Media3 existente, sem segundo player, sem autoplay e deve preservar a fila.
+- O teste real de importação SAF ainda não estava aprovado nesta sessão. O último workflow #209 validava uma correção em provider androidTest.
+
+### Biblioteca Offline / Media3 — regras já decididas e parcialmente implementadas
+- Não fazer I/O de filesystem durante composição Compose; calcular disponibilidade em Dispatchers.IO.
+- Arquivos ausentes permanecem visíveis, com ação Tocar desabilitada.
+- Reproduzir somente por ação explícita, com addMediaItem/seek/prepare/play, preservando fila preexistente; não substituir fila por setMediaItem.
+- Ao remover cópia pausada, remover referência da playlist Media3 antes de deletar arquivo; se estiver tocando, bloquear remoção até pausar.
+- A aprovação completa depende de build/relatórios que testem o código atual, incluindo import SAF e UI.
+
+## CI e falhas recentes
+- #174, run `47151164052`, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`: SUCCESS completo; compile, 42 unitários, 1 instrumentado Presentation/display virtual API35, APK e reports. APK artifact `15748084880`; reports `15750330952`. Isto não valida Biblioteca Offline implementada depois.
+- Base de storage #183, run `47157638705`, commit `174c9956f0dea1b48718b920d0ddefe17c15b881`: 42 unitários +10 instrumentados, zero falhas nos XML conforme documentação histórica; APK `15752331517`, reports `15753775291`. É a última referência totalmente verde registrada para a expansão do OfflineRequestStore.
+- Série da UI Offline #197–#202 teve várias regressões transitórias (variáveis de escopo, handlers duplicados, filesystem I/O na UI e remoção Media3). A consolidação está documentada em ANDROID_IMPLEMENTATION_LOG e ANDROID_BUILD_INDEX.
+- #205 falhou na compilação do provider teste por inferência de tipo no MatrixCursor.
+- #206, run `47162696191`, compilação principal passou mas instrumentação SAF falhou: ContentResolver import deveria suceder, fixture não reconhecido como áudio.
+- #207, run `47164333106`, falhou em compileDebugAndroidTestKotlin: `OfflineTestAudioProvider` não implementava `queryRoots(projection)`.
+- #208, run `47164480446`, repetiu a falha de assinatura queryRoots. O log também mostrou warnings D8/R8 ao reescrever Kotlin metadata durante dexing de testes; não foi a falha principal reportada.
+- Correção no provider somente de androidTest: commit `f88de1e13d045ad3d6a18aff55785279a5b89fea`, assinando `queryRoots(projection: Array<out String>?)` e honrando projeção de colunas. Sem relaxar validação de produção.
+- #209 run `47166127254` testa esse commit. Último estado verificado durante esta sessão: compile principal SUCCESS, setup KVM/TCG SUCCESS, `connectedDebugAndroidTest` ainda `in_progress`, APK/artifacts ainda pendentes. Os logs retornaram BlobNotFound enquanto o job estava ativo. **Consultar de novo antes de qualquer ação; não presumir sucesso ou falha.**
+
+## Próximas etapas — ordem obrigatória
+1. Terminar #209: consultar run/job, logs e artifacts. Inspecionar XML de JUnit para 42 unitários +11 instrumentados esperados (10 OfflineRequestStore +1 Presentation/display; confirmar o que realmente foi executado). Confirmar APK upload do mesmo commit.
+2. Se #209 falhar, corrigir só o problema comprovado de provider SAF/URI/document contract/authority/queryRoots/queryDocument/queryChildDocuments/getType/OpenableColumns. Não desabilitar sniffing, HTTPS, tamanho, magic bytes nem integridade no código de produção.
+3. Testar Biblioteca Offline com dados reais/fixture confiável: importar de SAF, bytes/hash corretos, índice persistido após recriar Store, cópia mantém-se se inbox removida, limite e arquivo inválido rejeitados, falha parcial não deixa registro, validade, remoção segura, item ausente visível, fila Media3 preservada.
+4. Implementar cleanup periódico com WorkManager API 23 compatível. WorkManager 2.12.0 (23/09/2026) subiu minSdk para 24; não adotar. Verificar dependency/transitive minSdk de WorkManager 2.11.2 antes de integrar. PeriodicWorkRequest mínimo 15 min e execução inexata sob Doze; preservar purge no startup/abertura. Worker idempotente e restrito à pasta offline.
+5. Proteger token de Pedidos com Android Keystore desde API23, AES/GCM. Planejar migração reversível: chave AES não exportável no AndroidKeyStore; armazenar IV/nonce com ciphertext; migrar legado, validar decrypt, só então remover plaintext antigo. Criar testes de migração, reinício, perda de chave/falha e fallback. Antes, mapear cada leitura/escrita de requests_token/ADMIN_TOKEN e evitar regressão da sincronização.
+6. Mapear contrato ACK `setnext`/Worker e respostas remotas. Não remover pedido da inbox em resposta ambígua. Testar perda de conexão, timeouts, duplicidade, retomada, offline/online, ACK inválido e estado persistido. Preservar implementação Windows.
+7. Portar mais funções para operação autônoma: fila nativa, próxima/auto-advance, controles locais, offline player, Letras (busca, fontes permitidas, LRC/SRT, cues e sincronização), Bíblia offline/cache/atalhos, biblioteca/pastas, backup/restore, voice/transcription conforme capacidades Android, integração Holyrics como recurso opcional e logs exportáveis.
+8. Desktop Android: expandir testes de instrumentação de teclado, mouse/trackpad, foco, atalhos, hot-plug, troca de monitor/resolução/rotação, lifecycle, sleep/wake, estado ao voltar do monitor e múltiplos displays. Não declarar DeX físico homologado sem teste em dispositivo/cabo/dock/monitor reais.
+9. Pesquisar hardware por SKU/variante, firmware, DP Alt Mode/USB-C, dock/PD e compatibilidade de monitores. USB Host não implica saída de vídeo. DisplayLink Direct só após autorização escrita para runtime/redistribuição/custo.
+10. Atualizar RETOMADA_ATUAL.md, ANDROID_IMPLEMENTATION_LOG.md, ANDROID_BUILD_INDEX.md e este histórico em cada checkpoint, incluindo commit SHA, run, testes, artifact IDs, erros e pendências.
+
+## Documentos específicos para abrir antes de continuar
+- `RETOMADA_ATUAL.md`
+- `docs/ANDROID_PROJECT_CONTEXT.md`
+- `docs/ANDROID_ARCHITECTURE.md`
+- `docs/ANDROID_IMPLEMENTATION_LOG.md`
+- `docs/ANDROID_BUILD_INDEX.md`
+- `docs/ANDROID_FEATURE_PARITY.md`
+- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md`
+- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`
+- `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`
+- `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md`
+- `docs/ANDROID_CONTINUITY_2026-12-03_DESKTOP-PROFILE.md`
+
+O estado compacto e o comando atualizado encontram-se em `RETOMADA_ATUAL.md`. Não apagar o histórico antigo: este bloco o atualiza, não o substitui.
