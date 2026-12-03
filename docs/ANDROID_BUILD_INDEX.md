@@ -25,18 +25,18 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 | [#133](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285) | `47029076285` | `67cce33` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285/artifacts/15683087648), 12.816.390 bytes; Ajuda atualizada |
 | [#134](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386) | `47029309386` | `e6e6af0` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386/artifacts/15682762299), 12.816.484 bytes; breakpoint unificado |
 | [#135](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485) | `47029475485` | `fc9e735` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445), 12.816.566 bytes; guardas lifecycle |
-| [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Em andamento | Declara USB Host como recurso opcional no Manifest |
+| [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650), 12.816.653 bytes; USB Host opcional |
 | [#137](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412) | `47029803412` | `2cf38d7` | Em andamento | Diagnóstico/Ajuda esclarecem restrição de licença Direct SDK |
 
 ## APK aprovado mais recente
 
-**Build #135** — APK debug gerado e publicado. É o último APK aprovado, incluindo interface completa do monitor, lifecycle próprio com guardas de eventos duplicados, layout responsivo, atalhos, diagnóstico e Ajuda. A #136 declara USB Host opcional; #137 corrige a explicação legal do Direct SDK.
+**Build #136** — APK debug gerado e publicado. É o último APK aprovado, incluindo interface completa do monitor, lifecycle próprio com guardas, layout responsivo, atalhos, diagnóstico, Ajuda e USB Host opcional. A #137 corrige a explicação legal do Direct SDK.
 
-- Artifact ID: `15683755445`
-- Tamanho: 12.816.566 bytes
-- SHA-256: `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`
+- Artifact ID: `15682717650`
+- Tamanho: 12.816.653 bytes
+- SHA-256: `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`
 - Expira: 17/12/2026.
-- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650
 
 ## O que já está implementado no código aprovado
 
