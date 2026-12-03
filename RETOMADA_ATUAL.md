@@ -133,6 +133,12 @@ Isso mantém o teste no contrato real do ContentResolver (getType, OpenableColum
 - Media3 continua responsável pelo player e fila local.
 - MainActivity declara resizeableActivity=true e screenOrientation=unspecified.
 
+## Proposta preventiva registrada — Device Guardian (03/12/2026)
+
+Foi criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md`. Estado: **proposta aguardando aprovação do usuário**, não implementar automaticamente. Inclui Thermal Guard com histerese/headroom, Battery & Charging Guardian, ARR/renderização, memória, CPU/GPU, integridade de armazenamento, conectividade/USB, recuperação de sessão e QA com Perfetto/Macrobenchmark/Baseline Profiles. Compatibilidade API23+ com feature detection. Não controlar clocks/corrente, não desativar proteção térmica, sem root/Shizuku.
+
+O #238 (run 47176187225) na última consulta estava com compilação Kotlin/layout e setup do emulador aprovados; testes instrumentados em andamento; APK/artifacts pendentes.
+
 ## Próximas ações obrigatórias
 
 1. Verificar conclusão da #232, logs, XMLs e artifacts: https://github.com/jabesguitar/Lyravoxen/actions/runs/47172897808
