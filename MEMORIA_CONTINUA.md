@@ -403,3 +403,8 @@ CI #62 (47016799403) passou no commit 67c82ab594839d1a4ff8a402e06b563f936fc513. 
 ## CI #67 — áudio integrado ao desktop externo
 
 CI #67 (47017463145) aprovado no commit 11bdc9870534f839c51f6434c62fb42bc2ecf893. Artefato ID 15677534196; SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. O desktop Presentation agora apresenta faixa/estado e Tocar/Pausar ligado ao mesmo MediaController, incluindo tecla de mídia. A falha anterior #66 era apenas import android.content.Context ausente no helper; corrigida e validada. Teste em aparelho continua pendente.
+
+
+## CI #72 — transporte completo no desktop externo
+
+CI #72 (47017970525) passou no commit a554a3c0797bc1edf5035e069880d36a60307b5b. Artefato ID 15677653006; SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7. Presentation oferece faixa, play/pause, anterior/próxima e desativa navegação quando não há mais de uma faixa. Teclas multimídia do teclado também acionam o mesmo player. Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525.
