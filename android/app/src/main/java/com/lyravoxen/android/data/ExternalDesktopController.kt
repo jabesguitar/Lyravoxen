@@ -4,10 +4,12 @@ package com.lyravoxen.android.data
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +77,7 @@ class ExternalDesktopController(
     private val onAudioPrevious: () -> Unit = {},
     private val onAudioNext: () -> Unit = {}
 ) : DisplayManager.DisplayListener {
+    private val hostContext = context
     private val appContext = context.applicationContext
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -111,17 +114,29 @@ class ExternalDesktopController(
      */
     private fun findPresentationDisplay(): Display? {
         val available = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+        val hostDisplayId = currentHostDisplayId()
         val preferredId = PresentationDisplayPolicy.selectPreferred(
             available.map { display ->
                 PresentationDisplayCandidate(
                     displayId = display.displayId,
                     isValid = display.isValid,
-                    isOn = display.state == Display.STATE_ON
+                    isOn = display.state == Display.STATE_ON,
+                    isHostDisplay = display.displayId == hostDisplayId
                 )
             }
         ) ?: return null
         return available.firstOrNull { it.displayId == preferredId }
     }
+
+    @Suppress("DEPRECATION")
+    private fun currentHostDisplayId(): Int = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            hostContext.display?.displayId ?: Display.DEFAULT_DISPLAY
+        } else {
+            (hostContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager)
+                .defaultDisplay.displayId
+        }
+    }.getOrDefault(Display.DEFAULT_DISPLAY)
 
     private fun handlePresentationStopped(displayId: Int) {
         if (presentation?.display?.displayId != displayId) return
@@ -153,7 +168,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
                 presentation = it
                 it.show()
             }
@@ -211,7 +226,7 @@ class ExternalDesktopController(
     }
 
     private class DesktopPresentation(
-        private val presentationContext: Context,
+        appContext: Context,
         display: Display,
         initial: DesktopSnapshot,
         private val onSectionSelected: (String) -> Unit,
@@ -220,7 +235,7 @@ class ExternalDesktopController(
         private val onAudioPrevious: () -> Unit,
         private val onAudioNext: () -> Unit,
         private val onStopped: (Int) -> Unit
-    ) : Presentation(presentationContext, display) {
+    ) : Presentation(appContext, display) {
         private var current by mutableStateOf(initial)
 
         override fun onStop() {
@@ -231,7 +246,7 @@ class ExternalDesktopController(
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            val desktopView = ComposeView(presentationContext).apply {
+            val desktopView = ComposeView(this@DesktopPresentation).apply {
                 isFocusable = true
                 isFocusableInTouchMode = true
                 setContent {

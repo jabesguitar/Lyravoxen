@@ -21,6 +21,22 @@ class ExternalDisplayPolicyTest {
     }
 
     @Test
+    fun neverSelectsTheDisplayAlreadyHostingTheActivity() {
+        val selected = PresentationDisplayPolicy.selectPreferred(
+            listOf(
+                PresentationDisplayCandidate(
+                    displayId = 3,
+                    isValid = true,
+                    isOn = true,
+                    isHostDisplay = true
+                ),
+                PresentationDisplayCandidate(displayId = 5, isValid = true, isOn = true)
+            )
+        )
+        assertEquals(5, selected)
+    }
+
+    @Test
     fun returnsNullWhenNoPresentationDisplayIsUsable() {
         assertNull(
             PresentationDisplayPolicy.selectPreferred(
