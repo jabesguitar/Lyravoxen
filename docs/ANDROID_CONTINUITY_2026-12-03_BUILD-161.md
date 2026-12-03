@@ -38,3 +38,9 @@ Consultar run do commit `5999abcb015d145b7968aa587f327c7690d2f8a2`. Se falhar, o
 
 ## Restrições
 Não alterar Windows/PC, main ou fazer merge. Preservar minSdk 23. Não integrar DisplayLink Direct sem autorização escrita Synaptics.
+
+
+## CI #161 associado
+- GitHub Actions run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
+- Commit de código: `5999abcb015d145b7968aa587f327c7690d2f8a2`.
+- Estado na atualização documental: `in_progress`; resultado final ainda não observado.
