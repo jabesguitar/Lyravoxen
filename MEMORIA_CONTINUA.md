@@ -581,3 +581,7 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 - Run `47028835434`, commit `8e07b3e1235fd25ea4ab712a9c03ad0ec58bf030`: success. Artifact `15682117667`, 12.816.316 bytes, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`.
 - Gradle limitado a dois workers; paralelismo de projeto desativado para reduzir rate limit do Maven Central. #133 valida Ajuda atualizada.
+
+
+
+- Índice das builds Android #119–#134: `docs/ANDROID_BUILD_INDEX.md`. APK aprovado mais recente #132; #133 e #134 aguardam CI.
