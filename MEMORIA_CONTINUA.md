@@ -482,3 +482,14 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Run #109 (`47025432589`) em andamento na última consulta; #110/#111 cancelados quando pendentes no antigo grupo de concorrência; #112/#113 pendentes. Ajustado workflow no commit `809bc74` para grupo único por run_id, evitando substituição de execuções pendentes pelo mesmo grupo.
 - Pesquisa documentada em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`: DP Alt Mode é principal quando confirmado por modelo; Android 16 QPR3 desktop é complementar em aparelhos compatíveis; DisplayLink Presenter é espelhamento; DisplayLink Direct é SDK proprietário e sua integração USB Android não-rooted ainda não está pronta na documentação consultada.
 - Registro detalhado: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`. Nenhum teste físico foi feito; Windows e `main` continuam fora do escopo.
+
+
+
+## 03/12/2026 — build #109 aprovada e robustez do desktop externo
+
+- Build #109 (run `47025432589`, commit `355cdb79087ea34c33a8b4c342fd3acd67e6b324`) aprovada em Kotlin/recursos + JUnit, assembleDebug e upload. Artifact `15680343771`; 12.785.630 bytes; SHA-256 `ce61154d7d33e07177cd05b20ab34af3fdda5eb55af0e5f7afb75544ad1da0aa`; expira 17/12/2026.
+- `Presentation.onStop()` agora limpa referência obsoleta e tenta recuperar a tela externa sem reabrir quando fechada manualmente.
+- Depois do #109: seleção de monitor na ordem de preferência Android e políticas puras/testes (#110–#113); pipeline com grupo único por run_id (#114); ComposeView focalizável (#115); Presentation usa contexto próprio de janela e evita o display que hospeda a Activity (#116); diagnóstico indicativo de DisplayLink e proteção de densidade zero (#117).
+- #110–#112 foram canceladas enquanto pendentes no antigo grupo de concorrência. #113–#117 estavam em execução na última consulta; não marcar alterações como aprovadas até CI verde.
+- Pesquisa oficial e limites em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro detalhado em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md`.
+- Sem teste físico ainda; Windows e `main` não alterados.
