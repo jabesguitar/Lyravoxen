@@ -583,6 +583,11 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text(receiverStatus, color = fg, fontSize = 12.sp)
         }
         CardPanel(surface) {
+            Text("COMO O DESKTOP SE COMPORTA EM CADA SAÍDA", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("Quando o Android expõe um monitor secundário, o Lyravoxen abre sua própria janela desktop nesse monitor. Se usar DisplayLink Presenter, considere que o Presenter normalmente espelha a tela do telefone: gire o aparelho para paisagem para que a interface adaptativa ampla ocupe o monitor. Isso não é a mesma coisa que uma segunda área independente via Presentation.", color = fg)
+            Text("A interface ampla é ativada automaticamente a partir de 600 dp. O tamanho lógico depende da resolução e da densidade configurada pelo fabricante; por isso o mesmo monitor pode apresentar proporções diferentes entre aparelhos.", color = Muted, fontSize = 11.sp)
+        }
+        CardPanel(surface) {
             Text("CONEXÕES CABEADAS COMPATÍVEIS", color = Cyan, fontWeight = FontWeight.Bold)
             Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis. Outra possibilidade é um dock com chip DisplayLink genuíno, USB Host/OTG e alimentação adequada, usando o Presenter oficial da Synaptics. Um hub HDMI comum não cria saída de vídeo em celular sem suporte de hardware.", color = fg)
         }
