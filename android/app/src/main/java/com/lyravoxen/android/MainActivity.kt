@@ -57,6 +57,7 @@ import com.lyravoxen.android.data.CloudRequestsClient
 import com.lyravoxen.android.data.RequestSyncPolicy
 import com.lyravoxen.android.data.SongRequest
 import com.lyravoxen.android.data.OfflineRequestStore
+import com.lyravoxen.android.data.OfflineRequestCleanupScheduler
 import com.lyravoxen.android.data.OfflineRequestCopy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -80,6 +81,7 @@ private val Muted = Color(0xFF9CB2C9)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
         setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext)) }
     }
 
