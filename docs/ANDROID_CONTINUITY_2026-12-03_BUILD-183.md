@@ -65,3 +65,45 @@ Atualizado em 03/12/2026.
 ```text
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repositório jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os documentos Android listados em RETOMADA_ATUAL.md, incluindo docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md. Consulte HEAD, branch, árvore e GitHub Actions antes de alterar. #182 (run 47155756330, commit 57e4b29) está SUCCESS e os XMLs foram inspecionados: 42 unitários +5 instrumentados, zero falhas; APK artifact 15750173619 e reports 15750323728. Commit atual de testes: 174c9956f0dea1b48718b920d0ddefe17c15b881. Build #183 (run 47157638705) valida cinco testes instrumentados adicionais no OfflineRequestStore; no último estado compile/JUnit/KVM passaram, connectedDebugAndroidTest estava in_progress e APK/upload pendentes. Consulte o run #183, baixe XMLs/APK, confirme resultados reais antes de considerar aprovado; contagem esperada 42 unitários +10 instrumentados. Depois construa Biblioteca Offline independente da inbox e compartilhada entre telefone e Presentation externa, reutilizando Media3/MediaController existentes, sem autoplay; depois WorkManager API23, Keystore, ACK seguro, reconexão e testes DeX. NÃO alterar main, NÃO fazer merge, NÃO tocar Windows/PC/workflows Windows. Preservar minSdk23, sem root/Shizuku. Registrar commits, falhas, correções, testes e artefatos em Markdown; distinguir emulador de teste físico.
 ```
+
+## Atualização após #183 e implementação Biblioteca Offline — 03/12/2026
+
+### #183 aprovado
+- Run: 47157638705 — SUCCESS.
+- Commit do run: `174c9956f0dea1b48718b920d0ddefe17c15b881`.
+- XML conferidos: 42 testes unitários +10 instrumentados, zero failures/errors/skipped.
+- Instrumentados: 9 cenários OfflineRequestStore + 1 Presentation em display virtual API35.
+- Artifact APK: 15752331517; ZIP 15.160.856 bytes; digest SHA-256 `ad3a5bd6fa8e06e6fe35ebabf50efc1cb8fd27f1e139b83afd026ff851fdaec0`.
+- Artifact de relatórios: 15753775291; ZIP 60.872 bytes; digest SHA-256 `36fcb5ec2f66f0d66a562b51c481aa0583eef90675000ce35792416c25efdd1e`.
+- APK extraído: 15.782.188 bytes. Artefatos expiram em 17/12/2026. Build debug; não release assinada.
+
+### Correção de path confinement
+- Revisão posterior encontrou em `OfflineRequestStore.writeCompletedCopy` exclusão do arquivo antigo via `File(old.localPath).delete()`, sem passar pelo guard `managedFile()`.
+- Alteração: exclusão passou a `managedFile(old.localPath)?.delete()`.
+- Adicionado teste instrumentado que importa uma substituição real via `ContentResolver`/Uri de arquivo enquanto o índice antigo aponta para um arquivo no cache fora da pasta privada; a importação deve manter o arquivo externo.
+- O teste está no commit atual abaixo e ainda aguarda CI.
+
+### Biblioteca Offline implementada
+- Novo `OfflineLibraryScreen.kt`: lista offline independente da inbox, título, tipo MIME, tamanho, origem, data salva, validade, aviso/indisponibilidade, refresh, ações Tocar e Remover.
+- Novo destino `Biblioteca Offline` adicionado em `Workspace`.
+- `MainPanel` ganhou slot de conteúdo offline. Slot conectado nos três anfitriões: Presentation desktop ampla, activity ampla e activity compacta.
+- `playOfflineCopy` usa o MediaController/LocalAudioService Media3 já existente, reproduz apenas sob ação explícita. Não cria segundo player.
+- `removeOfflineCopy` executa store em Dispatchers.IO, atualiza catálogo e interrompe áudio apenas se o item removido estava tocando. A remoção é só da cópia local, não do pedido cloud.
+- A tela não usa `file://` para lançar áudio fora do sandbox privado. A ação de playback fica dentro do MediaController.
+- A lista continua baseada em `OfflineRequestStore.all()`, sem depender da presença do pedido original na inbox.
+
+### HEAD e CI da tela integrada
+- Commit corrente de código após alteração do store/teste: `d82282e42058d5546ded1cabe59551b0df528d6a`.
+- Build #196 — run `47159150222` — iniciado automaticamente para este HEAD.
+- No último estado observado: checkout, JDK17, Android SDK, Gradle concluídos; compilação Kotlin/Compose em andamento. Instrumentação, APK e upload ainda pendentes.
+- #183 não é validação da tela (tela foi adicionada depois); #196 é a execução correta para validar a integração e o path fix.
+
+### Próximas ações
+1. Confirmar #196 por inteiro e inspecionar os XMLs de unitário/instrumentado.
+2. Corrigir somente erro que apareça nos logs.
+3. Adicionar instrumentação da Biblioteca Offline: estado vazio, listagem independente da inbox, remoção sem apagar a inbox, tocar só após ação do usuário e atualização após remoção.
+4. WorkManager compatível API23: tarefa periódica (mínimo 15 min, execução inexata) e purge ao iniciar/abrir biblioteca.
+5. Android Keystore para requests_token/ADMIN_TOKEN com migração reversível; testar persistência e não apagar valor legado antes da validação.
+6. ACK setnext/reconexão; nunca remover pedido quando resposta é ambígua.
+7. Testar foco/teclado/mouse/hot-plug/multimonitor e fazer homologação física.
+
