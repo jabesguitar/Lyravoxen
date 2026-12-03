@@ -388,3 +388,8 @@ Foi iniciada a primeira camada de reprodução local independente do Windows: Me
 ## Resultado CI #56 — 03/12/2026
 
 Build Android #56 (run ID 47015797001) aprovado no commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Kotlin/Compose, geração APK e upload concluídos com sucesso. Artefato ID 15676901156; 12.766.434 bytes; SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001. Resultado de CI não substitui teste funcional em aparelho real. Player local agora compila, mas ainda precisa de teste de reprodução/notification/URI persistente e evolução para fila compartilhada com desktop.
+
+
+## Registro cronológico — fila local Android (03/12/2026)
+
+CI #60 (47016349727) passou no commit ccf1cc560dbf75084ddc05fa8f3432733e79689f. Artefato ID 15677895643, SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd. A área Letras permite selecionar múltiplos arquivos via SAF, criar fila local, navegar faixa anterior/próxima e usar play/pause; metadados de título são enviados à MediaSession. A seleção atual substitui a fila anterior e ainda não existe teste físico de áudio/notification/URI após reboot. Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727.
