@@ -136,3 +136,9 @@ Foi adicionada uma primeira prova de conceito no código Android:
 - O app ainda contém ações que dependem do servidor Windows. A independência funcional total continua pendente.
 
 O build/CI do novo código precisa terminar com sucesso antes de distribuir um APK. Nenhum arquivo Windows foi alterado e não houve merge em main.
+
+## Atualização — 03/12/2026 — navegação compartilhada
+
+O workspace Presentation passou a enviar seleção de seção para a interface principal do telefone e a oferecer avanço/retorno de blocos na seção Letras. Os blocos são enviados no DesktopSnapshot; o callback atualiza o estado da tela do telefone e a projeção Android local. Essa integração ainda precisa de teste físico em monitor reconhecido pelo Android. As áreas Próxima, Bíblia e demais operações ainda não foram portadas integralmente para controles autônomos no monitor.
+
+O receptor Web continua somente leitura. Ele é uma rota alternativa para TV/TV Box na mesma rede, não um substituto de HDMI cabeado e não transmite áudio ou comandos nesta versão.
