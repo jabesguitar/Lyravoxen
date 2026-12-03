@@ -391,3 +391,8 @@ CI #67 (run ID 47017463145) passou após correção do import Context que causou
 ## CI #72 — controles de faixa no desktop externo
 
 CI #72 (run ID 47017970525) aprovado. Commit: a554a3c0797bc1edf5035e069880d36a60307b5b. Artefato ID 15677653006; 12.776.784 bytes; SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7. O shell Presentation tem faixa atual e botões anterior/tocar-pausar/próxima, ligados ao MediaController do telefone; navegação anterior/próxima é desativada para fila com até uma faixa. Teclas multimídia suportadas.
+
+
+## CI #78 — JUnit no pipeline Android
+
+CI #78 (run ID 47018478049) passou no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55. A etapa 1 executa compilação e :app:testDebugUnitTest; os testes de AudioQueueStore passaram. Etapas assembleDebug e upload também aprovadas. Artefato ID 15678635589; 12.777.728 bytes; SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. A partir daqui, cada alteração Android é verificada por testes unitários de fila antes de gerar APK.
