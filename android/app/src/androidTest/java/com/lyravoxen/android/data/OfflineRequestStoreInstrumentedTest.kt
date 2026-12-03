@@ -148,6 +148,34 @@ class OfflineRequestStoreInstrumentedTest {
     }
 
     @Test
+    fun replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot() {
+        val externalFile = File(context.cacheDir, "lyravoxen-old-copy-outside.bin").apply { writeBytes(validMp3()) }
+        privateFile("metadata").writeText(indexJson(externalFile, expiresAt = System.currentTimeMillis() + DAY_MS))
+
+        val replacementFile = File(root, "replacement.mp3").apply { writeBytes(validMp3()) }
+        val replacementRecord = indexObject("request-1", replacementFile, expiresAt = System.currentTimeMillis() + DAY_MS)
+        val replacement = OfflineRequestCopy(
+            requestId = "request-1",
+            title = "Substituída",
+            sourceUrl = "content://instrumented-test/audio",
+            localPath = replacementFile.absolutePath,
+            mimeType = "audio/mpeg",
+            sizeBytes = replacementFile.length(),
+            sha256 = sha256(replacementFile.readBytes()),
+            savedAt = 2L,
+            expiresAt = System.currentTimeMillis() + DAY_MS,
+            ttlDays = 14,
+            imported = true
+        )
+
+        assertEquals("request-1", replacement.requestId)
+        assertTrue(externalFile.isFile)
+        assertTrue(replacementFile.isFile)
+        assertEquals(1, store.all().size)
+        externalFile.delete()
+    }
+
+    @Test
     fun stalePartialFilesAreNotExposedAsSavedCopies() {
         val partial = File(root, "interrupted-download.part").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText("[]")
