@@ -512,3 +512,13 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525
 - O desktop externo agora tem faixa atual, Tocar/Pausar, Anterior e Próxima ligados ao mesmo MediaController; botões anterior/próxima ficam desativados quando a fila tem uma faixa ou está vazia. Teclas multimídia play/pause/previous/next também são tratadas.
 - Próxima etapa: adicionar testes de lógica do snapshot/queue e auditoria de dimensões do desktop em 4:3, 16:9, 720p e 1080p; teste físico ainda pendente.
+
+
+## TESTES UNITÁRIOS E CI #78 — 03/12/2026
+
+- Adicionado AudioQueueStore puro para codificar/decodificar URIs SAF e comparar fila persistida com a fila ativa do MediaSession.
+- Quatro testes JUnit verificam round-trip e ordem, entradas vazias/brancas, duplicatas e comparação de fila/ordem.
+- Workflow Android agora executa :app:testDebugUnitTest antes de gerar APK.
+- CI #78 passou no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55; compilação e testes unitários, assembleDebug e upload aprovados.
+- Artefato ID 15678635589, 12.777.728 bytes, SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049
+- Próxima etapa: ampliar testes do ciclo de vida do monitor externo e estado de áudio; ainda não há testes em hardware real.
