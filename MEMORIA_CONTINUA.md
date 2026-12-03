@@ -562,3 +562,7 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Samsung DeX cabeado inclui S8–S26, Note8–Note20, Fold/Z Fold, Z TriFold e Z Flip7/8, com exclusões S26 FE, Z Flip7 FE e Flip anteriores.
 - Xiaomi 15 saída cabeada documentada; vários Redmi/POCO/Xiaomi recentes sem DP Alt Mode.
 - Matriz oficial consolidada em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; não generalizar por marca.
+
+
+
+- Google Pixel: documentação oficial confirma saída cabeada DisplayPort/HDMI–USB-C em Pixel 8 e posteriores; Pixel 8/8 Pro/8a explicitados. Pixel 6/7 e anteriores não têm DP Alt Mode documentado nas fontes consultadas. Ver matriz.
