@@ -878,3 +878,23 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #158: KVM/TCG setup e boot do Android Emulator 37.3.10 passaram; 36 testes unitários aprovados. Instrumentação não rodou porque a action executou cd android e gradle em shells separados, levando o Gradle à raiz sem settings.gradle.
 - #159: configurado working-directory: android no reactivecircus/android-emulator-runner; script agora executa somente o comando connectedDebugAndroidTest.
 - Resultado #159 pendente. Ainda não há homologação instrumentada de Presentation.
+
+
+---
+
+## Build #160 — resultado final e diagnóstico
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47138160888.
+- Commit: `8992a93d892bb963696134be8f62a0f7f5dd74a8`.
+- Compile Kotlin e configuração KVM/TCG passaram; emulador API 35 iniciou.
+- `connectedDebugAndroidTest` falhou com `Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test`.
+- A Activity auxiliar estava declarada no manifesto androidTest, mas ActivityScenario não consegue iniciá-la como Activity do processo alvo nesse arranjo.
+- A Presentation de produção não chegou a ser exercitada; não atribuir a falha ao ExternalDesktopController.
+- Relatório artifact 15744965449; APK e upload foram ignorados porque a etapa instrumentada falhou.
+
+## Correção #161 — Activity host no source set debug
+- Criado `android/app/src/debug/java/com/lyravoxen/android/data/DesktopTestHostActivity.kt`.
+- Criado `android/app/src/debug/AndroidManifest.xml` registrando a Activity somente no APK debug do app alvo.
+- Teste usa `instrumentation.targetContext` para Intent e AppOp do pacote alvo.
+- Removido `android/app/src/androidTest/AndroidManifest.xml` para não declarar a Activity no pacote de instrumentação.
+- Commits: bb84a4f5a3e90acc4e40d4eb5900012b6ddf0590; 632236c52e1a09ecd6281df07015c37d77d9826c; dc843ccb17fc553eb237ea77d4e6f3a33cd2be41; 5999abcb015d145b7968aa587f327c7690d2f8a2.
+- CI #161 pendente de confirmação. Não declarar sucesso até o teste instrumentado completar criação/STOP/RESUME/remoção da Presentation.
