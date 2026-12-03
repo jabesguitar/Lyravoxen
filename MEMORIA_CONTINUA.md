@@ -886,3 +886,38 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #160 corrigiu o teste para criar Intent com instrumentation.context e aplicar AppOp ao pacote de instrumentação. A lógica de produção não foi alterada.
 - Relatório de teste #159: artifact 15740546652. D8 mostrou warnings de Kotlin metadata/R8, mas não causou a falha.
 - Próxima validação: #160 precisa passar no ciclo completo de Presentation (abrir, host stop/resume, remover display).
+
+
+---
+
+## Continuidade Android / DeX — atualização 03/12/2026 — Build #160 e correção #161
+
+**Escopo obrigatório:** trabalhar exclusivamente em `feature/android-foundation`; não alterar `main`, Windows/PC, workflows Windows nem fazer merge.
+
+### Estado confirmado
+- Builds #145 e #146 aprovadas; #146 usa Media3 1.11.1, minSdk 23, 30 testes JVM aprovados.
+- #147/#149 falharam por aceleração do emulador; #158 corrigiu KVM/TCG.
+- #158 iniciou o emulador e passou 36 testes JVM, mas executou Gradle no diretório errado.
+- #159 corrigiu o diretório e executou o primeiro teste instrumentado; falhou antes de iniciar o controller por Activity de teste no processo/pacote incorreto.
+- #160 repetiu a mesma falha: `Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test`. Run 47138160888. Compilação e setup do emulador passaram; connectedDebugAndroidTest falhou; geração do APK foi ignorada.
+- Artefato de relatórios #160: 15744965449. O erro não é uma falha assertiva de Presentation; o controller nem chegou a ser exercitado.
+
+### Correção #161 aplicada no GitHub
+- Activity auxiliar movida para `android/app/src/debug/java/com/lyravoxen/android/data/DesktopTestHostActivity.kt`, pertencendo ao APK debug do app alvo.
+- Manifesto debug criado em `android/app/src/debug/AndroidManifest.xml`.
+- Teste instrumentado inicia a Activity usando `instrumentation.targetContext` e aplica AppOp ao pacote do app alvo.
+- Manifesto de Activity no source set androidTest removido, eliminando o componente declarado no APK de instrumentação.
+- Commits: `bb84a4f`, `632236c`, `dc843cc`, `5999abc`.
+- CI #161 ainda precisa ser localizado/confirmado. Não declarar correção aprovada antes do connectedDebugAndroidTest passar.
+
+### Próximos passos
+1. Verificar CI #161 e corrigir a partir do log real, sem mexer no controller de produção se a falha continuar sendo apenas harness.
+2. Fazer passar o teste de Presentation: criação, fechamento em STOP, recuperação em RESUME e remoção do display.
+3. Adicionar testes de reconexão/deduplicação Pedidos e revisar callback de rede.
+4. Implementar download offline de pedidos, biblioteca com expiração 7/14/30 dias e importação MP3/WAV para links não diretos.
+5. Reforçar armazenamento do token com Android Keystore.
+6. Completar paridade funcional Android e desktop externo; validar teclado, mouse, foco, hover, menu contextual, scroll, drag/drop, densidade, hot-plug e sleep/wake.
+7. Homologar fisicamente por SKU e dock. DP Alt Mode/USB4 depende do hardware; DisplayLink Direct não pode ser integrado sem autorização escrita da Synaptics.
+8. APK atual é debug; assinatura release e distribuição permanecem pendentes.
+
+**Tecnologia/decisões:** manter Kotlin + Compose, minSdk 23, Media3 1.11.1, API pública Presentation/DisplayManager e arquitetura local-first. Não reduzir compatibilidade mínima para adotar AndroidX MediaRouter 1.9.0 (minSdk 24) sem decisão explícita e evidência. Não confundir USB Host com saída de vídeo DP Alt Mode.
