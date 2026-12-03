@@ -140,7 +140,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var search by rememberSaveable { mutableStateOf("") }
     var currentBlock by rememberSaveable { mutableIntStateOf(0) }
     var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
-    var savedSongs by remember { mutableStateOf(store.all()) }
+    var savedSongs by remember { mutableStateOf(emptyList<SavedSong>()) }
     var busy by remember { mutableStateOf(false) }
     var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
     var bibleVersion by rememberSaveable { mutableStateOf("alm1911") }
@@ -163,7 +163,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
     var requestToken by remember { mutableStateOf(requestTokenVault.load()) }
     var requestAuto by remember { mutableStateOf(prefs.getBoolean("requests_auto", true)) }
-    var requests by remember { mutableStateOf(requestStore.all()) }
+    var requests by remember { mutableStateOf(emptyList<SongRequest>()) }
     var requestStatus by remember { mutableStateOf(when { requestTokenVault.hasLegacyPlaintext() -> "A senha antiga ainda não foi migrada para o Android Keystore. Salve novamente para protegê-la."; requestToken.isBlank() -> "Configure a senha do serviço para receber pedidos pela internet."; else -> "Aguardando sincronização." }) }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
@@ -178,6 +178,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 status = "Receptor local Lyravoxen"
             )
         )
+    }
+    LaunchedEffect(store, requestStore) {
+        savedSongs = store.all()
+        requests = requestStore.all()
     }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
@@ -363,8 +367,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     fun removeRequest(item: SongRequest) {
         // Removing an inbox entry is an explicit user action only. A saved offline copy is independent.
-        requestStore.remove(item.id)
-        requests = requestStore.all()
+        scope.launch {
+            runCatching { requestStore.remove(item.id) }
+                .onSuccess { requests = requestStore.all() }
+                .onFailure { requestStatus = "Não foi possível remover o pedido: ${it.message}" }
+        }
     }
 
     fun openRequest(item: SongRequest) {
@@ -554,10 +561,21 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         onDispose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
     }
 
+    fun deleteSavedSong(song: SavedSong) {
+        scope.launch {
+            runCatching { store.delete(song.id) }
+                .onSuccess { savedSongs = store.all() }
+                .onFailure { remoteStatus = "Falha ao excluir música: ${it.message}" }
+        }
+    }
+
     fun saveSong(audioUris: String) {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
-        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), audioUris))
-        savedSongs = store.all()
+        scope.launch {
+            runCatching { store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), audioUris)) }
+                .onSuccess { savedSongs = store.all(); remoteStatus = "Música salva na biblioteca local." }
+                .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
+        }
     }
     fun loadBibleBooks() {
         if (busy) return
@@ -623,7 +641,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 url, { url = it }, lyrics, { lyrics = it },
                                 { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                                 savedSongs, { song -> loadSavedSong(song) },
-                                { song -> store.delete(song.id); savedSongs = store.all() },
+                                { song -> deleteSavedSong(song) },
                                 search, { search = it },
                                 currentBlock, { idx, block -> currentBlock = idx; projectedText = block },
                                 projectedText, bibleBooks, bibleVersion, { bibleVersion = it },
