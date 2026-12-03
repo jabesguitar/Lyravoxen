@@ -631,3 +631,34 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Do not claim success until reports XMLs are downloaded and inspected.
 - Prior approved run #182: 42 unit +5 instrumented; artifact APK 15750173619; reports 15750323728.
 - Details: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`.
+
+
+## 03/12/2026 — Biblioteca Offline standalone e correções Media3 (estado em validação)
+- Arquitetura confirmada: OfflineLibraryScreen.kt dedicado, destino Workspace.OFFLINE_LIBRARY, integrado nos 3 hosts Android (Presentation externa ampla, activity ampla e compacta). Mantém biblioteca independente da inbox.
+- Visual: título, MIME, tamanho, origem (importado/baixado), data salva, vencimento/TTL, estado do arquivo, Atualizar, Tocar, Remover.
+- Reusa LocalAudioService/Media3/MediaController; playback explícito, sem autoplay. addMediaItem + seekTo + prepare/play preserva playlist existente; não usar setMediaItem.
+- Correções:
+  - Parâmetro unavailableIds corretamente exposto e passado para a tela.
+  - Removidas funções playOfflineCopy/removeOfflineCopy duplicadas.
+  - File.isFile removido da composição de OfflineLibraryScreen; estado de disponibilidade calculado pelo host em Dispatchers.IO.
+  - Refresh de biblioteca retorna records completos mais IDs indisponíveis; mantém card com arquivo ausente visível, Tocar desabilitado.
+  - Remoção de cópia pausada: retira primeiro item correspondente da playlist Media3, depois apaga storage em IO. Se item está tocando, bloqueia até pausar. Preserva demais itens da playlist.
+- Commits relevantes: #197 df856b7 remove duplicatas; #200 31d662b remove filesystem I/O da composição; #201 cbbe546 mantém cópias ausentes; #202 6896aec remove mídia pausada da playlist antes de excluir arquivo.
+- #196 (run 47159150222, commit d82282e) FAILURE com duplicatas e argumentos de função divergentes.
+- #197 run 47159348222, commit df856b7: na última consulta compileDebugKotlin/testDebugUnitTest + KVM SUCCESS; connectedDebugAndroidTest em andamento.
+- #198 run 47159709841, commit e0326a4: FAILURE de compilação; código tinha handlers duplicados.
+- #199 run 47159759808, commit 87beddc: compile/KVM SUCCESS; instrumentação em andamento.
+- #200 run 47160097094, commit 31d662b: setup concluído, compile em andamento na última consulta.
+- #201 run 47160125045, commit cbbe546: setup concluído, compile em andamento na última consulta.
+- #202 run 47160178407, commit 6896aec: setup concluído, compile em andamento na última consulta; valida remoção segura de item pausado Media3 e é o candidato principal para o estado mais recente.
+- Última atualização de RETOMADA_ATUAL em commit 86b86a5. HEAD documental deve ser reconsultado antes de editar.
+- Não há resultado final nem artifact confirmado para #197/#199/#200/#201/#202 no último ponto de verificação. Consultar os runs até conclusão. Não chamar o novo OfflineLibrary UI aprovado até que o run de código atual passe compile, instrumentation, assemble, artifacts e XMLs.
+- Versão aprovada de referência anterior: #183 run 47157638705, commit 174c9956f0dea1b48718b920d0ddefe17c15b881, 42 unitários +10 instrumentados zero falhas; APK 15752331517; reports 15753775291.
+- Emulador secondary display é teste virtual, não homologação física DeX.
+
+## Próxima ordem
+1. Consultar #197/#199/#200/#201/#202; abrir logs de qualquer falha; baixar XMLs e APK da última build de código verde.
+2. Garantir que #202 ou build mais novo cobre código final após #200/#201. Não utilizar artefato #183 para dizer que a biblioteca foi validada.
+3. Testar playlist paused/playing e inexistência de arquivo; ampliar testes instrumentados de OfflineLibraryScreen sem nova dependência pesada se possível.
+4. WorkManager cleanup API23, Android Keystore para requests_token/ADMIN_TOKEN com migração segura, ACK setnext/reconexão.
+5. Testes de foco, teclado, mouse, hot-plug, multi-monitor; homologação física depois.
