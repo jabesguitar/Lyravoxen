@@ -64,3 +64,11 @@ A pesquisa técnica e a matriz de compatibilidade estão em [ANDROID_EXTERNAL_DI
 3. Criar receptor Web local seguro como rota de compatibilidade para telefones sem DP Alt Mode.
 4. Testar DisplayLink com hardware genuíno, sem recomendar compra antes da validação.
 5. Preservar o código Windows e não fazer merge em main sem aprovação.
+
+## Implementação inicial de saída desktop externa (03/12/2026)
+
+- `ExternalDesktopController` observa displays Presentation do Android e cria uma área externa Compose com navegação, cartões e conteúdo sincronizado por snapshot.
+- `WebDesktopReceiver` disponibiliza um receiver local opt-in para TV/TV Box por navegador, com token temporário e endpoint de estado somente leitura.
+- O modo cabeado continua condicionado ao hardware de vídeo do telefone ou a um adaptador DisplayLink compatível.
+- O receiver Web é alternativa de compatibilidade por rede local; não é HDMI e ainda não transmite ações de controle para o app.
+- Essa primeira implementação é uma prova de conceito visual; a paridade funcional e a remoção das dependências Windows ainda são tarefas obrigatórias.
