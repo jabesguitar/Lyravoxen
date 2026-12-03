@@ -119,6 +119,7 @@ object RequestMessageParser {
             if (bits >= 8) {
                 bits -= 8
                 output.write((accumulator shr bits) and 0xff)
+                accumulator = accumulator and ((1 shl bits) - 1)
             }
         }
         String(output.toByteArray(), Charsets.UTF_8)
@@ -254,7 +255,8 @@ class CloudRequestStore(context: Context) {
             }
         }
         val seenArray = JSONArray()
-        seenUrls.forEach { (url, at) -> seenArray.put(JSONObject().put("url", url).put("at", at)) }
+        seenUrls.entries.sortedBy { it.value }.takeLast(1000)
+            .forEach { entry -> seenArray.put(JSONObject().put("url", entry.key).put("at", entry.value)) }
         val pendingArray = JSONArray()
         (pending + added).forEach { item ->
             pendingArray.put(JSONObject().put("id", item.id).put("cloudId", item.cloudId)

@@ -288,11 +288,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
 
     fun saveRequestSettings() {
-        requestUrl = CloudRequestsClient.normalizeBaseUrl(requestUrl)
-        requestToken = CloudRequestsClient.safeToken(requestToken)
+        val normalized = CloudRequestsClient.normalizeBaseUrl(requestUrl)
+        val safeToken = CloudRequestsClient.safeToken(requestToken)
+        if (requestUrl.isNotBlank() && normalized.isBlank()) {
+            requestStatus = "Endereço inválido. Informe o endereço HTTPS do serviço Cloudflare."
+            return
+        }
+        if (safeToken.isNotBlank() && safeToken.length < 12) {
+            requestStatus = "A senha do serviço precisa ter pelo menos 12 letras ou números."
+            return
+        }
+        requestUrl = normalized
+        requestToken = safeToken
         prefs.edit().putString("requests_url", requestUrl).putString("requests_token", requestToken)
             .putBoolean("requests_auto", requestAuto).apply()
         if (requestToken.isBlank()) requestStatus = "Configure a senha do serviço de pedidos."
+        else requestStatus = "Configuração de pedidos salva."
     }
 
     fun removeRequest(item: SongRequest) {
