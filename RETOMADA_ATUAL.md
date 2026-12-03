@@ -321,3 +321,10 @@ Preservar Windows e não fazer merge em main.
 - Actions #31 e #32 foram canceladas por pushes sucessivos e não validam o código.
 - Actions #34, run ID `47009704953`, para o commit `3929b4afc97701258e41732e52a7ed4605fb82f2`, estava em execução antes da compilação Kotlin na última consulta. Verificar resultado e logs.
 - Não entregar APK anterior como se incluísse o desktop externo e receiver Web.
+
+
+## Atualização — correção da compilação Android #34 (03/12/2026)
+
+A execução #34 (run `47009704953`, commit `3929b4afc97701258e41732e52a7ed4605fb82f2`) falhou em `:app:compileDebugKotlin`. Erro exato: `ExternalDesktopController.kt:17:43 Cannot access 'val RowColumnParentData?.weight: Float': it is internal in file.` A causa identificada foi a importação explícita `androidx.compose.foundation.layout.weight`, que não deve ser importada diretamente; os usos `Modifier.weight(...)` permanecem nos escopos de `Row`/`Column`. Correção mínima enviada no commit `4647dce22eff3c2b7bfd7c0868a7598e7442df21`, removendo somente essa linha de importação. Windows e `main` não foram alterados. **Pendente:** confirmar nova execução do workflow e sucesso de compilação; ainda não declarar APK aprovado.
+
+**Retomada:** conferir o workflow Android acionado pelo commit corretivo. Se não houver execução, iniciar uma compilação na branch `feature/android-foundation`. Corrigir somente o próximo erro comprovado, se existir.
