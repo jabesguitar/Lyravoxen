@@ -208,3 +208,14 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - A branch já contém desktop Presentation, player Media3/MediaSession, importação SAF/fila local, biblioteca, controle remoto Windows, Bíblia Midvash/cache e receptor web local. Esses módulos ainda requerem auditoria funcional e teste físico; CI verde não equivale a validação de hardware.
 - Próxima prioridade: endurecer desktop externo (ciclo de vida/hot-plug/foco/teclado/mouse/estado compartilhado), diagnóstico técnico de USB/display e ampliar testes unitários; depois completar os módulos Android com critérios funcionais.
 - A cada build, criar novo registro `docs/ANDROID_CONTINUITY_YYYY-MM-DD_BUILD-N.md` e atualizar este arquivo, `MEMORIA_CONTINUA.md` e `docs/ANDROID_IMPLEMENTATION_LOG.md`.
+
+
+## ATUALIZAÇÃO — diagnóstico e evidência de compatibilidade Android (03/12/2026)
+
+- Arquivo de continuidade detalhado: [docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md](docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md), com módulos já existentes, decisões e pendências, atualizado com a etapa de diagnóstico.
+- Criado `AndroidDisplayDiagnostics.kt`: diagnóstico JSON reutilizável de aparelho, Android, USB host/periféricos e displays com resolução, dp, densidade, refresh e categoria Presentation.
+- A tela Ajuda foi integrada ao relatório estruturado com botões atualizar/copiar; mantém ressalva de que USB Host não comprova vídeo.
+- Criado `DisplayCompatibilityClaims.kt` + teste unitário para impedir alegações indevidas de compatibilidade: DP Alt Mode exige confirmação específica, DisplayLink exige host + adaptador verificado + display detectado, legado exige confirmação do modelo exato.
+- Build #101 (run `47022361130`) é o último APK comprovadamente aprovado até aqui. A execução posterior #105 (run `47023475393`, commit `0be6cb6`) ainda estava em andamento na última consulta; houve execução #102–#104 canceladas pela chegada de novos commits, sem falha reportada.
+- Commit mais recente de integração UI observado: `29311e6600fc53ebb1a7d5b3d2c8141c9766a3b8`; o CI correspondente ainda precisa ser consultado. Não distribuir #101 como se tivesse o diagnóstico novo.
+- Nenhum arquivo Windows foi intencionalmente alterado; não houve merge para `main`.
