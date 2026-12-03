@@ -739,7 +739,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                                         val records = offlineRequestStore.all()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
-                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                        records to unavailable
                                                     }
                                                 }
                                                 result.onSuccess { (records, unavailable) ->
@@ -1045,7 +1045,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                                         val records = offlineRequestStore.all()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
-                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                        records to unavailable
                                                     }
                                                 }
                                                 result.onSuccess { (records, unavailable) ->
@@ -1135,7 +1135,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                                         val records = offlineRequestStore.all()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
-                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                        records to unavailable
                                                     }
                                                 }
                                                 result.onSuccess { (records, unavailable) ->
