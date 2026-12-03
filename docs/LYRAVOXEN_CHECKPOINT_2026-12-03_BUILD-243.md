@@ -81,3 +81,10 @@ Após inspecionar o contexto completo de cada chamada em MainActivity, a anotaç
 ## Atualização de andamento — build #243
 
 Consulta posterior ao checkpoint confirmou que o passo `1 - Compile Android layout and Kotlin sources` concluiu com sucesso e que o setup do emulador/KVM também passou. A etapa `1b - Run Android instrumentation tests on a secondary-display emulator` estava em execução; geração APK e upload permaneciam pendentes. Portanto, a correção Java passou pela compilação principal, mas a fixture ainda não tem confirmação funcional até os instrumentados concluírem.
+
+
+## Atualização de estado do build #243 — última consulta
+- Branch remota atual: `feature/android-foundation`, HEAD `ea0e86683360e9de3cf5c29bcc3ca009862d0c05` (último commit apenas documental).
+- Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
+- Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
+- O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
