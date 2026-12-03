@@ -98,3 +98,46 @@ Compare entre código #174 e HEAD #182:
 ```text
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md. Confirme o HEAD da branch: na última atualização 57e4b2917aae62efa130407b6e6d3e81be8858b2. Build #174 continua como última compilação final aprovada: run 47151164052, 42 unitários +1 instrumentado, APK artifact 15748084880, reports 15750330952. Builds #175–#182 foram criadas para endurecimento do índice offline e estão em andamento na última consulta; não declarar sucesso até consultar jobs, XMLs e artefatos. Prioridade imediata: acompanhar #175–#182; #182 é o HEAD atual e adiciona 4 testes instrumentados de OfflineRequestStore (esperado 42 unitários +5 instrumentados). Corrigir somente falhas comprovadas. Alterações: backup index.json.bak, recuperação do índice, canonical path safety, aviso de catálogo corrompido na UI e operações do catálogo em Dispatchers.IO. Depois de CI aprovado, implementar Biblioteca Offline independente da inbox, com tocar/remover/validade, reutilizando Media3/MediaController já existente. Em seguida WorkManager API23, Android Keystore para ADMIN_TOKEN, ACK setnext seguro, reconexão e testes teclado/mouse/hot-plug/multi-display. NÃO alterar main, NÃO fazer merge, NÃO modificar Windows/PC ou workflows Windows. Manter minSdk23; sem root/Shizuku. Distinguir emulador de homologação física. Registre cada avanço e falha em Markdown.
 ```
+
+
+## Atualização de resultados Actions (03/12/2026, 16:56 UTC)
+
+### Builds aprovadas com artefatos
+
+**#175 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47154459387
+- Commit: `7d0765cdd31525dc1a28c825c769865b06fcd19a`
+- XML de relatórios baixados e inspecionados: 42 unitários +1 instrumentado, zero failures/errors/skipped.
+- APK artifact 15750527899; ZIP 15.158.522 bytes; SHA-256 `e10cfc4f8c3e4880bf1a61110bd93bd47caf4bfec1edcd630a9922edfe43f838`; expires 17/12/2026 16:53:35Z.
+- Reports artifact 15751217114; ZIP 50.273 bytes; SHA-256 `badf1035defe184afdef5aa38c849c5822c540d8596c6d5d6184847908163c7f`; expires 17/12/2026 16:53:36Z.
+- Connected instrumented result: 1 test, 0 failures/errors/skipped.
+
+**#176 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47154503524
+- Commit: `ad04a54a27c19f26f7cec3065c8a23d24f7739ac`
+- XML de relatórios baixados e inspecionados: 42 unitários +4 instrumentados, zero failures/errors/skipped. Os quatro instrumentados incluem o teste antigo de Presentation e os três testes de OfflineRequestStore.
+- APK artifact 15751309347; ZIP 15.158.521 bytes; SHA-256 `b644b20ace63f89e0ba2264c088ecc23f8cc085df7172b62b995adac39006548`; expires 17/12/2026 16:53:22Z.
+- Reports artifact 15749624030; ZIP 56.979 bytes; SHA-256 `54ce71fc9258e3adf7d101f41a28eb288f24127ff9c730319ac731eb46b8996e`; expires 17/12/2026 16:53:23Z.
+
+**#177 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155326634
+- Commit: `278d313d99794c1979054b1729b31d78c8ef2405`
+- XML de relatórios baixados e inspecionados: 42 unitários +4 instrumentados, zero failures/errors/skipped.
+- APK artifact 15752235268; ZIP 15.158.806 bytes; SHA-256 `ac5c927e9a09622216e8eff192ca251def207cdfde09f867e8def5a976bc136a`; expires 17/12/2026 16:55:40Z.
+- Reports artifact 15750029284; ZIP 54.887 bytes; SHA-256 `0a831fe17e9100b69a460a5c3e98685bd730ca7b42a4c608ef47a67130702d2b`; expires 17/12/2026 16:55:41Z.
+
+### Falha identificada e resolvida na sequência
+
+**#180 — FAILURE de compilação**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155615231
+- Commit testado: `43b3f1ec2e5bf08407d3f2a9bd1486e18dc80861`
+- Log exato: `MainActivity.kt:596:61` e `MainActivity.kt:814:61`, `Unresolved reference 'withContext'`.
+- Causa: dispatcher chamado sem import/qualificação em dois callbacks de importação.
+- Corrigido nos commits seguintes: #181 (`7e000e7`) qualificou a referência; #182 (`57e4b29`) refatorou download/import + leitura de catálogo para ocorrer no mesmo bloco IO, antes dos callbacks Compose. Não fazer rerun de #180; versões posteriores o substituem.
+
+### Estado mais recente no momento deste registro
+- #178 (run 47155483854 / commit efd9e1a): instrumentação em andamento; compile/JUnit success.
+- #179 (run 47155518211 / commit 8f957e6): instrumentação em andamento; compile/JUnit success.
+- #181 (run 47155663303 / commit 7e000e7): instrumentação em andamento; compile/JUnit success.
+- #182 (run 47155756330 / commit 57e4b29, HEAD de código): instrumentação em andamento; compile/JUnit success.
+- O run #182 é a validação que precisamos usar para a última versão do código. Não declarar sucesso até obter conclusão, XMLs e artefatos.
