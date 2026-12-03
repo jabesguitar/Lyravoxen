@@ -662,3 +662,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 3. Testar playlist paused/playing e inexistência de arquivo; ampliar testes instrumentados de OfflineLibraryScreen sem nova dependência pesada se possível.
 4. WorkManager cleanup API23, Android Keystore para requests_token/ADMIN_TOKEN com migração segura, ACK setnext/reconexão.
 5. Testes de foco, teclado, mouse, hot-plug, multi-monitor; homologação física depois.
+
+
+## Build #206 — correção do provider de testes
+- Commit: `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`; run 47162696191.
+- #205 falhou antes da instrumentação: compilador Kotlin não inferiu o tipo do row passado a MatrixCursor.addRow; agora explicitado Array<Any?>.
+- #206: setup completo, compileDebugKotlin/testDebugUnitTest em andamento no último poll; aguardar XML de 42 unitários +11 instrumentados e APK.
+- #183 continua como último build integralmente aprovado até esse novo fluxo ser validado.
