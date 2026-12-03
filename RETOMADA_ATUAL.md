@@ -494,3 +494,12 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016799403
 - A restauração da fila agora compara as URIs persistidas com a fila ativa do MediaSession; evita reinicializar a fila se já for a mesma e substitui fila ativa divergente.
 - Próxima etapa aprovada sem necessidade de decisão: conectar controles do player ao desktop externo, mantendo o mesmo MediaController/MediaSession.
+
+
+## VALIDAÇÃO DO DESKTOP + PLAYER — CI #67 (03/12/2026)
+
+- CI #67 passou no commit 11bdc9870534f839c51f6434c62fb42bc2ecf893. Compilação, APK e upload concluídos.
+- Artefato ID 15677534196, 12.775.276 bytes, SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017463145
+- CI #66 falhou por ausência do import android.content.Context no helper de metadados; correção aplicada em #67. A lógica de desktop/player externo foi compilada junto e está no APK #67.
+- O desktop Presentation agora exibe faixa atual/estado e botão Tocar/Pausar; botão e tecla Media Play/Pause acionam o mesmo MediaController do telefone. Estado do MediaSession é refletido no snapshot do monitor.
+- Próxima etapa: controles anterior/próxima no desktop externo e reforçar reconexão/estado do serviço; ainda precisa de teste físico de áudio e monitor.
