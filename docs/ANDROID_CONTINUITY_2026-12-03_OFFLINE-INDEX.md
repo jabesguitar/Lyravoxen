@@ -202,3 +202,28 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Rep
 - SUCCESS: #175, #176, #177, #178, #179, #181, #182.
 - FAILURE isolada corrigida: #180 por unresolved withContext nos dois callbacks; #181/#182 e respectivos testes passaram.
 - Total acumulado na última build #182: 42 unitários +5 instrumentados, tudo verde.
+
+
+## Biblioteca Offline — primeira implementação enviada (03/12/2026)
+
+### Commits
+- `e8e8df2bb866bcd58bd097fb646c72e659cfe0f9`: adiciona alternância de subview Pedidos/Biblioteca Offline em `RequestsScreen`, mesma UI usada no telefone e na Presentation externa.
+- `31e9f1d50a487096def5a51b35823d89939cd51e`: move verificação de disponibilidade de arquivos para Dispatchers.IO, mantém IDs indisponíveis fora da composição e bloqueia remoção da cópia atualmente em reprodução.
+- `9b65c39b98ed2dbee3ec773cea721b17e1e76b68`: ação Tocar usa `MediaController.addMediaItem + seekTo + prepare + play`, em vez de `setMediaItem`, para não limpar a playlist atual do usuário. Reutiliza o único MediaSessionService/ExoPlayer existente, sem segundo player e sem autoplay.
+
+### Comportamento da tela
+- Navegação local por chips `Pedidos` / `Biblioteca Offline (N)`.
+- Biblioteca usa a lista completa `offlineCopies`, independente da inbox CloudRequests; cópias salvas continuam aparecendo se o pedido remoto sair da inbox.
+- Card mostra título, formato/MIME, tamanho formatado, data e hora salvos, validade restante (TTL 7/14/30), origem importada/download.
+- Ação `Tocar` só após toque do usuário; usa a sessão Media3 que já existe e adiciona a cópia à playlist para manter as faixas atuais.
+- Ação `Remover cópia` apaga apenas o arquivo/index OfflineRequestStore, não remove o pedido remoto. Se o item dessa biblioteca é a faixa offline atualmente tocando, a remoção fica bloqueada até pausar a reprodução.
+- Verificação de path/arquivo é feita em IO quando atualiza a biblioteca; nenhum `File.isFile` permanece dentro da composição da lista.
+- A interface está ligada aos dois pontos de RequestsScreen: shell telefone e shell Presentation externo.
+
+### GitHub Actions pós-interface
+- #183 run 47157638705, commit documental 174c9956f0dea1b48718b920d0ddefe17c15b881: compile/JUnit SUCCESS, instrumentação em andamento na última consulta.
+- #184 run 47157897226, commit UI e8e8df2: Kotlin/JUnit em andamento na última consulta.
+- #185 run 47158066279, commit 31e9f1d: setup Gradle em andamento na última consulta.
+- #186 run 47158137195, commit final UI 9b65c39: setup Android SDK em andamento na última consulta.
+- Nenhum resultado negativo declarado nesse momento; consultar até conclusão e inspecionar APK/reports/XML de #186 como build de referência.
+- A API de logs pode não disponibilizar os logs completos enquanto jobs estão ativos; usar steps/conclusion/artifacts como status oficial.
