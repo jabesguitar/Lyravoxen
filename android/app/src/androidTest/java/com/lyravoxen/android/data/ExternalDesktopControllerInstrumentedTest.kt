@@ -1,0 +1,88 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ExternalDesktopControllerInstrumentedTest {
+    @Test
+    fun presentationFollowsSecondaryDisplayAndHostLifecycle() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val previous = shellOutput(instrumentation, "settings get global overlay_display_devices")
+            .trim().takeUnless { it.isBlank() || it == "null" }
+        var scenario: ActivityScenario<DesktopTestHostActivity>? = null
+        var controller: ExternalDesktopController? = null
+
+        try {
+            shell(instrumentation, "settings put global overlay_display_devices 1280x720/160")
+            assertTrue("Simulated presentation display was not created", awaitCondition {
+                displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+                    .any { it.isValid && it.state == android.view.Display.STATE_ON }
+            })
+
+            scenario = ActivityScenario.launch(DesktopTestHostActivity::class.java)
+            scenario.onActivity { activity ->
+                controller = ExternalDesktopController(activity)
+                controller?.start()
+            }
+            assertTrue("Lyravoxen Presentation did not open", awaitController(controller, instrumentation) { it != null })
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            assertTrue("Presentation did not close on host stop", awaitController(controller, instrumentation) { it == null })
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            assertTrue("Presentation did not recover on host resume", awaitController(controller, instrumentation) { it != null })
+
+            shell(instrumentation, "settings delete global overlay_display_devices")
+            assertTrue("Presentation did not close after display removal", awaitController(controller, instrumentation) { it == null })
+        } finally {
+            scenario?.onActivity { controller?.close() }
+            scenario?.close()
+            if (previous == null) {
+                shell(instrumentation, "settings delete global overlay_display_devices")
+            } else {
+                val escaped = previous.replace("\"", "\\\"")
+                shell(instrumentation, "settings put global overlay_display_devices \"$escaped\"")
+            }
+        }
+    }
+
+    private fun awaitController(
+        controller: ExternalDesktopController?,
+        instrumentation: android.app.Instrumentation,
+        expected: (Int?) -> Boolean
+    ): Boolean = awaitCondition {
+        var id: Int? = null
+        instrumentation.runOnMainSync { id = controller?.activePresentationDisplayIdForTest() }
+        expected(id)
+    }
+
+    private fun awaitCondition(timeoutMs: Long = 15_000, condition: () -> Boolean): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (condition()) return true
+            SystemClock.sleep(100)
+        }
+        return condition()
+    }
+
+    private fun shell(instrumentation: android.app.Instrumentation, command: String) {
+        instrumentation.uiAutomation.executeShellCommand(command).close()
+    }
+
+    private fun shellOutput(instrumentation: android.app.Instrumentation, command: String): String {
+        val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader().use { it.readText() }
+    }
+}
