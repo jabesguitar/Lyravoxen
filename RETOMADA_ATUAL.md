@@ -333,3 +333,18 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX EXATAMENTE DO ESTADO REAL DO 
 - Job `Build Android APK`: `in_progress`.
 - Setup JDK/SDK/Gradle e checkout concluídos; etapa 1 de compilação Android ainda em execução. KVM/TCG, instrumentação, geração APK e upload ainda não começaram.
 - Portanto, não há resultado de aprovação ou falha do patch #161 até esta consulta.
+
+
+## Estado atual após Build #164 — 03/12/2026
+- CI #161/#164 confirmado SUCCESS; run https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708.
+- 36 JUnit + 1 instrumentado aprovados (37/37; zero falhas/erros/ignorados).
+- Teste da Presentation cobre display simulado, START/STOP/RESUME e remoção.
+- APK artifact 15743957332; relatórios 15744172243. Ambos expiram em 17/12/2026.
+- Último commit: 5999abcb015d145b7968aa587f327c7690d2f8a2.
+- Próxima etapa: evoluir workspace em módulos/painéis e interação desktop adaptativa, auditar ações 100% locais Android vs dependência PC, ampliar instrumentação teclado/mouse/configuração de display, manter minSdk 23.
+- Limite: ainda sem teste físico HDMI/DP/DisplayLink; APK debug.
+
+### Comando de retomada para conversa nova
+```text
+CONTINUE LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Repositório jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md e o registro do último build. Consulte HEAD e GitHub Actions antes de modificar. Build #164 (run 47140386708, commit 5999abc) foi SUCCESS: 36 testes unitários + 1 instrumentado aprovados; teste cobre Presentation em display virtual, STOP/RESUME e remoção. APK artifact 15743957332 e JUnit artifact 15744172243 (expiram 17/12/2026). Próxima etapa: desktop Android independente mais completo, com painéis e UX para mouse/teclado, paridade funcional local-first, compatibilidade ampla e testes instrumentados. Prioridade no desktop físico sem depender do DeX do fabricante; adaptar também ao desktop windowing Android 16 QPR3 quando disponível. Preserve minSdk 23 sempre que tecnicamente viável. Pesquise projetos open-source, respeite licenças, não adote Shizuku/root nem APIs privileged como requisito básico. NÃO altere Windows/PC, NÃO altere main e NÃO faça merge. DisplayLink Direct só com autorização escrita Synaptics para runtime/redistribuição/custo. Registre cada mudança/build/resultado/erro/solução nos quatro arquivos de continuidade e no registro por build. Diferencie teste em emulador, CI e homologação física. Não repita etapa concluída; só pare por bloqueio real ou decisão importante.
+```
