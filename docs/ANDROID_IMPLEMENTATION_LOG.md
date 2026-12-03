@@ -605,3 +605,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47029309386`: success, artifact `15682762299`, SHA-256 `7c387c9e0115a0a88ef358e46841e4c919273713755d9eae83fa9ba75bfc0b75`.
 - `DesktopLayoutProfile.isCompact(widthDp,heightDp)` unifica breakpoint de telefone e monitor e considera altura/densidade.
 - #135 lifecycle guards; #136 USB Host opcional; #137 licença Direct esclarecida.
+
+
+
+## 2026-12-03 — build #135 aprovada
+
+- Run `47029475485`: success, artifact `15683755445`, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`.
+- Lifecycle da Presentation tem guardas contra transições duplicadas e save depois de DESTROYED.
+- #136 USB Host opcional; #137 atualização da licença Direct.
