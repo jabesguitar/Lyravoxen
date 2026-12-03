@@ -411,7 +411,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha arquivos MP3, WAV ou outros formatos de áudio compatíveis." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = onPickAudio, modifier = Modifier.weight(1.2f)) { Text("Adicionar faixas") }
+                Button(onClick = onPickAudio, modifier = Modifier.weight(1.2f)) { Text("Selecionar faixas") }
                 OutlinedButton(onClick = onPreviousAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Anterior") }
                 OutlinedButton(onClick = onToggleAudio, enabled = audioQueueCount > 0, modifier = Modifier.weight(.8f)) {
                     Text(if (audioPlaying) "Pausar" else "Tocar")
