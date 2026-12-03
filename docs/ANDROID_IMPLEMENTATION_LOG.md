@@ -1004,3 +1004,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - O `MainPanel` compartilhado, os callbacks e a navegação existentes foram preservados; a mudança limita-se ao container externo.
 - No perfil COMPACT, rail permanece oculto e chips horizontais continuam como navegação; em Expanded/Large o rail recebe largura responsiva (208/232dp).
 - CI desta integração será identificado pelo novo commit; o #165 permanece separado e pendente na instrumentação conforme última consulta.
+
+
+## Integração responsiva do shell externo — Build #166 (03/12/2026)
+- Commit: 2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39 (feat(android): apply adaptive profile to external desktop shell).
+- MainActivity.kt no container Presentation agora consome DesktopLayoutProfile.tier, navigationRailWidthDp, contentGutterDp e maxContentWidthDp.
+- Substituídos valores fixos do shell externo (rail 215dp, padding/gutter 12dp e max width 1800dp) por dimensões responsivas; modo compacto mantém chips horizontais e Expanded/Large mantêm rail.
+- MainPanel, estado, callbacks, navegação e funções Pedidos/player preservados; sem alteração Windows/PC, minSdk, dependências ou serviços remotos.
+- Build #166 run 47145048035 está em execução; checkout passou, setup Android SDK em andamento na última consulta. Sem conclusão ou artefatos.
+- Build #165 run 47143785154 continua in_progress em connectedDebugAndroidTest, sem conclusão final ou artefatos. Não marcar homologação instrumentada como aprovada.
