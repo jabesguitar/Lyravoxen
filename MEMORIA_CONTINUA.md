@@ -383,3 +383,8 @@ CI #48 (47014874054) foi concluído com sucesso no commit bfce4da5446ac573312508
 ## Registro cronológico — 03/12/2026 — player local-first Android
 
 Foi iniciada a primeira camada de reprodução local independente do Windows: Media3 ExoPlayer + MediaSessionService, serviço foreground e seletor SAF para abrir áudio local com URI persistente. A tela Letras contém controles básicos de reproduzir/pausar. O arquivo permanece na localização escolhida; o app não o duplica nem baixa áudio do YouTube. CI #56 (47015797001) estava compilando na última consulta; esta implementação ainda não deve ser considerada validada até CI e teste físico. Commits principais: 57378af5b66a421b65e09c80b819ee2dc1812491, 5689941de6cc592bd70af251a581c78bbd82b406, 2abee2c11edad89583bf1fb2ddeb2f8217480242, 2c47e2abea5aa29f0be5038aea1d25c4bd9c77b9, bca238d8cf369db826793dd354a07409a312ec33, 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Windows e main permanecem intocados.
+
+
+## Resultado CI #56 — 03/12/2026
+
+Build Android #56 (run ID 47015797001) aprovado no commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Kotlin/Compose, geração APK e upload concluídos com sucesso. Artefato ID 15676901156; 12.766.434 bytes; SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001. Resultado de CI não substitui teste funcional em aparelho real. Player local agora compila, mas ainda precisa de teste de reprodução/notification/URI persistente e evolução para fila compartilhada com desktop.
