@@ -23,6 +23,12 @@ class DesktopLayoutProfileTest {
     }
 
     @Test
+    fun ultrawideDisplaysKeepExpandedLayout() {
+        assertFalse(DesktopLayoutProfile.isCompact(2560f, 1080f))
+        assertFalse(DesktopLayoutProfile.isCompact(3440f, 1440f))
+    }
+
+    @Test
     fun exactExpandedThresholdIsNotCompact() {
         assertFalse(DesktopLayoutProfile.isCompact(900f, 540f))
     }
