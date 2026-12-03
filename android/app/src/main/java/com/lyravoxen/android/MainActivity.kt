@@ -116,7 +116,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val remote = remember { RemoteControlClient() }
     val requestStore = remember { CloudRequestStore(context) }
     val offlineRequestStore = remember { OfflineRequestStore(context) }
-    var offlineCopies by remember { mutableStateOf(offlineRequestStore.all()) }
+    var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
     var offlineTtlDays by remember { mutableIntStateOf(prefs.getInt("offline_request_ttl_days", 14).let { if (it in setOf(7, 14, 30)) it else 14 }) }
     var offlineBusyId by remember { mutableStateOf("") }
@@ -572,11 +572,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                         scope.launch {
                                             offlineBusyId = item.id
                                             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                                val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                                saved to offlineRequestStore.all()
                                             }
-                                            result.onSuccess {
-                                                offlineCopies = offlineRequestStore.all()
-                                             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                            result.first.onSuccess {
+                                                offlineCopies = result.second
                                                 offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                                 requestStatus = "Cópia offline confirmada (${it.sizeBytes} bytes, SHA-256 validado). O pedido original foi mantido na fila."
                                             }.onFailure {
@@ -593,7 +593,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                             offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
                                         }
                                         result.onSuccess {
-                                            offlineCopies = offlineRequestStore.all()
+                                            offlineCopies = withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }
+                                            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                             requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
                                         }.onFailure {
                                             requestStatus = it.message ?: "Não foi possível importar o áudio."
@@ -792,10 +793,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                     else scope.launch {
                                         offlineBusyId = item.id
                                         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                            val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                                            saved to offlineRequestStore.all()
                                         }
-                                        result.onSuccess {
-                                            offlineCopies = offlineRequestStore.all()
+                                        result.first.onSuccess {
+                                            offlineCopies = result.second
+                                            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                             requestStatus = "Cópia offline confirmada; pedido original mantido na inbox."
                                         }.onFailure { requestStatus = it.message ?: "Falha ao salvar offline." }
                                         offlineBusyId = ""
@@ -807,8 +810,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
                                         }
-                                        result.onSuccess { offlineCopies = offlineRequestStore.all(); requestStatus = "Áudio importado; pedido original mantido." }
-                                        .onFailure { requestStatus = it.message ?: "Falha ao importar áudio." }
+                                        result.onSuccess {
+                                            offlineCopies = withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }
+                                            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                            requestStatus = "Áudio importado; pedido original mantido."
+                                        }.onFailure { requestStatus = it.message ?: "Falha ao importar áudio." }
                                         offlineBusyId = ""
                                     }
                                 }
