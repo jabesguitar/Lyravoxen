@@ -735,3 +735,12 @@ HEAD após camada energética: cec1dd2cf130e8541aced9f5823ff386acdec16e. Nenhuma
 - Run: 47176187225 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225
 - Commit: cec1dd2cf130e8541aced9f5823ff386acdec16e (inclui DevicePowerPolicy, AndroidPowerMonitor, testes e polling adaptativo).
 - Estado atualizado: compilação Kotlin/layout e setup do emulador SUCCESS; instrumentação em andamento; APK e artifacts pendentes. Não declarar resultado até concluir.
+
+
+## Estado do build #238 na última consulta — 03/12/2026
+
+Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e: compilação Kotlin/layout e setup do emulador SUCCESS; testes instrumentados em andamento; geração APK e artifacts pendentes. Não declarar sucesso até concluir.
+
+## Proposta preventiva Device Guardian
+
+Plano registrado em `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` (commit d120cf4f3ec848e721b792bdb6a2605571a04885). Aguardando aprovação do usuário; não representa implementação concluída.
