@@ -3,8 +3,8 @@
 Atualizado: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch Android: `feature/android-foundation`
-HEAD documental: `047e05d23ad213fb0bf1a553bd919ffab7a25b71`
-Último código Android validado: `8f1310485ab1fad5eb71ab1a0c067d6244daed33` — build #138.
+HEAD documental: `5999abcb015d145b7968aa587f327c7690d2f8a2`
+Último APK/CI totalmente aprovado: build #146. Código mais recente enviado: correção de harness #161; CI ainda pendente.
 
 ## Estado atual
 **Build #138 aprovada.**
@@ -265,3 +265,50 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #160 corrigiu o teste para criar Intent com instrumentation.context e aplicar AppOp ao pacote de instrumentação. A lógica de produção não foi alterada.
 - Relatório de teste #159: artifact 15740546652. D8 mostrou warnings de Kotlin metadata/R8, mas não causou a falha.
 - Próxima validação: #160 precisa passar no ciclo completo de Presentation (abrir, host stop/resume, remover display).
+
+
+---
+
+## Estado mais recente — 03/12/2026 — Build #160 falhou; correção #161 enviada
+
+**Branch:** `feature/android-foundation`  
+**Último commit de correção:** `5999abcb015d145b7968aa587f327c7690d2f8a2`  
+**CI #161:** aguardando confirmação do GitHub Actions.  
+**Última validação completa:** #146 (APK + 30 testes JVM); a Presentation ainda não passou no teste instrumentado.
+
+### Diagnóstico #160
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47138160888
+- Commit: `8992a93d892bb963696134be8f62a0f7f5dd74a8`.
+- Compile Kotlin: sucesso. Setup KVM/TCG: sucesso. Emulador API 35: inicializado.
+- Falha em `connectedDebugAndroidTest`: Activity auxiliar estava declarada no APK de instrumentação, mas ActivityScenario tentou iniciá-la pelo processo alvo. Erro: `Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test`.
+- APK não gerado devido à falha instrumentada.
+- Relatório: https://github.com/jabesguitar/Lyravoxen/actions/runs/47138160888/artifacts/15744965449
+
+### Correção enviada (#161)
+- Host Activity agora vive no source set `src/debug` do aplicativo principal e no manifesto debug.
+- Teste usa `instrumentation.targetContext` para criar Intent e aplicar AppOp ao pacote alvo.
+- Removido `src/androidTest/AndroidManifest.xml`, que declarava a Activity no APK de teste.
+- Commits sequenciais: `bb84a4f`, `632236c`, `dc843cc`, `5999abc`.
+- **Ainda não validado:** aguardar CI #161. Se falhar, obter log atualizado antes de qualquer nova alteração.
+
+### Próxima ação exata
+Consultar Actions para o commit `5999abcb015d145b7968aa587f327c7690d2f8a2`; conferir compile, JUnit, boot do emulador e connectedDebugAndroidTest. Só depois da instrumentação verde, verificar geração e publicação do APK.
+
+### Pendências de produto que continuam abertas
+- Completar desktop independente estilo DeX via Presentation, sem depender do desktop do fabricante.
+- Compatibilidade física: DP Alt Mode/USB4 por modelo; DisplayLink Presenter como solução de terceiro condicionada a hardware genuíno; receptor LAN como alternativa secundária.
+- Paridade Android: player, letras/sincronização, fila, biblioteca, Bíblia, projeção e Pedidos.
+- Pedidos: download offline confirmado antes de remover item; expiração automática 7/14/30 dias; associação/importação MP3/WAV para URL não direta; retomar sincronização ao recuperar rede.
+- Rever NetworkCallback para estado/configuração atualizada e alterações de UI na main thread.
+- Token protegido com Android Keystore.
+- Testes de teclado/mouse/foco/hover/scroll/drag-drop/hot-plug e homologação física por SKU.
+- APK release assinado, acessibilidade, consumo CPU/RAM/bateria e distribuição.
+
+### Regra inviolável
+Não alterar Windows/PC, branch `main`, workflows Windows nem fazer merge. Trabalhar somente na branch Android e documentação/CI Android. Manter minSdk 23 enquanto possível. Registrar cada build e distinguir código implementado, CI, documentação do fabricante e teste físico real.
+
+### Comando para iniciar um NOVO CHAT
+
+```text
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX EXATAMENTE DO ESTADO REAL DO GITHUB. Repositório jabesguitar/Lyravoxen, branch feature/android-foundation. Antes de agir, leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md e o registro de continuidade do último build. Consulte o HEAD e o GitHub Actions mais recente. PONTO EXATO: build #160 (commit 8992a93) falhou no connectedDebugAndroidTest com Activity de teste em processo/pacote incorreto; correção #161 foi enviada nos commits bb84a4f, 632236c, dc843cc e 5999abc: host Activity movido para src/debug do app, manifesto debug criado, teste usa targetContext e manifesto androidTest removido. Primeiro confirme CI #161; não repita etapas anteriores e não presuma sucesso. Prioridade máxima: desktop independente estilo DeX, com Presentation real em monitor externo, e compatibilidade ampla de aparelhos modestos e modernos. Pesquise tecnologias e repositórios open source confiáveis; prefira APIs Android públicas, Kotlin/Compose, Media3, arquitetura local-first, baixo consumo e minSdk 23. Não confunda USB Host com vídeo DP Alt Mode; não integre DisplayLink Direct sem autorização escrita Synaptics. Continue implementando, testando e corrigindo com base em logs reais. REGRA ABSOLUTA: não alterar Windows/PC, main nem fazer merge; trabalhar apenas em feature/android-foundation e arquivos Android/documentação/CI Android. Após cada build, atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md e criar docs/ANDROID_CONTINUITY_YYYY-MM-DD_BUILD-N.md. Registrar commits, run IDs, APK/artifacts, hashes, testes, falhas e pendências. Só pare para decisão importante que dependa de mim ou bloqueio real.
+```
