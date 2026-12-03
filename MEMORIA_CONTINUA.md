@@ -393,3 +393,8 @@ Build Android #56 (run ID 47015797001) aprovado no commit 0b152728e9b1bbf8f08cde
 ## Registro cronológico — fila local Android (03/12/2026)
 
 CI #60 (47016349727) passou no commit ccf1cc560dbf75084ddc05fa8f3432733e79689f. Artefato ID 15677895643, SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd. A área Letras permite selecionar múltiplos arquivos via SAF, criar fila local, navegar faixa anterior/próxima e usar play/pause; metadados de título são enviados à MediaSession. A seleção atual substitui a fila anterior e ainda não existe teste físico de áudio/notification/URI após reboot. Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727.
+
+
+## CI #62 — reconciliação da fila
+
+CI #62 (47016799403) passou no commit 67c82ab594839d1a4ff8a402e06b563f936fc513. Artefato ID 15676766606; SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0. A restauração compara a fila SAF persistida com os MediaItems ativos para não redefinir uma fila já carregada e atualizar a fila quando divergir. Próximo desenvolvimento: controle de áudio na Presentation externa.
