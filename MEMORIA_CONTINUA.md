@@ -632,3 +632,9 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Artifact `15682388399`, 12.816.770 bytes, SHA-256 `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`.
 - Diagnóstico/Ajuda registram que Direct SDK é tecnicamente non-rooted, mas licença pública limita a configuração/teste; uso runtime/redistribuição de APK em produção requer confirmação escrita. Não integrado.
 - Usuário precisa autorizar contato formal sem compromisso com Synaptics.
+
+
+
+## 03/12/2026 — build #138 em andamento
+
+- Workflow agora publica relatórios JUnit HTML/XML em artefato separado, para auditoria dos testes além do APK. Run `47030423301`.
