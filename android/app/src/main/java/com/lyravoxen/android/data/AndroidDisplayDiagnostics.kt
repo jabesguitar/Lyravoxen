@@ -42,6 +42,18 @@ class AndroidDisplayDiagnostics(context: Context) {
                         .put("manufacturerName", if (Build.VERSION.SDK_INT >= 21) device.manufacturerName.orEmpty() else "")
                         .put("productName", if (Build.VERSION.SDK_INT >= 21) device.productName.orEmpty() else "")
                         .put("interfaceCount", device.interfaceCount)
+                        .put(
+                            "potentialDisplayLinkDevice",
+                            UsbDisplayAdapterClassifier.isPotentialDisplayLink(
+                                vendorId = device.vendorId,
+                                manufacturerName = device.manufacturerName,
+                                productName = device.productName
+                            )
+                        )
+                        .put(
+                            "displayLinkEvidenceNote",
+                            "Identificação por VID/nome é indicativa; não comprova driver ativo nem saída de vídeo utilizável."
+                        )
                 )
             }
 
@@ -94,8 +106,8 @@ class AndroidDisplayDiagnostics(context: Context) {
             .put("widthPixels", mode?.physicalWidth ?: metrics?.widthPixels ?: 0)
             .put("heightPixels", mode?.physicalHeight ?: metrics?.heightPixels ?: 0)
             .put("densityDpi", metrics?.densityDpi ?: 0)
-            .put("widthDp", metrics?.let { (it.widthPixels / it.density).toInt() } ?: 0)
-            .put("heightDp", metrics?.let { (it.heightPixels / it.density).toInt() } ?: 0)
+            .put("widthDp", metrics?.takeIf { it.density > 0f }?.let { (it.widthPixels / it.density).toInt() } ?: 0)
+            .put("heightDp", metrics?.takeIf { it.density > 0f }?.let { (it.heightPixels / it.density).toInt() } ?: 0)
             .put("refreshRateHz", display.refreshRate.toDouble())
             .put("rotation", display.rotation)
             .put("modeId", mode?.modeId ?: -1)
