@@ -181,7 +181,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 controller.getMediaItemAt(index).localConfiguration?.uri?.toString()
             }
         val queueAlreadyMatches = AudioQueueStore.matches(uris, activeUris)
-        if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
+        if (controller != null && uris.isEmpty() && controller.mediaItemCount > 0) {
+            controller.pause()
+            controller.clearMediaItems()
+        } else if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
                 controller.setMediaItems(uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
                 controller.prepare()
