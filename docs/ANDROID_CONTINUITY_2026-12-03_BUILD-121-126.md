@@ -13,8 +13,8 @@ Branch: `feature/android-foundation`.
 | #124 | `47027678038` | `253d1893a3b5ef812179b0173266c4ec356492e3` | Sucesso | Lifecycle da Activity hospedeira e política de recuperação com teste |
 | #125 | `47027795874` | `2ef36ad2577dda8dca1bb043c3c88087dda8a4d6` | Sucesso | Atalhos documentados na Ajuda; APK gerado |
 | #126 | `47027990771` | `cce269622dc040edd9d960ed0585ebe638e257fa` | Falha | Faltou importar `LifecycleRegistry`; nenhum outro erro reportado |
-| #127 | `47028141881` | `e6d4ba1a000546392854e40796c32596017e7bda` | Em andamento | Perfil de layout compacto/wide por dp e limite de largura ultrawide; commit continha um fechamento extra de bloco |
-| #128 | `47028167120` | `758d7d4959f793a9881c13aaf1cf89ae0f98b59a` | Falha | Corrigiu o fechamento extra do bloco Compose, mas ainda não tinha o import `LifecycleRegistry` |
+| #127 | `47028141881` | `e6d4ba1a000546392854e40796c32596017e7bda` | Falha | Fechamento extra na lambda Compose encerrou escopo; gerou referências não resolvidas em cascata |
+| #128 | `47028167120` | `758d7d4959f793a9881c13aaf1cf89ae0f98b59a` | Falha | Corrigiu fechamento do bloco, mas ainda faltava import `LifecycleRegistry` |
 
 ## Artefatos aprovados
 
@@ -33,3 +33,11 @@ Branch: `feature/android-foundation`.
 - #129 run `47028286193`, commit `14b826f86d43e0255e233c5dfb2c8b8418bb080d`: importa `LifecycleRegistry`; validação em andamento.
 - #130 run `47028342107`, commit `cd162b9b1c472359c59eb371eb4f9ec393483042`: adiciona testes de layout ultrawide; validação em andamento.
 - #131 run `47028383113`, commit `42f672ea0ff06b93fe0acec5387cbc3b6d25daca`: corrige texto/JSON do diagnóstico para diferenciar Presenter de Direct SDK; aguardando execução.
+
+
+## Atualização posterior — 03/12/2026
+
+- #129 `47028286193` falhou antes da compilação por HTTP 429 do Maven Central; registrado em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-129.md`.
+- #130 `47028342107` sucesso: testes ultrawide; artifact `15682428915`, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`.
+- #131 `47028383113` sucesso: diagnóstico diferencia Presenter e Direct SDK; artifact `15682346917`, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`.
+- #132 run `47028835434`, commit `8e07b3e1235fd25ea4ab712a9c03ad0ec58bf030`: limita Gradle a dois workers para reduzir pressão/rate-limit; em andamento.
