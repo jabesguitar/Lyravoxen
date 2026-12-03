@@ -82,22 +82,50 @@ class ExternalDesktopController(
             runCatching { displayManager.unregisterDisplayListener(this) }
             started = false
         }
-        mainHandler.post {
-            runCatching { presentation?.dismiss() }
-            presentation = null
-        }
+        mainHandler.post { dismissPresentation() }
+    }
+
+    /**
+     * Pick a real, powered-on presentation display. Prefer the largest usable mode so
+     * a dock exposing more than one display does not randomly select a low-resolution panel.
+     */
+    private fun findPresentationDisplay(): Display? =
+        displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .filter { it.state == Display.STATE_ON && it.isValid }
+            .maxByOrNull { display ->
+                runCatching {
+                    val mode = display.mode
+                    mode.physicalWidth.toLong() * mode.physicalHeight.toLong()
+                }.getOrDefault(0L)
+            }
+
+    private fun dismissPresentation() {
+        val old = presentation
+        presentation = null
+        runCatching { old?.dismiss() }
     }
 
     private fun openIfAvailable() {
-        if (presentation != null || manuallyHidden) return
-        val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .firstOrNull { it.state == Display.STATE_ON } ?: return
+        if (!started || manuallyHidden) return
+        val connected = findPresentationDisplay()
+        val current = presentation
+        if (current != null) {
+            val stillConnected = runCatching {
+                current.display.isValid && current.display.state == Display.STATE_ON &&
+                    connected?.displayId == current.display.displayId
+            }.getOrDefault(false)
+            if (stillConnected) return
+            dismissPresentation()
+        }
+        val display = connected ?: return
         runCatching {
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
                 presentation = it
                 it.show()
             }
-        }.onFailure { presentation = null }
+        }.onFailure {
+            dismissPresentation()
+        }
     }
 
     /** Toggles the single Lyravoxen desktop surface; avoids stacking a second Presentation on the same monitor. */
@@ -109,8 +137,7 @@ class ExternalDesktopController(
             return "Desktop Lyravoxen fechado no monitor externo."
         }
         manuallyHidden = false
-        val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .firstOrNull { it.state == Display.STATE_ON }
+        val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
@@ -124,16 +151,30 @@ class ExternalDesktopController(
         }
     }
 
-    override fun onDisplayAdded(displayId: Int) = openIfAvailable()
+    override fun onDisplayAdded(displayId: Int) {
+        mainHandler.post { openIfAvailable() }
+    }
+
     override fun onDisplayRemoved(displayId: Int) {
-        val currentId = presentation?.display?.displayId
-        if (currentId == displayId) {
-            runCatching { presentation?.dismiss() }
-            presentation = null
+        mainHandler.post {
+            if (presentation?.display?.displayId == displayId) dismissPresentation()
+            // A dock may expose another eligible screen after one panel disappears.
             openIfAvailable()
         }
     }
-    override fun onDisplayChanged(displayId: Int) = openIfAvailable()
+
+    override fun onDisplayChanged(displayId: Int) {
+        mainHandler.post {
+            // Handles power-state, mode and density changes as well as reconnects.
+            if (presentation?.display?.displayId == displayId) {
+                val display = presentation?.display
+                if (display == null || !display.isValid || display.state != Display.STATE_ON) {
+                    dismissPresentation()
+                }
+            }
+            openIfAvailable()
+        }
+    }
 
     private class DesktopPresentation(
         private val presentationContext: Context,
