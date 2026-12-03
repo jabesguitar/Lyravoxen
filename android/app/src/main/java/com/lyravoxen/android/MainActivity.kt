@@ -373,7 +373,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
             .build()
         runCatching {
-            controller.setMediaItem(item)
+            val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
+                controller.getMediaItemAt(index).mediaId == item.mediaId
+            }
+            val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also {
+                controller.addMediaItem(item)
+            }
+            controller.seekTo(targetIndex, 0L)
             controller.prepare()
             controller.play()
         }.onSuccess {
