@@ -52,7 +52,7 @@ class AndroidDisplayDiagnostics(context: Context) {
                         )
                         .put(
                             "displayLinkEvidenceNote",
-                            "Identificação por VID/nome é indicativa; não comprova driver ativo nem saída de vídeo utilizável."
+                            "Identificação por VID/nome é indicativa; não comprova Presenter ativo, compatibilidade com Direct SDK, autorização USB, firmware nem saída de vídeo utilizável."
                         )
                 )
             }
@@ -77,13 +77,21 @@ class AndroidDisplayDiagnostics(context: Context) {
                 .put("hostFeature", usbHostAvailable)
                 .put("usbManagerAvailable", usbHostManagerPresent)
                 .put("attachedDevices", usbDevices)
-                .put("warning", "USB Host não comprova saída de vídeo DP Alt Mode nem compatibilidade DisplayLink.")
+                .put("warning", "USB Host não comprova saída DP Alt Mode. Adaptador HDMI simples exige DP Alt Mode; adaptador DisplayLink Direct exige SDK compatível, autorização USB e hardware Synaptics suportado.")
+                .put("displayLinkDirectSdk", JSONObject()
+                    .put("version", "2.1.0")
+                    .put("integrationStatus", "not_integrated")
+                    .put("availableInThisBuild", false)
+                    .put("requirements", JSONArray().put("adaptador com chip Synaptics DisplayLink compatível").put("USB Host/OTG e autorização USB").put("Android ARM64 / arm64-v8a").put("licença de produção/redistribuição confirmada"))
+                    .put("note", "A documentação 2.1.0 descreve Android sem root, mas o SDK proprietário ainda não foi integrado ao Lyravoxen.")
+                )
             )
             .put("displays", displays)
             .put("capabilityWarnings", JSONArray()
                 .put("A presença de USB-C não comprova suporte a DisplayPort Alt Mode.")
                 .put("DP Alt Mode precisa ser confirmado pela especificação oficial do modelo/variante e por teste físico.")
-                .put("DisplayLink exige adaptador com chip DisplayLink genuíno, Presenter compatível e USB Host; a detecção de display depende do driver.")
+                .put("DisplayLink Presenter é uma rota de espelhamento e depende do app/driver compatível.")
+                .put("DisplayLink Direct 2.1.0 pode enviar frames sem root em ARM64/USB Host, mas requer integração do SDK e licença; ainda não está disponível nesta build.")
                 .put("MHL, SlimPort e MyDP são recursos dependentes de hardware e não podem ser inferidos apenas por software.")
             )
             .toString(2)
