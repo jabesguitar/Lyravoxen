@@ -22,18 +22,20 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 | [#130](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028342107) | `47028342107` | `cd162b9` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028342107/artifacts/15682428915), 12.815.976 bytes; testes ultrawide |
 | [#131](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028383113) | `47028383113` | `42f672e` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028383113/artifacts/15682346917), 12.816.320 bytes; diagnóstico Presenter/Direct |
 | [#132](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434) | `47028835434` | `8e07b3e` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667), 12.816.316 bytes; Gradle workers limitados |
-| [#133](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285) | `47029076285` | `67cce33` | Em andamento | Ajuda atualizada sobre desktop completo e DisplayLink Direct |
+| [#133](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285) | `47029076285` | `67cce33` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285/artifacts/15683087648), 12.816.390 bytes; Ajuda atualizada |
 | [#134](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386) | `47029309386` | `e6e6af0` | Em andamento | Mesmo breakpoint responsivo no telefone e monitor |
+| [#135](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485) | `47029475485` | `fc9e735` | Em andamento | Guardas para eventos duplicados de lifecycle da Presentation |
+| [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Na fila | Declara USB Host como recurso opcional no Manifest |
 
 ## APK aprovado mais recente
 
-**Build #132** — APK debug gerado e publicado. É o último APK aprovado que contém a interface completa do monitor, lifecycle próprio, layout responsivo, atalhos e diagnóstico. As builds #133 e #134 acrescentam textos/ajustes de breakpoint e ainda aguardam conclusão.
+**Build #133** — APK debug gerado e publicado. É o último APK aprovado, incluindo interface completa do monitor, lifecycle próprio, layout responsivo, atalhos, diagnóstico e Ajuda atualizada. A #134 unifica os breakpoints do telefone e monitor; #135 reforça lifecycle; #136 declara USB Host opcional.
 
-- Artifact ID: `15682117667`
-- Tamanho: 12.816.316 bytes
-- SHA-256: `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`
+- Artifact ID: `15683087648`
+- Tamanho: 12.816.390 bytes
+- SHA-256: `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`
 - Expira: 17/12/2026.
-- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285/artifacts/15683087648
 
 ## O que já está implementado no código aprovado
 
