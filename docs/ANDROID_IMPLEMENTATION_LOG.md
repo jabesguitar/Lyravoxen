@@ -366,3 +366,8 @@ O breakpoint 600dp é uma heurística inicial, não garantia de layout perfeito 
 Implementada a estrutura inicial de reprodução local Android: dependências Media3 ExoPlayer/MediaSession 1.5.1; LocalAudioService como MediaSessionService; serviço foreground mediaPlayback no manifesto; seletor SAF com permissão URI persistente; botões de reprodução/pausa na área Letras; restauração da URI selecionada ao reconectar ao serviço. A seleção de áudio é local e não extrai áudio do YouTube nem copia automaticamente o arquivo selecionado.
 
 CI #56 (run ID 47015797001, commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1) estava na etapa de compilação Kotlin na última verificação. Portanto, compilação, APK e reprodução ainda não estão confirmados. Próximos testes: build; serviço/notification; seleção e reprodução de MP3/WAV; persistência após fechar/reabrir; foco/áudio em segundo plano; depois fila e sincronização de letras.
+
+
+## Validação CI #56 — player local Android
+
+O CI #56 (run ID 47015797001) terminou com sucesso. Compilação Kotlin/Compose, assembleDebug e upload do APK aprovados. Commit: 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Artefato ID 15676901156, 12.766.434 bytes, SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. O build valida compilação/empacotamento, não reprodução física nem funcionamento de áudio em segundo plano. O teste real em aparelho permanece pendente.
