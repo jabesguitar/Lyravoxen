@@ -613,3 +613,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47029475485`: success, artifact `15683755445`, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`.
 - Lifecycle da Presentation tem guardas contra transições duplicadas e save depois de DESTROYED.
 - #136 USB Host opcional; #137 atualização da licença Direct.
+
+
+
+## 2026-12-03 — build #136 aprovada
+
+- Run `47029512447`: success, artifact `15682717650`, SHA-256 `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`.
+- Manifest declara `android.hardware.usb.host` como opcional, evitando filtragem de aparelhos sem USB Host.
+- #137 atualiza diagnóstico/Ajuda sobre licença Direct.
