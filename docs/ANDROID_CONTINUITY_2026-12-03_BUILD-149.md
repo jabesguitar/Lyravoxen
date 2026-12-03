@@ -21,3 +21,10 @@ Branch: feature/android-foundation
 3. Testar reconexão de rede e persistência de pedidos.
 4. Implementar download offline de pedidos, expiração 7/14/30 dias e fallback MP3/WAV.
 5. Completar paridade WhatsApp, QR, servidor LAN e backup.
+
+
+## Atualização de status — 03/12/2026
+- Run #147 falhou por boot do emulador (TCG desabilitado pelo Emulator 37.3.10); compile e JUnit passaram.
+- Run #149 falhou pela mesma razão; não executou testes instrumentados.
+- #158 corrige o workflow com regra udev para KVM e fallback ANDROID_I_WANT_MY_TCG=yes, usando o input disable-linux-hw-accel: auto.
+- #154–#157 estavam em execução no step de emulador com a configuração anterior. A validação definitiva é o #158.

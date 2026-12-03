@@ -34,3 +34,10 @@ Não alterar Windows/PC, \`main\` ou fazer merge. Não afirmar DP Alt Mode sem e
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47130041843 — falhou em boot do emulador; compile e JUnit passaram.
 - Log: Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required; ADB não encontrou emulator-5554.
 - Correção aplicada no workflow em commit posterior: disable-linux-hardware-acceleration: false.
+
+
+## Atualização de status — 03/12/2026
+- Run #147 falhou por boot do emulador (TCG desabilitado pelo Emulator 37.3.10); compile e JUnit passaram.
+- Run #149 falhou pela mesma razão; não executou testes instrumentados.
+- #158 corrige o workflow com regra udev para KVM e fallback ANDROID_I_WANT_MY_TCG=yes, usando o input disable-linux-hw-accel: auto.
+- #154–#157 estavam em execução no step de emulador com a configuração anterior. A validação definitiva é o #158.
