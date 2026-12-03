@@ -1237,3 +1237,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #175/#176/#177 já SUCCESS e XML verificados; #180 é a única falha conhecida nesta série: erro "Unresolved reference withContext" em MainActivity.kt linhas 596/814, corrigida nos commits posteriores #181/#182.
 - #179 (run 47155518211, commit 8f957e6) ainda instrumentação em andamento; #182 (run 47155756330, commit 57e4b29 HEAD de código) ainda instrumentação em andamento. Ambos compileDebugKotlin/testDebugUnitTest success; aguardar conclusão e artefatos, especialmente #182.
 - Detalhes/digests e histórico em docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
+
+
+## 03/12/2026 — Biblioteca Offline: etapa preparatória e teste #183
+- #182 SUCCESS validada: 42 unitários +5 instrumentados, XMLs inspecionados sem falhas.
+- #183: commit `174c9956f0dea1b48718b920d0ddefe17c15b881`; expansão de OfflineRequestStoreInstrumentedTest com cinco casos adicionais. Run `47157638705` em andamento no último registro; instrumentação de API35 ainda não tinha concluído.
+- Inspeção de arquitetura: `MainPanel` é compartilhado telefone e Presentation; `RequestsScreen` entra como slot; `OfflineRequestStore.all()` é a fonte da biblioteca; player Media3 e MediaController já existem no workspace.
+- Próximo passo: introduzir destino de navegação Biblioteca Offline e slot compartilhado, sem novo player e sem acoplar sua lista à inbox. Tocar somente sob ação explícita do usuário. UI não deve descartar inbox ao remover cópia local.
+- Registro técnico detalhado: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`.
