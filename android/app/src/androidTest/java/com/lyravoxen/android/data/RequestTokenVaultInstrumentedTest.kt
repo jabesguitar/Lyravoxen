@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +33,7 @@ class RequestTokenVaultInstrumentedTest {
     }
 
     @Test
-    fun saveRoundTripsWithoutPersistingPlaintext() {
+    fun saveRoundTripsWithoutPersistingPlaintext() = runBlocking {
         val token = "ADMIN_TOKEN_Test_Only_123456789"
 
         assertTrue(vault.save(token))
@@ -45,7 +46,7 @@ class RequestTokenVaultInstrumentedTest {
     }
 
     @Test
-    fun legacyPlaintextIsMigratedAndRemovedAfterEncryptedCommit() {
+    fun legacyPlaintextIsMigratedAndRemovedAfterEncryptedCommit() = runBlocking {
         val token = "ADMIN_TOKEN_Legacy_Migration_987654321"
         assertTrue(preferences.edit().putString(LEGACY_KEY, token).commit())
 
@@ -58,7 +59,7 @@ class RequestTokenVaultInstrumentedTest {
     }
 
     @Test
-    fun clearRemovesEncryptedAndLegacyValues() {
+    fun clearRemovesEncryptedAndLegacyValues() = runBlocking {
         assertTrue(vault.save("ADMIN_TOKEN_Clear_Test_123456789"))
         assertTrue(vault.clear())
 
