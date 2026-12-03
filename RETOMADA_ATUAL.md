@@ -1,3 +1,29 @@
+## ESTADO MAIS RECENTE — 03/12/2026 — PRIORIDADE DESKTOP FÍSICO ESTILO DEX
+
+**Instrução prioritária do usuário:** o Lyravoxen Android deve abrir seu próprio desktop no monitor quando o celular for conectado fisicamente a um dock/adaptador. Prioridade número 1 é HDMI/VGA + USB (mouse/teclado) + rede/energia quando o hardware permitir. A experiência deve lembrar Samsung DeX, mas não depender de DeX nem de desktop do fabricante. Receptor LAN/TV Box é rota secundária. Maximizar cobertura de aparelhos econômicos e antigos por DP Alt Mode, DisplayLink USB Graphics e padrões legados específicos (MHL/SlimPort/MyDP). Não declarar compatibilidade sem comprovação.
+
+### Estado atual confirmado
+- Branch exclusiva: `feature/android-foundation`; Windows original e `main` preservados.
+- Run #38 (ID `47011760096`) passou: compilação Kotlin, assembleDebug e upload. Artefato ID `15674861561`, `Lyravoxen-Android-APK-debug`, 9.583.456 bytes.
+- Commit mais recente de código desta etapa: `d5a5b2bdf8c1288b995d2addacb883dd6f4782ca`, shell externo estilo desktop com barra superior, lançador lateral, área de trabalho e barra de tarefas inferior.
+- CI #39 (run ID `47012660683`) foi acionado para o commit `d5a5b2b`; consultar antes de distribuir.
+- `ExternalDesktopController` usa `DisplayManager` + `Presentation`; navegação externa está ligada ao estado do telefone e os botões de bloco controlam a projeção local.
+
+### Decisões técnicas
+- Caminho preferencial: USB-C DisplayPort Alt Mode + hub HDMI/VGA/USB/PD quando o telefone suportar.
+- Caminho alternativo essencial: DisplayLink Presenter Android + dock/adaptador com chip DisplayLink genuíno + USB Host/OTG. Synaptics documenta Android 5.0+, mas limitações incluem USB Ethernet não suportada e comportamento variável de carga/USB Host. Meta conservadora de resolução: 1080p.
+- MHL/SlimPort/MyDP só em modelos antigos com suporte físico explícito.
+- Wi-Fi/LAN/TV Box permanece alternativa, não prioridade.
+- O shell Lyravoxen deve ser próprio, sem exigir Samsung DeX. Não incorporar código GPL-3.0 de Dextop/Android Display Extend sem decisão explícita de licença.
+
+### Próximas ações obrigatórias
+1. Acompanhar CI #39 e confirmar artefato.
+2. Implementar diagnóstico de displays secundários, hot-plug e reconexão do Presentation.
+3. Ajustar desktop para resoluções e proporções comuns, com foco em mouse/teclado.
+4. Implementar player, fila, letras, Bíblia e biblioteca como operações Android locais e compartilhadas entre telefone/monitor.
+5. Validar DP Alt Mode e DisplayLink em hardware real; pedir ao usuário modelo do telefone/dock quando chegar a etapa de teste físico.
+
+---
 ## ESTADO MAIS RECENTE — 03/12/2026
 
 A atualização cronológica e o estado atual estão registrados no fim deste arquivo. Consulte a seção ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — CONTROLES REAIS NO DISPLAY EXTERNO antes de seguir instruções históricas mais antigas. O estado de CI #38 estava pendente na última consulta. Branch exclusiva: feature/android-foundation; Windows e main intocados.
