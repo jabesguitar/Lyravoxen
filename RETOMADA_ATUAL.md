@@ -56,3 +56,23 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Rep
 - Commit novo com cinco testes instrumentados adicionais em OfflineRequestStore: `174c9956f0dea1b48718b920d0ddefe17c15b881`.
 - Build #183 run `47157638705`; no último estado consultado, compile/JUnit e KVM/TCG passaram, instrumentação connectedDebugAndroidTest em andamento, APK/artifacts pendentes. Não declarar aprovado até conferir XMLs.
 - Próxima etapa após #183: Biblioteca Offline independente da inbox, compartilhada telefone/Presentation e usando Media3/MediaController existentes, sem autoplay.
+
+
+## Atualização atual — Biblioteca Offline e build #196 (03/12/2026)
+
+- Último CI final aprovado da versão anterior: #183, run 47157638705, commit 174c9956f0dea1b48718b920d0ddefe17c15b881. XMLs conferidos: 42 unitários +10 instrumentados, zero falhas/errors/skipped. APK artifact 15752331517; reports artifact 15753775291; detalhes e digests em docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md.
+- Depois da #183, implementada a tela independente Biblioteca Offline em OfflineLibraryScreen.kt e destino Workspace.OFFLINE_LIBRARY, integrado em três hosts (Presentation externa ampla, activity ampla e activity compacta). Reutiliza MediaController/LocalAudioService Media3 e não faz autoplay. Remoção local não altera pedido cloud.
+- Store hardening: substituição do arquivo anterior usa managedFile() para não excluir path externo. Teste instrumentado de importAudio() com Uri de arquivo fora do diretório gerencia a regressão. Commit atual de código: d82282e42058d5546ded1cabe59551b0df528d6a.
+- Build #196 (run 47159150222), para o commit d82282e, foi criado automaticamente. Último estado visto: checkout/JDK/SDK/Gradle success; compilação Kotlin/Compose em andamento; instrumentação/APK/artefatos pendentes. Consultar run e XMLs; não usar #183 como validação dessa tela.
+- Documentação detalhada e comando de retomada: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md.
+
+## Próximas ações
+1. Aguardar e inspecionar #196: XML unitário/instrumentado, APK debug, zero failures.
+2. Corrigir apenas falha confirmada.
+3. Adicionar testes de UI para Biblioteca Offline: lista independente da inbox, remoção local sem remover inbox, toque explícito e refresh.
+4. Implementar cleanup periódico WorkManager compatível minSdk23 (mínimo 15 min / execução inexata) + purge startup/open.
+5. Migrar requests_token/ADMIN_TOKEN para Android Keystore com migração reversível; preservar legado até confirmação.
+6. Revisar ACK setnext/reconexão sem descartar pedidos em resposta ambígua.
+7. Homologar teclado/mouse/foco/hot-plug/multimonitor em hardware físico, sem confundir com emulador.
+
+Regras permanecem: somente feature/android-foundation; NÃO main, NÃO merge, NÃO Windows/PC, manter minSdk23, sem root/Shizuku.
