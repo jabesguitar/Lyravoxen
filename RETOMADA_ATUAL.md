@@ -259,3 +259,15 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Requisitos: adaptador DisplayLink genuíno, USB Host/OTG, ARM64 `arm64-v8a`, Android API 21+ no SDK; libusb >=1.0.27; USB 3.2 Gen 1 recomendado para maior resolução/múltiplos displays. O sample Android usa API35.
 - O SDK é proprietário/fechado. Licença permite redistribuição object-code sob condições para uso com chips Synaptics e limita finalidade; não embutir no APK até confirmar por escrito licença, distribuição em app de produção e eventual custo.
 - Próxima investigação: protótipo isolado (imagem estática → UI dinâmica → entrada mouse/teclado), sem alterar rota DP Alt Mode/Presentation. Ver `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
+
+
+
+## RETOMADA — build Android #118 aprovada (03/12/2026)
+
+- Build #118 aprovada: run `47025980823`, commit `ef4a1b39c14909f41f5c10873fd01bf8aa01c249`; Kotlin/recursos + JUnit, assembleDebug e upload passaram.
+- APK artifact `15681382171`, 12.788.741 bytes, SHA-256 `879db1ae8b71849d26e7e02dc9fdac81e95ac94fd06a7ee55787f93c4a315731`, expira 17/12/2026. [Download APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47025980823/artifacts/15681382171).
+- #113, #114, #115 também passaram. #116/#117 falharam pelo uso de Presentation como Context; corrigido por `getContext()` e validado em #118.
+- Código validado: política de seleção/recovery com testes, foco ComposeView externo, evitar selecionar display que já hospeda Activity, diagnóstico USB potencial DisplayLink e proteção de densidade zero.
+- Registro individual: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`; resumo #113–#118: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-113-118.md`.
+- Descoberta nova: DisplayLink Direct 2.1.0 suporta USB Android sem root e envio direto de frames, potencial rota de desktop independente em aparelhos ARM64/USB Host sem DP Alt Mode. SDK proprietário; licença e custo/redistribuição precisam de confirmação antes de integrar. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
+- Próxima ação: decidir a licença do DisplayLink Direct; em paralelo, seguir auditoria do desktop Presentation e testes automatizados. Ainda não há homologação física. Windows e `main` permanecem intocados.
