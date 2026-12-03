@@ -1,5 +1,41 @@
 # RETOMADA ATUAL — Lyravoxen Android / Desktop DeX
 
+Atualizado em 03/12/2026. HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/android-foundation.
+
+## Estado mais recente
+- #233 (run 47174246023) compilou as fontes principais, mas falhou em 1/15 testes instrumentados: o ContentProvider de androidTest não encontrou kotlin.jvm.internal.Intrinsics. APK não foi gerado; relatórios artifact 15760861561.
+- Correção: kotlin-stdlib 2.5.0 explicitamente adicionada a androidTestImplementation (commit 03d3a4e...).
+- Primeira camada de bateria/térmica implementada nos commits 80091ce, 5adc500, 6898d7a e cec1dd2. CI para o HEAD atual ainda não confirmado.
+- #234 (run 47176017977) foi iniciado no commit 03d3a4e, antes das mudanças energéticas; não valida o HEAD atual.
+
+## Requisito DeX prioritário
+O telefone deve continuar utilizável para chamadas, WhatsApp e outros apps enquanto o desktop permanece no monitor. ExternalDesktopController ainda fecha Presentation em Activity.ON_STOP; requisito ainda não atendido. Priorizar Android 16 QPR3 Connected Display/Desktop Windowing e Activity/task no display externo quando suportado; Presentation como fallback.
+
+## Próximas ações
+1. Conferir HEAD e #234; obter CI para cec1dd2.
+2. Confirmar 45 unitários, 15 instrumentados, XMLs e APK; corrigir apenas falhas comprovadas.
+3. Integrar perfis Automático/Economia/Normal à UI e reduzir efeitos/tarefas secundárias sem interromper áudio, ACKs ou sincronização ao vivo.
+4. Implementar multitarefa externa real, telefone livre, teclado/mouse, foco, hot-plug, resolução/densidade, rotação e sleep/wake.
+5. Continuar paridade nativa: fila/Próxima, letras/sync, Bíblia, biblioteca, Pedidos e integração opcional.
+
+## Documentos
+- MEMORIA_CONTINUA.md
+- docs/ANDROID_ARCHITECTURE.md
+- docs/ANDROID_IMPLEMENTATION_LOG.md
+- docs/ANDROID_BUILD_INDEX.md
+- docs/ANDROID_POWER_THERMAL_STRATEGY.md
+- docs/ANDROID_CONTINUITY_2026-12-03_BUILD-233.md
+
+## Restrições
+Somente feature/android-foundation; não alterar main, não fazer merge, não tocar Windows/PC/workflows Windows; minSdk 23; sem root/Shizuku; diferenciar código, CI, emulador e homologação física.
+
+## Comando de retomada
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DA BRANCH feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os documentos Android listados. Verifique #234 (47176017977) e obtenha CI no HEAD cec1dd2cf130e8541aced9f5823ff386acdec16e, validando Kotlin stdlib no androidTest e o monitor de bateria/térmica. Priorize desktop externo independente enquanto o telefone usa outros apps. Não recomece, não altere Windows/main, não faça merge, mantenha minSdk23 e sem root/Shizuku. Atualize os registros Markdown.
+
+---
+
+# RETOMADA ATUAL — Lyravoxen Android / Desktop DeX
+
 Atualizado em 03/12/2026, após correção da fixture de importação via ContentResolver.
 
 ## Repositório e ponto exato
