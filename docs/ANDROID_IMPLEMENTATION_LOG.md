@@ -28,3 +28,31 @@ Somente `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt` foi al
 ### Validação pendente
 
 O workflow `Android APK build` está configurado para ser acionado por push nesta branch quando arquivos Android mudam. Confirmar no GitHub Actions se a compilação conclui; corrigir eventuais erros antes de distribuir o APK.
+
+
+## 2026-12-02 — continuação da implementação adaptativa e correção do CI
+
+Branch: `feature/android-foundation`
+
+### Interface Android
+- Atualizado `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt` com estrutura adaptativa: navegação lateral em telas largas e abas horizontais em telas estreitas.
+- Áreas disponíveis: Ao Vivo, Letras, Próxima Música, Bíblia e Ajuda.
+- Letras: editor e cartões de blocos; em telas largas, distribuição em três colunas para leitura/seleção.
+- Próxima Música: área ampla reservada para pesquisa/navegação e painel secundário compacto em telas largas.
+- Tema claro/escuro e prévia local de projeção.
+- Atenção: vários controles ainda são demonstrativos; a seleção de bloco altera a prévia local, mas ainda não comanda uma tela externa.
+
+### CI Android
+- A execução anterior revelou falha na configuração do Android SDK por solicitação do pacote legado `tools`.
+- Atualizado `.github/workflows/android-build.yml` para solicitar `platform-tools` e aceitar as licenças, sem pedir o pacote legado.
+- Commit da correção: `da7b3810ab55a3dc9a553202d23ecf59e089f677`.
+- Execução iniciada: [Android APK build #5](https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046), run ID `47003631046`.
+- Última consulta: JDK, Android SDK, Gradle e verificação `gradle tasks` concluídos; compilação Kotlin em andamento. Geração e upload do APK ainda pendentes. Não declarar build aprovado até consultar o resultado final.
+
+### Proteção de escopo
+- Trabalho restrito à branch Android; nenhum arquivo da aplicação Windows foi intencionalmente alterado nesta etapa.
+- Não fazer merge para `main` sem autorização.
+
+### Continuidade
+- Criado `RETOMADA_ATUAL.md` com ponto exato de parada, decisões, commits, pendências ordenadas e instruções para a próxima conversa.
+- Na retomada, ler `RETOMADA_ATUAL.md`, este histórico e consultar novamente o estado do GitHub Actions antes de qualquer alteração.
