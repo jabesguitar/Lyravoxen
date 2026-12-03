@@ -1,0 +1,280 @@
+# Lyravoxen — Device Guardian + Freeze Guardian
+**Atualizado:** 03/12/2026  
+**Projeto:** Lyravoxen Android / Desktop DeX  
+**Branch autorizada:** `feature/android-foundation`  
+**Estado:** APROVADO PELO USUÁRIO PARA IMPLEMENTAÇÃO PROGRESSIVA  
+**Compatibilidade mínima:** Android API 23; recursos avançados sempre condicionados à API e ao hardware.
+
+> Este documento consolida os requisitos do usuário, a proposta Device Guardian anterior e a nova frente Freeze Guardian. Ele separa claramente requisitos aprovados, código já existente, propostas técnicas e validações ainda pendentes.
+
+## 1. Objetivo e regra de prioridade
+
+O Lyravoxen precisa permanecer estável em duas situações simultâneas:
+
+1. **Desktop externo / DeX:** interface projetada no monitor continua funcional mesmo quando o usuário usa o telefone para chamadas, WhatsApp ou outros aplicativos, dentro das capacidades reais do Android e do fabricante.
+2. **Telefone + áudio:** a tela do celular permanece responsiva enquanto a música toca, a fila e as letras são atualizadas e os módulos de Pedidos/Biblioteca continuam operando.
+
+A ordem de prioridade de recursos é:
+1. manter o áudio solicitado pelo usuário e a MediaSession;
+2. preservar fila, posição, letras/sincronização e estado do desktop;
+3. preservar pedidos recebidos, ACKs e dados locais;
+4. manter controles essenciais e reconexão;
+5. reduzir ou adiar animações, previews, polling e tarefas secundárias.
+
+**Nunca economizar recursos interrompendo arbitrariamente a música, descartando ACKs, apagando downloads válidos ou fechando a sessão externa que deveria continuar ativa.**
+
+## 2. Requisitos permanentes fornecidos pelo usuário
+
+- Projeto Android APK nesta etapa; não voltar à versão Windows/PC.
+- Desktop Android externo real, sem paliativos como objetivo principal.
+- Telefone livre para outros aplicativos enquanto o monitor externo continua com o desktop, quando o sistema/dispositivo suportar.
+- minSdk 23; sem root e sem Shizuku.
+- Não alterar `main`, não fazer merge sem autorização e trabalhar na branch `feature/android-foundation`.
+- Não modificar código nem workflows Windows.
+- Compatibilidade ampla, inclusive aparelhos modestos; evitar serviços pagos e APIs pagas.
+- Preservar as funcionalidades do Lyravoxen: Ao Vivo, Letras e sincronização, Próxima Música/fila, Bíblia, Pedidos, Biblioteca Offline, áudio local/online e reconexão.
+- Pedidos devem sobreviver a quedas de rede; ACK somente após confirmação real.
+- Biblioteca offline deve preservar arquivos, validar importação e cumprir TTL solicitado.
+- O áudio deve continuar em segundo plano por serviço de mídia legítimo, não por serviço genérico artificial.
+- Não confundir compilação, testes unitários, instrumentação/emulador e homologação física.
+
+## 3. Estado técnico já existente (não confundir com plano futuro)
+
+- Aplicativo Android Kotlin + Jetpack Compose.
+- Media3 ExoPlayer + MediaSessionService para áudio.
+- SAF para importação de áudio.
+- WorkManager para limpeza offline programada.
+- Android Keystore AES/GCM para token de Pedidos.
+- ACK explícito de pedidos; HTTP 200 genérico não basta.
+- OfflineRequestStore com armazenamento privado, validação de caminhos e recuperação de índice.
+- DisplayManager / Presentation para display secundário; estado compartilhado parcialmente com a interface.
+- AndroidPowerMonitor e DevicePowerPolicy já implementados como primeira camada:
+  - bateria e estado de carga;
+  - Battery Saver;
+  - status térmico em API29+;
+  - polling de Pedidos NORMAL 20s, BATTERY_SAVER 60s, THERMAL_GUARD 90s.
+- Esta primeira camada não é ainda um Device Guardian completo: o modo de redução visual e adiamento de trabalho ainda precisa ser conectado de forma ampla e mensurável.
+
+### Limitação DeX crítica ainda aberta
+O `ExternalDesktopController` fecha a `Presentation` em `Activity.ON_STOP`. Isso conflita com o requisito de manter o desktop externo enquanto o usuário usa outros apps no telefone. Investigar Activity/task dedicada no display externo e capacidades Android 16 QPR3/Connected Displays/Desktop Windowing, com fallback Presentation quando necessário. Não remover guardas de lifecycle sem arquitetura e testes próprios.
+
+## 4. Device Guardian — proteção de aparelho aprovada
+
+### 4.1 Thermal Guard
+- PowerManager thermal status API29+; thermal headroom API30+ apenas se suportado.
+- Histerese para não alternar perfis repetidamente.
+- Estados NORMAL, WARM, HOT e CRITICAL derivados dos estados oficiais.
+- Reduzir animações, previews, polling e tarefas adiáveis gradualmente.
+- Em estado crítico preservar áudio, fila, dados e reconexão essencial.
+- Nunca tentar alterar clock, governor, thermal daemon ou desabilitar proteção do fabricante.
+- Não interpretar thermal headroom como temperatura física.
+
+### 4.2 Battery & Charging Guardian
+- Monitorar bateria, carregamento e Battery Saver.
+- Perfis Automático, Economia e Normal.
+- Evitar wake locks permanentes e polling redundante.
+- WorkManager somente para trabalho adiável/persistente; não usar para sincronização em tempo real.
+- Manter a reprodução e o desktop de acordo com o estado real da sessão.
+- Orientação de hardware: carregador USB-C PD compatível, cabo/dock confiáveis, ventilação e evitar calor externo. O app não controla corrente/tensão.
+
+### 4.3 Adaptive Rendering & GPU
+- Detectar suporte a Adaptive Refresh Rate (ARR); Android 15 QPR1+ e HAL compatível, sem presumir disponibilidade.
+- Letras estáticas não devem provocar redraw contínuo.
+- Separar clock do áudio de animações visuais.
+- Reduzir transições, efeitos e visualizadores em economia/térmico.
+- Resolução e taxa de atualização externas só podem ser ajustadas quando o display/pipeline realmente expuser suporte e após medição.
+- Não forçar 720p/1080p ou 30/60 Hz sem verificar modos aceitos.
+
+### 4.4 Memory Guardian
+- ComponentCallbacks2.onTrimMemory para liberar caches reconstruíveis.
+- Limites para imagens, miniaturas, WebView, previews e buffers auxiliares.
+- Carregamento sob demanda; evitar manter árvores Compose/superfícies duplicadas.
+- Persistir estado essencial antes de liberar UI.
+- Não usar System.gc() como rotina de gerenciamento.
+
+### 4.5 CPU & Workload Guardian
+- PerformanceHintManager API31+ para workloads medidos, se útil.
+- SystemHealthManager CPU/GPU headroom API36+ somente quando suportado.
+- Concorrência limitada; parsing, hashing, I/O e rede fora da main thread.
+- Evitar loops de polling, timers redundantes e recomposição contínua.
+- Sem controle de clocks/prioridades globais.
+
+### 4.6 Storage & Data Integrity Guardian
+- Verificar espaço antes de importações/downloads.
+- Gravar em arquivo temporário, validar tamanho/hash e renomear atomicamente.
+- Nunca apagar cópia antiga antes de validar a nova e confirmar o índice.
+- Operações de catálogo transacionais e migrações versionadas.
+- TTL pelo WorkManager; evitar varreduras repetidas em recomposição.
+- Nunca registrar tokens ou URLs privadas em logs.
+
+### 4.7 Connectivity & USB Guardian
+- ConnectivityManager.NetworkCallback; retries exponenciais com jitter.
+- Distinguir falta de internet, timeout, servidor indisponível, autenticação e rede local.
+- Não usar MAC/IP como identidade permanente.
+- DisplayManager para hot-plug; USB attach/detach e permissões sob demanda.
+- USB-C não garante saída de vídeo. DisplayLink somente com hardware, driver, licença e consumo validados.
+
+### 4.8 Session Continuity & Crash Recovery
+- Persistir posição, fila, seção, bloco de letra e estado de conexão em pontos seguros.
+- Reconexão idempotente; não duplicar Player, MediaSession, receivers ou observers.
+- MediaSessionService ativo somente enquanto playback ou operação de mídia legítima exigir.
+- ApplicationExitInfo API30+ para diagnosticar encerramentos.
+- ProfilingManager API35+/36+ somente quando suportado e com dados mínimos/privacidade.
+- Não manter serviço foreground genérico para impedir o sistema de encerrar a interface.
+
+## 5. Freeze Guardian — prevenção de travamentos e engasgos
+
+### 5.1 Main Thread / ANR Guard
+- Regra absoluta: nada de rede, leitura/escrita de arquivos, hashing, parsing pesado, consultas demoradas ou espera de locks na main thread.
+- Kotlin Coroutines com Dispatchers.IO para I/O e Dispatchers.Default para CPU; escopo estruturado, cancelamento e timeouts.
+- Não bloquear a main thread com runBlocking, Thread.sleep, Future.get ou Mutex.wait.
+- StrictMode habilitado em debug/testes para detectar disk/network access acidental na main thread.
+- Serviços, BroadcastReceivers e callbacks devem fazer trabalho mínimo e delegar o restante.
+- Operações canceláveis devem ser interrompidas ao perder relevância; não cancelar o player por mudança de Activity.
+- Não criar watchdog que mate o processo ou force restart automaticamente.
+
+### 5.2 Compose/UI Freeze Guard
+- Investigar recomposições excessivas com Compose tracing.
+- Estabilizar parâmetros/state; usar derivedStateOf/snapshotFlow apenas onde medição demonstrar benefício.
+- Não atualizar relógios/estado visual a cada frame sem necessidade.
+- Listas longas com LazyColumn/LazyRow e keys estáveis.
+- Separar estado de player de estado visual; mudanças de posição do áudio não devem recompor toda a tela.
+- Evitar parsing de letras, carregamento de imagens e WebView na composição.
+- Manter placeholders/progressos responsivos para tarefas demoradas.
+- Não trocar automaticamente para renderização por software como suposta correção de GPU.
+
+### 5.3 Frame / Jank Guardian
+- Usar FrameTimeline/Perfetto e Android Studio jank detection para localizar slow/frozen frames.
+- Metas de referência: frame de 60 Hz em torno de 16,7 ms; tratar frames acima de 700 ms como congelamento visual grave; ANR é problema distinto e prioritário.
+- Medir p50/p95/p99 de navegação, troca de seção, abertura de Bíblia, fila e retorno do desktop.
+- Reduzir animações e superfícies pesadas em thermal/economy, mas apenas após identificar gargalo.
+- JankStats/FrameMetrics podem ser avaliados para telemetria local de baixo custo, respeitando API e overhead.
+
+### 5.4 Audio Continuity Guard
+- Player e MediaSession permanecem dentro do MediaSessionService; Activity/Compose só controlam por MediaController.
+- Não recriar ExoPlayer ao girar tela, trocar aba, perder foco de janela ou alternar display.
+- Não fazer prepare/release, acesso a arquivo, rede ou decodificação manual na main thread.
+- Preservar AudioFocus, AudioAttributes, tratamento de ACTION_AUDIO_BECOMING_NOISY e troca de saída (Bluetooth/USB/HDMI).
+- Tratar callbacks de underrun/erro/estado do Media3 com diagnóstico; não reduzir buffers agressivamente sem prova.
+- Testar áudio por pelo menos 30 minutos com telefone em uso, monitor externo conectado e alternância de apps.
+- Mudanças de UI, thermal mode e hot-plug não devem reiniciar a sessão de áudio.
+- Quando o sistema/fabricante retirar recursos, recuperar de forma segura e reportar claramente; não prometer continuidade impossível.
+
+### 5.5 DeX / External Display Freeze Guard
+- Separar ciclo de vida do player, desktop externo e tela do telefone.
+- A tela do telefone pode parar/recriar sem destruir a sessão externa quando o sistema suportar Activity/task independente.
+- Não compartilhar objetos View/Compose entre displays; compartilhar somente estado/modelos/serviços.
+- Debounce de eventos de hot-plug; impedir reconexões duplicadas e tempestade de recriação.
+- Não executar operações de rede ou persistência dentro de callbacks de display.
+- Testar troca de resolução, rotação, monitor removido/reconectado, sleep/wake, troca de janela e app em segundo plano.
+- Limitar animações e superfícies simultâneas quando GPU/thermal headroom cair.
+- Presentation é fallback para dispositivos sem desktop windowing real, não prova de independência de lifecycle.
+
+### 5.6 Concurrency / Backpressure Guard
+- Limitar simultaneidade de downloads, thumbnails, sincronização e parsing.
+- Uma única fonte de verdade para fila e player; serializar mutações da fila.
+- Coalescer atualizações de estado e cancelar consultas antigas quando nova busca substituir a anterior.
+- Usar retry exponencial com jitter, circuit-breaker simples para endpoints indisponíveis e cache local.
+- Evitar tempestade de requests ao reconectar rede/monitor.
+- WorkManager para limpeza e manutenção adiável; rede de pedidos em tempo real permanece em mecanismo próprio com backoff.
+
+### 5.7 Memory / Resource Leak Guard
+- Detectar Activities, Presentations, WebViews, receivers, listeners e MediaControllers retidos indevidamente.
+- Liberar recursos vinculados à UI no lifecycle correto, sem liberar recursos pertencentes ao serviço de áudio.
+- LeakCanary somente em debug.
+- Monitorar PSS/heap/GC e estabilidade de memória em sessões longas.
+- Não usar System.gc() nem matar outros apps.
+
+### 5.8 Crash / ANR Recovery
+- Coletar ApplicationExitInfo quando disponível; agrupar causa e versão, sem conteúdo pessoal.
+- Capturar relatórios de instrumentação e traces locais com consentimento.
+- Não reiniciar em loop; restaurar estado persistido e informar quando a sessão foi interrompida pelo sistema.
+- ProfilingManager/Perfetto para diagnóstico direcionado; sem upload automático de letras, pedidos, tokens ou URLs privadas.
+
+## 6. Plano de qualidade e testes
+
+### Cenários obrigatórios
+1. Celular em tela normal + áudio local + navegação entre abas.
+2. Celular em tela normal + áudio online + chamadas/alternância de apps.
+3. Monitor externo + desktop ativo + telefone navegando em WhatsApp/outros apps.
+4. Monitor externo + áudio ativo + fila/Next/lyrics + teclado e mouse.
+5. Monitor removido/reconectado durante áudio.
+6. Rede cai/retorna durante pedidos e reprodução.
+7. Battery Saver, bateria baixa, thermal status moderado/severo e memória sob pressão.
+8. Importação/limpeza offline durante áudio e navegação.
+9. Sessão longa de 30–120 minutos em hardware real.
+
+### Ferramentas
+- StrictMode em debug/testes.
+- Macrobenchmark para startup, troca de telas, scroll e reconexão.
+- Baseline Profiles para fluxos frequentes; medir em dispositivo real.
+- Perfetto + FrameTimeline + Compose tracing para jank/frozen frames.
+- Android Studio CPU/Memory/Energy Profiler.
+- LeakCanary apenas debug.
+- ApplicationExitInfo e ProfilingManager quando disponíveis.
+- Testes de unidade para políticas e backoff; instrumentados para lifecycle, ContentResolver, MediaSession e displays.
+- Relatórios JUnit/XML publicados por workflow.
+
+### Critérios de aceite
+- Nenhum ANR reproduzível nos cenários cobertos.
+- Nenhum frozen frame recorrente acima de 700 ms nos fluxos críticos sem causa conhecida e mitigação registrada.
+- Sem underruns audíveis em teste de 30 segundos de referência e sem interrupções em sessão longa de homologação.
+- Player/MediaSession não recriados por rotação, troca de aba ou lifecycle da Activity.
+- Sem crescimento de memória sem limite em sessão longa.
+- Sem perda de fila, letra, posição, ACK, pedido ou arquivo em falha de rede/display.
+- Reconexão idempotente e sem tempestade de tarefas.
+- Sem crash por API ausente em API23–28.
+- Toda melhoria de desempenho deve ter medição comparável; não divulgar percentual sem dados.
+
+## 7. Sequência de implementação autorizada
+
+1. **Estabilizar CI atual e a fixture de áudio de androidTest.**
+2. Revisar o AndroidPowerMonitor/DevicePowerPolicy: histerese, thermal headroom opcional e testes.
+3. Implementar Freeze Guard básico: StrictMode debug, auditoria de main thread, dispatchers/timeout/backpressure.
+4. Isolar estado de UI e player; validar MediaSessionService e áudio sob troca de Activity.
+5. Implementar Memory Guardian e limites de caches.
+6. Corrigir lifecycle do desktop externo para independência real; não quebrar fallback Presentation.
+7. Implementar redução visual adaptativa e ARR somente com feature detection.
+8. Storage Integrity, Connectivity/USB e recuperação.
+9. ApplicationExitInfo/profiling local.
+10. Macrobenchmark, Baseline Profiles, Perfetto e testes físicos prolongados.
+
+Cada etapa deve ter commits pequenos, testes, CI e atualização de `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_IMPLEMENTATION_LOG.md` e `docs/ANDROID_BUILD_INDEX.md`.
+
+## 8. CI auditada em 03/12/2026 — build #238
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225
+- Commit testado: `cec1dd2cf130e8541aced9f5823ff386acdec16e`.
+- Compilação Kotlin/layout: passou.
+- Setup do emulador: passou.
+- Instrumentação: falhou em 1 de 15 testes.
+- Falha: `OfflineRequestStoreInstrumentedTest.replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot`, assertion “Test provider did not accept audio fixture”.
+- Logcat: `NoClassDefFoundError: kotlin.jvm.internal.Intrinsics` ao carregar `OfflineTestAudioProvider.call` no processo `com.lyravoxen.android.test`.
+- APK e upload do APK foram pulados; relatórios foram publicados como artifact ID `15760053153`.
+- Correção subsequente já iniciada: provider Kotlin foi substituído por implementação Java sem dependência do runtime Kotlin:
+  - remoção Kotlin: commit `4a9996fb6e63d43d8856f9338211c67ad488095d`;
+  - provider Java: commit `9fa3e478fc7242c7b90040ee3958dce0de6f2335`.
+- A correção ainda precisa de CI verde; não declarar APK validado antes da execução.
+
+## 9. Fontes oficiais de tecnologia
+
+- ANR / main thread: https://developer.android.com/topic/performance/anrs/keep-your-app-responsive
+- Slow/frozen frames: https://developer.android.com/topic/performance/vitals/render
+- FrameTimeline/jank detection: https://developer.android.com/studio/profile/jank-detection
+- Medição de performance: https://developer.android.com/topic/performance/measuring-performance
+- Macrobenchmark/Baseline Profiles: https://developer.android.com/codelabs/android-baseline-profiles-improve
+- Media3 playback app: https://developer.android.com/media/androidx/media3
+- Media3 background playback: https://developer.android.com/media/media3/session/background-playback
+- PowerManager: https://developer.android.com/reference/android/os/PowerManager
+- PerformanceHintManager: https://developer.android.com/reference/android/os/PerformanceHintManager
+- ComponentCallbacks2: https://developer.android.com/reference/android/content/ComponentCallbacks2
+- Adaptive Refresh Rate: https://developer.android.com/develop/ui/views/animations/adaptive-refresh-rate
+- ProfilingManager: https://developer.android.com/reference/android/os/ProfilingManager
+- SystemHealthManager: https://developer.android.com/reference/android/os/SystemHealthManager
+
+## 10. Limites e honestidade técnica
+
+O Lyravoxen pode reduzir o trabalho que ele próprio executa e melhorar sua recuperação, mas não pode garantir que qualquer Android nunca trave. O sistema operacional, o fabricante, a RAM, o SoC, o driver de vídeo, o dock, o monitor, a temperatura ambiente e outros aplicativos influenciam o resultado. Não há API pública universal para controlar clocks ou corrente de carga. A homologação final exige aparelhos e acessórios físicos representativos.
+
+---
+**Regra de continuidade:** sempre consultar este documento e `RETOMADA_ATUAL.md` antes de iniciar nova etapa; continuar do HEAD real, nunca reconstruir o projeto do zero.
