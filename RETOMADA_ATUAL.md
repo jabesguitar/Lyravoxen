@@ -162,3 +162,46 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - [ ] Cada função só será marcada concluída após teste real.
 
 **Regra de continuidade:** não declarar o projeto Android completo. O APK #5 é uma compilação debug válida para primeiro teste de interface, com as limitações acima. Branch Windows e `main` permanecem intocadas.
+
+
+---
+
+## CONTINUIDADE — PORTABILIDADE WINDOWS → ANDROID/DeX — 02/12/2026
+
+### Diretriz do usuário
+Ler e estudar o código Windows como fonte funcional e transferir o que for possível para Android/DeX. **Não modificar arquivos Windows, não mesclar branches e não alterar main.** Objetivo: concentrar o máximo de recursos num único pacote antes de pedir o teste físico do usuário.
+
+### Leitura da implementação Windows
+Foram inspecionados diretamente os serviços/fluxos existentes, incluindo:
+- `MainWindow.Remote.cs`: mapa de comandos aceitos pelo servidor remoto e fluxo de autenticação PIN.
+- `RemoteControlServer.cs`: HTTP local, rota `/api`, PIN, pedidos, áudio e QR.
+- `MainWindow.RemoteLive.cs`: envio de letras atual/próxima, estimativa de tempos, marcação por toque e estado de sincronização.
+- `MainWindow.RemoteQueue.cs` e `MainWindow.NextLyrics.cs`: fila, preparar/tocar próxima, consulta e confirmação de letra, biblioteca e nomes.
+- `BibleReaderService.cs`: Midvash, versões autorizadas e cache de livros/capítulos.
+- `TapSyncPlanner.cs`: separação de estrofes, estimativa de início e construção de cues.
+
+### Portado para Android nesta etapa
+- Cliente remoto agora interpreta JSON e erros HTTP/PIN do endpoint Windows.
+- Tela Ao Vivo: endereço IP/porta e PIN persistidos, teste de estado, play/pausa, encerrar, frase anterior/próxima, limpar telão e voltar ao automático.
+- Próxima Música: player YouTube incorporado oficial e busca, preparar/trocar próxima, tocar próxima, adicionar à fila, avanço automático, seek/volume, verificar/confirmar letra, corrigir nomes e busca Vagalume usando a chave já configurada no Windows.
+- Letras: biblioteca local persistente no aparelho, enviar letra para faixa atual/próxima, estimar tempos e iniciar/marcar/desfazer/finalizar/cancelar marcação no Windows.
+- Bíblia: consulta dos livros/capítulos pela mesma API Midvash e versões listadas no serviço Windows; cache local privado; comandos para projetar capítulo/limpar telão no PC.
+- Projeção independente: classe Android `Presentation` para enviar blocos selecionados a display secundário que o Android classifique como Presentation.
+- Todas as alterações permanecem sob `android/**`; nenhum arquivo Windows foi alterado intencionalmente.
+
+### Limites conhecidos — não prometer paridade total ainda
+- Comandos remotos exigem PC, Windows Lyravoxen ativo, rede local e PIN.
+- Player Android é o embed oficial do YouTube; depende de internet/políticas do YouTube, sem extração ou remoção de anúncios.
+- Biblioteca local guarda metadados e letras, não áudio protegido.
+- Sincronização temporal/estimativa e marcação por toque executadas no Windows conectado; reconhecimento automático Android ainda não existe.
+- Bíblia exige internet na primeira consulta; depois capítulos consultados ficam em cache local.
+- Projeção Android Presentation depende de o DeX/dock expor display secundário; ainda não testada em hardware real.
+- APK é debug, não release assinada.
+
+### Build
+- O build #5 aprovado pertence à fundação anterior, não valida as novas funções.
+- Commits recentes de portabilidade e build runs #7 em diante devem ser consultados; o último commit desta atualização documental e o Actions correspondente devem ser verificados antes de distribuir o APK.
+- Próximo passo: aguardar o Actions do HEAD mais recente, corrigir erros de compilação; somente após sucesso baixar o artefato daquele commit.
+
+### Teste único desejado pelo usuário
+Depois de build verde, usuário fará uma sessão de teste integrada, quando tiver montado celular + DeX/dock + HDMI + teclado/mouse. Checklist único: instalação/abertura/ícone; interface ampla e celular; player YouTube; conexão PC/IP/PIN; play/pausa e seek; preparar/tocar próxima/fila; envio de letra; marcação/estimativa; leitura bíblica/cache/projeção Windows; projeção Presentation em tela externa; persistência da biblioteca; reconexão/rede. Coletar todas as pequenas correções depois dessa rodada, sem pedir testes fragmentados antes.
