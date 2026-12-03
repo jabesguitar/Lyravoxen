@@ -9,6 +9,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import java.io.File
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
