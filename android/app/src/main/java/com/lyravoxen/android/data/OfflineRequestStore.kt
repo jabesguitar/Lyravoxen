@@ -63,10 +63,21 @@ class OfflineRequestStore(context: Context) {
     private val metadata = File(root, "index.json")
     private val indexBackup = File(root, "index.json.bak")
     private val lock = Any()
+    @Volatile private var storageErrorMessage: String? = null
+
+    /** Non-null when the catalog could not be read safely; stored audio files are left untouched. */
+    fun storageWarning(): String? = storageErrorMessage
 
     fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
-        readRecords().filter { managedFile(it.localPath)?.isFile == true && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
-            .sortedByDescending { it.savedAt }
+        try {
+            val records = readRecords()
+            storageErrorMessage = null
+            records.filter { managedFile(it.localPath)?.isFile == true && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
+                .sortedByDescending { it.savedAt }
+        } catch (error: Exception) {
+            storageErrorMessage = error.message ?: "O índice da biblioteca offline não pôde ser lido."
+            emptyList()
+        }
     }
 
     fun find(requestId: String): OfflineRequestCopy? = all().firstOrNull { it.requestId == requestId }
