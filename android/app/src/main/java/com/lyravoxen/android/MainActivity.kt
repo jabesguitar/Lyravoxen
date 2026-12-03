@@ -124,18 +124,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
-        externalDesktop.update(
+        WebDesktopReceiverHolder.instance.update(
             DesktopSnapshot(
                 section = section,
                 title = title,
                 artist = artist,
                 lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
-                status = "Modo Android independente",
-                blocks = splitStanzas(lyrics),
-                currentBlock = currentBlock
+                status = "Receptor local Lyravoxen"
             )
         )
-        WebDesktopReceiverHolder.instance.update(DesktopSnapshot(section, title, artist, projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics, "Receptor local Lyravoxen"))
     }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
@@ -240,7 +237,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 currentBlock = currentBlock,
                 audioTitle = currentAudioTrack.ifBlank { localAudioName },
                 audioPlaying = audioPlaying,
-                audioQueueCount = AudioQueueStore.decode(localAudioUris).size
+                audioQueueCount = AudioQueueStore.decode(localAudioUris).size,
+                bibleReference = bibleChapter?.let { "${it.book} ${it.chapter}" } ?: bibleReference,
+                bibleVersion = bibleChapter?.version ?: bibleVersion,
+                bibleText = bibleChapter?.verses?.mapIndexed { index, verse -> "${index + 1}. $verse" }?.joinToString("\n").orEmpty(),
+                nextQuery = search,
+                remoteStatus = remoteStatus
             )
         )
     }
