@@ -356,3 +356,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Run `47029076285`, commit `67cce33fc3fa07285f1e5656bad5f171bec1b267`: success; artifact `15683087648`, 12.816.390 bytes, SHA-256 `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285/artifacts/15683087648).
 - Ajuda agora descreve corretamente workspace completo, compartilhamento de estado, Presenter espelhamento, Direct SDK ainda não integrado/licença pendente e testes físicos pendentes.
 - #134, #135, #136 em andamento/fila. Índice: `docs/ANDROID_BUILD_INDEX.md`; registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-133.md`.
+
+
+
+## Build #134 aprovada — breakpoint responsivo unificado
+
+- Run `47029309386`, commit `e6e6af0174ea8251def5e44c894d1be040527d77`: success; artifact `15682762299`, 12.816.484 bytes, SHA-256 `7c387c9e0115a0a88ef358e46841e4c919273713755d9eae83fa9ba75bfc0b75`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386/artifacts/15682762299).
+- Telefone e monitor agora usam a mesma política `DesktopLayoutProfile.isCompact(widthDp,heightDp)`; layout considera largura e altura lógica/densidade, não apenas largura.
+- #135 guarda eventos de lifecycle duplicados; #136 declara USB Host opcional; #137 esclarece licença Direct. Runs `47029475485`, `47029512447`, `47029803412` em andamento.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-134.md`; índice atualizado.
