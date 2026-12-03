@@ -381,3 +381,8 @@ CI #60 (run ID 47016349727) aprovado no commit ccf1cc560dbf75084ddc05fa8f3432733
 ## CI #62 — restauração idempotente da fila
 
 CI #62 (run ID 47016799403) aprovado no commit 67c82ab594839d1a4ff8a402e06b563f936fc513. Compilação, APK e upload concluídos. Artefato ID 15676766606; 12.770.596 bytes; SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0. A restauração compara as URIs salvas com a fila do MediaController, preservando a fila ativa quando já corresponde ao armazenamento. Próxima tarefa: controles sincronizados de áudio na janela desktop externa.
+
+
+## CI #67 — MediaSession compartilhado com Presentation
+
+CI #67 (run ID 47017463145) passou após correção do import Context que causou falha no #66. Commit: 11bdc9870534f839c51f6434c62fb42bc2ecf893. Artefato ID 15677534196; 12.775.276 bytes; SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. O shell externo exibe metadado/estado do áudio e aciona play/pause no mesmo MediaController do telefone via callback compartilhado. Tecla Media Play/Pause também suportada. A validação CI não substitui teste real.
