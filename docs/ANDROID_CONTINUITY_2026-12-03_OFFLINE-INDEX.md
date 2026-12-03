@@ -262,3 +262,27 @@ A execução final do código de armazenamento offline (HEAD Android #182) foi c
 2. Se verde, não empilhar novos commits de UI imediatamente; avaliar manualmente o APK em Android real para navegação da subview, reprodução, preservação de fila e remoção.
 3. Expandir testes reais de import e rede, depois WorkManager API23 e Keystore.
 4. Manter claro: emulador secondary display não é teste físico DeX.
+
+
+## Auditoria da Biblioteca Offline e falhas intermediárias (03/12/2026)
+
+### Erros exatos encontrados após a primeira implementação
+- #186 run 47158137195, commit 9b65c39: MainActivity.kt:1419 unresolved reference offlineUnavailableIds. Causa: variável em MainActivity foi usada dentro de RequestsScreen sem parâmetro. Corrigido em commit ad88a9c.
+- #185 run 47158066279 / commit 31e9f1d: mesmo erro porque é commit anterior à correção.
+- #187 run 47158570268, #188 run 47158646214, #191 run 47158883893 e #192 run 47158898501: mesmo unresolved reference, todos commits anteriores ao ad88a9c.
+- #190 run 47158769737 e #193 run 47158923522: Conflicting overloads em MainActivity.kt linhas 324/341/399/432 e ambiguidades nas referências playOfflineCopy/removeOfflineCopy. Causa: duas implementações da mesma função foram adicionadas sequencialmente durante a edição.
+- #192 também indicou nomes de argumentos antigos unavailableIds e onRefresh em um commit intermediário; os parâmetros atuais são offlineUnavailableIds e onRefreshOffline.
+- Correção dos duplicados enviada em df856b763024aa61dfb114d565f5f1db9ce86265: remove exclusivamente os dois blocos antigos, mantém uma implementação de cada função, playOfflineCopy e removeOfflineCopy.
+- Run #197 (47159348222) valida exatamente df856b7. Na última consulta status in_progress, etapa de compilação Kotlin ativa; sem falha declarada. Aguardar compile, instrumentation, assemble e artifact antes de aprovar.
+
+### Estado atual do MainActivity no HEAD
+- Uma função playOfflineCopy e uma removeOfflineCopy — conferido no arquivo atual.
+- RequestsScreen recebe offlineUnavailableIds e duas instâncias passam o argumento, telefone e Presentation.
+- Ações Tocar/Remover conectadas nos dois shells.
+- O refresh lista todos os records e mantém IDs cujo arquivo não existe; a UI exibe aviso Arquivo não encontrado neste dispositivo, desabilita tocar e oferece remover o registro.
+- Verificações físicas de arquivo ocorrem em Dispatchers.IO no refresh/save/import, não na composição dos cards.
+- Reprodução usa MediaController.addMediaItem, seekTo, prepare, play; preserva a playlist existente e não começa automaticamente. Não usa setMediaItem, que apagaria fila.
+- Remoção verifica se a cópia está tocando e impede remover até pausar.
+- ATENÇÃO: confirmar se remover cópia pausada que permaneça na playlist deve também remover a entrada do controller antes de apagar o arquivo; a versão mantida bloqueia apenas a cópia atualmente tocando, evitando apagar arquivo em uso durante a reprodução, mas pode deixar referência pausada na playlist.
+- A biblioteca e playback precisam de teste físico. Nenhum teste de UI Compose dedicado foi adicionado porque o projeto não possui Compose UI test dependency.
+
