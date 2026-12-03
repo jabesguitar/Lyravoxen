@@ -374,3 +374,31 @@ A pesquisa encontrou projetos úteis como referência, mas nenhum deve ser copia
 - Taskbar (Apache-2.0): https://github.com/farmerbb/Taskbar
 - MagicDesk (GPL-3.0): https://github.com/mekhontsev/magicdesk
 - OpenDisplay Android: https://github.com/josepacelli/opendisplay-android
+
+
+## Pesquisa complementar — desktop Android e toolchain (03/12/2026)
+
+### Connected displays e DeX
+
+- Android 16 QPR3 disponibiliza connected-display desktop windowing em dispositivos compatíveis; o sistema oferece janelas redimensionáveis e suporte a mouse/teclado. Manter a Activity adaptável, resizável e sem orientação fixa.
+- A MainActivity já declara `resizeableActivity=true` e `screenOrientation=unspecified`.
+- Presentation/DisplayManager é a saída secundária de letras/projeção; não substitui o desktop windowing nativo do sistema.
+- Android 17 adiciona per-display desktop windowing em displays elegíveis. Não usar APIs ocultas para contornar elegibilidade do sistema.
+- Emulador com display simulado é útil para testar Presentation, mas não comprova compatibilidade com cabo HDMI/DP Alt Mode, dock, Samsung DeX ou periféricos reais.
+- Jetpack WindowManager 1.5.1 é biblioteca oficial para form factors e multi-window; sua origem é foldables, então só adotar se métricas/adaptação de janela realmente precisarem dela. DisplayManager e APIs públicas continuam sendo a base de múltiplos displays.
+- Próximos testes: teclado/foco/atalhos, mouse/hover/scroll, hot-plug, troca de densidade/rotação, sleep/wake, displays múltiplos e retomada do player.
+
+### D8/R8 e Kotlin 2.5.0
+
+- Os builds instrumentados mostram warnings de parsing/rewrite de Kotlin metadata 2.5.0 com R8 9.1.31 (AGP 9.1.1). Não impediram a compilação, mas merecem avaliação antes de release/minificação.
+- A tabela oficial Android atualmente documenta suporte até Kotlin 2.4 e R8 9.1.29; o R8 upstream tem atualização de kotlin-metadata-jvm 2.4.0 descrita como suporte a Kotlin 2.5. Avaliar AGP 9.2.x + Gradle 9.4.1 em branch/commit isolado e executar toda a matriz antes de alterar a toolchain atual.
+- Não modificar AGP/Gradle apenas para remover warnings enquanto a execução #230 ainda está em validação.
+
+### Fontes oficiais
+- Connected displays (Android 16 QPR3): https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- Android desktop windowing / multi-display: https://source.android.com/docs/core/display/desktop-windowing
+- Teste de displays simulados e físicos: https://source.android.com/docs/core/display/multi_display/testing-dev-environment
+- Jetpack WindowManager 1.5.1: https://developer.android.com/jetpack/androidx/releases/window
+- Compose teclado e mouse: https://developer.android.com/codelabs/large-screens/add-keyboard-and-mouse-support-with-compose
+- Kotlin/D8/R8 compatibility: https://developer.android.com/build/kotlin-support
+- Kotlin 2.5.0 release: https://kotlinlang.org/docs/whatsnew25.html

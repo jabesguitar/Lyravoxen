@@ -1293,3 +1293,30 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Correção commit f88de1e13d045ad3d6a18aff55785279a5b89fea: OfflineTestAudioProvider agora declara queryRoots(projection: Array<out String>?) e constrói linha compatível com as colunas solicitadas. Isolado em src/androidTest; nenhuma validação de produção foi relaxada.
 - #209 / run 47166127254 criado para esse commit; na última consulta estava queued. Conclusão pendente. Não marcar SAF aprovado sem logs, XML e APK do run.
 - O arquivo RETOMADA_ATUAL.md foi atualizado para apontar a fila correta após #209; MEMORIA_CONTINUA.md conserva histórico e versões anteriores, que devem ser interpretados sob as decisões atuais Android-only.
+
+
+## 03/12/2026 — evolução após SAF #209 até #230
+
+### SAF de teste
+- Corrigida a declaração de provider exportado e, após evidência de SecurityException MANAGE_DOCUMENTS, fixture trocada de DocumentsProvider para ContentProvider genérico em androidTest.
+- Fixture usa getType(audio/mpeg), OpenableColumns.DISPLAY_NAME/SIZE e openFile; cache do pacote de teste é criado com mkdirs antes de gravar áudio.
+- Código de produção OfflineRequestStore não teve validações relaxadas.
+
+### Lifecycle desktop
+- Teste passa a mover tarefa para background e retornar a mesma ActivityManager.AppTask via moveToFront.
+- taskInfo é nullable e foi corrigido com safe call no commit 767248f.
+- Não houve mudança no ExternalDesktopController de produção.
+
+### Pedidos
+- RequestCommandAckPolicy exige mensagem positiva exata de setnext para o videoId esperado. HTTP 200 genérico não é aceito como ACK. Três testes unitários.
+
+### Biblioteca Offline
+- WorkManager 2.11.2 / work-testing 2.11.2, compatível com minSdk23. Worker periódico 24h, único, sem requisito de rede; purgeExpired em IO. A limpeza ao abrir permanece.
+
+### Credenciais
+- RequestTokenVault com Android Keystore AES/GCM, AAD, migração de preferência plaintext com commit atômico antes de remover legado e aviso de migração pendente. Token não usa rememberSaveable.
+
+### Evidência
+- XML #225: 45/45 unitários e 13/15 instrumentados; ACK 3/3, Worker 1/1, Keystore 3/3. Duas falhas remanescentes: lifecycle e diretório de fixture. Correções posteriores em 9cf3642, cd58824 e 767248f aguardam validação #230.
+- #230 run 47171055581: compile principal e unitários passaram; instrumentação estava em andamento. Nenhum APK aprovado ainda.
+- D8/R8 emitiu warnings de metadata Kotlin 2.5.0 com R8 9.1.31; não fatal, investigar antes de release/minificação.

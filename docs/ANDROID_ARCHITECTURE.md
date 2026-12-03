@@ -131,3 +131,23 @@ O módulo Android possui AudioQueueStore sem dependência Android para persistê
 ## Atualização CI #85 — biblioteca com mídia local
 
 Cada música salva no Android pode guardar as URIs SAF da fila de áudio associada. Ao carregar uma música, a fila correspondente é reconstruída e preparada; se não houver áudio associado, a fila anterior é pausada/limpa. Registros JSON antigos continuam carregando com áudio vazio. CI #85 aprovado, artefato ID 15677649969, SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Falta testar persistência real de permissões SAF após reinício e em diferentes provedores.
+
+
+## Arquitetura Android — limpeza offline e credenciais (03/12/2026)
+
+### Limpeza em segundo plano
+
+- `OfflineRequestCleanupWorker` é um CoroutineWorker que executa `OfflineRequestStore.purgeExpired()` em Dispatchers.IO.
+- `OfflineRequestCleanupScheduler` usa trabalho periódico único de 24 horas e `ExistingPeriodicWorkPolicy.KEEP`.
+- Não depende de rede; os dados e arquivos permanecem no armazenamento privado do app. A limpeza disparada na abertura da biblioteca permanece como caminho imediato.
+- Dependências WorkManager 2.11.2 e work-testing 2.11.2; manter minSdk 23.
+
+### Credenciais de Pedidos
+
+- `RequestTokenVault` mantém a chave AES no Android Keystore e usa AES/GCM/NoPadding, IV de 12 bytes, tag de 128 bits e AAD vinculado ao pacote/preferência.
+- Migração do valor plaintext usa commit antes de remover o legado; em falha, mantém o legado e apresenta aviso. O token não é mais salvo por rememberSaveable.
+- Testes instrumentados round-trip, migração e clear passaram 3/3 em #225.
+
+### Estado de validação
+
+#225 comprovou 45/45 unitários e 13/15 instrumentados. Worker 1/1 e Keystore 3/3 passaram. As duas falhas eram lifecycle do Presentation e diretório de fixture SAF; correções aguardam #230. Emulador não equivale a homologação física.

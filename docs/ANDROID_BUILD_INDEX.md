@@ -687,3 +687,21 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #183 (run 47157638705) permanece como referência integralmente aprovada para OfflineRequestStore (42+10), não aprova a tela Biblioteca Offline posterior nem o provider SAF mais novo.
 
 Consulte RETOMADA_ATUAL.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md para sequência/retomada. Não alterar Windows ou main.
+
+
+## Continuidade 03/12/2026 — builds #209 a #230
+
+| Build | Run | Commit principal | Resultado confirmado |
+|---|---|---|---|
+| #209 | 47166127254 | f88de1e13d045ad3d6a18aff55785279a5b89fea | 42/42 unitários; 9/11 instrumentados; falhou provider export/lifecycle |
+| #212 | 47168470637 | 20aeef444476b7e01e4a34fe34f083f525b4dec7 | Falhou provider DocumentsProvider MANAGE_DOCUMENTS e lifecycle |
+| #214 | 47168684678 | 98b027c6774dd5f13a3023f85af799552af840c1 | Provider genérico; falhou cache fixture e lifecycle |
+| #217 | 47168951214 | eca512bb4c56e57aa014a47131fee1e8eb9ee908 | Falha de import RequestCommandAckPolicy; corrigida em 5b5f353 |
+| #222 | 47169316581 | 22c1dfd1ffa58025d6b1222e357cff2e24e99238 | Worker adicionado; duas falhas instrumentadas antigas |
+| #225 | 47169465463 | 089a14ba2905d255709e77e902a795874af63ad5 | XML: 45/45 unit; 13/15 instrumentados; Worker e Keystore aprovados |
+| #227 | 47169521639 | 6b3d2105a66764b0273bc9df3f4b28f5bb05a3e3 | Duas falhas instrumentadas antigas repetidas |
+| #228 | 47170049910 | 9cf3642bd6d4d95f4818e33cebc5988ab63e854f | Falha compileDebugAndroidTestKotlin: taskInfo nullable |
+| #229 | 47170207184 | cd5882460b72fdc9d40f8aba22f8a8cefa022f9f | Mesma falha UNSAFE_CALL, corrigida em 767248f |
+| #230 | 47171055581 | 767248f78e4e01c9864f44725a50a323a1d6fe27 | Compilação principal/unitária passou; instrumentação pendente na última consulta |
+
+#225 reports artifact: `15759127007` (XML baixado e inspecionado). #227 reports artifact: `15758826326`. #230 ainda precisa confirmar instrumentação, assembleDebug e artifact APK. Não marcar execução aprovada sem XML e APK.

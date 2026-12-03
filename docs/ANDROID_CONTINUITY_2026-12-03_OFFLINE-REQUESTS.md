@@ -97,3 +97,12 @@ Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emu
 5. Depois da validação, implementar WorkManager cleanup API23 (intervalo periódico mínimo 15 min; inexato sob Doze), preservando purge ao iniciar/abrir.
 6. Migrar token de Pedidos para Android Keystore com fallback reversível; mapear ACK antes de alterar.
 7. Não mexer em `main`, Windows/PC ou workflows Windows. Não fazer merge. Manter minSdk 23.
+
+
+## Atualização 03/12/2026 — ACK, limpeza e token
+
+- O ACK de setnext agora é estrito: somente a resposta positiva exata associada ao videoId esperado remove o pedido local. Resposta HTTP 200, mensagem desconhecida, recusa ou ID diferente mantém o item. Três testes unitários passaram em #225.
+- WorkManager 2.11.2 (API23) agenda uma limpeza única periódica de 24h; worker chama OfflineRequestStore.purgeExpired em IO sem rede e sem UI. A limpeza existente na abertura da biblioteca permanece. Teste instrumentado do Worker passou 1/1 em #225.
+- RequestTokenVault migra requests_token plaintext para AES/GCM via Android Keystore. Só remove a preferência antiga depois do commit do ciphertext; se falhar, mantém valor antigo e interface avisa. 3 testes instrumentados passaram em #225.
+- Resultado XML #225: 45/45 unitários, 13/15 instrumentados; falhas remanescentes eram lifecycle e diretório cache da fixture, não ACK, Worker ou Keystore.
+- Próximo passo: confirmar #230 (run 47171055581) para validar as duas correções instrumentadas e obter APK. Não declarar APK aprovado antes de assembleDebug/upload e inspeção do artifact.

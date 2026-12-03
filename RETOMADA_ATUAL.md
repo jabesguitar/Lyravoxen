@@ -1,125 +1,152 @@
-# RETOMADA_ATUAL — Lyravoxen Android / Desktop DeX
-Atualizado: 03/12/2026 — checkpoint de encerramento desta conversa.
+# RETOMADA ATUAL — Lyravoxen Android / Desktop DeX
 
-Repositório: https://github.com/jabesguitar/Lyravoxen
-Branch exclusiva: `feature/android-foundation`
+Atualizado em 03/12/2026, após os commits de correção que compõem a execução Android APK build #230.
 
-**Commit de código desta etapa:** `f88de1e13d045ad3d6a18aff55785279a5b89fea` — correção do contrato `DocumentsProvider.queryRoots(projection)`, somente em `androidTest`.
-**Último commit documental enviado nesta etapa:** `6d02d0e13a49a05d4f64964cb078ea07f198afbf`. As atualizações documentais subsequentes podem avançar o HEAD; consultar a ref real ao retomar.
-**Build pendente no instante do último polling:** #209, run `47166127254`, URL https://github.com/jabesguitar/Lyravoxen/actions/runs/47166127254.
+## Repositório e ponto exato
 
-## Estado de compilação #209 — ainda não finalizado nesta conversa
-- Commit testado pelo run: `f88de1e13d045ad3d6a18aff55785279a5b89fea`.
-- Setup, checkout, JDK 17, Android SDK e Gradle: SUCCESS.
-- `processDebugResources + compileDebugKotlin + testDebugUnitTest`: SUCCESS.
-- KVM/TCG: SUCCESS.
-- `connectedDebugAndroidTest`: IN_PROGRESS na última consulta.
-- `assembleDebug`, upload APK e upload de reports: pendentes.
-- Artifacts: ainda não publicados no último polling.
-- Logs retornaram BlobNotFound enquanto job estava em execução; isso não deve ser interpretado como falha.
-- Próximo passo imediato: consultar #209 até conclusão, puxar logs/artifacts e ler todos XMLs JUnit. Esperado conforme o código: 42 unitários + 11 instrumentados (10 OfflineRequestStore + 1 Presentation), mas declarar somente o que os XMLs confirmarem.
+- Repositório: https://github.com/jabesguitar/Lyravoxen
+- Branch exclusiva: `feature/android-foundation`
+- HEAD confirmado: `767248f78e4e01c9864f44725a50a323a1d6fe27`
+- Árvore Git: `14c5f9d310f7293bba182ecee2048eeca12361e6`
+- Última execução: [Android APK build #230](https://github.com/jabesguitar/Lyravoxen/actions/runs/47171055581)
+- Commit testado em #230: `767248f78e4e01c9864f44725a50a323a1d6fe27`
+- Estado da última consulta: compilação principal e testes unitários passaram; etapa instrumentada em andamento; APK ainda não gerado.
 
-## Builds confirmados e histórico recente
-- #174 — run 47151164052 — commit ff1801ceb2343869e305dfcf293e5edddb8725d8 — SUCCESS completo; 42 unitários +1 instrumentado em emulador API35 com display secundário virtual; APK artifact 15748084880; reports 15750330952.
-- #183 — run 47157638705 — commit 174c9956f0dea1b48718b920d0ddefe17c15b881 — SUCCESS registrado, 42 unitários +10 instrumentados; APK 15752331517; reports 15753775291. Esta é a referência verde para a expansão do storage offline, mas antecede a tela Biblioteca Offline e o provider SAF mais recente.
-- #206 — run 47162696191 — falhou na instrumentação SAF: ContentResolver não reconheceu o fixture como áudio.
-- #207 — run 47164333106 — falhou em compileDebugAndroidTestKotlin: provider não implementava `queryRoots(projection)`.
-- #208 — run 47164480446 — repetiu falha de assinatura `queryRoots(projection)`; warnings D8/R8 de metadata Kotlin durante dexing de testes também apareceram, mas a falha fatal explícita foi o membro abstrato não implementado.
-- #209 — corrige exclusivamente o fixture/provider de teste. Status final precisa ser consultado.
+## Regras invioláveis
 
-## Implementado no código Android
-- Aplicativo Android nativo Kotlin/Jetpack Compose, minSdk 23.
-- Workspace adaptativo em telefone e monitor externo com Presentation, tiers compacto/expandido/largo e estado compartilhado.
-- Navegação inicial Ao Vivo, Letras, Próxima, Bíblia e Ajuda; Pedidos e Biblioteca Offline adicionados.
-- Player Media3/ExoPlayer + MediaSessionService e MediaController existentes, para reutilização. Fila nativa completa e auto-advance ainda pendentes.
-- Cliente Android para o Worker de Pedidos/Cloudflare, inbox persistente, parsing #LYRA/texto simples, deduplicação, polling e backoff/reconexão inicial.
-- Download offline de arquivo direto HTTPS, bloqueio YouTube/googlevideo, redirects limitados, limite 100 MiB, .part, SHA-256, MIME/magic-byte, índice/backup, recuperação e proteção de caminho canônico.
-- Importação de áudio pela SAF, TTL 7/14/30 dias, separação entre inbox e cópia local.
-- Tela Biblioteca Offline independente, ações de tocar/remover/atualizar; deve continuar mantendo cópia mesmo se pedido cloud for removido.
-- Regras Media3: sem autoplay; preservar playlist existente; usar addMediaItem/seek/prepare/play; retirar referência pausada da fila antes de excluir arquivo; bloquear exclusão enquanto a cópia estiver tocando.
-- Arquivos ausentes devem continuar visíveis e com Tocar desabilitado. Não fazer I/O de filesystem durante composição Compose.
+1. Não alterar `main`.
+2. Não fazer merge.
+3. Não alterar Windows/PC, projetos desktop ou workflows Windows.
+4. Trabalhar somente em `feature/android-foundation`.
+5. Manter `minSdk 23`.
+6. Não exigir root nem Shizuku.
+7. Desktop Android deve funcionar sem computador Windows; PC é opcional.
+8. Separar testes unitários, instrumentação em emulador e homologação física.
+9. Antes de corrigir, ler logs/XML do run mais recente e alterar somente a causa comprovada.
+10. Registrar commits, builds, artefatos, testes, falhas e próximos passos neste arquivo, em `MEMORIA_CONTINUA.md` e nos documentos Android.
 
-## Pendências técnicas priorizadas
-1. Finalizar #209 e comprovar SAF/importação pelos XMLs.
-2. Expandir testes do armazenamento: import válido/inválido, hash/bytes, tamanho máximo, falha parcial, rede interrompida, reload, TTL, purge, remoção, índice corrompido/backup, path traversal e preservação da inbox.
-3. Validar UI Offline + Media3/playlist no emulador e depois aparelho real.
-4. Agendar limpeza com WorkManager compatível com API23. Não adotar WorkManager 2.12.0, que elevou minSdk para 24; avaliar 2.11.2 e suas transitivas. PeriodicWorkRequest: intervalo mínimo 15 min e execução inexata sob Doze. Manter limpeza no startup/abertura.
-5. Migrar token Pedidos para Android Keystore AES/GCM, com migração reversível e testes; só apagar token legado depois de validar leitura/decriptação.
-6. Auditar ACK `setnext` e respostas ambíguas; nunca remover inbox por uma resposta de rede incerta.
-7. Robustez de reconexão, estado offline, fila local, próxima música e auto-advance totalmente Android.
-8. Portar Biblioteca geral, letras/cues/sync, Bíblia/cache, backup/restore, voz/áudio local e integração Holyrics como recurso opcional.
-9. Cobertura DeX: teclado, mouse, foco, atalhos, hot-plug, mudança de resolução/rotação, múltiplos displays e sleep/wake.
-10. Homologação física por SKU/modelo, firmware, cabo, dock, PD e monitor. Emulador/display virtual não confirma DP Alt Mode/HDMI/DeX físico.
-11. Documentar cada etapa nos arquivos Markdown e atualizar este arquivo de retomada.
+## Auditoria do ponto de partida
 
-## Regras absolutas
-- Somente `feature/android-foundation`.
-- NÃO alterar `main`; NÃO fazer merge.
-- NÃO modificar Windows/PC, serviços Windows, seus arquivos ou workflows Windows.
-- Manter minSdk 23; sem root e sem Shizuku.
-- O desktop Android deve ser independente; controle Windows é recurso opcional, não dependência.
-- Distinguir CI, emulador, teste simulado e homologação física.
-- Não enfraquecer segurança/validação de produção apenas para passar fixture.
+### Build #209 — commit SAF original
 
-## Arquivos de continuidade que devem ser lidos
-- `MEMORIA_CONTINUA.md` — histórico global; o bloco final Android/DeX atualiza a prioridade anterior.
-- `docs/ANDROID_PROJECT_CONTEXT.md`
-- `docs/ANDROID_ARCHITECTURE.md`
-- `docs/ANDROID_IMPLEMENTATION_LOG.md`
-- `docs/ANDROID_BUILD_INDEX.md`
-- `docs/ANDROID_FEATURE_PARITY.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_DESKTOP-PROFILE.md`
+- Run: `47166127254`
+- Commit: `f88de1e13d045ad3d6a18aff55785279a5b89fea`
+- Compilação principal: passou.
+- Testes unitários: 42/42 passaram.
+- Instrumentados: 9/11 passaram.
+- Falhas: provider SAF de teste não exportado e teste de lifecycle que tentava alcançar CREATED por ActivityScenario.
+- Não houve APK porque a instrumentação falhou.
+- O XML real foi baixado e conferido; não presumir resultados.
 
-## COMANDO PARA INICIAR O PRÓXIMO CHAT
-```text
-CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. NÃO RECOMECE E NÃO PEÇA PARA EU EXPLICAR O PROJETO NOVAMENTE.
+### Execuções corretivas e evidências
+
+| Build | Run | Resultado / causa |
+|---|---|---|
+| #212 | 47168470637 | Falhou em duas verificações: DocumentsProvider exigia MANAGE_DOCUMENTS e retorno do ActivityScenario não alcançou RESUMED |
+| #214 | 47168684678 | Provider genérico removeu a exigência de MANAGE_DOCUMENTS; persistiram lifecycle e diretório cache da fixture |
+| #217 | 47168951214 | Falha de compilação por import ausente de RequestCommandAckPolicy; import incluído em 5b5f353 |
+| #218 | 47169183649 | Verificar relatório/logs do run; código posterior manteve a correção do ACK |
+| #222 | 47169316581 | Build e testes unitários passaram; duas falhas instrumentadas antigas; worker de limpeza passou |
+| #225 | 47169465463 | XML conferido: 45/45 unitários; 13/15 instrumentados; Worker 1/1; Keystore 3/3; ACK 3/3; Biblioteca Offline 9/10; Desktop 0/1 |
+| #227 | 47169521639 | Repetiu as duas falhas antigas de lifecycle e diretório da fixture; 15 instrumentados executados |
+| #228 | 47170049910 | Falha em compileDebugAndroidTestKotlin: chamada insegura a taskInfo.id nullable |
+| #229 | 47170207184 | Mesma falha UNSAFE_CALL na fixture de lifecycle; correção adicionada em 767248f |
+| #230 | 47171055581 | HEAD atual; compilação principal e testes unitários passaram; instrumentação ainda não concluída na última consulta |
+
+Artefatos importantes:
+- #209 relatório XML: artifact `15756328623`.
+- #225 relatório XML: artifact `15759127007`, baixado e inspecionado.
+- #227 relatório XML: artifact `15758826326`.
+- #225 confirmou 45 testes unitários e 15 instrumentados; duas falhas eram exclusivamente lifecycle e fixture SAF.
+- Nenhuma dessas execuções com instrumentação falha publicou APK homologável.
+
+## Alterações implementadas após #209
+
+### Provider de teste e importação offline
+
+- Provider de teste foi alterado de DocumentsProvider para ContentProvider genérico, exportado e com grantUriPermissions.
+- Motivo: DocumentsProvider exige permissão de sistema MANAGE_DOCUMENTS; um app de teste comum não deve tentar contornar essa permissão.
+- O fixture mantém o contrato real de ContentResolver usado depois que o usuário escolhe um documento: getType, OpenableColumns.DISPLAY_NAME e openFile.
+- A fixture de áudio é criada no cache do pacote de instrumentação; mkdirs() foi adicionado antes de gravar o MP3.
+- O código de produção de importação SAF não foi relaxado.
+
+### Desktop e Presentation
+
+- Teste de lifecycle passou a mover a tarefa para background.
+- Para retorno, captura ActivityManager.AppTask e chama moveToFront() na mesma tarefa.
+- O acesso a taskInfo foi corrigido para nullable-safe em commit `767248f`.
+- Nenhuma lógica do ExternalDesktopController de produção foi alterada nesta correção.
+- A validação continua sendo em emulador com display simulado, não é homologação física de DeX.
+
+### ACK dos Pedidos
+
+- Windows /api pode responder HTTP 200 mesmo quando o handler recusa um comando.
+- Android agora só remove pedido de setnext quando recebe exatamente o ACK positivo correspondente ao videoId.
+- Respostas desconhecidas, recusas, falhas e IDs diferentes mantêm o pedido.
+- 3 testes unitários de ACK passaram no XML #225.
+- Nenhum arquivo Windows foi modificado.
+
+### Biblioteca Offline / WorkManager
+
+- Dependências: `androidx.work:work-runtime-ktx:2.11.2` e `work-testing:2.11.2`.
+- Compatibilidade mínima declarada API 23.
+- Worker executa purgeExpired() em Dispatchers.IO, sem rede e sem UI.
+- Agendamento periódico único de 24 horas com ExistingPeriodicWorkPolicy.KEEP.
+- A limpeza ao abrir a biblioteca continua existindo.
+- Em falha de armazenamento, worker retorna retry; arquivos e índice continuam sob controle do OfflineRequestStore.
+- Teste instrumentado do Worker passou 1/1 em #225.
+
+### Segurança de credenciais
+
+- `RequestTokenVault` usa Android Keystore AES/GCM/NoPadding, IV de 12 bytes e tag de 128 bits.
+- A chave é não exportável e vinculada ao app; AAD vincula pacote e chave de preferência.
+- Migração lê a preferência antiga requests_token, grava ciphertext com commit e só então remove plaintext.
+- Se migração falhar, a preferência antiga é mantida e a interface avisa que a senha ainda não foi protegida.
+- Token deixou de ser persistido com rememberSaveable.
+- Testes instrumentados de save/round-trip, migração e clear passaram 3/3 em #225.
+
+## Estado de testes confirmado
+
+- Testes unitários atuais: 45/45 passaram em #225.
+- Instrumentados atuais: 15 esperados.
+- #225: 13/15 passaram; as duas falhas foram:
+  1. ExternalDesktopControllerInstrumentedTest — retorno de ActivityScenario não atingiu RESUMED.
+  2. OfflineRequestStoreInstrumentedTest — diretório de cache do provider não existia.
+- Correções dessas duas causas estão nos commits 9cf3642, cd58824 e 767248f.
+- #230 precisa confirmar se as correções eliminaram as falhas.
+- Não afirmar APK aprovado até #230 concluir connectedDebugAndroidTest, assembleDebug e upload.
+
+## Aviso de toolchain
+
+Os logs de D8/R8 mostram warnings não fatais ao reescrever metadata Kotlin 2.5.0 com R8 9.1.31 (AGP 9.1.1). O build continuou, mas a compatibilidade de metadata deve ser investigada antes de release/minificação. Não alterar AGP/Gradle sem uma matriz de teste isolada; avaliar AGP 9.2.x + Gradle 9.4.1 em etapa própria.
+
+## Desktop Android independente
+
+- MainActivity declara `resizeableActivity=true` e `screenOrientation=unspecified`.
+- Android 16 QPR3 oferece connected-display desktop windowing em dispositivos compatíveis; o sistema fornece janelas redimensionáveis e input de mouse/teclado.
+- Presentation/DisplayManager permanece responsável pela saída de letras/projeção em monitor secundário; não deve ser confundido com o desktop windowing do sistema.
+- Android 17 acrescenta per-display desktop windowing em displays elegíveis; não usar APIs ocultas.
+- Ainda pendente: homologação física em Samsung DeX/Android compatível, cabo/dock, monitor e periféricos reais.
+
+## Próxima sequência obrigatória
+
+1. Consultar conclusão e logs da #230: https://github.com/jabesguitar/Lyravoxen/actions/runs/47171055581
+2. Se falhar, baixar XML e logs; corrigir exclusivamente a causa demonstrada.
+3. Se passar, confirmar os 45 unitários e 15 instrumentados, conferir artifact APK, nome, tamanho, manifest/minSdk e SHA-256.
+4. Fazer instalação e smoke test no emulador; marcar como validação de emulador, não física.
+5. Adicionar teste do agendamento periódico único WorkManager e teste compatibilidade API 23 em ambiente apropriado.
+6. Continuar ACK/reconexão, fila Media3, próxima música e biblioteca offline.
+7. Completar teclado, mouse/trackpad, foco, atalhos, hot-plug, rotação, sleep/wake e múltiplos monitores.
+8. Fazer homologação física DeX quando houver dispositivo/cabo/dock/monitor reais.
+9. Auditar licenças e minSdk antes de adotar novas bibliotecas; priorizar AndroidX/Jetpack/Media3.
+
+## Comando para iniciar a próxima conversa
+
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX EXATAMENTE DO HEAD REAL DA BRANCH feature/android-foundation. NÃO RECOMECE, NÃO PEÇA EXPLICAÇÃO E NÃO REPITA ETAPAS CONCLUÍDAS.
 
 Repositório: jabesguitar/Lyravoxen
 Branch: feature/android-foundation
+HEAD registrado: 767248f78e4e01c9864f44725a50a323a1d6fe27
+Primeira ação: consultar o HEAD/árvore/commits, ler RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os documentos Android indicados; verificar a execução #230 (run 47171055581), logs, XMLs, APK e artifacts. Se #230 ainda estiver ativa, aguardar conclusão. Corrigir somente falhas comprovadas.
 
-PRIMEIRA TAREFA OBRIGATÓRIA:
-1. Consulte o HEAD real da branch, árvore Git e últimos commits.
-2. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e TODOS os documentos Android listados em RETOMADA_ATUAL.md.
-3. Consulte GitHub Actions #209: https://github.com/jabesguitar/Lyravoxen/actions/runs/47166127254
-   Commit esperado: f88de1e13d045ad3d6a18aff55785279a5b89fea.
-   No último polling desta conversa: compile principal SUCCESS, KVM/TCG SUCCESS, connectedDebugAndroidTest IN_PROGRESS, APK e artifacts pendentes.
-4. Não assuma sucesso. Consulte status final, logs, APK/artifact e relatórios XML. Confirme contagens reais (esperadas 42 unitários +11 instrumentados) e falhas/ignorados.
-5. Se falhar, corrija somente a causa comprovada no fixture SAF/provider. #206 falhou por ContentResolver não reconhecer o áudio; #207/#208 falharam por queryRoots(projection) ausente. A correção #209 está exclusivamente em androidTest. Não afrouxe segurança de produção.
-6. Depois de #209 verde, validar Biblioteca Offline e Media3 antes de seguir.
-
-CONTEXTO JÁ IMPLEMENTADO:
-- App Android nativo Kotlin/Compose, minSdk23.
-- Workspace adaptativo telefone/monitor externo com Presentation e tiers COMPACT/EXPANDED/LARGE.
-- Player Media3/ExoPlayer/MediaSessionService e MediaController já existem.
-- Pedidos Cloudflare/Worker, inbox persistente, #LYRA, polling/backoff inicial.
-- OfflineRequestStore com HTTPS direto, bloqueio YouTube/googlevideo, redirects limitados, 100MiB, .part, SHA-256, magic bytes/MIME, índice/backup/recuperação/path guard e TTL 7/14/30.
-- Importação SAF e tela Biblioteca Offline independente já estão no código, mas ainda sem aprovação final do CI mais recente.
-- Tela offline usa Media3 existente, sem autoplay; preservar fila com addMediaItem/seek/prepare/play; remover referência pausada antes do arquivo; bloquear remoção se está tocando.
-- Pedido cloud e cópia offline são independentes. Falha de download/import não pode apagar o pedido.
-- Não fazer filesystem I/O na composição Compose; disponibilidade em Dispatchers.IO; arquivos ausentes seguem visíveis com Tocar desabilitado.
-
-PRÓXIMAS ETAPAS:
-A. Concluir #209 e validar XML/artifacts.
-B. Expandir testes storage/SAF e UI/Media3, sem aumentar dependências desnecessariamente.
-C. Implementar limpeza periódica WorkManager compatível API23: não usar 2.12.0 (minSdk24); avaliar 2.11.2; periodic mínimo 15 min, execução inexata sob Doze; manter purge ao iniciar/abrir.
-D. Migrar token de Pedidos para Android Keystore AES/GCM com fallback/migração reversível; validar decrypt antes de apagar legado.
-E. Mapear e corrigir ACK setnext/rede/reconexão com testes de respostas ambíguas, sem modificar Windows.
-F. Avançar fila nativa, próxima/auto-advance, player offline e paridade dos módulos (letras, cues, Bíblia/cache, biblioteca, backup/restore, voz e Holyrics opcional).
-G. Expandir teste DeX de teclado/mouse/foco/atalhos/hot-plug/multimonitor/rotação/sleep-wake e fazer homologação física por modelo/cabo/dock/monitor.
-
-REGRAS:
-- NÃO alterar main.
-- NÃO fazer merge.
-- NÃO tocar Windows/PC nem workflows Windows.
-- Somente feature/android-foundation.
-- minSdk23, sem root, sem Shizuku.
-- Desktop Android independente; PC opcional.
-- Diferenciar CI/emulador de homologação física.
-- Pesquisar tecnologias/repositórios atuais, priorizando AndroidX/Jetpack/Media3 e projetos open-source maduros/licenças compatíveis; conferir minSdk e licença antes de adotar dependências.
-- Registrar toda alteração, teste, erro, correção, SHA, build e artefato em Markdown e manter RETOMADA_ATUAL.md sincronizado.
-- Não parar em progresso cosmético; executar o máximo tecnicamente possível com mudanças pequenas, testadas e seguras.
-```
+Preservar todas as regras: não tocar main, Windows/PC ou workflows Windows; não fazer merge; manter minSdk23; sem root/Shizuku; diferenciar emulador de homologação física; registrar toda alteração e resultado. Depois da #230, continuar a fila de prioridades descrita em RETOMADA_ATUAL.md e neste documento.

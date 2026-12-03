@@ -1440,3 +1440,21 @@ Este bloco atualiza as prioridades operacionais. As seções mais antigas perman
 - `docs/ANDROID_CONTINUITY_2026-12-03_DESKTOP-PROFILE.md`
 
 O estado compacto e o comando atualizado encontram-se em `RETOMADA_ATUAL.md`. Não apagar o histórico antigo: este bloco o atualiza, não o substitui.
+
+
+## Checkpoint 03/12/2026 — Builds #209 a #230 (Android-only)
+
+Branch `feature/android-foundation`, HEAD registrado `767248f78e4e01c9864f44725a50a323a1d6fe27`. Não houve alteração em main, Windows/PC ou workflows Windows.
+
+- #209 run 47166127254: compile principal OK, 42/42 unitários, 9/11 instrumentados; falhas: provider SAF não exportado e lifecycle ActivityScenario.
+- Provider de teste mudou de DocumentsProvider para ContentProvider exportado, porque DocumentsProvider exige MANAGE_DOCUMENTS; o fixture implementa getType, OpenableColumns e openFile. O arquivo de áudio é criado no cache do pacote de teste com mkdirs(). Produção SAF não teve validação relaxada.
+- Teste de desktop usa ActivityManager.AppTask.moveToFront() para retornar a mesma tarefa; taskInfo agora é tratado como nullable. Nenhuma lógica de produção ExternalDesktopController foi alterada nessa correção.
+- ACK: Windows /api retorna HTTP 200 também em recusas; Android só remove pedido após mensagem positiva exata de setnext para o videoId. 3 testes unitários passaram em #225.
+- WorkManager 2.11.2, minSdk23, worker de limpeza local 24h, sem rede/UI; limpeza ao abrir mantida. Worker test 1/1 passou em #225.
+- RequestTokenVault: Android Keystore AES/GCM, chave não exportável, IV 12 bytes, tag 128 bits, AAD, migração de plaintext com commit antes de remover legado; aviso se migração não concluir. 3 testes instrumentados passaram em #225.
+- XML #225: 45/45 unitários; 13/15 instrumentados. ACK 3/3, Worker 1/1, Keystore 3/3, OfflineRequestStore 9/10, Desktop 0/1. As duas falhas eram lifecycle e cache de fixture; correções nos commits 9cf3642, cd58824, 767248f.
+- #228 e #229 falharam ao compilar androidTest por unsafe call em AppTask.taskInfo nullable. Commit 767248f aplicou safe call.
+- #230 run 47171055581: compilação principal e unitários passaram; instrumentação estava em andamento na última consulta. Não há APK aprovado até confirmar conclusão e artefatos.
+- D8/R8 avisou metadata Kotlin 2.5.0 com R8 9.1.31; não fatal, mas investigar alinhamento AGP/R8 antes de release.
+
+Próxima ação obrigatória: verificar run #230 e os relatórios; se falhar, corrigir somente causa comprovada. Depois validar APK no emulador e, separadamente, homologar fisicamente DeX/HDMI/USB-C, mouse, teclado, foco, hot-plug e múltiplos monitores.
