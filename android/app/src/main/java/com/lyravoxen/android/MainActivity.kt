@@ -408,7 +408,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         }
                     }
                 }
-            }   }
+            }
         )
         controller
     }
