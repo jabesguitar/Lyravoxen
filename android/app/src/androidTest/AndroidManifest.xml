@@ -4,7 +4,7 @@
         <provider
             android:name="com.lyravoxen.android.data.OfflineTestAudioProvider"
             android:authorities="${applicationId}.offline-test-audio"
-            android:exported="false"
+            android:exported="true"
             android:grantUriPermissions="true" />
     </application>
 </manifest>
