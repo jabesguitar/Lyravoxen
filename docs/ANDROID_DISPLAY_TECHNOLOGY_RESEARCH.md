@@ -156,3 +156,26 @@ Fontes primárias atualizadas:
 - Android sample architecture: https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video
 
 **Nova prioridade de investigação:** preparar um protótipo isolado DisplayLink Direct no Lyravoxen, sem mexer na rota DP Alt Mode/Presentation, depois de esclarecer a licença. O protótipo deve primeiro renderizar uma imagem estática, depois uma UI com atualização de texto e por fim encaminhar mouse/teclado. Não prometer compatibilidade universal: depende de adaptador DisplayLink genuíno, USB Host/OTG, ARM64, energia e largura de banda. USB 3.2 Gen 1 é recomendado para alta resolução/múltiplos monitores; USB 2.0 é mínimo para modo básico.
+
+
+## Arquitetura proposta do protótipo DisplayLink Direct (sem integrar binários ainda)
+
+O fluxo oficial permite um protótipo incremental sem alterar o caminho `Presentation`:
+
+1. **Descoberta USB Kotlin:** observar `UsbManager.deviceList`, filtrar VID DisplayLink `0x17E9` como indício, pedir `UsbManager.requestPermission()` e abrir `UsbDeviceConnection`. Manter a conexão aberta enquanto o SDK possuir o file descriptor.
+2. **Inicialização JNI/C++:** carregar `libdlsdk.so` e `libusb-1.0.so`; chamar `dlsdk_initialise_with_config()` com `DLSDK_CONFIG_FLAG_EXTERNAL_USB_DEVICES`; converter `UsbDevice.getDeviceName()` em bus/address e anexar com `dlsdk_usb_attach_device()`.
+3. **Descoberta de monitor:** aguardar `DLSDK_HOTPLUG_EVENT_DEVICE_ARRIVED`, enumerar displays, consultar EDID e modos suportados, escolher um modo conservador (720p/1080p conforme USB/banda) e ligar o monitor.
+4. **Render inicial:** enviar um framebuffer estático XRGB/XBGR. O SDK aceita buffer de pixels, stride e dirty rectangles; recomenda alinhamento de 64 bytes. `dlsdk_display_show()` não bloqueia; usar `dlsdk_display_wait_on_show()` e tratar `DLSDK_BUSY` descartando frame antigo/reduzindo atualizações.
+5. **UI dinâmica:** renderizar a interface Lyravoxen em uma superfície própria e produzir bitmap/framebuffer. Começar com imagem estática e texto/lyrics de baixa frequência; só depois experimentar OpenGL/AHardwareBuffer para reduzir cópias e permitir vídeo.
+6. **Entrada:** o monitor Direct não é necessariamente enumerado pelo Android como Display. Portanto, o SDK não entrega automaticamente janela Android, cursor nem eventos de teclado. Capturar teclado/mouse HID recebidos pelo app ou criar um modo de trackpad no telefone; mapear coordenadas para a área externa e desenhar cursor no framebuffer. Validar com dock/hub real antes de prometer mouse externo.
+7. **Desconexão:** em `ACTION_USB_DEVICE_DETACHED` ou evento de hotplug, chamar `dlsdk_usb_detach_device()` antes de fechar `UsbDeviceConnection`; invalidar handles e recuperar a sessão sem travar a UI.
+8. **Firmware:** a configuração pode desativar atualização automática; verificar compatibilidade de firmware e não iniciar atualização sem informar/confirmar o usuário.
+
+### Estratégia de desempenho para telefones modestos
+
+- Primeira prova: um monitor 1280×720, 30 Hz ou menos, XRGB, UI de baixa movimentação e atualização apenas quando o conteúdo mudar.
+- Segundo perfil: 1920×1080/30–60 Hz conforme capacidade medida, USB 3.2 Gen1 preferido. USB 2.0 é requisito mínimo para um monitor básico, mas a taxa/resolução pode ser limitada.
+- Um framebuffer XRGB 1920×1080 ocupa aproximadamente 8,3 MB; três buffers ocupam cerca de 24,9 MB antes de buffers internos/encoder. Para hardware antigo, iniciar com um ou dois buffers e 720p; só aumentar após medir memória, CPU, latência e estabilidade.
+- A amostra oficial usa AHardwareBuffer/OpenGL ES/SurfaceTexture para evitar cópia `glReadPixels`; o Lyravoxen pode começar com bitmap/CPU para UI textual e otimizar depois, mas não deve usar software render contínuo de vídeo em aparelho modesto.
+
+Fontes primárias: API frame/show/hotplug/USB attach-detach https://displaylink.github.io/displaylink-direct/api-reference/api-documentation/ ; sample Android e pipeline https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video ; requisitos host https://displaylink.github.io/displaylink-direct/requirements/host-requirements/ .
