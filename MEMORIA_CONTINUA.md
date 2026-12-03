@@ -1498,3 +1498,10 @@ HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/androi
 ## Proposta preventiva Device Guardian — 03/12/2026
 
 Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` como proposta ainda não aprovada. Blocos: Thermal Guard com histerese e thermal headroom opcional; Battery & Charging Guardian; Adaptive Rendering/ARR; Memory Guardian com ComponentCallbacks2; CPU/workload hints e headroom APIs; Storage Integrity; Connectivity/USB Guardian; Session Continuity/Crash Recovery; Performance QA com Perfetto, Macrobenchmark, Baseline Profiles e LeakCanary em debug. Compatibilidade API23+ com recursos condicionados a API/hardware. Não controlar clocks/corrente, não desativar proteção térmica, não exigir root/Shizuku. Implementar por etapas somente após aprovação do usuário.
+
+
+---
+
+## Proposta preventiva Lyravoxen Device Guardian — 03/12/2026
+
+Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792bdb6a2605571a04885. Estado: proposta documentada, ainda não aprovada para implementação. Abrange Thermal Guard com histerese e thermal headroom opcional; Battery & Charging; Adaptive Rendering/ARR; Memory Guardian via ComponentCallbacks2; CPU/GPU workload hints; Storage Integrity; Connectivity/USB; Session Continuity/Crash Recovery; QA com Perfetto, Macrobenchmark, Baseline Profiles e LeakCanary em debug. Recursos condicionados à API/hardware; minSdk23; sem root/Shizuku. Não controla clocks/corrente nem desativa proteções térmicas. Usuário aprovará blocos antes da implementação.
