@@ -1309,3 +1309,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 5. Testes DeX físicos por SKU/cabo/dock; emulador não prova vídeo DP Alt Mode.
 6. Não tocar Windows/PC, main, merge; minSdk23; sem root/Shizuku.
 7. Detalhe e comando de retomada estão em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`; atualizar esse documento após resultado de #196 e inserir novo comando terminal.
+
+
+## 03/12/2026 — Correção do primeiro build da Biblioteca Offline
+- #196 run 47159150222 falhou em Kotlin por duplicação de `playOfflineCopy` e `removeOfflineCopy` em `MainActivity.kt`; o log completo mostrou `CONFLICTING_OVERLOADS` e ambiguidade nas três chamadas de slots.
+- A duplicação foi removida; handlers únicos restaurados em commit `87beddc89479d51ee767062f1b2b78f065af6aa8`. HEAD atual na hora do registro.
+- Inspeção estática: 1 função de playback, 1 função de remoção, 3 destinos de slot Biblioteca Offline, branch Workspace.OFFLINE_LIBRARY presente. `OfflineRequestStore.writeCompletedCopy` agora apaga arquivo antigo apenas via `managedFile()`.
+- Build #199 run `47159759808` para HEAD `87beddc`: no último estado, setup completo, compileDebugKotlin em andamento; ainda sem resultado final ou APK.
+- A contagem esperada da instrumentação da nova build é 42 unit +11 instrumentados (inclui regressão real de import/Path), confirmar via XML, sem assumir.
