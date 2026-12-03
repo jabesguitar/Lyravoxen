@@ -1,7 +1,5 @@
 package com.lyravoxen.android
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +36,6 @@ internal fun OfflineLibraryScreen(
     onPlay: (OfflineRequestCopy) -> Unit,
     onRemove: (OfflineRequestCopy) -> Unit
 ) {
-    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = "BIBLIOTECA OFFLINE",
@@ -99,20 +96,6 @@ internal fun OfflineLibraryScreen(
                                 Button(onClick = { onPlay(entry) }, enabled = exists, modifier = Modifier.weight(1f)) {
                                     Text(if (playingPath == entry.localPath) "Tocando" else "Tocar")
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        runCatching {
-                                            val uri = Uri.fromFile(localFile)
-                                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                                setDataAndType(uri, entry.mimeType.ifBlank { "audio/*" })
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                            }
-                                            context.startActivity(Intent.createChooser(viewIntent, "Abrir áudio"))
-                                        }
-                                    },
-                                    enabled = exists,
-                                    modifier = Modifier.weight(1f)
-                                ) { Text("Abrir com…") }
                                 OutlinedButton(onClick = { onRemove(entry) }) { Text("Remover") }
                             }
                         }
