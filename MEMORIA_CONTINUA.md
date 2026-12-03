@@ -398,3 +398,8 @@ CI #60 (47016349727) passou no commit ccf1cc560dbf75084ddc05fa8f3432733e79689f. 
 ## CI #62 — reconciliação da fila
 
 CI #62 (47016799403) passou no commit 67c82ab594839d1a4ff8a402e06b563f936fc513. Artefato ID 15676766606; SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0. A restauração compara a fila SAF persistida com os MediaItems ativos para não redefinir uma fila já carregada e atualizar a fila quando divergir. Próximo desenvolvimento: controle de áudio na Presentation externa.
+
+
+## CI #67 — áudio integrado ao desktop externo
+
+CI #67 (47017463145) aprovado no commit 11bdc9870534f839c51f6434c62fb42bc2ecf893. Artefato ID 15677534196; SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. O desktop Presentation agora apresenta faixa/estado e Tocar/Pausar ligado ao mesmo MediaController, incluindo tecla de mídia. A falha anterior #66 era apenas import android.content.Context ausente no helper; corrigida e validada. Teste em aparelho continua pendente.
