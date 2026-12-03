@@ -36,3 +36,31 @@ O servidor atual do Windows aceita requisições GET em `/api` autenticadas por 
 
 ## Não implementado ainda
 A primeira fundação não entrega paridade funcional com Windows. Não estão implementados player Android, busca integrada, banco de dados, sincronização efetiva, reconhecimento de áudio, biblioteca offline, leitura bíblica, projeção local nem build release assinado. O workflow atual gera APK debug para validação inicial.
+
+
+## Requisito novo confirmado — desktop autônomo e compatibilidade ampla de monitor (03/12/2026)
+
+O usuário confirmou que o Android deve ser totalmente independente do Windows e do Holyrics e que o próprio Lyravoxen deve oferecer uma área de trabalho em monitor externo, sem exigir Samsung DeX ou desktop do fabricante.
+
+A arquitetura de saída deve aceitar múltiplos transportes:
+- USB-C DisplayPort Alt Mode quando o aparelho suportar vídeo nativo.
+- USB DisplayLink como alternativa cabeada condicionada a adaptador com chipset DisplayLink real, USB Host/OTG, energia e software Presenter de terceiro.
+- Receptor Web local por Wi-Fi/LAN para Smart TV/TV Box/navegador quando o telefone não tiver saída física de vídeo.
+- Miracast/cast como opção oportunista, nunca como requisito universal.
+- Workspace em paisagem no próprio telefone como fallback.
+
+A pesquisa técnica e a matriz de compatibilidade estão em [ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md](ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md).
+
+### Restrições que não podem ser ocultadas
+- Um hub HDMI/VGA genérico não cria sinal de vídeo se o telefone não oferece DP Alt Mode.
+- DisplayLink requer hardware próprio e tem limitações no Android; não presumir que o driver proprietário possa ser incorporado ao APK.
+- Um receptor Web precisa de outro dispositivo com navegador e rede local; não equivale a HDMI direto.
+- Não exigir root, Shizuku ou ADB como condição padrão para usuários de baixa renda.
+- Não prometer compatibilidade universal sem testes em aparelhos reais.
+
+### Nova prioridade técnica
+1. Desacoplar toda a interface e funções essenciais de RemoteControlClient/servidor Windows.
+2. Criar detector de monitor e workspace externo completo (não somente texto de letras).
+3. Criar receptor Web local seguro como rota de compatibilidade para telefones sem DP Alt Mode.
+4. Testar DisplayLink com hardware genuíno, sem recomendar compra antes da validação.
+5. Preservar o código Windows e não fazer merge em main sem aprovação.
