@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
+import com.lyravoxen.android.data.ExternalProjectionController
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
@@ -77,6 +78,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
+    val projection = remember { ExternalProjectionController(context) }
+    var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
+    DisposableEffect(projection) { onDispose { projection.close() } }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
     val bg = if (light) Color(0xFFF1F5FA) else Navy
@@ -149,13 +153,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
                             savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
                             { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
-                            currentBlock, { idx, block -> currentBlock = idx; projectedText = block },
+                            currentBlock, { idx, block -> currentBlock = idx; projectedText = block; projection.update(block) },
                             projectedText, bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
                             bibleChapter, bibleStatus, { loadBibleBooks() }, { book, chapter -> loadBibleChapter(book, chapter) },
                             bibleBookIndex, chapterNumber, { d ->
                                 val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                                 bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
-                            }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } })
+                            }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
+                            { projectionStatus = projection.open() }, projectionStatus)
                     }
                 }
             } else {
@@ -177,7 +182,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         bibleBookIndex, chapterNumber, { d ->
                             val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                             bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
-                        }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } })
+                        }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
+                            { projectionStatus = projection.open() }, projectionStatus)
                 }
             }
         }
@@ -209,9 +215,9 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     preview: String, bibleBooks: List<BibleBookItem>, bibleVersion: String, onVersion: (String) -> Unit,
     bibleReference: String, onBibleReference: (String) -> Unit, bibleChapter: BibleChapterData?, bibleStatus: String,
     onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
-    onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit) {
+    onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String) {
     when (Workspace.valueOf(selected)) {
-        Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand)
+        Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
@@ -224,7 +230,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
 @Composable
 private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     address: String, onAddress: (String) -> Unit, pin: String, onPin: (String) -> Unit,
-    status: String, busy: Boolean, onConnect: () -> Unit, onRefresh: () -> Unit, onCommand: (String, String) -> Unit) {
+    status: String, busy: Boolean, onConnect: () -> Unit, onRefresh: () -> Unit, onCommand: (String, String) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("AO VIVO • CONEXÃO COM O COMPUTADOR", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
@@ -237,6 +243,12 @@ private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
                 OutlinedButton(onClick = onRefresh, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Atualizar estado") }
             }
             Text(status, color = if (status.startsWith("Falha")) MaterialTheme.colorScheme.error else fg, fontSize = 12.sp)
+        }
+        CardPanel(surface) {
+            Text("PROJEÇÃO ANDROID • MONITOR EXTERNO", color = accent, fontWeight = FontWeight.Bold)
+            Button(onClick = onOpenProjection, modifier = Modifier.fillMaxWidth()) { Text("Abrir telão no monitor externo") }
+            Text(projectionStatus, color = fg, fontSize = 11.sp)
+            Text("Selecione um bloco na aba Letras para atualizar o texto exibido na tela externa.", color = Muted, fontSize = 10.sp)
         }
         CardPanel(surface) {
             Text("CONTROLES DO COMPUTADOR", color = accent, fontWeight = FontWeight.Bold)
