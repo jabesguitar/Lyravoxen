@@ -76,3 +76,11 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Rep
 7. Homologar teclado/mouse/foco/hot-plug/multimonitor em hardware físico, sem confundir com emulador.
 
 Regras permanecem: somente feature/android-foundation; NÃO main, NÃO merge, NÃO Windows/PC, manter minSdk23, sem root/Shizuku.
+
+
+## Resultado da integração e correção CI — 03/12/2026 (Build #199)
+- Build #196 run 47159150222 falhou em `compileDebugKotlin`: duplicação de `playOfflineCopy(OfflineRequestCopy)` e `removeOfflineCopy(OfflineRequestCopy)` em MainActivity.kt (CONFLICTING_OVERLOADS e lambdas ambíguas). Falha lida nos logs reais.
+- Commits intermediários de diagnóstico/ajuste: e0326a4209950743d7054c64903cc9ea47e295cc e 87beddc89479d51ee767062f1b2b78f065af6aa8.
+- HEAD confirmado: `87beddc89479d51ee767062f1b2b78f065af6aa8`; há exatamente uma declaração de cada handler e 3 slots de Biblioteca Offline.
+- Build #199 run 47159759808 foi iniciado para este HEAD; último estado: checkout/JDK17/SDK/Gradle SUCCESS e `compileDebugKotlin` em andamento; instrumentação, APK e uploads pendentes.
+- #183 continua sendo a última suite aprovada (42 unit +10 instrumentados), não valida a nova tela. Não declarar #199 verde até XML e APK analisados.
