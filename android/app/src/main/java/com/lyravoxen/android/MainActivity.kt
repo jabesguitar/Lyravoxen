@@ -352,7 +352,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
+                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
                     }
                 }
             } else {
@@ -380,7 +380,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
+                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
                 }
             }
         }
@@ -414,11 +414,11 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
     onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
-    localAudioName: String, audioPlaying: Boolean, audioQueueCount: Int) {
+    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
-            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, audioPlaying, audioQueueCount)
+            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
@@ -475,13 +475,16 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
     currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
-    localAudioName: String, audioPlaying: Boolean, audioQueueCount: Int) {
+    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int) {
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha arquivos MP3, WAV ou outros formatos de áudio compatíveis." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (currentAudioTrack.isNotBlank()) {
+                Text("Tocando agora: $currentAudioTrack", color = accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = onPickAudio, modifier = Modifier.weight(1.2f)) { Text("Selecionar faixas") }
                 OutlinedButton(onClick = onPreviousAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Anterior") }
