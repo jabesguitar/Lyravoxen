@@ -1135,3 +1135,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Consultas repetidas ao run e steps mostram checkout/JDK/SDK/Gradle concluídos e step 6 `Compile Android layout and Kotlin sources` ainda `in_progress`; passos KVM, instrumentação, APK e upload ainda pending.
 - `updated_at` do run segue `2026-12-03T16:25:00Z` e o início `2026-12-03T16:24:56Z`; endpoint de logs retorna `BlobNotFound`. Não é possível confirmar travamento nem sucesso/erro só com esses sinais.
 - Decisão: não disparar rerun enquanto o run está ativo e sem erro diagnosticado. Continuar consulta do status; se concluir failure, usar logs quando disponíveis; se continuar ativo por tempo anormal, reavaliar run metadata e ação de rerun apenas após confirmar que terminou.
+
+## Relatórios extraídos — #167 e #168 (03/12/2026)
+- Baixados ZIP de relatórios Actions: artifact `15748038465` do run #167 e `15749605673` do run #168; os XMLs JUnit foram lidos diretamente.
+- #167: 38 testes unitários (38 aprovados, 0 falhas, 0 erros, 0 ignorados); 1 instrumentado também aprovado conforme job steps; APK artifact `15747938570`, 15.140.135 bytes, digest `sha256:54a486b3e0c8f723fdbd695cd7b0e067f9441697dfba3fa06249fe4b8aba83cd`; reports artifact `15748038465`, digest `sha256:8906bc87bde3cc6033b87054b36da1cc167a64938c1372142de9e8d12e7a4da5`.
+- #168: 42 testes unitários (42 aprovados, 0 falhas, 0 erros, 0 ignorados), com 4 casos em `OfflineRequestPolicyTest`; 1 instrumentado também aprovado conforme job steps; APK artifact `15749180270`, 15.140.141 bytes, digest `sha256:ad81eff9a111219e40ebad95cf86a8357ad3240ff8a730a1a3394db898f87425`; reports artifact `15749605673`, digest `sha256:8b150e7c97a4bdc8790ed8b01348b6493b500a09721c1aef2814569341063886`.
+- Builds #167 e #168: instrumented test, APK generation, APK/report upload todos SUCCESS. Artifacts expiram 17/12/2026.
+- Os dois builds são commits intermediários e não validam a integração RequestsScreen nem o hardening posterior; #169–#171 falharam com savedOffline no UI; #173 no commit corretivo continua sendo o alvo de validação.
