@@ -285,10 +285,10 @@ private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
             Text(status, color = if (status.startsWith("Falha")) MaterialTheme.colorScheme.error else fg, fontSize = 12.sp)
         }
         CardPanel(surface) {
-            Text("PROJEÇÃO ANDROID • MONITOR EXTERNO", color = accent, fontWeight = FontWeight.Bold)
-            Button(onClick = onOpenProjection, modifier = Modifier.fillMaxWidth()) { Text("Abrir / fechar telão no monitor externo") }
+            Text("DESKTOP LYRAVOXEN • MONITOR EXTERNO", color = accent, fontWeight = FontWeight.Bold)
+            Button(onClick = onOpenProjection, modifier = Modifier.fillMaxWidth()) { Text("Abrir / fechar desktop no monitor externo") }
             Text(projectionStatus, color = fg, fontSize = 11.sp)
-            Text("Selecione um bloco na aba Letras para atualizar o texto exibido na tela externa.", color = Muted, fontSize = 10.sp)
+            Text("O desktop externo acompanha as áreas e os blocos selecionados no celular.", color = Muted, fontSize = 10.sp)
         }
         CardPanel(surface) {
             Text("CONTROLES DO COMPUTADOR", color = accent, fontWeight = FontWeight.Bold)
