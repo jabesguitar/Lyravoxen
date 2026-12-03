@@ -134,7 +134,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val scope = rememberCoroutineScope()
     var audioController by remember { mutableStateOf<MediaController?>(null) }
     var audioPlaying by remember { mutableStateOf(false) }
-    var localAudioUri by rememberSaveable { mutableStateOf(prefs.getString("local_audio_uri", "") ?: "") }
+    var localAudioUris by rememberSaveable { mutableStateOf(prefs.getString("local_audio_uris", "") ?: "") }
     var localAudioName by rememberSaveable { mutableStateOf(prefs.getString("local_audio_name", "") ?: "") }
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, LocalAudioService::class.java))
@@ -163,23 +163,36 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
     LaunchedEffect(audioController, localAudioUri) {
         val controller = audioController
-        if (controller != null && localAudioUri.isNotBlank() && controller.mediaItemCount == 0) {
+        val uris = localAudioUris.lines().filter { it.isNotBlank() }
+        if (controller != null && uris.isNotEmpty() && controller.mediaItemCount == 0) {
             runCatching {
-                controller.setMediaItem(MediaItem.fromUri(localAudioUri))
+                controller.setMediaItems(uris.map { MediaItem.fromUri(it) })
                 controller.prepare()
             }
         }
     }
-    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri ->
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             }
-            localAudioUri = uri.toString()
-            localAudioName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "Áudio selecionado" } ?: "Áudio selecionado"
-            prefs.edit().putString("local_audio_uri", localAudioUri).putString("local_audio_name", localAudioName).apply()
+            localAudioUris = uris.joinToString("\n") { it.toString() }
+            localAudioName = "${uris.size} faixa(s) na fila local"
+            prefs.edit().putString("local_audio_uris", localAudioUris).putString("local_audio_name", localAudioName).apply()
+            val mediaItems = uris.map { uri ->
+                val displayName = runCatching {
+                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }
+                }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Áudio"
+                MediaItem.Builder().setUri(uri).setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder().setTitle(displayName).build()
+                ).build()
+            }
             audioController?.run {
-                setMediaItem(MediaItem.fromUri(uri))
+                setMediaItems(mediaItems)
                 prepare()
                 play()
             }
@@ -264,8 +277,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
                             { projectionStatus = externalDesktop.toggle() }, projectionStatus,
                             { audioPicker.launch(arrayOf("audio/*")) },
-                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.play() },
-                            localAudioName, audioPlaying)
+                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
+                            { audioController?.seekToPreviousMediaItem() },
+                            { audioController?.seekToNextMediaItem() },
+                            localAudioName, audioPlaying, localAudioUris.lines().count { it.isNotBlank() })
                     }
                 }
             } else {
@@ -290,8 +305,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
                             { projectionStatus = externalDesktop.toggle() }, projectionStatus,
                             { audioPicker.launch(arrayOf("audio/*")) },
-                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.play() },
-                            localAudioName, audioPlaying)
+                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
+                            { audioController?.seekToPreviousMediaItem() },
+                            { audioController?.seekToNextMediaItem() },
+                            localAudioName, audioPlaying, localAudioUris.lines().count { it.isNotBlank() })
                 }
             }
         }
@@ -324,11 +341,12 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     bibleReference: String, onBibleReference: (String) -> Unit, bibleChapter: BibleChapterData?, bibleStatus: String,
     onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
     onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
-    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, localAudioName: String, audioPlaying: Boolean) {
+    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
+    localAudioName: String, audioPlaying: Boolean, audioQueueCount: Int) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
-            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, localAudioName, audioPlaying)
+            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, audioPlaying, audioQueueCount)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
@@ -384,20 +402,23 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
     currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit,
-    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, localAudioName: String, audioPlaying: Boolean) {
+    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
+    localAudioName: String, audioPlaying: Boolean, audioQueueCount: Int) {
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha um MP3, WAV ou outro formato de áudio compatível." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPickAudio, modifier = Modifier.weight(1f)) { Text("Escolher áudio") }
-                OutlinedButton(onClick = onToggleAudio, enabled = localAudioName.isNotBlank(), modifier = Modifier.weight(1f)) {
-                    Text(if (audioPlaying) "Pausar" else "Reproduzir")
+            Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha arquivos MP3, WAV ou outros formatos de áudio compatíveis." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = onPickAudio, modifier = Modifier.weight(1.2f)) { Text("Adicionar faixas") }
+                OutlinedButton(onClick = onPreviousAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Anterior") }
+                OutlinedButton(onClick = onToggleAudio, enabled = audioQueueCount > 0, modifier = Modifier.weight(.8f)) {
+                    Text(if (audioPlaying) "Pausar" else "Tocar")
                 }
+                OutlinedButton(onClick = onNextAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Próxima") }
             }
-            Text("O áudio é aberto diretamente do armazenamento escolhido por você, permanece associado à biblioteca do Android e pode continuar tocando com o app em segundo plano.", color = Muted, fontSize = 10.sp)
+            Text("Fila local: $audioQueueCount faixa(s). Os arquivos continuam no local original; o Android guarda o acesso concedido pelo seletor. A reprodução usa serviço de mídia para continuar em segundo plano.", color = Muted, fontSize = 10.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
