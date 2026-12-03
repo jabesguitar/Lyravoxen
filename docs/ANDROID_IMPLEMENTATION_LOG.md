@@ -371,3 +371,8 @@ CI #56 (run ID 47015797001, commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1) est
 ## Validação CI #56 — player local Android
 
 O CI #56 (run ID 47015797001) terminou com sucesso. Compilação Kotlin/Compose, assembleDebug e upload do APK aprovados. Commit: 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Artefato ID 15676901156, 12.766.434 bytes, SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. O build valida compilação/empacotamento, não reprodução física nem funcionamento de áudio em segundo plano. O teste real em aparelho permanece pendente.
+
+
+## CI #60 — fila de áudio local
+
+CI #60 (run ID 47016349727) aprovado no commit ccf1cc560dbf75084ddc05fa8f3432733e79689f. Kotlin/Compose, assembleDebug e upload passaram. Artefato ID 15677895643; 12.770.426 bytes; SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd. A UI local agora suporta seleção múltipla de faixas SAF, fila de áudio e navegação anterior/próxima. Testes em hardware real continuam pendentes.
