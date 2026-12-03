@@ -317,6 +317,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
 
     fun removeRequest(item: SongRequest) {
+        // Removing an inbox entry is an explicit user action only. A saved offline copy is independent.
         requestStore.remove(item.id)
         requests = requestStore.all()
     }
