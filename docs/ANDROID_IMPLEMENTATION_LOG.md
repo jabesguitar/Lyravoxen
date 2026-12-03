@@ -1129,3 +1129,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Build #172 run `47149736179` usa commit `be913904...`, anterior à correção. Não valida #173.
 - Falha restrita à referência Kotlin na UI. Não houve mudança no OfflineRequestStore, parser Cloudflare, player, Presentation ou projeto Windows.
 - Sem alteração em `main`, Windows/PC ou workflow Windows.
+
+### Acompanhamento do Build #173 — runner sem atualização observável
+- Run `47150284691`, job `144409526180`, HEAD do run `8a1cc936dcd742d74cc4f65a7f30b25562993b47`.
+- Consultas repetidas ao run e steps mostram checkout/JDK/SDK/Gradle concluídos e step 6 `Compile Android layout and Kotlin sources` ainda `in_progress`; passos KVM, instrumentação, APK e upload ainda pending.
+- `updated_at` do run segue `2026-12-03T16:25:00Z` e o início `2026-12-03T16:24:56Z`; endpoint de logs retorna `BlobNotFound`. Não é possível confirmar travamento nem sucesso/erro só com esses sinais.
+- Decisão: não disparar rerun enquanto o run está ativo e sem erro diagnosticado. Continuar consulta do status; se concluir failure, usar logs quando disponíveis; se continuar ativo por tempo anormal, reavaliar run metadata e ação de rerun apenas após confirmar que terminou.
