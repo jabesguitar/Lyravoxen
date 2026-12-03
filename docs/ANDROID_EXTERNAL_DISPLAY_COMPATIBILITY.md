@@ -1,0 +1,122 @@
+# Lyravoxen Android — compatibilidade de monitor externo e modo área de trabalho
+
+Atualizado em: 03/12/2026  
+Branch: `feature/android-foundation`
+
+## Objetivo confirmado pelo usuário
+
+O Lyravoxen Android deve ser totalmente independente do Lyravoxen Windows e do Holyrics. Ao conectar um monitor/TV/projetor, o usuário quer abrir uma área de trabalho própria do Lyravoxen, com interface horizontal, tela ampla, navegação, barra de ferramentas e controle por teclado/mouse. O aparelho não deve precisar ter Samsung DeX ou modo desktop do fabricante.
+
+A prioridade social é funcionar no maior número possível de celulares, inclusive modelos econômicos. Não prometer compatibilidade universal quando a limitação for física do aparelho, do adaptador ou do sistema Android.
+
+## Resultado da pesquisa técnica
+
+### Caminho A — USB-C com DisplayPort Alt Mode
+
+- É o caminho cabeado de menor latência e mais simples para o app.
+- O celular precisa implementar saída de vídeo DisplayPort Alt Mode pela porta USB-C.
+- Um hub USB-C comum com HDMI/VGA/Ethernet/USB não cria saída de vídeo se o celular não fornecer sinal de vídeo.
+- O app pode detectar o monitor secundário exposto pelo Android e apresentar seu próprio workspace.
+
+Fontes:
+- https://localdesktop.github.io/docs/user/using-an-external-display/
+- https://support.displaylink.com/knowledgebase/articles/1915774-android-phone-is-not-cloning-to-a-displaylink-scre
+
+### Caminho B — USB Graphics DisplayLink
+
+- A Synaptics mantém o DisplayLink Presenter para Android 5.0+.
+- Exige dock/adaptador com chip DisplayLink real; não funciona com qualquer hub HDMI.
+- Requer USB Host/OTG e alimentação suficiente; alguns aparelhos não conseguem alimentar o dock.
+- Documentação oficial registra limitações no Android: um monitor, limite de 1920x1080 na página de suporte, conteúdo protegido pode não ser exibido e Ethernet cabeada do dock não é suportada.
+- A página da Play Store pode apresentar capacidades/resoluções diferentes; validar modelo, chipset, versão do app e aparelho antes de recomendar compra.
+- O DisplayLink Presenter é software proprietário de terceiro. Não presumir que seu driver possa ser incorporado ao APK Lyravoxen nem que o app possa controlá-lo silenciosamente.
+
+Fontes:
+- https://www.synaptics.com/products/displaylink-graphics/downloads/android
+- https://support.displaylink.com/knowledgebase/articles/557853
+- https://support.displaylink.com/knowledgebase/articles/557862
+- https://play.google.com/store/apps/details?id=com.displaylink.presenter
+
+### Caminho C — monitor/receptor sem fio ou navegador local
+
+- Criar um modo de apresentação local no Lyravoxen Android e servir uma tela receptora por Wi-Fi/LAN, para abrir no navegador de uma Smart TV, TV Box ou outro dispositivo.
+- O telefone executa todas as funções e envia apenas a apresentação para o receptor; não depende de Windows nem Holyrics.
+- Pode atender celulares sem DP Alt Mode, desde que o telefone e o receptor tenham conectividade de rede e o receptor tenha navegador compatível.
+- É uma alternativa de maior alcance para aparelhos econômicos, mas depende de rede local, tem latência variável e exige implementar segurança/autenticação, reconexão e transporte de mídia/texto.
+- Estudar o XDesk (GPL-3.0) como referência de UX e arquitetura para tela externa/wireless. Avaliar compatibilidade de licença antes de copiar ou adaptar código. Não integrar código de terceiros sem revisão de licença e dependências.
+
+Fontes:
+- https://github.com/n2ray/xdesk
+- https://github.com/dotnetdreamer/open-android-dex
+
+### Caminho D — receptor USB DisplayLink dedicado
+
+Investigar adaptadores USB gráficos baseados em DisplayLink como alternativa cabeada para telefones sem DP Alt Mode, mas somente quando USB Host/OTG, chipset e alimentação forem compatíveis. Não recomendar adaptadores USB-C genéricos sem identificação do chipset DisplayLink.
+
+## Estratégia recomendada para o Lyravoxen
+
+Implementar uma arquitetura com um único workspace e múltiplos transportes de saída:
+
+1. **Workspace Lyravoxen Desktop:** interface própria em Compose, independente do launcher ou desktop do fabricante; modo telefone continua disponível quando não houver monitor.
+2. **DisplayManager / Presentation:** detectar displays físicos secundários reconhecidos pelo Android e abrir a interface de apresentação/desktop no display externo. Não assumir que todos os aparelhos expõem displays externos.
+3. **USB DisplayLink:** documentar e testar como caminho de hardware alternativo, sem embutir driver proprietário.
+4. **Receptor Web local:** caminho de compatibilidade para aparelhos sem vídeo cabeado; a TV/TV Box abre a página local do Lyravoxen no navegador.
+5. **Wireless cast:** avaliar como opção adicional quando o Android e receptor suportarem Miracast/cast, sem tratar isso como universal.
+6. **Fallback no próprio telefone:** se nenhum monitor externo for detectado, permitir usar o workspace em paisagem no próprio aparelho e informar qual caminho de saída não foi reconhecido.
+
+## Requisitos de implementação
+
+- Remover dependência obrigatória do cliente remoto Windows; as funções essenciais precisam de serviços locais Android.
+- Separar estado de apresentação, sincronização, fila, player, biblioteca e Bíblia em camadas locais reutilizáveis pelo display principal e externo.
+- A interface externa deve ter navegação, barra superior/inferior, cartões de função e suporte a mouse/teclado; não pode ser somente a tela de letras.
+- Monitor externo não deve duplicar controles sensíveis ou interromper a tela do telefone sem decisão explícita do usuário.
+- Detectar conexão/desconexão e rotação; reconectar sem perder música, letra ou estado ao vivo.
+- Otimizar para aparelhos de baixo custo: renderização 1080p/720p configurável, animações reduzidas, cache, uso moderado de memória e fallback sem aceleração gráfica.
+- Não prometer saída HDMI por software quando o aparelho não tem DP Alt Mode nem um adaptador USB DisplayLink compatível.
+- Não exigir root como caminho padrão. Soluções que exigem Shizuku/ADB devem ser opcionais, nunca requisito básico para o público geral.
+
+## Matriz inicial de compatibilidade
+
+| Aparelho / adaptador | Possibilidade | Condição |
+|---|---|---|
+| USB-C com DP Alt Mode + hub HDMI | Cabeado nativo | Vídeo suportado pelo celular |
+| USB-C sem DP Alt Mode + hub HDMI genérico | Não gera vídeo | Limitação física; software não cria o sinal |
+| USB-C/OTG + dock DisplayLink | Cabeado via USB | Chip DisplayLink real, host USB, alimentação e Presenter |
+| Telefone sem saída de vídeo + TV/TV Box com navegador | Receptor Web local | Rede local e navegador compatível |
+| Telefone + receptor Miracast/cast | Sem fio | Suporte do telefone e receptor |
+| Somente tela do telefone | Workspace local | Funciona sem monitor |
+
+## O que foi verificado no repositório
+
+- Branch ativa de trabalho: `feature/android-foundation`.
+- `MainActivity.kt` contém interface Compose adaptativa, mas o modo largo atual depende apenas da largura da janela principal.
+- `ExternalProjectionController.kt` usa `DisplayManager.DISPLAY_CATEGORY_PRESENTATION` e exibe somente uma tela de texto via `Presentation`; ainda não é uma área de trabalho completa.
+- `AndroidManifest.xml` declara somente a Activity principal; ainda não há fluxo de descoberta/abertura automática de workspace em display externo.
+- `RemoteControlClient.kt` e callbacks remotos ainda aparecem na interface; isso precisa ser desacoplado/substituído por serviços locais para cumprir a independência solicitada.
+- `minSdk=26` (Android 8.0) na configuração atual; não reduzir compatibilidade sem avaliar dependências e testes.
+
+## Plano de execução
+
+### Etapa 1 — arquitetura e prova de saída
+- [ ] Criar detector de displays e estados de conexão/desconexão.
+- [ ] Separar um modelo de estado do workspace para não duplicar lógica entre telefone e monitor.
+- [ ] Criar um desktop externo funcional mínimo via Presentation/Compose quando o Android expuser display.
+- [ ] Criar modo receptor Web local para aparelhos sem saída física.
+- [ ] Definir permissões, autenticação local, encerramento e reconexão.
+- [ ] Validar build e testes automatizados sem alterar arquivos Windows.
+
+### Etapa 2 — independência funcional
+- [ ] Portar para serviços Android locais o controle Ao Vivo, fila, player, sincronização, biblioteca e Bíblia.
+- [ ] Substituir todas as ações obrigatórias que hoje chamam o servidor Windows.
+- [ ] Manter integração Windows apenas como opção futura e explicitamente opcional, se o usuário desejar.
+
+### Etapa 3 — compatibilidade e otimização
+- [ ] Criar matriz de aparelhos/SoC/Android/USB Host/DP Alt Mode.
+- [ ] Testar DisplayLink Presenter com hardware genuíno e registrar limitações.
+- [ ] Testar receptor Web em Smart TVs/TV Boxes e redes comuns.
+- [ ] Testar aparelhos com RAM limitada, 720p, orientação horizontal, teclado e mouse.
+- [ ] Publicar uma lista clara de adaptadores e cenários efetivamente testados; não recomendar compra antes dos testes.
+
+## Estado
+
+Esta pesquisa define a estratégia técnica; não significa que os novos modos já estejam implementados. O APK #23 não entrega ainda desktop independente nem compatibilidade universal. A próxima implementação deve começar pela camada de saída externa e pelo receptor Web, em paralelo à substituição das dependências Windows por serviços locais. A aplicação Windows e a branch `main` permanecem intocadas.
