@@ -307,3 +307,29 @@ Projetos Dextop e android-display-extend foram estudados como referência de des
 - Reduzido `minSdk` Android de 26 para 23 (Android 6.0), ampliando suporte sem ainda prometer Android 5.x.
 - Removido o uso ativo de duas `Presentation` concorrentes: o botão na tela principal agora alterna o mesmo desktop gerido por `ExternalDesktopController`, evitando uma segunda janela de projeção sobre o desktop.
 - Commits: `2ec5abf`, `1d199ea`, `bc3d73e`, `ad576f2`. Build final das alterações posteriores ao run #38 ainda precisa ser confirmado.
+
+# MATRIZ INICIAL DE APARELHOS — 03/12/2026
+O usuário informou que dispõe de:
+- Moto G32;
+- Xiaomi Redmi Note 13 (variante 4G/5G não especificada);
+- Moto G9 Play;
+- Moto G7 Play;
+- Samsung antigo, estimado em aproximadamente 2018, modelo ainda desconhecido.
+
+Objetivo reafirmado: o Lyravoxen deve ser leve e adaptável a aparelhos fracos e potentes, oferecendo todos os caminhos de conexão possíveis dentro das limitações físicas reais. Desktop físico estilo DeX é a prioridade; receptor por rede local é complementar.
+
+### Compatibilidade preliminar pesquisada
+- Redmi Note 13: Xiaomi FAQ confirma USB-C, OTG e ausência de saída de vídeo com fio. Exige rota DisplayLink genuína (se USB Host/OTG e Presenter funcionarem no aparelho) ou rede local; cabo USB-C→HDMI passivo não é solução.
+- Moto G9 Play: USB-C 2.0 conforme ficha Motorola; DP Alt Mode não confirmado.
+- Moto G7 Play: USB-C/USB 2.0 conforme ficha Motorola; DP Alt Mode não confirmado.
+- Moto G32: USB-C para carga/dados conforme Motorola; DP Alt Mode não confirmado.
+- Samsung: sem modelo exato não classificar saída de vídeo, DeX ou MHL.
+Essas classificações são pesquisa documental, não teste real dos aparelhos.
+
+### Build #43 e correção
+- Run #43, ID `47012907744`, falhou somente na compilação Kotlin por imports ausentes de `width` e `fillMaxHeight` em `ExternalDesktopController.kt`.
+- Corrigido minimamente no commit `cb1275c43e181ca3aa734d45c1a1171cf06ad905`, adicionando os dois imports; sem alterar comportamento.
+- Próximo passo obrigatório: verificar workflow gerado pelo commit corretivo e só distribuir APK se compilação, assemble e upload forem concluídos com sucesso.
+
+### Regra de desenvolvimento
+Manter perfis adaptativos: aparelhos antigos/econômicos recebem interface compacta e menor consumo; aparelhos intermediários usam desktop externo conforme capacidades USB; aparelhos avançados podem usar saída nativa/desktop do sistema quando disponível. Não desativar funcionalidades sem necessidade nem prometer vídeo físico sem suporte do chipset/porta.
