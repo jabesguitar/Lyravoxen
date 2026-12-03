@@ -2,45 +2,58 @@
 Atualizado: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch exclusiva: `feature/android-foundation`
-Código Android aprovado: `ff1801ceb2343869e305dfcf293e5edddb8725d8` (#174)
-HEAD documental após atualizações desta etapa: `294a20d2ffc1498745dedb4b1ce10e1f9ae2fa54` (reconsultar HEAD antes de editar).
-Regra absoluta: NÃO alterar main, NÃO fazer merge, NÃO alterar Windows/PC ou workflow Windows. minSdk 23.
+HEAD de código consultado: `57e4b2917aae62efa130407b6e6d3e81be8858b2`
+Último commit documental antes deste arquivo: `6b3c2feec45f1542d6526ebd04e8c70373ec3d31`
+Código Android aprovado mais recente: #174, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`.
+Reconsulte HEAD porque esta atualização documental será um novo commit.
 
-## Builds
-- #165 SUCCESS: 38 unitários +1 instrumentado.
-- #166 SUCCESS: run 47145048035; APK 15747560955.
-- #167 SUCCESS: 38 unitários +1 instrumentado; APK 15747938570; reports 15748038465.
-- #168 SUCCESS: 42 unitários +1 instrumentado; XML validado.
-- #169–#171 falharam por referência savedOffline fora de escopo; correção Kotlin aplicada após análise.
-- #172/#173 são tentativas intermediárias; #173 falhou por import File ausente.
-- **#174 SUCCESS FINAL**: run 47151164052, commit ff1801ceb2343869e305dfcf293e5edddb8725d8. Todas as etapas compile/JUnit, KVM, instrumentação, assembleDebug e uploads SUCCESS. 42 unitários +1 instrumentado, zero falhas/errors/skips.
-- APK artifact 15748084880, ZIP 15.157.468 bytes, APK interno 15.782.191 bytes, digest sha256:05483b1b9d7a711c07786b44d2f36d439756da7f379f8f5da2aaac363032f10b.
-- Reports artifact 15750330952, ZIP 48.688 bytes, digest sha256:397840740cdb16eeeafd574f98aa1cf737310e7f5b0bc64940e61a3a6bad12c5.
-- Artefatos expiram 17/12/2026. Instrumentação em emulador API35 com display virtual 1280x720; não é validação HDMI física.
+## Estado confirmado
+- #174 / run 47151164052: SUCCESS final; 42 unitários +1 instrumentado; zero erros/falhas/ignorados; APK artifact 15748084880; reports artifact 15750330952. Artefatos expiram 17/12/2026. Instrumentação em emulador API35 com display virtual 1280x720; NÃO comprova HDMI/DP físico.
+- Builds #175–#182 foram criadas para hardening do OfflineRequestStore. Na última consulta:
+  - #175 run 47154459387: instrumentação em andamento; compilação/JUnit SUCCESS.
+  - #176 run 47154503524: instrumentação em andamento; compilação/JUnit SUCCESS.
+  - #177 run 47155326634: instrumentação em andamento; compilação/JUnit SUCCESS.
+  - #178 run 47155483854: compilação/JUnit em andamento.
+  - #179 run 47155518211: compilação/JUnit em andamento.
+  - #180 run 47155615231: compilação/JUnit em andamento.
+  - #181 run 47155663303: compilação/JUnit em andamento.
+  - #182 run 47155756330: compilação/JUnit em andamento; este corresponde ao HEAD de código mais novo.
+- Nenhum dos #175–#182 tinha falha/conclusão final ou artefatos na última consulta. O endpoint de logs dos jobs ativos retornou BlobNotFound; não interpretar como falha.
+- Resultado esperado #182: 42 testes unitários +5 instrumentados (1 desktop secondary display +4 OfflineRequestStore); confirmar em XMLs, não assumir.
 
-## Estado funcional
-- Presentation desktop Android independente já implementada e perfil responsivo integrado.
-- Media3 ExoPlayer/MediaSessionService já instalado; reutilizar MediaController existente.
-- Pedidos offline: OfflineRequestStore em filesDir, HTTPS direto, hosts YouTube/googlevideo bloqueados, limite 100MiB, .part, SHA-256, magic-byte, SAF import e TTL 7/14/30; UI em Pedidos para baixar/importar e inbox preservada.
-- Download/import já usa Dispatchers.IO nos dois shells.
-- Tela Biblioteca Offline independente ainda não existe.
+## Alterações offline em validação
+- `OfflineRequestStore.kt`: backup `index.json.bak`, gravação temp com fd.sync, promoção via rename, fallback de restauração, recuperação do backup se índice ausente/corrompido, preservação do JSON danificado para diagnóstico, canonical path confinando arquivo ao diretório privado.
+- `all()` retorna lista segura sem crash e expõe `storageWarning()` quando o catálogo não pode ser lido. Arquivos/índice corrompido ficam preservados.
+- `MainActivity.kt`: startup purge/list em Dispatchers.IO; aviso na tela Pedidos para telefone e Presentation; download/import + refresh do catálogo em IO.
+- Novo arquivo `OfflineRequestStoreInstrumentedTest.kt`: 4 testes de recuperação, path safety, backup e índice corrompido sem backup.
+- Comparação cumulativa desde #174 confirmou somente os três arquivos Android acima e documentação Android; sem arquivos Windows/PC, sem workflow alterado, sem main ou merge.
 
-## Próximas prioridades
-1. Testes reais de OfflineRequestStore (persistência, limite, MIME falsificado, interrupção, purge, remoção, reload).
-2. Corrigir risco de index.json: readRecords falha silenciosamente para lista vazia; writeRecords fallback pode gravar diretamente. Implementar backup/replace/recuperação + validação canonical path e .part órfão com testes.
-3. Biblioteca Offline independente da inbox, exibindo validade/tamanho/formato e Tocar/Abrir/Remover; reutilizar MediaController, sem autoplay.
-4. WorkManager cleanup compatível API23 (periódico mínimo 15 min e inexato) + purge ao iniciar/abrir.
-5. Migrar ADMIN_TOKEN de SharedPreferences para Android Keystore com migração/rollback.
-6. Testar ACK setnext e resposta ambígua antes de alterar comportamento; preservar pedidos em queda de rede.
-7. Rever cleartextTraffic depois de mapear LAN sem quebrar controle remoto.
-8. Player/fila/auto-advance, reconexão, teclado/mouse/foco, hot-plug e multi-monitor.
-9. Homologação física por modelo/variante, cabo/dock/HDMI/DP/USB-C; sem inferir vídeo de USB Host.
-10. DisplayLink Direct somente com autorização escrita Synaptics para produção e redistribuição.
+## Próxima ação obrigatória
+1. Reconsultar os oito Actions #175–#182 e continuar até conclusão/artefatos. #182 é a validação principal. Não cancelar nem fazer rerun enquanto ativos.
+2. Baixar os reports #182; conferir XML JUnit unitário + instrumentado, contagem exata e logs da instrumentação. Baixar APK e verificar tamanho/digest.
+3. Se falhar, corrigir somente erro comprovado e registrar log/causa/commit. Não tratar BlobNotFound como falha.
+4. Se verde, ampliar testes reais de armazenamento: persistência ao reconstruir Store, ContentResolver import, tamanho máximo, MIME falsificado, interrupção, purge idempotente e falha de escrita.
+5. Construir tela/visualização Biblioteca Offline independente da inbox, mostrando cópias mesmo depois de o pedido original sair da fila; título, tamanho/formato, validade, importar/origem, tocar/abrir/remover.
+6. Reutilizar o Media3/LocalAudioService/MediaController já existente; tocar apenas após ação explícita, sem autoplay.
+7. Implementar limpeza programada WorkManager compatível API23; mínimo 15 minutos e execução inexata sob Doze, manter purge ao iniciar/abrir.
+8. Migrar ADMIN_TOKEN de SharedPreferences para Android Keystore, com migração reversível e fallback confirmado antes de apagar o segredo antigo.
+9. Rever ACK de setnext, reconexão/retry sem perda de pedido; não tocar Windows/PC.
+10. Expandir teste DeX: foco/teclado/mouse/hot-plug/múltiplos displays/rotação/sleep-wake; depois homologação física por modelo/cabo/dock.
 
-## Documentos de leitura obrigatória
-Leia este arquivo, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md.
+## Regras invariáveis
+- Trabalhar somente `feature/android-foundation`.
+- NÃO alterar `main`; NÃO fazer merge.
+- NÃO modificar Windows/PC, serviços ou workflows Windows.
+- minSdk 23; sem root ou Shizuku.
+- Não concluir compatibilidade de vídeo por USB Host. DP Alt Mode é específico do SKU/firmware.
+- Não integrar DisplayLink Direct sem autorização escrita Synaptics para runtime/redistribuição.
+- Diferenciar CI, instrumentação em emulador e homologação física.
+- Registrar cada avanço e problema em Markdown.
 
-## COMANDO PARA NOVO CHAT
+## Documentos obrigatórios
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
+
+## COMANDO PARA PRÓXIMO CHAT
 ```text
-CONTINUE O LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Consulte HEAD, árvore Git e GitHub Actions primeiro. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md. Build #174 run 47151164052 está SUCCESS, commit testado ff1801ceb2343869e305dfcf293e5edddb8725d8: 42 unitários +1 instrumentado sem falhas, APK artifact 15748084880, reports 15750330952, expiração 17/12/2026. Distinguir código testado de HEAD documental. Próximo trabalho: adicionar testes reais de armazenamento OfflineRequestStore e corrigir robustez/recuperação do index.json/path confinement/.part; depois Biblioteca Offline independente da inbox integrada ao Media3 já existente via MediaController. Em seguida WorkManager API23, Android Keystore, ACK seguro de setnext, reconexão e UX desktop teclado/mouse/hot-plug. Somente feature/android-foundation; NÃO alterar Windows/PC, main ou merge; manter minSdk23; sem root/Shizuku; sem DisplayLink Direct sem licença escrita de produção. Registrar tudo em Markdown, e nunca chamar testes de emulador de homologação física. Não recomeçar nem repetir trabalho concluído; avançar até bloqueio real.
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen; branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e todos os docs listados em RETOMADA_ATUAL.md. Consulte HEAD, árvore Git, Actions #175–#182 e artefatos. #174 é a última build final aprovada (run 47151164052, commit ff1801ceb2343869e305dfcf293e5edddb8725d8, 42 unitários +1 instrumentado, APK 15748084880, reports 15750330952). #175–#182 validam hardening do OfflineRequestStore; último HEAD de código 57e4b2917aae62efa130407b6e6d3e81be8858b2. Na última consulta #175–#177 estavam na instrumentação e #178–#182 na compilação/JUnit, sem falha declarada/artefato; reconsultar até conclusão. #182 deve cobrir 42 unitários +5 instrumentados (confirmar XML). Mudanças: backup e recuperação index.json, canonical path guard, aviso de integridade sem crash, operações de catálogo em Dispatchers.IO e 4 novos testes instrumentados. Se falhar, corrigir somente erro dos logs. Depois de CI aprovado, implementar Biblioteca Offline independente da inbox e integrar tocar/remover/validade com Media3/MediaController existente. Próximas: WorkManager API23, Android Keystore para ADMIN_TOKEN, ACK setnext seguro, reconexão, testes DeX com teclado/mouse/hot-plug/multi-display e homologação física. NÃO alterar main, NÃO fazer merge, NÃO tocar Windows/PC ou workflow Windows. Manter minSdk23, sem root/Shizuku. Não confundir emulador com teste físico. Registrar tudo em Markdown. Não recomeçar nem repetir etapas concluídas.
 ```
