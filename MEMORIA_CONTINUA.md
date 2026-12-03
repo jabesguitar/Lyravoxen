@@ -408,3 +408,8 @@ CI #67 (47017463145) aprovado no commit 11bdc9870534f839c51f6434c62fb42bc2ecf893
 ## CI #72 — transporte completo no desktop externo
 
 CI #72 (47017970525) passou no commit a554a3c0797bc1edf5035e069880d36a60307b5b. Artefato ID 15677653006; SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7. Presentation oferece faixa, play/pause, anterior/próxima e desativa navegação quando não há mais de uma faixa. Teclas multimídia do teclado também acionam o mesmo player. Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525.
+
+
+## CI #78 — testes automatizados de fila
+
+CI #78 (47018478049) aprovado no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55. Workflow agora executa JUnit antes de montar APK. AudioQueueStore possui quatro testes: round-trip e ordem, entradas vazias, deduplicação e comparação de fila ativa. Artefato ID 15678635589; SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049. Testes físicos permanecem pendentes.
