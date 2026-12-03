@@ -31,7 +31,7 @@ object OfflineRequestPolicy {
         val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return ""
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
         val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
-        if (scheme != "https" && scheme != "http") return ""
+        if (scheme != "https") return ""
         if (host.isBlank() || !host.contains(".")) return ""
         if (host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" ||
             host.endsWith(".youtu.be") || host == "googlevideo.com" || host.endsWith(".googlevideo.com")) return ""
@@ -70,11 +70,19 @@ class OfflineRequestStore(context: Context) {
 
     fun find(requestId: String): OfflineRequestCopy? = all().firstOrNull { it.requestId == requestId }
 
+    /** Returns an already verified offline file when the same request was saved earlier. */
+    fun findAny(requestId: String): OfflineRequestCopy? = synchronized(lock) {
+        readRecords().firstOrNull { it.requestId == requestId && File(it.localPath).isFile }
+    }
+
     fun saveDirectAudio(requestId: String, title: String, sourceUrl: String, ttlDays: Int = OfflineRequestPolicy.DEFAULT_TTL_DAYS,
                        maxBytes: Long = DEFAULT_MAX_BYTES): Result<OfflineRequestCopy> = runCatching {
         require(requestId.isNotBlank()) { "Pedido sem identificador." }
         require(ttlDays in OfflineRequestPolicy.allowedTtlDays) { "Validade deve ser 7, 14 ou 30 dias." }
         require(maxBytes in 1..DEFAULT_MAX_BYTES) { "Limite de download inválido." }
+        findAny(requestId)?.let { existing ->
+            if (!OfflineRequestPolicy.isExpired(existing.expiresAt, System.currentTimeMillis())) return@runCatching existing
+        }
         val safeUrl = OfflineRequestPolicy.validateDirectDownloadUrl(sourceUrl)
         require(safeUrl.isNotBlank()) { "Este link não é um arquivo direto permitido. Links do YouTube não são baixados." }
         val connection = openConnection(safeUrl)
@@ -82,6 +90,10 @@ class OfflineRequestStore(context: Context) {
             val code = connection.responseCode
             require(code in 200..299) { "Download respondeu HTTP $code." }
             require(OfflineRequestPolicy.isAudioMime(connection.contentType.orEmpty())) { "O endereço não retornou um arquivo de áudio." }
+            require(!connection.contentType.orEmpty().substringBefore(";").equals("application/octet-stream", true) ||
+                safeUrl.substringBefore("?").substringAfterLast("/", "").contains(".")) {
+                "O servidor não informou que o conteúdo é áudio; o pedido original foi preservado."
+            }
             val declaredLength = connection.contentLengthLong
             require(declaredLength <= 0L || declaredLength <= maxBytes) { "Arquivo excede o limite permitido de ${maxBytes / (1024 * 1024)} MB." }
             val extension = extensionFor(connection.contentType.orEmpty(), safeUrl)
@@ -93,6 +105,7 @@ class OfflineRequestStore(context: Context) {
                     maxBytes: Long = DEFAULT_MAX_BYTES): Result<OfflineRequestCopy> = runCatching {
         require(requestId.isNotBlank()) { "Pedido sem identificador." }
         require(ttlDays in OfflineRequestPolicy.allowedTtlDays) { "Validade deve ser 7, 14 ou 30 dias." }
+        require(maxBytes in 1..DEFAULT_MAX_BYTES) { "Limite de importação inválido." }
         val mime = appContext.contentResolver.getType(uri).orEmpty()
         val displayName = queryDisplayName(uri).orEmpty()
         val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
