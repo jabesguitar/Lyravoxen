@@ -431,3 +431,12 @@ CI #87 (run ID 47020334921) concluído com sucesso no commit 137a619ec1558a0c213
 
 ### Limites
 A compilação não substitui validação em aparelho real. O desktop contextual ainda não representa paridade completa com todas as operações Windows; o áudio local e sua fila já são operações Android, enquanto comandos de Ao Vivo/Próxima ligados ao PC continuam dependentes da conexão remota.
+
+
+## 2026-12-03 — contexto de densidade da Presentation e matriz de breakpoints
+
+- `DesktopPresentation` agora instancia `ComposeView(this@DesktopPresentation)`, usando o contexto/configuração do display secundário para densidade e recursos.
+- Relatório de Ajuda informa dimensões físicas em px, dimensões lógicas em dp e densityDpi de cada tela, além de resolução e taxa de atualização.
+- Adicionado `DesktopLayoutProfileTest`: valida 4:3, 16:9 720p e 1080p, telas com menos área lógica devido à densidade, retrato e limite exato do breakpoint expandido.
+- Commits: `fbaa7dc97e34f3adbbacb8b1742ed561580c4a6b`, `59d6bbe423d66adeec710ae04bf807414581bce0`, `b09a3a7855cc7213967708728ace4f153426b31a`.
+- CI #100 (`47021989090`) compila o estado completo e estava em andamento. Execuções anteriores foram canceladas por pushes mais recentes; não representam falhas de código.
