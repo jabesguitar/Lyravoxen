@@ -72,3 +72,10 @@ A pesquisa técnica e a matriz de compatibilidade estão em [ANDROID_EXTERNAL_DI
 - O modo cabeado continua condicionado ao hardware de vídeo do telefone ou a um adaptador DisplayLink compatível.
 - O receiver Web é alternativa de compatibilidade por rede local; não é HDMI e ainda não transmite ações de controle para o app.
 - Essa primeira implementação é uma prova de conceito visual; a paridade funcional e a remoção das dependências Windows ainda são tarefas obrigatórias.
+
+## Atualização de implementação — 03/12/2026
+
+O ExternalDesktopController foi conectado ao estado real da MainActivity: navegação no display externo altera a seção selecionada no telefone, e os controles de bloco anterior/próximo alteram o bloco ativo e a projeção local. DesktopSnapshot compartilha a lista de blocos e o índice selecionado. Isso é uma etapa funcional da apresentação de letras, não paridade total com Windows. CI #38 (run ID 47011760096) aguardava execução na última consulta.
+
+### Próxima camada local-first
+A implementação do player Android deve usar AndroidX Media3/ExoPlayer e MediaSessionService, com seleção de áudio por Storage Access Framework e permissões URI persistentes. Essa arquitetura dá reprodução em segundo plano e integração com controles de mídia do sistema sem depender do Windows. Dependências devem permanecer em versões compatíveis com minSdk 26 e ser avaliadas para tamanho/consumo em aparelhos econômicos.
