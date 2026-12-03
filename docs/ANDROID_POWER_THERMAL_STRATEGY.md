@@ -59,3 +59,11 @@ Um app comum não controla diretamente CPU/GPU/clocks e não pode garantir que o
 ## Expansão proposta: Lyravoxen Device Guardian
 
 Proposta registrada em 03/12/2026; ainda não aprovada para implementação. Documento completo: [docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md](LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md). Inclui Thermal Guard com histerese/headroom opcional, Battery & Charging Guardian, Adaptive Rendering/ARR, Memory Guardian, CPU/workload hints, Storage Integrity, Connectivity/USB Guardian, Session Recovery, Perfetto/Macrobenchmark/Baseline Profiles. Manter minSdk23 e feature detection; não controlar clocks/corrente, não prometer evitar todo aquecimento. O usuário ainda decidirá quais blocos aprova.
+
+## 2026-12-03 — aprovação e integração com Freeze Guardian
+
+O usuário aprovou todas as camadas Device Guardian. A estratégia energética passa a operar em conjunto com o Freeze Guardian, documentado em docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md. A política deve preservar áudio/MediaSession, fila, letras, Pedidos/ACKs e desktop externo antes de reduzir animações, previews, polling ou tarefas adiáveis.
+
+A proteção anti-travamento inclui main-thread/ANR (StrictMode em debug e I/O fora da UI), Compose tracing, FrameTimeline/Perfetto, Macrobenchmark/Baseline Profiles, limites de concorrência/backpressure, lifecycle do Media3 separado da Activity, continuidade de áudio e recuperação idempotente do display externo. Nenhuma dessas camadas deve ser presumida pronta apenas por constar no plano: cada uma exige implementação, testes, CI e medição física.
+
+Build #238 foi auditada e falhou em 1/15 instrumentados por NoClassDefFoundError kotlin.jvm.internal.Intrinsics no provider de teste. O provider Kotlin foi substituído por Java nos commits 4a9996f e 9fa3e47; a nova CI ainda precisa confirmar a correção.
