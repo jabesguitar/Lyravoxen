@@ -744,3 +744,18 @@ Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e: compilação K
 ## Proposta preventiva Device Guardian
 
 Plano registrado em `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` (commit d120cf4f3ec848e721b792bdb6a2605571a04885). Aguardando aprovação do usuário; não representa implementação concluída.
+
+
+## Build #238 — falha de instrumentação e correção Java da fixture (03/12/2026)
+
+- Run: [47176187225](https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225), commit testado cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- Compilação Kotlin/layout passou; setup do emulador passou.
+- Instrumentação: 14/15 passaram; 1 falhou em OfflineRequestStoreInstrumentedTest.replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot.
+- Causa observada: ContentProvider de teste falhou ao aceitar fixture; logcat reportou NoClassDefFoundError kotlin.jvm.internal.Intrinsics dentro de OfflineTestAudioProvider.call.
+- APK e upload do APK foram pulados. Relatórios publicados: artifact 15760053153.
+- Correção: provider Kotlin removido (commit 4a9996fb6e63d43d8856f9338211c67ad488095d) e substituído por OfflineTestAudioProvider.java sem dependência Kotlin (commit 9fa3e478fc7242c7b90040ee3958dce0de6f2335).
+- Resultado da nova CI ainda pendente; não é APK aprovado.
+
+## Device Guardian + Freeze Guardian — aprovação do usuário (03/12/2026)
+
+O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mestre: [LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md](LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md). Escopo inclui ANR/main thread, Compose/jank, FrameTimeline/Perfetto, Media3/audio, DeX independente, concorrência/backpressure, memória, térmico/bateria, GPU/ARR, storage, rede/USB e crash recovery. Implementação progressiva deve começar após estabilizar CI/fixture e sempre preservar áudio, fila, letras, Pedidos e ACKs.
