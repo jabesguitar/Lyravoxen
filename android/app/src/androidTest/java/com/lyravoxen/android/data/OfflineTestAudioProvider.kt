@@ -1,109 +1,76 @@
 package com.lyravoxen.android.data
 
-import android.content.Context
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
-import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
-import android.provider.DocumentsProvider
 import android.provider.OpenableColumns
-import android.provider.DocumentsContract.Document
 import java.io.File
 
 /**
- * Test-only SAF provider. It exposes a real document row and an audio stream
- * without changing production import validation or production manifest entries.
+ * Test-only content provider for exercising the same ContentResolver metadata and stream
+ * contract used after a user selects a document through Android's system file picker.
+ *
+ * This deliberately is not a DocumentsProvider: DocumentsProvider must be protected by the
+ * system-only MANAGE_DOCUMENTS permission and is not directly callable by ordinary test apps.
  */
-class OfflineTestAudioProvider : DocumentsProvider() {
+class OfflineTestAudioProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
-    override fun queryRoots(projection: Array<out String>?): Cursor {
-        val defaults = arrayOf(
-            DocumentsContract.Root.COLUMN_ROOT_ID,
-            DocumentsContract.Root.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Root.COLUMN_TITLE,
-            DocumentsContract.Root.COLUMN_FLAGS,
-            DocumentsContract.Root.COLUMN_MIME_TYPES
-        )
-        val columns = projection ?: defaults
+    override fun getType(uri: Uri): String? =
+        if (uri.lastPathSegment == DOCUMENT_NAME) AUDIO_MIME else null
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?
+    ): Cursor {
+        require(uri.lastPathSegment == DOCUMENT_NAME)
+        val file = sourceFile()
+        val columns = projection ?: DEFAULT_PROJECTION
         val values = mapOf<String, Any?>(
-            DocumentsContract.Root.COLUMN_ROOT_ID to ROOT_ID,
-            DocumentsContract.Root.COLUMN_DOCUMENT_ID to ROOT_DOCUMENT_ID,
-            DocumentsContract.Root.COLUMN_TITLE to "Offline test audio",
-            DocumentsContract.Root.COLUMN_FLAGS to (
-                DocumentsContract.Root.FLAG_LOCAL_ONLY or
-                    DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD
-                ),
-            DocumentsContract.Root.COLUMN_MIME_TYPES to "audio/*"
+            OpenableColumns.DISPLAY_NAME to DOCUMENT_NAME,
+            OpenableColumns.SIZE to file.length()
         )
         return MatrixCursor(columns).apply {
             addRow(columns.map { values[it] }.toTypedArray())
         }
     }
 
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
-        require(documentId == AUDIO_DOCUMENT_ID)
-        return documentCursor(projection)
-    }
-
-    override fun queryChildDocuments(
-        parentDocumentId: String,
-        projection: Array<out String>?,
-        sortOrder: String?
-    ): Cursor {
-        require(parentDocumentId == ROOT_DOCUMENT_ID)
-        return documentCursor(projection)
-    }
-
-    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
-        require(documentId == AUDIO_DOCUMENT_ID && mode == "r")
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        require(uri.lastPathSegment == DOCUMENT_NAME && mode == "r")
         return ParcelFileDescriptor.open(sourceFile(), ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
-    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
-        parentDocumentId == ROOT_DOCUMENT_ID && documentId == AUDIO_DOCUMENT_ID
+    override fun insert(uri: Uri, values: ContentValues?): Uri? =
+        throw UnsupportedOperationException("Read-only test provider")
 
-    private fun documentCursor(projection: Array<out String>?): Cursor {
-        val file = sourceFile()
-        val columns = projection ?: DEFAULT_DOCUMENT_PROJECTION
-        val values = mapOf<String, Any?>(
-            Document.COLUMN_DOCUMENT_ID to AUDIO_DOCUMENT_ID,
-            Document.COLUMN_DISPLAY_NAME to "replacement.mp3",
-            OpenableColumns.DISPLAY_NAME to "replacement.mp3",
-            Document.COLUMN_MIME_TYPE to "audio/mpeg",
-            Document.COLUMN_FLAGS to Document.FLAG_SUPPORTS_THUMBNAIL,
-            Document.COLUMN_SIZE to file.length(),
-            OpenableColumns.SIZE to file.length(),
-            Document.COLUMN_LAST_MODIFIED to file.lastModified()
-        )
-        return MatrixCursor(columns).apply {
-            addRow(columns.map { values[it] }.toTypedArray())
-        }
-    }
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException("Read-only test provider")
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = throw UnsupportedOperationException("Read-only test provider")
 
     private fun sourceFile(): File {
-        val ctx: Context = checkNotNull(context)
-        val file = File(ctx.cacheDir, SOURCE_FILE_NAME).canonicalFile
-        require(file.path.startsWith(ctx.cacheDir.canonicalPath + File.separator))
+        val cache = checkNotNull(context).cacheDir.canonicalFile
+        val file = File(cache, SOURCE_FILE_NAME).canonicalFile
+        require(file.path.startsWith(cache.path + File.separator))
         require(file.isFile) { "Test source file is missing." }
         return file
     }
 
     companion object {
-        private const val ROOT_ID = "offline-test"
-        private const val ROOT_DOCUMENT_ID = "offline-test-root"
-        private const val AUDIO_DOCUMENT_ID = "offline-test-audio"
+        const val DOCUMENT_NAME = "replacement.mp3"
+        const val AUDIO_MIME = "audio/mpeg"
         private const val SOURCE_FILE_NAME = "offline-provider-replacement.mp3"
-
-        private val DEFAULT_DOCUMENT_PROJECTION = arrayOf(
-            Document.COLUMN_DOCUMENT_ID,
-            Document.COLUMN_DISPLAY_NAME,
-            Document.COLUMN_MIME_TYPE,
-            Document.COLUMN_FLAGS,
-            Document.COLUMN_SIZE,
-            Document.COLUMN_LAST_MODIFIED
-        )
+        private val DEFAULT_PROJECTION = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
     }
 }
