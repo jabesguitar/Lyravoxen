@@ -88,3 +88,12 @@ Não existe uma técnica puramente por software que force vídeo HDMI em todo te
 7. Só depois preparar campanha de teste físico por rotas e aparelhos reais.
 
 **Não declarar HDMI/DP/DisplayLink universal, nem marcar o desktop físico como homologado sem testes reais.**
+
+
+## Evidência oficial por família (não substitui matriz por SKU)
+
+- **Samsung Galaxy:** a página oficial DeX mantém lista de famílias com HDMI/DeX e ressalvas explícitas para variantes FE/Flip. Isso é uma fonte útil para selecionar aparelhos de teste com saída física conhecida, mas o Lyravoxen não chamará APIs DeX nem dependerá dele. A presença de saída HDMI/DeX é evidência forte de capacidade de vídeo do hardware; a Presentation do Lyravoxen ainda precisa ser validada no modelo e versão Android. Referências: https://www.samsung.com/us/apps/dex/ e https://www.samsung.com/us/support/answer/ANS10001972/
+- **Google Pixel:** o suporte oficial informa conexão cabeada com monitor para Pixel 8 e posteriores, usando display/cabo USB-C compatível com DisplayPort/HDMI, e descreve espelhamento e projeção de Google Slides. O anúncio Android 16 QPR3 também cita connected display desktop nos Pixel 8/9/10 suportados. Não confundir a função de espelhamento de tela descrita no artigo de suporte com a sessão desktop QPR3 do sistema; testar as duas condições no aparelho/versão. Referências: https://support.google.com/pixelphone/answer/2865484?hl=pt-BR e https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- **Motorola:** a documentação Ready For exige cabo USB-C com vídeo USB 3.1 ou USB-C–HDMI e descreve conexão sem fio separadamente via Miracast. Isso reforça que cabo e porta precisam ser explicitamente compatíveis com vídeo; não comprova suporte em toda a linha Motorola. Referência: https://help.motorola.com/hc/apps/readyfor/rf30a/en-us/CG1140506955.html
+
+A pesquisa não encontrou base oficial suficiente para declarar suporte geral de DP Alt Mode para Xiaomi/Redmi/POCO, realme, OPPO, Vivo ou OnePlus. Esses fabricantes devem ser avaliados por modelo e variante com manual/ficha oficial e, depois, teste físico. Uma lista agregada de terceiros pode ajudar a levantar candidatos, mas não deve ser a fonte final de aprovação.
