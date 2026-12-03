@@ -384,7 +384,7 @@ private fun DesktopWorkspace(
                             "Letras" -> snapshot.blocks.getOrNull(snapshot.currentBlock)
                                 ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
                             "Bíblia" -> snapshot.bibleText.ifBlank { "Carregue um livro e capítulo na aba Bíblia do celular." }
-                            "Ao vivo" -> snapshot.remoteStatus.ifBlank { "Controles locais do Lyravoxen Android disponíveis. Conecte o computador apenas para comandos remotos." }
+                            "Ao vivo" -> snapshot.lyrics.ifBlank { "Selecione uma letra ou um bloco na aba Letras para exibir o conteúdo ao vivo." }
                             "Próxima" -> snapshot.nextQuery.ifBlank { "Pesquise ou cole o link de uma música na aba Próxima do celular." }
                             else -> snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." }
                         },
@@ -394,6 +394,12 @@ private fun DesktopWorkspace(
                         maxLines = if (snapshot.section == "Bíblia") 12 else 9,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (snapshot.section == "Ao vivo" && snapshot.remoteStatus.isNotBlank()) {
+                        Text(
+                            "Conexão com computador: ${snapshot.remoteStatus}",
+                            color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
                         Spacer(Modifier.weight(1f))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
