@@ -321,45 +321,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         else requestStatus = "Configuração de pedidos salva."
     }
 
-    fun playOfflineCopy(copy: OfflineRequestCopy) {
-        val controller = audioController
-        val file = File(copy.localPath)
-        if (controller == null || !file.isFile) {
-            requestStatus = if (!file.isFile) "O arquivo offline não está disponível neste aparelho." else "O serviço de áudio ainda está iniciando."
-            return
-        }
-        runCatching {
-            controller.setMediaItem(buildLocalAudioMediaItem(context, Uri.fromFile(file)))
-            controller.prepare()
-            controller.play()
-            offlinePlayingPath = copy.localPath
-        }.onFailure {
-            requestStatus = "Não foi possível reproduzir esta cópia: " + (it.message ?: "erro de áudio")
-        }
-    }
-
-    fun removeOfflineCopy(copy: OfflineRequestCopy) {
-        scope.launch {
-            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    offlineRequestStore.remove(copy.requestId)
-                    offlineRequestStore.all()
-                }
-            }
-            result.onSuccess {
-                offlineCopies = it
-                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                if (offlinePlayingPath == copy.localPath) {
-                    audioController?.stop()
-                    offlinePlayingPath = null
-                }
-                requestStatus = "Cópia removida da biblioteca deste aparelho. O pedido original não foi alterado."
-            }.onFailure {
-                offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
-            }
-        }
-    }
-
     fun removeRequest(item: SongRequest) {
         // Removing an inbox entry is an explicit user action only. A saved offline copy is independent.
         requestStore.remove(item.id)
