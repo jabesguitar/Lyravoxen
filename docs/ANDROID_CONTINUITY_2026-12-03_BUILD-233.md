@@ -60,3 +60,9 @@ Branch: feature/android-foundation
 HEAD documental: cec1dd2cf130e8541aced9f5823ff386acdec16e
 
 Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_POWER_THERMAL_STRATEGY.md e este checkpoint. Confira o HEAD e #234 (run 47176017977); obtenha CI para o HEAD atual com Kotlin stdlib no androidTest e a política energética. Valide SAF, APK e XMLs. Priorize depois o desktop externo independente enquanto o telefone pode executar chamadas, WhatsApp e outros apps. Preserve main, Windows/PC e workflows Windows; não faça merge; mantenha minSdk23; sem root/Shizuku. Diferencie CI, emulador e homologação física. Atualize os Markdown a cada avanço.
+
+
+## Atualização CI #238 — 03/12/2026
+- Run: 47176187225 (https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225), commit de código cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- Compilação Kotlin/layout e setup do emulador SUCCESS. connectedDebugAndroidTest em andamento na última consulta. APK e artifacts ainda pendentes.
+- Este é o primeiro run consultado que inclui a camada energética completa; aguardar XML, resultado de todos os 15 instrumentados e geração do APK.
