@@ -52,6 +52,18 @@ jobs:
         working-directory: android
         run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon --max-workers=2
 
+      - name: 1b - Run Android instrumentation tests on a secondary-display emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            cd android
+            gradle :app:connectedDebugAndroidTest --no-daemon --max-workers=2
+
       - name: 2 - Generate debug APK
         working-directory: android
         run: gradle :app:assembleDebug --no-daemon --max-workers=2
@@ -72,5 +84,7 @@ jobs:
           path: |
             android/app/build/reports/tests/testDebugUnitTest/
             android/app/build/test-results/testDebugUnitTest/
+            android/app/build/outputs/androidTest-results/connected/debug/
+            android/app/build/reports/androidTests/connected/debug/
           if-no-files-found: warn
           retention-days: 14
