@@ -1593,3 +1593,23 @@ Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792
 
 ## Continuidade consolidada do checkpoint #243 — 03/12/2026
 Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumentados, sem falhas/erros/ignorados. APK debug artifact 15772843097; reports artifact 15772323424; APK SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. Próxima ação confirmada: eliminar I/O síncrono de AndroidLibraryStore e CloudRequestStore da UI com APIs suspend/IO, escrita serializada, migração retrocompatível e testes de concorrência/dedupe/ACK. OfflineRequestStore library call sites estão em IO. Presentation ainda fecha no Activity.ON_STOP; desktop independente do telefone está pendente. StrictMode já está no código e compilou no #243; falta auditar logs nas jornadas. DevicePowerPolicy sem histerese; thermal headroom API30+ ainda não integrado.
+
+
+---
+
+## 03/12/2026 — fechamento build #243 e próxima etapa
+
+- GitHub Actions run 47201830287 / build #243 / commit de código f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76: completed/success.
+- Job 144595301111: compilação Kotlin/layout, setup KVM/TCG, instrumentação secondary-display, geração APK e uploads passaram.
+- XMLs conferidos no índice/checkpoint: 50/50 unitários + 15/15 instrumentados; zero falhas, erros ou ignorados. OfflineRequestStore teste de fixture anteriormente problemático passou; sem Kotlin Intrinsics/NoClassDefFoundError no resultado registrado.
+- APK debug artifact 15772843097; reports artifact 15772323424. app-debug.apk interno 16.395.027 bytes; SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. Expiração registrada 17/12/2026. Não é release assinado nem homologação física.
+- StrictMode debug do MainActivity (FLAG_DEBUGGABLE + detectDiskReads/Writes/Network + penaltyLog) entrou no código testado pelo #243.
+- Auditoria direta de AndroidLibraryStore.kt: SharedPreferences + JSONArray/JSONObject e funções all/save/delete síncronas. MainActivity executa store.all() durante inicialização do estado UI. Ação imediata: API suspend/repository, IO dispatcher, serialização de mutações, carregamento assíncrono e testes de regressão.
+- CloudRequestStore também registrado como síncrono no checkpoint mestre; caminho exato precisa ser localizado no HEAD atual antes de editar. Preservar dedupe, versionamento, offline, semântica ACK e confirmação remota.
+- OfflineRequestStore: call sites de biblioteca observados estão em Dispatchers.IO; não declarar main-thread I/O sem prova.
+- ExternalDesktopController continua com fechamento de Presentation em Activity.ON_STOP. Teste emulador 1/1 não prova uso independente real; estudar Activity/task externa com feature detection e Presentation fallback.
+- DevicePowerPolicy/AndroidPowerMonitor: base existente; histerese/thermal headroom ainda incompletos. getThermalHeadroom API30+; cadência conservadora e tratar NaN.
+- Pesquisa registrada: android/performance-samples (Apache-2.0), com MacrobenchmarkSample, MicrobenchmarkSample, JankStatsSample e RecompositionTracing; avaliar DataStore para estado pequeno e Room para dados relacionais, sem migração destrutiva.
+- Referências: https://github.com/android/performance-samples ; https://developer.android.com/topic/libraries/architecture/datastore/ ; https://developer.android.com/topic/performance/anrs/keep-your-app-responsive ; https://developer.android.com/topic/performance/issues/render ; https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/reference/android/os/PowerManager#getThermalHeadroom(int)
+- Restrições inalteradas: somente feature/android-foundation, minSdk23, sem root/Shizuku/serviços pagos, sem alterar main/Windows e sem merge; preservar áudio/MediaSession/fila/letras/sync/Pedidos/ACKs/Biblioteca Offline/desktop.
+- Próxima etapa operacional: localizar paths e call sites reais; refatorar I/O de AndroidLibraryStore e CloudRequestStore sem quebrar formato JSON; testes de ordem/concor­rência/migração/dedupe/ACK/offline; executar CI, inspecionar XMLs e artifact APK; atualizar MDs/checkpoint.
