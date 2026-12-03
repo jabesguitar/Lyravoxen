@@ -47,3 +47,12 @@ MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.
 ```text
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Consulte HEAD, árvore Git e Actions antes de alterar algo. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e todos os documentos Android listados. #174–#178 e #181 estão SUCCESS; XMLs foram baixados e conferidos: #175 42+1, #176 42+4, #177 42+4, #178 42+4, #181 42+5, tudo zero falhas. #180 falhou com Unresolved reference withContext em MainActivity linhas 596/814, corrigida depois. #179 (run 47155518211, commit 8f957e6) e #182 (run 47155756330, commit 57e4b29, HEAD de código) ainda estavam em instrumentação na última consulta, com compile/JUnit success; #182 é o teste final requerido. Baixe XMLs/APK e confirme contagem de #182 antes de seguir. Mudanças incluem backup/recuperação de index.json, canonical path guard, aviso de corrupção, IO fora da UI, 4 testes instrumentados. Depois construir Biblioteca Offline independente da inbox reutilizando Media3/MediaController; em seguida WorkManager API23, Android Keystore ADMIN_TOKEN, ACK setnext seguro, reconexão e testes DeX de teclado/mouse/hot-plug/multimonitor. Somente feature/android-foundation; nunca alterar main, fazer merge ou tocar Windows/PC; minSdk23, sem root/Shizuku. Diferenciar emulador de homologação física. Registrar tudo em Markdown. Não reiniciar etapas já concluídas.
 ```
+
+
+## Atualização de continuidade — 03/12/2026 (Build #183)
+- Documento detalhado: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`.
+- #182 foi confirmada SUCCESS; XMLs inspecionados: 42 unitários +5 instrumentados, zero failures/errors/skipped. APK artifact 15750173619; reports 15750323728.
+- HEAD de código anterior: `57e4b2917aae62efa130407b6e6d3e81be8858b2`.
+- Commit novo com cinco testes instrumentados adicionais em OfflineRequestStore: `174c9956f0dea1b48718b920d0ddefe17c15b881`.
+- Build #183 run `47157638705`; no último estado consultado, compile/JUnit e KVM/TCG passaram, instrumentação connectedDebugAndroidTest em andamento, APK/artifacts pendentes. Não declarar aprovado até conferir XMLs.
+- Próxima etapa após #183: Biblioteca Offline independente da inbox, compartilhada telefone/Presentation e usando Media3/MediaController existentes, sem autoplay.
