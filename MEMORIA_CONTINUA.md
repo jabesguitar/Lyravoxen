@@ -163,3 +163,15 @@ Orientar o usuário a executar o workflow Windows build na branch `redesign/bran
 - `98fd65fe7bc209cb7be9943f8a63fe93a5bb8ad0` — interface adaptativa inicial.
 - `cb06d2666cf5417c7c08ac2331271b9c711d51b0` — registro Android inicial.
 - `da7b3810ab55a3dc9a553202d23ecf59e089f677` — correção de CI Android.
+
+
+---
+
+### Atualização cronológica — 02/12/2026 — APK Android #5 aprovado
+- Consulta posterior confirmou que o GitHub Actions #5, run ID `47003631046`, commit `da7b3810ab55a3dc9a553202d23ecf59e089f677`, terminou com **success**.
+- `:app:compileDebugKotlin` e `:app:assembleDebug` concluíram com `BUILD SUCCESSFUL`; upload do artefato `Lyravoxen-Android-APK-debug` foi concluído.
+- Artefato ID `15672010410`, disponível em https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046/artifacts/15672010410; retenção até 17/12/2026 segundo o GitHub.
+- O APK está pronto para o primeiro teste de instalação/interface em aparelho Android 8.0/API 26 ou superior.
+- Revisão do código reforçou que esta ainda é uma fundação: navegação, tema em sessão, editor simples, divisão/seleção de blocos e prévia local estão presentes; pesquisa/player, controles ao vivo, fila funcional, Bíblia com texto, persistência/biblioteca, sincronização temporal, projeção externa e modo offline não estão implementados/validados. O cliente HTTP remoto ainda não está conectado à interface.
+- Roteiro inicial: instalar APK, conferir ícone/abertura, navegar nas cinco áreas, alternar tema, editar letra e selecionar blocos, verificar responsividade/DeX e reportar falhas com modelo/Android/capturas. Não interpretar prévia local como telão real.
+- Próxima etapa: teste físico de interface e estabilidade pelo usuário; corrigir defeitos confirmados; depois implementar funções reais por módulo, sem alterar Windows nem fazer merge para main sem aprovação.
