@@ -1491,3 +1491,10 @@ HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/androi
 - Run: 47176187225 (https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225), commit de código cec1dd2cf130e8541aced9f5823ff386acdec16e.
 - Compilação Kotlin/layout e setup do emulador SUCCESS. connectedDebugAndroidTest em andamento na última consulta. APK e artifacts ainda pendentes.
 - Este é o primeiro run consultado que inclui a camada energética completa; aguardar XML, resultado de todos os 15 instrumentados e geração do APK.
+
+
+---
+
+## Proposta preventiva Device Guardian — 03/12/2026
+
+Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` como proposta ainda não aprovada. Blocos: Thermal Guard com histerese e thermal headroom opcional; Battery & Charging Guardian; Adaptive Rendering/ARR; Memory Guardian com ComponentCallbacks2; CPU/workload hints e headroom APIs; Storage Integrity; Connectivity/USB Guardian; Session Continuity/Crash Recovery; Performance QA com Perfetto, Macrobenchmark, Baseline Profiles e LeakCanary em debug. Compatibilidade API23+ com recursos condicionados a API/hardware. Não controlar clocks/corrente, não desativar proteção térmica, não exigir root/Shizuku. Implementar por etapas somente após aprovação do usuário.
