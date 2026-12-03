@@ -935,3 +935,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - OpenDisplay Android é o sentido inverso (Android como monitor de PC), não serve como núcleo do desktop do telefone.
 - Pesquisa registrada em docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md, commit 64aa8c984e7bea367fe146bb7d266f1ca0f56647.
 - Diretriz: manter Compose + Presentation/DisplayManager; usar connected display Android 16 QPR3 como complemento em aparelhos compatíveis, sem depender disso para os demais.
+
+
+### Estado do CI #161 na última consulta
+- Run 47140386708: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
+- Job `Build Android APK`: `in_progress`.
+- Setup JDK/SDK/Gradle e checkout concluídos; etapa 1 de compilação Android ainda em execução. KVM/TCG, instrumentação, geração APK e upload ainda não começaram.
+- Portanto, não há resultado de aprovação ou falha do patch #161 até esta consulta.
