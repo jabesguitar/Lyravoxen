@@ -376,7 +376,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
-    DisposableEffect(requestClient) {
+    DisposableEffect(requestClient, requestAuto, requestUrl, requestToken) {
         val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -392,7 +392,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 val active = connectivity.activeNetwork
                 val capabilities = active?.let { connectivity.getNetworkCapabilities(it) }
                 if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
-                    requestStatus = "Sem conexão. A fila já recebida continua salva; a sincronização será retomada quando a rede voltar."
+                    scope.launch {
+                        requestStatus = "Sem conexão. A fila já recebida continua salva; a sincronização será retomada quando a rede voltar."
+                    }
                 }
             }
         }

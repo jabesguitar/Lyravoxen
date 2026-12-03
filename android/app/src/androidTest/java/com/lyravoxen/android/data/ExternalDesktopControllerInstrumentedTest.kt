@@ -24,7 +24,7 @@ class ExternalDesktopControllerInstrumentedTest {
         var controller: ExternalDesktopController? = null
 
         try {
-            shell(instrumentation, "appops set ${instrumentation.context.packageName} android:system_alert_window allow")
+            shell(instrumentation, "appops set " + context.packageName + " android:system_alert_window allow")
             shell(instrumentation, "settings put global overlay_display_devices 1280x720/160")
             assertTrue("Simulated presentation display was not created", awaitCondition {
                 displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
@@ -78,7 +78,9 @@ class ExternalDesktopControllerInstrumentedTest {
     }
 
     private fun shell(instrumentation: android.app.Instrumentation, command: String) {
-        instrumentation.uiAutomation.executeShellCommand(command).close()
+        val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader().use { it.readText() }
     }
 
     private fun shellOutput(instrumentation: android.app.Instrumentation, command: String): String {
