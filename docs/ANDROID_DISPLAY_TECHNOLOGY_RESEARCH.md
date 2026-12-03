@@ -260,3 +260,25 @@ Esta pesquisa não altera a matriz de compatibilidade por SKU nem prova saída f
 Não atualizar Compose BOM isoladamente ainda. Fazer trilha de modernização em etapa isolada, verificando matriz Kotlin/Compose compiler, AGP, Gradle/JDK e SDK; atualizar em conjunto testável e executar JUnit, lint, instrumented tests e APK antes de promover. Workspace próprio via Presentation deve continuar funcionando em versões Android anteriores quando possível; connected display/desktop windowing nativo é capacidade complementar do sistema, não pré-requisito do produto.
 
 Fontes: https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler ; https://developer.android.com/jetpack/androidx/releases/compose ; https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive ; https://developer.android.com/docs/quality-guidelines/adaptive-app-quality ; https://developer.android.com/guide/topics/large-screens/tier-1-overview
+
+
+## Roteamento de displays: descoberta de arquitetura (03/12/2026)
+
+A referência oficial de `android.app.Presentation` recomenda considerar o `MediaRouter` para escolher o display preferido. O MediaRouter acompanha rotas de áudio/vídeo e emite `onRoutePresentationDisplayChanged` quando o display recomendado aparece, é removido ou muda propriedades, inclusive tamanho. A documentação também explica que o display preferido pode mudar mesmo sem troca da rota selecionada.
+
+### Comparação com a implementação atual
+- Atual: `DisplayManager.DISPLAY_CATEGORY_PRESENTATION` + preservação da ordem do Android + política pura de validade/estado/preferência.
+- Candidato: consultar a rota de vídeo selecionada por `MediaRouter`, obter `RouteInfo.getPresentationDisplay()` e reagir a `onRoutePresentationDisplayChanged`.
+- Estratégia recomendada para teste: MediaRouter como fonte preferencial quando retorna display válido; manter DisplayManager como fallback para displays externos enumerados que não estejam associados a uma rota utilizável. Não remover o fallback antes de validar HDMI cabeado, display simulado e rota sem apresentação.
+- AndroidX MediaRouter 1.9.0 estável em 18/11/2026, mas seu minSdk padrão subiu para 24; o app atual declara minSdk 23. Não adicionar essa dependência sem decisão explícita de elevar minSdk. O API framework `android.media.MediaRouter` é alternativa sem dependência AndroidX e deve ser avaliada com cuidado por ser legado/depreciado.
+
+### Decisão
+Registrar MediaRouter como experimento de arquitetura para a próxima etapa, sem substituir ainda a política DisplayManager já aprovada. Criar testes de seleção/fallback e hot-plug antes de alterar o controller. Preservar minSdk 23 nesta etapa.
+
+Fontes oficiais: https://developer.android.com/reference/android/app/Presentation ; https://developer.android.com/reference/androidx/mediarouter/media/MediaRouter.Callback ; https://developer.android.com/jetpack/androidx/releases/mediarouter
+
+## Limite físico do USB-C
+
+USB-C descreve o conector; vídeo por cabo depende de suporte DisplayPort Alt Mode/USB4 no dispositivo-fonte e no caminho de conexão. A VESA explica que DP Alt Mode reaproveita os pinos/ligações de alta velocidade do Type-C e que a presença do conector, por si só, não significa suporte de vídeo. O Android USB Host API permite enumerar e comunicar com periféricos USB; não cria por software os sinais DisplayPort nas lanes físicas. Portanto, USB Host e DP Alt Mode são capacidades distintas e devem ter evidências e testes separados.
+
+Fontes: https://www.displayport.org/faq/ ; https://www.displayport.org/displayport-over-usb-c/ ; https://developer.android.com/develop/connectivity/usb/host
