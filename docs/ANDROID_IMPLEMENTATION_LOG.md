@@ -306,3 +306,34 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 - O app possuía dois objetos `Presentation` concorrentes no mesmo monitor: o desktop completo e uma projeção de texto independente. Isso poderia sobrepor janelas e confundir a saída.
 - `MainActivity.kt` agora encaminha Abrir/fechar desktop ao próprio `ExternalDesktopController`; a projeção de texto acompanha o estado do desktop. A segunda apresentação independente foi retirada do fluxo ativo.
 - `ExternalDesktopController.toggle()` controla a única apresentação e impede reabertura automática quando o usuário a fecha manualmente. Desconectar/reconectar o monitor continua sendo tratado pelo listener de display.
+
+## 03/12/2026 — validação do build #44 e diagnóstico de hardware
+
+### CI
+- Run #44, ID `47014034619`, commit `cb1275c43e181ca3aa734d45c1a1171cf06ad905`: sucesso em compilação Kotlin, geração do APK e upload.
+- Artefato `Lyravoxen-Android-APK-debug`, ID `15674848548`, 9.646.996 bytes, SHA-256 `4a454444fb77dff9dbe3d2c673dcb87a4f633a4d267299f944e9568f9df37336`, expira em 17/12/2026.
+- Este build valida o shell externo anterior e a correção dos imports; não inclui ainda o diagnóstico adicionado depois.
+
+### Implementação de diagnóstico
+- Commit `f254c28b2775fca79e7c5837db325e9468cf6880`: Ajuda ganhou diagnóstico local com fabricante, modelo, dispositivo, versão/API Android, ABI, declaração de USB Host, dispositivos USB enumerados e telas detectadas com resolução/refresh/flags/estado.
+- Relatório pode ser atualizado e copiado. Não exige permissão ampla de armazenamento.
+- Limite explícito: USB Host/OTG não comprova DP Alt Mode; a API pública não consegue afirmar que qualquer USB-C transmite vídeo. A confirmação DP Alt Mode ainda depende de documentação do fabricante ou teste físico.
+
+### Adaptação ao desktop Android nativo
+- Commit `c030828d2a3f6118d69f205f1049c4facfdc5b18`: atividade Android declara `resizeableActivity=true`, para permitir redimensionamento e janelas livres em sistemas que oferecem desktop/multi-window.
+- Android documenta suporte desktop/connected display somente em aparelhos compatíveis; não é universal. A aplicação deve adaptar a UI ao tamanho real da janela e pode usar Presentation para uma segunda tela quando o sistema a expõe.
+- Recomendação de interação: suporte consistente a teclado, mouse, trackpad, foco, hover, navegação Tab/setas e atalhos para controles de mídia.
+
+### Pesquisa técnica refinada
+- Android 16 QPR3 connected-display desktop é disponibilizado em modelos compatíveis, não em todos os aparelhos Android.
+- Android AOSP desktop windowing depende de configuração OEM e elegibilidade da tela; não pode ser habilitado por um APK comum em todos os aparelhos.
+- Android `Presentation` é API pública para conteúdo secundário; o contexto e recursos são dimensionados para a tela de destino.
+- DisplayLink Presenter oficial descreve espelhamento externo via USB/OTG; limitações oficiais incluem um monitor até 1080p, restrições de vídeo protegido, Ethernet USB não suportada e possível conflito entre USB Host e carregamento. Não prometer que ele entrega uma segunda área de trabalho independente em qualquer aparelho.
+- Próxima pesquisa/implementação deve separar explicitamente: (1) desktop nativo do sistema; (2) desktop próprio Lyravoxen em display secundário DP Alt Mode; (3) saída DisplayLink por espelhamento com interface Lyravoxen otimizada; (4) receiver LAN como último recurso.
+
+### Próximas tarefas
+1. Confirmar build do diagnóstico e manifesto.
+2. Evoluir o modo espelhado de desktop para DisplayLink sem fingir que é uma Presentation independente.
+3. Implementar atalhos de teclado e interação mouse/trackpad no desktop externo.
+4. Consolidar estado operacional Android único (player, fila, letras, Bíblia, biblioteca) e conectar o desktop às ações reais.
+5. Testes automatizados e matriz por família de hardware; sem teste físico, status permanece “não validado”.
