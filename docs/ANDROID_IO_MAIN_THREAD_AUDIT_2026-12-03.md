@@ -107,3 +107,8 @@ Foi criado `docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md`. A recomenda
 ## 10. OfflineRequestStore — construção sem I/O
 
 A auditoria encontrou criação de diretório via `mkdirs()` no inicializador de `OfflineRequestStore`, executado quando o objeto é lembrado pela composição. A criação foi removida do construtor; a pasta é criada no caminho de gravação, já executado em `Dispatchers.IO`. Leitura/importação/salvamento/remoção/purga permanecem nos caminhos IO identificados. Commit: `944a2d5`.
+
+
+## 11. Correção de compilação — build #253 / #254
+
+O build #253 (run 47211676249, commit 944a2d5) falhou em compileDebugKotlin porque a substituição automatizada gravou os caracteres literais `\\n` no comentário da declaração `root`, comentando a propriedade e gerando erros derivados de referências File/root. Corrigido em `75d0ba7`: comentário e declaração agora estão em linhas separadas e a propriedade `root` foi verificada novamente no HEAD. Build #254 / run 47212056124 valida essa correção; estado pendente até CI completo.
