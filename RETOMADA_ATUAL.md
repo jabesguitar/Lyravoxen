@@ -335,3 +335,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - #131 run `47028383113`, commit `42f672ea0ff06b93fe0acec5387cbc3b6d25daca`: success, artifact `15682346917`, 12.816.320 bytes, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`. Diagnóstico distingue DisplayLink Presenter e Direct SDK.
 - #129 falhou por HTTP 429 Maven Central; não era erro de código. #132 limita Gradle a 2 workers e desativa paralelismo para reduzir rate limit; run `47028835434` em andamento.
 - #126–128 tiveram falhas de import/escopo corrigidas em commits seguintes; #129–131 registrados em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-129.md`, `BUILD-130.md`, `BUILD-131.md`.
+
+
+
+## Build #132 aprovada — mitigação Maven Central (03/12/2026)
+
+- Run `47028835434`, commit `8e07b3e1235fd25ea4ab712a9c03ad0ec58bf030`: success em Kotlin/recursos + JUnit, assembleDebug e upload.
+- Artifact `15682117667`, 12.816.316 bytes, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667).
+- Gradle agora limita workers a 2 e desativa paralelismo de projeto para reduzir risco de HTTP 429; build passou. #133 valida a Ajuda atualizada e está em andamento.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-132.md`.
