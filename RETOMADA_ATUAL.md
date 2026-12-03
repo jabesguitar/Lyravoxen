@@ -2,58 +2,56 @@
 Atualizado: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch exclusiva: `feature/android-foundation`
-HEAD de código consultado: `57e4b2917aae62efa130407b6e6d3e81be8858b2`
-Último commit documental antes deste arquivo: `6b3c2feec45f1542d6526ebd04e8c70373ec3d31`
-Código Android aprovado mais recente: #174, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`.
-Reconsulte HEAD porque esta atualização documental será um novo commit.
+HEAD de código mais recente: `57e4b2917aae62efa130407b6e6d3e81be8858b2` (Build #182 em validação no último estado consultado).
+HEAD documental muda após esta atualização: consultar a ref antes de continuar.
+Última build final aprovada de referência antes da série offline: #174, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`.
 
-## Estado confirmado
-- #174 / run 47151164052: SUCCESS final; 42 unitários +1 instrumentado; zero erros/falhas/ignorados; APK artifact 15748084880; reports artifact 15750330952. Artefatos expiram 17/12/2026. Instrumentação em emulador API35 com display virtual 1280x720; NÃO comprova HDMI/DP físico.
-- Builds #175–#182 foram criadas para hardening do OfflineRequestStore. Na última consulta:
-  - #175 run 47154459387: instrumentação em andamento; compilação/JUnit SUCCESS.
-  - #176 run 47154503524: instrumentação em andamento; compilação/JUnit SUCCESS.
-  - #177 run 47155326634: instrumentação em andamento; compilação/JUnit SUCCESS.
-  - #178 run 47155483854: compilação/JUnit em andamento.
-  - #179 run 47155518211: compilação/JUnit em andamento.
-  - #180 run 47155615231: compilação/JUnit em andamento.
-  - #181 run 47155663303: compilação/JUnit em andamento.
-  - #182 run 47155756330: compilação/JUnit em andamento; este corresponde ao HEAD de código mais novo.
-- Nenhum dos #175–#182 tinha falha/conclusão final ou artefatos na última consulta. O endpoint de logs dos jobs ativos retornou BlobNotFound; não interpretar como falha.
-- Resultado esperado #182: 42 testes unitários +5 instrumentados (1 desktop secondary display +4 OfflineRequestStore); confirmar em XMLs, não assumir.
+## Builds e CI
+- **#174 SUCCESS** run 47151164052: 42 unitários +1 instrumentado; APK 15748084880, reports 15750330952. Artefatos expiram 17/12/2026.
+- **#175 SUCCESS** run 47154459387 commit 7d0765c: XML baixado e conferido, 42 unitários +1 instrumentado, zero falhas; APK artifact 15750527899; reports 15751217114.
+- **#176 SUCCESS** run 47154503524 commit ad04a54: XML conferido, 42 unitários +4 instrumentados, zero falhas; APK 15751309347; reports 15749624030.
+- **#177 SUCCESS** run 47155326634 commit 278d313: XML conferido, 42 unitários +4 instrumentados, zero falhas; APK 15752235268; reports 15750029284.
+- **#178** run 47155483854 commit efd9e1a: instrumentação em andamento na última consulta; compilação/JUnit SUCCESS.
+- **#179** run 47155518211 commit 8f957e6: instrumentação em andamento; compilação/JUnit SUCCESS.
+- **#180 FAILURE** run 47155615231 commit 43b3f1e: log exato revela `Unresolved reference withContext` em MainActivity.kt linhas 596 e 814. Corrigido em commits posteriores.
+- **#181** run 47155663303 commit 7e000e7: instrumentação em andamento; compilação/JUnit SUCCESS. Qualificou dispatcher.
+- **#182** run 47155756330 commit 57e4b29: HEAD de código. Instrumentação em andamento na última consulta; compilação/JUnit SUCCESS. Refatoração definitiva de refresh de save/import para IO. Esperado 42 unitários +5 instrumentados; confirmar XML e APK.
+- Para runs #178, #179, #181 e #182, consultar Actions até conclusão e buscar relatórios/APK. O último run (#182) é a validação final mais importante desta série. Não declarar sucesso sem XMLs.
+- Logs #180: `Unresolved reference 'withContext'` (two callback sites). #181 e #182 compilaram com essa correção; não repetir #180 porque commits posteriores substituem o código.
+- Relatórios #175, #176 e #177 foram baixados e inspecionados diretamente; 0 failures/errors/skipped. Artefatos da série expiram em 17/12/2026. Detalhes e digests completos em `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
 
-## Alterações offline em validação
-- `OfflineRequestStore.kt`: backup `index.json.bak`, gravação temp com fd.sync, promoção via rename, fallback de restauração, recuperação do backup se índice ausente/corrompido, preservação do JSON danificado para diagnóstico, canonical path confinando arquivo ao diretório privado.
-- `all()` retorna lista segura sem crash e expõe `storageWarning()` quando o catálogo não pode ser lido. Arquivos/índice corrompido ficam preservados.
-- `MainActivity.kt`: startup purge/list em Dispatchers.IO; aviso na tela Pedidos para telefone e Presentation; download/import + refresh do catálogo em IO.
-- Novo arquivo `OfflineRequestStoreInstrumentedTest.kt`: 4 testes de recuperação, path safety, backup e índice corrompido sem backup.
-- Comparação cumulativa desde #174 confirmou somente os três arquivos Android acima e documentação Android; sem arquivos Windows/PC, sem workflow alterado, sem main ou merge.
+## Alterações sob validação
+- `OfflineRequestStore.kt`: backup recuperável `index.json.bak`, escrita temp + fd.sync + replace por rename, recuperação do backup, preservação do JSON corrompido, canonical path confinando ações de arquivo ao diretório privado.
+- `all()` expõe `storageWarning()` e não encerra a tela se o catálogo estiver corrompido sem backup; arquivos ficam preservados.
+- `MainActivity.kt`: startup purge/list e atualização dos arquivos após download/import em Dispatchers.IO; aviso de catálogo dentro da aba Pedidos nos dois shells.
+- `OfflineRequestStoreInstrumentedTest.kt`: 4 testes novos (corrupt primary/backup recovery, path traversal purge, backup retention, corrupt no backup warning/preservation).
+- Diff desde #174: arquivos Android acima + documentação. Nenhum Windows/PC, workflow Windows ou main modificado; nenhum merge.
 
-## Próxima ação obrigatória
-1. Reconsultar os oito Actions #175–#182 e continuar até conclusão/artefatos. #182 é a validação principal. Não cancelar nem fazer rerun enquanto ativos.
-2. Baixar os reports #182; conferir XML JUnit unitário + instrumentado, contagem exata e logs da instrumentação. Baixar APK e verificar tamanho/digest.
-3. Se falhar, corrigir somente erro comprovado e registrar log/causa/commit. Não tratar BlobNotFound como falha.
-4. Se verde, ampliar testes reais de armazenamento: persistência ao reconstruir Store, ContentResolver import, tamanho máximo, MIME falsificado, interrupção, purge idempotente e falha de escrita.
-5. Construir tela/visualização Biblioteca Offline independente da inbox, mostrando cópias mesmo depois de o pedido original sair da fila; título, tamanho/formato, validade, importar/origem, tocar/abrir/remover.
-6. Reutilizar o Media3/LocalAudioService/MediaController já existente; tocar apenas após ação explícita, sem autoplay.
-7. Implementar limpeza programada WorkManager compatível API23; mínimo 15 minutos e execução inexata sob Doze, manter purge ao iniciar/abrir.
-8. Migrar ADMIN_TOKEN de SharedPreferences para Android Keystore, com migração reversível e fallback confirmado antes de apagar o segredo antigo.
-9. Rever ACK de setnext, reconexão/retry sem perda de pedido; não tocar Windows/PC.
-10. Expandir teste DeX: foco/teclado/mouse/hot-plug/múltiplos displays/rotação/sleep-wake; depois homologação física por modelo/cabo/dock.
+## Prioridade imediata
+1. Consultar runs #178/#179/#181/#182, capturar logs, XMLs e artefatos. Para #182, baixar APK e reports e inspecionar contagens. Se falhar, corrigir somente causa comprovada.
+2. Aumentar testes reais de OfflineRequestStore: ContentResolver import, reload/reconstruction, limite bytes, MIME/header falso, interrupção, purge idempotente, falha de escrita e recuperação quando os dois índices são inválidos.
+3. Criar tela Biblioteca Offline independente da inbox; deve listar cópias salvas ainda que a inbox descarte o pedido, mostrar título/tamanho/formato/data/validade e oferecer Tocar/Abrir/Remover.
+4. Reutilizar o Media3/LocalAudioService/MediaController atual, sem segundo player e sem autoplay.
+5. Implementar limpeza periódica WorkManager compatível API23, considerando mínimo de 15 minutos e execução inexata por Doze; manter purge ao iniciar/abrir.
+6. Migrar ADMIN_TOKEN de SharedPreferences para Android Keystore com migração reversível e confirmar gravação antes de apagar o segredo antigo.
+7. Testar ACK setnext, reconexão/retry sem perda do pedido. Não alterar Windows/PC.
+8. Rever usesCleartextTraffic após mapear os caminhos LAN atuais.
+9. Expandir foco, teclado, mouse, hot-plug e multi-display; homologar em hardware físico.
 
-## Regras invariáveis
-- Trabalhar somente `feature/android-foundation`.
-- NÃO alterar `main`; NÃO fazer merge.
-- NÃO modificar Windows/PC, serviços ou workflows Windows.
-- minSdk 23; sem root ou Shizuku.
-- Não concluir compatibilidade de vídeo por USB Host. DP Alt Mode é específico do SKU/firmware.
-- Não integrar DisplayLink Direct sem autorização escrita Synaptics para runtime/redistribuição.
-- Diferenciar CI, instrumentação em emulador e homologação física.
-- Registrar cada avanço e problema em Markdown.
+## Regras fixas
+- Somente `feature/android-foundation`.
+- NÃO alterar `main`, NÃO fazer merge.
+- NÃO modificar arquivos, serviços ou workflows Windows/PC.
+- minSdk 23; sem root/Shizuku.
+- Não confundir USB Host com vídeo DP Alt Mode; verificar SKU/firmware.
+- Não integrar DisplayLink Direct sem autorização escrita para produção/redistribuição.
+- Distinguir CI, emulador e homologação física.
+- Registrar avanços e problemas em Markdown.
 
-## Documentos obrigatórios
-Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
+## Leitura obrigatória
+`MEMORIA_CONTINUA.md`, `docs/ANDROID_PROJECT_CONTEXT.md`, `docs/ANDROID_ARCHITECTURE.md`, `docs/ANDROID_IMPLEMENTATION_LOG.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_FEATURE_PARITY.md`, `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md` e `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
 
 ## COMANDO PARA PRÓXIMO CHAT
 ```text
-CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen; branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e todos os docs listados em RETOMADA_ATUAL.md. Consulte HEAD, árvore Git, Actions #175–#182 e artefatos. #174 é a última build final aprovada (run 47151164052, commit ff1801ceb2343869e305dfcf293e5edddb8725d8, 42 unitários +1 instrumentado, APK 15748084880, reports 15750330952). #175–#182 validam hardening do OfflineRequestStore; último HEAD de código 57e4b2917aae62efa130407b6e6d3e81be8858b2. Na última consulta #175–#177 estavam na instrumentação e #178–#182 na compilação/JUnit, sem falha declarada/artefato; reconsultar até conclusão. #182 deve cobrir 42 unitários +5 instrumentados (confirmar XML). Mudanças: backup e recuperação index.json, canonical path guard, aviso de integridade sem crash, operações de catálogo em Dispatchers.IO e 4 novos testes instrumentados. Se falhar, corrigir somente erro dos logs. Depois de CI aprovado, implementar Biblioteca Offline independente da inbox e integrar tocar/remover/validade com Media3/MediaController existente. Próximas: WorkManager API23, Android Keystore para ADMIN_TOKEN, ACK setnext seguro, reconexão, testes DeX com teclado/mouse/hot-plug/multi-display e homologação física. NÃO alterar main, NÃO fazer merge, NÃO tocar Windows/PC ou workflow Windows. Manter minSdk23, sem root/Shizuku. Não confundir emulador com teste físico. Registrar tudo em Markdown. Não recomeçar nem repetir etapas concluídas.
+CONTINUE LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e todos os documentos Android listados em RETOMADA_ATUAL.md. Consulte HEAD, árvore Git e Actions. #174 é build de referência SUCCESS (42 unitários +1 instrumentado). #175, #176 e #177 também SUCCESS com relatórios XML verificados (42 unitários +1, +4 e +4 instrumentados respectivamente). #180 falhou por Unresolved reference withContext nas linhas 596/814 de MainActivity; correção posterior nos commits #181 e #182. HEAD de código mais recente na última conferência: 57e4b2917aae62efa130407b6e6d3e81be8858b2, run #182 47155756330; compilação/JUnit SUCCESS e instrumentação em andamento, esperado 42 unitários +5 instrumentados. Confirme resultado final e artefatos #178/#179/#181/#182, especialmente #182; baixe reports, leia XMLs e APK antes de continuar. A série endureceu index.json com backup/recuperação, path confinement, aviso de corrupção e IO fora da UI. Depois construir Biblioteca Offline independente da inbox, reutilizando Media3/MediaController existente, com Tocar/Remover/validade. Em seguida WorkManager API23, Android Keystore ADMIN_TOKEN, ACK setnext seguro, reconexão e testes de teclado/mouse/hot-plug/multimonitor. Somente feature/android-foundation; NÃO alterar main, NÃO fazer merge, NÃO tocar Windows/PC ou workflows Windows; manter minSdk23, sem root/Shizuku. Não tratar emulador como homologação física. Registrar tudo em Markdown e não reiniciar o projeto.
 ```
