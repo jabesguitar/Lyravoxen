@@ -963,3 +963,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - O teste de display simulado é alinhado à recomendação AOSP, mas tem limites explícitos de confiança e não substitui hardware real.
 - Repositórios avaliados: Taskbar (Apache-2.0) para padrões de UX e interação, XDesk/Termux:X11 (GPL-3.0) como pesquisa de pipeline gráfico, MagicDesk (GPL-3.0; Android 14+/15+ e alguns recursos privilegiados) como referência de workstation. Não copiar código/licença incompatível nem introduzir Shizuku/root/Android novo como dependência obrigatória.
 - Arquitetura priorizada continua: Compose + DisplayManager/Presentation para minSdk 23, e adaptação a desktop windowing nativo Android quando disponível.
+
+
+## 03/12/2026 — Perfil adaptativo de desktop, build #165
+- Commit: `41465043eac21ebd499fdac611c27e779cf7567e`.
+- Implementado enum COMPACT/EXPANDED/LARGE, classificação em dp e funções de recomendação para largura de rail, gutter e limite de conteúdo ultrawide; `isCompact` compatível com chamadas existentes.
+- Perfil puro Kotlin, sem dependências novas e com minSdk 23 preservado. Métricas inválidas caem para COMPACT.
+- Testes ampliados para thresholds, formatos 4:3/16:9, ultrawide, dimensões pequenas, NaN/infinito.
+- Run #165 ativo: `47143785154`; SDK e Gradle concluídos, compilação ainda em execução na última consulta. Não há resultado final.
+- Registro técnico: `docs/ANDROID_CONTINUITY_2026-12-03_DESKTOP-PROFILE.md`.
