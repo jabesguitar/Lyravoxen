@@ -411,3 +411,23 @@ CI #85 (run ID 47019786826) aprovado. Commit d0d8877854b83455e32738fdfa67d41cd38
 ## CI #87 — persistência de fila por música
 
 CI #87 (run ID 47020334921) concluído com sucesso no commit 137a619ec1558a0c213900a0e75438c8ca38febc. A primeira execução encontrou HTTP 429 no Maven Central; o retry passou em compilação, testes JUnit, assembleDebug e upload. Artefato ID 15678519720; 12.780.471 bytes; SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b. A biblioteca exibe contagem de faixas vinculadas por música.
+
+
+## 2026-12-03 — desktop externo contextualizado por área
+
+### Implementação
+- DesktopSnapshot passou a transportar bibleReference, bibleVersion, bibleText, nextQuery e remoteStatus.
+- DesktopWorkspace agora escolhe o conteúdo de acordo com a seção: bloco ativo de letra, leitura bíblica formatada, estado do controle remoto ou pesquisa da próxima música.
+- MainActivity preenche o snapshot completo com a Bíblia atualmente carregada, versão selecionada, pesquisa e estado remoto.
+- Removida a atualização parcial redundante da Presentation em outro LaunchedEffect; o receptor Web continua recebendo seu próprio snapshot.
+- Corrigido texto do cartão de ambiente para não presumir transporte físico específico.
+- Acrescentado teste JUnit para codificação normalizada e idempotente da fila SAF.
+
+### Commits e validação
+- 80fe2d6b3ab7610516791e54b1d6aee6f216f97d — renderização contextual do desktop.
+- b265f8bdd8c74b36c4fd5cdf6511cc0ec785ea14 — sincronização dos campos da aplicação.
+- 3a6424597e16a7dac3126bd42092b7a4c7700f7e — teste da fila.
+- CI #93 (47021567591) cancelado por push posterior. CI #94 (47021607817) em andamento na última consulta. A aprovação depende de compilação Kotlin, testes JUnit, assembleDebug e upload.
+
+### Limites
+A compilação não substitui validação em aparelho real. O desktop contextual ainda não representa paridade completa com todas as operações Windows; o áudio local e sua fila já são operações Android, enquanto comandos de Ao Vivo/Próxima ligados ao PC continuam dependentes da conexão remota.
