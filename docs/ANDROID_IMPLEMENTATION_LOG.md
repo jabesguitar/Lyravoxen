@@ -208,3 +208,8 @@ Esta é uma primeira camada visual de saída externa. Não representa ainda o Ly
 - `MainActivity.kt` atualizou o rótulo da seção no receiver (commit `3929b4afc97701258e41732e52a7ed4605fb82f2`).
 - Actions #31 e #32 foram canceladas durante pushes sucessivos; não contam como build aprovado.
 - Actions #34 (run ID `47009704953`) foi acionada para o commit `3929b4afc97701258e41732e52a7ed4605fb82f2`; no momento do registro estava em execução, ainda antes da etapa de compilação Kotlin. Consultar o resultado final antes de distribuir APK.
+
+
+## 03/12/2026 — Correção de erro Kotlin no desktop externo
+
+Build Android #34 falhou por importação explícita indevida de `androidx.compose.foundation.layout.weight` em `ExternalDesktopController.kt` (linha 17). A compilação reportou acesso à propriedade interna `RowColumnParentData?.weight`. Removida apenas a importação; chamadas `Modifier.weight(...)` e estrutura visual foram preservadas. Commit corretivo: `4647dce22eff3c2b7bfd7c0868a7598e7442df21`. Aguardar/confirmar nova execução CI antes de considerar resolvido.
