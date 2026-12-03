@@ -453,3 +453,12 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Criado `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md` com arquitetura observada, limites, decisões do usuário e sequência de engenharia.
 - Próxima etapa: desktop externo confiável em ciclo de vida/hot-plug/entrada teclado-mouse/estado compartilhado e diagnóstico de recursos USB/display; depois robustez dos módulos locais.
 - Nenhum arquivo Windows nem `main` foi alterado.
+
+
+## 2026-12-03 — diagnóstico físico e testes de alegação de compatibilidade
+
+- Criado serviço `AndroidDisplayDiagnostics.kt` para relatório JSON de fabricante/modelo, versão, USB Host/dispositivos e display IDs/categorias/estado/resolução/densidade/refresh/rotação.
+- `HelpScreen` usa o serviço estruturado e mantém atualização/cópia do relatório.
+- Criado `DisplayCompatibilityClaims.kt` e testes unitários que exigem evidência independente para DP Alt Mode, DisplayLink e padrões legados.
+- Builds intermediários #102–#104 cancelados por novos pushes; run #105 estava in_progress e ainda sem artefato na última consulta. Último commit observado para integração da UI `29311e6600fc53ebb1a7d5b3d2c8141c9766a3b8`; consultar novo run para esse HEAD antes de declarar sucesso.
+- O trabalho permaneceu na branch Android, sem edição intencional do Windows ou merge em main.
