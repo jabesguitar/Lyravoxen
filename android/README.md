@@ -75,3 +75,11 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - Build #23 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500
 - Artefato ZIP: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280
 - Teste integrado único: [docs/ANDROID_DEX_TEST_CHECKLIST.md](../docs/ANDROID_DEX_TEST_CHECKLIST.md)
+
+## Primeira prova de conceito de desktop externo
+
+- A área externa Compose é aberta automaticamente quando o Android informa um display secundário na categoria Presentation.
+- Na aba Ajuda, o usuário pode iniciar um receptor Web local para TV/TV Box na mesma rede. O app mostra uma URL com token temporário e oferece copiar o endereço.
+- O receptor mostra seção, música, intérprete e conteúdo de letra atualizados pelo celular. É uma tela de visualização, não um controle remoto completo.
+- O receptor só inicia após ação explícita e deve ser desligado quando terminar.
+- A saída HDMI continua dependente de DP Alt Mode ou hardware USB DisplayLink compatível. O receptor Web contorna a necessidade de vídeo no telefone usando outro dispositivo com navegador, mas exige rede local.
