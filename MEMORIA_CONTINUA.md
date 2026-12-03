@@ -493,3 +493,12 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - #110–#112 foram canceladas enquanto pendentes no antigo grupo de concorrência. #113–#117 estavam em execução na última consulta; não marcar alterações como aprovadas até CI verde.
 - Pesquisa oficial e limites em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro detalhado em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md`.
 - Sem teste físico ainda; Windows e `main` não alterados.
+
+
+
+## 03/12/2026 — descoberta DisplayLink Direct 2.1.0
+
+- Corrigida pesquisa anterior: DisplayLink Direct 2.1.0 (16/11/2026) agora suporta Android não-rooted via `UsbManager`, JNI e libusb; o SDK envia frame buffers diretamente a displays DisplayLink e suporta multi-display. Isso cria alternativa real de desktop independente para celulares USB Host sem DP Alt Mode.
+- Requisitos documentados: ARM64, API21+, libusb >=1.0.27, adaptador DisplayLink genuíno, USB Host/OTG; USB 3.2 Gen1 recomendado para alto desempenho. Sample Android oficial usa API35 e pipeline ExoPlayer/OpenGL/AHardwareBuffer.
+- Core proprietário/fechado; licença restrita a uso com chips Synaptics e redistribuição em object code sob condições. Não integrar ao APK sem confirmar licença, uso comercial/produção e eventual custo.
+- Próximo passo: protótipo isolado de renderização e input se os termos forem aceitáveis. Documentos atualizados: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`, `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`, registros BUILD-108/109.
