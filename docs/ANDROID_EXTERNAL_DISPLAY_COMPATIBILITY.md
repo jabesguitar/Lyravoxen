@@ -254,3 +254,8 @@ O build #48 (run ID 47014874054) passou com sucesso, incluindo compilação Kotl
 Commits posteriores ao #48 endurecem a descoberta de telas Presentation e recuperação hot-plug (7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35) e explicam o comportamento de espelhamento do DisplayLink Presenter na Ajuda (a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a). O CI desses commits ainda precisa passar. O DisplayLink Presenter deve ser tratado como espelhamento da tela do telefone, não como garantia de desktop independente em segundo monitor. Para espelhamento, a interface deve ser usada em paisagem.
 
 Não há validação em aparelhos físicos. Não declarar que o desktop funciona em todos os modelos; classificar a compatibilidade por recursos reais do aparelho e adaptador.
+
+
+## Atualização CI #81 — layout responsivo
+
+O shell externo agora usa BoxWithConstraints para alternar entre layout padrão e compacto conforme largura/altura lógica. Em telas compactas, reduz rail lateral, padding, títulos e tipografia de conteúdo; simplifica o rodapé para evitar overflow horizontal. PageUp/PageDown e Ctrl+Setas navegam blocos; setas sem Ctrl permanecem para navegação de foco. CI #81 aprovado, artefato ID 15678487200, SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. Validar em monitores reais 4:3/16:9, 720p/1080p.
