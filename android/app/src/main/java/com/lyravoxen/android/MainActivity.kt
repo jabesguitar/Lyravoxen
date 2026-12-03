@@ -69,7 +69,7 @@ import androidx.media3.session.SessionToken
 import kotlinx.coroutines.launch
 
 private enum class Workspace(val label: String) {
-    LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos")
+    LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos"), OFFLINE_LIBRARY("Biblioteca Offline")
 }
 private val Navy = Color(0xFF07172E)
 private val Panel = Color(0xFF102744)
@@ -122,6 +122,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var offlineUnavailableIds by remember { mutableStateOf(emptySet<String>()) }
     var offlineTtlDays by remember { mutableIntStateOf(prefs.getInt("offline_request_ttl_days", 14).let { if (it in setOf(7, 14, 30)) it else 14 }) }
     var offlineBusyId by remember { mutableStateOf("") }
+    var offlinePlayingPath by rememberSaveable { mutableStateOf<String?>(null) }
     val requestClient = remember { CloudRequestsClient() }
     val requestSyncMutex = remember { Mutex() }
     var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
@@ -318,6 +319,45 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             .putBoolean("requests_auto", requestAuto).apply()
         if (requestToken.isBlank()) requestStatus = "Configure a senha do serviço de pedidos."
         else requestStatus = "Configuração de pedidos salva."
+    }
+
+    fun playOfflineCopy(copy: OfflineRequestCopy) {
+        val controller = audioController
+        val file = File(copy.localPath)
+        if (controller == null || !file.isFile) {
+            requestStatus = if (!file.isFile) "O arquivo offline não está disponível neste aparelho." else "O serviço de áudio ainda está iniciando."
+            return
+        }
+        runCatching {
+            controller.setMediaItem(buildLocalAudioMediaItem(context, Uri.fromFile(file)))
+            controller.prepare()
+            controller.play()
+            offlinePlayingPath = copy.localPath
+        }.onFailure {
+            requestStatus = "Não foi possível reproduzir esta cópia: " + (it.message ?: "erro de áudio")
+        }
+    }
+
+    fun removeOfflineCopy(copy: OfflineRequestCopy) {
+        scope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    offlineRequestStore.remove(copy.requestId)
+                    offlineRequestStore.all()
+                }
+            }
+            result.onSuccess {
+                offlineCopies = it
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                if (offlinePlayingPath == copy.localPath) {
+                    audioController?.stop()
+                    offlinePlayingPath = null
+                }
+                requestStatus = "Cópia removida da biblioteca deste aparelho. O pedido original não foi alterado."
+            }.onFailure {
+                offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
+            }
+        }
     }
 
     fun removeRequest(item: SongRequest) {
@@ -1085,7 +1125,8 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
     localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int,
-    requestContent: (@Composable () -> Unit)? = null) {
+    requestContent: (@Composable () -> Unit)? = null,
+    offlineLibraryContent: (@Composable () -> Unit)? = null) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
@@ -1095,6 +1136,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
         Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
         Workspace.REQUESTS -> requestContent?.invoke() ?: Text("Pedidos indisponíveis.", color = fg)
+        Workspace.OFFLINE_LIBRARY -> offlineLibraryContent?.invoke() ?: Text("Biblioteca Offline indisponível.", color = fg)
     }
 }
 
