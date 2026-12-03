@@ -306,3 +306,10 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - #121–#123 falharam durante a introdução de owners Compose; #124 corrigiu e passou. #126 implementa owner próprio na Presentation (em andamento). #127 ajusta layout compacto/4:3/ultrawide, #128 corrige fechamento de bloco no mesmo código.
 - Registros: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-124.md`, `BUILD-125.md`, `BUILD-121-126.md`.
 - Plano de hardware: `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
+
+
+
+## Compatibilidade Xiaomi por SKU — atualização de pesquisa
+
+- Matriz agora registra Xiaomi 15 com saída de vídeo cabeada documentada pela Xiaomi; Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C aparecem em FAQs oficiais como sem DP Alt Mode/vídeo cabeado. Xiaomi Pad Mini tem DP1.4 apenas na porta USB-C longa.
+- Isso confirma que não se pode inferir vídeo pela marca nem pela presença de USB-C; consultar `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md` antes de classificar um aparelho.
