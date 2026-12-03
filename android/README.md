@@ -130,3 +130,12 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525/artifacts/15677653006
 - SHA-256: 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7
 - Desktop Presentation inclui faixa, anterior, play/pause e próxima; botões de navegação desativados para fila de uma faixa. Teclas multimídia também ligadas ao mesmo MediaController.
+
+
+## Build Android #78 — testes JUnit habilitados
+
+- Run #78 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049
+- Commit: 394f963d2d13bf8ec61826f8a45d71668fb31c55
+- Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049/artifacts/15678635589
+- SHA-256: 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e
+- Quatro testes JUnit da fila local passam; workflow executa testDebugUnitTest antes do APK.
