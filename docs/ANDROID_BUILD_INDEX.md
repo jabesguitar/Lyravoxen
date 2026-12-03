@@ -311,3 +311,9 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Log dos dois runs: Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required; o workflow ainda não definia ANDROID_I_WANT_MY_TCG e usava input com nome incorreto.
 - Os dois runs passaram compilação Kotlin e JUnit, mas não executaram connectedDebugAndroidTest.
 - A correção KVM/TCG válida está no #158; o emulador iniciou neste run, e o novo erro de diretório foi corrigido no #159.
+
+
+## Resultado final #156
+- Compile e JUnit passaram.
+- Instrumentação não iniciou porque o runner usou -accel off sem ANDROID_I_WANT_MY_TCG=yes; log terminou em timeout waiting for emulator to boot.
+- Nenhum teste Presentation foi executado nesse run. Correção KVM/TCG e diretório está no #158/#159.

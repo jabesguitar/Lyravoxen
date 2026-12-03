@@ -250,3 +250,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #158 falhou antes do connectedDebugAndroidTest porque o script da action executou cd android e gradle em processos separados; o Gradle foi executado na raiz e não encontrou settings.gradle.
 - #159 corrige o problema com working-directory: android diretamente na action e um único comando Gradle.
 - #159 em execução; não declarar homologação Presentation até testes instrumentados passarem.
+
+
+## Resultado final #156
+- Compile e JUnit passaram.
+- Instrumentação não iniciou porque o runner usou -accel off sem ANDROID_I_WANT_MY_TCG=yes; log terminou em timeout waiting for emulator to boot.
+- Nenhum teste Presentation foi executado nesse run. Correção KVM/TCG e diretório está no #158/#159.
