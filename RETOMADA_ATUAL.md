@@ -464,3 +464,13 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Código da implementação: commits 57378af5b66a421b65e09c80b819ee2dc1812491, 5689941de6cc592bd70af251a581c78bbd82b406, 2abee2c11edad89583bf1fb2ddeb2f8217480242, 2c47e2abea5aa29f0be5038aea1d25c4bd9c77b9, bca238d8cf369db826793dd354a07409a312ec33, 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1.
 - CI #56 (run ID 47015797001) estava em execução na etapa de compilação Kotlin na última consulta. Não afirmar que o player compila ou funciona até concluir o CI e testar em aparelho.
 - Pendências imediatas: validar CI #56; corrigir erros de compilação; confirmar reprodução local, controles de mídia/notification, retorno ao app e acesso URI após reiniciar; depois adicionar fila/metadata e controles no desktop externo.
+
+
+## RESULTADO DA VALIDAÇÃO — CI #56 (03/12/2026)
+
+- Run #56, ID 47015797001, terminou com sucesso no commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1.
+- Etapas: compilação de layout/Kotlin, assembleDebug e upload do APK — todas concluídas com sucesso.
+- Artefato: Lyravoxen-Android-APK-debug, ID 15676901156, 12.766.434 bytes, SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218.
+- Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001
+- Isso valida compilação e empacotamento; ainda não valida reprodução em aparelho, notificação em segundo plano, persistência de URI em todos os provedores, nem compatibilidade física com monitores.
+- Próxima ação: teste de áudio local em Android 6+ (SAF, MP3/WAV, pausa/retomada, segundo plano e reabertura); depois evoluir playlist, metadados e sincronização com o desktop externo.
