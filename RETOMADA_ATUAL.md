@@ -348,3 +348,11 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX EXATAMENTE DO ESTADO REAL DO 
 ```text
 CONTINUE LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Repositório jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md e o registro do último build. Consulte HEAD e GitHub Actions antes de modificar. Build #164 (run 47140386708, commit 5999abc) foi SUCCESS: 36 testes unitários + 1 instrumentado aprovados; teste cobre Presentation em display virtual, STOP/RESUME e remoção. APK artifact 15743957332 e JUnit artifact 15744172243 (expiram 17/12/2026). Próxima etapa: desktop Android independente mais completo, com painéis e UX para mouse/teclado, paridade funcional local-first, compatibilidade ampla e testes instrumentados. Prioridade no desktop físico sem depender do DeX do fabricante; adaptar também ao desktop windowing Android 16 QPR3 quando disponível. Preserve minSdk 23 sempre que tecnicamente viável. Pesquise projetos open-source, respeite licenças, não adote Shizuku/root nem APIs privileged como requisito básico. NÃO altere Windows/PC, NÃO altere main e NÃO faça merge. DisplayLink Direct só com autorização escrita Synaptics para runtime/redistribuição/custo. Registre cada mudança/build/resultado/erro/solução nos quatro arquivos de continuidade e no registro por build. Diferencie teste em emulador, CI e homologação física. Não repita etapa concluída; só pare por bloqueio real ou decisão importante.
 ```
+
+
+## Etapa de perfil adaptativo — build #165 em validação
+- Commit Android: `41465043eac21ebd499fdac611c27e779cf7567e` (`feat(android): add three-tier adaptive desktop profile`).
+- Alteração: `DesktopLayoutTier` COMPACT/EXPANDED/LARGE; perfil baseado em dp; recomendações puras de rail/gutter/limite de conteúdo; `isCompact` mantido e minSdk 23 inalterado.
+- Novos testes: 6 casos de perfil adaptativo, inclusive inválidos/NaN/infinito.
+- Run #165: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154 — workflow ativo; SDK/Gradle concluídos; compilação Kotlin/JUnit em andamento; instrumentação/APK aguardam.
+- Não marcar a etapa como aprovada até CI completar.
