@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
@@ -39,6 +40,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -50,15 +53,6 @@ private fun Context.findLifecycleOwner(): LifecycleOwner? {
     var current: Context? = this
     while (current != null) {
         if (current is LifecycleOwner) return current
-        current = (current as? ContextWrapper)?.baseContext
-    }
-    return null
-}
-
-private fun Context.findSavedStateRegistryOwner(): SavedStateRegistryOwner? {
-    var current: Context? = this
-    while (current != null) {
-        if (current is SavedStateRegistryOwner) return current
         current = (current as? ContextWrapper)?.baseContext
     }
     return null
@@ -106,7 +100,6 @@ class ExternalDesktopController(
     private val hostContext = context
     private val appContext = context.applicationContext
     private val hostLifecycleOwner = context.findLifecycleOwner()
-    private val hostSavedStateRegistryOwner = context.findSavedStateRegistryOwner()
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val hostLifecycleObserver = LifecycleEventObserver { _, event ->
@@ -211,7 +204,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
             }
@@ -232,7 +225,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
             }
@@ -281,28 +274,47 @@ class ExternalDesktopController(
         private val onAudioNext: () -> Unit,
         private val onStopped: (Int) -> Unit,
         private val desktopContent: (@Composable () -> Unit)?,
-        private val lifecycleOwner: LifecycleOwner?,
-        private val savedStateRegistryOwner: SavedStateRegistryOwner?,
-    ) : Presentation(appContext, display) {
+    ) : Presentation(appContext, display), LifecycleOwner, SavedStateRegistryOwner {
+        private val lifecycleRegistry = LifecycleRegistry(this)
+        private val savedStateController = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle
+            get() = lifecycleRegistry
+
+        override val savedStateRegistry: SavedStateRegistry
+            get() = savedStateController.savedStateRegistry
+
         private var current by mutableStateOf(initial)
 
+        override fun onStart() {
+            super.onStart()
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+
         override fun onStop() {
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
             super.onStop()
             onStopped(display.displayId)
         }
 
-        override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        override fun onSaveInstanceState(): Bundle {
+            val state = super.onSaveInstanceState()
+            savedStateController.performSave(state)
+            return state
+        }
+
+        override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
+            savedStateController.performAttach()
+            savedStateController.performRestore(savedInstanceState)
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
             window?.setBackgroundDrawableResource(android.R.color.black)
             val desktopView = ComposeView(getContext()).apply {
                 isFocusable = true
                 isFocusableInTouchMode = true
-                setViewTreeLifecycleOwner(requireNotNull(lifecycleOwner) {
-                    "External desktop requires a LifecycleOwner from the host Activity"
-                })
-                setViewTreeSavedStateRegistryOwner(requireNotNull(savedStateRegistryOwner) {
-                    "External desktop requires a SavedStateRegistryOwner from the host Activity"
-                })
+                setViewTreeLifecycleOwner(this@DesktopPresentation)
+                setViewTreeSavedStateRegistryOwner(this@DesktopPresentation)
                 setContent {
                     val liveContent = desktopContent
                     if (liveContent != null) {
