@@ -440,3 +440,16 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Adicionado `DesktopLayoutProfileTest`: valida 4:3, 16:9 720p e 1080p, telas com menos área lógica devido à densidade, retrato e limite exato do breakpoint expandido.
 - Commits: `fbaa7dc97e34f3adbbacb8b1742ed561580c4a6b`, `59d6bbe423d66adeec710ae04bf807414581bce0`, `b09a3a7855cc7213967708728ace4f153426b31a`.
 - CI #100 (`47021989090`) compila o estado completo e estava em andamento. Execuções anteriores foram canceladas por pushes mais recentes; não representam falhas de código.
+
+
+## 2026-12-03 — consolidação da continuidade após build #101
+
+- Branch: `feature/android-foundation`.
+- Commit compilado no Android APK build #101: `f42fff3767c55e22430cc2f269b78c2b763852a7`.
+- Run ID `47022361130`: job único concluiu com sucesso; etapas de compilação Kotlin/recursos/testes unitários, geração do APK debug e upload passaram.
+- Mudança de código do build #101: `ExternalDesktopController.kt` cria Context associado ao display conectado e usa-o no ComposeView da Presentation, para aplicar densidade/recursos do monitor corretamente.
+- O HEAD foi posteriormente avançado apenas por documentação para `b3ea4fa31cc5e6a0c662bc17bd4edb6ce21c9621`.
+- Auditoria do HEAD identificou serviços já presentes: Media3/MediaSession, áudio SAF, fila persistida, biblioteca local, cliente remoto, Bíblia Midvash/cache, desktop Presentation e receptor web. Ainda é necessária validação funcional e física.
+- Criado `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md` com arquitetura observada, limites, decisões do usuário e sequência de engenharia.
+- Próxima etapa: desktop externo confiável em ciclo de vida/hot-plug/entrada teclado-mouse/estado compartilhado e diagnóstico de recursos USB/display; depois robustez dos módulos locais.
+- Nenhum arquivo Windows nem `main` foi alterado.
