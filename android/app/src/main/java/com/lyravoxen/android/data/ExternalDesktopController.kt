@@ -210,7 +210,7 @@ class ExternalDesktopController(
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            setContentView(ComposeView(presentationContext).apply {
+            setContentView(ComposeView(this@DesktopPresentation).apply {
                 setContent {
                     MaterialTheme {
                         DesktopWorkspace(
