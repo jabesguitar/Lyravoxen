@@ -13,6 +13,7 @@ class DesktopKeyPolicyTest {
         assertEquals(DesktopKeyAction.NEXT, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F3, false))
         assertEquals(DesktopKeyAction.BIBLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F4, false))
         assertEquals(DesktopKeyAction.HELP, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F5, false))
+        assertEquals(DesktopKeyAction.REQUESTS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_F6, false))
     }
 
     @Test
@@ -22,8 +23,10 @@ class DesktopKeyPolicyTest {
         assertEquals(DesktopKeyAction.NEXT, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_3, true))
         assertEquals(DesktopKeyAction.BIBLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_4, true))
         assertEquals(DesktopKeyAction.HELP, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_5, true))
+        assertEquals(DesktopKeyAction.REQUESTS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_6, true))
         assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_1, false))
         assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_5, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_6, false))
     }
 
     @Test

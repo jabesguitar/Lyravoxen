@@ -366,6 +366,7 @@ class ExternalDesktopController(
                 DesktopKeyAction.NEXT -> { onSectionSelected("Próxima"); current = current.copy(section = "Próxima"); true }
                 DesktopKeyAction.BIBLE -> { onSectionSelected("Bíblia"); current = current.copy(section = "Bíblia"); true }
                 DesktopKeyAction.HELP -> { onSectionSelected("Ajuda"); current = current.copy(section = "Ajuda"); true }
+                DesktopKeyAction.REQUESTS -> { onSectionSelected("Pedidos"); current = current.copy(section = "Pedidos"); true }
                 DesktopKeyAction.AUDIO_TOGGLE -> { onAudioToggle(); true }
                 DesktopKeyAction.AUDIO_PREVIOUS -> { onAudioPrevious(); true }
                 DesktopKeyAction.AUDIO_NEXT -> { onAudioNext(); true }

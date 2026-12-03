@@ -10,6 +10,7 @@ internal enum class DesktopKeyAction {
     NEXT,
     BIBLE,
     HELP,
+    REQUESTS,
     AUDIO_TOGGLE,
     AUDIO_PREVIOUS,
     AUDIO_NEXT
@@ -27,11 +28,13 @@ internal object DesktopKeyPolicy {
         KeyEvent.KEYCODE_3 -> if (ctrlPressed) DesktopKeyAction.NEXT else null
         KeyEvent.KEYCODE_4 -> if (ctrlPressed) DesktopKeyAction.BIBLE else null
         KeyEvent.KEYCODE_5 -> if (ctrlPressed) DesktopKeyAction.HELP else null
+        KeyEvent.KEYCODE_6 -> if (ctrlPressed) DesktopKeyAction.REQUESTS else null
         KeyEvent.KEYCODE_F1 -> DesktopKeyAction.LIVE
         KeyEvent.KEYCODE_F2 -> DesktopKeyAction.LYRICS
         KeyEvent.KEYCODE_F3 -> DesktopKeyAction.NEXT
         KeyEvent.KEYCODE_F4 -> DesktopKeyAction.BIBLE
         KeyEvent.KEYCODE_F5 -> DesktopKeyAction.HELP
+        KeyEvent.KEYCODE_F6 -> DesktopKeyAction.REQUESTS
         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> DesktopKeyAction.AUDIO_TOGGLE
         KeyEvent.KEYCODE_MEDIA_PREVIOUS -> DesktopKeyAction.AUDIO_PREVIOUS
         KeyEvent.KEYCODE_MEDIA_NEXT -> DesktopKeyAction.AUDIO_NEXT
