@@ -396,3 +396,36 @@ A execução #34 (run `47009704953`, commit `3929b4afc97701258e41732e52a7ed4605f
 4. Evoluir suporte DisplayLink e desktop, sem tratar adaptador USB-C HDMI passivo como solução universal.
 
 Preservar `main` e Windows sem alterações. Trabalho permanece em `feature/android-foundation`.
+
+
+## Continuidade — desktop físico como prioridade absoluta (03/12/2026)
+
+O usuário reforçou que o desktop físico estilo DeX é o produto principal, sem reduzir o projeto a paliativos. Wi-Fi/LAN/TV Box é contingência para aparelhos em que não exista caminho físico viável. Não solicitar que o usuário traga/identifique um telefone específico; planejar por famílias de hardware e marcas, com diagnóstico automático no próprio app.
+
+### Build confirmado
+- Run #44: `47014034619`, commit `cb1275c`, sucesso em Kotlin, assembleDebug e upload.
+- Artefato #44: `Lyravoxen-Android-APK-debug`, ID `15674848548`, SHA-256 `4a454444fb77dff9dbe3d2c673dcb87a4f633a4d267299f944e9568f9df37336`, expira 17/12/2026.
+- Esse artefato antecede o diagnóstico e a alteração de manifesto descritos abaixo; não o apresentar como versão com essas duas mudanças.
+
+### Implementações posteriores ao #44 (build pendente)
+- Commit `f254c28`: Ajuda agora coleta relatório de fabricante/modelo/dispositivo, versão/API Android, ABI, USB Host declarado, dispositivos USB conectados e telas detectadas (resolução/refresh/estado/flags), com botão copiar.
+- Commit `c030828`: `MainActivity` declara `resizeableActivity=true` para participação em multi-window/desktop windowing quando o sistema oferece suporte.
+- Build Android pós-alterações pendente; aguardar CI e corrigir somente erros comprovados.
+
+### Arquitetura de compatibilidade definida
+1. Android desktop nativo do fabricante/sistema, quando o aparelho oferece saída de vídeo e desktop windowing.
+2. DP Alt Mode + desktop próprio Lyravoxen em `Presentation`, quando a tela secundária é exposta pelo Android.
+3. DisplayLink Presenter + dock genuíno como rota física alternativa em aparelhos OTG sem DP Alt Mode; considerar espelhamento e interface Lyravoxen própria otimizada, sem prometer segunda tela independente.
+4. Receiver LAN/TV Box como contingência final.
+
+Limitações: DisplayLink oficial documenta 1 monitor até 1080p, OTG/USB Host, restrição de conteúdo protegido, Ethernet USB não suportada e possível conflito de carga/USB Host. DP Alt Mode é hardware/SoC dependente. Desktop windowing Android é OEM/device dependent. USB Host detectado não prova DP Alt Mode.
+
+### Próximas etapas
+1. Confirmar build após `f254c28` e `c030828`.
+2. Criar modo de interface espelhada Lyravoxen para DisplayLink, claramente separado da Presentation independente.
+3. Acrescentar atalhos de teclado, navegação por foco, hover e mouse/trackpad.
+4. Construir player Android local com Media3/MediaSessionService, seleção de arquivos SAF e fila compartilhada.
+5. Integrar Letras/Bíblia/Biblioteca ao mesmo estado operacional e ao desktop externo.
+6. Automatizar testes de estado, reconexão de display, diferentes densidades/resoluções e fluxo de mídia.
+
+Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade física sem teste/documentação específica.
