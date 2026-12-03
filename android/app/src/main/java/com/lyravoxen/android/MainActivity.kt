@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalProjectionController
+import com.lyravoxen.android.data.ExternalDesktopController
+import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
@@ -81,6 +83,23 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val projection = remember { ExternalProjectionController(context) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
     DisposableEffect(projection) { onDispose { projection.close() } }
+    val externalDesktop = remember { ExternalDesktopController(context) }
+    DisposableEffect(externalDesktop) {
+        externalDesktop.start()
+        onDispose { externalDesktop.close() }
+    }
+    LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
+        val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
+        externalDesktop.update(
+            DesktopSnapshot(
+                section = section,
+                title = title,
+                artist = artist,
+                lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
+                status = "Modo Android independente"
+            )
+        )
+    }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
     val bg = if (light) Color(0xFFF1F5FA) else Navy
