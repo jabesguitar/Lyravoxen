@@ -59,7 +59,7 @@ data class OfflineRequestCopy(
 /** App-private storage. Inbox entries are deliberately kept in CloudRequestStore. */
 class OfflineRequestStore(context: Context) {
     private val appContext = context.applicationContext
-    private val root = File(appContext.filesDir, "offline-requests").apply { mkdirs() }
+    // Keep construction side-effect free: directory creation happens inside IO save operations.\n    private val root = File(appContext.filesDir, "offline-requests")
     private val metadata = File(root, "index.json")
     private val indexBackup = File(root, "index.json.bak")
     private val lock = Any()
