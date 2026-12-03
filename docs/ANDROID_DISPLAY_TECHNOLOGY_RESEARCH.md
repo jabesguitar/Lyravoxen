@@ -112,3 +112,31 @@ A pesquisa encontrou uma segunda solução real além de DisplayLink: adaptadore
 - Adicionar SMI InstantView à lista de adaptadores USB candidatos para teste de contingência/espelhamento.
 - Não implementar SMI no Lyravoxen sem SDK público/licença/documentação de integração própria; o app do fabricante é uma solução separada.
 - Não classificar SMI/DisplayLink Presenter como rota de desktop independente. A rota principal segue DP Alt Mode + Presentation própria ou sessão connected-display do Android em aparelhos suportados.
+
+
+## Android 17 e evolução do toolkit (pesquisa atualizada em 03/12/2026)
+
+Android 17 (API 37) já está estável. O projeto ainda compila com `compileSdk=35`, `targetSdk=35`, AGP 8.7.3, Gradle 8.9 e Compose BOM 2024.12.01. A documentação oficial exige AGP 9.1.1 para API 37 e Gradle 9.3.1; portanto, não é seguro simplesmente trocar `compileSdk` sem atualizar a cadeia de build.
+
+Decisão técnica para esta etapa:
+- Manter `targetSdk=35` enquanto o desktop e o controle remoto LAN estão sendo estabilizados. Não ativar mudanças de comportamento do Android 17 antes de migrar e testar permissões.
+- Preparar atualização separada de toolchain para API 37 (AGP 9.1.1+, Gradle 9.3.1+, Kotlin/Compose compatíveis), com build isolada e correção de regressões antes de integrar.
+- Antes de elevar `targetSdk` para 37, migrar o acesso HTTP à rede local: Android 17 exige `ACCESS_LOCAL_NETWORK` runtime ou fluxo mediado pelo sistema para comunicação local. O cliente de controle remoto e o receptor web local precisam ser auditados; não atualizar target sem isso.
+- Android 17 remove opt-out de orientação/redimensionamento em telas grandes para apps target 37. O Manifest atual já marca a Activity como `resizeableActivity=true`, mas a UI precisa ser testada em janela mínima, livre, maximizada, 4:3 e ultrawide.
+- Android 17 amplia recursos de teclado/trackpad/mouse e recomenda Compose atualizado. A BOM estável mais recente consultada é `2026.11.01`; Compose UI/Foundation 1.13.1, Material3 1.5.0 e Material3 Adaptive 1.3.0. O projeto usa BOM `2024.12.01`, portanto está atrasado e deve ser atualizado em etapa própria, junto com Kotlin/AGP, não no mesmo patch do ciclo de vida do monitor.
+
+Fontes oficiais:
+- Android 17 SDK setup e requisito AGP 9.1.1/API 37: https://developer.android.com/about/versions/17/setup-sdk
+- Android 17 comportamento/resizability e local network: https://android-developers.googleblog.com/2026/06/Android-17.html
+- Matriz AGP/Gradle/API: https://developer.android.com/build/releases/about-agp
+- Compose BOM atual: https://developer.android.com/develop/ui/compose/bom
+- Versões estáveis AndroidX: https://developer.android.com/jetpack/androidx/versions/stable-channel
+- Material3 Adaptive: https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive
+- Android 16 QPR3 connected display: https://android-developers.googleblog.com/2026/03/android-devices-extend-seamlessly-to.html
+
+## Princípios de evolução
+
+- A base principal é app-owned desktop via `Presentation` em display físico independente quando o Android expõe esse display; em Android 16/17 connected display, o Lyravoxen também deve funcionar como Activity adaptável na sessão desktop do sistema.
+- Não depender de APIs proprietárias Samsung DeX/Ready For. A documentação dos fabricantes é usada apenas para encontrar candidatos físicos e confirmar capacidade de vídeo do modelo.
+- Não prometer saída de vídeo em USB-C comum. A porta, o controlador, o firmware, o cabo/dock e o monitor têm que suportar o transporte.
+- Para hardware sem DP Alt Mode, os apps DisplayLink Presenter e SMI InstantView são opções de espelhamento por USB; não entregam por si só um monitor independente controlado pelo Lyravoxen.
