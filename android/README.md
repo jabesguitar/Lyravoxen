@@ -102,3 +102,12 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - Artefato ZIP: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727/artifacts/15677895643
 - SHA-256: d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd
 - Inclui player local Media3, seleção múltipla SAF, fila e controles anterior/tocar/pausar/próxima. O build valida compilação e empacotamento; ainda requer teste em telefone.
+
+
+## Build Android #62 — reconciliação da fila
+
+- Run #62 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016799403
+- Commit: 67c82ab594839d1a4ff8a402e06b563f936fc513
+- Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016799403/artifacts/15676766606
+- SHA-256: fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0
+- Restauração da fila compara URIs persistidas e fila ativa antes de alterar o player.
