@@ -1554,3 +1554,10 @@ Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792
 - DevicePowerPolicy ainda não tem histerese nem thermal headroom; AndroidPowerMonitor observa thermal status API29+. Próxima etapa é política pura testável com histerese.
 - Fontes oficiais consultadas: ContentProvider.openFile, ANR/main thread, frozen frames/FrameTimeline, Macrobenchmark, MediaSessionService, ActivityOptions.setLaunchDisplayId e Connected Displays Android 16 QPR3. Registrar limitações de suporte por hardware/API; minSdk23 continua obrigatório.
 - Regras: somente branch Android, sem main/merge/Windows, sem root/Shizuku, sem prometer desktop externo universal.
+
+
+## Atualização de estado do build #243 — última consulta
+- Branch remota atual: `feature/android-foundation`, HEAD `ea0e86683360e9de3cf5c29bcc3ca009862d0c05` (último commit apenas documental).
+- Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
+- Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
+- O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
