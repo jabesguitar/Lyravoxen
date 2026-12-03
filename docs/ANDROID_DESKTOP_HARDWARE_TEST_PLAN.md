@@ -94,3 +94,23 @@ A documentação AOSP recomenda um display simulado, de propriedade do sistema, 
 **Limite:** display simulado não comprova DP Alt Mode, HDMI/DP/VGA físico, USB Host, PD, temperatura, latência de cabo ou compatibilidade do SKU. Esses itens continuam em HW-001–HW-020.
 
 Fonte: https://source.android.com/docs/core/display/multi_display/testing-dev-environment
+
+
+## Qualidade desktop Android — checklist adaptativo oficial
+
+Metas Google:
+- Tier 3: app funcional em tamanhos/janelas e suporte básico a teclado/mouse/trackpad.
+- Tier 2: layout adaptativo otimizado e suporte avançado a entrada externa.
+- Tier 1: experiência desktop diferenciada, incluindo painéis configuráveis, scrollbar, hover parity, menus desktop e fullscreen; onde aplicável, multitarefa, drag-and-drop e stylus.
+
+| ID | Teste | Critério | Status |
+|---|---|---|---|
+| KEY-006 | Ctrl+1–5 | Alterna as cinco áreas e não captura números sem Ctrl | Implementação #140; CI pendente |
+| KEY-007 | F1–F5 | Mantém atalhos existentes | Implementado; teste físico pendente |
+| KEY-008 | Tab/setas/Enter | Ordem de foco completa e visível | Pendente |
+| KEY-009 | Ctrl+C/X/V/Z/Y | Edição padrão sem interceptação indevida | Pendente |
+| MOUSE-006 | Menu contextual | Clique secundário em listas/blocos abre ações | Pendente |
+| MOUSE-007 | Hover/scrollbar | Feedback hover e barra de rolagem visível | Pendente |
+| DESK-001 | Painéis configuráveis | Reorganizar/recolher painéis sem perder estado | Planejado |
+
+Fonte: https://developer.android.com/guide/topics/large-screens/tier-1-overview

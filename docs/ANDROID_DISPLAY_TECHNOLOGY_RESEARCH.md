@@ -243,3 +243,20 @@ Fontes oficiais Android:
 - Próxima auditoria de código: foco visível/Tab/setas, clique direito, hover, drag-and-drop, scroll e revalidação de configuração/densidade.
 
 Esta pesquisa não altera a matriz de compatibilidade por SKU nem prova saída física em qualquer aparelho. Nenhum teste físico foi realizado.
+
+
+## Compose, arquitetura adaptativa e ciclo de atualização (pesquisa 03/12/2026)
+
+### Estado observado no repositório
+- Compose BOM: `2024.12.01`.
+- Android Gradle Plugin: `8.7.3`; Kotlin/Compose compiler plugin: `2.0.21`; Gradle CI: `8.9`; compileSdk/targetSdk: `35`; minSdk: `23`.
+
+### Tecnologia oficial consultada
+- Guia oficial recomenda Compose BOM `2026.11.01`; releases listam Compose Foundation/UI/Runtime `1.13.1` e Material 3 `1.5.0` estáveis em 02/12/2026.
+- Material 3 Adaptive estável `1.3.0`; linha `1.4.0-alpha` continua prévia.
+- Google organiza qualidade adaptativa em Tier 3 (ready), Tier 2 (optimized) e Tier 1 (differentiated). Desktop diferenciado inclui painéis configuráveis, scrollbar, hover parity, menus desktop e fullscreen.
+
+### Decisão técnica
+Não atualizar Compose BOM isoladamente ainda. Fazer trilha de modernização em etapa isolada, verificando matriz Kotlin/Compose compiler, AGP, Gradle/JDK e SDK; atualizar em conjunto testável e executar JUnit, lint, instrumented tests e APK antes de promover. Workspace próprio via Presentation deve continuar funcionando em versões Android anteriores quando possível; connected display/desktop windowing nativo é capacidade complementar do sistema, não pré-requisito do produto.
+
+Fontes: https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler ; https://developer.android.com/jetpack/androidx/releases/compose ; https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive ; https://developer.android.com/docs/quality-guidelines/adaptive-app-quality ; https://developer.android.com/guide/topics/large-screens/tier-1-overview
