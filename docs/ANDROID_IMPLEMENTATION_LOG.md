@@ -202,3 +202,9 @@ Fontes e matriz: `docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md`.
 
 ### Estado funcional honesto
 Esta é uma primeira camada visual de saída externa. Não representa ainda o Lyravoxen completo no monitor nem independência funcional: player, fila, sincronização, biblioteca, Bíblia e Ao Vivo ainda precisam ser migrados para serviços Android locais. A branch Windows e main permanecem intocadas.
+
+### Correções após a primeira integração
+- `ExternalDesktopController.kt` passou a reter o Context da Presentation para criação correta do ComposeView (commit `ab7e0b5c116283e7d4ce1bdcaf32f566fe1a8a06`).
+- `MainActivity.kt` atualizou o rótulo da seção no receiver (commit `3929b4afc97701258e41732e52a7ed4605fb82f2`).
+- Actions #31 e #32 foram canceladas durante pushes sucessivos; não contam como build aprovado.
+- Actions #34 (run ID `47009704953`) foi acionada para o commit `3929b4afc97701258e41732e52a7ed4605fb82f2`; no momento do registro estava em execução, ainda antes da etapa de compilação Kotlin. Consultar o resultado final antes de distribuir APK.
