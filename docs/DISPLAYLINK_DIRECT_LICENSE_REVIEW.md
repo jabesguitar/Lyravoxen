@@ -69,3 +69,12 @@ Contato técnico listado na documentação: `technical-enquiries@synaptics.com`.
 - Release notes 2.1.0: https://github.com/DisplayLink/displaylink-direct/blob/main/ReleaseNotes.txt
 - LICENSE: https://github.com/DisplayLink/displaylink-direct/blob/main/LICENSE
 - Sample Android: https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video
+
+
+
+## Complemento de pesquisa — 03/12/2026
+
+- O sample oficial Android Video Wall atualmente exige Android 16/API36+, ARM64 e USB Host. Isso é requisito do sample; o SDK base continua documentado como API21. Um port para minSdk23 exige renderer próprio e teste, não usar o sample sem adaptação.
+- O blog Synaptics de 24/11/2026 apresenta DisplayLink Direct para handset/extended desktop como solução enterprise e direciona interessados a Sales. Portanto, não presumir que o EULA público de SDK autoriza distribuição gratuita em produção; confirmar diretamente com Synaptics.
+- Existe uma alternativa de legado open-source: libdlo LGPL2.1 para DL-1x0/DL-1x5 antigos, e driver udlfb GPL. O projeto é antigo e não cobre adaptadores modernos; só estudar para docks USB2 legados e após análise de compatibilidade de licença.
+- Fontes: https://displaylink.github.io/displaylink-direct/code-samples/android-video-wall/ · https://www.synaptics.com/company/blog/displaylink-direct-control-what-every-display-shows-straight-from-your-application · https://wiki.freedesktop.org/libdlo/
