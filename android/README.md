@@ -68,3 +68,10 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - A Bíblia usa a API Midvash na primeira consulta; livros/capítulos consultados ficam em cache privado local. O primeiro acesso requer internet.
 - A projeção externa só funciona se o Android/DeX apresentar um display secundário na categoria Presentation. Não foi validada em hardware físico ainda.
 - Ainda não há APK release assinado; o artefato do Actions é debug.
+
+
+## APK integrado mais recente para teste
+
+- Build #23 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500
+- Artefato ZIP: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280
+- Teste integrado único: [docs/ANDROID_DEX_TEST_CHECKLIST.md](../docs/ANDROID_DEX_TEST_CHECKLIST.md)
