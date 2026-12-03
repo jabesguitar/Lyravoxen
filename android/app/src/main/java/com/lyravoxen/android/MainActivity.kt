@@ -117,6 +117,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val requestStore = remember { CloudRequestStore(context) }
     val offlineRequestStore = remember { OfflineRequestStore(context) }
     var offlineCopies by remember { mutableStateOf(offlineRequestStore.all()) }
+    var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
     var offlineTtlDays by remember { mutableIntStateOf(prefs.getInt("offline_request_ttl_days", 14).let { if (it in setOf(7, 14, 30)) it else 14 }) }
     var offlineBusyId by remember { mutableStateOf("") }
     val requestClient = remember { CloudRequestsClient() }
@@ -372,8 +373,18 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
 
     LaunchedEffect(Unit) {
-        offlineRequestStore.purgeExpired()
-        offlineCopies = offlineRequestStore.all()
+        val loadResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                offlineRequestStore.purgeExpired()
+                offlineRequestStore.all()
+            }
+        }
+        loadResult.onSuccess {
+            offlineCopies = it
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+        }.onFailure {
+            offlineStorageWarning = it.message ?: "Não foi possível verificar a biblioteca offline."
+        }
     }
 
     LaunchedEffect(requestAuto, requestUrl, requestToken) {
@@ -545,6 +556,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
                                 onRemove = { removeRequest(it) },
                                 offlineCopies = offlineCopies,
+                                offlineWarning = offlineStorageWarning,
                                 offlineTtlDays = offlineTtlDays,
                                 offlineBusyId = offlineBusyId,
                                 onOfflineTtlDays = { days ->
@@ -564,6 +576,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                             }
                                             result.onSuccess {
                                                 offlineCopies = offlineRequestStore.all()
+                                             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                                 requestStatus = "Cópia offline confirmada (${it.sizeBytes} bytes, SHA-256 validado). O pedido original foi mantido na fila."
                                             }.onFailure {
                                                 requestStatus = it.message ?: "Não foi possível salvar o pedido offline."
@@ -764,6 +778,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
                                 onRemove = { removeRequest(it) },
                                 offlineCopies = offlineCopies,
+                                offlineWarning = offlineStorageWarning,
                                 offlineTtlDays = offlineTtlDays,
                                 offlineBusyId = offlineBusyId,
                                 onOfflineTtlDays = { days ->
@@ -1166,6 +1181,7 @@ private fun RequestsScreen(
     onQueue: (SongRequest) -> Unit, onCopy: (String) -> Unit,
     onRemove: (SongRequest) -> Unit,
     offlineCopies: List<OfflineRequestCopy> = emptyList(),
+    offlineWarning: String = "",
     offlineTtlDays: Int = 14,
     offlineBusyId: String = "",
     onOfflineTtlDays: (Int) -> Unit = {},
@@ -1198,6 +1214,10 @@ private fun RequestsScreen(
                     Switch(checked = autoSync, onCheckedChange = onAutoSync)
                 }
                 Text(status, color = if (status.startsWith("Conectado")) accent else Muted, fontSize = 12.sp)
+                if (offlineWarning.isNotBlank()) {
+                    Text("A biblioteca offline precisa de atenção. Os arquivos foram preservados. $offlineWarning",
+                        color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Validade offline", color = fg, modifier = Modifier.weight(1f), fontSize = 12.sp)
                     listOf(7, 14, 30).forEach { days ->
