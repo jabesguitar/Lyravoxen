@@ -120,3 +120,22 @@ Fontes oficiais Xiaomi:
 - Redmi Note 15 sem DP Alt Mode: https://www.mi.com/uk/support/faq/details/KA-651629/
 - Redmi 15C sem DP Alt Mode: https://www.mi.com/global/support/faq/details/KA-597672/
 - Xiaomi Pad Mini portas DP diferentes: https://www.mi.com/uk/support/faq/details/KA-607905/
+
+
+## Motorola — compatibilidade oficial Smart Connect Wired Display (03/12/2026)
+
+A tabela oficial da Motorola separa explicitamente **Wired Display (USB-C)** de **Wireless Display (Miracast)**. Modelos listados com Wired Display:
+
+- Edge+: 2020, 2022 e 2023.
+- Edge 20 Pro.
+- Edge 30 Fusion, Edge 30 Pro e Edge 30 Ultra.
+- Edge 40 Pro.
+- Edge 50 Pro e Edge 50 Ultra.
+- Edge 2024.
+- Razr 2022 e Razr Fold.
+- moto g100 e moto g200 5G.
+- Motorola Signature e ThinkPhone.
+
+A mesma tabela lista como sem Wired Display (mas com wireless/Miracast em muitos casos) modelos como Edge 2021, Edge 2022, Edge 30, Edge 30 Neo, Edge 40/40 Neo, Edge 50/50 Fusion/50 Neo, Edge 60/60 Fusion/60 Neo/60 Pro/60 Stylus, Edge 70/70 Fusion/70 Fusion Plus, Edge 2025, Razr 2023/2024/40/50/60, ThinkPhone 25 e vários Moto G recentes. Isso demonstra que mesmo dentro da linha Edge/razr não se pode generalizar.
+
+Fonte oficial: https://en-emea.support.motorola.com/app/answers/detail/a_id/160550/p/12121
