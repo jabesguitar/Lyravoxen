@@ -521,3 +521,12 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 - Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: success em Kotlin/recursos + JUnit, assembleDebug e upload. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`, expira 17/12/2026.
 - Controller usa contexto consistente da Presentation e atualiza estado via `DisplayManager.getDisplay()`; sem homologação física. Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
+
+
+
+## 03/12/2026 — build #120 aprovada: workspace completo no monitor
+
+- Run `47026840870`, commit `5903ebfd8ff0faafd769ac2f8f42fe51bee2a170`: success. Artifact `15681562626`, 12.806.025 bytes, SHA-256 `08df808ef21877d96da346e8eeec779233da7686b832b106517ffb499faded50`, expira 17/12/2026.
+- A Presentation agora renderiza a interface completa do Lyravoxen usando os mesmos estados da Activity principal; navegação, letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto estão disponíveis no monitor. Telefone e monitor compartilham estado Compose.
+- #121 adiciona LifecycleOwner/SavedStateRegistryOwner/ViewModelStoreOwner à ComposeView externa; #122 testa atalhos F1–F5, PageUp/Down, Ctrl+setas e media keys. Aguardando CI.
+- Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`. Sem homologação física.
