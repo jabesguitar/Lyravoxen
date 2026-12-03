@@ -81,7 +81,8 @@ object RequestMessageParser {
             result.add(SongRequest(cloudId + ":" + result.size, cloudId, group, clean(name, 80), url, receivedAt, text))
             if (result.size >= 10) return result
         }
-        if (result.isEmpty() && text.isNotBlank() && !sawLinkCandidate) {
+        val hasUrlPrefix = Regex("https?://", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        if (result.isEmpty() && text.isNotBlank() && !sawLinkCandidate && !hasUrlPrefix) {
             return listOf(SongRequest(cloudId + ":raw", cloudId, "", "Pedido recebido (texto não reconhecido)", "", receivedAt, text))
         }
         return result
