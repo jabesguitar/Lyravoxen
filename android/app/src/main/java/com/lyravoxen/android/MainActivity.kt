@@ -393,22 +393,42 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
 
     fun removeOfflineCopy(copy: OfflineRequestCopy) {
         scope.launch {
-            val playingOfflineId = audioController?.currentMediaItem?.mediaId?.removePrefix("offline:")
-            if (playingOfflineId == copy.requestId && audioController?.isPlaying == true) {
+            val controller = audioController
+            val mediaId = "offline:${copy.requestId}"
+            val playingIndex = controller?.currentMediaItemIndex?.takeIf { index ->
+                index in 0 until controller.mediaItemCount &&
+                    controller.getMediaItemAt(index).mediaId == mediaId
+            }
+            if (playingIndex != null && controller?.isPlaying == true) {
                 requestStatus = "Pause a reprodução antes de remover esta cópia offline."
                 return@launch
             }
+
             offlineBusyId = copy.requestId
-            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val removed = offlineRequestStore.remove(copy.requestId)
-                removed to offlineRequestStore.all()
+            val result = runCatching {
+                // Remove a paused Media3 reference first so the queue cannot point at a deleted file.
+                val playlistIndex = (0 until (controller?.mediaItemCount ?: 0)).firstOrNull { index ->
+                    controller?.getMediaItemAt(index)?.mediaId == mediaId
+                }
+                if (playlistIndex != null) controller?.removeMediaItem(playlistIndex)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val removed = offlineRequestStore.remove(copy.requestId)
+                    val records = offlineRequestStore.all()
+                    val unavailable = records.filterNot { entry -> File(entry.localPath).isFile }
+                        .map { entry -> entry.requestId }.toSet()
+                    Triple(removed, records, unavailable)
+                }
             }
-            offlineCopies = result.second
-            offlineUnavailableIds = emptySet()
-            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-            if (offlinePlayingPath == copy.localPath) offlinePlayingPath = null
-            requestStatus = if (result.first) "Cópia offline removida. O pedido remoto não foi alterado."
-                else "A cópia offline não foi encontrada."
+            result.onSuccess { (removed, records, unavailable) ->
+                offlineCopies = records
+                offlineUnavailableIds = unavailable
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                if (offlinePlayingPath == copy.localPath) offlinePlayingPath = null
+                requestStatus = if (removed) "Cópia offline removida. O pedido remoto não foi alterado."
+                    else "A cópia offline não foi encontrada."
+            }.onFailure {
+                requestStatus = it.message ?: "Não foi possível remover a cópia offline."
+            }
             offlineBusyId = ""
         }
     }
