@@ -1,3 +1,26 @@
+# ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 (APROVAÇÃO DEVICE + FREEZE GUARDIAN)
+
+**Estado atual:** o usuário aprovou todas as camadas Device Guardian e a expansão Freeze Guardian. Documento mestre obrigatório: [docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md](docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md). Plano anterior atualizado: [docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md](docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md).
+
+**Novo requisito:** evitar travamentos no desktop externo/DeX e no telefone enquanto o áudio toca. Prioridades: áudio/MediaSession; fila, letras, pedidos e ACKs; sessão desktop; depois reduzir trabalho secundário. Não bloquear main thread, não recriar player em lifecycle da Activity, controlar concorrência/backpressure, medir jank/frozen frames/ANR com StrictMode, Perfetto/FrameTimeline, Compose tracing e Macrobenchmark.
+
+**Build #238 auditado:** run https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225 falhou em 1/15 instrumentados. Compilação principal passou. Falha em OfflineRequestStoreInstrumentedTest.replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot: provider de teste falhou ao receber fixture; logcat mostra NoClassDefFoundError: kotlin.jvm.internal.Intrinsics em OfflineTestAudioProvider.call. APK não foi gerado. Relatórios artifact 15760053153.
+
+**Correção já enviada para a branch:**
+- commit 4a9996fb6e63d43d8856f9338211c67ad488095d: removeu provider Kotlin que exigia runtime Kotlin no processo da fixture.
+- commit 9fa3e478fc7242c7b90040ee3958dce0de6f2335: criou OfflineTestAudioProvider.java, implementação equivalente sem dependência Kotlin.
+- CI para a correção ainda precisa ser consultada; não declarar APK aprovado.
+
+**Próxima ação imediata:** verificar a execução Actions disparada pelo commit 9fa3e478; confirmar provider Java compilado e instrumentação completa. Se verde, verificar todos os XMLs e APK artifact. Se falhar, corrigir somente o erro exato.
+
+**Ordem autorizada de implementação:** (1) estabilizar CI/fixture; (2) histerese e headroom térmico; (3) Freeze Guard básico (StrictMode debug, auditoria main thread, coroutines/dispatchers, timeouts/backpressure); (4) separar ciclo de vida do player e UI; (5) Memory Guardian; (6) desktop externo independente com lifecycle real; (7) rendering/ARR adaptativo; (8) storage/rede/USB/recovery; (9) profiling e benchmarks; (10) homologação física longa.
+
+**Regras permanentes:** branch feature/android-foundation somente; não alterar main, não fazer merge, não tocar Windows/PC nem workflows Windows; minSdk23; sem root/Shizuku; preservar Android APK; distinguir CI, emulador e teste físico. Ler o documento mestre antes de codificar.
+
+**Comando para nova conversa:**
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DE feature/android-foundation. Leia primeiro RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md e docs/ANDROID_BUILD_INDEX.md. O usuário aprovou integralmente Device Guardian + Freeze Guardian. Primeiro verifique o workflow disparado pelo commit 9fa3e478fc7242c7b90040ee3958dce0de6f2335 e confirme se a correção Java do OfflineTestAudioProvider resolveu o erro Kotlin Intrinsics do build #238. Não declare APK aprovado sem CI, XMLs e artifact. Depois implemente em etapas pequenas: ANR/main-thread, Compose/jank, continuidade Media3, DeX externo independente, memória, térmico/bateria, GPU/ARR, storage/rede/USB e profiling/benchmarks. Prioridade absoluta: áudio e sessão desktop sem perder fila, letras, pedidos ou ACKs; telefone livre para outros apps quando suportado. Manter minSdk23, sem root/Shizuku, sem alterar Windows/main e sem merge. Atualize os arquivos MD e gere novo checkpoint ao encerrar.
+
+---
 # MEMORIA_CONTINUA — Lyravoxen
 Atualizado em 25/11/2026
 
