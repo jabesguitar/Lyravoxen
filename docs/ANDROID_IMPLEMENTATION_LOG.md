@@ -556,3 +556,10 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 
 - Atualizada matriz com Xiaomi 15 (saída cabeada documentada) e exclusões oficiais de DP Alt Mode para Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C. Xiaomi Pad Mini exige porta USB-C específica.
 - Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
+
+
+
+## 2026-12-03 — atualização de matriz de compatibilidade por SKU
+
+- Adicionadas evidências oficiais Samsung DeX wired, Motorola Smart Connect Wired Display e Xiaomi wired-video/DP Alt Mode por modelo exato, incluindo exceções e aparelhos wireless-only.
+- Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; nenhum desses modelos foi ainda homologado fisicamente pelo Lyravoxen.
