@@ -38,7 +38,9 @@ data class DesktopSnapshot(
     val title: String = "Lyravoxen",
     val artist: String = "Área de trabalho Android",
     val lyrics: String = "Conecte um monitor compatível para abrir a área de trabalho Lyravoxen.",
-    val status: String = "Modo independente"
+    val status: String = "Modo independente",
+    val blocks: List<String> = emptyList(),
+    val currentBlock: Int = 0
 )
 
 /**
@@ -46,7 +48,11 @@ data class DesktopSnapshot(
  * This does not create HDMI capability: the phone, adapter or receiver must provide a display
  * that Android can enumerate.
  */
-class ExternalDesktopController(context: Context) : DisplayManager.DisplayListener {
+class ExternalDesktopController(
+    context: Context,
+    private val onSectionSelected: (String) -> Unit = {},
+    private val onBlockStep: (Int) -> Unit = {}
+) : DisplayManager.DisplayListener {
     private val appContext = context.applicationContext
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -113,9 +119,14 @@ class ExternalDesktopController(context: Context) : DisplayManager.DisplayListen
             setContentView(ComposeView(presentationContext).apply {
                 setContent {
                     MaterialTheme {
-                        DesktopWorkspace(snapshot = current, onSection = { section ->
-                            current = current.copy(section = section)
-                        })
+                        DesktopWorkspace(
+                            snapshot = current,
+                            onSection = { section ->
+                                current = current.copy(section = section)
+                                onSectionSelected(section)
+                            },
+                            onBlockStep = onBlockStep
+                        )
                     }
                 }
             })
@@ -128,12 +139,16 @@ class ExternalDesktopController(context: Context) : DisplayManager.DisplayListen
 }
 
 @Composable
-private fun DesktopWorkspace(snapshot: DesktopSnapshot, onSection: (String) -> Unit) {
+private fun DesktopWorkspace(
+    snapshot: DesktopSnapshot,
+    onSection: (String) -> Unit,
+    onBlockStep: (Int) -> Unit
+) {
     val navy = Color(0xFF07172E)
     val panel = Color(0xFF102744)
     val cyan = Color(0xFF20D5E8)
     val white = Color(0xFFEAF4FF)
-    val sections = listOf("Ao vivo", "Letras", "Próxima", "Bíblia", "Biblioteca")
+    val sections = listOf("Ao vivo", "Letras", "Próxima", "Bíblia", "Ajuda")
     Row(Modifier.fillMaxSize().background(navy).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(
             Modifier.weight(0.22f).background(panel, RoundedCornerShape(20.dp)).padding(16.dp),
@@ -174,13 +189,26 @@ private fun DesktopWorkspace(snapshot: DesktopSnapshot, onSection: (String) -> U
             ) {
                 Text("PRÉVIA / CONTEÚDO ATUAL", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    snapshot.lyrics.ifBlank { "A letra ou conteúdo selecionado aparecerá aqui." },
+                    if (snapshot.section == "Letras") snapshot.blocks.getOrNull(snapshot.currentBlock)
+                        ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
+                    else snapshot.lyrics.ifBlank { "O conteúdo selecionado aparecerá aqui." },
                     color = white,
                     fontSize = 24.sp,
                     lineHeight = 34.sp,
                     maxLines = 9,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) {
+                            Text("◀ Bloco anterior", color = white)
+                        }
+                        Text("${snapshot.currentBlock + 1} / ${snapshot.blocks.size}", color = cyan, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) {
+                            Text("Próximo bloco ▶", color = white)
+                        }
+                    }
+                }
             }
             Text("Mouse e teclado • Layout externo independente do modo DeX do fabricante", color = Color(0xFF9CB2C9), fontSize = 11.sp)
         }
