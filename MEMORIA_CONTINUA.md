@@ -1577,3 +1577,7 @@ Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792
 - OfflineRequestStore library call sites revisados estão em Dispatchers.IO.
 - ExternalDesktopController fecha Presentation no ON_STOP; requisito desktop persistente com telefone livre continua pendente. Media3 segue em MediaSessionService.
 - DevicePowerPolicy sem histerese; AndroidPowerMonitor monitora thermal status API29, sem headroom. DisplayLink Direct é tecnologia candidata non-root USB host; licença precisa ser confirmada antes de produção.
+
+
+## Continuidade consolidada do checkpoint #243 — 03/12/2026
+Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumentados, sem falhas/erros/ignorados. APK debug artifact 15772843097; reports artifact 15772323424; APK SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. Próxima ação confirmada: eliminar I/O síncrono de AndroidLibraryStore e CloudRequestStore da UI com APIs suspend/IO, escrita serializada, migração retrocompatível e testes de concorrência/dedupe/ACK. OfflineRequestStore library call sites estão em IO. Presentation ainda fecha no Activity.ON_STOP; desktop independente do telefone está pendente. StrictMode já está no código e compilou no #243; falta auditar logs nas jornadas. DevicePowerPolicy sem histerese; thermal headroom API30+ ainda não integrado.
