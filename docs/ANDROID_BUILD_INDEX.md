@@ -103,3 +103,13 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Compilação Kotlin e testes JUnit: etapa concluída com sucesso.
 - Geração do APK debug: em andamento na última consulta; artefatos ainda não publicados.
 - Resultado final, contagem JUnit, artifact ID, tamanho e SHA-256 serão preenchidos após conclusão.
+
+
+## Build #139 — concluído com sucesso
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47123835616
+- Commit de código: `2db98971c63ce76859019911198e00bcca42da7e`.
+- Workflow success; compilação Kotlin/JUnit, geração APK, upload APK e relatórios concluídos.
+- APK artifact: `15730238565`, 12.817.050 bytes, SHA-256 `9a4387ecec837c0f361772b9b4e0eba2844c0f0abc5e19a0020af770880aa598`.
+- Relatório JUnit artifact: `15729589036`; contagem XML detalhada ainda não verificada.
+- Próximo código em validação: build #140, atalhos Ctrl+1–5.

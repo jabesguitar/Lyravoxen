@@ -79,3 +79,11 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Etapa de compilação Kotlin + JUnit: sucesso.
 - Geração do APK: em andamento na última consulta; upload e artefatos ainda pendentes.
 - Não declarar build aprovada até a conclusão do workflow.
+
+
+## Etapa corrente — build #140
+- Build #139 aprovado: APK e relatórios publicados; APK 12.817.050 bytes, SHA-256 `9a4387ecec837c0f361772b9b4e0eba2844c0f0abc5e19a0020af770880aa598`.
+- Implementados atalhos Ctrl+1–5 para as cinco áreas; números sem Ctrl continuam disponíveis para digitação.
+- Testes JUnit novos adicionados; build #140 aguardando CI.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-140.md`.
+- Próximo: auditar menu contextual, hover, scroll/trackpad, foco e suporte adaptativo; planejar atualização coordenada de Compose/Kotlin/AGP.

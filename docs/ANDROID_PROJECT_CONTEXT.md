@@ -221,3 +221,8 @@ A decisão de conservar uma Presentation foi isolada em `PresentationConnectionP
 - AOSP recomenda display secundário simulado como etapa de validação multi-display antes do hardware físico. Esse teste não prova saída de vídeo por USB-C/HDMI.
 - Fontes: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/multi_display/testing-dev-environment ; https://developer.android.com/develop/ui/compose/touch-input/input-compatibility-on-large-screens
 - Plano SIM-001–SIM-005 incluído em `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
+
+
+## Atualização 03/12/2026 — desktop keyboard workflow
+
+A política `DesktopKeyPolicy` agora mapeia Ctrl+1..5 para as cinco áreas do workspace. F1..F5, Page Up/Down, Ctrl+setas e teclas de mídia permanecem. Teclas numéricas sem Ctrl não são capturadas, preservando digitação em campos. Testes unitários cobrem o mapeamento e a não interceptação de números comuns. Build #140 aguarda CI; teclado físico ainda não foi homologado.

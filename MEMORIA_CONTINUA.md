@@ -671,3 +671,14 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - AOSP recomenda display secundário simulado como etapa de validação multi-display antes do hardware físico. Esse teste não prova saída de vídeo por USB-C/HDMI.
 - Fontes: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/multi_display/testing-dev-environment ; https://developer.android.com/develop/ui/compose/touch-input/input-compatibility-on-large-screens
 - Plano SIM-001–SIM-005 incluído em `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
+
+
+## 03/12/2026 — Build #140: navegação desktop por Ctrl+1–5
+
+- Base de código: `3ef69d58b06748bfb1e654f5c85c0c557725eeb3`; build #139 concluído com sucesso.
+- Build #139 gerou APK e publicou artefatos: APK artifact `15730238565`, 12.817.050 bytes, SHA-256 `9a4387ecec837c0f361772b9b4e0eba2844c0f0abc5e19a0020af770880aa598`; relatório de testes artifact `15729589036`. Contagem detalhada de testes ainda não inspecionada.
+- Implementado Ctrl+1 a Ctrl+5 na política de teclado do desktop para alternar Ao vivo, Letras, Próxima, Bíblia e Ajuda. Sem Ctrl, teclas numéricas continuam livres para digitação.
+- Ajuda Android atualizada para apresentar F1–F5 e Ctrl+1–5.
+- Teste unitário novo verifica os cinco atalhos e garante que números sem Ctrl não sejam interceptados.
+- Build #140: CI pendente; teste físico/teclado real pendente.
+- Escopo: Android e documentação; Windows/PC, `main` e merge não tocados.
