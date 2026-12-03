@@ -919,3 +919,24 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Job `Build Android APK`: `in_progress`.
 - Setup JDK/SDK/Gradle e checkout concluídos; etapa 1 de compilação Android ainda em execução. KVM/TCG, instrumentação, geração APK e upload ainda não começaram.
 - Portanto, não há resultado de aprovação ou falha do patch #161 até esta consulta.
+
+
+## Build #164 — teste instrumentado multi-display aprovado (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708 — conclusão SUCCESS.
+- Commit: `5999abcb015d145b7968aa587f327c7690d2f8a2` (`Remove test APK activity declaration; host now lives in debug app`).
+- #161/#164 validado: host de teste no source set debug do app-alvo; declaração redundante do manifesto androidTest removida.
+- Etapas: compilação Kotlin, emulador/KVM, `connectedDebugAndroidTest`, geração APK e upload concluídas com sucesso.
+- Testes JUnit: 36 testes unitários, 0 falhas, 0 erros, 0 ignorados; 1 teste instrumentado, 0 falhas/erros/ignorados. Total: 37 aprovados.
+- Teste instrumentado `presentationFollowsSecondaryDisplayAndHostLifecycle`: display secundário simulado, abertura de Presentation, fechamento em STOP, recuperação em RESUME e fechamento após remoção; duração 6,235 s.
+- APK artifact `15743957332`, ZIP 15.124.140 bytes; [download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708/artifacts/15743957332). Digest ZIP: `sha256:45dd43d08140c852bc2b17a012a37840aae6637505b58c30a3dadd4e65fc2141`.
+- Relatórios artifact `15744172243`, ZIP 47.698 bytes; [download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708/artifacts/15744172243). Digest ZIP: `sha256:9a6c91f088c4da18084900959f3ed0aace113643f2cb800b21dd536a49da7bbb`.
+- Artefatos expiram em 17/12/2026.
+- Limite: teste usa display virtual do sistema no emulador API 35. Não comprova HDMI/DP Alt Mode, DisplayLink, energia PD, áudio físico, mouse/teclado físico, sleep/wake ou homologação por SKU.
+- APK é debug; assinatura release e teste físico permanecem pendentes.
+
+### Pesquisa de arquitetura — desktop
+- Android 16 QPR3 connected displays foi confirmado como disponível em dispositivos suportados desde 03/03/2026; recomendações adaptativas atuais incluem WindowManager 1.5.0 e classes de largura Large/Extra-large. Usar como integração complementar, não base mínima.
+- O teste de display simulado é alinhado à recomendação AOSP, mas tem limites explícitos de confiança e não substitui hardware real.
+- Repositórios avaliados: Taskbar (Apache-2.0) para padrões de UX e interação, XDesk/Termux:X11 (GPL-3.0) como pesquisa de pipeline gráfico, MagicDesk (GPL-3.0; Android 14+/15+ e alguns recursos privilegiados) como referência de workstation. Não copiar código/licença incompatível nem introduzir Shizuku/root/Android novo como dependência obrigatória.
+- Arquitetura priorizada continua: Compose + DisplayManager/Presentation para minSdk 23, e adaptação a desktop windowing nativo Android quando disponível.
