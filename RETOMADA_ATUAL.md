@@ -365,3 +365,34 @@ A execução #34 (run `47009704953`, commit `3929b4afc97701258e41732e52a7ed4605f
 - O fluxo de projeção duplicado foi unificado: `MainActivity` agora usa `ExternalDesktopController.toggle()` para abrir/fechar o único desktop externo; a segunda `Presentation` de texto deixou de ser usada para evitar sobreposição.
 - Commits de integração: `2ec5abf` (toggle/ocultação manual), `1d199ea` (unificação em MainActivity), `bc3d73e` (rótulos do desktop) e `ad576f2` (minSdk 23).
 - Execuções #39 e #40 foram canceladas por pushes subsequentes, não são falhas de compilação. A execução #41 também foi cancelada durante nova atualização; a alteração `minSdk=23` ainda precisa de build final confirmado.
+
+## Retomada — matriz inicial de aparelhos do usuário e correção CI (03/12/2026)
+
+### Aparelhos disponíveis para orientar compatibilidade
+- Motorola Moto G32.
+- Xiaomi Redmi Note 13 (variante 4G/5G ainda não confirmada).
+- Motorola Moto G9 Play.
+- Motorola Moto G7 Play.
+- Samsung antigo, estimado pelo usuário em torno de 2018; modelo desconhecido.
+
+### Leitura técnica inicial (não equivale a teste físico)
+- Redmi Note 13 convencional: Xiaomi confirma USB-C e OTG, mas informa explicitamente que não suporta saída de vídeo com fio. Não recomendar cabo USB-C→HDMI passivo para esse modelo. Avaliar DisplayLink com hardware genuíno e Presenter, sujeito a teste.
+- Moto G9 Play: ficha Motorola confirma USB-C 2.0; não foi encontrada confirmação oficial de DisplayPort Alt Mode. Tratar vídeo USB-C direto como não confirmado e investigar OTG/DisplayLink.
+- Moto G7 Play: ficha Motorola informa USB-C e USB 2.0; não há confirmação de saída de vídeo. Tratar como não compatível com cabo HDMI passivo até prova oficial em contrário; avaliar OTG/DisplayLink.
+- Moto G32: Motorola confirma USB-C para carga, transferência de arquivos e dados com dispositivos conectados; isso não confirma vídeo DisplayPort. Tratar DP Alt Mode como não confirmado e avaliar DisplayLink.
+- Samsung antigo: compatibilidade impossível de determinar sem modelo/código SM-xxxx. Não presumir DeX nem MHL.
+
+### Falha de compilação identificada e correção enviada
+- Android build #43, run ID `47012907744`, commit `ad576f2`, falhou na compilação Kotlin.
+- Erros exatos em `ExternalDesktopController.kt`: referência `width` não resolvida (linha 210) e `fillMaxHeight` não resolvida (linha 233).
+- Causa: imports ausentes de `androidx.compose.foundation.layout.width` e `fillMaxHeight`.
+- Correção mínima enviada no commit `cb1275c43e181ca3aa734d45c1a1171cf06ad905`; nenhuma lógica de interface foi alterada.
+- Pendente: confirmar o próximo workflow Android. Não há APK novo aprovado após essa correção.
+
+### Próxima etapa
+1. Confirmar o build após `cb1275c`.
+2. Criar diagnóstico dentro do app para coletar modelo Android, versão, USB Host/OTG e displays externos detectados.
+3. Usar o diagnóstico para classificar o Samsung antigo e os aparelhos em perfis de conexão.
+4. Evoluir suporte DisplayLink e desktop, sem tratar adaptador USB-C HDMI passivo como solução universal.
+
+Preservar `main` e Windows sem alterações. Trabalho permanece em `feature/android-foundation`.
