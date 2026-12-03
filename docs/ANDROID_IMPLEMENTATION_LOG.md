@@ -628,3 +628,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 
 - Revisão confirma modo técnico não-rooted Android, mas EULA limita uso a configuração/teste e deixa ambíguo o runtime/redistribuição em APK público. Não integrar binários até confirmação escrita de licença/custo.
 - Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`; contato Synaptics aguarda autorização do usuário.
+
+
+
+## 2026-12-03 — build #137 aprovada
+
+- Run `47029803412`: success, artifact `15682388399`, SHA-256 `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`.
+- Diagnóstico JSON adiciona `production_rights_unconfirmed`; Help explica ambiguidade entre modo técnico não-root e licença de produção Direct.
+- Sem binários proprietários integrados; aguarda decisão sobre contato Synaptics.
