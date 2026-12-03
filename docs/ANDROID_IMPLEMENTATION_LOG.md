@@ -56,3 +56,48 @@ Branch: `feature/android-foundation`
 ### Continuidade
 - Criado `RETOMADA_ATUAL.md` com ponto exato de parada, decisões, commits, pendências ordenadas e instruções para a próxima conversa.
 - Na retomada, ler `RETOMADA_ATUAL.md`, este histórico e consultar novamente o estado do GitHub Actions antes de qualquer alteração.
+
+
+## 2026-12-02 — primeira compilação Android aprovada e artefato publicado
+
+Branch: `feature/android-foundation`  
+Commit compilado: `da7b3810ab55a3dc9a553202d23ecf59e089f677`
+
+### Validação CI confirmada
+- Workflow [Android APK build #5](https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046), run ID `47003631046`: **success**.
+- Job `Build Android APK`: todas as etapas concluídas com sucesso.
+- `gradle tasks`: sucesso.
+- `:app:compileDebugKotlin`: `BUILD SUCCESSFUL`.
+- `:app:assembleDebug`: `BUILD SUCCESSFUL`.
+- Upload do artefato concluído.
+- Artefato: `Lyravoxen-Android-APK-debug`, ID `15672010410`, ZIP de 9.462.400 bytes.
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046/artifacts/15672010410
+- O artefato expira em 17/12/2026 segundo o GitHub Actions. Trata-se de APK debug, não release assinada para distribuição pública.
+- Log mostrou apenas avisos de empacotamento/depreciação, sem falha de compilação.
+
+### Escopo realmente pronto para o primeiro teste físico
+- Abrir o aplicativo e navegar pelas cinco áreas.
+- Alterar tema claro/escuro durante a sessão.
+- Digitar título, intérprete e letra; dividir blocos por linhas em branco; selecionar um bloco e observar a prévia local.
+- Conferir adaptação entre celular e janela larga/DeX.
+
+### Limitações encontradas na revisão do código
+- Ações de Ao Vivo, Próxima Música e localizar Bíblia ainda possuem callbacks vazios ou apenas texto de demonstração.
+- Pesquisa não consulta uma fonte real e não há player integrado.
+- Prévia é local; não envia texto para monitor externo.
+- `RemoteControlClient` está presente mas não ligado à interface; não foi testado com o servidor Windows.
+- Não há persistência de biblioteca/letras, sincronização temporal, texto bíblico, projeção independente ou modo offline implementados nesta fundação.
+- Portanto, o build aprovado valida compilação e empacotamento, não a funcionalidade integral nem o funcionamento em aparelho físico.
+
+### Roteiro do teste do usuário
+1. Baixar o ZIP do artefato no link acima e extrair `app-debug.apk`.
+2. Instalar em Android 8.0/API 26 ou superior, autorizando a instalação desta fonte se solicitado.
+3. Conferir ícone, abertura e navegação nas cinco áreas.
+4. Alternar tema claro/escuro.
+5. Em Letras, preencher título/intérprete, colar texto com parágrafos separados por linha em branco, selecionar os blocos e conferir a prévia local.
+6. Testar rotação, tamanhos de tela, legibilidade e modo DeX/tela externa (se disponível).
+7. Registrar travamentos, cortes, sobreposição, fontes pequenas e comportamento inesperado com modelo do aparelho e versão Android.
+8. Não testar botões demonstrativos como se fossem funções ativas; não esperar projeção em monitor externo nesta versão.
+
+### Próxima etapa
+Receber o resultado do teste físico inicial; corrigir somente defeitos observados; depois implementar as funções reais em módulos isolados, validando cada uma. Preservar a branch Windows e não fazer merge em `main` sem autorização.
