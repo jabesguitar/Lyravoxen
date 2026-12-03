@@ -84,3 +84,13 @@ Fonte: https://www.siliconmotion.com/downloads/video/SMI_Android_InstantView_Use
 **Atenção à diferença:** DisplayLink Presenter é espelhamento do sistema; DisplayLink Direct é SDK para a própria aplicação enviar pixels ao adaptador. O segundo é a rota que pode sustentar um desktop Lyravoxen independente. O core é proprietário/fechado; a licença limita uso/redistribuição a condições relacionadas a chips Synaptics. Exigir confirmação de uso em APK de produção antes de embutir binários.
 
 Fontes: https://displaylink.github.io/displaylink-direct/getting-started/installation-android/ · https://displaylink.github.io/displaylink-direct/introduction/key-features/ · https://github.com/DisplayLink/displaylink-direct/blob/main/LICENSE
+
+
+
+## Alternativa open-source de legado
+
+| Tecnologia | Hardware coberto | Licença/limite | Status |
+|---|---|---|---|
+| libdlo / udlfb | DisplayLink DL-120/DL-160/DL-125/DL-165/DL-195 (famílias DL-1x0/DL-1x5 USB2 antigas) | libdlo LGPL 2.1; udlfb GPL; código antigo, port Android 1.6 citado, sem suporte Android moderno pronto | Experimento de legado, não rota principal nem suporte universal |
+
+Fontes: https://wiki.freedesktop.org/libdlo/ · https://dri.freedesktop.org/docs/drm/fb/udlfb.html
