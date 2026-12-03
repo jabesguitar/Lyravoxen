@@ -260,3 +260,15 @@ Após inspecionar o contexto completo de cada chamada em MainActivity, a anotaç
 - Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
 - Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
 - O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
+
+
+## CHECKPOINT FINAL #243 — 03/12/2026
+Build #243 / run 47201830287 / commit f3db4a1: completed success. Job 144595301111 passou todas as etapas. XML unitários 50/50 e instrumentados 15/15, sem falhas/erros/ignorados. Teste de OfflineRequestStore antes problemático passou; textproto sem Kotlin Intrinsics/NoClassDefFoundError/failure/error. APK debug artifact 15772843097; reports artifact 15772323424; APK 16.395.027 bytes; SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. CI/emulador aprovados; homologação física e release assinado pendentes.
+
+### Próxima prioridade técnica — I/O de UI
+AndroidLibraryStore (SharedPreferences + JSON) tem all/save/delete síncronos usados na composição/handlers. CloudRequestStore (SharedPreferences + JSON) tem all/merge/remove/cloudVersion/setCloudVersion síncronos; fetch de rede já usa IO, mas merge/version/reload pós-fetch continuam no contexto chamador. Corrigir com repository suspend/IO, cache e escrita serializada; testes de compatibilidade JSON, migração, ordem, concorrência, dedupe e ACK. DataStore para estado pequeno; Room a avaliar para fila/catálogo maiores. OfflineRequestStore library call sites revisados estão em IO; não classificar como violação confirmada.
+
+### Outros pendentes
+StrictMode logs em jornada real; ANR/Perfetto/FrameTimeline/Macrobenchmark; desktop Activity independente do host lifecycle (Presentation atual fecha em Activity.ON_STOP); histerese térmica/bateria/headroom API30+; Memory Guardian; GPU/ARR; storage/rede/USB/recovery; profiling e homologação física 30–120 min.
+
+HEAD documental observado antes da atualização: f9ea387ee27cd7ce66875d7d2d5760b9426b45d4. Restrições: somente feature/android-foundation, sem main/merge/Windows; minSdk23; sem root/Shizuku/serviços pagos; preservar áudio, MediaSession, fila, letras/sync, Pedidos/ACKs, Biblioteca Offline e desktop.
