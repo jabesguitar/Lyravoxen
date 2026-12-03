@@ -60,7 +60,7 @@ class ExternalDesktopControllerInstrumentedTest {
             if (previous == null) {
                 shell(instrumentation, "settings delete global overlay_display_devices")
             } else {
-                val escaped = previous.replace("\"", "\\\\"")
+                val escaped = previous.replace("\"", "\\\"")
                 shell(instrumentation, "settings put global overlay_display_devices \"$escaped\"")
             }
         }
