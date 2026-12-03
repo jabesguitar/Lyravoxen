@@ -253,3 +253,10 @@ Primeiro leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e os documentos Android ind
 
 ### Correção da auditoria estática de I/O — revisão de call sites
 Após inspecionar o contexto completo de cada chamada em MainActivity, a anotação anterior sobre `OfflineRequestStore.all()` foi refinada: os call sites observados para a Biblioteca Offline estão dentro de `withContext(Dispatchers.IO)`/LaunchedEffect IO. Portanto, não classificar essas chamadas como I/O comprovado na main thread. O risco confirmado está em `AndroidLibraryStore.all()/save()/delete()` e `CloudRequestStore.all()/merge()/remove()/cloudVersion()`, chamados diretamente durante inicialização/handlers e após retorno da rede. Ambos usam SharedPreferences e parse JSON; o sync de Pedidos atualmente retorna ao contexto chamador após fetch IO e executa merge/all no contexto da UI. Próxima auditoria deve mover essas operações para IO com serialização/mutex e manter ACK/estado durável. `OfflineRequestStore` continua exigindo IO, mas seus call sites inspecionados já usam dispatcher IO.
+
+
+## Atualização de estado do build #243 — última consulta
+- Branch remota atual: `feature/android-foundation`, HEAD `ea0e86683360e9de3cf5c29bcc3ca009862d0c05` (último commit apenas documental).
+- Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
+- Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
+- O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
