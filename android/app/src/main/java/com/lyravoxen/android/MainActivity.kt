@@ -490,7 +490,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
                 }
                 OutlinedButton(onClick = onNextAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Próxima") }
             }
-            Text("Fila local: $audioQueueCount faixa(s). Os arquivos continuam no local original; o Android guarda o acesso concedido pelo seletor. A reprodução usa serviço de mídia para continuar em segundo plano.", color = Muted, fontSize = 10.sp)
+            Text("Fila local: $audioQueueCount faixa(s). Os arquivos continuam no local original; o Android guarda o acesso concedido pelo seletor. Ao salvar a música na biblioteca, esta fila fica vinculada a ela. A reprodução usa serviço de mídia em segundo plano.", color = Muted, fontSize = 10.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
@@ -536,6 +536,10 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
                     Column(Modifier.weight(1f)) {
                         Text(song.title.ifBlank { "Sem título" }, color = fg, fontWeight = FontWeight.SemiBold)
                         Text(song.artist, color = Muted, fontSize = 11.sp)
+                        val linkedAudioCount = AudioQueueStore.decode(song.audioUris).size
+                        if (linkedAudioCount > 0) {
+                            Text("$linkedAudioCount faixa(s) de áudio vinculadas", color = accent, fontSize = 10.sp)
+                        }
                     }
                     TextButton(onClick = { onDeleteSong(song) }) { Text("Excluir") }
                 }
