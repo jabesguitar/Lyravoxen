@@ -502,3 +502,12 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #170 acionado por correção de HTTPS/idempotência; consultar status e commit exato.
 - Código mais recente no registro: `be9139043e1b541f0a07c727efa93a5ad0bf941e`, hardening de assinatura/magic bytes. CI para esse HEAD ainda precisa ser identificado/confirmado.
 - Não declarar aprovado até CI final verde e artefatos.
+
+
+---
+
+## Build #173 — correção de escopo da UI Pedidos
+- Run `47150284691`, commit `8a1cc936dcd742d74cc4f65a7f30b25562993b47`.
+- Corrige `Unresolved reference savedOffline` em MainActivity.kt movendo o lookup para o escopo do item LazyColumn.
+- Último estado consultado: in_progress em setup Android SDK; compilação, testes, instrumentação, APK e artefatos pendentes.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47150284691
