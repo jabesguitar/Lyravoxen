@@ -121,3 +121,12 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - SHA-256: 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651
 - O Presentation mostra faixa/estado e permite play/pause via o mesmo MediaController do telefone; tecla Media Play/Pause também aciona.
 - Build #66 falhou por import Context ausente no helper, corrigido e aprovado em #67.
+
+
+## Build Android #72 — controles completos do player no desktop
+
+- Run #72 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525
+- Commit: a554a3c0797bc1edf5035e069880d36a60307b5b
+- Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017970525/artifacts/15677653006
+- SHA-256: 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7
+- Desktop Presentation inclui faixa, anterior, play/pause e próxima; botões de navegação desativados para fila de uma faixa. Teclas multimídia também ligadas ao mesmo MediaController.
