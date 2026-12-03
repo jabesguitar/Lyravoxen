@@ -1389,3 +1389,11 @@ O usuário aprovou todas as proteções preventivas já propostas e a ampliaçã
 3. Implementar Freeze Guard básico e testes.
 4. Implementar Memory/thermal/render/storage/network guardians por commits pequenos.
 5. Rodar Macrobenchmark/Perfetto e homologação física em sessões longas.
+
+
+## Atualização após build #240 — 03/12/2026
+
+- Run #240 (47177962612), commit 9fa3e478: compilação Kotlin/layout passou; KVM/emulador configurado; instrumentação em andamento na última consulta; APK ainda pendente.
+- O run #240 não inclui StrictMode, adicionado depois.
+- StrictMode debug implementado em MainActivity nos commits 906a346 e 6db6e72: detecta disk reads/writes e network na main thread quando FLAG_DEBUGGABLE está ativo; penaltyLog sem crash. CI específico do HEAD 6db6e72 ainda não confirmado.
+- O plano Device Guardian + Freeze Guardian está aprovado e consolidado em docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md.
