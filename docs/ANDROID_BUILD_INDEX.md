@@ -317,3 +317,18 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Compile e JUnit passaram.
 - Instrumentação não iniciou porque o runner usou -accel off sem ANDROID_I_WANT_MY_TCG=yes; log terminou em timeout waiting for emulator to boot.
 - Nenhum teste Presentation foi executado nesse run. Correção KVM/TCG e diretório está no #158/#159.
+
+
+## Resultado final #159
+- Emulador bootou com sucesso e connectedDebugAndroidTest executou.
+- Unit tests: 36 testes, zero falhas.
+- Instrumented tests: 1 teste executado e falhou ao iniciar DesktopTestHostActivity; o intent foi resolvido para o pacote de instrumentação enquanto a chamada vinha do targetContext, causando erro de processo diferente.
+- Relatório AndroidTest artifact 15740546652. Erro: Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test.
+- D8 emitiu warnings de parsing de Kotlin metadata com R8 9.1.31, mas conseguiu gerar APKs de teste e executar a instrumentação; não foi a causa do fail.
+- Correção #160: lançar ActivityScenario com Intent(instrumentation.context, DesktopTestHostActivity::class.java) e aplicar AppOp ao package de instrumentação.
+
+
+## Build #160 — ActivityScenario no processo correto
+- Commit: 8992a93d892bb963696134be8f62a0f7f5dd74a8.
+- ActivityScenario agora recebe Intent explícito criado com instrumentation.context; AppOp usa o package de instrumentação.
+- CI aguardando execução.

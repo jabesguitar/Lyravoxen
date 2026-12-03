@@ -20,3 +20,12 @@ Branch: feature/android-foundation
 2. Corrigir falhas reais do teste Presentation.
 3. Adicionar teste instrumentado para persistência/deduplicação de pedidos.
 4. Implementar download offline e expiração configurável.
+
+
+## Resultado final #159
+- Emulador bootou com sucesso e connectedDebugAndroidTest executou.
+- Unit tests: 36 testes, zero falhas.
+- Instrumented tests: 1 teste executado e falhou ao iniciar DesktopTestHostActivity; o intent foi resolvido para o pacote de instrumentação enquanto a chamada vinha do targetContext, causando erro de processo diferente.
+- Relatório AndroidTest artifact 15740546652. Erro: Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test.
+- D8 emitiu warnings de parsing de Kotlin metadata com R8 9.1.31, mas conseguiu gerar APKs de teste e executar a instrumentação; não foi a causa do fail.
+- Correção #160: lançar ActivityScenario com Intent(instrumentation.context, DesktopTestHostActivity::class.java) e aplicar AppOp ao package de instrumentação.
