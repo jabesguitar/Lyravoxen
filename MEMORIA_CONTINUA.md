@@ -241,3 +241,8 @@ Implementar detector de monitor, workspace externo completo, receptor Web local 
 - A tela externa e a página Web ainda são shell/monitoramento visual, não o app inteiro nem controle completo. A independência funcional de Windows ainda está pendente.
 - Commits de código: `d728e5b697e433da62db9094c645c0684d8bbadf`, `d92dded8ac66de367f99f131d5ec9806edb39269`, `ea77bcecee52c048bf336cb841f947bc0c7bda71`, `a90d5c6396e5f199818f6ab65abc3c02b72be1cf`, `3fc634777dfb24a37e2e9cbd82e2ce01c08dcf0b`, `937cd754a4451ca1212e0e438098eec661aa924d`, `0b191933a1fbeeee21b6ccb52ac240c3a1e5bef4`, `ab7e0b5c116283e7d4ce1bdcaf32f566fe1a8a06`.
 - Próxima etapa: validar build CI, depois testar Presentation e receptor Web em hardware real; continuar portabilidade de funções para Android local. Windows e main não foram alterados.
+
+
+## 03/12/2026 — Continuidade após falha Android #34
+
+A CI #34 falhou em `ExternalDesktopController.kt:17:43` por importação indevida de `androidx.compose.foundation.layout.weight`. Correção mínima enviada: remoção dessa importação, mantendo todos os modificadores `.weight(...)` no layout. Commit `4647dce22eff3c2b7bfd7c0868a7598e7442df21`, somente na branch `feature/android-foundation`. Próximo passo: confirmar nova execução do workflow e corrigir eventual erro subsequente. Nenhuma alteração no Windows ou em `main`.
