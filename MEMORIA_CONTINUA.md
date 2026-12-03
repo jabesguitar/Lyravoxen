@@ -1277,3 +1277,35 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 3. Criar instrumentação da tela e interação/playback.
 4. Depois WorkManager minSdk23; migração de ADMIN_TOKEN/requests_token para Android Keystore com fallback reversível; ACK remoto seguro; reconexão/backoff; testes DeX físicos.
 5. Não tocar Windows/PC, `main` ou merge. Distinguir emulador de homologação física.
+
+
+---
+
+## 03/12/2026 — Biblioteca Offline autônoma e build #196
+
+### Baseline e validação
+- Build #183 run 47157638705, commit 174c9956f0dea1b48718b920d0ddefe17c15b881, SUCCESS.
+- Relatórios XML da #183 baixados e conferidos: 42 unitários +10 instrumentados, zero failures/errors/skipped. Teste instrumentado: 9 OfflineRequestStore +1 Presentation/display secundário virtual API35.
+- APK debug #183 artifact 15752331517 (ZIP 15.160.856 bytes; APK 15.782.188 bytes), reports 15753775291 (ZIP60.872 bytes); expiram 17/12/2026.
+- A #183 não inclui a nova UI Biblioteca Offline, pois foi executada em commit anterior. Não reportar #183 como validação da nova tela.
+
+### Implementação após #183
+- Novo arquivo `android/app/src/main/java/com/lyravoxen/android/OfflineLibraryScreen.kt`: cards com título, MIME, tamanho, origem, data, vencimento/TTL, alerta de storage, arquivos indisponíveis, atualização, tocar e remover.
+- Novo destino Workspace.OFFLINE_LIBRARY na navegação. MainPanel recebe slot novo; slot conectado em três chamadas: Presentation desktop wide, activity wide, phone compact. A tela consome a biblioteca offline e não a inbox cloud.
+- Tocar chama MediaController/LocalAudioService existente via buildLocalAudioMediaItem; playback só após toque, sem autoplay e sem segunda instância de player.
+- Remoção chama OfflineRequestStore.remove() no Dispatchers.IO e atualiza catálogo; não chama CloudRequestStore e não remove pedido original.
+- Removida ação de exportar com `Uri.fromFile` para evitar compartilhar caminho privado; reprodução continua interna via Media3.
+- Em `OfflineRequestStore.writeCompletedCopy`, a exclusão da cópia antiga agora usa o guard `managedFile()`, corrigindo a ausência anterior de confinamento de path.
+- Teste instrumentado atualizado para fazer import real com `store.importAudio(... Uri.fromFile(replacement))` enquanto o registro antigo aponta ao cache externo; confere que o arquivo fora do store não é excluído.
+- Commits: screen bf2e144 (posteriormente ajustada, commit 6b589b6); MainActivity navegação/player/remoção 07a4035 e integração slots c040a12; screen refresh/unavailable 1e88489; path fix 7c64992; teste de importação atualizado d82282e.
+- HEAD atual de código/documentação no momento da escrita: d82282e42058d5546ded1cabe59551b0df528d6a (verificar HEAD, pois mais commits doc poderão vir depois).
+- Build #196 run 47159150222 para d82282e. No último estado: setup checkout/JDK17/SDK/Gradle SUCCESS; compilação Kotlin/Compose em andamento; ainda sem resultado final. O run #196 é a validação que cobre tela + fix + teste adicional.
+
+### Pendências imediatas
+1. Aguardar #196 e baixar XMLs/APK; verificar testes (esperado 42 unitários +11 instrumentados agora, pois mais 1 teste do store foi adicionado; confirmar XML, não presumir).
+2. Se CI falhar, usar log exato e corrigir só erro comprovado.
+3. Instrumentar componente/integração Biblioteca Offline (lista independente da inbox, remoção só de local, playback explícito, refresh).
+4. WorkManager API23, Keystore migração reversível, ACK setnext e reconexão segura.
+5. Testes DeX físicos por SKU/cabo/dock; emulador não prova vídeo DP Alt Mode.
+6. Não tocar Windows/PC, main, merge; minSdk23; sem root/Shizuku.
+7. Detalhe e comando de retomada estão em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`; atualizar esse documento após resultado de #196 e inserir novo comando terminal.
