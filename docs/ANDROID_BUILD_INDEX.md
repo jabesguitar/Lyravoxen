@@ -26,17 +26,17 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 | [#134](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386) | `47029309386` | `e6e6af0` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386/artifacts/15682762299), 12.816.484 bytes; breakpoint unificado |
 | [#135](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485) | `47029475485` | `fc9e735` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445), 12.816.566 bytes; guardas lifecycle |
 | [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650), 12.816.653 bytes; USB Host opcional |
-| [#137](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412) | `47029803412` | `2cf38d7` | Em andamento | Diagnóstico/Ajuda esclarecem restrição de licença Direct SDK |
+| [#137](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412) | `47029803412` | `2cf38d7` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412/artifacts/15682388399), 12.816.770 bytes; Direct license gate |
 
 ## APK aprovado mais recente
 
-**Build #136** — APK debug gerado e publicado. É o último APK aprovado, incluindo interface completa do monitor, lifecycle próprio com guardas, layout responsivo, atalhos, diagnóstico, Ajuda e USB Host opcional. A #137 corrige a explicação legal do Direct SDK.
+**Build #137** — APK debug gerado e publicado. É o último APK aprovado, incluindo interface completa do monitor, lifecycle próprio com guardas, layout responsivo, atalhos, diagnóstico, Ajuda, USB Host opcional e aviso jurídico do Direct SDK.
 
-- Artifact ID: `15682717650`
-- Tamanho: 12.816.653 bytes
-- SHA-256: `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`
+- Artifact ID: `15682388399`
+- Tamanho: 12.816.770 bytes
+- SHA-256: `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`
 - Expira: 17/12/2026.
-- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412/artifacts/15682388399
 
 ## O que já está implementado no código aprovado
 
