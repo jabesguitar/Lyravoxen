@@ -36,7 +36,7 @@ class ExternalDesktopControllerInstrumentedTest {
             scenario = ActivityScenario.launch(Intent(context, DesktopTestHostActivity::class.java))
             scenario.onActivity { activity ->
                 val activityManager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                hostTask = activityManager.appTasks.firstOrNull { it.taskInfo.id == activity.taskId }
+                hostTask = activityManager.appTasks.firstOrNull { it.taskInfo?.id == activity.taskId }
                 controller = ExternalDesktopController(activity)
                 controller?.start()
             }
