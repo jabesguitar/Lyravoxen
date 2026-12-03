@@ -139,3 +139,12 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049/artifacts/15678635589
 - SHA-256: 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e
 - Quatro testes JUnit da fila local passam; workflow executa testDebugUnitTest antes do APK.
+
+
+## Build Android #85 — áudio vinculado à biblioteca
+
+- Run #85 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47019786826
+- Commit: d0d8877854b83455e32738fdfa67d41cd386235e
+- Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47019786826/artifacts/15677649969
+- SHA-256: 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541
+- SavedSong armazena audioUris; salvar associa fila SAF, carregar restaura e prepara o player. Registros antigos seguem compatíveis.
