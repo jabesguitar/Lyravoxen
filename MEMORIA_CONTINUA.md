@@ -413,3 +413,8 @@ CI #72 (47017970525) passou no commit a554a3c0797bc1edf5035e069880d36a60307b5b. 
 ## CI #78 — testes automatizados de fila
 
 CI #78 (47018478049) aprovado no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55. Workflow agora executa JUnit antes de montar APK. AudioQueueStore possui quatro testes: round-trip e ordem, entradas vazias, deduplicação e comparação de fila ativa. Artefato ID 15678635589; SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47018478049. Testes físicos permanecem pendentes.
+
+
+## CI #81 — layout adaptativo do monitor
+
+CI #81 (47019065295) aprovado no commit 760164254751624fb88f18ad7fb2ba19a05308ad. Artefato ID 15678487200; SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. Desktop Presentation ajusta espaçamento, menu e tipografia em áreas compactas e mantém rodapé mais enxuto. PageUp/PageDown e Ctrl+Setas navegam blocos; setas sem Ctrl ficam para foco. Validação visual em monitores reais continua pendente.
