@@ -147,3 +147,54 @@ O receptor Web continua somente leitura. Ele é uma rota alternativa para TV/TV 
 - Android Jetpack Compose performance: https://developer.android.com/develop/ui/compose/performance — boas práticas para reduzir recomposições e custo de renderização.
 - Media3/ExoPlayer e MediaSessionService: https://developer.android.com/media/implement/playback-app — base recomendada para player Android local e operação em segundo plano.
 - Storage Access Framework: https://developer.android.com/training/data-storage/shared/documents-files — seleção de MP3/WAV pelo usuário com permissões persistentes sem exigir acesso amplo ao armazenamento.
+## PRIORIDADE CONFIRMADA PELO USUÁRIO — 03/12/2026
+
+A prioridade número 1 é conexão FÍSICA do celular a um dock/adaptador e abertura automática do desktop próprio do Lyravoxen no monitor, com experiência visual e operacional inspirada no Samsung DeX. A rede local/TV Box é rota alternativa, não substitui nem rebaixa a prioridade do dock físico.
+
+### Rotas de vídeo que serão suportadas/investigadas
+
+#### 1. USB-C DisplayPort Alt Mode — caminho preferencial
+- Usar hubs USB-C com HDMI/VGA, USB-A para teclado/mouse, Ethernet e Power Delivery quando o celular realmente implementar DisplayPort Alt Mode.
+- Não exigir Samsung DeX: o Lyravoxen usa o segundo display Android e abre sua própria área de trabalho.
+- A disponibilidade de desktop de sistema do Android 16 QPR3 é restrita a modelos suportados; não confundir essa disponibilidade com a capacidade do Lyravoxen de abrir seu próprio `Presentation` quando o Android expõe um segundo display.
+
+#### 2. DisplayLink USB Graphics — caminho alternativo importante para aparelhos econômicos/antigos
+- A Synaptics fornece o DisplayLink Presenter para Android 5.0+; exige USB Host/OTG e hardware DisplayLink genuíno (dock ou adaptador com o chip/logo correspondente).
+- A documentação oficial de suporte descreve saída de um monitor até 1920x1080, espelhamento e conteúdo apresentado por aplicativos como PowerPoint. A ficha atual do Google Play descreve até 3840x2160; devido à divergência entre as fontes, adotar 1080p como alvo conservador até teste real.
+- O Android USB Ethernet do dock não é suportado pelo Presenter; manter Wi-Fi do telefone para rede e receptor.
+- A compatibilidade com carregamento enquanto em USB Host depende do telefone/dock. A documentação DisplayLink registra dispositivos USB-C que perdem USB Host quando recebem carga pelo mesmo cabo; pode ser necessário adaptador OTG USB-A e alimentação separada para o dock. Não presumir que qualquer dock com PD carregará e manterá Host ativo.
+- O Presenter pode espelhar a tela Android ou mostrar conteúdo apresentado por um app. O Lyravoxen já usa a API `Presentation`; será validado se o Presenter expõe esse segundo conteúdo de forma útil no equipamento real. Não afirmar que o Presenter transforma qualquer telefone em desktop Android de sistema.
+
+#### 3. MHL / SlimPort / MyDP — compatibilidade legada
+- Investigar apenas para aparelhos antigos cuja ficha técnica declare explicitamente suporte MHL ou SlimPort/MyDP.
+- São padrões dependentes de hardware; adaptador micro-USB para HDMI genérico não ativa esses recursos em telefone incompatível.
+- Não serão a rota de compra padrão para igrejas; são uma alternativa para reaproveitar aparelhos específicos.
+
+#### 4. Wi-Fi / Miracast / receptor LAN — rota complementar
+- Receptor local por navegador ou display sem fio para aparelhos sem saída física compatível.
+- Não é a prioridade de implementação e não substitui o dock físico; exige Wi-Fi/rede estável e pode ter latência maior.
+
+### Arquitetura de software do desktop Lyravoxen
+- O aplicativo terá seu próprio shell desktop em `Presentation`, independente da marca do telefone e do DeX do fabricante, quando Android fornecer um display secundário utilizável.
+- O shell externo terá barra superior, lançador lateral, área de trabalho e barra de tarefas persistente; o commit `d5a5b2b` iniciou essa evolução visual.
+- O estado deve ser único e compartilhado: telefone, monitor externo e receptor LAN devem acionar os mesmos comandos de player, fila, letras, Bíblia e biblioteca.
+- Não depender de APIs ocultas/privilegiadas ou Shizuku para o fluxo básico. Projetos como Dextop e Android Display Extend serão referências de estudo, não dependências obrigatórias; exigem privilégios/integração do sistema e licenças que precisam ser avaliadas.
+
+### Referências técnicas verificadas em 03/12/2026
+- Android connected displays / Android 16 QPR3 (3 Mar 2026): https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- AOSP Desktop windowing: https://source.android.com/docs/core/display/desktop-windowing
+- Android `DisplayManager` / `Presentation`: https://developer.android.com/reference/android/hardware/display/DisplayManager
+- Synaptics DisplayLink for Android: https://www.synaptics.com/products/displaylink-graphics/downloads/android
+- DisplayLink Android connection: https://support.displaylink.com/knowledgebase/articles/557853
+- DisplayLink Android limitations: https://support.displaylink.com/knowledgebase/articles/557862-known-issues-and-limitations-with-displaylink-for
+- DisplayLink USB-C host/charging troubleshooting: https://support.displaylink.com/knowledgebase/articles/1885696
+- MHL consumer FAQs: https://www.mhlconsortium.com/consumerFAQs.aspx
+- Open source desktop/display manager reference (GPL-3.0; not integrated): https://github.com/jqssun/android-display-extend
+- Open source Dextop reference (GPL-3.0; not integrated): https://github.com/NarYuki/Dextop
+
+### Pendências específicas de compatibilidade
+1. Detectar e listar displays secundários reais; registrar nome, estado, resolução e categoria para diagnóstico sem exigir root.
+2. Tratar conexão/desconexão e recriação do `Presentation` de forma confiável.
+3. Validar DP Alt Mode em telefone compatível.
+4. Validar DisplayLink Presenter + adaptador genuíno em telefone OTG sem DP Alt Mode, incluindo exibição de conteúdo `Presentation` e alimentação.
+5. Só depois publicar uma matriz de modelos confirmados. Não inferir compatibilidade apenas pelo conector USB-C.
