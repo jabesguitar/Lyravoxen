@@ -353,3 +353,22 @@ Build #243 (run 47201830287, commit f3db4a1) terminou completed/success. Job 144
 - OfflineRequestStore calls observados da Biblioteca Offline já estão em Dispatchers.IO; não relatar como violação confirmada.
 - Implementar repository suspending + dispatcher IO + cache/coalescing + serialização de writes. Antes, testes de compatibilidade/migração; DataStore para dados simples, Room para fila/catalogo quando estrutura/consulta justificar. Preservar formato legado e semântica ACK.
 - StrictMode continua detector em debug; conferir logs em fluxos completos, sem interpretar sucesso CI como prova de zero leituras lentas em qualquer aparelho.
+
+
+## Atualização de evidências pós-build #243
+
+
+## Atualização pós-build #243 — 03/12/2026
+
+- Run 47201830287 concluiu `completed/success`, commit f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76, job 144595301111.
+- XMLs: 50/50 unitários e 15/15 instrumentados; zero falhas, erros ou ignorados. Instrumentação secondary-display, geração APK e uploads concluídos.
+- APK debug artifact 15772843097; reports artifact 15772323424; SHA-256 do APK interno: 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. CI/emulador aprovados; release assinado e homologação física pendentes.
+- Auditoria confirmou AndroidLibraryStore.kt com SharedPreferences + JSON síncrono em all/save/delete; MainActivity chama all() durante inicialização do estado da interface. Próximo: suspending repository, IO dispatcher, carregamento de UI assíncrono e escrita serializada.
+- CloudRequestStore também está registrado como síncrono no checkpoint mestre; localizar seu caminho real no checkout antes de modificar. Preservar dedupe, cloudVersion, operação offline, ACK confirmado e ordem das mutações.
+- Não classificar OfflineRequestStore como bloqueio main-thread: os call sites examinados estavam em Dispatchers.IO.
+- ExternalDesktopController fecha Presentation em Activity.ON_STOP; Activity/task externa independente segue pendente. O teste 1/1 no emulador não comprova independência em hardware OEM.
+- AndroidPowerMonitor/DevicePowerPolicy têm base de bateria/térmico; histerese e thermal headroom ainda incompletos. Thermal headroom API30+ requer cadência conservadora e tratamento de NaN.
+- Pesquisa: DataStore para estado pequeno e Room para dados estruturados somente após testes/migração não destrutiva. Repositório oficial android/performance-samples (Apache-2.0): Macrobenchmark, Microbenchmark, JankStats e Compose Recomposition Tracing.
+- Links: https://github.com/android/performance-samples ; https://developer.android.com/topic/libraries/architecture/datastore/ ; https://developer.android.com/topic/performance/anrs/keep-your-app-responsive ; https://developer.android.com/topic/performance/issues/render ; https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/reference/android/os/PowerManager#getThermalHeadroom(int)
+- Restrições mantidas: somente feature/android-foundation; minSdk23; sem root/Shizuku/serviços pagos; sem alterar main/Windows; sem merge; preservar áudio/MediaSession/fila/letras/sync/Pedidos/ACKs/Biblioteca Offline/desktop.
+- Próxima etapa: mapear paths e call sites reais, refatorar os stores com compatibilidade JSON e testes de ordem/concorrência/migração/dedupe/ACK/offline; executar CI e verificar XMLs/APK; atualizar documentos.
