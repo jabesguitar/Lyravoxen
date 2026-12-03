@@ -44,3 +44,27 @@ O APK inicial é uma base de interface e conectividade, não uma versão funcion
 7. Informe modelo do aparelho, versão Android, capturas e passos que causaram qualquer falha.
 
 **Importante:** este APK é uma versão debug de teste inicial. Ainda não equivale ao Windows: pesquisa/player, sincronização real, fila funcional, Bíblia com texto, biblioteca persistente/offline, integração remota ligada à tela e projeção externa não estão concluídos. Os controles demonstrativos não devem ser tratados como comandos operacionais. A compilação aprovada confirma build e empacotamento, não validação física nem paridade funcional.
+
+
+## Portabilidade funcional atual — Android/DeX
+
+A versão Android agora inclui uma primeira camada funcional integrada aos serviços existentes do Windows:
+- Cliente HTTP com PIN para os comandos remotos já existentes em `RemoteControlServer`.
+- Controles remotos para estado, play/pausa, encerrar, avançar/retroceder frases, limpar/retomar telão, preparar/trocar/tocar próxima, fila, volume, busca de letra no Vagalume configurado no PC, confirmação de letra, estimativa e marcação por toque.
+- Envio de letra para a música atual ou próxima usando os comandos `lyricsnow` e `lyricsnext` do Windows.
+- Player YouTube incorporado no app por WebView oficial, com busca e reprodução incorporada sem extrair/baixar áudio.
+- Biblioteca local no aparelho para guardar título, intérprete, link e letra.
+- Leitor bíblico com as mesmas versões livres/licenciadas declaradas no serviço Windows e cache local de livros/capítulos consultados.
+- Saída de letras para monitor externo via Android Presentation, quando o sistema expõe um display de apresentação; seleção de bloco atualiza o texto da projeção.
+
+### Preparação de rede
+No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exibidos na janela Controle pelo celular. O celular e o PC precisam estar na mesma rede local; permita a porta do controle remoto no Firewall do Windows, se solicitado. Na aba Ao vivo do Android, informe o endereço completo (ex.: `http://192.168.0.10:5280`) e PIN.
+
+### Limites que ainda permanecem
+- A ligação remota depende do Windows estar ligado, com o Lyravoxen aberto e acessível na rede. Não altera nem substitui o programa Windows.
+- O player YouTube incorporado depende de internet, disponibilidade do vídeo e políticas/restrições do próprio YouTube; anúncios do YouTube não são removidos.
+- A biblioteca Android guarda metadados e texto de letra, não baixa áudio protegido.
+- A marcação temporal e sincronização que comandam o player Windows são executadas no PC via comandos remotos. O Android ainda não tem reconhecimento automático de áudio próprio.
+- A Bíblia usa a API Midvash na primeira consulta; livros/capítulos consultados ficam em cache privado local. O primeiro acesso requer internet.
+- A projeção externa só funciona se o Android/DeX apresentar um display secundário na categoria Presentation. Não foi validada em hardware físico ainda.
+- Ainda não há APK release assinado; o artefato do Actions é debug.
