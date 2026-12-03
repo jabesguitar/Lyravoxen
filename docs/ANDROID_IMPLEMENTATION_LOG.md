@@ -506,3 +506,14 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Isso abre rota potencial de desktop Lyravoxen independente em dispositivos ARM64 com USB Host/OTG e adaptador DisplayLink, mesmo sem DP Alt Mode. SDK API21+; libusb >=1.0.27; USB 3.2 Gen1 recomendado.
 - Core proprietário/fechado e licença com restrições de finalidade/redistribuição em object code para chips Synaptics. Não adicionar binários ao APK sem confirmar termos e eventual custo.
 - Pesquisa e plano de protótipo em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; matriz em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
+
+
+
+## 2026-12-03 — build #118 aprovada
+
+- Run `47025980823`, commit `ef4a1b39c14909f41f5c10873fd01bf8aa01c249`: Kotlin/recursos + JUnit, assembleDebug e upload aprovados. Artifact `15681382171`, 12.788.741 bytes, SHA-256 `879db1ae8b71849d26e7e02dc9fdac81e95ac94fd06a7ee55787f93c4a315731`; expira 17/12/2026.
+- `ComposeView(getContext())` corrigiu o erro de tipo #116/#117; #118 também contém exclusão do display que hospeda a Activity, políticas puras de seleção/recovery e testes, foco inicial e diagnóstico USB DisplayLink indicativo.
+- Builds #113/#114/#115 aprovadas. #116/#117 falharam pelo Context, sem outros erros reportados; #118 validou correção.
+- DisplayLink Direct 2.1.0 é nova rota potencial sem root para output independente em USB Host/ARM64; licença proprietária e distribuição/custo precisam ser esclarecidos. Não integrar ainda.
+- Ver `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`, `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
+- Não há homologação física de DP/HDMI/DisplayLink nem teste físico de mouse/teclado.
