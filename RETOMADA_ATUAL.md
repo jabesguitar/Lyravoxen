@@ -3,7 +3,7 @@
 Atualizado em 03/12/2026. HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/android-foundation.
 
 ## CI do HEAD atual
-- Run #238: https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225, commit cec1dd2 (camada de bateria/térmica incluída). Na última consulta, compilação Kotlin/layout estava em andamento; instrumentação, APK e artifacts aguardavam.
+- Run #238: https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225, commit cec1dd2 (camada de bateria/térmica incluída). Compilação Kotlin/layout e setup do emulador passaram; instrumentação estava em andamento; APK e artifacts aguardavam.
 - Run #234: 47176017977, commit 03d3a4e; compilação e configuração do emulador passaram, instrumentação ainda em andamento. Esse run não contém os commits energéticos posteriores.
 
 ## Estado mais recente
