@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
+import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.WebDesktopReceiverHolder
 import com.lyravoxen.android.data.AndroidLibraryStore
@@ -108,7 +109,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     projectedText = blocks[currentBlock]
                     
                 }
-            }
+            },
+            onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() }
         )
     }
     DisposableEffect(externalDesktop) {
@@ -134,6 +136,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val scope = rememberCoroutineScope()
     var audioController by remember { mutableStateOf<MediaController?>(null) }
     var audioPlaying by remember { mutableStateOf(false) }
+    var currentAudioTrack by rememberSaveable { mutableStateOf("") }
     var localAudioUris by rememberSaveable { mutableStateOf(prefs.getString("local_audio_uris", "") ?: "") }
     var localAudioName by rememberSaveable { mutableStateOf(prefs.getString("local_audio_name", "") ?: "") }
     val sessionToken = remember(context) {
@@ -155,9 +158,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         } else {
             val listener = object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { audioPlaying = isPlaying }
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    currentAudioTrack = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
+                }
             }
             controller.addListener(listener)
             audioPlaying = controller.isPlaying
+            currentAudioTrack = controller.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
             onDispose { controller.removeListener(listener) }
         }
     }
@@ -174,6 +181,17 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 controller.prepare()
             }
         }
+    }
+    DisposableEffect(audioController) {
+        ExternalDesktopAudioBridge.onToggle = {
+            val controller = audioController
+            if (controller?.isPlaying == true) controller.pause()
+            else controller?.let {
+                if (it.playbackState == Player.STATE_ENDED) it.seekTo(0)
+                it.play()
+            }
+        }
+        onDispose { ExternalDesktopAudioBridge.onToggle = null }
     }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
@@ -201,6 +219,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 play()
             }
         }
+    }
+    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, selected, title, artist, lyrics, projectedText, currentBlock) {
+        val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
+        externalDesktop.update(
+            DesktopSnapshot(
+                section = section,
+                title = title,
+                artist = artist,
+                lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
+                status = "Modo Android independente",
+                blocks = splitStanzas(lyrics),
+                currentBlock = currentBlock,
+                audioTitle = currentAudioTrack.ifBlank { localAudioName },
+                audioPlaying = audioPlaying
+            )
+        )
     }
     val bg = if (light) Color(0xFFF1F5FA) else Navy
     val surface = if (light) Color.White else Panel
