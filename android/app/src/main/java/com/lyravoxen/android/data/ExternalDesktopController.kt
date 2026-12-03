@@ -45,7 +45,8 @@ data class DesktopSnapshot(
     val blocks: List<String> = emptyList(),
     val currentBlock: Int = 0,
     val audioTitle: String = "",
-    val audioPlaying: Boolean = false
+    val audioPlaying: Boolean = false,
+    val audioQueueCount: Int = 0
 )
 
 /**
@@ -381,11 +382,11 @@ private fun DesktopWorkspace(
             Spacer(Modifier.weight(1f))
             if (snapshot.audioTitle.isNotBlank()) {
                 Text(snapshot.audioTitle, color = white, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = onAudioPrevious) { Text("Anterior", color = white, fontSize = 11.sp) }
+                TextButton(onClick = onAudioPrevious, enabled = snapshot.audioQueueCount > 1) { Text("Anterior", color = white, fontSize = 11.sp) }
                 TextButton(onClick = onAudioToggle) {
                     Text(if (snapshot.audioPlaying) "Pausar áudio" else "Tocar áudio", color = cyan, fontSize = 11.sp)
                 }
-                TextButton(onClick = onAudioNext) { Text("Próxima", color = white, fontSize = 11.sp) }
+                TextButton(onClick = onAudioNext, enabled = snapshot.audioQueueCount > 1) { Text("Próxima", color = white, fontSize = 11.sp) }
             }
             Text("Mouse • Teclado • USB / HDMI", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp))
         }
