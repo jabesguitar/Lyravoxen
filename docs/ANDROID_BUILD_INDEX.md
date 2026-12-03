@@ -788,3 +788,17 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
 - Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
 - O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
+
+
+## Build #243 — resultado final conferido (03/12/2026)
+
+- Run [47201830287](https://github.com/jabesguitar/Lyravoxen/actions/runs/47201830287), commit f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76, branch feature/android-foundation: completed / success.
+- Job Build Android APK ID 144595301111: compile, setup emulador KVM/TCG, instrumentação secondary-display, geração APK, uploads de APK e reports concluídos com sucesso.
+- XML unitários: 50 testes, 0 falhas, 0 erros, 0 ignorados.
+- XML instrumentados: 15 testes, 0 falhas, 0 erros, 0 ignorados: ExternalDesktopController 1; OfflineRequestCleanupWorker 1; OfflineRequestStore 10; RequestTokenVault 3.
+- replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot passou. test-result.textproto sem Kotlin Intrinsics, NoClassDefFoundError, failure ou error.
+- APK artifact Lyravoxen-Android-APK-debug ID 15772843097 (ZIP 15.765.688 bytes); reports artifact ID 15772323424 (85.805 bytes). Expiração indicada 17/12/2026.
+- app-debug.apk extraído: 16.395.027 bytes; SHA-256 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa.
+- CI/emulador aprovados. Artifact é debug; release assinado e homologação física permanecem pendentes.
+- Próximo foco: I/O síncrono de AndroidLibraryStore e CloudRequestStore. OfflineRequestStore library call sites revisados estão em IO. Preservar Media3/player e semântica Pedidos/ACK.
+
