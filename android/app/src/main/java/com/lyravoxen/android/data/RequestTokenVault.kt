@@ -49,6 +49,9 @@ class RequestTokenVault(context: Context) {
         .remove(LEGACY_KEY)
         .commit()
 
+    /** True only when a legacy plaintext value remains because migration could not commit. */
+    fun hasLegacyPlaintext(): Boolean = preferences.contains(LEGACY_KEY)
+
     private fun encrypt(plainText: String): String {
         val payload = try {
             encryptWithKey(getOrCreateKey(), plainText)
