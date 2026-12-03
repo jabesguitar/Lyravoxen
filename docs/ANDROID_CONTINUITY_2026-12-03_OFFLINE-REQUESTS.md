@@ -32,3 +32,20 @@ Próximos passos:
 5. WorkManager e cleanup por entrada.
 6. Keystore, ACK seguro e fila/auto-advance.
 7. Teste físico com dispositivo e monitor compatíveis.
+
+
+---
+
+# Continuidade Lyravoxen Android — Pedidos offline — correção UI #173
+
+HEAD de código da correção: `8a1cc936dcd742d74cc4f65a7f30b25562993b47`.
+
+Build #173 run `47150284691`, link https://github.com/jabesguitar/Lyravoxen/actions/runs/47150284691. Corrige `Unresolved reference savedOffline` em MainActivity.kt; a variável passou a ser declarada dentro do item da LazyColumn. Último estado consultado: ainda em setup Android SDK; nenhuma conclusão do compile/test/instrumentation/APK.
+
+Builds #169/#170/#171 falharam pela mesma referência fora de escopo. #172 é anterior à correção e não serve para validar o novo estado.
+
+A camada offline já foi escrita no código: OfflineRequestStore em filesDir, HTTPS-only, bloqueios YouTube/googlevideo, limite 100MiB, .part, SHA-256, magic-byte, SAF import, TTL 7/14/30, purge de cópias, botão Baixar offline/Importar áudio na RequestsScreen telefone e Presentation. Pedido original permanece durante a cópia e quando ocorre falha.
+
+Próximo: confirmar #173; corrigir falhas reais; verificar os XML de testes; depois desenvolver painel de Biblioteca Offline/Media3, testes reais de armazenamento, cleanup periódico, ACK seguro e Keystore.
+
+Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emulador não é homologação física.
