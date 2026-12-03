@@ -1018,3 +1018,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Passos 9 (assembleDebug), 10 (upload APK) e 11 (upload reports) ainda pending. Nenhum artefato #165 listado.
 - Download de logs do job retorna `BlobNotFound` no endpoint GitHub Actions; isto não equivale a falha da build. Não existe ação de cancelamento de workflow disponível pela conexão atual.
 - Não iniciar rerun nem marcar aprovado; próxima consulta deve verificar status, logs e artefatos reais.
+
+
+### Integração visual do perfil adaptativo — 03/12/2026
+- `Presentation` agora consome o tier COMPACT/EXPANDED/LARGE para determinar largura do rail, gutters/spacing e limite de largura do conteúdo, em vez de usar 215dp/12dp/1800dp fixos.
+- O `MainPanel` compartilhado, os callbacks e a navegação existentes foram preservados; a mudança limita-se ao container externo.
+- No perfil COMPACT, rail permanece oculto e chips horizontais continuam como navegação; em Expanded/Large o rail recebe largura responsiva (208/232dp).
+- CI desta integração será identificado pelo novo commit; o #165 permanece separado e pendente na instrumentação conforme última consulta.

@@ -458,7 +458,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     else darkColorScheme(primary = desktopAccent, background = desktopBg, surface = desktopSurface, onSurface = desktopFg, onBackground = desktopFg)
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize().background(desktopBg)) {
-                        val compact = DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
+                        val layoutTier = DesktopLayoutProfile.tier(maxWidth.value, maxHeight.value)
+                        val compact = layoutTier == com.lyravoxen.android.data.DesktopLayoutTier.COMPACT
+                        val desktopGutter = DesktopLayoutProfile.contentGutterDp(maxWidth.value, maxHeight.value).dp
+                        val desktopRailWidth = DesktopLayoutProfile.navigationRailWidthDp(maxWidth.value, maxHeight.value).dp
+                        val desktopMaxContentWidth = DesktopLayoutProfile.maxContentWidthDp(maxWidth.value).dp
                         val renderPanel: @Composable (Boolean) -> Unit = { wide ->
                             MainPanel(
                                 selected, wide, desktopFg, desktopSurface, desktopAccent,
@@ -533,11 +537,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         }
                         if (!compact) {
                             Row(
-                                Modifier.fillMaxSize().padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                Modifier.fillMaxSize().padding(desktopGutter),
+                                horizontalArrangement = Arrangement.spacedBy(desktopGutter)
                             ) {
                                 Column(
-                                    Modifier.width(215.dp).fillMaxHeight().background(desktopSurface, RoundedCornerShape(18.dp)).padding(12.dp)
+                                    Modifier.width(desktopRailWidth).fillMaxHeight().background(desktopSurface, RoundedCornerShape(18.dp)).padding(desktopGutter)
                                 ) {
                                     Text("LYRAVOXEN", color = desktopFg, fontSize = 21.sp, fontWeight = FontWeight.Black)
                                     Text("ANDROID • DESKTOP", color = desktopAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -565,7 +569,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                     Modifier.weight(1f).fillMaxHeight(),
                                     contentAlignment = Alignment.TopCenter
                                 ) {
-                                    Column(Modifier.fillMaxHeight().widthIn(max = 1800.dp).fillMaxWidth()) {
+                                    Column(Modifier.fillMaxHeight().widthIn(max = desktopMaxContentWidth).fillMaxWidth()) {
                                         Header(desktopFg, desktopAccent, true)
                                         Spacer(Modifier.height(10.dp))
                                         renderPanel(true)
@@ -574,8 +578,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             }
                         } else {
                             Column(
-                                Modifier.fillMaxSize().padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                Modifier.fillMaxSize().padding(desktopGutter),
+                                verticalArrangement = Arrangement.spacedBy(desktopGutter)
                             ) {
                                 Header(desktopFg, desktopAccent, false)
                                 Row(
