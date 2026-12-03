@@ -574,3 +574,10 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - #130 artifact `15682428915`, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`: testes ultrawide 2560×1080/3440×1440.
 - #131 artifact `15682346917`, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`: diagnóstico diferencia Presenter e Direct SDK e informa Direct não integrado.
 - #129 foi rate-limit 429 do Maven Central; #132 limita workers Gradle a 2 e desativa paralelismo. Sem erro de código confirmado em #129.
+
+
+
+## 03/12/2026 — build #132 aprovada
+
+- Run `47028835434`, commit `8e07b3e1235fd25ea4ab712a9c03ad0ec58bf030`: success. Artifact `15682117667`, 12.816.316 bytes, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`.
+- Gradle limitado a dois workers; paralelismo de projeto desativado para reduzir rate limit do Maven Central. #133 valida Ajuda atualizada.
