@@ -141,3 +141,29 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Rep
 - #181 (run 47155663303 / commit 7e000e7): instrumentação em andamento; compile/JUnit success.
 - #182 (run 47155756330 / commit 57e4b29, HEAD de código): instrumentação em andamento; compile/JUnit success.
 - O run #182 é a validação que precisamos usar para a última versão do código. Não declarar sucesso até obter conclusão, XMLs e artefatos.
+
+
+## Atualização adicional — #178 e #181 concluídas (03/12/2026)
+
+**#178 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155483854
+- Commit: `efd9e1a41b03ef107c97f3f006449eb3ea982581`
+- Reports artifact 15751827837: ZIP 54.715 bytes; SHA-256 `56af00b827ed1b0310449730b5352f70bfd321cc5b654e7f55423cddff51c8c7`.
+- APK artifact 15749329756: ZIP 15.161.241 bytes; SHA-256 `6d4d178f62523ea30114e93c97d8d4f6456abd6637b07c81ecbf3a6c59ab0108`.
+- XML baixado e inspecionado: 42 unitários +4 instrumentados, zero failures/errors/skipped.
+- Instrumentados: Presentation secondary-display lifecycle + 3 cenários OfflineRequestStore de recuperação, caminho confinado e backup.
+
+**#181 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155663303
+- Commit: `7e000e7ab462ed942725f0d33d0571dedda29aaa`
+- Reports artifact 15751951218: ZIP 54.598 bytes; SHA-256 `35652b0f94770de516a0b503ba246bfc6b522a941376990318efc4fbe29dcf32`.
+- APK artifact 15749499750: ZIP 15.163.196 bytes; SHA-256 `2448d20beaa71ecc2f05ff32b10c073c8131b73e0006f2a825fe625b785d7f66`.
+- XML baixado e inspecionado: 42 unitários +5 instrumentados, zero failures/errors/skipped.
+- Teste instrumentado novo: `corruptPrimaryWithoutBackupShowsWarningAndPreservesAudio`, comprova que all() não derruba o caller, expõe warning e não apaga áudio/índice corrompido.
+- O #181 passou pela compilação e todos os testes; inclui qualificação da chamada `withContext` após falha #180.
+
+### Estado atualizado
+- #179 run 47155518211 / commit 8f957e6: instrumentação em andamento; compile/JUnit já success.
+- #182 run 47155756330 / commit 57e4b29 (HEAD de código): instrumentação em andamento; compile/JUnit já success. Este é o commit que mantém download/import e atualização do catálogo no mesmo bloco IO, com callback Compose fora do trecho suspenso.
+- #178 e #181 concluídas; #175–#178 e #181 aprovadas. #180 é a única falha de compilação conhecida e foi substituída por commits posteriores.
+- Aguardando resultado de #179 e especialmente #182; não declarar sucesso nem gerar novo APK de referência antes do último run.
