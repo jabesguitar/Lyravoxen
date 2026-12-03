@@ -348,3 +348,11 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 
 
 - Índice cronológico das builds #119–#134 criado em `docs/ANDROID_BUILD_INDEX.md`. Último APK aprovado: #132; #133/#134 ainda em andamento.
+
+
+
+## Build #133 aprovada — Ajuda técnica atualizada
+
+- Run `47029076285`, commit `67cce33fc3fa07285f1e5656bad5f171bec1b267`: success; artifact `15683087648`, 12.816.390 bytes, SHA-256 `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285/artifacts/15683087648).
+- Ajuda agora descreve corretamente workspace completo, compartilhamento de estado, Presenter espelhamento, Direct SDK ainda não integrado/licença pendente e testes físicos pendentes.
+- #134, #135, #136 em andamento/fila. Índice: `docs/ANDROID_BUILD_INDEX.md`; registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-133.md`.
