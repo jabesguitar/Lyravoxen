@@ -1,7 +1,7 @@
 # Lyravoxen Device Guardian — plano preventivo de proteção do aparelho
 
 **Data:** 03/12/2026  
-**Estado:** PROPOSTA REGISTRADA — AINDA NÃO APROVADA PARA IMPLEMENTAÇÃO  
+**Estado:** APROVADO PELO USUÁRIO EM 03/12/2026 — IMPLEMENTAÇÃO PROGRESSIVA AUTORIZADA  
 **Projeto:** Lyravoxen Android / Desktop DeX  
 **Branch:** feature/android-foundation  
 **Compatibilidade-base:** minSdk 23; recursos avançados condicionados à API e ao hardware.
@@ -164,3 +164,8 @@ A política atual de polling 20/60/90 s é uma primeira implementação, ainda p
 ## Aprovação
 
 Este documento é uma proposta, não uma autorização para implementar todas as camadas. O usuário deverá aprovar os blocos; depois serão implementados por etapas, com commits, testes e atualização dos registros de continuidade.
+
+
+## Atualização de aprovação e expansão anti-travamento — 03/12/2026
+
+O usuário aprovou todas as camadas Device Guardian. A nova frente Freeze Guardian foi consolidada em `docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md`, incluindo proteção da main thread/ANR, Compose/UI, FrameTimeline/jank, continuidade de áudio Media3, desktop externo, concorrência/backpressure, vazamentos de memória e recuperação de falhas. O documento mestre também registra requisitos originais do usuário, estado real do build #238, correção Java da fixture e critérios de aceite. A implementação deve seguir a ordem definida no documento mestre, com CI entre etapas.
