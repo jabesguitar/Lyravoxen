@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryOwner
@@ -107,6 +109,13 @@ class ExternalDesktopController(
     private val hostSavedStateRegistryOwner = context.findSavedStateRegistryOwner()
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val hostLifecycleObserver = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_START -> mainHandler.post { openIfAvailable() }
+            Lifecycle.Event.ON_STOP -> mainHandler.post { dismissPresentation() }
+            else -> Unit
+        }
+    }
     private var presentation: DesktopPresentation? = null
     private var started = false
     private var manuallyHidden = false
@@ -116,6 +125,7 @@ class ExternalDesktopController(
         if (started) return
         started = true
         manuallyHidden = false
+        hostLifecycleOwner?.lifecycle?.addObserver(hostLifecycleObserver)
         displayManager.registerDisplayListener(this, mainHandler)
         openIfAvailable()
     }
@@ -128,6 +138,7 @@ class ExternalDesktopController(
     fun close() {
         if (started) {
             runCatching { displayManager.unregisterDisplayListener(this) }
+            hostLifecycleOwner?.lifecycle?.removeObserver(hostLifecycleObserver)
             started = false
         }
         mainHandler.post { dismissPresentation() }
@@ -169,7 +180,9 @@ class ExternalDesktopController(
         presentation = null
         // Android can dismiss a Presentation itself when focus/eligibility changes.
         // Clear the stale reference and recover if the display is still available.
-        if (PresentationRecoveryPolicy.shouldReopen(started, manuallyHidden)) {
+        val hostIsActive = hostLifecycleOwner?.lifecycle?.currentState
+            ?.isAtLeast(Lifecycle.State.STARTED) == true
+        if (PresentationRecoveryPolicy.shouldReopen(started, manuallyHidden, hostIsActive)) {
             mainHandler.post { openIfAvailable() }
         }
     }
@@ -182,6 +195,9 @@ class ExternalDesktopController(
 
     private fun openIfAvailable() {
         if (!started || manuallyHidden) return
+        val hostIsActive = hostLifecycleOwner?.lifecycle?.currentState
+            ?.isAtLeast(Lifecycle.State.STARTED) == true
+        if (!hostIsActive) return
         val connected = findPresentationDisplay()
         val current = presentation
         if (current != null) {
@@ -216,7 +232,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner, hostViewModelStoreOwner).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner).also {
                 presentation = it
                 it.show()
             }

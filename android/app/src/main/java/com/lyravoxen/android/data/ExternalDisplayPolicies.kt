@@ -16,6 +16,9 @@ internal object PresentationDisplayPolicy {
 
 /** Pure lifecycle policy used when Android stops a Presentation without user intent. */
 internal object PresentationRecoveryPolicy {
-    fun shouldReopen(started: Boolean, manuallyHidden: Boolean): Boolean =
-        started && !manuallyHidden
+    fun shouldReopen(
+        started: Boolean,
+        manuallyHidden: Boolean,
+        hostIsActive: Boolean = true
+    ): Boolean = started && !manuallyHidden && hostIsActive
 }

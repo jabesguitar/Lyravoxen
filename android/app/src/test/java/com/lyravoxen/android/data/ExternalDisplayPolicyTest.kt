@@ -55,6 +55,17 @@ class ExternalDisplayPolicyTest {
     }
 
     @Test
+    fun doesNotReopenWhenHostActivityIsStopped() {
+        assertFalse(
+            PresentationRecoveryPolicy.shouldReopen(
+                started = true,
+                manuallyHidden = false,
+                hostIsActive = false
+            )
+        )
+    }
+
+    @Test
     fun doesNotReopenAfterManualCloseOrControllerStop() {
         assertFalse(PresentationRecoveryPolicy.shouldReopen(started = true, manuallyHidden = true))
         assertFalse(PresentationRecoveryPolicy.shouldReopen(started = false, manuallyHidden = false))
