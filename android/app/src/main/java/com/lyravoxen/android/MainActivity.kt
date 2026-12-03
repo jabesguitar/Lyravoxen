@@ -357,6 +357,62 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
+    fun playOfflineCopy(copy: OfflineRequestCopy) {
+        val controller = audioController
+        if (controller == null) {
+            requestStatus = "O player local ainda está conectando. Tente novamente."
+            return
+        }
+        val audioFile = File(copy.localPath)
+        if (!audioFile.isFile) {
+            requestStatus = "O arquivo desta cópia offline não foi encontrado. Atualize a biblioteca."
+            return
+        }
+        val item = MediaItem.Builder()
+            .setMediaId("offline:${copy.requestId}")
+            .setUri(Uri.fromFile(audioFile))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
+            .build()
+        runCatching {
+            val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
+                controller.getMediaItemAt(index).mediaId == item.mediaId
+            }
+            val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also {
+                controller.addMediaItem(item)
+            }
+            controller.seekTo(targetIndex, 0L)
+            controller.prepare()
+            controller.play()
+        }.onSuccess {
+            offlinePlayingPath = copy.localPath
+            requestStatus = "Reproduzindo a cópia offline: ${copy.title}"
+        }.onFailure {
+            requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
+        }
+    }
+
+    fun removeOfflineCopy(copy: OfflineRequestCopy) {
+        scope.launch {
+            val playingOfflineId = audioController?.currentMediaItem?.mediaId?.removePrefix("offline:")
+            if (playingOfflineId == copy.requestId && audioController?.isPlaying == true) {
+                requestStatus = "Pause a reprodução antes de remover esta cópia offline."
+                return@launch
+            }
+            offlineBusyId = copy.requestId
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val removed = offlineRequestStore.remove(copy.requestId)
+                removed to offlineRequestStore.all()
+            }
+            offlineCopies = result.second
+            offlineUnavailableIds = emptySet()
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            if (offlinePlayingPath == copy.localPath) offlinePlayingPath = null
+            requestStatus = if (result.first) "Cópia offline removida. O pedido remoto não foi alterado."
+                else "A cópia offline não foi encontrada."
+            offlineBusyId = ""
+        }
+    }
+
     fun addRequestToQueue(item: SongRequest) {
         if (extractVideoId(item.url).isBlank()) {
             requestStatus = "O link não é um vídeo do YouTube."
