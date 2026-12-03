@@ -62,6 +62,7 @@ import kotlinx.coroutines.sync.Mutex
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -354,6 +355,48 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
+    fun playOfflineCopy(copy: OfflineRequestCopy) {
+        val controller = audioController
+        if (controller == null) {
+            requestStatus = "O player local ainda está conectando. Tente novamente."
+            return
+        }
+        val audioFile = File(copy.localPath)
+        if (!audioFile.isFile) {
+            requestStatus = "O arquivo desta cópia offline não foi encontrado. Atualize a biblioteca."
+            return
+        }
+        val item = MediaItem.Builder()
+            .setMediaId("offline:${copy.requestId}")
+            .setUri(Uri.fromFile(audioFile))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
+            .build()
+        runCatching {
+            controller.setMediaItem(item)
+            controller.prepare()
+            controller.play()
+        }.onSuccess {
+            requestStatus = "Reproduzindo a cópia offline: ${copy.title}"
+        }.onFailure {
+            requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
+        }
+    }
+
+    fun removeOfflineCopy(copy: OfflineRequestCopy) {
+        scope.launch {
+            offlineBusyId = copy.requestId
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val removed = offlineRequestStore.remove(copy.requestId)
+                removed to offlineRequestStore.all()
+            }
+            offlineCopies = result.second
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            requestStatus = if (result.first) "Cópia offline removida. O pedido remoto não foi alterado."
+                else "A cópia offline não foi encontrada."
+            offlineBusyId = ""
+        }
+    }
+
     fun addRequestToQueue(item: SongRequest) {
         if (extractVideoId(item.url).isBlank()) {
             requestStatus = "O link não é um vídeo do YouTube."
@@ -586,6 +629,27 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                         }
                                     }
                                 },
+                                onPlayOffline = { playOfflineCopy(it) },
+                                onRemoveOffline = { removeOfflineCopy(it) },
+                                onRefreshOffline = {
+
+                                    scope.launch {
+
+                                        val refreshed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+
+                                            offlineRequestStore.purgeExpired()
+
+                                            offlineRequestStore.all()
+
+                                        }
+
+                                        offlineCopies = refreshed
+
+                                        offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+
+                                    }
+
+                                },
                                 onImportAudio = { item, uri ->
                                     scope.launch {
                                         offlineBusyId = item.id
@@ -804,6 +868,27 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                         }.onFailure { requestStatus = it.message ?: "Falha ao salvar offline." }
                                         offlineBusyId = ""
                                     }
+                                },
+                                onPlayOffline = { playOfflineCopy(it) },
+                                onRemoveOffline = { removeOfflineCopy(it) },
+                                onRefreshOffline = {
+
+                                    scope.launch {
+
+                                        val refreshed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+
+                                            offlineRequestStore.purgeExpired()
+
+                                            offlineRequestStore.all()
+
+                                        }
+
+                                        offlineCopies = refreshed
+
+                                        offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+
+                                    }
+
                                 },
                                 onImportAudio = { item, uri ->
                                     scope.launch {
@@ -1194,10 +1279,14 @@ private fun RequestsScreen(
     offlineBusyId: String = "",
     onOfflineTtlDays: (Int) -> Unit = {},
     onSaveOffline: (SongRequest) -> Unit = {},
-    onImportAudio: (SongRequest, Uri) -> Unit = { _, _ -> }
+    onImportAudio: (SongRequest, Uri) -> Unit = { _, _ -> },
+    onPlayOffline: (OfflineRequestCopy) -> Unit = {},
+    onRemoveOffline: (OfflineRequestCopy) -> Unit = {},
+    onRefreshOffline: () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var importTarget by remember { mutableStateOf<SongRequest?>(null) }
+    var showOfflineLibrary by rememberSaveable { mutableStateOf(false) }
     val audioImportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val target = importTarget
         if (uri != null && target != null) {
@@ -1208,6 +1297,70 @@ private fun RequestsScreen(
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp),
         contentPadding = PaddingValues(bottom = 12.dp)) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(selected = !showOfflineLibrary, onClick = { showOfflineLibrary = false },
+                    label = { Text("Pedidos") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = showOfflineLibrary, onClick = { showOfflineLibrary = true; onRefreshOffline() },
+                    label = { Text("Biblioteca Offline (${offlineCopies.size})") }, modifier = Modifier.weight(1f))
+            }
+        }
+        if (showOfflineLibrary) {
+            item {
+                CardPanel(surface) {
+                    Text("BIBLIOTECA OFFLINE", color = accent, fontWeight = FontWeight.Bold)
+                    Text("Cópias guardadas neste aparelho. Esta biblioteca é independente da inbox: remover um pedido remoto não apaga o áudio salvo.",
+                        color = fg, fontSize = 12.sp)
+                    Text("${offlineCopies.size} áudio(s) disponível(is)", color = Muted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onRefreshOffline, modifier = Modifier.weight(1f)) { Text("Atualizar") }
+                        TextButton(onClick = { showOfflineLibrary = false }) { Text("Voltar aos pedidos") }
+                    }
+                    if (offlineWarning.isNotBlank()) {
+                        Text("Atenção: os arquivos foram preservados. $offlineWarning",
+                            color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                    }
+                }
+            }
+            if (offlineCopies.isEmpty()) {
+                item {
+                    CardPanel(surface) {
+                        Text("Nenhum áudio salvo offline.", color = fg, fontWeight = FontWeight.Bold)
+                        Text("Na aba Pedidos, use Baixar offline ou Importar MP3/WAV. Os áudios salvos aparecem aqui mesmo depois que o pedido sair da inbox.",
+                            color = Muted, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                items(offlineCopies, key = { it.requestId }) { copy ->
+                    val exists = File(copy.localPath).isFile
+                    val format = copy.mimeType.substringAfter('/', copy.mimeType).uppercase()
+                    val remainingMs = (copy.expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+                    val remainingDays = (remainingMs + 86_400_000L - 1L) / 86_400_000L
+                    CardPanel(surface) {
+                        Text(copy.title.ifBlank { "Áudio sem título" }, color = fg, fontWeight = FontWeight.Bold)
+                        Text("$format • ${android.text.format.Formatter.formatShortFileSize(context, copy.sizeBytes)}",
+                            color = Muted, fontSize = 11.sp)
+                        Text("Salvo em " + java.text.DateFormat.getDateTimeInstance(
+                            java.text.DateFormat.SHORT, java.text.DateFormat.SHORT
+                        ).format(java.util.Date(copy.savedAt)), color = Muted, fontSize = 10.sp)
+                        Text("Validade: ${remainingDays} dia(s) restante(s) • ${copy.ttlDays} dias configurados",
+                            color = if (remainingDays <= 2L) MaterialTheme.colorScheme.error else Muted, fontSize = 11.sp)
+                        Text(if (copy.imported) "Origem: arquivo importado do aparelho" else "Origem: download direto",
+                            color = Muted, fontSize = 10.sp)
+                        if (!exists) Text("Arquivo não encontrado neste dispositivo.",
+                            color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onPlayOffline(copy) }, enabled = exists && offlineBusyId != copy.requestId,
+                                modifier = Modifier.weight(1f)) { Text("Tocar") }
+                            OutlinedButton(onClick = { onRemoveOffline(copy) }, enabled = offlineBusyId != copy.requestId,
+                                modifier = Modifier.weight(1f)) {
+                                Text(if (offlineBusyId == copy.requestId) "Aguarde…" else "Remover cópia")
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
         item {
             CardPanel(surface) {
                 Text("PEDIDOS • RECEBIMENTO PELA INTERNET", color = accent, fontWeight = FontWeight.Bold)
@@ -1279,6 +1432,7 @@ private fun RequestsScreen(
                     }
                 }
             }
+        }
         }
     }
 }
