@@ -286,3 +286,38 @@ O Lyravoxen pode reduzir o trabalho que ele próprio executa e melhorar sua recu
 - Commits: 906a346ebb62600090866504cc2f039877fd140b e 6db6e72405ca4e9d8dea706de5efc791370b5ca5.
 - O run #240 (47177962612) testa o commit 9fa3e478, portanto não contém esta camada StrictMode. Na última consulta, compilação passou e instrumentação estava em andamento.
 - A validação CI do HEAD 6db6e72 ainda precisa ser confirmada.
+
+
+## 12. Auditoria de implementação e CI — 03/12/2026
+
+### 12.1 Resultado real dos builds #240–#242
+
+- #240, run 47177962612, commit 9fa3e478: compilação principal e setup do emulador passaram; falha ao compilar androidTest em `OfflineTestAudioProvider.openFile` porque a sobrescrita declarava `throws IOException`. APK e upload foram pulados. Reports artifact 15762551221 não é APK.
+- #241, run 47178238188, commit 906a346: StrictMode incluído, mas a mesma falha Java bloqueou a instrumentação.
+- #242, run 47178295451, commit 6db6e72: gate corrigido para `ApplicationInfo.FLAG_DEBUGGABLE`, mas mesma falha Java. Reports artifact 15760688091 não é APK.
+- A falha Kotlin Intrinsics observada em #238 não voltou como causa final nos logs #240–#242; como os instrumentados não executaram, ainda não se pode declarar a fixture funcionalmente validada.
+
+### 12.2 Correção enviada
+
+Commit `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`: assinatura de `OfflineTestAudioProvider.openFile` ajustada para `FileNotFoundException`. A exceção IOException da criação do pipe é convertida mantendo a causa. A escrita continua em thread dedicada e tolera fechamento antecipado pelo consumidor. Build #243, run 47201830287, foi acionado; aguardar resultado, XMLs e artifacts.
+
+### 12.3 Auditoria de arquitetura
+
+- `LocalAudioService` já mantém ExoPlayer e MediaSession dentro de `MediaSessionService`; a interface deve continuar controlando via MediaController. Não recriar Player por rotação, aba ou lifecycle da Activity.
+- `ExternalDesktopController` ainda fecha Presentation em `Activity.ON_STOP`. Requisito de independência do telefone continua pendente. Investigar Activity/task própria no display secundário, feature detection e permissão de lançamento; Presentation permanece fallback.
+- `AndroidPowerMonitor` observa bateria, Battery Saver e thermal status API29+, mas não usa thermal headroom e não implementa histerese.
+- `DevicePowerPolicy` usa limiar térmico e bateria baixa sem histerese. Próxima implementação deve ser política pura testável, sem desligar áudio ou adiar ACKs confirmados.
+- `MainActivity` contém inicialização e leituras de stores/preferências em caminhos de UI; auditar StrictMode e mover I/O comprovado para dispatchers apropriados, mantendo UI toolkit na main thread.
+
+### 12.4 Pesquisa técnica oficial atualizada
+
+- `ContentProvider.openFile`: contrato usa FileNotFoundException e suporta pipe/socket para streaming; referência: https://developer.android.com/reference/android/content/ContentProvider#openFile(android.net.Uri,java.lang.String).
+- ANR: evitar I/O e cálculos bloqueantes na main thread; StrictMode é ferramenta de detecção, não prova de ausência de ANRs: https://developer.android.com/topic/performance/anrs/keep-your-app-responsive.
+- Renderização: slow frames >16ms, frozen frames >700ms; ANR é condição distinta. FrameTimeline/Perfetto ajudam a investigar: https://developer.android.com/topic/performance/issues/render.
+- Macrobenchmark é recomendado para Compose e fornece métricas, JSON e traces: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview.
+- Media3: Player e MediaSession no MediaSessionService permitem playback enquanto Activity não está em primeiro plano: https://developer.android.com/media/media3/session/background-playback.
+- Connected Displays: Android 16 QPR3 está disponível em aparelhos compatíveis; ActivityOptions.setLaunchDisplayId requer API26+ e FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays e https://developer.android.com/reference/android/app/ActivityOptions#setLaunchDisplayId(int).
+
+### 12.5 Estado e sequência
+
+Não declarar APK aprovado até workflow success, XMLs de testes verificados e artifact APK separado publicado. Próximo: concluir #243; confirmar a fixture sem Kotlin Intrinsics em instrumentação real; confirmar StrictMode em build verde; depois ANR/main-thread, Compose/jank, continuidade Media3, lifecycle DeX independente, memória, térmico/bateria com histerese, GPU/ARR, storage/rede/USB e profiling/benchmarks.
