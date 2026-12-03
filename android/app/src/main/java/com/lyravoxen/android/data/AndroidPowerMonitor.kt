@@ -1,0 +1,99 @@
+package com.lyravoxen.android.data
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+
+/**
+ * Lifecycle-bound observer for battery saver, charge state and Android thermal status.
+ * API 23-28 retain battery/saver monitoring; thermal callbacks are enabled from API 29.
+ */
+class AndroidPowerMonitor(context: Context) {
+    private val appContext = context.applicationContext
+    private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private var callback: ((DevicePowerSnapshot) -> Unit)? = null
+    private var batteryPercent: Int? = null
+    private var charging = false
+    private var thermalStatus = 0
+    private var started = false
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            intent ?: return
+            if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
+                readBattery(intent)
+            }
+            publish()
+        }
+    }
+
+    private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
+        thermalStatus = status
+        publish()
+    }
+
+    fun start(onUpdate: (DevicePowerSnapshot) -> Unit) {
+        callback = onUpdate
+        if (!started) {
+            started = true
+            val batteryFilter = IntentFilter().apply {
+                addAction(Intent.ACTION_BATTERY_CHANGED)
+                addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            }
+            val sticky = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (sticky != null) readBattery(sticky)
+            if (Build.VERSION.SDK_INT >= 33) {
+                appContext.registerReceiver(receiver, batteryFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                appContext.registerReceiver(receiver, batteryFilter)
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                thermalStatus = powerManager.currentThermalStatus
+                powerManager.addThermalStatusListener(appContext.mainExecutor, thermalListener)
+            }
+        }
+        publish()
+    }
+
+    fun stop() {
+        if (!started) {
+            callback = null
+            return
+        }
+        started = false
+        runCatching { appContext.unregisterReceiver(receiver) }
+        if (Build.VERSION.SDK_INT >= 29) {
+            runCatching { powerManager.removeThermalStatusListener(thermalListener) }
+        }
+        callback = null
+    }
+
+    private fun readBattery(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        batteryPercent = if (level >= 0 && scale > 0) {
+            (level * 100 / scale).coerceIn(0, 100)
+        } else {
+            null
+        }
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+    }
+
+    private fun publish() {
+        callback?.invoke(
+            DevicePowerSnapshot(
+                batteryPercent = batteryPercent,
+                isCharging = charging,
+                systemBatterySaver = powerManager.isPowerSaveMode,
+                thermalStatus = thermalStatus
+            )
+        )
+    }
+}
