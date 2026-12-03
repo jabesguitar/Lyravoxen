@@ -58,11 +58,13 @@ class ExternalDesktopController(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var presentation: DesktopPresentation? = null
     private var started = false
+    private var manuallyHidden = false
     private var snapshot = DesktopSnapshot()
 
     fun start() {
         if (started) return
         started = true
+        manuallyHidden = false
         displayManager.registerDisplayListener(this, mainHandler)
         openIfAvailable()
     }
@@ -84,7 +86,7 @@ class ExternalDesktopController(
     }
 
     private fun openIfAvailable() {
-        if (presentation != null) return
+        if (presentation != null || manuallyHidden) return
         val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
             .firstOrNull { it.state == Display.STATE_ON } ?: return
         runCatching {
@@ -93,6 +95,30 @@ class ExternalDesktopController(
                 it.show()
             }
         }.onFailure { presentation = null }
+    }
+
+    /** Toggles the single Lyravoxen desktop surface; avoids stacking a second Presentation on the same monitor. */
+    fun toggle(): String {
+        if (presentation != null) {
+            manuallyHidden = true
+            runCatching { presentation?.dismiss() }
+            presentation = null
+            return "Desktop Lyravoxen fechado no monitor externo."
+        }
+        manuallyHidden = false
+        val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .firstOrNull { it.state == Display.STATE_ON }
+            ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
+        return runCatching {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
+                presentation = it
+                it.show()
+            }
+            "Desktop Lyravoxen aberto no monitor externo."
+        }.getOrElse {
+            presentation = null
+            "Não foi possível abrir o desktop externo: ${it.message}"
+        }
     }
 
     override fun onDisplayAdded(displayId: Int) = openIfAvailable()
