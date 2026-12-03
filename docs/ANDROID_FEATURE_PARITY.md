@@ -219,3 +219,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Builds #169/#170/#171 falharam com `Unresolved reference savedOffline` em MainActivity.kt, linha 1241/1242.
 - Corrigido em `8a1cc936dcd742d74cc4f65a7f30b25562993b47`: lookup movido para escopo de cada item da LazyColumn.
 - Run #173 `47150284691` em andamento na última consulta. A biblioteca offline continua aguardando CI verde e testes em aparelho.
+
+
+### Evidência de teste offline — #167/#168
+- #167 aprovou 38 testes unitários + 1 instrumentado.
+- #168 aprovou 42 testes unitários (42/42 XML, inclui 4 OfflineRequestPolicyTest) + 1 instrumentado.
+- A UI integrada ainda depende de validação por #173: #169–#171 falharam no escopo da variável `savedOffline`.
