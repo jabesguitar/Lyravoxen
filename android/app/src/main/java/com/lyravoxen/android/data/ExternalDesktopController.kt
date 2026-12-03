@@ -289,19 +289,27 @@ class ExternalDesktopController(
 
         override fun onStart() {
             super.onStart()
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            if (lifecycleRegistry.currentState == Lifecycle.State.CREATED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            }
         }
 
         override fun onStop() {
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            }
+            if (lifecycleRegistry.currentState != Lifecycle.State.DESTROYED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            }
             super.onStop()
             onStopped(display.displayId)
         }
 
         override fun onSaveInstanceState(): Bundle {
             val state = super.onSaveInstanceState()
-            savedStateController.performSave(state)
+            if (lifecycleRegistry.currentState != Lifecycle.State.DESTROYED) {
+                savedStateController.performSave(state)
+            }
             return state
         }
 
