@@ -781,3 +781,10 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 **Diagnóstico:** a alteração Java removeu a dependência Kotlin direta, mas #240–#242 não chegaram a executar a instrumentação por erro de compilação Java. Portanto, o erro Kotlin Intrinsics de #238 não foi demonstrado como resolvido em teste funcional; precisa de execução completa após f3db4a1.
 
 **Critério:** reports artifact não é APK. APK só pode ser registrado como aprovado quando workflow success, XMLs sem falhas/erros e artifact APK efetivamente publicado forem verificados.
+
+
+## Atualização de estado do build #243 — última consulta
+- Branch remota atual: `feature/android-foundation`, HEAD `ea0e86683360e9de3cf5c29bcc3ca009862d0c05` (último commit apenas documental).
+- Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
+- Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
+- O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
