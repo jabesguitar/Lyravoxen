@@ -1,6 +1,9 @@
 package com.lyravoxen.android
 
 import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
@@ -317,10 +322,37 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
 @Composable
 private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     search: String, onSearch: (String) -> Unit, onCommand: (String, String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val webView = remember {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.loadWithOverviewMode = true
+            settings.useWideViewPort = true
+            webChromeClient = WebChromeClient()
+            webViewClient = WebViewClient()
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+    }
+    DisposableEffect(webView) {
+        onDispose { webView.stopLoading(); webView.destroy() }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("PRÓXIMA MÚSICA • CONTROLE REMOTO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("PRÓXIMA MÚSICA • PLAYER Y CONTROLE REMOTO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
-            OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Cole o link do YouTube") }, singleLine = true)
+            OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Pesquise ou cole um link do YouTube") }, singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val id = extractVideoId(search)
+                    val target = if (id.isNotBlank()) "https://www.youtube.com/embed/$id?playsinline=1&autoplay=0"
+                        else "https://www.youtube.com/results?search_query=" + android.net.Uri.encode(search)
+                    webView.loadUrl(target)
+                }, modifier = Modifier.weight(1f)) { Text("Abrir no YouTube") }
+                OutlinedButton(onClick = { webView.reload() }, modifier = Modifier.weight(1f)) { Text("Atualizar player") }
+            }
+            AndroidView(factory = { webView }, modifier = Modifier.fillMaxWidth().height(if (wide) 390.dp else 260.dp))
+            Text("Player oficial incorporado do YouTube. Não baixa nem extrai áudio.", color = Muted, fontSize = 10.sp)
             Button(onClick = { onCommand("setnext", "0|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Preparar próxima no computador") }
             OutlinedButton(onClick = { onCommand("setnext", "1|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Trocar próxima preparada") }
             Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
