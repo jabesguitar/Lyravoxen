@@ -716,3 +716,15 @@ Consulte RETOMADA_ATUAL.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS
 | #232 | 47172897808 | HEAD b0990b5; provider e teste configuram fixture via ContentResolver.call e pipe; instrumentação pendente na última consulta |
 
 #230 não gerou APK aprovado por causa de uma falha instrumentada. #232 precisa confirmar XMLs, assembleDebug e upload do artifact.
+
+
+## Builds #231–#234 e energia — 03/12/2026
+
+| Build | Run | Commit | Resultado |
+|---|---|---|---|
+| #231 | 47172840504 | 325804e25bfe6b4c235b6e30e1271255d8e8a36e | Provider fixture em memória e pipe PFD; etapa intermediária |
+| #232 | 47172897808 | b0990b546e813df371f130e5942e2fbbb6097776 | IPC fixture atualizado; falhou |
+| #233 | 47174246023 | 6d108d820c3d3847a464b0648d53510fb93fd451 | Main compile OK; 14/15 instrumentados; Kotlin Intrinsics ausente no provider; APK skipped; reports artifact 15760861561 |
+| #234 | 47176017977 | 03d3a4e5a0638d33ca8510098b08c99977e7ceff | Execução iniciada após inclusão Kotlin stdlib no androidTest; não inclui commits energéticos posteriores |
+
+HEAD após camada energética: cec1dd2cf130e8541aced9f5823ff386acdec16e. Nenhuma execução associada foi encontrada para commits posteriores na consulta. CI do HEAD permanece pendente; não marcar APK/testes como aprovados.
