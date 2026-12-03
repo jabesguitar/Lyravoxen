@@ -50,3 +50,8 @@ Documentos:
 4. Manter DP Alt Mode + Presentation como rota principal para hardware com vídeo nativo.
 5. Não confundir DisplayLink Presenter/SMI InstantView (espelhamento) com DisplayLink Direct (envio direto de frames).
 6. Sem homologação física ainda; nenhuma marca/modelo está certificado pelo Lyravoxen.
+
+
+## Atualização final #118 — 03/12/2026
+
+A build #118 foi concluída com sucesso. Artefato `15681382171`, tamanho 12.788.741 bytes, SHA-256 `879db1ae8b71849d26e7e02dc9fdac81e95ac94fd06a7ee55787f93c4a315731`; [baixar APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47025980823/artifacts/15681382171). Registro individual: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`.
