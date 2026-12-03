@@ -541,3 +541,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 
 - Adicionado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com validação por modelo/variante: DP Alt Mode, dock/PD, 720p/1080p, 4:3/ultrawide, teclado/mouse, áudio, WebView, offline, hot-plug, sleep/wake e thermal.
 - DisplayLink Direct permanece gate de licença/produção/custo; sample oficial Android exige API36+ ARM64; SDK base documenta API21+. libdlo/udlfb só cobre hardware antigo DL-1x0/DL-1x5.
+
+
+
+## 2026-12-03 — builds #124 e #125 aprovadas
+
+- #124 run `47027678038`: lifecycle host Activity + teste de recovery; artifact `15682715860`, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`.
+- #125 run `47027795874`: Ajuda com atalhos externos; artifact `15682765822`, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`.
+- #126 implementa LifecycleOwner/SavedStateRegistryOwner próprios para a Presentation; #127/#128 layout responsivo por dp; aguardando validação.
