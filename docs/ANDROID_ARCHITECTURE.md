@@ -79,3 +79,14 @@ O ExternalDesktopController foi conectado ao estado real da MainActivity: navega
 
 ### Próxima camada local-first
 A implementação do player Android deve usar AndroidX Media3/ExoPlayer e MediaSessionService, com seleção de áudio por Storage Access Framework e permissões URI persistentes. Essa arquitetura dá reprodução em segundo plano e integração com controles de mídia do sistema sem depender do Windows. Dependências devem permanecer em versões compatíveis com minSdk 26 e ser avaliadas para tamanho/consumo em aparelhos econômicos.
+## Diretriz atualizada — desktop físico estilo DeX (03/12/2026)
+
+A primeira rota de uso deve ser o telefone conectado fisicamente a um monitor por dock/adaptador. O app cria seu próprio desktop em `Presentation` quando o Android disponibiliza um display secundário; não deve exigir Samsung DeX nem o desktop de sistema do fabricante.
+
+Transportes de vídeo em ordem de prioridade: (1) USB-C DisplayPort Alt Mode com hub HDMI/VGA/USB/Ethernet/PD; (2) USB Graphics DisplayLink com Presenter Android e USB Host/OTG para ampliar compatibilidade em aparelhos sem DP Alt Mode; (3) MHL/SlimPort/MyDP apenas em modelos antigos explicitamente compatíveis. Receptor Wi-Fi/LAN permanece alternativa secundária.
+
+DisplayLink Presenter é um app/driver de terceiro e exige hardware DisplayLink genuíno. A documentação de suporte indica Android 5.0+, USB OTG e 1080p para um monitor; a ficha Play Store atual anuncia 4K, portanto 1080p é a meta conservadora. Ethernet do dock não funciona pelo Presenter e alimentação simultânea depende do modelo. O Lyravoxen não deve incorporar código proprietário nem assumir que pode controlar o Presenter.
+
+Android 16 QPR3 connected display e AOSP desktop windowing são recursos do sistema em modelos suportados; não são universais. O desktop Lyravoxen próprio deve funcionar pelo API pública `Presentation` quando houver display secundário, inclusive sem o modo DeX do fabricante.
+
+Referências: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/desktop-windowing ; https://developer.android.com/reference/android/hardware/display/DisplayManager ; https://www.synaptics.com/products/displaylink-graphics/downloads/android ; https://support.displaylink.com/knowledgebase/articles/557862-known-issues-and-limitations-with-displaylink-for
