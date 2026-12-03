@@ -609,3 +609,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Artifact `15683755445`, 12.816.566 bytes, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`.
 - Presentation lifecycle protegido contra ON_STOP/ON_DESTROY duplicados e save após destruição.
 - #136 e #137 em andamento.
+
+
+
+## 03/12/2026 — build #136 aprovada
+
+- Artifact `15682717650`, 12.816.653 bytes, SHA-256 `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`.
+- USB Host declarado opcional no Manifest para preservar instalação em aparelhos sem USB Host.
+- #137 esclarece restrição legal do Direct SDK.
