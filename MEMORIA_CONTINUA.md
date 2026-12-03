@@ -1,3 +1,14 @@
+## Atualização de estado — 03/12/2026 (após StrictMode)
+
+**HEAD de código atual conhecido:** 6db6e72405ca4e9d8dea706de5efc791370b5ca5, branch feature/android-foundation.
+
+**Build #240:** run 47177962612, commit 9fa3e478fc7242c7b90040ee3958dce0de6f2335. Compilação Kotlin/layout passou e setup do emulador passou; instrumentação ainda estava em andamento na última consulta. APK ainda não gerado. Este run não inclui os commits posteriores do StrictMode.
+
+**Freeze Guard inicial implementado:** MainActivity agora ativa StrictMode em builds debuggable, detectando disk reads/writes e network na main thread com penaltyLog. Commits 906a346ebb62600090866504cc2f039877fd140b e 6db6e72405ca4e9d8dea706de5efc791370b5ca5. O gate foi baseado em ApplicationInfo.FLAG_DEBUGGABLE, não BuildConfig. CI específico para este HEAD ainda não confirmado.
+
+**Próximo:** concluir #240; depois obter CI para HEAD 6db6e72 (StrictMode). Não confundir os dois. Se #240 passar, o APK só valida código até 9fa3e47, não o StrictMode.
+
+---
 # ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 (APROVAÇÃO DEVICE + FREEZE GUARDIAN)
 
 **Estado atual:** o usuário aprovou todas as camadas Device Guardian e a expansão Freeze Guardian. Documento mestre obrigatório: [docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md](docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md). Plano anterior atualizado: [docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md](docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md).
