@@ -137,3 +137,29 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - AGP 8.13.2; Kotlin/Compose compiler 2.3.0; Gradle 8.13; compileSdk 36; Compose BOM 2026.11.01.
 - minSdk 23 e targetSdk 35 preservados.
 - CI pendente; resultado e artefatos serão registrados após conclusão.
+
+
+## Build #140 — resultado final
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47125295023 — sucesso.
+- Commit: `092c7b0967ea994525194d88714d629c1a5b6b0d`.
+- APK artifact `15730384556`, ZIP 12.817.195 bytes; APK interno 13.381.131 bytes; SHA-256 do APK `2ba6e705c0c1a5cee6ca5d09522d173717e1ffde0bb29f3501f3cc66952b8f75`.
+- Relatórios artifact `15730449393`, SHA-256 ZIP `42c799013cf154d59769f293591893f787df177d1c0db82bf77383e750ff7901`.
+- XML inspecionados: 30 testes, 0 falhas, 0 erros, 0 ignorados, sete classes.
+
+
+## Build #141 — falha identificada e correção preparada
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47125821011 — falhou na configuração Kotlin antes da compilação de fontes.
+- Erro exato: `Using 'jvmTarget: String' is an error. Please migrate to the compilerOptions DSL`, em `android/app/build.gradle.kts:25`.
+- Causa: Kotlin 2.3 descontinuou a configuração antiga `kotlinOptions.jvmTarget`.
+- Correção commitada em `55f178c80b9b439bf3bd11920b02d93c499accdb`: substituída por `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }`.
+- Build #142 será a validação da correção. Não declarar migração aprovada até CI completo.
+
+
+## Etapa corrente — build #142
+- Corrigido erro do Kotlin 2.3: configuração antiga `kotlinOptions.jvmTarget` substituída pela DSL `compilerOptions.jvmTarget = JVM_17`.
+- Commit da correção: `55f178c80b9b439bf3bd11920b02d93c499accdb`.
+- Build #142 aguarda GitHub Actions.
+- Build #140 permanece como APK estável aprovado (30/0/0/0).
+- Próxima ação: confirmar compilação, JUnit, assembleDebug e artefatos #142; corrigir novos erros com logs reais.

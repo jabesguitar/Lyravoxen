@@ -110,3 +110,11 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - minSdk 23 e targetSdk 35 mantidos.
 - CI #141 pendente; registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-141.md`.
 - Se falhar, corrigir com base nos logs ou reverter somente o commit da migração, mantendo APK #139 aprovado.
+
+
+## Etapa corrente — build #142
+- Corrigido erro do Kotlin 2.3: configuração antiga `kotlinOptions.jvmTarget` substituída pela DSL `compilerOptions.jvmTarget = JVM_17`.
+- Commit da correção: `55f178c80b9b439bf3bd11920b02d93c499accdb`.
+- Build #142 aguarda GitHub Actions.
+- Build #140 permanece como APK estável aprovado (30/0/0/0).
+- Próxima ação: confirmar compilação, JUnit, assembleDebug e artefatos #142; corrigir novos erros com logs reais.
