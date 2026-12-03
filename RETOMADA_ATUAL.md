@@ -57,3 +57,11 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID DESKTOP A PARTIR DO ESTADO REAL DO GITHUB. 
 ```
 
 Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
+
+
+## Etapa corrente — build #139
+- Política de retenção da Presentation extraída para função pura: manter somente se o display atual continuar válido, ligado e preferido.
+- Quatro testes JUnit novos cobrem troca de monitor, display inválido/desligado e IDs ausentes.
+- Build #139 aguarda resultado; teste físico continua pendente.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-139.md`.
+- Próxima etapa: camada instrumentada de ciclo de vida/foco/hot-plug e auditoria funcional por módulo.

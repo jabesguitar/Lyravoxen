@@ -71,3 +71,21 @@ class ExternalDisplayPolicyTest {
         assertFalse(PresentationRecoveryPolicy.shouldReopen(started = false, manuallyHidden = false))
     }
 }
+
+
+class PresentationConnectionPolicyTest {
+    @Test fun keepsPresentationWhenSamePreferredDisplayRemainsLive() {
+        assertTrue(PresentationConnectionPolicy.shouldKeep(7, true, true, 7))
+    }
+    @Test fun replacesPresentationWhenAndroidPrefersAnotherDisplay() {
+        assertFalse(PresentationConnectionPolicy.shouldKeep(7, true, true, 9))
+    }
+    @Test fun dismissesPresentationWhenDisplayIsInvalidOrPoweredOff() {
+        assertFalse(PresentationConnectionPolicy.shouldKeep(7, false, true, 7))
+        assertFalse(PresentationConnectionPolicy.shouldKeep(7, true, false, 7))
+    }
+    @Test fun doesNotKeepPresentationWhenCurrentOrPreferredDisplayIsMissing() {
+        assertFalse(PresentationConnectionPolicy.shouldKeep(null, true, true, 7))
+        assertFalse(PresentationConnectionPolicy.shouldKeep(7, true, true, null))
+    }
+}

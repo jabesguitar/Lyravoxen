@@ -198,7 +198,12 @@ class ExternalDesktopController(
             val currentDisplayId = runCatching { current.display.displayId }.getOrNull()
             val liveDisplay = currentDisplayId?.let { displayManager.getDisplay(it) }
             val stillConnected = liveDisplay?.let {
-                it.isValid && it.state == Display.STATE_ON && connected?.displayId == it.displayId
+                PresentationConnectionPolicy.shouldKeep(
+                    currentDisplayId = currentDisplayId,
+                    liveDisplayValid = it.isValid,
+                    liveDisplayOn = it.state == Display.STATE_ON,
+                    preferredDisplayId = connected?.displayId
+                )
             } ?: false
             if (stillConnected) return
             dismissPresentation()

@@ -653,3 +653,14 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - XML: 25 testes, 0 failures/errors/skipped: AudioQueueStoreTest 5; DesktopKeyPolicyTest 3; DesktopLayoutProfileTest 4; DisplayCompatibilityClaimsTest 4; ExternalDisplayPolicyTest 6; UsbDisplayAdapterClassifierTest 3.
 - Commit #138 adiciona upload HTML/XML JUnit separado com `if: always()`; nenhuma alteração funcional Android nesse commit.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-138.md`.
+
+
+## 2026-12-03 — continuidade build #139 (validação pendente)
+
+- HEAD auditado: `458988040b32f32d8ef62ed06ba365dd7cea59fa`; branch `feature/android-foundation`.
+- Auditoria do controller identificou que a decisão de manter uma Presentation estava inline e sem teste unitário direto para troca do display preferido, display removido/inválido ou desligado.
+- Extraída a regra pura `PresentationConnectionPolicy.shouldKeep`; comportamento mantido: só conservar a Presentation se o mesmo display continuar válido, ligado e ainda for o destino preferido do Android. Caso contrário, descartar a sessão antiga e seguir o fluxo existente de reavaliação.
+- Adicionados quatro testes unitários para manutenção, troca de display preferido, display inválido/desligado e ausência de display atual/preferido.
+- Alteração restrita a arquivos Android e documentação. Nenhum arquivo Windows, workflow Windows ou `main` alterado.
+- Build #139: aguardando GitHub Actions. Não declarar CI aprovado antes do resultado final.
+- Teste físico: não executado; nenhum monitor/dock/aparelho foi homologado nesta etapa.

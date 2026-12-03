@@ -650,3 +650,14 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Criado `docs/ANDROID_PROJECT_CONTEXT.md` com arquitetura, implementações, limites, tecnologias, compatibilidade, pendências e comando de retomada.
 - `RETOMADA_ATUAL.md` passa a ser estado compacto atual; histórico cronológico permanece neste arquivo.
 - Regra permanente: somente branch Android; não tocar Windows/PC, workflows Windows ou `main`; documentar cada etapa.
+
+
+## 2026-12-03 — continuidade build #139 (validação pendente)
+
+- HEAD auditado: `458988040b32f32d8ef62ed06ba365dd7cea59fa`; branch `feature/android-foundation`.
+- Auditoria do controller identificou que a decisão de manter uma Presentation estava inline e sem teste unitário direto para troca do display preferido, display removido/inválido ou desligado.
+- Extraída a regra pura `PresentationConnectionPolicy.shouldKeep`; comportamento mantido: só conservar a Presentation se o mesmo display continuar válido, ligado e ainda for o destino preferido do Android. Caso contrário, descartar a sessão antiga e seguir o fluxo existente de reavaliação.
+- Adicionados quatro testes unitários para manutenção, troca de display preferido, display inválido/desligado e ausência de display atual/preferido.
+- Alteração restrita a arquivos Android e documentação. Nenhum arquivo Windows, workflow Windows ou `main` alterado.
+- Build #139: aguardando GitHub Actions. Não declarar CI aprovado antes do resultado final.
+- Teste físico: não executado; nenhum monitor/dock/aparelho foi homologado nesta etapa.

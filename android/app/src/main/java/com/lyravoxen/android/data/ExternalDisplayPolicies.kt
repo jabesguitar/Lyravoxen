@@ -22,3 +22,20 @@ internal object PresentationRecoveryPolicy {
         hostIsActive: Boolean = true
     ): Boolean = started && !manuallyHidden && hostIsActive
 }
+
+
+/**
+ * A Presentation is retained only while its display remains the preferred, live target.
+ * Keeping this decision pure makes hot-plug and display-topology transitions regression-testable.
+ */
+internal object PresentationConnectionPolicy {
+    fun shouldKeep(
+        currentDisplayId: Int?,
+        liveDisplayValid: Boolean,
+        liveDisplayOn: Boolean,
+        preferredDisplayId: Int?
+    ): Boolean = currentDisplayId != null &&
+        currentDisplayId == preferredDisplayId &&
+        liveDisplayValid &&
+        liveDisplayOn
+}

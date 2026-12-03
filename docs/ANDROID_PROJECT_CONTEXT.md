@@ -206,3 +206,8 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID DESKTOP A PARTIR DO ESTADO REAL DO GITHUB. 
 - [ ] Atualizar diário, memória e retomada.
 - [ ] Não afirmar teste físico sem evidência.
 - [ ] Não tocar Windows/PC nem `main`.
+
+
+## Atualização 03/12/2026 — política de retenção de Presentation
+
+A decisão de conservar uma Presentation foi isolada em `PresentationConnectionPolicy.shouldKeep`. A sessão só permanece aberta quando o display atual continua válido, ligado e ainda é o display preferido pelo Android. A regra foi extraída sem alterar o fluxo externo do controller e coberta por quatro testes JUnit (display mantido, mudança de preferência, display inválido/desligado e IDs ausentes). Build #139 aguarda CI; nenhuma validação física foi realizada.

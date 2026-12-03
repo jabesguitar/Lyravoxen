@@ -79,3 +79,11 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 3. Homologação DP Alt Mode por modelo/SKU e docks/PD.
 4. DisplayLink Direct somente após autorização escrita de runtime/redistribuição/custo.
 5. Executar plano físico `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
+
+
+## Build #139 — validação pendente
+
+- Base: HEAD `458988040b32f32d8ef62ed06ba365dd7cea59fa`.
+- Extraída regra testável para manter Presentation somente quando o display atual continua válido, ligado e preferido.
+- Quatro testes JUnit novos cobrem troca de destino e estados inválidos/desligados/ausentes.
+- Alterações somente Android + documentação. CI aguardando; artefato e resultado serão acrescentados após conclusão.
