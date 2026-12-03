@@ -1539,3 +1539,18 @@ Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` como proposta ainda não aprovad
 ## Proposta preventiva Lyravoxen Device Guardian — 03/12/2026
 
 Criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` no commit d120cf4f3ec848e721b792bdb6a2605571a04885. Estado: proposta documentada, ainda não aprovada para implementação. Abrange Thermal Guard com histerese e thermal headroom opcional; Battery & Charging; Adaptive Rendering/ARR; Memory Guardian via ComponentCallbacks2; CPU/GPU workload hints; Storage Integrity; Connectivity/USB; Session Continuity/Crash Recovery; QA com Perfetto, Macrobenchmark, Baseline Profiles e LeakCanary em debug. Recursos condicionados à API/hardware; minSdk23; sem root/Shizuku. Não controla clocks/corrente nem desativa proteções térmicas. Usuário aprovará blocos antes da implementação.
+
+
+## Memória cronológica — 03/12/2026 — fixture Java, StrictMode e checkpoint #243
+
+- O branch real `feature/android-foundation` avançou de `6db6e72` para `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
+- Build #240 (run 47177962612) falhou ao compilar androidTest: `OfflineTestAudioProvider.openFile` declarava `throws IOException`, mas a assinatura herdada de ContentProvider não permite essa exceção. O Kotlin/layout principal passou; a instrumentação não chegou a rodar; APK pulado.
+- Builds #241 (906a346) e #242 (6db6e72) falharam na mesma assinatura. Assim, StrictMode foi submetido aos workflows, mas ainda não recebeu CI verde.
+- O erro Kotlin Intrinsics de #238 não apareceu como causa final nos logs #240–#242. Como a instrumentação foi impedida antes de executar, não considerar a fixture funcionalmente validada.
+- Correção enviada em f3db4a1: assinatura `FileNotFoundException`; `IOException` de `createPipe()` é convertida com causa preservada. A escrita do pipe permanece em thread própria.
+- Build #243 / run 47201830287 foi iniciado e estava em andamento na consulta. Precisa confirmar XMLs, reports artifact e APK artifact separado.
+- Auditoria de código: LocalAudioService já usa Media3 MediaSessionService com ExoPlayer e MediaSession no serviço. Não recriar player por lifecycle da Activity.
+- Limitação DeX permanece: ExternalDesktopController fecha Presentation no ON_STOP. Próxima arquitetura deve usar Activity/task no display externo com feature/API guard e fallback Presentation; não remover guardas sem testes.
+- DevicePowerPolicy ainda não tem histerese nem thermal headroom; AndroidPowerMonitor observa thermal status API29+. Próxima etapa é política pura testável com histerese.
+- Fontes oficiais consultadas: ContentProvider.openFile, ANR/main thread, frozen frames/FrameTimeline, Macrobenchmark, MediaSessionService, ActivityOptions.setLaunchDisplayId e Connected Displays Android 16 QPR3. Registrar limitações de suporte por hardware/API; minSdk23 continua obrigatório.
+- Regras: somente branch Android, sem main/merge/Windows, sem root/Shizuku, sem prometer desktop externo universal.
