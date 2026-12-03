@@ -534,3 +534,10 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - A Presentation aceita uma função Compose viva e renderiza o MainPanel completo com os estados do telefone, não só o dashboard snapshot. Interface externa oferece tabs, letras, Bíblia, Próxima, Help, biblioteca, áudio e controle remoto.
 - #121 adiciona owners da Activity ao ComposeView; #122 extrai política de atalhos e JUnit. Aguardando CI.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`.
+
+
+
+## 2026-12-03 — plano de testes físicos
+
+- Adicionado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com validação por modelo/variante: DP Alt Mode, dock/PD, 720p/1080p, 4:3/ultrawide, teclado/mouse, áudio, WebView, offline, hot-plug, sleep/wake e thermal.
+- DisplayLink Direct permanece gate de licença/produção/custo; sample oficial Android exige API36+ ARM64; SDK base documenta API21+. libdlo/udlfb só cobre hardware antigo DL-1x0/DL-1x5.
