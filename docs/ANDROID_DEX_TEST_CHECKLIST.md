@@ -54,3 +54,8 @@ Este roteiro foi preparado para uma única sessão de validação depois de mont
 
 ## Como relatar o resultado em uma única devolutiva
 Envie: modelo do celular, versão Android/One UI, modelo do dock/monitor, se usou DeX, quais itens falharam, o que esperava e o que aconteceu, além de capturas ou vídeo. Não precisa separar em várias conversas ou rodadas.
+
+
+## Atualização de teste — responsividade e teclado
+
+O CI #81 passou com o novo modo compacto do desktop externo. Durante o teste, comparar 4:3 e 16:9, 720p e 1080p, incluindo escala de densidade diferente; verificar se a barra inferior, player, menu lateral e letra não se sobrepõem. Com teclado, setas simples devem mover foco entre controles; Ctrl+Setas e PageUp/PageDown devem avançar/retroceder blocos. Teclas multimídia controlam a fila de áudio.
