@@ -1,0 +1,56 @@
+# Estratégia de energia, temperatura e desempenho — Lyravoxen Android / DeX
+
+Atualizado em 03/12/2026. Branch: feature/android-foundation. minSdk 23 preservado.
+
+## Implementado nesta etapa
+
+- DevicePowerPolicy.kt: política pura NORMAL / BATTERY_SAVER / THERMAL_GUARD.
+- AndroidPowerMonitor.kt: monitora bateria, carregamento, Battery Saver e status térmico.
+- MainActivity.kt: inicia/encerra monitor conforme lifecycle e ajusta polling de Pedidos.
+- DevicePowerPolicyTest.kt: cinco testes unitários.
+- androidTestImplementation kotlin-stdlib 2.5.0: runtime explícito no APK instrumentado.
+
+Política atual:
+- NORMAL: polling de Pedidos 20 s.
+- BATTERY_SAVER: 60 s quando Battery Saver ativo ou bateria <=20% sem carregar.
+- THERMAL_GUARD: 90 s quando thermal status >= MODERATE (Android value 2).
+- Nível de bateria desconhecido não é tratado como baixo.
+- Carregamento desativa a condição automática de bateria baixa.
+- Proteção térmica tem prioridade.
+
+## Próximas camadas
+
+1. Seletor Automático / Economia / Normal, persistido e visível nas configurações.
+2. Reduzir animações, efeitos decorativos e atualizações não essenciais no modo econômico.
+3. Adiar tarefas não essenciais em background; preservar áudio solicitado, ACKs e sincronização ao vivo.
+4. Exibir diagnóstico de bateria, perfil ativo e estado térmico sem expor temperatura física.
+5. Testes instrumentados de lifecycle, Battery Saver e callbacks térmicos.
+6. Medir consumo e temperatura em aparelhos reais, comparando baseline e modo econômico.
+7. Testar 720p/1080p, monitor, Wi-Fi, áudio e dock/Power Delivery.
+
+## Tecnologias e referências
+
+- PowerManager: Battery Saver, getCurrentThermalStatus (API 29+), getThermalHeadroom (API 30+) e listeners térmicos (API 29+). Headroom não deve ser consultado continuamente; pode retornar NaN sem suporte.
+- PerformanceHintManager (API 31+): informa ao sistema a duração-alvo de workloads; não controla clocks nem substitui proteção térmica.
+- Android Adaptive Performance Framework: amostra oficial Google com monitoramento térmico e ajuste de workload/frame rate.
+- Media3 MediaSessionService: manter áudio iniciado pelo usuário em segundo plano.
+- WorkManager: trabalho adiável e persistente, não substitui sincronização em tempo real.
+
+Fontes:
+- https://developer.android.com/reference/android/os/PowerManager
+- https://developer.android.com/reference/android/os/PerformanceHintManager
+- https://developer.android.com/topic/performance/background-optimization
+- https://developer.android.com/about/versions/17/changes/bg-audio
+- https://github.com/android/games-samples/tree/main/agdk/adpf
+
+## Limites de engenharia
+
+Um app comum não controla diretamente CPU/GPU/clocks e não pode garantir que o aparelho nunca aqueça. O Android e o fabricante mantêm o controle térmico final. HDMI/DP Alt Mode, brilho, rede, codec, carregamento e DisplayLink podem elevar consumo. Não manter wakelocks permanentes nem desabilitar proteções térmicas. DisplayLink exige hardware genuíno e validação própria.
+
+## Critérios de aceite
+
+- Sem perda de fila, letra, estado ou ACK ao alternar perfis.
+- Sem crash em API 23–28; nesses aparelhos o monitor térmico fica indisponível.
+- Sem regressão no Media3 em segundo plano.
+- Redução mensurável de trabalho não essencial antes de throttling severo.
+- Nenhum percentual de economia divulgado sem medições repetíveis.
