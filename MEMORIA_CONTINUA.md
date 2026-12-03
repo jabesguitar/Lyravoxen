@@ -433,3 +433,8 @@ CI #87 (47020334921) passou no commit 137a619ec1558a0c213900a0e75438c8ca38febc a
 ## 03/12/2026 — Desktop externo com conteúdo contextual por área
 
 O desktop Presentation recebeu conteúdo específico para Letras, Bíblia, Ao Vivo e Próxima. O snapshot agora transporta referência/versão/versículos bíblicos, consulta em edição e status remoto, além do áudio e dos blocos de letra. Foi removido um efeito Compose redundante que atualizava a mesma Presentation com snapshot parcial e podia sobrescrever os campos de áudio. O cartão de conexão externo deixou de afirmar que toda conexão é USB/HDMI. Teste JUnit adicional verifica normalização idempotente da fila local. Commits: 80fe2d6, b265f8b, 3a64245. CI #94 (run 47021607817) aguardava conclusão na última consulta; #93 foi cancelado por push subsequente, não por erro de código. Nenhum arquivo Windows ou main foi alterado.
+
+
+## 03/12/2026 — densidade real do monitor e testes de responsividade
+
+A Presentation passou a usar o contexto do próprio display externo no ComposeView, evitando herdar a densidade do celular e melhorando medidas em telas externas com DPI diferente. O diagnóstico de hardware agora informa resolução em pixels, tamanho lógico em dp e densidade dpi para cada display. Criados testes unitários para perfis de desktop em 4:3, 16:9 720p/1080p, baixa área lógica e retrato. Commits `fbaa7dc`, `59d6bbe`, `b09a3a7`. CI #94/#97/#98/#99 cancelados por pushes posteriores; CI #100 (`47021989090`) está em execução. Nenhum arquivo Windows ou `main` alterado.
