@@ -362,3 +362,14 @@ O usuário determinou que o modo desktop físico estilo Samsung DeX é a priorid
 
 ### Próxima etapa
 Validar o CI pós-diagnóstico/manifesto; então construir interface espelhada otimizada para DisplayLink e suporte de teclado/mouse; em seguida concluir player Android local e estado compartilhado para player/fila/letras/Bíblia/biblioteca. Manter branch `feature/android-foundation`; preservar `main` e Windows.
+
+
+# ETAPA DESKTOP ADAPTÁVEL — 03/12/2026
+- Diagnóstico no Ajuda: fabricante/modelo/Android/API/ABI, USB Host, USB devices, displays, resolução, refresh, flags e estado; relatório copiável (commit `f254c28`).
+- `resizeableActivity=true` no manifesto para multi-window/desktop quando disponível (commit `c030828`).
+- Teclado no desktop externo: setas/PageUp/PageDown navegam blocos; F1–F5 alternam Ao vivo/Letras/Próxima/Bíblia/Ajuda (commit `0fe0948`).
+- Breakpoint wide reduzido de 850dp para 600dp para melhor adaptação em monitores conectados de densidade alta/720p (commit `bfce4da`).
+- Run #47 cancelado por push posterior, sem conclusão de build. Run #48 `47014874054`, commit `bfce4da`, em execução; confirmar antes de declarar essas mudanças aprovadas.
+- Build #44 continua último artefato verde: SHA-256 `4a454444fb77dff9dbe3d2c673dcb87a4f633a4d267299f944e9568f9df37336`, mas antecede o diagnóstico/manifesto/atalhos/breakpoint.
+- Pesquisa atualizada com documentação oficial Google Android, AOSP, Synaptics DisplayLink, Samsung DeX, Motorola e Xiaomi. Estratégia: desktop do sistema quando compatível; Presentation própria em display externo real; DisplayLink espelhado como rota física alternativa; LAN/TV Box apenas contingência.
+- Pendência crítica para independência: player local Android, biblioteca de áudio persistente, fila, sincronização e controles próprios; Media3/MediaSessionService + Storage Access Framework são a arquitetura indicada.
