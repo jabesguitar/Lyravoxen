@@ -43,11 +43,12 @@ class ExternalProjectionController(private val context: Context) {
     }
 
     private class LyricsPresentation(context: Context, display: Display) : Presentation(context, display) {
+        private val appContext = context
         private lateinit var textView: TextView
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            textView = TextView(context).apply {
+            textView = TextView(appContext).apply {
                 setTextColor(Color.WHITE)
                 textSize = 34f
                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -55,7 +56,7 @@ class ExternalProjectionController(private val context: Context) {
                 setPadding(56, 40, 56, 40)
                 text = ""
             }
-            setContentView(FrameLayout(context).apply {
+            setContentView(FrameLayout(appContext).apply {
                 addView(textView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 setBackgroundColor(Color.BLACK)
             })
