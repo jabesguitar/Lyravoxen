@@ -1,11 +1,15 @@
 package com.lyravoxen.android
 
 import android.os.Bundle
+import android.content.ComponentName
+import android.content.Intent
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +41,11 @@ import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.SavedSong
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import kotlinx.coroutines.launch
 
 private enum class Workspace(val label: String) {
@@ -123,6 +132,59 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
+    var audioController by remember { mutableStateOf<MediaController?>(null) }
+    var audioPlaying by remember { mutableStateOf(false) }
+    var localAudioUri by rememberSaveable { mutableStateOf(prefs.getString("local_audio_uri", "") ?: "") }
+    var localAudioName by rememberSaveable { mutableStateOf(prefs.getString("local_audio_name", "") ?: "") }
+    val sessionToken = remember(context) {
+        SessionToken(context, ComponentName(context, LocalAudioService::class.java))
+    }
+    val controllerFuture = remember(sessionToken) {
+        MediaController.Builder(context, sessionToken).buildAsync()
+    }
+    DisposableEffect(controllerFuture) {
+        controllerFuture.addListener({
+            audioController = runCatching { controllerFuture.get() }.getOrNull()
+        }, ContextCompat.getMainExecutor(context))
+        onDispose { MediaController.releaseFuture(controllerFuture) }
+    }
+    DisposableEffect(audioController) {
+        val controller = audioController
+        if (controller == null) {
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) { audioPlaying = isPlaying }
+            }
+            controller.addListener(listener)
+            audioPlaying = controller.isPlaying
+            onDispose { controller.removeListener(listener) }
+        }
+    }
+    LaunchedEffect(audioController, localAudioUri) {
+        val controller = audioController
+        if (controller != null && localAudioUri.isNotBlank() && controller.mediaItemCount == 0) {
+            runCatching {
+                controller.setMediaItem(MediaItem.fromUri(localAudioUri))
+                controller.prepare()
+            }
+        }
+    }
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            localAudioUri = uri.toString()
+            localAudioName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "Áudio selecionado" } ?: "Áudio selecionado"
+            prefs.edit().putString("local_audio_uri", localAudioUri).putString("local_audio_name", localAudioName).apply()
+            audioController?.run {
+                setMediaItem(MediaItem.fromUri(uri))
+                prepare()
+                play()
+            }
+        }
+    }
     val bg = if (light) Color(0xFFF1F5FA) else Navy
     val surface = if (light) Color.White else Panel
     val fg = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
@@ -200,7 +262,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                                 bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
                             }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
-                            { projectionStatus = externalDesktop.toggle() }, projectionStatus)
+                            { projectionStatus = externalDesktop.toggle() }, projectionStatus,
+                            { audioPicker.launch(arrayOf("audio/*")) },
+                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.play() },
+                            localAudioName, audioPlaying)
                     }
                 }
             } else {
@@ -223,7 +288,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                             bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
                         }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
-                            { projectionStatus = externalDesktop.toggle() }, projectionStatus)
+                            { projectionStatus = externalDesktop.toggle() }, projectionStatus,
+                            { audioPicker.launch(arrayOf("audio/*")) },
+                            { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.play() },
+                            localAudioName, audioPlaying)
                 }
             }
         }
@@ -255,14 +323,15 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     preview: String, bibleBooks: List<BibleBookItem>, bibleVersion: String, onVersion: (String) -> Unit,
     bibleReference: String, onBibleReference: (String) -> Unit, bibleChapter: BibleChapterData?, bibleStatus: String,
     onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
-    onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String) {
+    onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
+    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, localAudioName: String, audioPlaying: Boolean) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
-            onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
+            onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand, onPickAudio, onToggleAudio, localAudioName, audioPlaying)
         Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
     }
 }
@@ -314,10 +383,22 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
     url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
-    currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit) {
+    currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit,
+    onPickAudio: () -> Unit, onToggleAudio: () -> Unit, localAudioName: String, audioPlaying: Boolean) {
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        CardPanel(surface) {
+            Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha um MP3, WAV ou outro formato de áudio compatível." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onPickAudio, modifier = Modifier.weight(1f)) { Text("Escolher áudio") }
+                OutlinedButton(onClick = onToggleAudio, enabled = localAudioName.isNotBlank(), modifier = Modifier.weight(1f)) {
+                    Text(if (audioPlaying) "Pausar" else "Reproduzir")
+                }
+            }
+            Text("O áudio é aberto diretamente do armazenamento escolhido por você, permanece associado à biblioteca do Android e pode continuar tocando com o app em segundo plano.", color = Muted, fontSize = 10.sp)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
             OutlinedTextField(artist, onArtist, modifier = Modifier.weight(1f), label = { Text("Intérprete") }, singleLine = true)
