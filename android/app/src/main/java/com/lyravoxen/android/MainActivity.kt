@@ -281,9 +281,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             busy = false
         }
     }
-    fun saveSong() {
+    fun saveSong(audioUris: String) {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
-        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), localAudioUris))
+        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), audioUris))
         savedSongs = store.all()
     }
     fun loadBibleBooks() {
@@ -334,7 +334,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         MainPanel(selected, wide, fg, surface, accent, address, { address = it; saveSettings() },
                             pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                             { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
-                            url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
+                            url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                             savedSongs, { song -> loadSavedSong(song) },
                             { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
                             currentBlock, { idx, block -> currentBlock = idx; projectedText = block;  },
@@ -362,7 +362,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
                         pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                         { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
-                        url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
+                        url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                         savedSongs, { song -> loadSavedSong(song) },
                         { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
                         currentBlock, { idx, block -> currentBlock = idx; projectedText = block }, projectedText,
