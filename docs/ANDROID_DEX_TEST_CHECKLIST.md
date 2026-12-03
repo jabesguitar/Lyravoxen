@@ -4,10 +4,13 @@ Este roteiro foi preparado para uma única sessão de validação depois de mont
 
 ## Antes de conectar o DeX
 - [ ] Baixar o artefato APK debug do Actions e extrair `app-debug.apk`.
-- [ ] Instalar em Android 8.0/API 26 ou superior.
+- [ ] Instalar em Android 6.0/API 23 ou superior.
 - [ ] Abrir o Lyravoxen e conferir ícone, abertura, tema e navegação.
 - [ ] Na aba Letras, criar uma música de teste, salvar no aparelho, fechar/reabrir e confirmar que título/letra continuam salvos.
 - [ ] Colar uma letra com parágrafos separados por linha em branco; conferir blocos e prévia.
+- [ ] No player local da aba Letras, selecionar vários MP3/WAV, confirmar a quantidade na fila, tocar, pausar, retomar, ir à faixa anterior/próxima e verificar o título atual.
+- [ ] Com áudio tocando, minimizar o app, bloquear a tela e usar os controles de mídia da notificação/tela de bloqueio; confirmar continuidade e retorno ao app.
+- [ ] Fechar e reabrir o app; confirmar que a fila SAF é restaurada sem duplicar ou reiniciar uma fila que já esteja ativa.
 - [ ] Abrir Próxima Música, buscar um vídeo no YouTube e testar reprodução incorporada com um vídeo permitido.
 - [ ] Abrir Bíblia, carregar livros, selecionar uma versão, abrir um capítulo e navegar; com internet disponível na primeira consulta.
 
@@ -34,16 +37,20 @@ Este roteiro foi preparado para uma única sessão de validação depois de mont
 - [ ] Conferir painel lateral, fontes, proporção, rolagem e uso com teclado/mouse.
 - [ ] Na aba Letras, confirmar três colunas quando houver largura suficiente.
 - [ ] Na aba Ao Vivo, abrir o telão no monitor externo; selecionar diferentes blocos e verificar atualização; usar o mesmo botão para fechar.
+- [ ] No desktop externo, conferir faixa atual e controles Anterior/Tocar-Pausar/Próxima; testar teclas multimídia e Ctrl+Setas/PageUp/PageDown.
+- [ ] Validar a interface em 4:3 e 16:9, 720p e 1080p, com densidades distintas; observar se menu, rodapé, controles e letra permanecem visíveis sem cortes.
+- [ ] Desconectar/reconectar o monitor e alternar estado de energia; confirmar que a Presentation inválida fecha e a nova tela é detectada novamente.
+- [ ] Em dock DisplayLink Presenter, confirmar que o telefone espelha a tela; girar para paisagem e validar interface adaptativa ampla. Não tratar isso como segunda tela independente.
 - [ ] Se o Android não listar o monitor como display de apresentação, anotar modelo do aparelho, dock e modo de conexão. Isso é dependência do fabricante/ambiente, não falha que possa ser confirmada sem o hardware.
 
 ## Limites a considerar durante o teste
 - A integração remota exige o Windows aberto e acessível na rede.
 - O player Android usa o embed oficial do YouTube; anúncios e restrições do YouTube permanecem. Não extrai nem baixa áudio.
 - Sincronização/estimativa e marcação temporal enviadas por comando são executadas pelo Windows conectado.
-- A biblioteca local guarda metadados e letras, não arquivos de áudio protegidos.
+- A biblioteca local guarda metadados e letras; o player local mantém referências SAF e permissões persistentes para arquivos escolhidos pelo usuário, sem copiar os arquivos para a pasta privada nem baixar áudio do YouTube.
 - A Bíblia exige internet na primeira consulta; capítulos já consultados são guardados no cache privado do app.
-- A saída Presentation depende de o Android/DeX expor um display secundário compatível.
-- O APK atual é debug, não uma release assinada para distribuição pública.
+- A saída Presentation depende de o Android expor um display secundário compatível; DisplayLink Presenter é uma rota de espelhamento e requer dock DisplayLink genuíno. USB-C/OTG sozinho não garante saída de vídeo.
+- O APK atual é debug, não uma release assinada para distribuição pública. O CI executa testes JUnit de fila, mas isso não substitui os testes físicos acima.
 
 ## Como relatar o resultado em uma única devolutiva
 Envie: modelo do celular, versão Android/One UI, modelo do dock/monitor, se usou DeX, quais itens falharam, o que esperava e o que aconteceu, além de capturas ou vídeo. Não precisa separar em várias conversas ou rodadas.
