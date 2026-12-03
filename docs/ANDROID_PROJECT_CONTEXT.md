@@ -421,3 +421,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #158 falhou antes do connectedDebugAndroidTest porque o script da action executou cd android e gradle em processos separados; o Gradle foi executado na raiz e não encontrou settings.gradle.
 - #159 corrige o problema com working-directory: android diretamente na action e um único comando Gradle.
 - #159 em execução; não declarar homologação Presentation até testes instrumentados passarem.
+
+
+## 03/12/2026 — Primeiro teste instrumentado executado
+
+- #159: emulator API35 bootou e connectedDebugAndroidTest executou pela primeira vez. JUnit unitário: 36 testes aprovados. Instrumented: 1 teste falhou na inicialização da Activity auxiliar por incompatibilidade entre targetContext e pacote de instrumentação.
+- O erro exato foi "Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test". A Presentation de produção ainda não foi exercitada porque o teste falhou antes de iniciar o controller.
+- #160 corrigiu o teste para criar Intent com instrumentation.context e aplicar AppOp ao pacote de instrumentação. A lógica de produção não foi alterada.
+- Relatório de teste #159: artifact 15740546652. D8 mostrou warnings de Kotlin metadata/R8, mas não causou a falha.
+- Próxima validação: #160 precisa passar no ciclo completo de Presentation (abrir, host stop/resume, remover display).

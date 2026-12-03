@@ -256,3 +256,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Compile e JUnit passaram.
 - Instrumentação não iniciou porque o runner usou -accel off sem ANDROID_I_WANT_MY_TCG=yes; log terminou em timeout waiting for emulator to boot.
 - Nenhum teste Presentation foi executado nesse run. Correção KVM/TCG e diretório está no #158/#159.
+
+
+## 03/12/2026 — Primeiro teste instrumentado executado
+
+- #159: emulator API35 bootou e connectedDebugAndroidTest executou pela primeira vez. JUnit unitário: 36 testes aprovados. Instrumented: 1 teste falhou na inicialização da Activity auxiliar por incompatibilidade entre targetContext e pacote de instrumentação.
+- O erro exato foi "Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test". A Presentation de produção ainda não foi exercitada porque o teste falhou antes de iniciar o controller.
+- #160 corrigiu o teste para criar Intent com instrumentation.context e aplicar AppOp ao pacote de instrumentação. A lógica de produção não foi alterada.
+- Relatório de teste #159: artifact 15740546652. D8 mostrou warnings de Kotlin metadata/R8, mas não causou a falha.
+- Próxima validação: #160 precisa passar no ciclo completo de Presentation (abrir, host stop/resume, remover display).
