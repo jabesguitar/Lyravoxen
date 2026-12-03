@@ -682,43 +682,13 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val receiver = remember { WebDesktopReceiverHolder.instance }
+    val diagnostics = remember(context) { com.lyravoxen.android.data.AndroidDisplayDiagnostics(context) }
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
     var deviceReport by remember { mutableStateOf("") }
     fun refreshDeviceReport() {
-        val pm = context.packageManager
-        val usbManager = context.getSystemService(android.content.Context.USB_SERVICE) as android.hardware.usb.UsbManager
-        val displayManager = context.getSystemService(android.content.Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
-        val usbHost = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_USB_HOST)
-        val usbLines = usbManager.deviceList.values.map { device ->
-            "USB ${device.deviceName}: ${device.manufacturerName ?: "Fabricante desconhecido"} ${device.productName ?: "Dispositivo"} (VID ${device.vendorId}, PID ${device.productId})"
-        }
-        val displayLines = displayManager.displays.map { display ->
-            val mode = if (android.os.Build.VERSION.SDK_INT >= 23) display.mode else null
-            val metrics = android.util.DisplayMetrics().also { display.getMetrics(it) }
-            val logicalSize = if (metrics.density > 0f) {
-                "${(metrics.widthPixels / metrics.density).toInt()}x${(metrics.heightPixels / metrics.density).toInt()}dp"
-            } else "densidade não informada"
-            val resolution = mode?.let { "${it.physicalWidth}x${it.physicalHeight} @ ${it.refreshRate}Hz" } ?: "resolução não informada"
-            "Tela ${display.displayId}: ${display.name} • ${if (display.displayId == android.view.Display.DEFAULT_DISPLAY) "Principal" else "Secundária"} • $resolution • ${metrics.widthPixels}x${metrics.heightPixels}px • $logicalSize • ${metrics.densityDpi}dpi • estado=${display.state} • flags=${display.flags}"
-        }
-        deviceReport = buildString {
-            appendLine("DIAGNÓSTICO LYRAVOXEN ANDROID")
-            appendLine("Fabricante: ${android.os.Build.MANUFACTURER}")
-            appendLine("Modelo: ${android.os.Build.MODEL}")
-            appendLine("Dispositivo: ${android.os.Build.DEVICE}")
-            appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
-            appendLine("ABI: ${android.os.Build.SUPPORTED_ABIS.joinToString()}")
-            appendLine("USB Host/OTG declarado: ${if (usbHost) "SIM" else "NÃO"}")
-            appendLine()
-            appendLine("DISPOSITIVOS USB CONECTADOS")
-            appendLine(if (usbLines.isEmpty()) "Nenhum dispositivo USB enumerado." else usbLines.joinToString("\n"))
-            appendLine()
-            appendLine("TELAS DETECTADAS")
-            appendLine(if (displayLines.isEmpty()) "Nenhuma tela detectada." else displayLines.joinToString("\n"))
-            appendLine()
-            appendLine("Nota: USB Host não comprova saída de vídeo DP Alt Mode. A detecção depende do adaptador estar conectado e reconhecido pelo Android.")
-        }
+        deviceReport = runCatching { diagnostics.createReport() }
+            .getOrElse { "Não foi possível montar o diagnóstico: ${it.message}" }
     }
     LaunchedEffect(title, artist, lyrics) {
         receiver.update(DesktopSnapshot(section = "Ajuda", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
