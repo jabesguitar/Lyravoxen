@@ -219,3 +219,29 @@ A prioridade número 1 é conexão FÍSICA do celular a um dock/adaptador e aber
 - DisplayLink requer chip compatível no dock/adaptador e o Presenter oficial; um hub USB-C HDMI comum não se transforma em DisplayLink.
 - A matriz só será marcada como compatível após evidência técnica específica e teste real. O app deve incluir diagnóstico local para mostrar fabricante/modelo, versão Android, USB Host, dispositivos USB conectados e displays secundários.
 - Referências: Motorola Moto G32 hardware (https://help.motorola.com/hc/3332/13/global/pt-br/CGT2002173049.html); Xiaomi Redmi Note 13 specs (https://www.mi.com/br/product/redmi-note-13/specs/); Xiaomi Redmi Note 13 FAQ (https://www.mi.com/ph/support/faq/details/KA-91513/); Motorola Moto G9 Play specs (https://en-us.support.motorola.com/app/answers/detail/a_id/153419/~/moto-g9-play---specifications); Motorola Moto G7 Play specs (https://en-us.support.motorola.com/app/answers/detail/a_id/137729/~/specifications--moto-g7-play).
+
+
+### Pesquisa por ecossistema e fabricantes — 03/12/2026
+
+#### Samsung
+- Samsung publica uma lista restrita de famílias Galaxy com DeX por HDMI/cabo (S, Note, Fold e modelos selecionados de tablets/A90 5G); a presença de USB-C ou One UI não basta.
+- DeX do fabricante pode coexistir com o desktop próprio Lyravoxen, mas o Lyravoxen não deve depender dele. Em Samsung compatível, priorizar saída nativa e deixar o sistema gerir o ambiente desktop; oferecer a interface própria do app dentro desse ambiente.
+- Fonte oficial atual: https://www.samsung.com/us/support/answer/ANS10001972/ e documentação Samsung Developer https://developer.samsung.com/samsung-dex/how-it-works.html.
+
+#### Motorola
+- Ready For / Smart Connect existem em modelos Motorola selecionados, mas não são recursos garantidos em toda a linha Moto G. A documentação Motorola descreve Smart Connect/Ready For como modos USB em modelos Edge selecionados.
+- Moto G32, G9 Play e G7 Play não devem ser classificados como saída nativa DP Alt Mode com base apenas no conector USB-C; as fichas consultadas descrevem carga/dados/USB 2.0, sem confirmar vídeo.
+- Fontes: https://en-us.support.motorola.com/app/answers/detail/a_id/166838/~/about-your-hardware---moto-g32; https://en-us.support.motorola.com/app/answers/detail/a_id/153419/~/moto-g9-play---specifications; https://en-us.support.motorola.com/app/answers/detail/a_id/137729/~/specifications--moto-g7-play; exemplo de Ready For em aparelho Edge: https://help.motorola.com/hc/7130/14/global/pt-br/CG1154650347.html.
+
+#### Xiaomi / Redmi
+- FAQ oficial Xiaomi confirma que Redmi Note 13 4G e Redmi Note 13 5G aceitam OTG, mas não saída de vídeo com fio. O caminho cabeado passivo USB-C→HDMI não funciona nesses modelos.
+- Fontes: https://www.mi.com/ph/support/faq/details/KA-91513/; https://www.mi.com/global/support/faq/details/KA-91453/.
+
+#### Padrão para as demais marcas
+- Criar perfil por modelo exato/variante e SoC, não por marca ou formato do conector.
+- Prioridade de evidência: ficha técnica oficial do modelo; suporte oficial da marca; certificação DP Alt Mode/USB; confirmação pelo sistema; teste real.
+- Separar sempre quatro capacidades: USB Host/OTG; DP Alt Mode; suporte a desktop windowing do fabricante/Android; compatibilidade com DisplayLink Presenter.
+- Não usar listas agregadas não oficiais como prova final de compatibilidade; podem orientar pesquisa, mas o status permanece “não confirmado” sem fonte primária.
+
+#### Implicação para o produto
+O Lyravoxen deve funcionar como aplicação de desktop dentro do desktop do sistema quando o fabricante oferecer DeX/Ready For/connected display, e manter sua própria interface em tela externa via Presentation quando Android expuser um display secundário. Em aparelhos sem saída nativa, investigar DisplayLink genuíno e uma interface espelhada Lyravoxen; rede local é a última alternativa. Nenhuma dessas rotas pode ser declarada universal.
