@@ -569,3 +569,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 ## 2026-12-03 — Google Pixel wired video
 
 - Matriz inclui Pixel 8 e posteriores como saída cabeada oficial DP/HDMI–USB-C; ressalva: documentação confirma mirroring/projection, não desktop multiwindow. Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
+
+
+
+## 2026-12-03 — builds #130/#131 aprovadas e ajuste CI
+
+- #130 `47028342107`: JUnit para layout ultrawide, artifact `15682428915`, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`.
+- #131 `47028383113`: diagnóstico diferencia DisplayLink Presenter e Direct 2.1.0, artifact `15682346917`, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`.
+- #129 falhou por HTTP 429 do Maven Central. #132 limita workers Gradle a dois e desativa paralelismo para reduzir pressão de resolução de dependências.
