@@ -359,3 +359,9 @@ Preservar Windows e não fazer merge em main.
 A execução #34 (run `47009704953`, commit `3929b4afc97701258e41732e52a7ed4605fb82f2`) falhou em `:app:compileDebugKotlin`. Erro exato: `ExternalDesktopController.kt:17:43 Cannot access 'val RowColumnParentData?.weight: Float': it is internal in file.` A causa identificada foi a importação explícita `androidx.compose.foundation.layout.weight`, que não deve ser importada diretamente; os usos `Modifier.weight(...)` permanecem nos escopos de `Row`/`Column`. Correção mínima enviada no commit `4647dce22eff3c2b7bfd7c0868a7598e7442df21`, removendo somente essa linha de importação. Windows e `main` não foram alterados. **Pendente:** confirmar nova execução do workflow e sucesso de compilação; ainda não declarar APK aprovado.
 
 **Retomada:** conferir o workflow Android acionado pelo commit corretivo. Se não houver execução, iniciar uma compilação na branch `feature/android-foundation`. Corrigir somente o próximo erro comprovado, se existir.
+
+### Atualização adicional — 03/12/2026
+- `minSdk` Android foi reduzido de 26 para 23 (Android 6.0) no commit `ad576f2`; Android 5.x ainda não é suportado pelo APK atual.
+- O fluxo de projeção duplicado foi unificado: `MainActivity` agora usa `ExternalDesktopController.toggle()` para abrir/fechar o único desktop externo; a segunda `Presentation` de texto deixou de ser usada para evitar sobreposição.
+- Commits de integração: `2ec5abf` (toggle/ocultação manual), `1d199ea` (unificação em MainActivity), `bc3d73e` (rótulos do desktop) e `ad576f2` (minSdk 23).
+- Execuções #39 e #40 foram canceladas por pushes subsequentes, não são falhas de compilação. A execução #41 também foi cancelada durante nova atualização; a alteração `minSdk=23` ainda precisa de build final confirmado.
