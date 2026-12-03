@@ -483,3 +483,17 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Consultar runs #109 em diante antes de considerar essas mudanças aprovadas; builds canceladas antes da execução não contam como falha de código.
 - Pesquisa técnica e limites em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro de continuidade em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`.
 - Ainda não homologado em hardware: DP Alt Mode, docks/PD, DisplayLink, hot-plug, foco/teclado/mouse e áudio físico. CI não substitui teste real.
+
+
+
+## 2026-12-03 — build #109 e resiliência do desktop externo
+
+- Build #109 (run `47025432589`, commit `355cdb79087ea34c33a8b4c342fd3acd67e6b324`) passou em Kotlin/recursos + JUnit, assembleDebug e upload. Artifact `15680343771`, 12.785.630 bytes, SHA-256 `ce61154d7d33e07177cd05b20ab34af3fdda5eb55af0e5f7afb75544ad1da0aa`, expira 17/12/2026.
+- `DesktopPresentation.onStop()` notifica o controlador para limpar estado obsoleto e tentar recuperar se o app estiver ativo e o usuário não tiver fechado manualmente.
+- Seleção do display agora preserva a ordem de preferência do Android; políticas puras e JUnit verificam escolha, filtros e recuperação.
+- Pipeline usa `github.run_id` como grupo para não substituir execuções pendentes da mesma branch/ref.
+- ComposeView externo solicita foco inicial; em validação no #115.
+- Presentation usa o contexto de janela próprio do Dialog para Compose/densidade; o seletor evita o display que já hospeda a Activity, para coexistência com sessão desktop Android 16; #116 em validação.
+- Diagnóstico USB identifica VID/nome potencial DisplayLink como indício, sem alegar driver/vídeo; evita divisão por densidade zero e tem testes JUnit; #117 em validação.
+- Runs #113–#117 precisam concluir antes de declarar HEAD aprovado. Consulte `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+- Não há homologação física de HDMI/DP, dock/PD, DisplayLink, mouse/teclado ou hot-plug.
