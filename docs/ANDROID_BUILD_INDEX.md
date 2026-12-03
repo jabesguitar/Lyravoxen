@@ -332,3 +332,18 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Commit: 8992a93d892bb963696134be8f62a0f7f5dd74a8.
 - ActivityScenario agora recebe Intent explícito criado com instrumentation.context; AppOp usa o package de instrumentação.
 - CI aguardando execução.
+
+
+---
+
+## Build #160 — falha instrumentada
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47138160888.
+- Commit: 8992a93d892bb963696134be8f62a0f7f5dd74a8.
+- Compile e KVM/TCG/emulador passaram; connectedDebugAndroidTest falhou ao iniciar Activity host do APK de instrumentação em processo diferente.
+- Mensagem: `Intent in process com.lyravoxen resolved to different process com.lyravoxen.android.test`.
+- Relatório artifact: 15744965449. APK não foi gerado.
+
+## Correção #161 — enviada, CI pendente
+- Host Activity movido para source set debug do app, manifesto debug próprio e Intent com targetContext; manifesto androidTest removido.
+- Commits finais: 5999abcb015d145b7968aa587f327c7690d2f8a2 (precedido por bb84a4f, 632236c e dc843cc).
+- Run #161 ainda não confirmado nesta atualização. Não marcar como aprovado.
