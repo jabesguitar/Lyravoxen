@@ -511,3 +511,20 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Corrige `Unresolved reference savedOffline` em MainActivity.kt movendo o lookup para o escopo do item LazyColumn.
 - Último estado consultado: in_progress em setup Android SDK; compilação, testes, instrumentação, APK e artefatos pendentes.
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47150284691
+
+## Build #167 — SUCCESS (módulo OfflineRequestStore isolado)
+- Run `47149315886`, commit `32d7653f363570c69721a8607d69fcb33847bd80`.
+- 38 testes unitários + 1 instrumentado aprovados; compile, connectedDebugAndroidTest, assembleDebug e uploads concluídos.
+- APK artifact `15747938570` (15.140.135 bytes), digest `sha256:54a486b3e0c8f723fdbd695cd7b0e067f9441697dfba3fa06249fe4b8aba83cd`.
+- Reports artifact `15748038465` (47.250 bytes), digest `sha256:8906bc87bde3cc6033b87054b36da1cc167a64938c1372142de9e8d12e7a4da5`.
+
+## Build #168 — SUCCESS (política offline e testes)
+- Run `47149346464`, commit `3987558b8587a7a067b57bfe51cb2e6fbb1320c7`.
+- 42 testes unitários (inclui 4 OfflineRequestPolicyTest) + 1 instrumentado aprovados; assembleDebug e uploads concluídos.
+- APK artifact `15749180270` (15.140.141 bytes), digest `sha256:ad81eff9a111219e40ebad95cf86a8357ad3240ff8a730a1a3394db898f87425`.
+- Reports artifact `15749605673` (49.847 bytes), digest `sha256:8b150e7c97a4bdc8790ed8b01348b6493b500a09721c1aef2814569341063886`.
+
+## Build #173 — correção da UI
+- Run `47150284691`, commit `8a1cc936dcd742d74cc4f65a7f30b25562993b47`.
+- Última consulta: in_progress na etapa compile; sem artefatos; endpoint de logs retornou BlobNotFound. Aguardar e confirmar.
+- Builds #169–#171 falharam com `Unresolved reference savedOffline`; correção está no #173.
