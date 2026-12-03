@@ -566,3 +566,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 
 - Google Pixel: documentação oficial confirma saída cabeada DisplayPort/HDMI–USB-C em Pixel 8 e posteriores; Pixel 8/8 Pro/8a explicitados. Pixel 6/7 e anteriores não têm DP Alt Mode documentado nas fontes consultadas. Ver matriz.
+
+
+
+## 03/12/2026 — builds #130/#131 aprovadas
+
+- #130 artifact `15682428915`, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`: testes ultrawide 2560×1080/3440×1440.
+- #131 artifact `15682346917`, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`: diagnóstico diferencia Presenter e Direct SDK e informa Direct não integrado.
+- #129 foi rate-limit 429 do Maven Central; #132 limita workers Gradle a 2 e desativa paralelismo. Sem erro de código confirmado em #129.
