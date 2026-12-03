@@ -142,3 +142,8 @@ O build/CI do novo código precisa terminar com sucesso antes de distribuir um A
 O workspace Presentation passou a enviar seleção de seção para a interface principal do telefone e a oferecer avanço/retorno de blocos na seção Letras. Os blocos são enviados no DesktopSnapshot; o callback atualiza o estado da tela do telefone e a projeção Android local. Essa integração ainda precisa de teste físico em monitor reconhecido pelo Android. As áreas Próxima, Bíblia e demais operações ainda não foram portadas integralmente para controles autônomos no monitor.
 
 O receptor Web continua somente leitura. Ele é uma rota alternativa para TV/TV Box na mesma rede, não um substituto de HDMI cabeado e não transmite áudio ou comandos nesta versão.
+### Referências abertas revisadas nesta retomada
+- XDesk (GPL-3.0): https://github.com/n2ray/xdesk — referência de experiência desktop e receptor web; não incorporado devido à licença e ao escopo.
+- Android Jetpack Compose performance: https://developer.android.com/develop/ui/compose/performance — boas práticas para reduzir recomposições e custo de renderização.
+- Media3/ExoPlayer e MediaSessionService: https://developer.android.com/media/implement/playback-app — base recomendada para player Android local e operação em segundo plano.
+- Storage Access Framework: https://developer.android.com/training/data-storage/shared/documents-files — seleção de MP3/WAV pelo usuário com permissões persistentes sem exigir acesso amplo ao armazenamento.
