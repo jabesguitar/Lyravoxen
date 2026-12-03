@@ -1356,3 +1356,36 @@ A fixture foi redesenhada para não gravar arquivo: o teste chama ContentResolve
 - Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e.
 - Estado atualizado: compilação Kotlin/layout e setup do emulador SUCCESS; connectedDebugAndroidTest em andamento; geração APK e artifacts pendentes.
 - #234 (47176017977) é do commit anterior 03d3a4e e não valida as classes energéticas.
+
+
+## 2026-12-03 — aprovação Device Guardian + Freeze Guardian e correção da fixture
+
+### Aprovação e escopo
+O usuário aprovou todas as proteções preventivas já propostas e a ampliação específica para travamentos no DeX/desktop externo e no telefone durante reprodução de áudio. O documento mestre consolidado é docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md. A implementação foi autorizada, em etapas, com prioridade para áudio/MediaSession, desktop externo, fila, letras, pedidos e ACKs.
+
+### Auditoria #238
+- Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- Compilação Kotlin/layout e setup de emulador passaram.
+- Instrumentação falhou em 1/15: OfflineRequestStoreInstrumentedTest.replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot.
+- Logcat: NoClassDefFoundError kotlin.jvm.internal.Intrinsics em OfflineTestAudioProvider.call. APK não foi gerado.
+- Relatórios: artifact 15760053153.
+
+### Correção já enviada
+- 4a9996fb6e63d43d8856f9338211c67ad488095d removeu o provider Kotlin da fixture.
+- 9fa3e478fc7242c7b90040ee3958dce0de6f2335 adicionou OfflineTestAudioProvider.java para retirar a dependência de Kotlin runtime no processo do provider.
+- Aguardando nova CI; nenhuma aprovação de APK declarada.
+
+### Tecnologias anti-travamento consolidadas
+- StrictMode em debug, main thread sem I/O/rede/locks pesados, coroutines e dispatchers apropriados.
+- Compose tracing, FrameTimeline/Perfetto, frozen frames, ANR e Macrobenchmark.
+- Media3 MediaSessionService independente da Activity, AudioFocus e tratamento de troca de rota.
+- Backpressure, limites de concorrência, retries com jitter e prevenção de tempestade de reconexão.
+- ComponentCallbacks2, limites de cache e recuperação de estado.
+- Lifecycle independente para monitor externo, hot-plug e reconexão idempotente.
+
+### Próximas ações
+1. Verificar CI após 9fa3e478 e corrigir fixture até instrumentação verde.
+2. Auditar thread/lifecycle do Media3 e do desktop externo antes de ampliar otimizações.
+3. Implementar Freeze Guard básico e testes.
+4. Implementar Memory/thermal/render/storage/network guardians por commits pequenos.
+5. Rodar Macrobenchmark/Perfetto e homologação física em sessões longas.
