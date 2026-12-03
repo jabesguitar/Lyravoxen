@@ -97,3 +97,18 @@ Não existe uma técnica puramente por software que force vídeo HDMI em todo te
 - **Motorola:** a documentação Ready For exige cabo USB-C com vídeo USB 3.1 ou USB-C–HDMI e descreve conexão sem fio separadamente via Miracast. Isso reforça que cabo e porta precisam ser explicitamente compatíveis com vídeo; não comprova suporte em toda a linha Motorola. Referência: https://help.motorola.com/hc/apps/readyfor/rf30a/en-us/CG1140506955.html
 
 A pesquisa não encontrou base oficial suficiente para declarar suporte geral de DP Alt Mode para Xiaomi/Redmi/POCO, realme, OPPO, Vivo ou OnePlus. Esses fabricantes devem ser avaliados por modelo e variante com manual/ficha oficial e, depois, teste físico. Uma lista agregada de terceiros pode ajudar a levantar candidatos, mas não deve ser a fonte final de aprovação.
+
+
+## Segunda família de adaptadores USB gráficos: Silicon Motion InstantView
+
+A pesquisa encontrou uma segunda solução real além de DisplayLink: adaptadores/docks com chipset Silicon Motion (SMI) e o app Android InstantView. O manual oficial SMI requer adaptador SMI, USB 3.0/3.1 Host e Android 8.0+, com permissão USB ao conectar. A versão Android publica espelhamento em até 1920×1080; a página do Google Play também descreve espelhamento, áudio USB e uso com teclado/mouse/periféricos. Portanto, é uma rota USB adicional para aparelhos com USB Host, mas **não fornece o desktop independente do Lyravoxen** na implementação Android publicada. A opção extended display do site de produto da SMI não deve ser atribuída automaticamente ao app Android; o manual Android consultado descreve mirror/clone.
+
+- Manual SMI Android InstantView: https://www.siliconmotion.com/downloads/video/SMI_Android_InstantView_User_Manual.pdf
+- App SMI InstantView (SM770): https://play.google.com/store/apps/details?id=com.siliconmotion.usbdisplay.SM77X
+- Produto SMI USB Display SoC: https://www.siliconmotion.com/products/USB-Display-Docking-SoC/detail
+- A documentação do manual inclui instruções de OTG para alguns aparelhos OPPO; isso demonstra que pode haver configuração OEM necessária, mas não prova vídeo DP Alt Mode nem compatibilidade universal.
+
+### Atualização da estratégia
+- Adicionar SMI InstantView à lista de adaptadores USB candidatos para teste de contingência/espelhamento.
+- Não implementar SMI no Lyravoxen sem SDK público/licença/documentação de integração própria; o app do fabricante é uma solução separada.
+- Não classificar SMI/DisplayLink Presenter como rota de desktop independente. A rota principal segue DP Alt Mode + Presentation própria ou sessão connected-display do Android em aparelhos suportados.
