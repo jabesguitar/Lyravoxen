@@ -496,14 +496,59 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
 
 @Composable
 private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val receiver = remember { WebDesktopReceiverHolder.instance }
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
+    var deviceReport by remember { mutableStateOf("") }
+    fun refreshDeviceReport() {
+        val pm = context.packageManager
+        val usbManager = context.getSystemService(android.content.Context.USB_SERVICE) as android.hardware.usb.UsbManager
+        val displayManager = context.getSystemService(android.content.Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+        val usbHost = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_USB_HOST)
+        val usbLines = usbManager.deviceList.values.map { device ->
+            "USB ${device.deviceName}: ${device.manufacturerName ?: "Fabricante desconhecido"} ${device.productName ?: "Dispositivo"} (VID ${device.vendorId}, PID ${device.productId})"
+        }
+        val displayLines = displayManager.displays.map { display ->
+            val mode = if (android.os.Build.VERSION.SDK_INT >= 23) display.mode else null
+            val resolution = mode?.let { "${it.physicalWidth}x${it.physicalHeight} @ ${it.refreshRate}Hz" } ?: "resolução não informada"
+            "Tela ${display.displayId}: ${display.name} • ${if (display.displayId == android.view.Display.DEFAULT_DISPLAY) "Principal" else "Secundária"} • $resolution • estado=${display.state} • flags=${display.flags}"
+        }
+        deviceReport = buildString {
+            appendLine("DIAGNÓSTICO LYRAVOXEN ANDROID")
+            appendLine("Fabricante: ${android.os.Build.MANUFACTURER}")
+            appendLine("Modelo: ${android.os.Build.MODEL}")
+            appendLine("Dispositivo: ${android.os.Build.DEVICE}")
+            appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+            appendLine("ABI: ${android.os.Build.SUPPORTED_ABIS.joinToString()}")
+            appendLine("USB Host/OTG declarado: ${if (usbHost) "SIM" else "NÃO"}")
+            appendLine()
+            appendLine("DISPOSITIVOS USB CONECTADOS")
+            appendLine(if (usbLines.isEmpty()) "Nenhum dispositivo USB enumerado." else usbLines.joinToString("\n"))
+            appendLine()
+            appendLine("TELAS DETECTADAS")
+            appendLine(if (displayLines.isEmpty()) "Nenhuma tela detectada." else displayLines.joinToString("\n"))
+            appendLine()
+            appendLine("Nota: USB Host não comprova saída de vídeo DP Alt Mode. A detecção depende do adaptador estar conectado e reconhecido pelo Android.")
+        }
+    }
     LaunchedEffect(title, artist, lyrics) {
         receiver.update(DesktopSnapshot(section = "Ajuda", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
     }
+    LaunchedEffect(Unit) { refreshDeviceReport() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CardPanel(surface) {
+            Text("DIAGNÓSTICO DO APARELHO", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("Identifica o hardware, a versão Android, o suporte USB Host, os periféricos conectados e as telas que o sistema reconhece. É uma leitura técnica; não ativa vídeo que o hardware não oferece.", color = fg)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { refreshDeviceReport() }) { Text("Atualizar diagnóstico") }
+                OutlinedButton(onClick = {
+                    if (deviceReport.isNotBlank()) clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(deviceReport))
+                }, enabled = deviceReport.isNotBlank()) { Text("Copiar relatório") }
+            }
+            Text(deviceReport.ifBlank { "Preparando diagnóstico…" }, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+        }
         CardPanel(surface) {
             Text("MODO DESKTOP INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O Lyravoxen pode abrir sua própria área de trabalho em um monitor reconhecido pelo Android. Isso não exige Samsung DeX, mas exige que o telefone/adaptador consiga fornecer vídeo ao monitor.", color = fg)
