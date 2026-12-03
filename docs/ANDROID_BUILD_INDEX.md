@@ -1,0 +1,54 @@
+# Índice de builds Android — Lyravoxen
+
+Atualizado: 03/12/2026  
+Branch: `feature/android-foundation`  
+Escopo: Android APK; nenhuma alteração em Windows ou `main`.
+
+## Builds recentes
+
+| Build | Run | Commit | Resultado | APK / motivo |
+|---|---|---|---|---|
+| [#119](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026550123) | `47026550123` | `6bd765e` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026550123/artifacts/15681684005), 12.788.865 bytes |
+| [#120](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026840870) | `47026840870` | `5903ebf` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026840870/artifacts/15681562626), 12.806.025 bytes; workspace completo no monitor |
+| [#121](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027047082) | `47027047082` | `1e17320` | Falha | API ViewTree owner importada como classe estática |
+| [#122](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027130451) | `47027130451` | `211a154` | Falha | Mesma incompatibilidade AndroidX; adicionou política/testes de teclado |
+| [#123](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027356364) | `47027356364` | `73d78d0` | Falha | Argumento antigo no construtor Presentation |
+| [#124](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027678038) | `47027678038` | `253d189` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027678038/artifacts/15682715860), 12.808.622 bytes; lifecycle host + recovery |
+| [#125](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027795874) | `47027795874` | `2ef36ad` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027795874/artifacts/15682765822), 12.808.791 bytes; atalhos na Ajuda |
+| [#126](https://github.com/jabesguitar/Lyravoxen/actions/runs/47027990771) | `47027990771` | `cce2696` | Falha | Import faltante de LifecycleRegistry |
+| [#127](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028141881) | `47028141881` | `e6d4ba1` | Falha | Fechamento extra de bloco Compose |
+| [#128](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028167120) | `47028167120` | `758d7d4` | Falha | Faltava import LifecycleRegistry |
+| [#129](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028286193) | `47028286193` | `14b826f` | Falha externa | Maven Central HTTP 429; sem erro de código confirmado |
+| [#130](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028342107) | `47028342107` | `cd162b9` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028342107/artifacts/15682428915), 12.815.976 bytes; testes ultrawide |
+| [#131](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028383113) | `47028383113` | `42f672e` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028383113/artifacts/15682346917), 12.816.320 bytes; diagnóstico Presenter/Direct |
+| [#132](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434) | `47028835434` | `8e07b3e` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667), 12.816.316 bytes; Gradle workers limitados |
+| [#133](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029076285) | `47029076285` | `67cce33` | Em andamento | Ajuda atualizada sobre desktop completo e DisplayLink Direct |
+| [#134](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029309386) | `47029309386` | `e6e6af0` | Em andamento | Mesmo breakpoint responsivo no telefone e monitor |
+
+## APK aprovado mais recente
+
+**Build #132** — APK debug gerado e publicado. É o último APK aprovado que contém a interface completa do monitor, lifecycle próprio, layout responsivo, atalhos e diagnóstico. As builds #133 e #134 acrescentam textos/ajustes de breakpoint e ainda aguardam conclusão.
+
+- Artifact ID: `15682117667`
+- Tamanho: 12.816.316 bytes
+- SHA-256: `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`
+- Expira: 17/12/2026.
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667
+
+## O que já está implementado no código aprovado
+
+- Full workspace Compose no monitor externo, compartilhando estado com o telefone.
+- Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca, fila e áudio.
+- Hot-plug/recovery do display e fechamento manual respeitado.
+- Lifecycle/SavedStateRegistry próprios da Presentation.
+- Layout compacto/expandido por dp e limite de largura para ultrawide.
+- Atalhos F1–F5, PageUp/Down, Ctrl+setas e teclas multimídia.
+- Diagnóstico estruturado do aparelho, USB Host, USB devices e displays.
+- CI limita Gradle a dois workers após rate limit Maven.
+
+## Limites não homologados
+
+- Nenhum teste físico de HDMI/DP Alt Mode, docks, PD, DisplayLink, mouse, teclado, áudio, hot-plug, sleep/wake ou temperatura.
+- DisplayLink Direct 2.1.0 não está integrado; falta confirmação escrita de licença/custo para produção/redistribuição.
+- Compatibilidade é por modelo/variante e evidência, não por marca.
+- Ver `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` e `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
