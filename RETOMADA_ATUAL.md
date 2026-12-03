@@ -1,61 +1,47 @@
 # RETOMADA_ATUAL — Lyravoxen Android / Desktop DeX
 Atualizado: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
-Branch exclusiva Android: `feature/android-foundation`
-HEAD confirmado durante esta atualização: `be9139043e1b541f0a07c727efa93a5ad0bf941e`
-Branch default `main` não alterada. Nenhum merge feito. Projeto/Workflows Windows não alterados.
+Branch: feature/android-foundation
+Commit da correção #173: 8a1cc936dcd742d74cc4f65a7f30b25562993b47
+Sem alteração de main, Windows/PC ou merge.
 
-## Estado real de CI
-- Build #165: SUCCESS — 38 testes JVM + 1 instrumentado (39/39).
-- Build #166: SUCCESS — run `47145048035`, commit `2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39`; APK e relatórios publicados. Digest APK artifact ZIP: `sha256:cfef0957941b2fe7621b8819c1ebc84223c9da2232b56989f57c1379cf4633e7`.
-- Builds #167–#169 estão/estavam em execução em commits intermediários e sem artefatos na consulta.
-- Build #170 foi disparado por hardening subsequente. **Consultar run/HEAD final; não assumir status**.
-- Código da etapa offline evoluiu após as execuções #167–#169; exigir CI de um commit que contenha todo o estado final.
-- Artefatos #165/#166 expiram em 17/12/2026.
+## CI confirmado
+- #165 SUCCESS: 38 testes unitários + 1 instrumentado (39/39).
+- #166 SUCCESS: run 47145048035, commit 2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39; APK artifact 15747560955, reports 15746311406. SHA-256 APK artifact ZIP: cfef0957941b2fe7621b8819c1ebc84223c9da2232b56989f57c1379cf4633e7.
+- #169/#170/#171 falharam na compilação por Unresolved reference savedOffline na UI Pedidos.
+- Correção #173 commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47; run 47150284691: https://github.com/jabesguitar/Lyravoxen/actions/runs/47150284691. Última consulta: setup Android SDK em andamento; compilação/testes/instrumentação/APK/artefatos pendentes.
+- #172 usa commit anterior à correção e não valida #173.
 
-## Implementado mais recentemente no código (ainda não homologado)
-- `OfflineRequestStore.kt`: downloads de áudio HTTPS direto para diretório privado, limite 100 MiB, timeouts, máximo 5 redirects, SHA-256, arquivo temporário .part e rename após validação.
-- Bloqueia YouTube/youtu.be/googlevideo, URLs com userinfo e HTTP sem TLS.
-- Confere MIME/assinatura de MP3, WAV, M4A/MP4, OGG, FLAC, AAC; não aceita HTML como áudio pelo simples MIME genérico.
-- Importação de arquivo local pelo Storage Access Framework; cópia final fica privada ao app.
-- TTL permitido 7/14/30 dias, default 14; metadata savedAt/expiresAt e purge de cópias expiradas.
-- `RequestsScreen`: controles TTL, Baixar offline e Importar MP3/WAV no shell telefone e Presentation; sucesso/falha preserva pedido original. Inbox só sai por ação explícita Descartar (com a regra preexistente de preparo remoto ainda requerendo revisão de ACK).
-- Idempotência para cópia não vencida do mesmo requestId.
-- Testes da política offline adicionados.
+## Código offline implementado, CI pendente
+- OfflineRequestStore.kt: diretório privado do app, download HTTPS de áudio direto; bloqueia YouTube/youtu.be/googlevideo e userinfo; limite 100 MiB; timeouts e redirects limitados; escrita .part, SHA-256, assinatura de MP3/WAV/M4A/OGG/FLAC/AAC antes de publicar arquivo.
+- Importação SAF de arquivo de áudio existente, com cópia ao armazenamento privado.
+- TTL 7/14/30 dias, padrão 14; expiresAt e purge só de cópias offline.
+- RequestsScreen: seletor de validade, Baixar offline e Importar MP3/WAV, nos shells telefone e Presentation. Nova cópia/falha não remove pedido inbox; descarte pelo usuário segue separado.
+- Idempotência evita duplicar cópia válida do mesmo requestId.
+- Testes JVM de policy para validade, fronteiras, URL HTTPS, bloqueios de host, MIME e nome seguro.
+- Build da feature offline ainda não foi aprovado.
 
-## Próxima ação obrigatória
-1. Consultar HEAD da branch e Actions para localizar run referente a `be9139043e1b541f0a07c727efa93a5ad0bf941e` e confirmar conclusão.
-2. Se falhar, obter logs do job, corrigir somente erros reais e registrar cada tentativa. Não deixar #167–#169 intermediários substituir validação do HEAD final.
-3. Expandir testes de store (arquivo temporário, falha de stream, limite, MIME/assinatura, substituição, purge e metadados) e instrumentar armazenamento real.
-4. Implementar painel de Biblioteca Offline: lista, tocar via Media3, validade restante, remover cópia, reassociar ao pedido.
-5. Avaliar WorkManager compatível API23 para cleanup periódico; periodic work mínimo 15 min e não é pontual sob Doze. Limpar também ao iniciar/abrir Pedidos.
-6. Revisar ACK/preparar próxima para impedir perda de pedidos em respostas ambíguas.
-7. Portar token do serviço Pedidos para Android Keystore.
-8. Continuar player local Media3, auto-advance e fila.
-9. Prosseguir testes de foco/teclado/mouse/hot-plug e testes físicos por modelo/cabo/dock.
+## Próxima sequência
+1. Consultar #173 até conclusão e confirmar compile/JUnit, instrumentação, APK e reports.
+2. Se falhar, ler log do job e corrigir somente causa comprovada.
+3. Baixar relatórios e contar testes após sucesso.
+4. Expandir testes do Store (part/interrupção/size/MIME/signature/purge/durabilidade).
+5. Criar tela da Biblioteca Offline: lista, abrir/tocar via Media3, validade restante, remover e associar pedido.
+6. Avaliar WorkManager compatível API23 para cleanup periódico; manter limpeza ao abrir. Execução de periodic work não é pontual em Doze.
+7. Revisar ACK/preparar próxima para respostas ambíguas; migrar ADMIN_TOKEN para Android Keystore.
+8. Continuar player Media3, fila, reconexão, UX teclado/mouse/hot-plug e testes físicos.
 
-## Regras invioláveis
-- Trabalhar apenas em `feature/android-foundation`.
-- Não alterar `main`, não fazer merge, não modificar Windows/PC ou workflows Windows.
-- minSdk 23 preservado; sem root, Shizuku ou API privilegiada como requisito.
-- Não declarar teste físico a partir de emulador.
-- Registrar o resultado real de CI e toda alteração/pendência em Markdown.
-- DisplayLink Direct permanece dependente de autorização escrita de licença/redistribuição/custo.
-- USB Host não prova DP Alt Mode/saída de vídeo.
+## Regras
+- Somente feature/android-foundation.
+- Não alterar Windows/PC, main, workflow Windows ou fazer merge.
+- Manter minSdk 23; sem root/Shizuku/privileged API como requisito.
+- Não declarar teste físico a partir do emulador.
+- Registrar cada alteração/resultado nos Markdown.
 
-## Documentos de continuidade
-Leia antes de continuar:
-- `RETOMADA_ATUAL.md`
-- `MEMORIA_CONTINUA.md`
-- `docs/ANDROID_PROJECT_CONTEXT.md`
-- `docs/ANDROID_ARCHITECTURE.md`
-- `docs/ANDROID_IMPLEMENTATION_LOG.md`
-- `docs/ANDROID_BUILD_INDEX.md`
-- `docs/ANDROID_FEATURE_PARITY.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-165.md`
-- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-166.md`
+## Documentos obrigatórios para retomada
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-165.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-166.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md.
 
-## COMANDO PARA PRÓXIMA CONVERSA
+## COMANDO DE RETOMADA
 ```text
-CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md e os registros BUILD-165/166. Consulte HEAD e GitHub Actions primeiro. HEAD documental desta retomada: be9139043e1b541f0a07c727efa93a5ad0bf941e, mas confirme o HEAD atual. Build #165 e #166 SUCCESS; #166 run 47145048035, artefato APK 15747560955, digest sha256:cfef0957941b2fe7621b8819c1ebc84223c9da2232b56989f57c1379cf4633e7. Implementada no código, pendente CI final: OfflineRequestStore privado, arquivos HTTPS de áudio direto, bloqueio YouTube/googlevideo/HTTP, limite 100MiB, magic-byte + SHA256, importação SAF, TTL 7/14/30 dias, botão baixar/importar na RequestsScreen em telefone e Presentation; nunca remover inbox durante cópia/falha. Próxima ação: localizar e validar run que contém o commit final be9139043e1b541f0a07c727efa93a5ad0bf941e; #167-#169 são execuções intermediárias. Corrigir com logs; depois ampliar testes de armazenamento e criar painel Biblioteca Offline/integração Media3. Prosseguir com Keystore para token, ACK seguro, fila/auto-advance, reconexão e UX teclado/mouse. NÃO alterar Windows/PC, main, workflows Windows, não fazer merge. Manter minSdk 23. Registrar todas as mudanças/testes/erros e CI nos Markdown. Diferenciar CI/emulador de homologação física. Não declarar HDMI/DP sem teste por modelo.
+CONTINUE O LYRAVOXEN ANDROID / DESKTOP DeX A PARTIR DO ESTADO REAL DO GITHUB. Repositório jabesguitar/Lyravoxen, branch feature/android-foundation. Leia todos os documentos de continuidade listados em RETOMADA_ATUAL.md e consulte HEAD e GitHub Actions antes de alterar código. Builds #165 e #166 SUCCESS; #166 run 47145048035, APK artifact 15747560955. A implementação offline de Pedidos está no código, mas ainda NÃO homologada: OfflineRequestStore privado, download HTTPS de arquivo de áudio direto, bloqueio YouTube/googlevideo, limite 100 MiB, SHA-256/magic bytes, SAF import, TTL 7/14/30, purge de cópias e UI Baixar offline/Importar MP3-WAV em telefone e Presentation. Builds #169/#170/#171 falharam por unresolved reference savedOffline; correção commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47, Build #173 run 47150284691. Primeiro confirmar status #173, revisar log, tests, instrumentação, APK e artefatos. Em seguida ampliar testes do store e implementar tela de Biblioteca Offline/Media3, cleanup periódico API23, ACK seguro e Android Keystore. Trabalhar APENAS em feature/android-foundation; não alterar Windows/PC, main, workflow Windows, não fazer merge; manter minSdk 23; não confundir emulador com teste físico; registrar tudo nos Markdown.
 ```
