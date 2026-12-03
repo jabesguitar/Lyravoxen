@@ -734,4 +734,4 @@ HEAD após camada energética: cec1dd2cf130e8541aced9f5823ff386acdec16e. Nenhuma
 
 - Run: 47176187225 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225
 - Commit: cec1dd2cf130e8541aced9f5823ff386acdec16e (inclui DevicePowerPolicy, AndroidPowerMonitor, testes e polling adaptativo).
-- Último estado consultado: compilação Kotlin/layout em andamento; instrumentação, APK e artifacts pendentes. Não declarar resultado até concluir.
+- Estado atualizado: compilação Kotlin/layout e setup do emulador SUCCESS; instrumentação em andamento; APK e artifacts pendentes. Não declarar resultado até concluir.
