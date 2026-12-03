@@ -27,7 +27,7 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 | [#135](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485) | `47029475485` | `fc9e735` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445), 12.816.566 bytes; guardas lifecycle |
 | [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650), 12.816.653 bytes; USB Host opcional |
 | [#137](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412) | `47029803412` | `2cf38d7` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412/artifacts/15682388399), 12.816.770 bytes; Direct license gate |
-| [#138](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301) | `47030423301` | `8f13104` | Em andamento | Adiciona artefato separado de relatórios JUnit |
+| [#138](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301) | `47030423301` | `8f13104` | Sucesso | Adiciona artefato separado de relatórios JUnit |
 
 ## APK aprovado mais recente
 
@@ -94,3 +94,12 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Pesquisa atualizada com Connected Displays Android 16 QPR3, mudanças dinâmicas de Display/configuração e diretrizes de teclado/mouse/Compose.
 - Plano físico ganhou SIM-001–SIM-005 para display secundário simulado, teclado, mouse/trackpad, mudança de configuração e remoção/recriação.
 - Teste simulado não equivale a homologação DP Alt Mode/HDMI/dock físico.
+
+
+## Build #139 — em andamento
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47123835616
+- Commit Android: `2db98971c63ce76859019911198e00bcca42da7e`.
+- Compilação Kotlin e testes JUnit: etapa concluída com sucesso.
+- Geração do APK debug: em andamento na última consulta; artefatos ainda não publicados.
+- Resultado final, contagem JUnit, artifact ID, tamanho e SHA-256 serão preenchidos após conclusão.

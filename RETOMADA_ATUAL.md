@@ -3,7 +3,7 @@
 Atualizado: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch Android: `feature/android-foundation`
-HEAD documental: `e324c0fd2324ca7de135b3877b4a32c02d7ce36a`
+HEAD documental: `047e05d23ad213fb0bf1a553bd919ffab7a25b71`
 Último código Android validado: `8f1310485ab1fad5eb71ab1a0c067d6244daed33` — build #138.
 
 ## Estado atual
@@ -71,3 +71,11 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Revisadas as diretrizes oficiais Android Connected Displays/Android 16 QPR3 e input Compose.
 - Novo plano SIM-001–SIM-005 para display secundário simulado, teclado, mouse, alteração de configuração e remoção/recriação. Não substitui teste físico HDMI/DP.
 - Próxima auditoria: foco completo, Tab/setas/Enter, clique direito, hover, scroll, drag-and-drop e atualização de configuração/densidade.
+
+
+## Build #139 — em execução
+- Commit de código: `2db98971c63ce76859019911198e00bcca42da7e`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47123835616
+- Etapa de compilação Kotlin + JUnit: sucesso.
+- Geração do APK: em andamento na última consulta; upload e artefatos ainda pendentes.
+- Não declarar build aprovada até a conclusão do workflow.
