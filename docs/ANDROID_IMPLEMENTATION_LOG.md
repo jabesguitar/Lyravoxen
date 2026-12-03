@@ -143,3 +143,39 @@ Os commits Android posteriores ao build #5 acionaram execuções #7 em diante. A
 - Workflow otimizado: removida a etapa redundante `gradle tasks`; a compilação de recursos/Kotlin e o empacotamento APK são a validação efetiva.
 - Esta execução valida o código Android/DeX portado até o commit atual da aplicação. Ainda não houve teste físico; o usuário fará uma única sessão integrada conforme `docs/ANDROID_DEX_TEST_CHECKLIST.md`.
 - Não foram alterados arquivos Windows nem realizado merge.
+
+
+## 2026-12-03 — pesquisa de compatibilidade ampla para desktop externo autônomo
+
+### Requisito confirmado
+O usuário esclareceu que não possui Samsung DeX nos aparelhos e não quer depender do modo desktop do fabricante. Ao conectar um hub/tela, o próprio Lyravoxen deve apresentar uma área de trabalho horizontal, controlável por teclado/mouse. Android deve funcionar integralmente sem Windows e sem Holyrics.
+
+### Pesquisa concluída
+- DP Alt Mode: caminho cabeado nativo, mas depende de o celular oferecer saída de vídeo no hardware.
+- DisplayLink: existe Presenter oficial para Android 5+, mas exige adaptador/dock com chipset DisplayLink, USB Host/OTG e energia. Há limitações de monitor, resolução, conteúdo protegido e Ethernet.
+- XDesk: projeto aberto GPL-3.0 com experiência de desktop externo e receptor sem fio; serve como referência para estudo de arquitetura/licença, não como código automaticamente incorporado.
+- Receptor Web local: alternativa proposta para telefone sem saída de vídeo, usando navegador de Smart TV/TV Box na mesma rede.
+- Miracast/cast: rota adicional oportunista, não universal.
+
+Fontes e matriz: `docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md`.
+
+### Auditoria do código atual
+- `ExternalProjectionController.kt` usa DisplayManager/Presentation e mostra apenas texto; não constitui desktop externo completo.
+- `MainActivity.kt` adapta layout pela largura da janela, mas não implementa descoberta/abertura automática de workspace em monitor externo.
+- A interface ainda contém dependências/callbacks de RemoteControlClient para funções Windows; isso precisa ser removido das operações essenciais do Android.
+- Não foi alterado nenhum arquivo Windows.
+
+### Implementação realizada nesta etapa
+- Criado documento de pesquisa, matriz de compatibilidade e plano de execução.
+- Atualizado `docs/ANDROID_ARCHITECTURE.md` com o requisito de desktop autônomo e transportes de vídeo alternativos.
+- Nenhum driver proprietário DisplayLink foi copiado ou incorporado.
+- Nenhum adaptador foi recomendado para compra sem validação real.
+
+### Próxima execução
+1. Implementar detector de displays e estado de conexão.
+2. Criar workspace externo completo em Compose/Presentation.
+3. Prototipar receptor Web local seguro para TVs/TV Boxes.
+4. Em paralelo, migrar funcionalidades essenciais para serviços Android locais e eliminar dependência obrigatória do Windows.
+5. Compilar e testar em CI; depois organizar uma única sessão de teste físico do usuário.
+
+**Status honesto:** pesquisa e arquitetura documentadas; implementação desses novos caminhos ainda pendente. APK #23 não satisfaz o requisito de independência total nem de compatibilidade universal.
