@@ -9,6 +9,7 @@ import android.view.Display
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -287,20 +288,22 @@ private fun DesktopWorkspace(
         "Ajuda" to "?"
     )
 
-    Column(
-        Modifier.fillMaxSize().background(navy).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(navy)) {
+        val compact = maxWidth < 900.dp || maxHeight < 540.dp
+        Column(
+            Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
+        ) {
         Row(
-            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("LYRAVOXEN", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            Text("  DESKTOP", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("LYRAVOXEN", color = white, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Black)
+            Text("  DESKTOP", color = cyan, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text("AMBIENTE ANDROID INDEPENDENTE", color = muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("AMBIENTE ANDROID INDEPENDENTE", color = muted, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.padding(horizontal = 10.dp))
-            Text("●  ${snapshot.status}", color = cyan, fontSize = 11.sp)
+            Text("●  ${snapshot.status}", color = cyan, fontSize = if (compact) 9.sp else 11.sp)
         }
 
         Row(
@@ -308,7 +311,7 @@ private fun DesktopWorkspace(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(
-                Modifier.width(190.dp).fillMaxHeight().background(panel, RoundedCornerShape(16.dp)).padding(12.dp),
+                Modifier.width(if (compact) 148.dp else 190.dp).fillMaxHeight().background(panel, RoundedCornerShape(16.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("APLICATIVOS", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -320,7 +323,7 @@ private fun DesktopWorkspace(
                         TextButton(onClick = { onSection(section) }, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(glyph, color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text(section, color = white, fontSize = 14.sp, fontWeight = if (snapshot.section == section) FontWeight.Bold else FontWeight.Medium)
+                                Text(section, color = white, fontSize = if (compact) 12.sp else 14.sp, fontWeight = if (snapshot.section == section) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -337,7 +340,7 @@ private fun DesktopWorkspace(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(snapshot.section.uppercase(), color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text("Área de trabalho", color = white, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("Área de trabalho", color = white, fontSize = if (compact) 20.sp else 26.sp, fontWeight = FontWeight.Bold)
                     }
                     Surface(color = panelRaised, shape = RoundedCornerShape(10.dp)) {
                         Text("TELA EXTERNA", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
@@ -351,7 +354,7 @@ private fun DesktopWorkspace(
                 }
 
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(22.dp),
+                    Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(if (compact) 14.dp else 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(if (snapshot.section == "Letras") "LETRA EM EXIBIÇÃO" else "CONTEÚDO ATUAL", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -360,8 +363,8 @@ private fun DesktopWorkspace(
                             ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
                         else snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." },
                         color = white,
-                        fontSize = 25.sp,
-                        lineHeight = 36.sp,
+                        fontSize = if (compact) 18.sp else 25.sp,
+                        lineHeight = if (compact) 26.sp else 36.sp,
                         maxLines = 9,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -388,11 +391,7 @@ private fun DesktopWorkspace(
         ) {
             Text("✦  Início", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
             Spacer(Modifier.weight(1f))
-            sections.forEach { (section, glyph) ->
-                TextButton(onClick = { onSection(section) }) {
-                    Text("$glyph  $section", color = if (snapshot.section == section) cyan else white, fontSize = 11.sp)
-                }
-            }
+            Text("F1–F5  •  PageUp/PageDown para navegar", color = muted, fontSize = 10.sp)
             Spacer(Modifier.weight(1f))
             if (snapshot.audioTitle.isNotBlank()) {
                 Text(snapshot.audioTitle, color = white, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -403,6 +402,7 @@ private fun DesktopWorkspace(
                 TextButton(onClick = onAudioNext, enabled = snapshot.audioQueueCount > 1) { Text("Próxima", color = white, fontSize = 11.sp) }
             }
             Text("Mouse • Teclado • USB / HDMI", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp))
+        }
         }
     }
 }
