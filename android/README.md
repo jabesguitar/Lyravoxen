@@ -83,3 +83,13 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - O receptor mostra seção, música, intérprete e conteúdo de letra atualizados pelo celular. É uma tela de visualização, não um controle remoto completo.
 - O receptor só inicia após ação explícita e deve ser desligado quando terminar.
 - A saída HDMI continua dependente de DP Alt Mode ou hardware USB DisplayLink compatível. O receptor Web contorna a necessidade de vídeo no telefone usando outro dispositivo com navegador, mas exige rede local.
+
+
+## Build Android #56 — player local incluído
+
+- Run #56 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001
+- Commit: 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1
+- Artefato ZIP: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001/artifacts/15676901156
+- SHA-256 do artefato: 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218
+- O build compila Media3/ExoPlayer, MediaSessionService e o seletor SAF. A reprodução ainda precisa ser testada em aparelho Android; não interpretar CI como validação funcional física.
+- minSdk do projeto Android: API 23 (Android 6.0), sujeito à compatibilidade final das dependências e testes.
