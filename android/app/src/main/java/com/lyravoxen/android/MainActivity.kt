@@ -161,7 +161,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             onDispose { controller.removeListener(listener) }
         }
     }
-    LaunchedEffect(audioController, localAudioUri) {
+    LaunchedEffect(audioController, localAudioUris) {
         val controller = audioController
         val uris = localAudioUris.lines().filter { it.isNotBlank() }
         if (controller != null && uris.isNotEmpty() && controller.mediaItemCount == 0) {
