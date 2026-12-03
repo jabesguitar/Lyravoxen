@@ -898,3 +898,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Removido `android/app/src/androidTest/AndroidManifest.xml` para não declarar a Activity no pacote de instrumentação.
 - Commits: bb84a4f5a3e90acc4e40d4eb5900012b6ddf0590; 632236c52e1a09ecd6281df07015c37d77d9826c; dc843ccb17fc553eb237ea77d4e6f3a33cd2be41; 5999abcb015d145b7968aa587f327c7690d2f8a2.
 - CI #161 pendente de confirmação. Não declarar sucesso até o teste instrumentado completar criação/STOP/RESUME/remoção da Presentation.
+
+
+## CI #161 associado
+- GitHub Actions run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
+- Commit de código: `5999abcb015d145b7968aa587f327c7690d2f8a2`.
+- Estado na atualização documental: `in_progress`; resultado final ainda não observado.
