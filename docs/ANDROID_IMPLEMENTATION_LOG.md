@@ -297,3 +297,12 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 3. Garantir adaptação do desktop a resoluções 720p/1080p e proporções 4:3/16:9, com mouse e teclado.
 4. Implementar player local e estado único de operação; ligar as seções do desktop a ações reais, sem controles cenográficos.
 5. Planejar teste DP Alt Mode e DisplayLink com aparelhos/docks reais antes de declarar compatibilidade.
+### Compatibilidade mínima Android — atualização
+- `android/app/build.gradle.kts`: `minSdk` foi reduzido de 26 para 23 (Android 6.0), para ampliar o alcance em aparelhos de entrada e antigos sem forçar agora a troca das versões Compose/Activity já utilizadas.
+- A Synaptics anuncia DisplayLink Presenter para Android 5.0+, mas o Lyravoxen neste momento exige Android 6.0+. Uma redução adicional para API 21 será avaliada separadamente, após auditoria de todas as dependências AndroidX atuais e teste de build.
+- Referências: Compose permite configurar API 21 ou superior em projetos compatíveis (https://developer.android.com/develop/ui/compose/setup); Media3 1.9.0 elevou minSdk a 23 (https://github.com/androidx/media/blob/release/RELEASENOTES.md); AndroidX atualmente adota API 23 como padrão para novas bibliotecas (https://developer.android.com/jetpack/androidx/versions).
+
+### Correção de arquitetura da saída externa
+- O app possuía dois objetos `Presentation` concorrentes no mesmo monitor: o desktop completo e uma projeção de texto independente. Isso poderia sobrepor janelas e confundir a saída.
+- `MainActivity.kt` agora encaminha Abrir/fechar desktop ao próprio `ExternalDesktopController`; a projeção de texto acompanha o estado do desktop. A segunda apresentação independente foi retirada do fluxo ativo.
+- `ExternalDesktopController.toggle()` controla a única apresentação e impede reabertura automática quando o usuário a fecha manualmente. Desconectar/reconectar o monitor continua sendo tratado pelo listener de display.
