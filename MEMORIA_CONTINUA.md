@@ -373,3 +373,8 @@ Validar o CI pós-diagnóstico/manifesto; então construir interface espelhada o
 - Build #44 continua último artefato verde: SHA-256 `4a454444fb77dff9dbe3d2c673dcb87a4f633a4d267299f944e9568f9df37336`, mas antecede o diagnóstico/manifesto/atalhos/breakpoint.
 - Pesquisa atualizada com documentação oficial Google Android, AOSP, Synaptics DisplayLink, Samsung DeX, Motorola e Xiaomi. Estratégia: desktop do sistema quando compatível; Presentation própria em display externo real; DisplayLink espelhado como rota física alternativa; LAN/TV Box apenas contingência.
 - Pendência crítica para independência: player local Android, biblioteca de áudio persistente, fila, sincronização e controles próprios; Media3/MediaSessionService + Storage Access Framework são a arquitetura indicada.
+
+
+## Registro cronológico — 03/12/2026 — Desktop externo
+
+CI #48 (47014874054) foi concluído com sucesso no commit bfce4da5446ac573312508db3c4be5f36b975269; artefato debug ID 15675414934, SHA-256 9c72fb101ef8a72f58979b10f4d7854b12051b0ca5e3ff5f08116985efccbb63. Depois do build, o controller externo foi alterado (commit 7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35) para escolher o display Presentation ligado com maior resolução, revalidar estado e conexão em eventos de alteração, e recuperar após remoção/reconexão. A Ajuda esclarece DisplayLink Presenter como espelhamento, distinto da janela independente Presentation (commit a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a). Essas mudanças aguardam CI subsequente. Nenhum hardware físico foi testado; Windows e main permanecem fora do escopo.
