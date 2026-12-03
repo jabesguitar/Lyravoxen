@@ -758,6 +758,38 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                     }
                                 }
                             ) }
+
+                                ,
+                                offlineLibraryContent = {
+                                    OfflineLibraryScreen(
+                                        copies = offlineCopies,
+                                        warning = offlineStorageWarning,
+                                        unavailableIds = offlineUnavailableIds,
+                                        playingPath = offlinePlayingPath,
+                                        onPlay = { playOfflineCopy(it) },
+                                        onRemove = { removeOfflineCopy(it) },
+                                        onRefresh = {
+                                            scope.launch {
+                                                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching {
+                                                        offlineRequestStore.purgeExpired()
+                                                        val records = offlineRequestStore.all()
+                                                        val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
+                                                            .map { copy -> copy.requestId }.toSet()
+                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                    }
+                                                }
+                                                result.onSuccess { (records, unavailable) ->
+                                                    offlineCopies = records
+                                                    offlineUnavailableIds = unavailable
+                                                    offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                                }.onFailure {
+                                                    offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
                             
                             )
                         }
@@ -1032,6 +1064,38 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                     }
                                 }
                             ) }
+
+                                ,
+                                offlineLibraryContent = {
+                                    OfflineLibraryScreen(
+                                        copies = offlineCopies,
+                                        warning = offlineStorageWarning,
+                                        unavailableIds = offlineUnavailableIds,
+                                        playingPath = offlinePlayingPath,
+                                        onPlay = { playOfflineCopy(it) },
+                                        onRemove = { removeOfflineCopy(it) },
+                                        onRefresh = {
+                                            scope.launch {
+                                                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching {
+                                                        offlineRequestStore.purgeExpired()
+                                                        val records = offlineRequestStore.all()
+                                                        val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
+                                                            .map { copy -> copy.requestId }.toSet()
+                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                    }
+                                                }
+                                                result.onSuccess { (records, unavailable) ->
+                                                    offlineCopies = records
+                                                    offlineUnavailableIds = unavailable
+                                                    offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                                }.onFailure {
+                                                    offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
                             )
                     }
                 }
@@ -1090,6 +1154,38 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
                                 onRemove = { removeRequest(it) }
                             ) }
+
+                                ,
+                                offlineLibraryContent = {
+                                    OfflineLibraryScreen(
+                                        copies = offlineCopies,
+                                        warning = offlineStorageWarning,
+                                        unavailableIds = offlineUnavailableIds,
+                                        playingPath = offlinePlayingPath,
+                                        onPlay = { playOfflineCopy(it) },
+                                        onRemove = { removeOfflineCopy(it) },
+                                        onRefresh = {
+                                            scope.launch {
+                                                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching {
+                                                        offlineRequestStore.purgeExpired()
+                                                        val records = offlineRequestStore.all()
+                                                        val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
+                                                            .map { copy -> copy.requestId }.toSet()
+                                                        records.filter { copy -> copy.requestId !in unavailable } to unavailable
+                                                    }
+                                                }
+                                                result.onSuccess { (records, unavailable) ->
+                                                    offlineCopies = records
+                                                    offlineUnavailableIds = unavailable
+                                                    offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                                                }.onFailure {
+                                                    offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
                             )
                 }
             }
