@@ -283,3 +283,18 @@ AndroidLibraryStore (SharedPreferences + JSON) tem all/save/delete síncronos us
 StrictMode logs em jornada real; ANR/Perfetto/FrameTimeline/Macrobenchmark; desktop Activity independente do host lifecycle (Presentation atual fecha em Activity.ON_STOP); histerese térmica/bateria/headroom API30+; Memory Guardian; GPU/ARR; storage/rede/USB/recovery; profiling e homologação física 30–120 min.
 
 HEAD documental observado antes da atualização: f9ea387ee27cd7ce66875d7d2d5760b9426b45d4. Restrições: somente feature/android-foundation, sem main/merge/Windows; minSdk23; sem root/Shizuku/serviços pagos; preservar áudio, MediaSession, fila, letras/sync, Pedidos/ACKs, Biblioteca Offline e desktop.
+
+
+## Continuidade — refatoração assíncrona e auditoria (03/12/2026)
+
+- HEAD de código atual desta etapa: `944a2d5d82fa65bc65e243b5db4f7f151c5fe480` (OfflineRequestStore construtor sem mkdirs). HEAD documental subsequente contém os relatórios desta auditoria.
+- Commits de implementação: `3820b25` AndroidLibraryStore IO; `ab1e72f` CloudRequestStore suspend/IO; `5b5a7c4` UI assíncrona; `bc7f413` exclusões da biblioteca; `4333549` testes concorrentes; `debc5b0` RequestTokenVault IO; `c5be4de` MainActivity token async; `1a1bb87` testes de migração Keystore; `944a2d5` adiar criação da pasta offline para a gravação.
+- Commits intermediários com CI vermelho são conhecidos e documentados: #244/#245 chamadas antigas para API suspend; #246 chamadas antigas de delete; #247 extensão Mutex.withLock e lambda de delete restante; #250 chamadas antigas ao RequestTokenVault. As alterações subsequentes corrigiram esses pontos. Não declarar todo o conjunto aprovado até o run do HEAD final ficar verde.
+- Build #249 / run 47211117192 / commit `4333549`: compilação Kotlin/layout passou; instrumentação secondary-display ainda em execução na última consulta.
+- Build #251 / run 47211456065 / commit `c5be4de`, #252 / run 47211472031 / commit `1a1bb87` e #253 / run 47211676249 / commit `944a2d5`: execuções observadas em andamento; #253 é o gate mais recente que inclui todas as alterações de código desta etapa.
+- Teste novo `AsyncPersistenceInstrumentedTest`: 24 gravações concorrentes, exclusão isolada, JSON preservado, dedupe e cloudVersion. `RequestTokenVaultInstrumentedTest` passou a usar runBlocking com API suspend.
+- `RequestTokenVault` usa Dispatchers.IO para AES/GCM, Android Keystore e SharedPreferences; token legado somente removido após commit do ciphertext.
+- `OfflineRequestStore` não cria mais diretório no construtor/composição; gravação cria diretório no fluxo IO.
+- Pesquisa DeX em `docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md`; auditoria I/O em `docs/ANDROID_IO_MAIN_THREAD_AUDIT_2026-12-03.md`.
+- Pendência: fechar run #253, examinar XMLs e artifact APK; se falhar, corrigir a causa do último HEAD, não os commits intermediários já superados.
+- Próxima prioridade após CI: revisar qualquer I/O residual de preferências; em seguida Activity externa nativa com ActivityOptions API26+, fallback Presentation API23–25, testes de lifecycle e áudio; depois Macrobenchmark/Perfetto/JankStats, histerese térmica, memória, ARR e homologação física.
