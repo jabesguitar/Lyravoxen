@@ -344,3 +344,7 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Artifact `15682117667`, 12.816.316 bytes, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47028835434/artifacts/15682117667).
 - Gradle agora limita workers a 2 e desativa paralelismo de projeto para reduzir risco de HTTP 429; build passou. #133 valida a Ajuda atualizada e está em andamento.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-132.md`.
+
+
+
+- Índice cronológico das builds #119–#134 criado em `docs/ANDROID_BUILD_INDEX.md`. Último APK aprovado: #132; #133/#134 ainda em andamento.
