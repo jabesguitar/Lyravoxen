@@ -106,3 +106,8 @@ A implementação inicial Media3 local-first compila e empacota: CI #56 (4701579
 ## Atualização — fila local após CI #60
 
 A camada de player local evoluiu para seleção múltipla SAF, MediaItems com metadados de título, fila e comandos anterior/próxima/play/pause. CI #60 (47016349727) passou; artefato ID 15677895643, SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd. A fila é atualmente substituída ao selecionar outro conjunto; o próximo refinamento é reconciliar fila persistida e fila do serviço sem reiniciar a reprodução quando já forem iguais.
+
+
+## Atualização após CI #62
+
+A restauração da fila local é agora idempotente: compara a lista de URIs persistidas com a lista ativa de MediaItems e só reconstrói quando necessário. CI #62 passou (47016799403), artefato ID 15676766606, SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0. Próxima extensão é conectar play/pause e metadados do MediaSession ao shell Presentation sem duplicar o player.
