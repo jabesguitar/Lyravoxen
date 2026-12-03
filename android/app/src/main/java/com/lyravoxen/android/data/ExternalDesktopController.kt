@@ -246,7 +246,7 @@ class ExternalDesktopController(
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            val desktopView = ComposeView(this@DesktopPresentation).apply {
+            val desktopView = ComposeView(getContext()).apply {
                 isFocusable = true
                 isFocusableInTouchMode = true
                 setContent {
