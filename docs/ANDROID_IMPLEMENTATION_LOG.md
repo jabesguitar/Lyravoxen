@@ -179,3 +179,26 @@ Fontes e matriz: `docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md`.
 5. Compilar e testar em CI; depois organizar uma única sessão de teste físico do usuário.
 
 **Status honesto:** pesquisa e arquitetura documentadas; implementação desses novos caminhos ainda pendente. APK #23 não satisfaz o requisito de independência total nem de compatibilidade universal.
+
+## 2026-12-03 — primeira prova de conceito de desktop externo e receptor Web
+
+### Código adicionado
+- `data/ExternalDesktopController.kt`: registra DisplayManager.DisplayListener, procura displays Presentation ativos, abre uma Presentation com ComposeView, fecha/reabre quando o display desaparece/muda e atualiza snapshot de seção, música, intérprete e letra.
+- `data/WebDesktopReceiver.kt`: servidor HTTP LAN opcional na porta 8765; token aleatório de 192 bits; página HTML responsiva para TV/TV Box; endpoint somente leitura `/state`; polling de 1 segundo; sem upload, acesso a arquivos ou comandos remotos.
+- `MainActivity.kt`: conecta snapshot do workspace ao desktop externo e ao receiver; inicializa detector automaticamente; tela Ajuda oferece iniciar/desligar receiver e copiar URL; Activity encerra receiver ao ser destruída.
+
+### Decisões de segurança
+- O receptor não inicia automaticamente: usuário precisa tocar em Iniciar receptor.
+- A URL contém token aleatório temporário e não deve ser compartilhada fora da rede confiável.
+- O receptor expõe somente estado visual, não arquivos ou comandos.
+- Receptor é encerrado ao destruir a Activity.
+
+### Validação pendente
+- Aguardar GitHub Actions no HEAD atualizado; corrigir erros comprovados.
+- Testar Presentation em aparelho com display externo real.
+- Testar acesso Web por navegador de TV/TV Box na mesma rede, reconexão e desligamento.
+- Testar se a rede Wi-Fi permite comunicação entre clientes.
+- Medir CPU/RAM em aparelho econômico.
+
+### Estado funcional honesto
+Esta é uma primeira camada visual de saída externa. Não representa ainda o Lyravoxen completo no monitor nem independência funcional: player, fila, sincronização, biblioteca, Bíblia e Ao Vivo ainda precisam ser migrados para serviços Android locais. A branch Windows e main permanecem intocadas.
