@@ -59,22 +59,21 @@ class OfflineTestAudioProvider : DocumentsProvider() {
         parentDocumentId == ROOT_DOCUMENT_ID && documentId == AUDIO_DOCUMENT_ID
 
     private fun documentCursor(projection: Array<out String>?): Cursor {
-        val context = checkNotNull(context)
         val file = sourceFile()
         val requested = projection ?: DEFAULT_DOCUMENT_PROJECTION
-        return MatrixCursor(requested).apply {
-            addRow(requested.map { column ->
-                when (column) {
-                    Document.COLUMN_DOCUMENT_ID -> AUDIO_DOCUMENT_ID
-                    Document.COLUMN_DISPLAY_NAME, OpenableColumns.DISPLAY_NAME -> "replacement.mp3"
-                    Document.COLUMN_MIME_TYPE -> "audio/mpeg"
-                    Document.COLUMN_FLAGS -> Document.FLAG_SUPPORTS_THUMBNAIL
-                    Document.COLUMN_SIZE, OpenableColumns.SIZE -> file.length()
-                    Document.COLUMN_LAST_MODIFIED -> file.lastModified()
-                    else -> null
-                } as Any?
-            }.toTypedArray())
-        }
+        val columns = if (OpenableColumns.DISPLAY_NAME in requested) requested else requested + OpenableColumns.DISPLAY_NAME
+        val row: Array<Any?> = columns.map { column ->
+            when (column) {
+                Document.COLUMN_DOCUMENT_ID -> AUDIO_DOCUMENT_ID
+                Document.COLUMN_DISPLAY_NAME, OpenableColumns.DISPLAY_NAME -> "replacement.mp3"
+                Document.COLUMN_MIME_TYPE -> "audio/mpeg"
+                Document.COLUMN_FLAGS -> Document.FLAG_SUPPORTS_THUMBNAIL
+                Document.COLUMN_SIZE, OpenableColumns.SIZE -> file.length()
+                Document.COLUMN_LAST_MODIFIED -> file.lastModified()
+                else -> null
+            }
+        }.toTypedArray()
+        return MatrixCursor(columns).apply { addRow(row) }
     }
 
     private fun sourceFile(): File {
