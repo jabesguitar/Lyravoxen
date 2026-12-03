@@ -139,3 +139,15 @@ A tabela oficial da Motorola separa explicitamente **Wired Display (USB-C)** de 
 A mesma tabela lista como sem Wired Display (mas com wireless/Miracast em muitos casos) modelos como Edge 2021, Edge 2022, Edge 30, Edge 30 Neo, Edge 40/40 Neo, Edge 50/50 Fusion/50 Neo, Edge 60/60 Fusion/60 Neo/60 Pro/60 Stylus, Edge 70/70 Fusion/70 Fusion Plus, Edge 2025, Razr 2023/2024/40/50/60, ThinkPhone 25 e vários Moto G recentes. Isso demonstra que mesmo dentro da linha Edge/razr não se pode generalizar.
 
 Fonte oficial: https://en-emea.support.motorola.com/app/answers/detail/a_id/160550/p/12121
+
+
+## Samsung — exceções importantes na lista oficial (03/12/2026)
+
+A página oficial Samsung Brasil/US confirma saída DeX por cabo/HDMI para séries Galaxy S8–S26, Note8–Note20, Fold/Z Fold2–Z Fold8, Z TriFold, Z Flip7/8, A90 5G e tablets compatíveis. Exceções explicitamente indicadas:
+- Galaxy S26 FE não suporta DeX por cabo HDMI.
+- Galaxy Z Flip7 FE não suporta DeX por HDMI nem wireless DeX.
+- Z Flip de gerações anteriores não é compatível com DeX para TV/monitor.
+- Galaxy Tab S9 FE, S9 FE+, Tab S10 FE/FE+, Tab S10 Lite e alguns modelos A não oferecem HDMI DeX; confirmar a tabela atual por modelo exato.
+- DeX for PC foi descontinuado para aparelhos One UI 7/Android 15+, mas isso não significa que a saída de vídeo cabeada tenha sido removida.
+
+Fontes oficiais: https://www.samsung.com/br/apps/samsung-dex/ · https://www.samsung.com/us/apps/dex/ · https://www.samsung.com/us/support/answer/ANS10001972/
