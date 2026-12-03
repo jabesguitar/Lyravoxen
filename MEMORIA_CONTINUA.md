@@ -462,3 +462,13 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Adicionados guardrails/testes para não confundir USB Host com DP Alt Mode e para exigir evidências antes de classificar DisplayLink/MHL/SlimPort/MyDP.
 - Execuções #102–#104 canceladas quando novos commits chegaram; #105 ainda estava em andamento na última consulta; último commit UI observado `29311e6`. Consultar HEAD/Actions e só considerar APK atual aprovado quando o build do HEAD concluir.
 - Detalhes e limites registrados em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md`.
+
+
+---
+
+## 03/12/2026 — causa raiz do build #107 e correção
+
+- Logs completos do job #107 identificaram erro em `AndroidDisplayDiagnostics.kt`: `Display.realSize` foi usado como propriedade, mas não está disponível assim na API Android/Kotlin usada; referências `realSize`, `x` e `y` não resolviam.
+- Corrigido no commit `8d12c9c`: usar modo físico quando disponível e DisplayMetrics como fallback.
+- Aguardando build do commit corrigido; não marcar APK como aprovado até CI verde.
+- Workflow Android ajustado para `cancel-in-progress: false` para não cancelar jobs ativos a cada commit.
