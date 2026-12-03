@@ -153,7 +153,8 @@ class OfflineRequestStoreInstrumentedTest {
         val externalFile = File(context.cacheDir, "lyravoxen-old-copy-outside.bin").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText(indexJson(externalFile, expiresAt = System.currentTimeMillis() + DAY_MS))
         val providerContext = InstrumentationRegistry.getInstrumentation().context
-        val importSource = File(providerContext.cacheDir, "offline-provider-replacement.mp3").apply { writeBytes(validMp3()) }
+        val providerCache = providerContext.cacheDir.apply { mkdirs() }
+        val importSource = File(providerCache, "offline-provider-replacement.mp3").apply { writeBytes(validMp3()) }
         val sourceUri = Uri.parse("content://${context.packageName}.offline-test-audio/replacement.mp3")
 
         try {
