@@ -835,8 +835,8 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("MODO DESKTOP INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("O Lyravoxen pode abrir sua própria área de trabalho em um monitor reconhecido pelo Android. Isso não exige Samsung DeX, mas exige que o telefone/adaptador consiga fornecer vídeo ao monitor.", color = fg)
-            Text("Se o aparelho não tiver saída de vídeo, use o receptor local pelo navegador de uma Smart TV ou TV Box na mesma rede.", color = Muted, fontSize = 12.sp)
+            Text("O Lyravoxen abre uma área de trabalho própria e interativa no monitor secundário reconhecido pelo Android. Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca e áudio usam os mesmos estados da tela do telefone. Não exige Samsung DeX; exige que o aparelho/adaptador forneça vídeo.", color = fg)
+            Text("Se o aparelho não tiver DP Alt Mode, DisplayLink Direct é uma rota candidata ainda não integrada; o receptor local pelo navegador de Smart TV/TV Box continua como alternativa de rede.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {
             Text("ATALHOS DE TECLADO NO MONITOR", color = Cyan, fontWeight = FontWeight.Bold)
@@ -873,16 +873,16 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("COMO O DESKTOP SE COMPORTA EM CADA SAÍDA", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("Quando o Android expõe um monitor secundário, o Lyravoxen abre sua própria janela desktop nesse monitor. Se usar DisplayLink Presenter, considere que o Presenter normalmente espelha a tela do telefone: gire o aparelho para paisagem para que a interface adaptativa ampla ocupe o monitor. Isso não é a mesma coisa que uma segunda área independente via Presentation.", color = fg)
-            Text("A interface ampla é ativada automaticamente a partir de 600 dp. O tamanho lógico depende da resolução e da densidade configurada pelo fabricante; por isso o mesmo monitor pode apresentar proporções diferentes entre aparelhos.", color = Muted, fontSize = 11.sp)
+            Text("Quando o Android expõe um monitor secundário, o Lyravoxen abre uma Presentation interativa com a interface completa e o mesmo estado do telefone. Em aparelhos com desktop de tela conectada do Android, a própria Activity pode ocupar o monitor. DisplayLink Presenter normalmente espelha a tela do telefone; isso não é uma segunda área independente.", color = fg)
+            Text("O layout externo escolhe modo compacto ou expandido pela largura/altura lógica em dp: telas menores ou de alta densidade usam navegação superior; telas maiores usam barra lateral; ultrawide limita a área principal a 1800 dp.", color = Muted, fontSize = 11.sp)
         }
         CardPanel(surface) {
             Text("CONEXÕES CABEADAS COMPATÍVEIS", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis. Outra possibilidade é um dock com chip DisplayLink genuíno, USB Host/OTG e alimentação adequada, usando o Presenter oficial da Synaptics. Um hub HDMI comum não cria saída de vídeo em celular sem suporte de hardware.", color = fg)
+            Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis, desde que o modelo exato suporte vídeo. DisplayLink Presenter é espelhamento. DisplayLink Direct 2.1.0 é uma rota USB sem root candidata em ARM64/USB Host, mas o SDK ainda não foi integrado enquanto a Synaptics não confirmar licença de produção e custo. Um hub HDMI comum não cria vídeo em celular sem suporte de hardware.", color = fg)
         }
         CardPanel(surface) {
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("O receptor Web transmite a interface de apresentação pela rede local; não transforma a porta USB-C em HDMI. A saída cabeada depende do aparelho ou de hardware DisplayLink. A independência funcional total dos módulos Android ainda está em desenvolvimento.", color = Muted, fontSize = 12.sp)
+            Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
     }
 }
