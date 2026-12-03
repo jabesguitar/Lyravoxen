@@ -548,3 +548,28 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - APK artifact ID 15678519720, tamanho 12.780.471 bytes, SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b.
 - Inclui persistência de fila de áudio por SavedSong, limpeza de fila ao carregar música sem áudio, UI mostrando contagem de faixas vinculadas e workflow com JUnit AudioQueueStore.
 - Próxima etapa: testes unitários de breakpoints do desktop e exibição da faixa atual no painel do telefone; hardware ainda não testado.
+
+
+## CONTINUIDADE — desktop externo por área e sincronização de Bíblia (03/12/2026)
+
+### Trabalho implementado nesta etapa
+- O desktop externo agora apresenta conteúdo contextual por área, em vez de repetir apenas o texto da letra: Letras mostra o bloco ativo; Bíblia mostra referência, versão e versículos; Ao Vivo apresenta o estado do controle; Próxima mostra a pesquisa/link em edição.
+- O snapshot compartilhado ganhou campos para referência/versão/texto bíblico, pesquisa da próxima música e estado remoto.
+- Removida a atualização concorrente redundante do snapshot externo que podia substituir campos de áudio por valores padrão; a atualização única e completa agora mantém estado do player e conteúdo da área juntos.
+- O cartão de conexão externo foi renomeado para não afirmar falsamente que todo display usa USB/HDMI.
+- Adicionado teste JUnit para estabilidade de codificação/normalização da fila de áudio.
+
+### Commits
+- 80fe2d6b3ab7610516791e54b1d6aee6f216f97d — conteúdo contextual no desktop externo.
+- b265f8bdd8c74b36c4fd5cdf6511cc0ec785ea14 — sincronização dos dados Bíblia/Próxima/estado remoto e unificação do snapshot.
+- 3a6424597e16a7dac3126bd42092b7a4c7700f7e — teste de regressão da fila.
+
+### CI
+- Execução #93 (run 47021567591) foi cancelada por push subsequente; não é falha de compilação.
+- Execução #94 (run 47021607817) acionada para a sequência de código/testes e estava em andamento na última consulta. Não distribuir APK até confirmar Kotlin, testes, assemble e upload.
+
+### Pendências de produto
+- Ainda falta teste físico de Presentation/DisplayLink e áudio em aparelho real.
+- A área Próxima e Ao Vivo no desktop externo ainda não é uma paridade completa dos controles Windows; o player Android local e a fila já existem, mas sincronização automática de letras e outras funções precisam ser migradas para serviços locais.
+- Revalidar estado/URI quando provedor de arquivos revoga permissões e melhorar mensagens de erro do player.
+- Continuar sem tocar em main ou nos arquivos Windows.
