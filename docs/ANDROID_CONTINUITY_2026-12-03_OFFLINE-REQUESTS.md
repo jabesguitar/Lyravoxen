@@ -57,3 +57,12 @@ Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emu
 - #168 run 47149346464: 42 unitários +1 instrumentado SUCCESS; XML JUnit conferidos diretamente: 42/42, zero failure/error/skipped. APK artifact 15749180270; reports 15749605673.
 - Esses builds validaram o módulo e a política offline em commits intermediários; não validaram a tela Pedidos integrada, que falhou nos #169–#171 por `savedOffline` fora do escopo.
 - Correção no #173 commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47; run 47150284691 ainda estava in_progress na última consulta.
+
+---
+
+### Build #173/#174 — correção do import ausente
+- #173 run `47150284691` falhou em `MainActivity.kt:1230:101`: `Unresolved reference File`. A correção anterior tinha movido `savedOffline` para o escopo do item, mas faltava importar `java.io.File`.
+- Commit de correção: `ff1801ceb2343869e305dfcf293e5edddb8725d8` — somente o import `java.io.File` foi adicionado em `MainActivity.kt`.
+- Build #174 run `47151164052`, commit `ff1801c`; última consulta: checkout/JDK/SDK/Gradle SUCCESS, etapa compile in_progress, sem artefatos; instrumentation/APK pendentes.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
+- Aguardar CI completo; não declarar aprovado com base em setup concluído.
