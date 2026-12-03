@@ -621,3 +621,13 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #175/#176/#177 já SUCCESS e XML verificados; #180 é a única falha conhecida nesta série: erro "Unresolved reference withContext" em MainActivity.kt linhas 596/814, corrigida nos commits posteriores #181/#182.
 - #179 (run 47155518211, commit 8f957e6) ainda instrumentação em andamento; #182 (run 47155756330, commit 57e4b29 HEAD de código) ainda instrumentação em andamento. Ambos compileDebugKotlin/testDebugUnitTest success; aguardar conclusão e artefatos, especialmente #182.
 - Detalhes/digests e histórico em docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
+
+
+## Build #183 — expansão de testes do catálogo offline (03/12/2026)
+- Commit `174c9956f0dea1b48718b920d0ddefe17c15b881`; run `47157638705`.
+- Added five instrumented tests to OfflineRequestStoreInstrumentedTest: both indices corrupted; purge idempotence; removal idempotence; reload and SHA; partial file visibility.
+- Expected total: 42 unit +10 instrumented (pending XML verification).
+- Last observed: compileDebugKotlin/testDebugUnitTest SUCCESS; KVM/TCG setup SUCCESS; connectedDebugAndroidTest still running; APK/reports pending.
+- Do not claim success until reports XMLs are downloaded and inspected.
+- Prior approved run #182: 42 unit +5 instrumented; artifact APK 15750173619; reports 15750323728.
+- Details: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`.
