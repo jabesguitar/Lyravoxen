@@ -1485,3 +1485,9 @@ HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/androi
 - Requisito telefone-livre: Presentation atual encerra em Activity.ON_STOP e não mantém o desktop quando o usuário troca para outro app no telefone. Priorizar Connected Display/Desktop Windowing Android 16 QPR3 e Activity/task externa quando suportados; Presentation fallback.
 - Não prometer impedir aquecimento: o app reduz sua carga; Android/fabricante mantêm controle térmico. Não controlar clocks nem desabilitar proteções.
 - Estratégia e fontes em docs/ANDROID_POWER_THERMAL_STRATEGY.md; checkpoint/comando em docs/ANDROID_CONTINUITY_2026-12-03_BUILD-233.md.
+
+
+## Atualização CI #238 — 03/12/2026
+- Run: 47176187225 (https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225), commit de código cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- Compilação Kotlin/layout e setup do emulador SUCCESS. connectedDebugAndroidTest em andamento na última consulta. APK e artifacts ainda pendentes.
+- Este é o primeiro run consultado que inclui a camada energética completa; aguardar XML, resultado de todos os 15 instrumentados e geração do APK.
