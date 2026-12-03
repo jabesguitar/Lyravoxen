@@ -553,3 +553,12 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 - Fonte oficial confirma saída de vídeo cabeada no Xiaomi 15; FAQs oficiais negam DP Alt Mode em Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C. Xiaomi Pad Mini diferencia a porta USB-C longa (DP1.4) da curta (sem vídeo).
 - Matriz atualizada em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; compatibilidade é sempre por modelo/variante, nunca por marca.
+
+
+
+## 03/12/2026 — compatibilidade por modelo oficial
+
+- Motorola Smart Connect chart lista modelos com Wired Display USB-C e separa wireless-only; matrix inclui Edge+ 2020/2022/2023, Edge 20 Pro, Edge 30 Fusion/Pro/Ultra, Edge 40 Pro, Edge 50 Pro/Ultra, Edge 2024, Razr 2022/Fold, moto g100/g200, Signature/ThinkPhone.
+- Samsung DeX cabeado inclui S8–S26, Note8–Note20, Fold/Z Fold, Z TriFold e Z Flip7/8, com exclusões S26 FE, Z Flip7 FE e Flip anteriores.
+- Xiaomi 15 saída cabeada documentada; vários Redmi/POCO/Xiaomi recentes sem DP Alt Mode.
+- Matriz oficial consolidada em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; não generalizar por marca.
