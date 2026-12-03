@@ -111,3 +111,13 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016799403/artifacts/15676766606
 - SHA-256: fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0
 - Restauração da fila compara URIs persistidas e fila ativa antes de alterar o player.
+
+
+## Build Android #67 — MediaSession no desktop externo
+
+- Run #67 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017463145
+- Commit: 11bdc9870534f839c51f6434c62fb42bc2ecf893
+- Artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47017463145/artifacts/15677534196
+- SHA-256: 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651
+- O Presentation mostra faixa/estado e permite play/pause via o mesmo MediaController do telefone; tecla Media Play/Pause também aciona.
+- Build #66 falhou por import Context ausente no helper, corrigido e aprovado em #67.
