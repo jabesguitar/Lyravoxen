@@ -164,7 +164,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     LaunchedEffect(audioController, localAudioUris) {
         val controller = audioController
         val uris = localAudioUris.lines().filter { it.isNotBlank() }
-        if (controller != null && uris.isNotEmpty() && controller.mediaItemCount == 0) {
+        val queueAlreadyMatches = controller != null && controller.mediaItemCount == uris.size &&
+            uris.indices.all { index ->
+                controller.getMediaItemAt(index).localConfiguration?.uri?.toString() == uris[index]
+            }
+        if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
                 controller.setMediaItems(uris.map { MediaItem.fromUri(it) })
                 controller.prepare()
