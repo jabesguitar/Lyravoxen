@@ -330,3 +330,47 @@ Fontes: https://developer.android.com/build/releases/agp-9-1-0-release-notes ; h
 Build #144 confirmou que Compose Material3 1.5.0 inclui material3-ripple 1.5.0, cujo Manifest declara minSdk 24. Não elevaremos minSdk sem autorização, nem usaremos tools:overrideLibrary. A documentação oficial do Compose BOM recomenda 2026.09.00 e o mapeamento oficial associa Material3 1.4.0/Compose 1.12.1. O build #145 valida essa linha, mantendo minSdk23, targetSdk35 e toolchain AGP9.1.1/Gradle9.3.1/Kotlin2.5.0/compileSdk37.
 
 Fontes: https://developer.android.com/develop/ui/compose/bom ; https://developer.android.com/develop/ui/compose/bom/bom-mapping ; https://developer.android.com/jetpack/androidx/releases/compose-material3
+
+
+---
+
+## Revisão de repositórios open source para desktop Android — 03/12/2026
+
+A pesquisa encontrou projetos úteis como referência, mas nenhum deve ser copiado sem revisão de arquitetura, versão mínima e licença.
+
+### 1. Taskbar — referência recomendada para UX de desktop
+- Repositório: https://github.com/farmerbb/Taskbar
+- Licença identificada no GitHub: Apache-2.0.
+- Projeto público maduro, com menu iniciar, bandeja de apps recentes, favoritos, teclado/mouse e suporte ao desktop mode Android em dispositivos compatíveis.
+- Uso recomendado: estudar padrões de interação de mouse/teclado, foco, atalhos, menu contextual e navegação desktop.
+- Limite: Taskbar usa o desktop mode fornecido pelo Android em aparelhos compatíveis; não resolve saída física em aparelhos sem vídeo nem substitui o workspace Presentation próprio do Lyravoxen.
+- Decisão: referência de UX; não adicionar como dependência de runtime.
+
+### 2. MagicDesk — referência avançada, não base do app
+- Repositório: https://github.com/mekhontsev/magicdesk
+- Licença identificada: GPL-3.0.
+- Projeto avançado de desktop Android multi-janela, com X11/Wayland, janelas, launcher, áudio, clipboard e integração com ambientes Linux.
+- Requisitos declarados: Android 14+ para APK; desktop gerenciado Android 15+; algumas funções dependem de Shizuku ou root, embora outros recursos possam operar sem eles.
+- Uso recomendado: estudar UX de gerenciamento de janelas, atalhos, foco, organização de áreas de trabalho e fronteiras de privilégios.
+- Limite: Android 14+ conflita com a meta de compatibilidade do Lyravoxen desde API 23; GPL-3.0 e dependências privilegiadas exigem avaliação jurídica/técnica antes de qualquer incorporação.
+- Decisão: não usar como base nem adicionar Shizuku/root como requisito.
+
+### 3. OpenDisplay Android — não atende ao sentido principal do projeto
+- Repositório: https://github.com/josepacelli/opendisplay-android
+- É um cliente para usar um telefone/tablet Android como monitor secundário de um Mac/PC, com streaming H.264 por Wi-Fi/USB.
+- Uso possível: referência de transporte de vídeo/latência e UI adaptativa; não serve como base do desktop Lyravoxen que roda no telefone e exibe sua própria interface em monitor externo.
+- Decisão: não integrar ao fluxo principal.
+
+### Diretriz técnica consolidada
+- Manter shell e estado do Lyravoxen próprios em Compose + Presentation/DisplayManager, sem depender de APIs ocultas, root ou Shizuku.
+- Em Android 16 QPR3 e aparelhos compatíveis, adaptar a Activity para desktop windowing do sistema e permitir janelas/redimensionamento; essa capacidade é complementar, não requisito universal.
+- Usar Taskbar como referência de ergonomia de desktop e MagicDesk como leitura de arquitetura avançada; não importar código até auditar dependências/licenças e compatibilidade com minSdk 23.
+- Não sacrificar aparelhos modestos para adotar recursos de Android 14/15/16 que podem ser opcionais.
+
+### Fontes consultadas
+- Android connected displays (03/03/2026): https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- Android Presentation: https://developer.android.com/reference/android/app/Presentation
+- Android DisplayManager: https://developer.android.com/reference/android/hardware/display/DisplayManager
+- Taskbar (Apache-2.0): https://github.com/farmerbb/Taskbar
+- MagicDesk (GPL-3.0): https://github.com/mekhontsev/magicdesk
+- OpenDisplay Android: https://github.com/josepacelli/opendisplay-android
