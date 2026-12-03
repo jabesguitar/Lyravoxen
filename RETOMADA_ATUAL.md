@@ -442,3 +442,14 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Pesquisa oficial confirmou: Android 16 QPR3 connected display apenas em dispositivos suportados; DP Alt Mode depende de hardware; DisplayLink Presenter usa espelhamento USB/OTG, com limites oficiais de um monitor até 1080p, restrição de conteúdo protegido, Ethernet USB não suportada e possível conflito de energia/USB Host.
 - Xiaomi Redmi Note 13 4G/5G não oferece saída de vídeo com fio, embora aceite OTG; DisplayLink é a rota física alternativa a investigar. Moto G32/G9 Play/G7 Play não foram confirmados com DP Alt Mode.
 - Próxima grande etapa funcional: player Android local com Media3/MediaSessionService, seleção persistente de MP3/WAV via Storage Access Framework, fila e estado compartilhado com o desktop. O app atual ainda depende do computador Windows para alguns comandos; independência total não está concluída.
+
+
+## CONTINUIDADE — build #48 e robustez de monitor (03/12/2026)
+
+- CI #48 (run ID 47014874054) concluiu com sucesso: compilação Kotlin, geração do APK debug e upload do artefato.
+- Commit validado pelo CI: bfce4da5446ac573312508db3c4be5f36b975269.
+- Artefato: Lyravoxen-Android-APK-debug, ID 15675414934, SHA-256 9c72fb101ef8a72f58979b10f4d7854b12051b0ca5e3ff5f08116985efccbb63. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47014874054
+- Após o build #48, ExternalDesktopController.kt foi endurecido para selecionar a tela Presentation ligada com maior resolução disponível, validar conexão/estado, tratar hot-plug e religamento, e descartar apresentações inválidas. Commit: 7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35.
+- A Ajuda Android agora explica a diferença entre desktop independente via Presentation e espelhamento do DisplayLink Presenter, orientando rotação para paisagem no modo espelhado. Commit: a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a.
+- Atenção: o APK do build #48 não contém essas duas alterações posteriores. O próximo build Android precisa validá-las.
+- Próxima etapa: auditar e implementar player Android local-first com Media3 + MediaSessionService + Storage Access Framework; em seguida, integração dos controles e estado com desktop externo. Ainda não há validação física em aparelhos ou docks.
