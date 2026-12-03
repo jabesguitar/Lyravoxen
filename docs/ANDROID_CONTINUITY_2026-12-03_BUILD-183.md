@@ -107,3 +107,11 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Rep
 6. ACK setnext/reconexão; nunca remover pedido quando resposta é ambígua.
 7. Testar foco/teclado/mouse/hot-plug/multimonitor e fazer homologação física.
 
+
+
+## Atualização de estado — Build #199 em validação (03/12/2026)
+- #196 run `47159150222` falhou por causa real: overloads duplicadas para `playOfflineCopy` e `removeOfflineCopy`. Corrigido na ponta com uma única definição de cada em commit `87beddc89479d51ee767062f1b2b78f065af6aa8`.
+- Build #199 run `47159759808`, para o commit acima: checkout/JDK17/SDK/Gradle success; compilação Kotlin/Compose em andamento no último poll, instrumentação, APK e upload ainda pendentes.
+- Verificação estática no HEAD: 1 handler de cada; 3 slots Biblioteca Offline nos layouts da Activity/Presentation; enum e branch presentes; remoção antiga do path antigo no OfflineRequestStore usa `managedFile()`.
+- A instrumentação #199 deve confirmar 42 unit +11 instrumentados; conferir XMLs quando run terminar.
+- Próxima ação: acompanhar #199, abrir logs se falhar, baixar os XMLs e APK se passar. Depois adicionar pause/resume à tela para não deixar o botão remover bloqueado por faixa em playback, criar UI instrumentation e continuar WorkManager API23/Keystore/ACK.
