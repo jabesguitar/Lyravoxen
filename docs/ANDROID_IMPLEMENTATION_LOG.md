@@ -396,3 +396,8 @@ CI #72 (run ID 47017970525) aprovado. Commit: a554a3c0797bc1edf5035e069880d36a60
 ## CI #78 — JUnit no pipeline Android
 
 CI #78 (run ID 47018478049) passou no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55. A etapa 1 executa compilação e :app:testDebugUnitTest; os testes de AudioQueueStore passaram. Etapas assembleDebug e upload também aprovadas. Artefato ID 15678635589; 12.777.728 bytes; SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. A partir daqui, cada alteração Android é verificada por testes unitários de fila antes de gerar APK.
+
+
+## CI #81 — breakpoint e composição compacta Presentation
+
+CI #81 (run ID 47019065295) passou no commit 760164254751624fb88f18ad7fb2ba19a05308ad. Artefato ID 15678487200; 12.777.886 bytes; SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. DesktopWorkspace usa BoxWithConstraints e modo compacto para largura abaixo de 900dp ou altura abaixo de 540dp: reduz menu, margens e fontes, simplifica rodapé. Teclas de navegação foram ajustadas para preservar foco com setas simples. Ainda é necessária inspeção visual em 4:3/16:9 e densidades reais.
