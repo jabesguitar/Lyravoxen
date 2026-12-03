@@ -30,9 +30,9 @@ class LocalAudioService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
-        mediaSession?.runCatching { release() }
+        mediaSession?.release()
         mediaSession = null
-        player?.runCatching { release() }
+        player?.release()
         player = null
         super.onDestroy()
     }
