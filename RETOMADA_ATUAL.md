@@ -530,3 +530,12 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Desktop Presentation agora adapta padding, tipografia, largura do menu e painel quando maxWidth <900dp ou maxHeight <540dp; removeu navegação duplicada no rodapé para liberar espaço.
 - PageUp/PageDown avançam blocos; Ctrl+Setas também. Setas simples ficam disponíveis para navegação de foco/controles, evitando bloquear mouse/teclado.
 - O CI confirma compilação e APK, mas não prova layout visual em cada proporção/densidade. Matriz 4:3/16:9, 720p/1080p ainda precisa ser executada em hardware real.
+
+
+## BIBLIOTECA ANDROID VINCULADA AO ÁUDIO — CI #85 (03/12/2026)
+
+- SavedSong agora persiste audioUris junto com título, artista, URL e letra. Formato antigo continua compatível: audioUris ausente é interpretado como fila vazia.
+- Ao salvar música, a fila SAF selecionada é associada à música. Ao carregar, o app restaura a fila e prepara o MediaSession; se a música não tiver áudio vinculado, pausa e limpa fila anterior para evitar tocar áudio da música errada.
+- CI #85 passou no commit d0d8877854b83455e32738fdfa67d41cd386235e. Testes JUnit, assembleDebug e upload passaram.
+- Artefato ID 15677649969, 12.780.298 bytes, SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47019786826
+- Pendência: testar associação/retorno em aparelho físico e garantir que as permissões SAF continuam válidas após reinício e mudança de provedor de arquivos.
