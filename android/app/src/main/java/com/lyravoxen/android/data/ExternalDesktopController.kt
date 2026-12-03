@@ -43,7 +43,9 @@ data class DesktopSnapshot(
     val lyrics: String = "Conecte um monitor compatível para abrir a área de trabalho Lyravoxen.",
     val status: String = "Modo independente",
     val blocks: List<String> = emptyList(),
-    val currentBlock: Int = 0
+    val currentBlock: Int = 0,
+    val audioTitle: String = "",
+    val audioPlaying: Boolean = false
 )
 
 /**
@@ -51,10 +53,15 @@ data class DesktopSnapshot(
  * This does not create HDMI capability: the phone, adapter or receiver must provide a display
  * that Android can enumerate.
  */
+object ExternalDesktopAudioBridge {
+    @Volatile var onToggle: (() -> Unit)? = null
+}
+
 class ExternalDesktopController(
     context: Context,
     private val onSectionSelected: (String) -> Unit = {},
-    private val onBlockStep: (Int) -> Unit = {}
+    private val onBlockStep: (Int) -> Unit = {},
+    private val onAudioToggle: () -> Unit = {}
 ) : DisplayManager.DisplayListener {
     private val appContext = context.applicationContext
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -119,7 +126,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle).also {
                 presentation = it
                 it.show()
             }
@@ -140,7 +147,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle).also {
                 presentation = it
                 it.show()
             }
@@ -181,7 +188,8 @@ class ExternalDesktopController(
         display: Display,
         initial: DesktopSnapshot,
         private val onSectionSelected: (String) -> Unit,
-        private val onBlockStep: (Int) -> Unit
+        private val onBlockStep: (Int) -> Unit,
+        private val onAudioToggle: () -> Unit
     ) : Presentation(presentationContext, display) {
         private var current by mutableStateOf(initial)
 
@@ -197,7 +205,8 @@ class ExternalDesktopController(
                                 current = current.copy(section = section)
                                 onSectionSelected(section)
                             },
-                            onBlockStep = onBlockStep
+                            onBlockStep = onBlockStep,
+                            onAudioToggle = onAudioToggle
                         )
                     }
                 }
@@ -219,6 +228,7 @@ class ExternalDesktopController(
                 KeyEvent.KEYCODE_F3 -> { onSectionSelected("Próxima"); current = current.copy(section = "Próxima"); return true }
                 KeyEvent.KEYCODE_F4 -> { onSectionSelected("Bíblia"); current = current.copy(section = "Bíblia"); return true }
                 KeyEvent.KEYCODE_F5 -> { onSectionSelected("Ajuda"); current = current.copy(section = "Ajuda"); return true }
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { onAudioToggle(); return true }
             }
             return super.onKeyDown(keyCode, event)
         }
@@ -233,7 +243,8 @@ class ExternalDesktopController(
 private fun DesktopWorkspace(
     snapshot: DesktopSnapshot,
     onSection: (String) -> Unit,
-    onBlockStep: (Int) -> Unit
+    onBlockStep: (Int) -> Unit,
+    onAudioToggle: () -> Unit
 ) {
     val navy = Color(0xFF07172E)
     val panel = Color(0xFF102744)
@@ -356,6 +367,12 @@ private fun DesktopWorkspace(
                 }
             }
             Spacer(Modifier.weight(1f))
+            if (snapshot.audioTitle.isNotBlank()) {
+                Text(snapshot.audioTitle, color = white, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = onAudioToggle) {
+                    Text(if (snapshot.audioPlaying) "Pausar áudio" else "Tocar áudio", color = cyan, fontSize = 11.sp)
+                }
+            }
             Text("Mouse • Teclado • USB / HDMI", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
