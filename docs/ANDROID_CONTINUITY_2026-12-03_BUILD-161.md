@@ -44,3 +44,11 @@ Não alterar Windows/PC, main ou fazer merge. Preservar minSdk 23. Não integrar
 - GitHub Actions run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
 - Commit de código: `5999abcb015d145b7968aa587f327c7690d2f8a2`.
 - Estado na atualização documental: `in_progress`; resultado final ainda não observado.
+
+
+## Pesquisa open source — desktop Android (03/12/2026)
+- Taskbar (Apache-2.0) avaliado como referência de UX para menu, atalhos, mouse/teclado e desktop mode; não é solução universal de saída física e não será dependência de runtime.
+- MagicDesk (GPL-3.0; Android 14+ e desktop gerenciado 15+) avaliado apenas como referência avançada; não atende minSdk 23 como base e não adicionaremos Shizuku/root como requisito.
+- OpenDisplay Android é o sentido inverso (Android como monitor de PC), não serve como núcleo do desktop do telefone.
+- Pesquisa registrada em docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md, commit 64aa8c984e7bea367fe146bb7d266f1ca0f56647.
+- Diretriz: manter Compose + Presentation/DisplayManager; usar connected display Android 16 QPR3 como complemento em aparelhos compatíveis, sem depender disso para os demais.
