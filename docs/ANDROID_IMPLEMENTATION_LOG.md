@@ -213,3 +213,49 @@ Esta é uma primeira camada visual de saída externa. Não representa ainda o Ly
 ## 03/12/2026 — Correção de erro Kotlin no desktop externo
 
 Build Android #34 falhou por importação explícita indevida de `androidx.compose.foundation.layout.weight` em `ExternalDesktopController.kt` (linha 17). A compilação reportou acesso à propriedade interna `RowColumnParentData?.weight`. Removida apenas a importação; chamadas `Modifier.weight(...)` e estrutura visual foram preservadas. Commit corretivo: `4647dce22eff3c2b7bfd7c0868a7598e7442df21`. Aguardar/confirmar nova execução CI antes de considerar resolvido.
+
+## ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — CONTROLES REAIS NO DISPLAY EXTERNO
+
+### Estado verificado antes desta etapa
+- A execução Android #35 (run ID 47010659788), commit 4647dce22eff3c2b7bfd7c0868a7598e7442df21, concluiu com sucesso: compilação Kotlin, assembleDebug e upload do artefato.
+- Artefato #35: Lyravoxen-Android-APK-debug, ID 15674401079, ZIP 9.577.764 bytes, expiração 17/12/2026.
+- Branch de trabalho: feature/android-foundation.
+- Nenhum arquivo Windows foi alterado e nenhum merge foi realizado.
+
+### Implementação Android realizada nesta etapa
+- ExternalDesktopController.kt agora recebe callbacks para navegação e avanço/retorno entre blocos de letra.
+- O workspace no display externo oferece as mesmas seções da navegação Android (Ao vivo, Letras, Próxima, Bíblia e Ajuda); ao selecionar uma seção, a tela principal do telefone acompanha a seleção.
+- Na seção Letras, os comandos Bloco anterior/Próximo bloco alteram o bloco ativo na tela do telefone e atualizam a saída ExternalProjectionController.
+- DesktopSnapshot agora carrega os blocos e o índice ativo, mantendo telefone e Presentation sincronizados.
+- MainActivity.kt conecta a seleção externa e a navegação dos blocos ao estado real já existente.
+- Correção preventiva: callbacks foram passados explicitamente ao objeto DesktopPresentation, evitando referência inválida da classe aninhada ao controlador externo.
+
+### Commits desta etapa
+- d01727b194dace218aa4241b4bd58a25074ebd64 — navegação e controles de blocos no display externo.
+- 6c6f815ae761355f3b71e6046c8b977a9994e32d — integração com o estado compartilhado de MainActivity.
+- 756a4be10800f325a55c798bd661dd87973bc206 — passagem correta dos callbacks para Presentation.
+
+### CI desta etapa
+- Run #37, ID 47011715739, foi cancelado automaticamente após novo push corretivo; não é build aprovado nem falha de compilação.
+- Run #38, ID 47011760096, acionado para o commit corretivo; estava na fila na última consulta. Aguardar o resultado final e confirmar artefato antes de distribuir.
+
+### Pesquisa técnica complementar
+- Media3/ExoPlayer + MediaSessionService é a arquitetura Android oficial recomendada para reprodução local e em segundo plano; Media3 é open source e distribuído sob Apache 2.0. Será a base preferida para o futuro player Android, sem APIs pagas.
+- Storage Access Framework permite selecionar MP3/WAV sem permissão ampla de armazenamento; é necessário persistir a autorização URI para acesso após reiniciar o aparelho.
+- XDesk é GPL-3.0 e foi estudado apenas como referência de UX/arquitetura; não foi copiado nem incorporado.
+- DisplayLink continua dependente de hardware genuíno e do Presenter oficial; não é solução universal para hubs HDMI comuns.
+
+### Estado honesto e pendências
+- O display externo agora tem navegação ligada ao workspace do telefone e controle funcional de blocos de letra; ainda não é paridade completa com o Windows nem uma área operacional independente para player, fila, Bíblia e biblioteca.
+- O receptor Web permanece somente leitura nesta etapa.
+- Ainda falta implementar player local Android com serviço de mídia, biblioteca de áudio persistente/offline, fila local, sincronização independente, Bíblia/cache robusto e controles operacionais completos no display externo e receptor Web.
+- O teste físico integrado continua pendente; não há validação de HDMI/DeX/DisplayLink em aparelho real.
+
+### Próxima ação
+1. Confirmar Run #38 e baixar o artefato correspondente ao commit 756a4be se aprovado.
+2. Implementar player local Android com Media3, MediaSessionService e seleção de arquivos pelo Storage Access Framework, preservando as funções já existentes.
+3. Migrar fila e estado operacional para serviços locais, para que Android funcione sem PC/Windows.
+4. Evoluir o display externo e receptor Web para consumir a mesma fonte de estado e ações locais.
+5. Atualizar este registro após cada etapa e manter o trabalho exclusivamente em feature/android-foundation.
+
+Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, não copiar código GPL/proprietário sem análise de licença e não declarar teste físico sem realizá-lo.
