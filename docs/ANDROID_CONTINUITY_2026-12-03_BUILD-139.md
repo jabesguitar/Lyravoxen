@@ -30,3 +30,26 @@ Somente branch Android. Nenhuma alteração em Windows/PC, `main`, merge ou rele
 
 ## Próxima ação
 Consultar resultado completo do build #139; corrigir somente falhas comprovadas; planejar camada instrumentada de Presentation, foco e hot-plug. Homologação HDMI/DP exige aparelho, cabo/dock e monitor reais.
+
+
+## Pesquisa complementar — connected displays e entrada desktop (03/12/2026)
+
+Fontes oficiais Android:
+- Connected displays: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays
+- Android 16 QPR3 connected display: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- Display secundário simulado: https://source.android.com/docs/core/display/multi_display/testing-dev-environment
+- Input compatibility Compose: https://developer.android.com/develop/ui/compose/touch-input/input-compatibility-on-large-screens
+
+### Conclusões
+1. Android 16 QPR3 oferece desktop windowing/connected display em aparelhos suportados, com janelas livres/maximizadas e mouse/teclado. É capacidade do sistema/OEM em modelos selecionados, não universal e não deve ser confundida com a Presentation própria do Lyravoxen nem com suporte físico em qualquer USB-C.
+2. O app não deve presumir que Display/configuração permaneça constante: resolução, refresh e densidade podem mudar. Deve consultar métricas dinamicamente, usar dp e preservar/restaurar estado quando Activity for movida/recriada.
+3. Em Compose, Button/clickable geralmente participa da navegação por teclado; componentes customizados precisam de foco explícito e grupos de foco em estruturas complexas. Testar interface sem mouse, incluindo Tab/setas/Enter.
+4. Homologação desktop precisa cobrir clique direito/context menu, hover/cursor, scroll de roda/trackpad e drag-and-drop. Clique primário isolado não aprova entrada desktop completa.
+5. AOSP documenta display secundário simulado como método rápido para testar multi-display. Isso testa UI/Presentation, mas não comprova DP Alt Mode, HDMI, dock ou compatibilidade elétrica.
+
+### Validação incremental
+- Adicionar etapa SIMULATED DISPLAY antes da homologação de cabo: ativar Force desktop mode nas opções do desenvolvedor, reiniciar se solicitado, criar display simulado e interagir com mouse/teclado.
+- Separar resultados: UI em display simulado; Presentation em display secundário; teste físico DP/HDMI por SKU; transporte USB gráfico apenas se autorizado.
+- Próxima auditoria de código: foco visível/Tab/setas, clique direito, hover, drag-and-drop, scroll e revalidação de configuração/densidade.
+
+Esta pesquisa não altera a matriz de compatibilidade por SKU nem prova saída física em qualquer aparelho. Nenhum teste físico foi realizado.

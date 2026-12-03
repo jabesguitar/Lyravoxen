@@ -77,3 +77,20 @@ Um modelo só passa para **Testado fisicamente** quando:
 - Pesquisa de tecnologias: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
 - Licença Direct: `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
 - Builds: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-*.md`.
+
+
+## Etapa pré-hardware — display secundário simulado
+
+A documentação AOSP recomenda um display simulado, de propriedade do sistema, para validar apps multi-display antes de conectar hardware real. Em ambiente Android compatível, habilitar **Force desktop mode** nas opções de desenvolvedor, reiniciar se solicitado, criar display simulado e abrir o Lyravoxen nele com mouse/teclado.
+
+| ID | Teste | Procedimento | Critério | Status |
+|---|---|---|---|---|
+| SIM-001 | Workspace em display simulado | Criar display secundário simulado e abrir o Lyravoxen | Presentation abre, usa métricas do display e telefone mantém estado | Pendente |
+| SIM-002 | Navegação teclado | Percorrer interface sem mouse usando Tab, setas, Enter e F1–F5 | Foco visível, ordem previsível e ações corretas | Pendente |
+| SIM-003 | Mouse/trackpad | Testar clique primário/secundário, hover, scroll e arrasto | Ações não dependem de toque e UI não bloqueia | Pendente |
+| SIM-004 | Mudança de configuração | Alterar tamanho/densidade/resolução ou recriar display | UI se recompõe sem perder dados essenciais | Pendente |
+| SIM-005 | Remoção/recriação | Remover e criar novamente com app aberto | Presentation encerra sem crash e recupera conforme política | Pendente |
+
+**Limite:** display simulado não comprova DP Alt Mode, HDMI/DP/VGA físico, USB Host, PD, temperatura, latência de cabo ou compatibilidade do SKU. Esses itens continuam em HW-001–HW-020.
+
+Fonte: https://source.android.com/docs/core/display/multi_display/testing-dev-environment
