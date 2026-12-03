@@ -76,3 +76,8 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DE feature/andro
 
 ### Correção da auditoria estática de I/O — revisão de call sites
 Após inspecionar o contexto completo de cada chamada em MainActivity, a anotação anterior sobre `OfflineRequestStore.all()` foi refinada: os call sites observados para a Biblioteca Offline estão dentro de `withContext(Dispatchers.IO)`/LaunchedEffect IO. Portanto, não classificar essas chamadas como I/O comprovado na main thread. O risco confirmado está em `AndroidLibraryStore.all()/save()/delete()` e `CloudRequestStore.all()/merge()/remove()/cloudVersion()`, chamados diretamente durante inicialização/handlers e após retorno da rede. Ambos usam SharedPreferences e parse JSON; o sync de Pedidos atualmente retorna ao contexto chamador após fetch IO e executa merge/all no contexto da UI. Próxima auditoria deve mover essas operações para IO com serialização/mutex e manter ACK/estado durável. `OfflineRequestStore` continua exigindo IO, mas seus call sites inspecionados já usam dispatcher IO.
+
+
+## Atualização de andamento — build #243
+
+Consulta posterior ao checkpoint confirmou que o passo `1 - Compile Android layout and Kotlin sources` concluiu com sucesso e que o setup do emulador/KVM também passou. A etapa `1b - Run Android instrumentation tests on a secondary-display emulator` estava em execução; geração APK e upload permaneciam pendentes. Portanto, a correção Java passou pela compilação principal, mas a fixture ainda não tem confirmação funcional até os instrumentados concluírem.
