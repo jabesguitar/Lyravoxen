@@ -1348,3 +1348,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 3. Testar playlist paused/playing e inexistência de arquivo; ampliar testes instrumentados de OfflineLibraryScreen sem nova dependência pesada se possível.
 4. WorkManager cleanup API23, Android Keystore para requests_token/ADMIN_TOKEN com migração segura, ACK setnext/reconexão.
 5. Testes de foco, teclado, mouse, hot-plug, multi-monitor; homologação física depois.
+
+
+## Estado atual #202 — 03/12/2026
+- HEAD: `6896aeca852d12fa0e8ee3f88f6652a0992f74ee`.
+- #199/#200/#201/#202 estão em workflows paralelos devido pushes sequenciais; todas passaram compile, #199–#201 instrumentação ativa, #202 também instrumentação ativa; no último poll, APK/upload pendentes. Logs BlobNotFound enquanto ativo não indicam falha.
+- #202 é run 47160178407 e cobre a ponta atual (UI Biblioteca Offline + reprodução/remoção de Media3 com fila pausada).
+- Não criar mais commits android até #202 terminar.
+- Detalhes/retomada: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md.
