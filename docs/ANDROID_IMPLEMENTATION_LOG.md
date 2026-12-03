@@ -1426,3 +1426,7 @@ O usuário aprovou todas as proteções preventivas já propostas e a ampliaçã
 - Macrobenchmark é recomendado para fluxos Jetpack Compose e pode gerar traces/JSON.
 - Media3 recomenda Player/MediaSession dentro de MediaSessionService para playback em background.
 - Connected Displays Android 16 QPR3 é condicionado a dispositivos suportados; ActivityOptions.setLaunchDisplayId desde API26 depende de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS.
+
+
+### Achado adicional — I/O síncrono no caminho de UI
+A auditoria estática de `MainActivity.kt` identificou chamadas diretas a `OfflineRequestStore.all()` em inicialização/handlers. O método lê o índice privado `index.json` por `readRecords()` e faz parse JSON sob lock. Também há chamadas diretas a `AndroidLibraryStore.all()`, que lê SharedPreferences e parseia JSON. O StrictMode debug pode expor estas operações. Próxima correção deve introduzir carregamento assíncrono e cache/coalescência, serializar mutações para evitar perda de dados e manter player/MediaSession fora desse refactor. Não foi feita alteração funcional neste checkpoint.
