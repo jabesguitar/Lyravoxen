@@ -271,3 +271,10 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Registro individual: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`; resumo #113–#118: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-113-118.md`.
 - Descoberta nova: DisplayLink Direct 2.1.0 suporta USB Android sem root e envio direto de frames, potencial rota de desktop independente em aparelhos ARM64/USB Host sem DP Alt Mode. SDK proprietário; licença e custo/redistribuição precisam de confirmação antes de integrar. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
 - Próxima ação: decidir a licença do DisplayLink Direct; em paralelo, seguir auditoria do desktop Presentation e testes automatizados. Ainda não há homologação física. Windows e `main` permanecem intocados.
+
+
+
+## Build #119 aprovada — 03/12/2026
+
+- Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: Kotlin/recursos + JUnit, assembleDebug e upload passaram. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026550123/artifacts/15681684005).
+- Controller usa contexto consistente da Presentation e consulta DisplayManager para validar display atual em vez de confiar em objeto antigo. Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
