@@ -474,3 +474,14 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Link Actions: https://github.com/jabesguitar/Lyravoxen/actions/runs/47015797001
 - Isso valida compilação e empacotamento; ainda não valida reprodução em aparelho, notificação em segundo plano, persistência de URI em todos os provedores, nem compatibilidade física com monitores.
 - Próxima ação: teste de áudio local em Android 6+ (SAF, MP3/WAV, pausa/retomada, segundo plano e reabertura); depois evoluir playlist, metadados e sincronização com o desktop externo.
+
+
+## VALIDAÇÃO DA FILA DE ÁUDIO — CI #60 (03/12/2026)
+
+- CI #60 (run ID 47016349727) passou no commit ccf1cc560dbf75084ddc05fa8f3432733e79689f.
+- Compilação Kotlin, assembleDebug e upload concluídos com sucesso.
+- Artefato: Lyravoxen-Android-APK-debug, ID 15677895643, 12.770.426 bytes, SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727
+- Tela Letras agora seleciona múltiplos arquivos via SAF, monta fila local, apresenta contagem, oferece anterior/tocar/pausar/próxima e define título de faixa para metadados do MediaSession. A fila/URIs são persistidos em preferências.
+- Limite atual: seleção de novo conjunto substitui a fila anterior; não há ainda gestão/ordenação individual de faixas nem teste real de reprodução em aparelho. O arquivo continua no local original.
+- Próximo: comparar fila persistida com fila ativa do serviço para evitar restauração obsoleta, validar acesso URI após reinício e testar controles de mídia em aparelho.
