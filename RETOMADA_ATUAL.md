@@ -429,3 +429,16 @@ Limitações: DisplayLink oficial documenta 1 monitor até 1080p, OTG/USB Host, 
 6. Automatizar testes de estado, reconexão de display, diferentes densidades/resoluções e fluxo de mídia.
 
 Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade física sem teste/documentação específica.
+
+
+## Estado de continuidade — 03/12/2026, etapa de desktop adaptável
+
+- Build #44 (`47014034619`) confirmado verde e artefato #44 disponível; ele não contém os diagnósticos e ajustes posteriores.
+- Diagnóstico de hardware foi implementado em `MainActivity.kt` no commit `f254c28`.
+- Manifesto declara `resizeableActivity=true` no commit `c030828`.
+- Desktop externo recebeu navegação de teclado no commit `0fe0948`: setas/PageUp/PageDown para blocos; F1–F5 para áreas.
+- Layout principal ativa a composição ampla a partir de 600dp no commit `bfce4da`, para acomodar telas externas de densidade alta/720p.
+- CI consolidado para as alterações até `0fe0948`: run #47 foi cancelado por push posterior, não falha. Run #48, ID `47014874054`, commit `bfce4da`, está em execução e inclui diagnóstico, manifesto, teclado e breakpoint. Aguardar resultado.
+- Pesquisa oficial confirmou: Android 16 QPR3 connected display apenas em dispositivos suportados; DP Alt Mode depende de hardware; DisplayLink Presenter usa espelhamento USB/OTG, com limites oficiais de um monitor até 1080p, restrição de conteúdo protegido, Ethernet USB não suportada e possível conflito de energia/USB Host.
+- Xiaomi Redmi Note 13 4G/5G não oferece saída de vídeo com fio, embora aceite OTG; DisplayLink é a rota física alternativa a investigar. Moto G32/G9 Play/G7 Play não foram confirmados com DP Alt Mode.
+- Próxima grande etapa funcional: player Android local com Media3/MediaSessionService, seleção persistente de MP3/WAV via Storage Access Framework, fila e estado compartilhado com o desktop. O app atual ainda depende do computador Windows para alguns comandos; independência total não está concluída.
