@@ -303,3 +303,7 @@ Pesquisa atualizada: Android 16 QPR3 connected display existe em modelos suporta
 Projetos Dextop e android-display-extend foram estudados como referência de desktop/display; ambos GPL-3.0 e não foram incorporados. Preferir APIs públicas Android e desktop próprio sem exigir root/Shizuku para fluxo principal.
 
 Última evolução: commit `d5a5b2b` modernizou o shell externo com barra superior, lançador lateral, área de trabalho e barra de tarefas persistente. Run #39 (47012660683) em andamento na última consulta. Windows e `main` continuam intocados; trabalho exclusivamente na branch `feature/android-foundation`.
+### Continuação técnica — compatibilidade e apresentação única
+- Reduzido `minSdk` Android de 26 para 23 (Android 6.0), ampliando suporte sem ainda prometer Android 5.x.
+- Removido o uso ativo de duas `Presentation` concorrentes: o botão na tela principal agora alterna o mesmo desktop gerido por `ExternalDesktopController`, evitando uma segunda janela de projeção sobre o desktop.
+- Commits: `2ec5abf`, `1d199ea`, `bc3d73e`, `ad576f2`. Build final das alterações posteriores ao run #38 ainda precisa ser confirmado.
