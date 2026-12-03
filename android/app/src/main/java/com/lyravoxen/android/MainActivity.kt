@@ -241,6 +241,32 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             )
         )
     }
+    fun loadSavedSong(song: SavedSong) {
+        title = song.title
+        artist = song.artist
+        url = song.url
+        lyrics = song.lyrics
+        val savedUris = AudioQueueStore.decode(song.audioUris)
+        localAudioUris = AudioQueueStore.encode(savedUris)
+        localAudioName = if (savedUris.isEmpty()) "" else "${savedUris.size} faixa(s) vinculada(s) à música"
+        currentAudioTrack = ""
+        currentBlock = 0
+        projectedText = splitStanzas(song.lyrics).firstOrNull().orEmpty()
+        prefs.edit()
+            .putString("local_audio_uris", localAudioUris)
+            .putString("local_audio_name", localAudioName)
+            .apply()
+        audioController?.let { controller ->
+            if (savedUris.isEmpty()) {
+                controller.pause()
+                controller.clearMediaItems()
+            } else {
+                controller.setMediaItems(savedUris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
+                controller.prepare()
+            }
+        }
+    }
+
     val bg = if (light) Color(0xFFF1F5FA) else Navy
     val surface = if (light) Color.White else Panel
     val fg = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
@@ -257,7 +283,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
     fun saveSong() {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
-        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis()))
+        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), localAudioUris))
         savedSongs = store.all()
     }
     fun loadBibleBooks() {
@@ -309,7 +335,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                             { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
                             url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
-                            savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
+                            savedSongs, { song -> loadSavedSong(song) },
                             { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
                             currentBlock, { idx, block -> currentBlock = idx; projectedText = block;  },
                             projectedText, bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
@@ -337,7 +363,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                         pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                         { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
                         url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
-                        savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
+                        savedSongs, { song -> loadSavedSong(song) },
                         { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
                         currentBlock, { idx, block -> currentBlock = idx; projectedText = block }, projectedText,
                         bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
