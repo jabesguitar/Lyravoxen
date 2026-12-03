@@ -85,3 +85,20 @@ Build verde em emulador não equivale a homologação em Moto G32, Xiaomi Note 1
 - Sem root, Shizuku ou serviços pagos.
 - Não alterar `main`, não alterar Windows e não fazer merge.
 - Preservar áudio, MediaSession, fila, letras/sincronização, Pedidos, ACKs, Biblioteca Offline e estado do desktop.
+
+
+## 8. Complemento — Android Keystore fora da main thread
+
+Após a auditoria complementar, `RequestTokenVault` também foi convertido para API suspensa:
+- `load()`, `save()`, `clear()` e `hasLegacyPlaintext()` usam `Dispatchers.IO`.
+- A migração do token legado chama a rotina interna de gravação dentro do mesmo contexto IO.
+- O token legado só é removido quando o ciphertext foi confirmado por `commit()`.
+- `MainActivity` carrega o token e o estado de migração em `LaunchedEffect`.
+- O botão de salvar configuração executa Keystore/AES-GCM em coroutine e só atualiza o estado após sucesso.
+- `RequestTokenVaultInstrumentedTest` foi atualizado para exercitar a API suspensa via `runBlocking`.
+
+Commits: `debc5b0` (vault IO), `c5be4de` (MainActivity), `1a1bb87` (testes).
+
+## 9. Desktop externo — pesquisa complementar
+
+Foi criado `docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md`. A recomendação é Activity externa nativa + ActivityOptions em API26+, detecção de feature/capacidade e Presentation fallback em API23–25. XDesk e DroidDesk foram avaliados como referências GPL-3.0, sem copiar código; MagicDesk/Dextop/DexDroid dependem de runtime privilegiado em partes relevantes e não atendem ao requisito de não usar Shizuku/root. A arquitetura deve continuar baseada em APIs públicas, Media3 MediaSessionService e estado compartilhado não visual.
