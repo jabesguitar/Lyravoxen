@@ -1068,3 +1068,72 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - KVM/TCG setup concluído success.
 - connectedDebugAndroidTest em andamento; assembleDebug e upload de APK/relatórios aguardam.
 - Nenhum artefato #166 listado na última consulta. Resultado global ainda in_progress.
+
+---
+
+## 03/12/2026 — Build #166 concluído e primeira implementação da biblioteca offline de Pedidos
+
+### Estado GitHub confirmado
+- Repositório: `jabesguitar/Lyravoxen`
+- Branch exclusiva Android: `feature/android-foundation`
+- HEAD observado nesta atualização: `be9139043e1b541f0a07c727efa93a5ad0bf941e`.
+- Build #165: SUCCESS; 38 testes unitários + 1 instrumentado (39/39), APK artifact `15745598479`, reports artifact `15745559356`.
+- Build #166: SUCCESS; run `47145048035`, commit `2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39`; compilação, teste instrumentado, assembleDebug e upload concluídos. APK artifact `15747560955`, ZIP 15.124.947 bytes, digest `sha256:cfef0957941b2fe7621b8819c1ebc84223c9da2232b56989f57c1379cf4633e7`; reports artifact `15746311406`, ZIP 50.122 bytes, digest `sha256:ce8f42b19b606fc2db8de032e57c98e4dbe1c8c3a2f3bb4ad36a2a8c3c17f1aa`.
+- Artefatos #166 expiram em 17/12/2026. O teste multi-display continua sendo emulador/virtual, não homologação HDMI física.
+
+### Alterações de Pedidos offline enviadas à branch
+- Criado `OfflineRequestStore.kt` isolado da inbox `CloudRequestStore`.
+- Armazena arquivos no diretório privado persistente do app (`filesDir/offline-requests`), sem exigir permissões amplas de storage.
+- Downloads apenas por HTTPS direto; domínios YouTube/youtu.be/googlevideo, credenciais embutidas e destinos não permitidos rejeitados. Limite máximo por arquivo 100 MiB; timeouts e máximo de cinco redirecionamentos.
+- Arquivo é transmitido a `.part`, limitado por bytes, recebe SHA-256 e assinatura/magic bytes do formato antes de ser renomeado e registrado no índice JSON. Falha remove apenas o parcial, nunca o pedido original.
+- Formatos magic-byte verificados: MP3, WAV, M4A/MP4, OGG, FLAC e AAC; para outros MIME áudio exige-se declaração áudio e arquivo não vazio.
+- Importação de arquivo de áudio existente usa seletor SAF, copia para armazenamento privado; a URI original não é necessária após a cópia.
+- Metadados: requestId, título, URL/URI de origem, caminho privado, MIME, tamanho, SHA-256, savedAt, expiresAt, TTL, flag imported.
+- Validades aceitas: 7, 14 ou 30 dias; padrão 14; escolha fica em preferências do app.
+- Limpeza remove somente cópias offline expiradas/inexistentes, nunca itens da inbox.
+- Tela Pedidos recebeu controles de validade, botão Baixar offline e Importar MP3/WAV. Status após sucesso informa que inbox foi preservada.
+- A exclusão da inbox continua explícita pelo botão Descartar. Operação remota de preparar próxima pode ter comportamento preexistente de ACK e merece revisão funcional separada antes de alterar.
+- Repetição idempotente evita baixar de novo uma cópia não expirada do mesmo requestId.
+- Testes JVM de política em `OfflineRequestPolicyTest.kt`: TTL permitido, fronteira de expiração, bloqueio HTTP/YouTube/googlevideo/credenciais, MIME e nomes seguros.
+
+### Commits relacionados à nova etapa
+- `32d7653f363570c69721a8607d69fcb33847bd80` — armazenamento OfflineRequestStore.
+- `3987558b8587a7a067b57bfe51cb2e6fbb1320c7` — testes da política offline.
+- `b24509b8a36282864ab9a019452d6ebf2dc0ad4e` — integração na tela Pedidos.
+- `46e1bef8371cfdd20481bba41f4d41ff29c585cd` — correção de ligação nos shells.
+- `b11d733587df63b573cf2be37c973737bb4d2518` — hardening HTTPS e idempotência.
+- `eac214ac9008caf493cc721479837be8a88fc5eb` — anotação de descarte explícito.
+- `be9139043e1b541f0a07c727efa93a5ad0bf941e` — validação de assinatura de arquivo antes da promoção.
+
+### CI da etapa offline — ainda sem conclusão nesta atualização
+- Build #167 run `47149315886`, commit `32d7653...`: ainda in_progress na compilação; sem artefatos.
+- Build #168 run `47149346464`, commit `3987558...`: ainda in_progress na compilação; sem artefatos.
+- Build #169 run `47149437780`, commit `b24509b...`: ainda in_progress na compilação; sem artefatos.
+- Build #170 foi disparado por hardening #171/última revisão e ainda deve ser consultado; #167–#169 têm execuções concorrentes de commits intermediários e podem ser canceladas/superadas pela política do workflow. Não declarar a etapa aprovada até um CI no HEAD final passar.
+- Sem teste de transferência em servidor real, sem medição com MP3/WAV físico; implementação ainda requer validação instrumentada e dispositivo.
+
+### Decisões técnicas
+- Não usar Android DownloadManager como dependência da biblioteca privada: é serviço do sistema, mas a documentação Android sinaliza riscos de segurança relevantes. Download fica controlado no app.
+- Armazenamento app-specific é removido na desinstalação; a documentação e UI devem deixar isso claro antes de tratar cópias como backup permanente.
+- WorkManager periodic não garante execução exata do vencimento; mínimo 15 minutos e sujeito a Doze. Limpeza também roda ao iniciar/tela abrir, para corrigir vencidos antes de uso.
+- HTTPS obrigatório; não inferir que toda URL com MIME genérico é conteúdo correto; validação por assinatura limita falso positivo, mas ainda não é antivírus nem validação completa de codec.
+- minSdk 23 mantido. Sem mudanças em Windows/PC, main, merge ou workflow Windows.
+
+### Pendências diretas
+1. Consultar workflows #167–#170 e aguardar conclusão do CI do HEAD final; corrigir apenas erros comprovados nos logs.
+2. Revisar APIs/compilação de OfflineRequestStore e UI em ambos os shells; adicionar testes de armazenamento/durabilidade, parcial interrompido, tamanho máximo, MIME enganoso, falha de disco e purge idempotente.
+3. Mostrar biblioteca offline persistida em tela de consulta/gerenciamento, incluindo abrir/tocar, validade restante e apagar cópia.
+4. Criar agendamento WorkManager após definir dependência compatível com API23, ou manter limpeza por entrada/uso com registro explícito da limitação.
+5. Melhorar reconciliação segura do ACK do pedido: não remover inbox com resposta ambígua; remover/arquivar apenas com política de confirmação explícita. Não tocar no Worker Cloudflare sem decisão separada.
+6. Guardar token ADMIN_TOKEN com Android Keystore; revisar migração de token antigo e fallback.
+7. Player Media3: ligar o áudio offline importado/baixado à fila local com operação explícita, sem forçar play automático.
+8. Testar perda/retorno de rede, app encerrado, reboot, pouco espaço, downloads interrompidos, SAF revoked e arquivos grandes.
+9. Teste físico do desktop externo e periféricos segue pendente; #165/#166 não validam HDMI/DP físico.
+10. Atualizar docs por cada novo build até APK de debug confiável e posteriormente criar processo separado para APK release assinado, sem publicar sem autorização.
+
+### Fontes técnicas consultadas
+- Android app-specific storage: https://developer.android.com/training/data-storage/app-specific
+- SAF document access: https://developer.android.com/training/data-storage/shared/documents-files
+- DownloadManager security considerations: https://developer.android.com/privacy-and-security/risks/unsafe-download-manager
+- WorkManager periodic constraints: https://developer.android.com/reference/androidx/work/PeriodicWorkRequest
+- XDM open-source download reference, fair-use restrictions and license must be reviewed before reuse: https://github.com/itsolaph/xdm
