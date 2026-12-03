@@ -129,3 +129,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #154–#157 estavam em execução com a configuração anterior; #158 é a primeira execução com os nomes e fallback corretos.
 - Não declarar homologação instrumentada até connectedDebugAndroidTest terminar.
 - Referências: https://github.com/ReactiveCircus/android-emulator-runner; https://app.semanticdiff.com/gh/pytorch/executorch/commit/a73bcb5ada28292a72e29517aeb83bd0b2396296.
+
+
+## 03/12/2026 — #158/#159 emulador
+
+- #158: KVM/TCG setup e boot do Android Emulator 37.3.10 passaram; 36 testes unitários aprovados. Instrumentação não rodou porque a action executou cd android e gradle em shells separados, levando o Gradle à raiz sem settings.gradle.
+- #159: configurado working-directory: android no reactivecircus/android-emulator-runner; script agora executa somente o comando connectedDebugAndroidTest.
+- Resultado #159 pendente. Ainda não há homologação instrumentada de Presentation.
