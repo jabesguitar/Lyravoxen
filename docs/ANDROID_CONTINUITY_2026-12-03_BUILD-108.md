@@ -84,3 +84,9 @@ Conclusões:
 ## Regra de retomada
 
 Ler este arquivo, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_IMPLEMENTATION_LOG.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`. Consultar Actions/HEAD antes de qualquer nova alteração. Não repetir etapas aprovadas e não tocar em Windows/`main`.
+
+
+
+## Correção de pesquisa tecnológica — 03/12/2026
+
+A conclusão antiga deste registro de que DisplayLink Direct Android USB não-rooted não estava disponível ficou desatualizada. A release 2.1.0 (16/11/2026) agora documenta explicitamente suporte não-rooted via `UsbManager`, JNI e libusb, além de um sample Android. Consulte a correção atual em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`. A rota agora é candidata prioritária para protótipo independente via adaptador DisplayLink, condicionada a confirmação de licença/custo e teste físico. O core permanece proprietário/fechado; não embutir sem validação dos termos.
