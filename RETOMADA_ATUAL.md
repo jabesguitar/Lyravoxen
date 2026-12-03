@@ -573,3 +573,10 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - A área Próxima e Ao Vivo no desktop externo ainda não é uma paridade completa dos controles Windows; o player Android local e a fila já existem, mas sincronização automática de letras e outras funções precisam ser migradas para serviços locais.
 - Revalidar estado/URI quando provedor de arquivos revoga permissões e melhorar mensagens de erro do player.
 - Continuar sem tocar em main ou nos arquivos Windows.
+
+
+### Atualização posterior — perfil de monitor e CI #100 (03/12/2026)
+- A `Presentation` agora cria seu `ComposeView` com o contexto da própria tela externa, para respeitar densidade/recursos do display conectado em vez de herdar o contexto padrão do celular (commit `fbaa7dc97e34f3adbbacb8b1742ed561580c4a6b`).
+- O diagnóstico em Ajuda passou a mostrar pixels, tamanho lógico em dp e densidade dpi por display, além de resolução física e refresh (commit `59d6bbe423d66adeec710ae04bf807414581bce0`).
+- Testes de `DesktopLayoutProfile` cobrem 4:3, 16:9 720p/1080p, baixa área lógica/densidade e orientação retrato (commit `b09a3a7855cc7213967708728ace4f153426b31a`).
+- Execuções #94, #97, #98 e #99 foram canceladas por pushes subsequentes/concurrency; não são falhas de compilação confirmadas. CI #100, run `47021989090`, está em andamento para o HEAD de código `b09a3a7`. Aguardar conclusão integral antes de declarar APK.
