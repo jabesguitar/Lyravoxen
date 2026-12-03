@@ -31,7 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalProjectionController
 import com.lyravoxen.android.data.ExternalDesktopController
 import com.lyravoxen.android.data.DesktopSnapshot
-import com.lyravoxen.android.data.WebDesktopReceiver
+import com.lyravoxen.android.data.WebDesktopReceiverHolder
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
@@ -52,6 +52,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext)) }
+    }
+
+    override fun onDestroy() {
+        WebDesktopReceiverHolder.instance.stop()
+        super.onDestroy()
     }
 }
 
@@ -100,6 +105,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 status = "Modo Android independente"
             )
         )
+        WebDesktopReceiverHolder.instance.update(DesktopSnapshot(section, title, artist, projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics, "Receptor local Lyravoxen"))
     }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
@@ -477,13 +483,12 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
 @Composable
 private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-    val receiver = remember { WebDesktopReceiver() }
+    val receiver = remember { WebDesktopReceiverHolder.instance }
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
     LaunchedEffect(title, artist, lyrics) {
         receiver.update(DesktopSnapshot(section = "Letras", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
     }
-    DisposableEffect(receiver) { onDispose { receiver.stop() } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardPanel(surface) {
             Text("MODO DESKTOP INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
