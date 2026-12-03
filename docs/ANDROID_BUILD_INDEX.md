@@ -368,3 +368,16 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Job `Build Android APK`: `in_progress`.
 - Setup JDK/SDK/Gradle e checkout concluídos; etapa 1 de compilação Android ainda em execução. KVM/TCG, instrumentação, geração APK e upload ainda não começaram.
 - Portanto, não há resultado de aprovação ou falha do patch #161 até esta consulta.
+
+
+## Build #164 — aprovado (03/12/2026)
+
+| Build | Run | Commit | Resultado | Artefatos |
+|---|---|---|---|---|
+| [#164](https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708) | `47140386708` | `5999abc` | SUCCESS | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708/artifacts/15743957332); [relatórios](https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708/artifacts/15744172243) |
+
+- 36 testes unitários e 1 instrumentado aprovados; zero falhas/erros/ignorados.
+- Instrumentação verifica Presentation em display virtual, fechamento STOP, recovery RESUME e remoção.
+- APK artifact 15743957332, ZIP 15.124.140 bytes, digest SHA-256 `45dd43d08140c852bc2b17a012a37840aae6637505b58c30a3dadd4e65fc2141`.
+- JUnit artifact 15744172243, ZIP 47.698 bytes, digest SHA-256 `9a6c91f088c4da18084900959f3ed0aace113643f2cb800b21dd536a49da7bbb`.
+- Expiração: 17/12/2026. Build debug; teste físico pendente.
