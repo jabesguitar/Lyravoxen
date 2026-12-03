@@ -250,3 +250,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Alterações posteriores em validação: #113 políticas JUnit; #114 concorrência por run_id; #115 foco de teclado; #116 contexto correto da Presentation e exclusão do display que hospeda a Activity; #117 diagnóstico USB potencial DisplayLink + testes.
 - Detalhes e SHA de cada alteração: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md`. Pesquisa tecnológica e fontes: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
 - Próxima ação: consultar Actions #113–#117 e validar o HEAD. Ainda não há teste físico de HDMI/DP/DisplayLink, nem homologação por modelo. Windows e `main` continuam fora do escopo.
+
+
+
+## Descoberta tecnológica crítica — DisplayLink Direct 2.1.0 (03/12/2026)
+
+- Correção de pesquisa: a release Synaptics DisplayLink Direct 2.1.0 (16/11/2026) agora suporta Android sem root via `UsbManager`/JNI/libusb; envia buffers diretamente ao adaptador, sem compositor do host. É candidato real a desktop Lyravoxen independente em aparelhos sem DP Alt Mode.
+- Requisitos: adaptador DisplayLink genuíno, USB Host/OTG, ARM64 `arm64-v8a`, Android API 21+ no SDK; libusb >=1.0.27; USB 3.2 Gen 1 recomendado para maior resolução/múltiplos displays. O sample Android usa API35.
+- O SDK é proprietário/fechado. Licença permite redistribuição object-code sob condições para uso com chips Synaptics e limita finalidade; não embutir no APK até confirmar por escrito licença, distribuição em app de produção e eventual custo.
+- Próxima investigação: protótipo isolado (imagem estática → UI dinâmica → entrada mouse/teclado), sem alterar rota DP Alt Mode/Presentation. Ver `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
