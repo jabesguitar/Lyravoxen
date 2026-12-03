@@ -617,3 +617,10 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Artifact `15682717650`, 12.816.653 bytes, SHA-256 `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`.
 - USB Host declarado opcional no Manifest para preservar instalação em aparelhos sem USB Host.
 - #137 esclarece restrição legal do Direct SDK.
+
+
+
+## 03/12/2026 — gate jurídico DisplayLink Direct
+
+- Modo técnico não-rooted Direct 2.1.0 confirmado; SDK base API21/ARM64, sample API36+. Entretanto EULA pública limita uso a configuração/teste e restringe redistribuição; uso runtime em produção e distribuição de APK requer confirmação escrita. Sem binários integrados até esclarecer licença/custo.
+- Usuário precisa autorizar contato sem compromisso com Synaptics. Documentos: `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
