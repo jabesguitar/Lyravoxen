@@ -50,3 +50,8 @@ kotlin {
 ```
 
 Correção commitada em `55f178c80b9b439bf3bd11920b02d93c499accdb`. Build #142 valida a correção. Nenhuma mudança em runtime/funcionalidade; Java target permanece 17.
+
+
+## Falha subsequente #142 e decisão
+
+A primeira correção `compilerOptions.jvmTarget` resolveu o erro de configuração Kotlin. A build #142 avançou até `:app:checkDebugAarMetadata` e falhou porque Compose Material3 1.5.0, Compose UI/Foundation 1.13.0 e Core 1.19.0 exigem compileSdk 37 e AGP 9.1.0+. A correção da matriz foi separada para #143.

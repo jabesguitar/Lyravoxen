@@ -43,3 +43,8 @@ A versão Java continua 17; nenhuma configuração de runtime ou funcionalidade 
 
 ## Proteção de escopo
 Somente Android e documentação em `feature/android-foundation`; Windows/PC, `main` e merge não tocados.
+
+
+## Resultado final #142
+
+A correção do DSL Kotlin foi suficiente para avançar à validação de dependências, mas o build falhou em `:app:checkDebugAarMetadata`: 26 incompatibilidades reportaram exigência de compileSdk 37 e AGP 9.1.0 ou superior pelas bibliotecas Compose BOM 2026.11.01/Core 1.19.0. Não houve falha de código-fonte Kotlin identificada nesta etapa. A solução é alinhar o toolchain inteiro no build #143, não rebaixar silenciosamente dependências.

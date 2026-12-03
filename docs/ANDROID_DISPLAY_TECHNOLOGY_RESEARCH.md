@@ -306,3 +306,20 @@ Fontes: https://developer.android.com/build/releases/agp-8-13-0-release-notes ; 
 - Build #140: 30 testes JUnit, zero falhas/erros/ignorados; atalhos Ctrl+1–5 aprovados no CI.
 - Build #141: falha na configuração por remoção do DSL antigo `kotlinOptions.jvmTarget` no Kotlin 2.3; correção para `compilerOptions.jvmTarget` aplicada e submetida ao build #142.
 - A modernização ainda não foi aprovada. O toolchain só será considerado atualizado após compilação, testes e APK completos.
+
+
+## Ajuste da matriz Android após AAR metadata (03/12/2026)
+
+Build #142 comprovou no CI que Compose BOM `2026.11.01` resolve Compose Material3 `1.5.0`, Compose UI/Foundation `1.13.0` e Core KTX `1.19.0`, que exigem compileSdk 37 e AGP 9.1.0+. Portanto AGP 8.13.2 + compileSdk36 não são suficientes para esta linha de dependências.
+
+Nova matriz testada em #143:
+- AGP `9.1.1` (suporta API37.0; requer Gradle9.3.1/JDK17).
+- Gradle `9.3.1`.
+- Kotlin/Compose compiler `2.5.0` (compatível com AGP9.1.1 e Gradle9.3.1).
+- Kotlin integrado do AGP9; removido plugin `org.jetbrains.kotlin.android`; plugin Compose permanece na mesma versão Kotlin.
+- compileSdk `37`; targetSdk `35`; minSdk `23`.
+- Compose BOM `2026.11.01`.
+
+A migração para Kotlin integrado segue a documentação oficial. Build #143 ainda precisa passar CI completo, testes e APK antes de ser considerada concluída.
+
+Fontes: https://developer.android.com/build/releases/agp-9-1-0-release-notes ; https://developer.android.com/build/migrate-to-built-in-kotlin ; https://kotlinlang.org/docs/whatsnew25.html ; https://kotlinlang.org/docs/gradle-configure-project.html
