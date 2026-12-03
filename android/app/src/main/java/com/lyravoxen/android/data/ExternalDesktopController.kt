@@ -138,7 +138,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
+            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
                 presentation = it
                 it.show()
             }
@@ -159,7 +159,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
+            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext).also {
                 presentation = it
                 it.show()
             }
@@ -210,7 +210,7 @@ class ExternalDesktopController(
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            setContentView(ComposeView(this@DesktopPresentation).apply {
+            setContentView(ComposeView(presentationContext).apply {
                 setContent {
                     MaterialTheme {
                         DesktopWorkspace(
