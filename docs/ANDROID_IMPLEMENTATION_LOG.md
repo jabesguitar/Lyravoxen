@@ -861,3 +861,13 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Se o link recebido não for um arquivo de áudio direto, deve existir fluxo para importar/associar um MP3/WAV local como alternativa.
 - A fila de pedidos já baixada deve continuar acessível sem internet; ao voltar a rede, o app deve retomar a sincronização automaticamente.
 - A implementação Android atual ainda não tem o botão de download offline ligado à biblioteca nem a expiração automática. Esses itens permanecem pendentes e serão integrados sem apagar o pedido antes de a cópia offline estar confirmada.
+
+
+## 03/12/2026 — Build #158: correção definitiva do emulador CI
+
+- A configuração anterior usava um input que não existe no reactivecircus/android-emulator-runner; o nome aceito é disable-linux-hw-accel.
+- A ação detecta acesso a /dev/kvm. Se indisponível, seleciona -accel off; Android Emulator 37.3.10 exige ANDROID_I_WANT_MY_TCG=yes para aceitar TCG.
+- Build #158 instala regra udev para KVM e, quando não acessível, define ANDROID_I_WANT_MY_TCG=yes no GITHUB_ENV. Usa disable-linux-hw-accel: auto e boot timeout 600 s.
+- #154–#157 estavam em execução com a configuração anterior; #158 é a primeira execução com os nomes e fallback corretos.
+- Não declarar homologação instrumentada até connectedDebugAndroidTest terminar.
+- Referências: https://github.com/ReactiveCircus/android-emulator-runner; https://app.semanticdiff.com/gh/pytorch/executorch/commit/a73bcb5ada28292a72e29517aeb83bd0b2396296.

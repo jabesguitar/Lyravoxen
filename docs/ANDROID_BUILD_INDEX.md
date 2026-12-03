@@ -276,3 +276,17 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 
 ## Requisitos adicionais do usuário
 - Download offline de pedidos, validade configurável 7/14/30 dias, remoção automática de vencidos e fallback MP3/WAV quando link não for áudio direto: pendentes, ver docs/ANDROID_FEATURE_PARITY.md.
+
+
+## Builds #154–#157 — instrumentação
+- #154 https://github.com/jabesguitar/Lyravoxen/actions/runs/47134219758 — compile e JUnit passaram; etapa emulator ainda em execução.
+- #155 https://github.com/jabesguitar/Lyravoxen/actions/runs/47134476753 — compile e JUnit passaram; etapa emulator ainda em execução.
+- #156 https://github.com/jabesguitar/Lyravoxen/actions/runs/47134690742 — compile e JUnit passaram; etapa emulator ainda em execução.
+- #157 https://github.com/jabesguitar/Lyravoxen/actions/runs/47135800105 — valida callback de rede com configuração atualizada e correção do pacote AppOps; pendente.
+
+## Build #158 — KVM/TCG
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47135949753.
+- Commit: 59211a25daba1f433a26189fb83a75737a0ceeae.
+- Regra udev para liberar /dev/kvm; fallback ANDROID_I_WANT_MY_TCG=yes quando KVM não existe/não está acessível.
+- Input correto disable-linux-hw-accel: auto; boot timeout 600 s.
+- CI pendente; somente connectedDebugAndroidTest concluído aprova instrumentação.
