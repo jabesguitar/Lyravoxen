@@ -1159,3 +1159,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - XML JUnit do #168 conferidos diretamente: 42/42, zero falhas/erros/ignorados.
 - Esses são commits intermediários anteriores à integração final da UI; não validam o #173.
 - #169–#171 falharam por `savedOffline` fora de escopo. Fix #173: commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47, run 47150284691; último status consultado ainda in_progress.
+
+---
+
+### Build #173/#174 — correção do import ausente
+- #173 run `47150284691` falhou em `MainActivity.kt:1230:101`: `Unresolved reference File`. A correção anterior tinha movido `savedOffline` para o escopo do item, mas faltava importar `java.io.File`.
+- Commit de correção: `ff1801ceb2343869e305dfcf293e5edddb8725d8` — somente o import `java.io.File` foi adicionado em `MainActivity.kt`.
+- Build #174 run `47151164052`, commit `ff1801c`; última consulta: checkout/JDK/SDK/Gradle SUCCESS, etapa compile in_progress, sem artefatos; instrumentation/APK pendentes.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
+- Aguardar CI completo; não declarar aprovado com base em setup concluído.
