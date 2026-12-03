@@ -50,11 +50,11 @@ jobs:
 
       - name: 1 - Compile Android layout and Kotlin sources
         working-directory: android
-        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
+        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon --max-workers=2
 
       - name: 2 - Generate debug APK
         working-directory: android
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug --no-daemon --max-workers=2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
