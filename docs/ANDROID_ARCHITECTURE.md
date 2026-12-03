@@ -121,3 +121,8 @@ A janela Presentation externa está conectada ao MediaSession do telefone: títu
 ## Estado após CI #72
 
 O desktop externo agora compartilha o transporte do MediaSession: mostra título/estado e controla anterior, play/pause e próxima; os controles de navegação são desativados quando a fila contém até uma faixa. Teclas multimídia do teclado também funcionam. CI #72 passou, artefato ID 15677653006, SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7. Próximo foco: testes automatizados da lógica de estado e validação de layout por densidade/resolução.
+
+
+## Testes automatizados de fila
+
+O módulo Android possui AudioQueueStore sem dependência Android para persistência e comparação de URIs SAF. Quatro testes JUnit cobrem round-trip e ordem, valores vazios/brancos, remoção de duplicatas e correspondência exata de fila. O workflow executa :app:testDebugUnitTest antes de assembleDebug. CI #78 aprovou, artefato ID 15678635589, SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. Isso cobre regras puras da fila, não reprodução real nem conexão física a monitores.
