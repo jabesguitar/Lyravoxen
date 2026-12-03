@@ -337,7 +337,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
 
     fun prepareRequestAsNext(item: SongRequest) {
-        if (extractVideoId(item.url).isBlank()) {
+        val expectedVideoId = extractVideoId(item.url)
+        if (expectedVideoId.isBlank()) {
             requestStatus = "O link não é um vídeo do YouTube. Abra o pedido para conferir."
             return
         }
@@ -350,7 +351,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             remote.command(address, pin, "setnext", "0|" + item.url)
                 .onSuccess { message ->
                     requestStatus = message
-                    if (!message.startsWith("Esse link") && !message.startsWith("Falha")) removeRequest(item)
+                    // /api reports HTTP 200 even for handler refusals. Remove the inbox item
+                    // only when the exact positive ACK for this video comes back.
+                    if (RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)) {
+                        removeRequest(item)
+                    }
                 }
                 .onFailure { requestStatus = "Não foi possível enviar ao computador: " + (it.message ?: "") }
             requestBusy = false
