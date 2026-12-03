@@ -93,3 +93,12 @@ No computador, mantenha o Lyravoxen Windows aberto. Use o endereço e o PIN exib
 - SHA-256 do artefato: 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218
 - O build compila Media3/ExoPlayer, MediaSessionService e o seletor SAF. A reprodução ainda precisa ser testada em aparelho Android; não interpretar CI como validação funcional física.
 - minSdk do projeto Android: API 23 (Android 6.0), sujeito à compatibilidade final das dependências e testes.
+
+
+## Build Android #60 — fila local de áudio
+
+- Run #60 aprovado: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727
+- Commit: ccf1cc560dbf75084ddc05fa8f3432733e79689f
+- Artefato ZIP: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016349727/artifacts/15677895643
+- SHA-256: d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd
+- Inclui player local Media3, seleção múltipla SAF, fila e controles anterior/tocar/pausar/próxima. O build valida compilação e empacotamento; ainda requer teste em telefone.
