@@ -418,3 +418,8 @@ CI #78 (47018478049) aprovado no commit 394f963d2d13bf8ec61826f8a45d71668fb31c55
 ## CI #81 — layout adaptativo do monitor
 
 CI #81 (47019065295) aprovado no commit 760164254751624fb88f18ad7fb2ba19a05308ad. Artefato ID 15678487200; SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. Desktop Presentation ajusta espaçamento, menu e tipografia em áreas compactas e mantém rodapé mais enxuto. PageUp/PageDown e Ctrl+Setas navegam blocos; setas sem Ctrl ficam para foco. Validação visual em monitores reais continua pendente.
+
+
+## CI #85 — associação áudio/música na biblioteca
+
+CI #85 (47019786826) aprovado no commit d0d8877854b83455e32738fdfa67d41cd386235e. SavedSong guarda URIs locais de áudio por música; salvar associa a fila atual, carregar restaura e prepara o player, e carregar música sem áudio limpa fila anterior. Compatibilidade com registros antigos mantida via audioUris vazio. Artefato ID 15677649969; SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Teste físico SAF ainda pendente.
