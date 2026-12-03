@@ -462,3 +462,10 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Criado `DisplayCompatibilityClaims.kt` e testes unitários que exigem evidência independente para DP Alt Mode, DisplayLink e padrões legados.
 - Builds intermediários #102–#104 cancelados por novos pushes; run #105 estava in_progress e ainda sem artefato na última consulta. Último commit observado para integração da UI `29311e6600fc53ebb1a7d5b3d2c8141c9766a3b8`; consultar novo run para esse HEAD antes de declarar sucesso.
 - O trabalho permaneceu na branch Android, sem edição intencional do Windows ou merge em main.
+
+
+## 2026-12-03 — falha #107 identificada e corrigida
+
+- #106 e #107 falharam na tarefa `:app:compileDebugKotlin` por uso inválido de `display.realSize` no `AndroidDisplayDiagnostics.kt` (linhas 82, 95, 96); não era problema do Gradle/SDK.
+- Corrigido no commit `8d12c9c6876132a1a111686939af4183989f9bdc`: removida chamada não suportada e adotados `Display.Mode` e `DisplayMetrics` como fontes de dimensão.
+- Alterada concorrência do workflow para enfileirar builds (`cancel-in-progress: false`). Validar o run do commit corrigido antes de declarar sucesso.
