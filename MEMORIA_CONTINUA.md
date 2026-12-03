@@ -538,3 +538,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Criado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com 20 cenários DP/Presentation e 8 cenários Direct; nenhum está homologado ainda.
 - DisplayLink Direct 2.1.0: SDK Android não-rooted, mas sample oficial API36+ ARM64; Synaptics posiciona uso handset como enterprise. Confirmar produção/redistribuição e custo antes de integrar.
 - libdlo/udlfb é alternativa open-source apenas para chips DL-1x0/DL-1x5 antigos, código legado e obrigações GPL/LGPL.
+
+
+
+## 03/12/2026 — builds #124/#125 aprovadas
+
+- #124 run `47027678038`: success; artifact `15682715860`, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`. Recovery respeita lifecycle da Activity e teste impede reabertura com host parado.
+- #125 run `47027795874`: success; artifact `15682765822`, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`. Ajuda lista atalhos de teclado.
+- #126 lifecycle/saved-state próprios da Presentation; #127 layout responsivo 4:3/16:9/ultrawide; #128 corrige fechamento Compose; todos aguardando CI na última atualização.
