@@ -186,3 +186,14 @@ A compilação falhou em #196 por duplicação de handlers. Foram feitas tentati
 - #202 (run 47160178407) XML foi verificado: 42 unitários aprovados, 11 instrumentados executados, 10 aprovados e 1 falhou em `replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot` na asserção `result.isSuccess`; o teste antigo com `Uri.fromFile` não exercitava ContentResolver válido. Substituído por `content://` usando provider de teste.
 - #205 foi verificada e a instrumentação não chegou a executar; erro no próprio provider de teste, não no app principal.
 - Próxima ação: consultar #206. Se compile passar, aguardar instrumentação. Se a importação falhar, usar exceptionOrNull e stack trace do resultado para diagnóstico. Não remover a asserção de confinamento do arquivo externo.
+
+
+## Atualização — Build #206 ativo e distinção entre HEAD documental/código (03/12/2026)
+
+- #206 run `47162696191`, commit Android testado `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`.
+- Setup JDK17/SDK/Gradle SUCCESS; compile Kotlin/Compose e unit tests SUCCESS; KVM/TCG SUCCESS; `connectedDebugAndroidTest` ainda `in_progress`; APK/upload não iniciados até o último poll.
+- Branch HEAD documental atual `e0bc29de5e4c2be6528781f1df848fc2f617ea87`; compare confirma que os commits após `17a3f335` alteraram somente os cinco arquivos Markdown de continuidade. Nenhum arquivo Android mudou depois do commit que #206 está testando.
+- #205 (run 47161643828, commit 4fcb4333a) não chegou à instrumentação: falhou em `compileDebugAndroidTestKotlin` pela inferência reificada em `OfflineTestAudioProvider.kt:37`. Correção `Array<Any?>` explícito enviada no commit que #206 compila.
+- #204 foi um commit intermediário antes da correção e falhou pelo mesmo motivo; #203 foi Manifest isolado e falhou em instrumentação sem incluir o provider/teste completo.
+- Não tratar #203/#204 como validação final. Priorizar #206 e conferir o XML do teste `replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot`.
+- Logs enquanto o job ativo retornam BlobNotFound; não é falha. Próxima ação é aguardar conclusão e baixar XMLs/APK. 
