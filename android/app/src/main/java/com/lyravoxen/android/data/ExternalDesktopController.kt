@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -160,6 +161,25 @@ class ExternalDesktopController(
                     }
                 }
             })
+        }
+
+        override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_PAGE_UP -> {
+                    onBlockStep(-1)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_DOWN -> {
+                    onBlockStep(1)
+                    return true
+                }
+                KeyEvent.KEYCODE_F1 -> { onSectionSelected("Ao vivo"); current = current.copy(section = "Ao vivo"); return true }
+                KeyEvent.KEYCODE_F2 -> { onSectionSelected("Letras"); current = current.copy(section = "Letras"); return true }
+                KeyEvent.KEYCODE_F3 -> { onSectionSelected("Próxima"); current = current.copy(section = "Próxima"); return true }
+                KeyEvent.KEYCODE_F4 -> { onSectionSelected("Bíblia"); current = current.copy(section = "Bíblia"); return true }
+                KeyEvent.KEYCODE_F5 -> { onSectionSelected("Ajuda"); current = current.copy(section = "Ajuda"); return true }
+            }
+            return super.onKeyDown(keyCode, event)
         }
 
         fun update(value: DesktopSnapshot) {
