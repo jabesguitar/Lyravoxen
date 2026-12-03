@@ -36,11 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ViewTreeLifecycleOwner
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.ViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,15 +57,6 @@ private fun Context.findSavedStateRegistryOwner(): SavedStateRegistryOwner? {
     var current: Context? = this
     while (current != null) {
         if (current is SavedStateRegistryOwner) return current
-        current = (current as? ContextWrapper)?.baseContext
-    }
-    return null
-}
-
-private fun Context.findViewModelStoreOwner(): ViewModelStoreOwner? {
-    var current: Context? = this
-    while (current != null) {
-        if (current is ViewModelStoreOwner) return current
         current = (current as? ContextWrapper)?.baseContext
     }
     return null
@@ -116,7 +105,6 @@ class ExternalDesktopController(
     private val appContext = context.applicationContext
     private val hostLifecycleOwner = context.findLifecycleOwner()
     private val hostSavedStateRegistryOwner = context.findSavedStateRegistryOwner()
-    private val hostViewModelStoreOwner = context.findViewModelStoreOwner()
     private val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private var presentation: DesktopPresentation? = null
@@ -207,7 +195,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner, hostViewModelStoreOwner).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent, hostLifecycleOwner, hostSavedStateRegistryOwner).also {
                 presentation = it
                 it.show()
             }
@@ -279,7 +267,6 @@ class ExternalDesktopController(
         private val desktopContent: (@Composable () -> Unit)?,
         private val lifecycleOwner: LifecycleOwner?,
         private val savedStateRegistryOwner: SavedStateRegistryOwner?,
-        private val viewModelStoreOwner: ViewModelStoreOwner?
     ) : Presentation(appContext, display) {
         private var current by mutableStateOf(initial)
 
@@ -294,13 +281,12 @@ class ExternalDesktopController(
             val desktopView = ComposeView(getContext()).apply {
                 isFocusable = true
                 isFocusableInTouchMode = true
-                ViewTreeLifecycleOwner.set(this, requireNotNull(lifecycleOwner) {
+                setViewTreeLifecycleOwner(requireNotNull(lifecycleOwner) {
                     "External desktop requires a LifecycleOwner from the host Activity"
                 })
-                ViewTreeSavedStateRegistryOwner.set(this, requireNotNull(savedStateRegistryOwner) {
+                setViewTreeSavedStateRegistryOwner(requireNotNull(savedStateRegistryOwner) {
                     "External desktop requires a SavedStateRegistryOwner from the host Activity"
                 })
-                viewModelStoreOwner?.let { ViewTreeViewModelStoreOwner.set(this, it) }
                 setContent {
                     val liveContent = desktopContent
                     if (liveContent != null) {
