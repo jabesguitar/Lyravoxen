@@ -442,7 +442,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     MaterialTheme(colorScheme = if (light) lightColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)
         else darkColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
-            val wide = maxWidth >= 600.dp
+            val wide = !DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.width(215.dp).fillMaxHeight().background(surface, RoundedCornerShape(18.dp)).padding(12.dp)) {
