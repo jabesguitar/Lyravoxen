@@ -105,18 +105,13 @@ class ExternalDesktopController(
     }
 
     /**
-     * Pick a real, powered-on presentation display. Prefer the largest usable mode so
-     * a dock exposing more than one display does not randomly select a low-resolution panel.
+     * Android returns presentation displays in system preference order.
+     * Keep that order instead of guessing that the largest resolution is the best target:
+     * OEMs and docks may expose mirrored, wireless, or auxiliary displays with different roles.
      */
     private fun findPresentationDisplay(): Display? =
         displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .filter { it.state == Display.STATE_ON && it.isValid }
-            .maxByOrNull { display ->
-                runCatching {
-                    val mode = display.mode
-                    mode.physicalWidth.toLong() * mode.physicalHeight.toLong()
-                }.getOrDefault(0L)
-            }
+            .firstOrNull { it.state == Display.STATE_ON && it.isValid }
 
     private fun handlePresentationStopped(displayId: Int) {
         if (presentation?.display?.displayId != displayId) return
