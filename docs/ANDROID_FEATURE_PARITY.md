@@ -213,3 +213,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - [Pendente] validação CI do HEAD final, transferência real, armazenamento cheio/interrompido, reboot e teste em telefone.
 - [Pendente] UI separada de biblioteca para reproduzir, visualizar vencimento e excluir cópias.
 - [Pendente] integrar cópias ao Media3 queue sem autoplay e sem perder associação do pedido.
+
+
+### Correção de compilação da UI #173
+- Builds #169/#170/#171 falharam com `Unresolved reference savedOffline` em MainActivity.kt, linha 1241/1242.
+- Corrigido em `8a1cc936dcd742d74cc4f65a7f30b25562993b47`: lookup movido para escopo de cada item da LazyColumn.
+- Run #173 `47150284691` em andamento na última consulta. A biblioteca offline continua aguardando CI verde e testes em aparelho.
