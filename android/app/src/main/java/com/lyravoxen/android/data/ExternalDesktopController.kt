@@ -109,16 +109,26 @@ class ExternalDesktopController(
      * Keep that order instead of guessing that the largest resolution is the best target:
      * OEMs and docks may expose mirrored, wireless, or auxiliary displays with different roles.
      */
-    private fun findPresentationDisplay(): Display? =
-        displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .firstOrNull { it.state == Display.STATE_ON && it.isValid }
+    private fun findPresentationDisplay(): Display? {
+        val available = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+        val preferredId = PresentationDisplayPolicy.selectPreferred(
+            available.map { display ->
+                PresentationDisplayCandidate(
+                    displayId = display.displayId,
+                    isValid = display.isValid,
+                    isOn = display.state == Display.STATE_ON
+                )
+            }
+        ) ?: return null
+        return available.firstOrNull { it.displayId == preferredId }
+    }
 
     private fun handlePresentationStopped(displayId: Int) {
         if (presentation?.display?.displayId != displayId) return
         presentation = null
         // Android can dismiss a Presentation itself when focus/eligibility changes.
         // Clear the stale reference and recover if the display is still available.
-        if (started && !manuallyHidden) {
+        if (PresentationRecoveryPolicy.shouldReopen(started, manuallyHidden)) {
             mainHandler.post { openIfAvailable() }
         }
     }
