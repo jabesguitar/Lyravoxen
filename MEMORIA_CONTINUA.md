@@ -624,3 +624,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 - Modo técnico não-rooted Direct 2.1.0 confirmado; SDK base API21/ARM64, sample API36+. Entretanto EULA pública limita uso a configuração/teste e restringe redistribuição; uso runtime em produção e distribuição de APK requer confirmação escrita. Sem binários integrados até esclarecer licença/custo.
 - Usuário precisa autorizar contato sem compromisso com Synaptics. Documentos: `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+
+
+
+## 03/12/2026 — build #137 aprovada
+
+- Artifact `15682388399`, 12.816.770 bytes, SHA-256 `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`.
+- Diagnóstico/Ajuda registram que Direct SDK é tecnicamente non-rooted, mas licença pública limita a configuração/teste; uso runtime/redistribuição de APK em produção requer confirmação escrita. Não integrado.
+- Usuário precisa autorizar contato formal sem compromisso com Synaptics.
