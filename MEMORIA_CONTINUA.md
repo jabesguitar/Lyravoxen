@@ -1356,3 +1356,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #202 é run 47160178407 e cobre a ponta atual (UI Biblioteca Offline + reprodução/remoção de Media3 com fila pausada).
 - Não criar mais commits android até #202 terminar.
 - Detalhes/retomada: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md.
+
+
+## 03/12/2026 — Teste de substituição offline, provider de teste e #206
+- #205 run 47161643828 (commit 4fcb4333a) compilou o app principal mas falhou em `compileDebugAndroidTestKotlin` por inferência Kotlin em `MatrixCursor.addRow`: intersection `Comparable/Serializable` (OfflineTestAudioProvider.kt:37). Não chegou a instrumentar.
+- Provider de teste usa Manifest `src/androidTest/AndroidManifest.xml`, authority `${applicationId}.offline-test-audio`, MIME `audio/mpeg`, displayName e ParcelFileDescriptor. O teste `replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot` acessa por `content://` e verifica se arquivo externo permanece após importação.
+- Corrigida tipagem em commit `17a3f33505d52d59b0c503cadc9b0b6631f4de2e` com `Array<Any?>` e casts explícitos. #206 run 47162696191 criado para HEAD igual; último estado em compileDebugKotlin/testDebugUnitTest, instrumentação ainda pendente.
+- #202 teve 42 unit +11 instrumentados; 10 instrumentados passam e novo teste falha prematuramente em `result.isSuccess` com Uri.fromFile. Essa tentativa foi substituída pelo provider real. Os logs de #205 confirmaram a falha de compilação do provider antes da instrumentação.
+- A #183 permanece a última suíte totalmente aprovada (42 unit +10 instrumentados); a nova Biblioteca Offline ainda aguarda CI integral.
