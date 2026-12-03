@@ -225,3 +225,11 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Definido tema no nível de application do manifesto androidTest.
 - Mudanças no harness, sem alterar a lógica desktop de produção.
 - CI #148 pendente.
+
+
+| [#146](https://github.com/jabesguitar/Lyravoxen/actions/runs/47129676404) | 47129676404 | d82a23d | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47129676404/artifacts/15734203070), APK 15.683.829 bytes; [JUnit](https://github.com/jabesguitar/Lyravoxen/actions/runs/47129676404/artifacts/15733753507), 30/0/0/0 |
+
+## Build #146 — Media3 1.11.1
+- APK SHA-256: `4598b39e60a939f5f6989847dd00248fa3a8671f4997582a324ab2f7d5739b47`.
+- JUnit: 30 testes, zero falhas, zero erros, zero ignorados.
+- minSdk 23 e targetSdk 35 preservados.

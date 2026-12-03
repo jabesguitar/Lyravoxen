@@ -805,3 +805,14 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Manifesto de androidTest define tema também no nível da aplicação, para que o Context de Presentation tenha tema consistente.
 - Alteração restrita ao harness de teste; lógica de produção do desktop permanece igual.
 - Build #148 pendente; confirmar connectedDebugAndroidTest e APK antes de declarar homologação.
+
+
+## Build #146 — Media3 1.11.1 aprovado (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47129676404 — success.
+- Commit de código: \`d82a23d8882a856d9f18f5d2cef9ae2b45c25e4a\`.
+- Atualização de \`media3-exoplayer\` e \`media3-session\` para 1.11.1 compilou e gerou APK sem regressão de compilação.
+- APK artifact \`15734203070\`; ZIP 15.061.606 bytes; APK interno 15.683.829 bytes; SHA-256 \`4598b39e60a939f5f6989847dd00248fa3a8671f4997582a324ab2f7d5739b47\`.
+- JUnit artifact \`15733753507\`; 30 testes, 0 falhas, 0 erros, 0 ignorados.
+- minSdk 23 / targetSdk 35 preservados.
+- Classificação: build e testes unitários aprovados; sem teste físico de player/saída HDMI nesta etapa.
