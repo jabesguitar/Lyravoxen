@@ -530,3 +530,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - A Presentation agora renderiza a interface completa do Lyravoxen usando os mesmos estados da Activity principal; navegação, letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto estão disponíveis no monitor. Telefone e monitor compartilham estado Compose.
 - #121 adiciona LifecycleOwner/SavedStateRegistryOwner/ViewModelStoreOwner à ComposeView externa; #122 testa atalhos F1–F5, PageUp/Down, Ctrl+setas e media keys. Aguardando CI.
 - Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`. Sem homologação física.
+
+
+
+## 03/12/2026 — plano de testes físicos e licença DisplayLink
+
+- Criado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com 20 cenários DP/Presentation e 8 cenários Direct; nenhum está homologado ainda.
+- DisplayLink Direct 2.1.0: SDK Android não-rooted, mas sample oficial API36+ ARM64; Synaptics posiciona uso handset como enterprise. Confirmar produção/redistribuição e custo antes de integrar.
+- libdlo/udlfb é alternativa open-source apenas para chips DL-1x0/DL-1x5 antigos, código legado e obrigações GPL/LGPL.
