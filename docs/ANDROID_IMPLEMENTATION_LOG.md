@@ -642,3 +642,14 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 ## 2026-12-03 — build #138: relatórios de teste
 
 - Workflow publica os relatórios HTML/XML de `testDebugUnitTest` em artefato separado com `if: always()`; run `47030423301` aguardando conclusão.
+
+
+
+## 2026-12-03 — build #138 aprovada e relatórios JUnit auditáveis
+
+- Run #138 `47030423301`, código `8f1310485ab1fad5eb71ab1a0c067d6244daed33`: compile, testDebugUnitTest, assembleDebug e uploads concluídos com sucesso.
+- APK artifact `15681959569`, 12.816.770 bytes, SHA-256 `e5d3205bfac2069b57a7aea8f95ec98df66e28c14c039bd95c7a7a71b1438cc5`.
+- JUnit artifact `15682448798`, SHA-256 `abbc251d2f19251ad46bb22488cc9b0ca68716281c351fc1838a99624df67f84`.
+- XML: 25 testes, 0 failures/errors/skipped: AudioQueueStoreTest 5; DesktopKeyPolicyTest 3; DesktopLayoutProfileTest 4; DisplayCompatibilityClaimsTest 4; ExternalDisplayPolicyTest 6; UsbDisplayAdapterClassifierTest 3.
+- Commit #138 adiciona upload HTML/XML JUnit separado com `if: always()`; nenhuma alteração funcional Android nesse commit.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-138.md`.

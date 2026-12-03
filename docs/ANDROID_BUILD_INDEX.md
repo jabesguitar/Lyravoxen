@@ -56,3 +56,26 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - DisplayLink Direct 2.1.0 não está integrado; falta confirmação escrita de licença/custo para produção/redistribuição.
 - Compatibilidade é por modelo/variante e evidência, não por marca.
 - Ver `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` e `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
+
+
+
+## Build #138 — aprovada, relatórios JUnit publicados
+
+| Build | Run | Commit | Resultado | Artefatos |
+|---|---|---|---|---|
+| [#138](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301) | `47030423301` | `8f13104` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301/artifacts/15681959569), 12.816.770 bytes; [JUnit](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301/artifacts/15682448798) |
+
+- APK SHA-256: `e5d3205bfac2069b57a7aea8f95ec98df66e28c14c039bd95c7a7a71b1438cc5`.
+- JUnit SHA-256: `abbc251d2f19251ad46bb22488cc9b0ca68716281c351fc1838a99624df67f84`.
+- Relatórios XML inspecionados: 25 testes, 0 falhas, 0 erros, 0 ignorados, seis classes.
+- #138 adiciona upload separado de relatórios JUnit; sem mudança funcional Android.
+- Artefatos expiram 17/12/2026.
+
+**APK aprovado mais recente:** #138, artifact `15681959569`. HEAD documental após os commits de continuidade: `e324c0fd2324ca7de135b3877b4a32c02d7ce36a`; código Android segue o SHA validado #138.
+
+## Próximas etapas
+1. Testes instrumentados Android de Presentation/lifecycle/foco/hot-plug/múltiplos displays.
+2. Auditoria das ações de cada módulo no monitor, distinguindo local Android de dependência PC.
+3. Homologação DP Alt Mode por modelo/SKU e docks/PD.
+4. DisplayLink Direct somente após autorização escrita de runtime/redistribuição/custo.
+5. Executar plano físico `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.

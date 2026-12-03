@@ -638,3 +638,15 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 ## 03/12/2026 — build #138 em andamento
 
 - Workflow agora publica relatórios JUnit HTML/XML em artefato separado, para auditoria dos testes além do APK. Run `47030423301`.
+
+
+
+## 03/12/2026 — build #138 aprovada e contexto consolidado
+
+- Run #138 `47030423301`, código `8f1310485ab1fad5eb71ab1a0c067d6244daed33`: compilação, JUnit, APK e upload de relatórios passaram.
+- APK artifact `15681959569`, 12.816.770 bytes, SHA-256 `e5d3205bfac2069b57a7aea8f95ec98df66e28c14c039bd95c7a7a71b1438cc5`; expira 17/12/2026.
+- JUnit artifact `15682448798`, SHA-256 `abbc251d2f19251ad46bb22488cc9b0ca68716281c351fc1838a99624df67f84`; XML inspecionado: 25/25 testes aprovados, 0 falhas, 0 erros, 0 ignorados, seis classes.
+- #138 publica relatórios JUnit HTML/XML em artefato separado; não altera código funcional Android.
+- Criado `docs/ANDROID_PROJECT_CONTEXT.md` com arquitetura, implementações, limites, tecnologias, compatibilidade, pendências e comando de retomada.
+- `RETOMADA_ATUAL.md` passa a ser estado compacto atual; histórico cronológico permanece neste arquivo.
+- Regra permanente: somente branch Android; não tocar Windows/PC, workflows Windows ou `main`; documentar cada etapa.

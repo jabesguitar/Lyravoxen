@@ -1,0 +1,208 @@
+# Lyravoxen Android — contexto integral e plano de continuidade
+
+Atualizado em: 03/12/2026
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva Android: `feature/android-foundation`
+Último commit documental: `e324c0fd2324ca7de135b3877b4a32c02d7ce36a`
+Último código Android validado: `8f1310485ab1fad5eb71ab1a0c067d6244daed33` (build #138).
+
+## 1. Objetivo e regras inegociáveis
+
+O objetivo é um **desktop físico próprio do Lyravoxen Android**, com experiência comparável à ideia do Samsung DeX, mas sem depender de DeX, Smart Connect ou desktop proprietário do fabricante. Prioridade: monitor físico via HDMI/DisplayPort/VGA através de cabo, dock ou adaptador, com teclado, mouse, energia e rede quando o hardware permitir. Receptor LAN/TV Box é contingência, não substituto do desktop físico.
+
+Regras permanentes:
+1. Trabalhar somente em `feature/android-foundation`.
+2. **Não alterar a versão Windows/PC que está funcionando**: não tocar em projetos, arquivos, lógica, integrações ou workflows Windows.
+3. Não alterar `main`, não fazer merge e não publicar release sem autorização explícita.
+4. Alterações futuras devem ser Android-only. Se houver código compartilhado, isolar ou parar para autorização; não mudar comportamento do PC.
+5. Não refatorar/remover funções existentes sem necessidade comprovada.
+6. Não declarar vídeo por USB-C/USB Host/USB 3.x ou por marca. A evidência é por modelo/variante/firmware.
+7. Diferenciar: implementado no código, CI aprovado, documentado pelo fabricante, detectado no aparelho e testado fisicamente.
+8. Registrar toda alteração, pesquisa, teste, falha, correção, decisão, build, artefato e próxima ação em Markdown no GitHub.
+9. A cada etapa/build atualizar `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_IMPLEMENTATION_LOG.md`, `docs/ANDROID_BUILD_INDEX.md` e criar registro `docs/ANDROID_CONTINUITY_YYYY-MM-DD_BUILD-N.md`.
+10. Prosseguir autonomamente até bloqueio real/decisão do usuário; não parar para atualizações triviais.
+
+## 2. Estado executivo confirmado
+
+**Build #138 aprovada.**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301
+- Run ID: `47030423301`; commit de código: `8f1310485ab1fad5eb71ab1a0c067d6244daed33`.
+- Compilação recursos/Kotlin, JUnit, APK debug, upload APK e upload de relatórios: sucesso.
+- APK artifact `15681959569`, 12.816.770 bytes.
+- SHA-256: `e5d3205bfac2069b57a7aea8f95ec98df66e28c14c039bd95c7a7a71b1438cc5`.
+- APK: https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301/artifacts/15681959569
+- Relatórios JUnit artifact `15682448798`, SHA-256 `abbc251d2f19251ad46bb22488cc9b0ca68716281c351fc1838a99624df67f84`.
+- Relatórios: https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301/artifacts/15682448798
+- Resultado inspecionado dos XML: **25 testes, 0 falhas, 0 erros, 0 ignorados**, seis classes. Artefatos expiram em 17/12/2026.
+- Commits posteriores são documentais; código Android permanece o mesmo do #138. HEAD documental conhecido: `e324c0fd2324ca7de135b3877b4a32c02d7ce36a`.
+
+## 3. Implementado no Android
+
+### Interface e desktop
+- Kotlin, Jetpack Compose e Material 3.
+- Áreas Ao vivo, Letras, Próxima, Bíblia e Ajuda; temas claro/escuro.
+- Interface adaptativa telefone/monitor.
+- Workspace externo completo e interativo, não apenas dashboard: navegação, letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto.
+- Estado Compose compartilhado entre telefone e monitor.
+- Em tela larga: navegação lateral; em compacta: abas superiores; largura máxima da área principal em ultrawide.
+- Breakpoint considera largura e altura lógicas em dp, densidade e área disponível.
+
+### Presentation e lifecycle
+Arquivos: `ExternalDesktopController.kt`, `ExternalDisplayPolicies.kt`, `DesktopLayoutProfile.kt`, `DesktopKeyPolicy.kt`.
+- DisplayManager identifica displays Presentation.
+- Escolhe primeiro display válido/ligado na ordem de preferência Android e evita o display que hospeda a Activity.
+- Presentation usa ComposeView com contexto/configuração do monitor.
+- LifecycleOwner e SavedStateRegistryOwner próprios, LifecycleRegistry e SavedStateRegistryController.
+- Controller observa lifecycle da Activity; não reabre quando host está parado.
+- Recuperação de parada inesperada/remoção/reconexão e respeito a fechamento manual.
+- Guardas para não duplicar ON_STOP/ON_DESTROY nem salvar depois de DESTROYED.
+
+### Teclado e mídia
+- F1 Ao vivo; F2 Letras; F3 Próxima; F4 Bíblia; F5 Ajuda.
+- Page Up/Down: bloco anterior/próximo.
+- Ctrl + setas esquerda/direita: navegação entre blocos.
+- Play/Pause, Anterior, Próxima: controles de áudio.
+- Política de atalhos tem JUnit; hardware físico ainda precisa validar foco, Tab/Enter, clique direito, trackpad e teclas reais.
+
+### Áudio e biblioteca
+Arquivos: `LocalAudioService.kt`, `AudioQueueStore.kt`, `AndroidLibraryStore.kt`.
+- Media3/ExoPlayer e MediaSession para áudio local/background.
+- Importação via Storage Access Framework e persistência de permissões URI.
+- Fila persistida, normalizada, deduplicada e mantendo ordem.
+- Associação de URIs de áudio a músicas salvas.
+- Biblioteca local de títulos, intérpretes, links, letras e URIs.
+- Pendências: permissões URI em aparelhos reais, reinicialização, foco/interrupções, Bluetooth/HDMI e reprodução offline prolongada.
+
+### Bíblia
+Arquivo: `BibleRepository.kt`.
+- Consulta de livros/capítulos, cache local de capítulos consultados, interface de leitura.
+- Primeira consulta pode exigir internet dependendo da fonte.
+- Confirmar licença/direitos antes de empacotar traduções.
+
+### Rede e controle
+Arquivos: `RemoteControlClient.kt`, `WebDesktopReceiver.kt`, `ExternalProjectionController.kt`.
+- Cliente remoto Android comunica com serviço Windows existente na rede local; essas ações dependem do PC/servidor.
+- Receptor Web LAN permite abrir apresentação em navegador de Smart TV/TV Box.
+- Rede é fallback; não cria HDMI nem substitui desktop físico.
+
+### Diagnóstico e compatibilidade
+Arquivos: `AndroidDisplayDiagnostics.kt`, `UsbDisplayAdapterClassifier.kt`, `DisplayCompatibilityClaims.kt`.
+- JSON copiável: fabricante/modelo/Android/SDK, USB Host/dispositivos USB, displays/estado/resolução/densidade/refresh/rotação.
+- Classificador VID/nome é indício, não prova driver/vídeo.
+- USB Host não é evidência de DP Alt Mode.
+- Manifest marca USB Host como opcional para não impedir instalação em aparelhos que usam DP Alt Mode nativo.
+
+## 4. Tecnologias de saída pesquisadas
+
+1. **USB-C DP Alt Mode — caminho principal.** Cabo/dock HDMI/DP compatível, Presentation quando Android expõe display. Modelo exato precisa suportar DP Alt Mode.
+2. **Android 16 QPR3 connected display — complemento.** Sessão desktop do sistema em aparelhos/versões/OEM compatíveis; não universal.
+3. **DisplayLink Presenter — espelhamento.** Adaptador genuíno + USB Host/OTG + app/driver; não é desktop independente.
+4. **DisplayLink Direct 2.1.0 — maior potencial para aparelhos sem DP.** Documentação descreve Android sem root, ARM64, API base 21+, libusb >=1.0.27, UsbManager/JNI e envio direto de buffers. Exige renderer/framebuffer Lyravoxen e integração própria de entrada mouse/teclado/cursor. Core proprietário/fechado; licença pública limita uso a configuração/teste e deixa ambíguos runtime/redistribuição em APK público e custos. Diagnóstico marca `production_rights_unconfirmed`. **Não integrar binários até confirmação escrita da Synaptics.**
+5. **MHL/SlimPort/MyDP:** apenas em modelos legados com suporte expresso.
+6. **Miracast/rede/TV Box:** contingência.
+
+Detalhes e fontes: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
+
+## 5. Compatibilidade por modelo
+
+Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`. Pesquisa contém:
+- Samsung DeX cabeado e exclusões específicas.
+- Motorola Smart Connect Wired Display separado de wireless/Miracast.
+- Xiaomi 15 com vídeo cabeado documentado; vários Xiaomi/Redmi/POCO consultados sem DP Alt Mode.
+- Pixel 8 e posteriores com saída cabeada documentada, sem garantia de desktop multiwindow.
+Documentação do fabricante não equivale a teste físico do Lyravoxen.
+
+## 6. CI e testes
+
+Workflow `.github/workflows/android-build.yml`:
+- Gradle sem paralelismo e no máximo dois workers após HTTP 429 no Maven Central.
+- Etapas: recursos/Kotlin/JUnit, assembleDebug, upload APK e upload separado de relatórios JUnit.
+- Artefatos retidos por 14 dias; APK debug não é release assinada.
+
+Build #138:
+- APK artifact `15681959569`, 12.816.770 bytes, SHA-256 `e5d3205bfac2069b57a7aea8f95ec98df66e28c14c039bd95c7a7a71b1438cc5`.
+- Test reports artifact `15682448798`.
+- 25/25 testes passaram:
+| Classe | Testes | Cobertura |
+|---|---:|---|
+| AudioQueueStoreTest | 5 | normalização, ordem, matching, deduplicação, vazios |
+| DesktopKeyPolicyTest | 3 | F1–F5, media keys, PageUp/Down, Ctrl+setas |
+| DesktopLayoutProfileTest | 4 | 4:3/16:9, dp compacto, breakpoint, ultrawide |
+| DisplayCompatibilityClaimsTest | 4 | evidência DP/USB Host/DisplayLink/legado |
+| ExternalDisplayPolicyTest | 6 | seleção, exclusão host, recovery, lifecycle, fechamento manual |
+| UsbDisplayAdapterClassifierTest | 3 | identificação indicativa e falsos positivos |
+
+Histórico recente:
+- #121–#128: falhas de integração AndroidX/lifecycle/escopo Compose, corrigidas posteriormente.
+- #129: HTTP 429 Maven Central (infraestrutura, sem erro Kotlin confirmado).
+- #130–#138: todas concluídas com sucesso.
+- #132 limitou workers; #133 atualizou Ajuda; #134 unificou breakpoints; #135 protegeu transições lifecycle; #136 USB Host opcional; #137 esclareceu licença Direct; #138 publicou relatórios JUnit.
+Índice: `docs/ANDROID_BUILD_INDEX.md`.
+
+## 7. Pendências e próximas etapas
+
+### Desktop robusto
+- Testes instrumentados Android de lifecycle, hot-plug, múltiplos displays, display removido, sleep/wake, rotação e troca de resolução.
+- Foco Compose, teclado, mouse, clique direito, scroll, drag, trackpad e cursor.
+- Diagnóstico de display sem categoria Presentation; seletor de monitor se necessário.
+- Garantir ausência de janela fantasma/reabertura em loop/perda de estado.
+
+### Transporte físico
+- Homologar DP Alt Mode em aparelhos por SKU/firmware.
+- Testar docks HDMI/DP/VGA, USB-A, PD e periféricos.
+- 720p/1080p, 4:3, 16:9, ultrawide, densidade e refresh.
+- Presenter como espelhamento.
+- Direct SDK somente com autorização escrita.
+
+### Integração funcional
+- Auditar cada módulo no monitor e diferenciar operação local Android de operação que depende do PC.
+- Sincronização de letras e atualização ao vivo na Presentation.
+- Áudio/foco/MediaSession/interrupções/HDMI/Bluetooth/fila/URIs.
+- Bíblia, cache, conteúdo e licenças.
+- Pesquisa/navegação Próxima e comportamento offline.
+- Testar biblioteca e permissões persistentes.
+
+### Desempenho/distribuição
+- CPU, RAM, bateria, temperatura e latência em aparelhos modestos.
+- Instalação, ícone, atualização, orientação, acessibilidade e densidades.
+- Release assinada somente após aprovação da estratégia de assinatura/chave.
+
+Plano físico: `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` (20 cenários HW e 8 cenários Direct; pendentes/bloqueados).
+
+## 8. Proteção do Windows/PC
+
+Os commits #132–#138 tocaram somente Android, workflow Android e Markdown. Nenhuma alteração intencional em código/workflow Windows, nem em `main`. Não fazer cherry-pick/merge para Windows. Mudanças futuras devem ficar isoladas em Android.
+
+## 9. Arquivos de referência
+
+- `RETOMADA_ATUAL.md`: estado atual e comando de retomada.
+- `MEMORIA_CONTINUA.md`: cronologia geral.
+- `docs/ANDROID_PROJECT_CONTEXT.md`: contexto integral (este arquivo).
+- `docs/ANDROID_IMPLEMENTATION_LOG.md`: diário técnico.
+- `docs/ANDROID_BUILD_INDEX.md`: índice de builds/artefatos.
+- `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`: pesquisa tecnológica.
+- `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`: gate jurídico.
+- `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`: matriz por SKU.
+- `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`: testes físicos.
+- `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-138.md`: registro #138.
+
+## 10. Comando para uma conversa NOVA
+
+Copie e cole:
+
+```text
+CONTINUE O PROJETO LYRAVOXEN ANDROID DESKTOP A PARTIR DO ESTADO REAL DO GITHUB. Leia integralmente RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_IMPLEMENTATION_LOG.md e docs/ANDROID_BUILD_INDEX.md na branch feature/android-foundation. Consulte HEAD e último GitHub Actions antes de agir. Continue exatamente da próxima etapa pendente, sem repetir trabalho concluído. Prioridade máxima: desktop físico independente do Lyravoxen, estilo DeX, sem depender do DeX do fabricante. Faça o máximo possível de implementação, pesquisa, testes e compilações. REGRA ABSOLUTA: não altere a versão Windows/PC que funciona, não altere main e não faça merge; trabalhe apenas em feature/android-foundation e arquivos Android/documentação/workflow Android. Registre TODA alteração, teste, falha, correção, decisão, resultado e pendência em Markdown no GitHub, atualizando RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md e um registro de continuidade por build. Diferencie código implementado, CI aprovado, compatibilidade documentada e teste físico real. Não alegue vídeo por USB-C/USB Host sem evidência do modelo exato. Não integre DisplayLink Direct sem autorização escrita Synaptics para runtime, redistribuição e custo. Só pare por bloqueio real ou decisão que dependa de mim.
+```
+
+## 11. Checklist de cada etapa
+- [ ] Consultar HEAD e workflow antes de editar.
+- [ ] Confirmar arquivos tocados Android-only.
+- [ ] Alterações pequenas e justificadas.
+- [ ] Rodar JUnit e compilação antes do APK.
+- [ ] Investigar logs reais ao falhar.
+- [ ] Confirmar APK, tamanho, SHA-256, expiração.
+- [ ] Inspecionar relatórios e registrar contagem.
+- [ ] Criar registro por build e atualizar índice.
+- [ ] Atualizar diário, memória e retomada.
+- [ ] Não afirmar teste físico sem evidência.
+- [ ] Não tocar Windows/PC nem `main`.
