@@ -132,3 +132,10 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Kotlin integrado do AGP 9 ativado; plugin kotlin-android removido.
 - minSdk 23 e targetSdk 35 mantidos.
 - CI #143 pendente. Rollback isolado disponível caso a nova DSL revele incompatibilidades.
+
+
+## Etapa corrente — build #144
+- Removido plugin legado org.jetbrains.kotlin.android do módulo Android; AGP 9.1.1 já fornece Kotlin integrado.
+- Compose compiler plugin 2.5.0 permanece.
+- Build #143 pode falhar por essa duplicidade; build #144 valida a correção.
+- Registro: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-144.md.
