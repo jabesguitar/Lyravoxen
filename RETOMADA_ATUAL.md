@@ -400,3 +400,10 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Diagnóstico/Ajuda agora deixam claro: Direct 2.1.0 tem modo técnico não-root, mas EULA limita uso a configuração/teste e o direito de runtime/redistribuição em produção não está confirmado. Nenhum binário foi integrado.
 - Índice atualizado: `docs/ANDROID_BUILD_INDEX.md`; registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-137.md`.
 - Decisão pendente do usuário: autorizar solicitação formal sem compromisso à Synaptics para confirmar runtime, redistribuição e custos. Enquanto isso, manter DP Alt Mode como caminho principal.
+
+
+
+## Build #138 em andamento — relatórios JUnit como artefato
+
+- Run `47030423301`, commit `8f1310485ab1fad5eb71ab1a0c067d6244daed33`: adiciona upload de `testDebugUnitTest` HTML/XML em artefato separado, mesmo quando a etapa anterior falha (`if: always()`).
+- Build em andamento; último APK aprovado permanece #137 até a #138 concluir.
