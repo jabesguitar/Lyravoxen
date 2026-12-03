@@ -326,3 +326,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 
 
 - Google Pixel: suporte oficial confirma vídeo cabeado por DP/HDMI–USB-C em Pixel 8 e posteriores; Pixel 8/8 Pro/8a explicitados no Feature Drop. Isso confirma transporte de vídeo, mas não garante desktop multiwindow. Matriz atualizada com a distinção.
+
+
+
+## Builds #130 e #131 aprovadas; CI ajustado (#132)
+
+- #130 run `47028342107`, commit `cd162b9b1c472359c59eb371eb4f9ec393483042`: success, artifact `15682428915`, 12.815.976 bytes, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`. Testes de layout ultrawide.
+- #131 run `47028383113`, commit `42f672ea0ff06b93fe0acec5387cbc3b6d25daca`: success, artifact `15682346917`, 12.816.320 bytes, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`. Diagnóstico distingue DisplayLink Presenter e Direct SDK.
+- #129 falhou por HTTP 429 Maven Central; não era erro de código. #132 limita Gradle a 2 workers e desativa paralelismo para reduzir rate limit; run `47028835434` em andamento.
+- #126–128 tiveram falhas de import/escopo corrigidas em commits seguintes; #129–131 registrados em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-129.md`, `BUILD-130.md`, `BUILD-131.md`.
