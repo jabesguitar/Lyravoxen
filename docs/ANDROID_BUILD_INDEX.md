@@ -612,3 +612,12 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #178 (efd9e1a), #179 (8f957e6), #181 (7e000e7), #182 (57e4b29) estavam na instrumentação em andamento na última consulta; compile + JUnit e KVM tinham sucesso, sem falhas declaradas. #182 é HEAD de código e valida os quatro testes novos OfflineRequestStore; aguardar XML e APK.
 - #175–#177 artefatos expiram em 17/12/2026. Links nos records da Actions/artefact IDs acima. Para detalhes completos e cronologia, consultar `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
 - Próxima ação: monitorar #178/#179/#181/#182, analisar resultado #182 e se verde avançar para Biblioteca Offline.
+
+
+## Resultado CI atualizado 03/12/2026 — builds #178 e #181
+- #178 run 47155483854, commit efd9e1a, SUCCESS. XML: 42 unitários +4 instrumentados, zero failures/errors/skipped. APK artifact 15749329756 (ZIP 15.161.241 bytes, SHA-256 6d4d178f62523ea30114e93c97d8d4f6456abd6637b07c81ecbf3a6c59ab0108); reports 15751827837 (54.715 bytes, SHA-256 56af00b827ed1b0310449730b5352f70bfd321cc5b654e7f55423cddff51c8c7).
+- #181 run 47155663303, commit 7e000e7, SUCCESS. XML: 42 unitários +5 instrumentados, zero failures/errors/skipped. APK artifact 15749499750 (ZIP 15.163.196 bytes, SHA-256 2448d20beaa71ecc2f05ff32b10c073c8131b73e0006f2a825fe625b785d7f66); reports 15751951218 (54.598 bytes, SHA-256 35652b0f94770de516a0b503ba246bfc6b522a941376990318efc4fbe29dcf32).
+- #181 instrumentado adicional: corruptPrimaryWithoutBackupShowsWarningAndPreservesAudio; quatro testes OfflineRequestStore + teste Presentation secundário.
+- #175/#176/#177 já SUCCESS e XML verificados; #180 é a única falha conhecida nesta série: erro "Unresolved reference withContext" em MainActivity.kt linhas 596/814, corrigida nos commits posteriores #181/#182.
+- #179 (run 47155518211, commit 8f957e6) ainda instrumentação em andamento; #182 (run 47155756330, commit 57e4b29 HEAD de código) ainda instrumentação em andamento. Ambos compileDebugKotlin/testDebugUnitTest success; aguardar conclusão e artefatos, especialmente #182.
+- Detalhes/digests e histórico em docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
