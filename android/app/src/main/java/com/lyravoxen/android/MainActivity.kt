@@ -705,10 +705,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                                 val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
 
 
-                                                val available = records.filter { it.requestId !in unavailable }
+                                                records
 
 
-                                                available to unavailable
+                                                records to unavailable
 
 
                                             }
@@ -981,10 +981,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                                 val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
 
 
-                                                val available = records.filter { it.requestId !in unavailable }
+                                                records
 
 
-                                                available to unavailable
+                                                records to unavailable
 
 
                                             }
