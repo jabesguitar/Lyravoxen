@@ -290,3 +290,17 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Regra udev para liberar /dev/kvm; fallback ANDROID_I_WANT_MY_TCG=yes quando KVM não existe/não está acessível.
 - Input correto disable-linux-hw-accel: auto; boot timeout 600 s.
 - CI pendente; somente connectedDebugAndroidTest concluído aprova instrumentação.
+
+
+## Build #158 — emulador iniciou; comando Gradle falhou por diretório
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47135949753.
+- KVM/TCG setup passou e Emulator 37.3.10 iniciou; boot confirmado pelo ADB.
+- JUnit artifact 15739647991: 36 testes, 0 falhas, 0 erros, 0 ignorados.
+- connectedDebugAndroidTest não executou: "cd android" e "gradle ..." foram processos separados; Gradle rodou na raiz sem settings.gradle.
+- Não houve APK.
+- #159 corrige com working-directory: android.
+
+## Build #159 — diretório do emulador corrigido
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47136795998.
+- Workflow usa working-directory: android no reactivecircus action e script de uma linha.
+- CI em execução; aguardar resultado instrumentado.

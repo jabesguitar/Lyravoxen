@@ -25,3 +25,11 @@ Branch: feature/android-foundation
 3. Testar persistência de Pedidos e recuperação da rede.
 4. Implementar download offline, expiração 7/14/30 dias e fallback MP3/WAV.
 5. Completar paridade WhatsApp, formulário LAN, QR, biblioteca, letras, Bíblia, player, backup e Holyrics.
+
+
+## Resultado final #158
+- Run #158: falhou na etapa de instrumentação, mas a infraestrutura de emulador foi corrigida: a etapa KVM/TCG passou, Android Emulator 37.3.10 iniciou e ADB confirmou boot em aproximadamente 30 s.
+- O relatório JUnit do run #158 contém 36 testes, 0 falhas, 0 erros e 0 ignorados (artifact 15739647991).
+- A execução connectedDebugAndroidTest falhou antes de executar testes: o script do action executou "cd android" e "gradle ..." em shells separados; o segundo comando foi executado no diretório raiz e informou que não havia Gradle build.
+- Correção aplicada no #159: action recebe working-directory: android e script contém apenas gradle :app:connectedDebugAndroidTest ...
+- Classificação: #158 não homologou Presentation; comprovou boot do emulador e JUnit aprovado. O #159 valida o comando corrigido.
