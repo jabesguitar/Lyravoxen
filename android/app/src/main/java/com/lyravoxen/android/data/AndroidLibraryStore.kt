@@ -10,7 +10,8 @@ data class SavedSong(
     val artist: String,
     val url: String,
     val lyrics: String,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val audioUris: String = ""
 )
 
 class AndroidLibraryStore(context: Context) {
@@ -21,7 +22,7 @@ class AndroidLibraryStore(context: Context) {
         (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             SavedSong(item.optString("id"), item.optString("title"), item.optString("artist"),
-                item.optString("url"), item.optString("lyrics"), item.optLong("updatedAt"))
+                item.optString("url"), item.optString("lyrics"), item.optLong("updatedAt"), item.optString("audioUris"))
         }.sortedByDescending { it.updatedAt }
     }.getOrDefault(emptyList())
 
@@ -31,7 +32,7 @@ class AndroidLibraryStore(context: Context) {
         val array = JSONArray()
         songs.forEach { s ->
             array.put(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist)
-                .put("url", s.url).put("lyrics", s.lyrics).put("updatedAt", s.updatedAt))
+                .put("url", s.url).put("lyrics", s.lyrics).put("updatedAt", s.updatedAt).put("audioUris", s.audioUris))
         }
         prefs.edit().putString("songs", array.toString()).apply()
     }
@@ -40,7 +41,7 @@ class AndroidLibraryStore(context: Context) {
         val array = JSONArray()
         all().filterNot { it.id == id }.forEach { s ->
             array.put(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist)
-                .put("url", s.url).put("lyrics", s.lyrics).put("updatedAt", s.updatedAt))
+                .put("url", s.url).put("lyrics", s.lyrics).put("updatedAt", s.updatedAt).put("audioUris", s.audioUris))
         }
         prefs.edit().putString("songs", array.toString()).apply()
     }
