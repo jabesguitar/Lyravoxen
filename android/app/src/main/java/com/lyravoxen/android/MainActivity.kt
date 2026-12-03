@@ -697,7 +697,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardPanel(surface) {
             Text("DIAGNÓSTICO DO APARELHO", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("Identifica o hardware, a versão Android, o suporte USB Host, os periféricos conectados e as telas que o sistema reconhece. É uma leitura técnica; não ativa vídeo que o hardware não oferece.", color = fg)
+            Text("O relatório técnico estruturado identifica fabricante/modelo, versão Android, USB Host, periféricos e displays. Ele diferencia evidências observadas de capacidades que exigem confirmação oficial e teste físico.", color = fg)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { refreshDeviceReport() }) { Text("Atualizar diagnóstico") }
                 OutlinedButton(onClick = {
