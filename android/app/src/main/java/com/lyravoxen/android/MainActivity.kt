@@ -487,7 +487,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
     LaunchedEffect(title, artist, lyrics) {
-        receiver.update(DesktopSnapshot(section = "Letras", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
+        receiver.update(DesktopSnapshot(section = "Ajuda", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardPanel(surface) {
