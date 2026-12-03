@@ -61,10 +61,11 @@ class OfflineRequestStore(context: Context) {
     private val appContext = context.applicationContext
     private val root = File(appContext.filesDir, "offline-requests").apply { mkdirs() }
     private val metadata = File(root, "index.json")
+    private val indexBackup = File(root, "index.json.bak")
     private val lock = Any()
 
     fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
-        readRecords().filter { File(it.localPath).isFile && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
+        readRecords().filter { managedFile(it.localPath)?.isFile == true && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
             .sortedByDescending { it.savedAt }
     }
 
@@ -72,7 +73,7 @@ class OfflineRequestStore(context: Context) {
 
     /** Returns an already verified offline file when the same request was saved earlier. */
     fun findAny(requestId: String): OfflineRequestCopy? = synchronized(lock) {
-        readRecords().firstOrNull { it.requestId == requestId && File(it.localPath).isFile }
+        readRecords().firstOrNull { it.requestId == requestId && managedFile(it.localPath)?.isFile == true }
     }
 
     fun saveDirectAudio(requestId: String, title: String, sourceUrl: String, ttlDays: Int = OfflineRequestPolicy.DEFAULT_TTL_DAYS,
@@ -123,7 +124,8 @@ class OfflineRequestStore(context: Context) {
         var removed = 0
         val kept = records.filter { record ->
             val expired = OfflineRequestPolicy.isExpired(record.expiresAt, now)
-            if (expired) { File(record.localPath).delete(); removed++; false } else File(record.localPath).isFile
+            val localFile = managedFile(record.localPath)
+            if (expired) { localFile?.delete(); removed++; false } else localFile?.isFile == true
         }
         writeRecords(kept)
         removed
@@ -132,7 +134,7 @@ class OfflineRequestStore(context: Context) {
     fun remove(requestId: String): Boolean = synchronized(lock) {
         val records = readRecords()
         val target = records.firstOrNull { it.requestId == requestId } ?: return@synchronized false
-        File(target.localPath).delete()
+        managedFile(target.localPath)?.delete()
         writeRecords(records.filterNot { it.requestId == requestId })
         true
     }
@@ -243,16 +245,57 @@ class OfflineRequestStore(context: Context) {
         return candidate.takeIf { it.matches(Regex("[a-z0-9]{2,5}")) } ?: "audio"
     }
 
-    private fun readRecords(): List<OfflineRequestCopy> = runCatching {
-        val array = JSONArray(metadata.readText())
-        (0 until array.length()).mapNotNull { index ->
+    private fun managedFile(path: String): File? = runCatching {
+        val rootPath = root.canonicalFile
+        val candidate = File(path).canonicalFile
+        candidate.takeIf { it.path.startsWith(rootPath.path + File.separator) }
+    }.getOrNull()
+
+    private fun decodeRecords(file: File): List<OfflineRequestCopy> {
+        val array = JSONArray(file.readText())
+        return (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
-            OfflineRequestCopy(item.optString("requestId"), item.optString("title"), item.optString("sourceUrl"),
-                item.optString("localPath"), item.optString("mimeType"), item.optLong("sizeBytes"), item.optString("sha256"),
+            val requestId = item.optString("requestId")
+            val localPath = item.optString("localPath")
+            if (requestId.isBlank() || localPath.isBlank()) return@mapNotNull null
+            OfflineRequestCopy(requestId, item.optString("title"), item.optString("sourceUrl"),
+                localPath, item.optString("mimeType"), item.optLong("sizeBytes"), item.optString("sha256"),
                 item.optLong("savedAt"), item.optLong("expiresAt"), item.optInt("ttlDays", OfflineRequestPolicy.DEFAULT_TTL_DAYS),
                 item.optBoolean("imported"))
         }
-    }.getOrDefault(emptyList())
+    }
+
+    private fun readRecords(): List<OfflineRequestCopy> {
+        if (!metadata.isFile) {
+            if (!indexBackup.isFile) return emptyList()
+            val recovered = decodeRecords(indexBackup)
+            indexBackup.copyTo(metadata, overwrite = true)
+            return recovered
+        }
+
+        return try {
+            decodeRecords(metadata)
+        } catch (primaryError: Throwable) {
+            if (!indexBackup.isFile) {
+                throw IllegalStateException(
+                    "O índice offline está corrompido. Os arquivos foram preservados; não foi criada uma biblioteca vazia.",
+                    primaryError
+                )
+            }
+            val recovered = try {
+                decodeRecords(indexBackup)
+            } catch (backupError: Throwable) {
+                throw IllegalStateException(
+                    "O índice offline principal e sua cópia de segurança estão inválidos. Os arquivos foram preservados.",
+                    backupError
+                )
+            }
+            val damaged = File(root, "index.json.corrupt-${System.currentTimeMillis()}")
+            if (!metadata.renameTo(damaged)) metadata.copyTo(damaged, overwrite = false)
+            indexBackup.copyTo(metadata, overwrite = true)
+            recovered
+        }
+    }
 
     private fun writeRecords(records: List<OfflineRequestCopy>) {
         val temp = File(root, "index.json.tmp")
@@ -261,8 +304,26 @@ class OfflineRequestStore(context: Context) {
             .put("sourceUrl", record.sourceUrl).put("localPath", record.localPath).put("mimeType", record.mimeType)
             .put("sizeBytes", record.sizeBytes).put("sha256", record.sha256).put("savedAt", record.savedAt)
             .put("expiresAt", record.expiresAt).put("ttlDays", record.ttlDays).put("imported", record.imported)) }
-        temp.writeText(array.toString())
-        if (!temp.renameTo(metadata)) { metadata.writeText(array.toString()); temp.delete() }
+        FileOutputStream(temp).use { output ->
+            output.write(array.toString().toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
+
+        if (metadata.isFile) {
+            if (indexBackup.exists() && !indexBackup.delete()) {
+                temp.delete()
+                error("Não foi possível preparar a cópia de segurança da biblioteca offline.")
+            }
+            if (!metadata.renameTo(indexBackup)) {
+                temp.delete()
+                error("Não foi possível preservar o índice atual da biblioteca offline.")
+            }
+        }
+        if (!temp.renameTo(metadata)) {
+            if (indexBackup.isFile && !metadata.exists()) indexBackup.renameTo(metadata)
+            temp.delete()
+            error("Não foi possível concluir a atualização segura do índice offline.")
+        }
     }
 
     companion object {
