@@ -19,3 +19,18 @@ Commit: `42f672ea0ff06b93fe0acec5387cbc3b6d25daca`
 ## Limites
 - Nenhum binário Direct foi integrado. Licença de produção/redistribuição e custo ainda precisam de confirmação escrita.
 - Sem teste físico de adaptador/monitor.
+
+
+## Funcionalidade cumulativa presente neste APK
+
+Este APK inclui também as mudanças aprovadas nas builds anteriores:
+- Interface completa e interativa no monitor externo, com o mesmo estado Compose do telefone (Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto).
+- Lifecycle próprio da Presentation e SavedStateRegistryOwner para o ComposeView; controller fecha/reabre conforme lifecycle da Activity hospedeira e não reabre após fechamento manual.
+- Layout externo compacto/expandido por dp; sidebar em telas maiores, navegação superior em telas compactas, largura de conteúdo limitada a 1800dp em ultrawide.
+- Atalhos F1–F5, PageUp/PageDown, Ctrl+setas e teclas de mídia; Ajuda lista os atalhos.
+- Testes JUnit de atalhos, recovery/lifecycle e perfis 4:3/16:9/ultrawide.
+
+## Próxima validação
+
+- Build #132 valida a configuração Gradle com workers limitados a dois após HTTP 429 transitório do Maven Central.
+- Teste físico continua pendente conforme `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
