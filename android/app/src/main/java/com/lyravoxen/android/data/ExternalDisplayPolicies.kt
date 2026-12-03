@@ -1,0 +1,20 @@
+package com.lyravoxen.android.data
+
+/** Minimal facts used to select an Android presentation display in system-provided order. */
+internal data class PresentationDisplayCandidate(
+    val displayId: Int,
+    val isValid: Boolean,
+    val isOn: Boolean
+)
+
+/** Pure policy: preserve Android's preferred order and skip unusable displays. */
+internal object PresentationDisplayPolicy {
+    fun selectPreferred(candidates: List<PresentationDisplayCandidate>): Int? =
+        candidates.firstOrNull { it.isValid && it.isOn }?.displayId
+}
+
+/** Pure lifecycle policy used when Android stops a Presentation without user intent. */
+internal object PresentationRecoveryPolicy {
+    fun shouldReopen(started: Boolean, manuallyHidden: Boolean): Boolean =
+        started && !manuallyHidden
+}
