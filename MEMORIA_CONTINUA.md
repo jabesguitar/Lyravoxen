@@ -472,3 +472,13 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Corrigido no commit `8d12c9c`: usar modo físico quando disponível e DisplayMetrics como fallback.
 - Aguardando build do commit corrigido; não marcar APK como aprovado até CI verde.
 - Workflow Android ajustado para `cancel-in-progress: false` para não cancelar jobs ativos a cada commit.
+
+
+
+## 03/12/2026 — build #108 aprovada e pesquisa de tecnologia de vídeo externo
+
+- Android APK #108, run `47025030684`, commit `8d12c9c`: sucesso em compilação Kotlin/recursos + JUnit, assembleDebug e upload. Artefato `15679949063`, 12.784.875 bytes, SHA-256 `4118bb082d51baada9a089e9b10894b2f5745831c51514ae5275e8c0b8b5d30b`, expira em 17/12/2026. A correção eliminou o uso inválido de `Display.realSize`.
+- Após #108: commit `355cdb7` implementa recuperação de Presentation em `onStop()` e respeita fechamento manual; commit `e9c12ec` usa a ordem de preferência de display do Android; commits `01edb39`, `991cfc0`, `1c0fb81` extraem políticas puras e adicionam testes de seleção/recuperação.
+- Run #109 (`47025432589`) em andamento na última consulta; #110/#111 cancelados quando pendentes no antigo grupo de concorrência; #112/#113 pendentes. Ajustado workflow no commit `809bc74` para grupo único por run_id, evitando substituição de execuções pendentes pelo mesmo grupo.
+- Pesquisa documentada em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`: DP Alt Mode é principal quando confirmado por modelo; Android 16 QPR3 desktop é complementar em aparelhos compatíveis; DisplayLink Presenter é espelhamento; DisplayLink Direct é SDK proprietário e sua integração USB Android não-rooted ainda não está pronta na documentação consultada.
+- Registro detalhado: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`. Nenhum teste físico foi feito; Windows e `main` continuam fora do escopo.
