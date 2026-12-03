@@ -151,3 +151,13 @@ A página oficial Samsung Brasil/US confirma saída DeX por cabo/HDMI para séri
 - DeX for PC foi descontinuado para aparelhos One UI 7/Android 15+, mas isso não significa que a saída de vídeo cabeada tenha sido removida.
 
 Fontes oficiais: https://www.samsung.com/br/apps/samsung-dex/ · https://www.samsung.com/us/apps/dex/ · https://www.samsung.com/us/support/answer/ANS10001972/
+
+
+## Google Pixel — saída cabeada oficial (03/12/2026)
+
+- O suporte oficial Google confirma que Pixel 8 e posteriores podem conectar por cabo a monitor/TV usando DisplayPort ou HDMI para USB-C; inclui espelhamento e projeção de conteúdo.
+- O Google Feature Drop de junho de 2024 lista Pixel 8, Pixel 8 Pro e Pixel 8a como dispositivos com wired video-out via USB-C DisplayPort.
+- A documentação de suporte não garante, por si só, um desktop Android multiwindow. O Lyravoxen deve usar sua própria Presentation ou o desktop de tela conectada do Android quando disponível.
+- Pixel 6/7 e anteriores não têm DP Alt Mode segundo as informações oficiais/comunitárias consultadas; não assumir que USB-C físico significa vídeo.
+
+Fontes oficiais: https://support.google.com/pixelphone/answer/2865484?hl=pt-BR · https://store.google.com/au/magazine/pixel-feature-drop-june-2024?hl=en-GB
