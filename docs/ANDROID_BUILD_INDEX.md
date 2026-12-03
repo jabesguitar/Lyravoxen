@@ -602,3 +602,13 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Risco a verificar nos testes: comportamento de fallback caso o índice principal e backup estejam inválidos; a lista deve permanecer acessível com aviso, sem apagar arquivos. `purgeExpired()` pode lançar para a tela, que agora o captura no startup.
 - Próxima ação: concluir #175–#182; a validação definitiva é #182. Se verde, ampliar testes e construir Biblioteca Offline independente da inbox. Reutilizar Media3/MediaController existentes.
 - Documento completo: `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
+
+
+## Update 03/12/2026 — Actions #175–#182 após hardening offline
+- #175 SUCCESS (run 47154459387, commit 7d0765c): XML verificado, 42 unitários +1 instrumentado, sem falhas; APK artifact 15750527899 (ZIP 15.158.522 bytes, SHA-256 e10cfc4f8c3e4880bf1a61110bd93bd47caf4bfec1edcd630a9922edfe43f838); reports 15751217114 (50.273 bytes, SHA-256 badf1035defe184afdef5aa38c849c5822c540d8596c6d5d6184847908163c7f).
+- #176 SUCCESS (run 47154503524, commit ad04a54): XML verificado, 42 unitários +4 instrumentados, zero falhas; APK 15751309347 (ZIP 15.158.521 bytes, SHA-256 b644b20ace63f89e0ba2264c088ecc23f8cc085df7172b62b995adac39006548); reports 15749624030 (56.979 bytes, SHA-256 54ce71fc9258e3adf7d101f41a28eb288f24127ff9c730319ac731eb46b8996e).
+- #177 SUCCESS (run 47155326634, commit 278d313): XML verificado, 42 unitários +4 instrumentados, zero falhas; APK 15752235268 (ZIP 15.158.806 bytes, SHA-256 ac5c927e9a09622216e8eff192ca251def207cdfde09f867e8def5a976bc136a); reports 15750029284 (54.887 bytes, SHA-256 0a831fe17e9100b69a460a5c3e98685bd730ca7b42a4c608ef47a67130702d2b).
+- #180 FAILURE (run 47155615231, commit 43b3f1e): erro confirmado no log, MainActivity.kt:596 e :814, `Unresolved reference withContext`. Não é falha no armazenamento nem no teste; é compilação da referência de dispatcher nos callbacks. Corrigida em commits posteriores: #181 7e000e7 qualifica o dispatcher; #182 57e4b29 muda os callbacks para obter Result + lista no bloco IO e atualiza estado Compose fora do IO.
+- #178 (efd9e1a), #179 (8f957e6), #181 (7e000e7), #182 (57e4b29) estavam na instrumentação em andamento na última consulta; compile + JUnit e KVM tinham sucesso, sem falhas declaradas. #182 é HEAD de código e valida os quatro testes novos OfflineRequestStore; aguardar XML e APK.
+- #175–#177 artefatos expiram em 17/12/2026. Links nos records da Actions/artefact IDs acima. Para detalhes completos e cronologia, consultar `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
+- Próxima ação: monitorar #178/#179/#181/#182, analisar resultado #182 e se verde avançar para Biblioteca Offline.
