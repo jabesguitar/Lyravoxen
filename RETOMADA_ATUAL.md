@@ -322,3 +322,7 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Samsung oficial confirma DeX cabeado em S8–S26, Note8–Note20, Fold/Z Fold2–Z Fold8, Z TriFold, Z Flip7/8 e tablets compatíveis, com exceções S26 FE, Z Flip7 FE e Flip antigos.
 - Xiaomi 15 wired video documentado; 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C sem DP Alt Mode nas FAQs consultadas.
 - Detalhes e links oficiais em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`. Cada modelo ainda precisa de teste físico no Lyravoxen.
+
+
+
+- Google Pixel: suporte oficial confirma vídeo cabeado por DP/HDMI–USB-C em Pixel 8 e posteriores; Pixel 8/8 Pro/8a explicitados no Feature Drop. Isso confirma transporte de vídeo, mas não garante desktop multiwindow. Matriz atualizada com a distinção.
