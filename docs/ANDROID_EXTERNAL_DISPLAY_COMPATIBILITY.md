@@ -259,3 +259,8 @@ Não há validação em aparelhos físicos. Não declarar que o desktop funciona
 ## Atualização CI #81 — layout responsivo
 
 O shell externo agora usa BoxWithConstraints para alternar entre layout padrão e compacto conforme largura/altura lógica. Em telas compactas, reduz rail lateral, padding, títulos e tipografia de conteúdo; simplifica o rodapé para evitar overflow horizontal. PageUp/PageDown e Ctrl+Setas navegam blocos; setas sem Ctrl permanecem para navegação de foco. CI #81 aprovado, artefato ID 15678487200, SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. Validar em monitores reais 4:3/16:9, 720p/1080p.
+
+
+## Atualização CI #87
+
+CI #87 aprovado após retry de HTTP 429 transitório no Maven Central. Artefato ID 15678519720, SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b. A associação de áudio local por música está incluída; a lista da biblioteca indica quantas faixas locais estão vinculadas. Teste de permissões SAF em aparelho real continua pendente.
