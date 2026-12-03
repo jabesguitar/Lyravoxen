@@ -126,3 +126,8 @@ O desktop externo agora compartilha o transporte do MediaSession: mostra título
 ## Testes automatizados de fila
 
 O módulo Android possui AudioQueueStore sem dependência Android para persistência e comparação de URIs SAF. Quatro testes JUnit cobrem round-trip e ordem, valores vazios/brancos, remoção de duplicatas e correspondência exata de fila. O workflow executa :app:testDebugUnitTest antes de assembleDebug. CI #78 aprovou, artefato ID 15678635589, SHA-256 42c93a02c80502c0fe1fe6f71080abbff79cd9e59734cd8d399305d53a17099e. Isso cobre regras puras da fila, não reprodução real nem conexão física a monitores.
+
+
+## Atualização CI #85 — biblioteca com mídia local
+
+Cada música salva no Android pode guardar as URIs SAF da fila de áudio associada. Ao carregar uma música, a fila correspondente é reconstruída e preparada; se não houver áudio associado, a fila anterior é pausada/limpa. Registros JSON antigos continuam carregando com áudio vazio. CI #85 aprovado, artefato ID 15677649969, SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Falta testar persistência real de permissões SAF após reinício e em diferentes provedores.
