@@ -728,3 +728,10 @@ Consulte RETOMADA_ATUAL.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS
 | #234 | 47176017977 | 03d3a4e5a0638d33ca8510098b08c99977e7ceff | Execução iniciada após inclusão Kotlin stdlib no androidTest; não inclui commits energéticos posteriores |
 
 HEAD após camada energética: cec1dd2cf130e8541aced9f5823ff386acdec16e. Nenhuma execução associada foi encontrada para commits posteriores na consulta. CI do HEAD permanece pendente; não marcar APK/testes como aprovados.
+
+
+## Build #238 — validação do HEAD energético
+
+- Run: 47176187225 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225
+- Commit: cec1dd2cf130e8541aced9f5823ff386acdec16e (inclui DevicePowerPolicy, AndroidPowerMonitor, testes e polling adaptativo).
+- Último estado consultado: compilação Kotlin/layout em andamento; instrumentação, APK e artifacts pendentes. Não declarar resultado até concluir.
