@@ -1,0 +1,90 @@
+# Pesquisa técnica — vídeo externo e desktop Android do Lyravoxen
+
+Data da pesquisa: 03/12/2026  
+Branch de trabalho: `feature/android-foundation`  
+Escopo: Android; não alterar Windows nem `main`.
+
+## Objetivo do produto
+
+O Lyravoxen deve oferecer uma área de trabalho própria no monitor externo, com interface independente da tela do telefone, controles de letras/ao vivo/Bíblia/áudio e entrada por mouse/teclado. O caminho físico é prioridade. Rede local, TV Box e espelhamento são alternativas de contingência, não substitutos do desktop físico.
+
+## Conclusão executiva
+
+Não existe uma técnica puramente por software que force vídeo HDMI em todo telefone Android. A saída física depende do hardware/firmware do aparelho, do adaptador e do modo USB suportado. A estratégia correta é uma arquitetura de transporte por capacidades, mantendo uma única experiência desktop Lyravoxen:
+
+1. **USB-C DisplayPort Alt Mode (preferencial):** caminho nativo de menor latência e melhor integração quando o modelo/variante realmente oferece saída DisplayPort. O app detecta o monitor secundário via Android `DisplayManager` e abre a própria `Presentation` do Lyravoxen. USB-C, USB Host ou USB 3.x isoladamente não provam DP Alt Mode.
+2. **Desktop windowing do Android 16 QPR3 (complementar, não proprietário):** em aparelhos oficialmente compatíveis, o sistema pode iniciar uma sessão desktop real no monitor. O Lyravoxen deve ser adaptável a janelas, teclado e mouse, sem depender de APIs Samsung. Isso não substitui a experiência própria `Presentation` em aparelhos sem suporte de sistema.
+3. **DisplayLink Presenter (fallback de espelhamento):** requer hardware DisplayLink genuíno, USB Host/OTG e app Presenter. A documentação de suporte descreve espelhamento; não equivale a um monitor independente controlado pela `Presentation` do Lyravoxen. A página atual da Synaptics indica um display até 1920x1080 e limitações de energia/carga; a listagem atual da Play Store pode exibir limites diferentes por versão. Não anunciar como desktop independente universal.
+4. **DisplayLink Direct SDK (pesquisa avançada, bloqueado para adoção imediata):** tecnicamente permite que um app renderize diretamente para hardware DisplayLink sem integração com o compositor do sistema e oferece alvo Android arm64. Porém, os binários centrais são proprietários/fechados. A documentação Android consultada também indica que o caminho USB não-rooted ainda não está suportado/disponível para integração comum. Portanto, não é uma solução livre, pronta e universal para o APK atual. Só reconsiderar após autorização/licença e suporte oficial para USB não-rooted.
+5. **MHL / SlimPort / MyDP:** apenas para modelos legados cuja documentação oficial confirme a tecnologia. Não inferir por micro-USB ou USB-C.
+6. **Miracast/rede/TV Box:** alternativa quando não há caminho físico suportado; pode ter latência e depender de rede/receiver. Não deve ser promovida como substituta do modo desktop físico.
+
+## Evidência técnica consultada
+
+- Android `DisplayManager`: enumera displays e disponibiliza `DISPLAY_CATEGORY_PRESENTATION`; a API informa que os displays retornados por categoria são ordenados por preferência do sistema. Por isso, o controlador agora escolhe o primeiro display válido/ligado em vez de selecionar arbitrariamente o de maior resolução.
+- Android `Presentation`: é uma janela em display secundário e pode ser encerrada automaticamente quando a elegibilidade muda ou o display desaparece. O sistema chama `onStop()`; o controlador agora limpa referência obsoleta e tenta recuperar a sessão quando apropriado.
+- Android 16 QPR3: anúncio oficial do Android em 03/03/2026 informa disponibilidade geral de connected display em dispositivos compatíveis, com sessões desktop, janelas livres/maximizadas, taskbar e entrada teclado/mouse. O anúncio cita Pixel 8/9/10 e modelos Samsung compatíveis naquele momento; a disponibilidade depende de aparelho/atualização/OEM.
+- DisplayLink Android: documentação Synaptics requer Android 5+, USB Host Mode, OTG e hardware DisplayLink; o suporte oficial descreve um display e limitações de resolução/energia. O artigo de suporte informa explicitamente o modo espelhado.
+- DisplayLink Direct: SDK para renderizar diretamente em displays DisplayLink; Android arm64 é listado, mas o core é proprietário e fechado. A documentação de integração Android encontrada informa que o modo USB não-rooted ainda não está suportado, logo não pode ser tratado como rota de produto pronta para celulares sem root.
+
+## Decisões de arquitetura
+
+- Manter `ExternalDesktopController` como adaptador da experiência desktop Lyravoxen para displays que o Android realmente expõe.
+- Não criar heurística que anuncie DP Alt Mode com base em USB-C, USB Host, velocidade USB ou marca do fabricante.
+- Escolher o primeiro display elegível na ordem de preferência fornecida pelo Android; em etapa futura, oferecer seletor de display se houver demanda real por múltiplos monitores.
+- Tratar `Presentation.onStop()`, `onDisplayRemoved()` e mudanças de estado como eventos normais de ciclo de vida, com recuperação sem loop de reabertura quando o usuário fecha manualmente.
+- Construir diagnóstico copiável para coletar modelo exato, versão Android, USB devices e displays detectados. O diagnóstico orienta; não prova sozinho a capacidade elétrica DP Alt Mode.
+- Manter matriz de compatibilidade por modelo/variante/firmware com fontes oficiais e estado de teste: `não verificado`, `documentado`, `detectado pelo sistema`, `testado fisicamente`.
+- A interface deve suportar 4:3 e 16:9, densidades diferentes, orientação, mouse, teclado, hot-plug e monitores de baixa resolução lógica.
+
+## Matriz de rotas
+
+| Rota | Saída física | Tela independente | Requisito central | Status para Lyravoxen |
+|---|---|---|---|---|
+| USB-C DP Alt Mode | Sim | Sim, via Presentation quando Android expõe display | Modelo/variante com DP Alt Mode | Principal; código base implementado, hardware pendente |
+| Android 16 QPR3 connected display | Sim, em aparelhos compatíveis | Sessão desktop do sistema; app roda como janela adaptável | Android/OEM/aparelho compatível | Complementar; adaptar app e validar |
+| DisplayLink Presenter | Sim | Normalmente espelhamento | DisplayLink genuíno + OTG/USB Host + Presenter | Fallback, não desktop independente |
+| DisplayLink Direct | Sim | Renderização direta possível via SDK | Hardware DisplayLink + SDK proprietário + suporte USB | Pesquisa; não integrar sem licença/suporte não-rooted |
+| MHL/SlimPort/MyDP | Em aparelhos específicos | Depende do caminho de display Android | Modelo legado explicitamente compatível | Baixa prioridade |
+| Miracast / rede / TV Box | Sem fio/rede | Depende do receiver e do sistema | Receiver/rede | Contingência |
+
+## Plano de validação
+
+### Automatizável no CI
+- Compilação Kotlin/Compose e recursos.
+- JUnit para política de escolha de display, regras de compatibilidade, perfil de layout e serialização de estado.
+- Verificação de que o ciclo de vida não reabre quando `manuallyHidden=true`.
+- Verificação de que reconexão e mudança de estado não deixam referência de Presentation obsoleta.
+- Geração do APK debug e upload do artefato.
+
+### Exige aparelho/monitor reais
+- Cabo USB-C com vídeo + dock HDMI/DP + alimentação PD.
+- Hot-plug, unplug, troca de entrada, sleep/wake e reconexão.
+- Resolução, densidade, 4:3, 16:9, 720p/1080p e refresh.
+- Mouse, scroll, clique direito, teclado, foco e atalhos.
+- Áudio, MediaSession, fila, retorno à tela do telefone e rotação.
+- DisplayLink Presenter somente em hardware genuíno, medindo latência e verificando a limitação de espelhamento.
+- Teste por modelo/variante; não extrapolar resultados de um modelo para toda a marca.
+
+## Referências oficiais
+
+- Android DisplayManager API: https://developer.android.com/reference/android/hardware/display/DisplayManager
+- Android Presentation API: https://developer.android.com/reference/android/app/Presentation
+- Android 16 QPR3 connected displays (03/03/2026): https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- Android desktop windowing: https://source.android.com/docs/core/display/desktop-windowing
+- Synaptics DisplayLink for Android: https://www.synaptics.com/products/displaylink-graphics/downloads/android
+- DisplayLink Android support / OTG / mirror mode: https://support.displaylink.com/knowledgebase/articles/557853-how-do-i-connect-my-displaylink-device-to-my-andro
+- DisplayLink Direct SDK: https://github.com/DisplayLink/displaylink-direct
+- DisplayLink Direct Android integration: https://displaylink.github.io/displaylink-direct/getting-started/installation-android/
+
+## Próxima ação de engenharia
+
+1. Validar CI #109 para tratamento de `Presentation.onStop()`.
+2. Validar CI #110 para seleção do display na ordem preferida do Android.
+3. Adicionar testes unitários do controlador por meio de políticas puras testáveis (sem depender de hardware Android).
+4. Revisar foco e entrada teclado/mouse no ComposeView externo.
+5. Evoluir diagnóstico para identificar DisplayLink VID/PID de forma indicativa, sem confundir presença USB com compatibilidade de vídeo.
+6. Implementar matriz de compatibilidade com fontes e evidência por modelo, não lista genérica por marca.
+7. Só depois preparar campanha de teste físico por rotas e aparelhos reais.
+
+**Não declarar HDMI/DP/DisplayLink universal, nem marcar o desktop físico como homologado sem testes reais.**
