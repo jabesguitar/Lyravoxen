@@ -106,3 +106,11 @@ Ao encerrar cada etapa importante:
 - acrescentar a entrada cronológica em `MEMORIA_CONTINUA.md`;
 - atualizar `docs/ANDROID_IMPLEMENTATION_LOG.md` com detalhes técnicos;
 - nunca registrar como concluído algo que ainda não foi validado.
+
+
+## Registro desta atualização de continuidade
+
+- Criado este arquivo: commit `41c060107f16a67ddf34cf65e1ffb5fbc3451fc6`.
+- Atualizado o histórico Android: commit `b70b01367d3d7d53c211b0d7b90d630b0bb18d4a`.
+- Acrescentada a atualização cronológica em `MEMORIA_CONTINUA.md`: commit `baef058670ddb7d26d0f8df94fd983e3e4d497d5`.
+- Na última consulta após as atualizações documentais, o run #5 ainda aparecia como `in_progress`; a compilação Kotlin não tinha resultado final. Consultar novamente antes de retomar o desenvolvimento.
