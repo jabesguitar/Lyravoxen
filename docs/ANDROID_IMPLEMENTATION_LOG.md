@@ -1282,3 +1282,14 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #202: 10/11 instrumentados passaram, novo importAudio replacement test falhou antes da substituição porque a origem Uri.fromFile não garantia MIME/nome reconhecível.
 - Migrado para provider de teste content:// (Manifest apenas em src/androidTest). #205 falhou na compilação do provider por inferência de Array<Any>; corrigido no commit 17a3f335 com Array<Any?> explícito.
 - #206 run 47162696191 valida a correção; última situação conhecida: etapa de compile em andamento.
+
+
+## 03/12/2026 — Verificação dos builds #174–#209 e correção SAF
+
+- #174 / run 47151164052 / commit ff1801ceb2343869e305dfcf293e5edddb8725d8: job completo SUCCESS. Etapas compile, KVM/TCG, connectedDebugAndroidTest, assembleDebug e uploads APK/reports passaram; registro detalhado em docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md. APK artifact 15748084880; reports artifact 15750330952. Não é homologação física.
+- #206 / run 47162696191: compile e unitários passaram, instrumentação falhou em replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot; mensagem ContentResolver import deve suceder, MIME/extensão do fixture não reconhecida.
+- #207 / run 47164333106: compile principal passou, compileDebugAndroidTestKotlin falhou: OfflineTestAudioProvider não implementava queryRoots(projection).
+- #208 / run 47164480446: mesma falha de contrato Android queryRoots(projection); D8/R8 emitiu warnings de parsing/rewrite metadata Kotlin no dexing do APK de teste. A falha declarada principal foi abstract member não implementado.
+- Correção commit f88de1e13d045ad3d6a18aff55785279a5b89fea: OfflineTestAudioProvider agora declara queryRoots(projection: Array<out String>?) e constrói linha compatível com as colunas solicitadas. Isolado em src/androidTest; nenhuma validação de produção foi relaxada.
+- #209 / run 47166127254 criado para esse commit; na última consulta estava queued. Conclusão pendente. Não marcar SAF aprovado sem logs, XML e APK do run.
+- O arquivo RETOMADA_ATUAL.md foi atualizado para apontar a fila correta após #209; MEMORIA_CONTINUA.md conserva histórico e versões anteriores, que devem ser interpretados sob as decisões atuais Android-only.
