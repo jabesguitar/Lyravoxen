@@ -73,3 +73,26 @@ Para cada novo build, acrescentar ao início deste registro ou criar outro arqui
 
 ## Como retomar em novo chat
 “Continue o projeto Lyravoxen Android lendo primeiro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e `docs/ANDROID_IMPLEMENTATION_LOG.md`. Consulte o HEAD e o Actions mais recente da branch `feature/android-foundation`; preserve `main` e Windows; execute a próxima etapa priorizando desktop físico DeX próprio, sem paliativos como foco.”
+
+
+## Etapa subsequente — diagnóstico estruturado e guardrails de compatibilidade (03/12/2026)
+
+### Implementado após build #101
+- Criado `AndroidDisplayDiagnostics.kt`, que emite JSON estruturado com fabricante/modelo/Android/API, recurso USB Host declarado, dispositivos USB enumerados e displays (ID, nome, estado, categoria Presentation, resolução física/lógica, densidade, refresh rate e rotação).
+- `HelpScreen` usa o diagnóstico estruturado para atualizar/copiar relatório; a tela mantém avisos explícitos de que USB Host não prova DP Alt Mode nem suporte DisplayLink.
+- Criado `DisplayCompatibilityClaims.kt` com regras de evidência para impedir declarações automáticas falsas: DP Alt Mode só é marcado com confirmação específica; DisplayLink exige USB Host, adaptador verificado e display observado; padrões legados exigem confirmação de modelo exato.
+- Criado `DisplayCompatibilityClaimsTest.kt` com testes unitários dessas regras.
+- A mudança é focada no diagnóstico da rota física desktop, não altera a arquitetura Windows e não depende de TV Box.
+
+### CI após os commits
+- Foram disparados vários workflows seguidos pelo push individual dos arquivos; execuções #102, #103 e #104 foram canceladas quando novos commits chegaram, não por falha de compilação.
+- Execução mais recente observada: #105, run ID `47023475393`, commit `0be6cb6edc0489daee65106b0f446414b70632d5`, ainda em andamento na última consulta; job `143970637273` estava na configuração do Android SDK, sem resultado final. Não declarar APK aprovado para esta etapa até consultar novamente.
+- Último commit de código posterior ao #105: `29311e6600fc53ebb1a7d5b3d2c8141c9766a3b8` (integra relatório estruturado na Ajuda). Confirmar se há execução posterior #106 ou se a #105 foi cancelada/substituída; compilar o HEAD atual.
+
+### Pendências imediatas
+1. Consultar Actions após commit `29311e6`; validar o workflow que corresponde ao HEAD atual.
+2. Se o build falhar, obter logs e corrigir apenas os erros comprovados.
+3. Auditar os eventos reais do mouse e teclado no Presentation: a classe trata PageUp/PageDown, Ctrl+setas, F1–F5 e teclas de mídia; verificar foco inicial, Tab/Enter/Esc e perda/ganho de foco. A compatibilidade precisa de validação em hardware físico.
+4. Melhorar a sincronização de snapshot e callbacks do desktop; assegurar que as cinco seções apresentem conteúdo funcional (não só rótulo).
+5. Evoluir diagnóstico para incluir estado de conexão USB/permissões quando aplicável, sem inferir DP Alt Mode.
+6. Prosseguir nos módulos locais: fila/áudio Media3, biblioteca, letras e cues, Bíblia/cache offline.
