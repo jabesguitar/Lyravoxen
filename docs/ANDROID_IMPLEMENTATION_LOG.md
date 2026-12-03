@@ -517,3 +517,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - DisplayLink Direct 2.1.0 é nova rota potencial sem root para output independente em USB Host/ARM64; licença proprietária e distribuição/custo precisam ser esclarecidos. Não integrar ainda.
 - Ver `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`, `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
 - Não há homologação física de DP/HDMI/DisplayLink nem teste físico de mouse/teclado.
+
+
+
+## 2026-12-03 — build #119 aprovada
+
+- Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: Kotlin/recursos + JUnit, assembleDebug e upload aprovados. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`.
+- Verificação do monitor atualizada para consultar `DisplayManager.getDisplay(displayId)` e não depender de Display cacheado; abertura manual/automática usa contexto consistente.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
