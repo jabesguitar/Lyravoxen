@@ -2,6 +2,10 @@
 
 Atualizado em 03/12/2026. HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/android-foundation.
 
+## CI do HEAD atual
+- Run #238: https://github.com/jabesguitar/Lyravoxen/actions/runs/47176187225, commit cec1dd2 (camada de bateria/térmica incluída). Na última consulta, compilação Kotlin/layout estava em andamento; instrumentação, APK e artifacts aguardavam.
+- Run #234: 47176017977, commit 03d3a4e; compilação e configuração do emulador passaram, instrumentação ainda em andamento. Esse run não contém os commits energéticos posteriores.
+
 ## Estado mais recente
 - #233 (run 47174246023) compilou as fontes principais, mas falhou em 1/15 testes instrumentados: o ContentProvider de androidTest não encontrou kotlin.jvm.internal.Intrinsics. APK não foi gerado; relatórios artifact 15760861561.
 - Correção: kotlin-stdlib 2.5.0 explicitamente adicionada a androidTestImplementation (commit 03d3a4e...).
