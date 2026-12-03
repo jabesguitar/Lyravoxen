@@ -589,3 +589,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 
 
 - Índice consolidado de builds e artefatos #119–#134: `docs/ANDROID_BUILD_INDEX.md`.
+
+
+
+## 2026-12-03 — build #133 aprovada
+
+- Run `47029076285`: success; artifact `15683087648`, SHA-256 `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`.
+- Ajuda esclarece desktop externo completo, Presenter vs Direct e bloqueio de licença/custo Direct.
+- #134 unifica breakpoints; #135 lifecycle guards; #136 USB Host opcional.
