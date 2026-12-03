@@ -237,3 +237,46 @@ Depois de build verde, usuário fará uma sessão de teste integrada, quando tiv
 - Corrigir pequenos problemas de compatibilidade/layout encontrados no hardware do usuário.
 - Evoluir recursos Android independentes que ainda não foram portados: reconhecimento automático de áudio, player/offline de mídia local e demais integrações que exigem hardware/serviços específicos.
 - Não alterar Windows nem fazer merge para `main` sem autorização.
+
+
+---
+
+## NOVA DIRETRIZ PRIORITÁRIA — 03/12/2026 — Android independente e desktop próprio
+
+### Decisão expressa do usuário
+O Android/DeX deve ser **totalmente independente do Lyravoxen Windows e do Holyrics**. O usuário não dispõe de Samsung DeX e quer que o próprio Lyravoxen abra uma área de trabalho horizontal em monitor/TV quando conectar um cabo/hub USB-C. O sistema deve funcionar no maior número possível de aparelhos, inclusive econômicos.
+
+O modo desktop não pode depender do desktop do fabricante. Deve ser uma interface do próprio Lyravoxen, com navegação, área de trabalho, barra de ferramentas e operação com mouse/teclado.
+
+### Pesquisa feita
+- USB-C DP Alt Mode: melhor caminho cabeado, mas depende de vídeo nativo no telefone.
+- DisplayLink: alternativa USB para aparelhos sem DP Alt Mode, mas exige chipset DisplayLink real, USB Host/OTG e energia; há restrições no Android.
+- Receptor Web local: alternativa a desenvolver para telefones sem saída física, usando navegador de Smart TV/TV Box na mesma rede.
+- XDesk GPL-3.0: referência aberta para estudar arquitetura de desktop e receiver sem fio; revisar licença antes de qualquer reutilização.
+- Miracast/cast: opção adicional quando suportada, não universal.
+
+Documento completo: `docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md`.
+Arquitetura atualizada: `docs/ANDROID_ARCHITECTURE.md`.
+
+### Auditoria técnica já realizada
+- O atual `ExternalProjectionController.kt` mostra apenas texto via Presentation; não é um desktop completo.
+- `MainActivity.kt` só adapta a interface à largura da janela e não detecta/abre automaticamente um desktop externo.
+- A versão atual ainda chama comandos remotos Windows para várias funções; isso não cumpre a independência solicitada.
+- Hub HDMI/VGA genérico não gera vídeo se o celular não tiver DP Alt Mode. DisplayLink é uma tecnologia diferente e requer hardware próprio.
+- Não exigir root/Shizuku/ADB como requisito básico para o público geral.
+
+### Trabalho documentado nesta atualização
+- Pesquisa de caminhos de saída, limites e matriz inicial de compatibilidade.
+- Plano de desktop externo completo, receptor Web local e serviços Android locais.
+- Nenhum arquivo Windows foi alterado; nenhuma mudança foi feita em `main`.
+
+### Próximas tarefas obrigatórias
+1. Implementar detector de displays e eventos de conexão/desconexão.
+2. Criar workspace completo no monitor externo (não apenas apresentação de letras).
+3. Criar receptor Web local com autenticação/reconexão para aparelhos sem vídeo cabeado.
+4. Migrar player, fila, sincronização, biblioteca, Bíblia e Ao Vivo para serviços Android locais; remover dependência obrigatória do servidor Windows.
+5. Avaliar DisplayLink com hardware genuíno e testes reais antes de recomendar compra.
+6. Otimizar para RAM/CPU baixas e saída 720p/1080p.
+7. Validar em CI e só depois preparar novo APK para uma única sessão de teste integrado.
+
+**Estado atual:** pesquisa e arquitetura atualizadas; os novos caminhos ainda não estão implementados. O APK #23 não deve ser tratado como entrega que atende à nova exigência.
