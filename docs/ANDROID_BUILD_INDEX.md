@@ -381,3 +381,12 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - APK artifact 15743957332, ZIP 15.124.140 bytes, digest SHA-256 `45dd43d08140c852bc2b17a012a37840aae6637505b58c30a3dadd4e65fc2141`.
 - JUnit artifact 15744172243, ZIP 47.698 bytes, digest SHA-256 `9a6c91f088c4da18084900959f3ed0aace113643f2cb800b21dd536a49da7bbb`.
 - Expiração: 17/12/2026. Build debug; teste físico pendente.
+
+
+## Build #165 — perfil adaptativo em validação
+
+- Commit: `41465043eac21ebd499fdac611c27e779cf7567e`.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154.
+- Alteração: `DesktopLayoutTier` COMPACT/EXPANDED/LARGE; perfil dp e recomendações de navegação/gutters/limite ultrawide; seis casos novos de teste no perfil. `minSdk 23` preservado e nenhuma dependência nova.
+- Estado na última consulta: workflow `in_progress`; checkout, JDK, SDK e Gradle concluídos; compilação Kotlin/JUnit em andamento. Instrumentação, APK e uploads aguardam.
+- Não declarar sucesso nem registrar APK até o Actions concluir.
