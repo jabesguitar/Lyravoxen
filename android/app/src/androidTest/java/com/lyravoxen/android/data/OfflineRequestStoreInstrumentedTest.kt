@@ -9,6 +9,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,6 +67,22 @@ class OfflineRequestStoreInstrumentedTest {
             externalFile.isFile)
         assertEquals(0, store.all(now = 2L).size)
         externalFile.delete()
+    }
+
+    @Test
+    fun corruptPrimaryWithoutBackupShowsWarningAndPreservesAudio() {
+        val audio = File(root, "orphaned-but-preserved.mp3").apply { writeBytes(byteArrayOf(7, 6, 5, 4)) }
+        val metadata = privateFile("metadata")
+        metadata.writeText("{ invalid json")
+
+        val visibleCopies = store.all()
+
+        assertTrue("The broken catalog must not crash the caller or invent entries", visibleCopies.isEmpty())
+        assertNotNull("The caller must receive a storage warning instead of a silent empty library",
+            store.storageWarning())
+        assertTrue("The audio data must remain on disk for recovery", audio.isFile)
+        assertTrue("The damaged index must remain available for diagnosis", metadata.isFile)
+        assertTrue(metadata.readText().contains("invalid"))
     }
 
     @Test
