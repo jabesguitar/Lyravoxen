@@ -101,3 +101,31 @@ Commit compilado: `da7b3810ab55a3dc9a553202d23ecf59e089f677`
 
 ### Próxima etapa
 Receber o resultado do teste físico inicial; corrigir somente defeitos observados; depois implementar as funções reais em módulos isolados, validando cada uma. Preservar a branch Windows e não fazer merge em `main` sem autorização.
+
+
+## 2026-12-02 — portabilidade funcional Windows → Android/DeX
+
+### Fontes Windows inspecionadas
+Foram lidos diretamente os handlers do servidor remoto, fila/próxima música, envio de letras, marcação/estimativa temporal, leitor bíblico, planejador de cues e parser de links. O desktop foi tratado apenas como referência: nenhum arquivo em `src/Lyravoxen.Desktop/**` foi editado.
+
+### Implementações Android adicionadas
+- `data/RemoteControlClient.kt`: autenticação por PIN, GET ao endpoint /api existente, interpretação de JSON e mensagens HTTP.
+- `data/AndroidLibraryStore.kt`: biblioteca local persistente de títulos, intérpretes, URLs e letras em SharedPreferences.
+- `data/BibleRepository.kt`: consulta Midvash, catálogo das quatro versões gratuitas declaradas no serviço Windows, cache local de livros e capítulos.
+- `data/ExternalProjectionController.kt`: saída de texto via Android Presentation para monitor secundário disponível na categoria Presentation.
+- `MainActivity.kt`: conexão com PC, controles de player/ao vivo, fila/próxima, ações de letra e marcação remota, player YouTube oficial incorporado, biblioteca local, Bíblia e adaptação celular/DeX.
+
+### Comandos remotos reaproveitados
+`state`, `live`, `toggle`, `endlive`, `cueprev`, `cuenext`, `clearlive`, `auto`, `setnext`, `playnext`, `qadd`, `autoadvance`, `seek`, `vol`, `nextcheck`, `nextconfirm`, `fixnames`, `lyricsfetch`, `lyricsnow`, `lyricsnext`, `estimate`, `tapstart`, `tapmark`, `tapundo`, `tapfinish`, `tapcancel`, `ref` e `clear`. Os handlers continuam no PC e só são chamados pelo Android via rede; o projeto Windows não foi alterado.
+
+### Limites e segurança operacional
+- O embed YouTube é oficial; não baixa nem extrai áudio e mantém as regras/anúncios da plataforma.
+- O cliente remoto exige rede local, servidor Windows ativo, PIN e acesso à porta do servidor.
+- A biblioteca local salva texto/metadados, não mídia protegida.
+- Sincronização/estimativa e marcação temporal executadas no Windows conectado; não há reconhecimento automático Android nesta etapa.
+- Bíblia consulta a API Midvash e armazena capítulos consultados no cache privado do app; primeira consulta requer internet.
+- Projeção Presentation depende de suporte do display externo e ainda precisa de validação física DeX.
+- Artefato debug não é pacote de distribuição assinado.
+
+### Validação pendente
+Os commits Android posteriores ao build #5 acionaram execuções #7 em diante. A aprovação do build #5 não cobre o código novo. Aguardar e validar o workflow associado ao HEAD atual; corrigir qualquer falha real antes de enviar o APK para a sessão de teste único do usuário.
