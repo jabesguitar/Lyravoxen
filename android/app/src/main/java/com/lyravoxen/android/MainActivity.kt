@@ -614,6 +614,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onRemove = { removeRequest(it) },
                                 offlineCopies = offlineCopies,
                                 offlineWarning = offlineStorageWarning,
+                                offlineUnavailableIds = offlineUnavailableIds,
                                 offlineTtlDays = offlineTtlDays,
                                 offlineBusyId = offlineBusyId,
                                 onOfflineTtlDays = { days ->
@@ -894,6 +895,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 onRemove = { removeRequest(it) },
                                 offlineCopies = offlineCopies,
                                 offlineWarning = offlineStorageWarning,
+                                offlineUnavailableIds = offlineUnavailableIds,
                                 offlineTtlDays = offlineTtlDays,
                                 offlineBusyId = offlineBusyId,
                                 onOfflineTtlDays = { days ->
@@ -1359,6 +1361,7 @@ private fun RequestsScreen(
     onRemove: (SongRequest) -> Unit,
     offlineCopies: List<OfflineRequestCopy> = emptyList(),
     offlineWarning: String = "",
+    offlineUnavailableIds: Set<String> = emptySet(),
     offlineTtlDays: Int = 14,
     offlineBusyId: String = "",
     onOfflineTtlDays: (Int) -> Unit = {},
