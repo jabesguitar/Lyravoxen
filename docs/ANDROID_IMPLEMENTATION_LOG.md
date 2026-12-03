@@ -406,3 +406,8 @@ CI #81 (run ID 47019065295) passou no commit 760164254751624fb88f18ad7fb2ba19a05
 ## CI #85 — persistência de áudio por música
 
 CI #85 (run ID 47019786826) aprovado. Commit d0d8877854b83455e32738fdfa67d41cd386235e. Testes JUnit, assembleDebug e upload concluídos. Artefato ID 15677649969; 12.780.298 bytes; SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Modelo SavedSong acrescenta audioUris opcional, com compatibilidade para JSON antigo. Salvar grava associação da fila local; carregar reconstitui a fila e prepara MediaSession; música sem áudio limpa fila anterior. Requer validação física das permissões URI.
+
+
+## CI #87 — persistência de fila por música
+
+CI #87 (run ID 47020334921) concluído com sucesso no commit 137a619ec1558a0c213900a0e75438c8ca38febc. A primeira execução encontrou HTTP 429 no Maven Central; o retry passou em compilação, testes JUnit, assembleDebug e upload. Artefato ID 15678519720; 12.780.471 bytes; SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b. A biblioteca exibe contagem de faixas vinculadas por música.
