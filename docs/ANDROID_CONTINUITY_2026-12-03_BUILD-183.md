@@ -146,3 +146,32 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Rep
 3. Testar playlist paused/playing e inexistência de arquivo; ampliar testes instrumentados de OfflineLibraryScreen sem nova dependência pesada se possível.
 4. WorkManager cleanup API23, Android Keystore para requests_token/ADMIN_TOKEN com migração segura, ACK setnext/reconexão.
 5. Testes de foco, teclado, mouse, hot-plug, multi-monitor; homologação física depois.
+
+
+## Situação mais recente dos workflows #199–#202 (atualizado 03/12/2026)
+
+A compilação falhou em #196 por duplicação de handlers. Foram feitas tentativas em commits sequenciais:
+- #199 / run 47159759808 — commit `87beddc89479d51ee767062f1b2b78f065af6aa8`: compile SUCCESS, emulador secondary-display ainda `in_progress` na última consulta.
+- #200 / run 47160097094 — commit `31d662b1f2f734e10841092939836c1a392478a1`: compile SUCCESS, instrumentação `in_progress`.
+- #201 / run 47160125045 — commit `cbbe54661648596cf7b9387bca3be251c12556d7`: compile SUCCESS, instrumentação `in_progress`.
+- #202 / run 47160178407 — HEAD mais novo `6896aeca852d12fa0e8ee3f88f6652a0992f74ee`: checkout/JDK17/SDK/Gradle/compile SUCCESS, KVM/TCG setup SUCCESS; `connectedDebugAndroidTest` ainda `in_progress`; assemble APK e uploads pendentes.
+- Os logs do job durante execução retornam BlobNotFound; sem conclusão de teste isso não significa falha.
+- Todos os runs foram criados por pushes sequenciais em `android/**`; workflow usa grupo de concorrência baseado em github.run_id, por isso os emuladores rodam em paralelo. O conector não expõe ação de cancelar workflow ativo.
+- Não abrir novos commits Android até que #202 feche, para não aumentar essa fila.
+
+### HEAD confirmado e revisão estática
+- HEAD da branch na última consulta: `6896aeca852d12fa0e8ee3f88f6652a0992f74ee`.
+- MainActivity: exatamente 1 `playOfflineCopy`, 1 `removeOfflineCopy`, 3 slots `offlineLibraryContent`, destino `Workspace.OFFLINE_LIBRARY`.
+- OfflineLibraryScreen: lista separada da inbox; metadados e validade; refresh; tocar/remover; arquivo ausente é mostrado desabilitado.
+- Playback usa MediaController Media3 existente e identifica cópia como `offline:<requestId>`. Remoção bloqueia faixa em reprodução; uma faixa pausada é retirada da fila antes de apagar o arquivo local.
+- OfflineRequestStore: a substituição agora usa `managedFile(old.localPath)?.delete()`, evitando path externo.
+- Teste adicional verifica importação verdadeira via `importAudio(..., Uri.fromFile(replacement), ...)` e que arquivo indicado por índice malicioso fora do diretório permanece.
+
+### Próxima ação imediata
+1. Consultar run #202 47160178407; esperar conclusão e baixar reports/APK artifacts. Contagem esperada 42 unit +11 instrumentados (a nova regressão path import, confirmar XML).
+2. Se #202 falhar, baixar logs depois do término e corrigir somente a falha real.
+3. Após CI verde, adicionar pause/resume direto na Biblioteca Offline para a regra "não remover enquanto tocando" não deixar a ação bloqueada sem controle de pausa. Adicionar testes de UI da biblioteca: lista independente da inbox; remoção local não remove pedido cloud; tocar só por ação explícita; remover faixa pausada limpa a fila e arquivo.
+4. Depois WorkManager 2.11.2 (a linha 2.11 mudou minSdk para API23; não usar 2.12.x pois exige API24), job periódico ≥15 min + purge ao abrir.
+5. Migrar requests_token de SharedPreferences para AES-GCM Android Keystore com migração reversível (KeyGenParameterSpec é API23); só remover legado depois de readback validado.
+6. Revisar ACK setnext e reconexão sem descartar pedido em resposta ambígua.
+7. Continuar testes de mouse/teclado/multimonitor e homologação em dispositivo físico DeX/HDMI. Emulador não é homologação física.
