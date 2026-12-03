@@ -14,8 +14,10 @@ on:
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
+# Give each commit its own concurrency group. GitHub retains only one pending
+# run per group; a ref-wide group would silently replace older pending validations.
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-build-${{ github.run_id }}
   cancel-in-progress: false
 
 permissions:
