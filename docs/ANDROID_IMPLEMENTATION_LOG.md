@@ -940,3 +940,14 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - O teste de display simulado é alinhado à recomendação AOSP, mas tem limites explícitos de confiança e não substitui hardware real.
 - Repositórios avaliados: Taskbar (Apache-2.0) para padrões de UX e interação, XDesk/Termux:X11 (GPL-3.0) como pesquisa de pipeline gráfico, MagicDesk (GPL-3.0; Android 14+/15+ e alguns recursos privilegiados) como referência de workstation. Não copiar código/licença incompatível nem introduzir Shizuku/root/Android novo como dependência obrigatória.
 - Arquitetura priorizada continua: Compose + DisplayManager/Presentation para minSdk 23, e adaptação a desktop windowing nativo Android quando disponível.
+
+
+---
+
+## Build #165 — perfil adaptativo desktop
+- Commit: `41465043eac21ebd499fdac611c27e779cf7567e`.
+- Adicionado `DesktopLayoutTier` com três categorias de tamanho lógico e políticas puras para rail, gutter e limite ultrawide.
+- `DesktopLayoutProfile.isCompact` preservado; minSdk 23 e dependências mantidos.
+- Testes JVM ampliados para seis métodos.
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154.
+- Estado na última consulta: `in_progress`, compilação/Kotlin/JUnit; instrumentação, APK e upload pendentes. Resultado não presumido.
