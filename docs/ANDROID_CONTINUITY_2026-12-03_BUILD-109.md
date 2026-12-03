@@ -87,3 +87,9 @@ Consultar `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`:
 ## Retomada
 
 Ler este arquivo, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_IMPLEMENTATION_LOG.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`. Consultar branch HEAD e Actions antes de alterar arquivos.
+
+
+
+## Correção de pesquisa — DisplayLink Direct 2.1.0
+
+A avaliação anterior sobre falta de suporte Android USB não-rooted foi supersedida pela documentação oficial da versão 2.1.0 publicada em 16/11/2026. A versão atual suporta app Android de produção sem root usando `UsbManager`/JNI/libusb e envio direto de frames ao adaptador DisplayLink. Isso cria uma rota real para desktop próprio sem DP Alt Mode, mas requer ARM64, USB Host/OTG, hardware DisplayLink genuíno, implementação de render/input e confirmação da licença proprietária antes de distribuir os binários. Ver `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md` e `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
