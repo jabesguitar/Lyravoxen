@@ -452,3 +452,9 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - MainPanel, estado, callbacks, navegação e funções Pedidos/player preservados; sem alteração Windows/PC, minSdk, dependências ou serviços remotos.
 - Build #166 run 47145048035 está em execução; checkout passou, setup Android SDK em andamento na última consulta. Sem conclusão ou artefatos.
 - Build #165 run 47143785154 continua in_progress em connectedDebugAndroidTest, sem conclusão final ou artefatos. Não marcar homologação instrumentada como aprovada.
+
+
+### Atualização tardia do run #165 — instrumentação aprovada (03/12/2026)
+- Run 47143785154 avançou: connectedDebugAndroidTest concluiu SUCCESS; compilação/Kotlin/JUnit e KVM também estavam SUCCESS.
+- Etapa 2 Generate debug APK está em andamento; upload APK e relatórios aguardam.
+- Run global ainda in_progress; sem artefatos listados na consulta. Ainda não declarar build final verde até assembleDebug e uploads concluírem.
