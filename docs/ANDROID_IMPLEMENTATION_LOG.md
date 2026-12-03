@@ -563,3 +563,9 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 
 - Adicionadas evidências oficiais Samsung DeX wired, Motorola Smart Connect Wired Display e Xiaomi wired-video/DP Alt Mode por modelo exato, incluindo exceções e aparelhos wireless-only.
 - Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; nenhum desses modelos foi ainda homologado fisicamente pelo Lyravoxen.
+
+
+
+## 2026-12-03 — Google Pixel wired video
+
+- Matriz inclui Pixel 8 e posteriores como saída cabeada oficial DP/HDMI–USB-C; ressalva: documentação confirma mirroring/projection, não desktop multiwindow. Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
