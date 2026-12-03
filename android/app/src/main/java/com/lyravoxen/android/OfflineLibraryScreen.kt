@@ -13,6 +13,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,9 +33,11 @@ import java.util.Locale
 internal fun OfflineLibraryScreen(
     copies: List<OfflineRequestCopy>,
     warning: String,
+    unavailableIds: Set<String>,
     playingPath: String?,
     onPlay: (OfflineRequestCopy) -> Unit,
-    onRemove: (OfflineRequestCopy) -> Unit
+    onRemove: (OfflineRequestCopy) -> Unit,
+    onRefresh: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -47,6 +50,7 @@ internal fun OfflineLibraryScreen(
             text = "Cópias de áudio armazenadas neste aparelho. A biblioteca é independente dos pedidos recebidos.",
             style = MaterialTheme.typography.bodySmall
         )
+        TextButton(onClick = onRefresh) { Text("Atualizar biblioteca") }
         if (warning.isNotBlank()) {
             Text(
                 text = "Atenção: $warning. Os arquivos preservados não foram descartados.",
@@ -68,7 +72,7 @@ internal fun OfflineLibraryScreen(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(copies, key = { it.localPath }) { entry ->
                     val localFile = File(entry.localPath)
-                    val exists = localFile.isFile
+                    val exists = localFile.isFile && entry.requestId !in unavailableIds
                     val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                     val savedAt = date.format(Date(entry.savedAt))
                     val expiresAt = date.format(Date(entry.expiresAt))
