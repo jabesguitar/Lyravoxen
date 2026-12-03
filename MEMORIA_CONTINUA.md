@@ -514,3 +514,10 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Descoberta DisplayLink Direct 2.1.0: Android não-rooted via UsbManager/JNI/libusb, frame buffers diretos, ARM64/API21+. Core proprietário e contrato requer confirmação para produção/redistribuição/custo antes de integrar.
 - Registro individual #118 e plano/licença em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`, `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-113-118.md` e `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
 - Sem teste físico ainda; Windows/`main` intocados.
+
+
+
+## 03/12/2026 — build #119 aprovada
+
+- Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: success em Kotlin/recursos + JUnit, assembleDebug e upload. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`, expira 17/12/2026.
+- Controller usa contexto consistente da Presentation e atualiza estado via `DisplayManager.getDisplay()`; sem homologação física. Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
