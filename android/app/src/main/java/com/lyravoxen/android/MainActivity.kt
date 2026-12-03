@@ -134,7 +134,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var requestToken by remember { mutableStateOf(requestTokenVault.load()) }
     var requestAuto by remember { mutableStateOf(prefs.getBoolean("requests_auto", true)) }
     var requests by remember { mutableStateOf(requestStore.all()) }
-    var requestStatus by remember { mutableStateOf(if (requestToken.isBlank()) "Configure a senha do serviço para receber pedidos pela internet." else "Aguardando sincronização.") }
+    var requestStatus by remember { mutableStateOf(when { requestTokenVault.hasLegacyPlaintext() -> "A senha antiga ainda não foi migrada para o Android Keystore. Salve novamente para protegê-la."; requestToken.isBlank() -> "Configure a senha do serviço para receber pedidos pela internet."; else -> "Aguardando sincronização." }) }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
