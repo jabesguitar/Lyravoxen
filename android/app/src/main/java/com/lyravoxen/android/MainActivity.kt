@@ -89,7 +89,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val projection = remember { ExternalProjectionController(context) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
     DisposableEffect(projection) { onDispose { projection.close() } }
-    val externalDesktop = remember { ExternalDesktopController(context) }
+    val externalDesktop = remember {
+        ExternalDesktopController(
+            context,
+            onSectionSelected = { section ->
+                selected = Workspace.values().firstOrNull { it.label == section }?.name ?: selected
+            },
+            onBlockStep = { delta ->
+                val blocks = splitStanzas(lyrics)
+                if (blocks.isNotEmpty()) {
+                    currentBlock = (currentBlock + delta).coerceIn(0, blocks.lastIndex)
+                    projectedText = blocks[currentBlock]
+                    projection.update(projectedText)
+                }
+            }
+        )
+    }
     DisposableEffect(externalDesktop) {
         externalDesktop.start()
         onDispose { externalDesktop.close() }
@@ -102,7 +117,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 title = title,
                 artist = artist,
                 lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
-                status = "Modo Android independente"
+                status = "Modo Android independente",
+                blocks = splitStanzas(lyrics),
+                currentBlock = currentBlock
             )
         )
         WebDesktopReceiverHolder.instance.update(DesktopSnapshot(section, title, artist, projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics, "Receptor local Lyravoxen"))
