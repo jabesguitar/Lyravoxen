@@ -5,6 +5,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -370,6 +374,33 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 delay(30_000L)
             }
         }
+    }
+
+    DisposableEffect(requestClient) {
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                scope.launch {
+                    if (requestAuto && requestUrl.isNotBlank() && requestToken.isNotBlank()) {
+                        requestStatus = "Rede disponível. Retomando a sincronização dos pedidos…"
+                        syncCloudRequests()
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                val active = connectivity.activeNetwork
+                val capabilities = active?.let { connectivity.getNetworkCapabilities(it) }
+                if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
+                    requestStatus = "Sem conexão. A fila já recebida continua salva; a sincronização será retomada quando a rede voltar."
+                }
+            }
+        }
+        val networkRequest = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        runCatching { connectivity.registerNetworkCallback(networkRequest, callback) }
+        onDispose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
     }
 
     fun saveSong(audioUris: String) {
