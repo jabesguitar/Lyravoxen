@@ -314,3 +314,10 @@ Arquitetura atualizada: `docs/ANDROID_ARCHITECTURE.md`.
 5. Fazer matriz de compatibilidade e teste em aparelhos econômicos.
 
 Preservar Windows e não fazer merge em main.
+
+### Atualização de validação — 03/12/2026
+- Correção de contexto da Presentation: `ab7e0b5c116283e7d4ce1bdcaf32f566fe1a8a06`.
+- Ajuste de rótulo do receiver: `3929b4afc97701258e41732e52a7ed4605fb82f2`.
+- Actions #31 e #32 foram canceladas por pushes sucessivos e não validam o código.
+- Actions #34, run ID `47009704953`, para o commit `3929b4afc97701258e41732e52a7ed4605fb82f2`, estava em execução antes da compilação Kotlin na última consulta. Verificar resultado e logs.
+- Não entregar APK anterior como se incluísse o desktop externo e receiver Web.
