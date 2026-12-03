@@ -160,9 +160,11 @@ class OfflineRequestStore(context: Context) {
                 output.fd.sync()
             }
             require(total > 0L) { "O arquivo recebido está vazio." }
+            val detectedMime = sniffAudioMime(partialFile, mime, extension)
+            require(detectedMime.isNotBlank()) { "O conteúdo recebido não parece ser um áudio válido." }
             if (!partialFile.renameTo(finalFile)) error("Não foi possível concluir a gravação do arquivo.")
             val now = System.currentTimeMillis()
-            val record = OfflineRequestCopy(requestId, title.ifBlank { safeTitle }, source, finalFile.absolutePath, mime,
+            val record = OfflineRequestCopy(requestId, title.ifBlank { safeTitle }, source, finalFile.absolutePath, detectedMime,
                 total, digest.digest().joinToString("") { "%02x".format(it) }, now,
                 OfflineRequestPolicy.expiresAt(now, ttlDays), ttlDays, imported)
             synchronized(lock) {
@@ -174,6 +176,37 @@ class OfflineRequestStore(context: Context) {
             return record
         } catch (error: Throwable) {
             partialFile.delete(); finalFile.delete(); throw error
+        }
+    }
+
+
+    private fun sniffAudioMime(file: File, declaredMime: String, extension: String): String {
+        val header = ByteArray(16)
+        val count = file.inputStream().use { it.read(header) }
+        val bytes = header.copyOf(count.coerceAtLeast(0))
+        val ext = extension.lowercase(Locale.ROOT)
+        val valid = when (ext) {
+            "mp3" -> bytes.size >= 3 && (
+                (bytes[0] == 0x49.toByte() && bytes[1] == 0x44.toByte() && bytes[2] == 0x33.toByte()) ||
+                (bytes[0] == 0xFF.toByte() && (bytes[1].toInt() and 0xE0) == 0xE0)
+            )
+            "wav" -> bytes.size >= 12 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+                String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE"
+            "m4a", "mp4" -> bytes.size >= 8 && String(bytes, 4, 4, Charsets.US_ASCII) == "ftyp"
+            "ogg" -> bytes.size >= 4 && String(bytes, 0, 4, Charsets.US_ASCII) == "OggS"
+            "flac" -> bytes.size >= 4 && String(bytes, 0, 4, Charsets.US_ASCII) == "fLaC"
+            "aac" -> bytes.size >= 2 && bytes[0] == 0xFF.toByte() && (bytes[1].toInt() and 0xF6) == 0xF0
+            else -> declaredMime.substringBefore(';').startsWith("audio/") && bytes.isNotEmpty()
+        }
+        if (!valid) return ""
+        return when (ext) {
+            "mp3" -> "audio/mpeg"
+            "wav" -> "audio/wav"
+            "m4a", "mp4" -> "audio/mp4"
+            "ogg" -> "audio/ogg"
+            "flac" -> "audio/flac"
+            "aac" -> "audio/aac"
+            else -> declaredMime.substringBefore(';').ifBlank { "audio/*" }
         }
     }
 
