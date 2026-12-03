@@ -694,3 +694,14 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - AndroidX MediaRouter 1.9.0 estável exige minSdk 24; projeto atual é minSdk 23. Preservar API 23 por ora e avaliar API framework legada com cautela, ou aceitar mudança de minSdk só após decisão técnica fundamentada.
 - USB Host não cria sinal DisplayPort. DP Alt Mode/USB4 depende de suporte elétrico/hardware no aparelho e no caminho de conexão; evidência e homologação precisam ser separadas.
 - Pesquisa completa e fontes oficiais em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+
+
+## 03/12/2026 — Build #141: modernização coordenada do toolchain Android
+
+- Base: `fcdd14336c09ac896bfcdae19d2873e656dc70cd`.
+- Alterações coordenadas: AGP `8.7.3 → 8.13.2`; Kotlin + Compose compiler `2.0.21 → 2.3.0`; Gradle CI `8.9 → 8.13`; compileSdk `35 → 36`; Compose BOM `2024.12.01 → 2026.11.01`.
+- Mantidos minSdk `23` e targetSdk `35` para preservar cobertura de aparelhos e evitar mudanças de comportamento de runtime durante a migração de build.
+- Motivo: a combinação anterior usava Kotlin 2.0.21 fora da faixa de compatibilidade plenamente suportada com Gradle 8.9/AGP 8.7.3; a nova combinação segue a matriz Kotlin 2.3.0/AGP 8.13.x/Gradle 8.13 e o suporte oficial a API 36.
+- Não adicionadas dependências de runtime nem APIs proprietárias. Nenhum código Windows/PC alterado.
+- Build #141: CI pendente.
+- Risco monitorado: mudanças de resolução de dependências/Compose BOM e possíveis incompatibilidades de compilação; rollback disponível pelo commit anterior sem afetar o build #139 aprovado.

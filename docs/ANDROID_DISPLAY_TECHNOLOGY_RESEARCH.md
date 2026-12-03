@@ -282,3 +282,20 @@ Fontes oficiais: https://developer.android.com/reference/android/app/Presentatio
 USB-C descreve o conector; vídeo por cabo depende de suporte DisplayPort Alt Mode/USB4 no dispositivo-fonte e no caminho de conexão. A VESA explica que DP Alt Mode reaproveita os pinos/ligações de alta velocidade do Type-C e que a presença do conector, por si só, não significa suporte de vídeo. O Android USB Host API permite enumerar e comunicar com periféricos USB; não cria por software os sinais DisplayPort nas lanes físicas. Portanto, USB Host e DP Alt Mode são capacidades distintas e devem ter evidências e testes separados.
 
 Fontes: https://www.displayport.org/faq/ ; https://www.displayport.org/displayport-over-usb-c/ ; https://developer.android.com/develop/connectivity/usb/host
+
+
+## Matriz proposta e aplicada no build #141
+
+| Componente | Antes | Build #141 | Observação |
+|---|---:|---:|---|
+| AGP | 8.7.3 | 8.13.2 | Suporte a API 36; patch R8 com suporte Kotlin 2.3 |
+| Kotlin + Compose compiler | 2.0.21 | 2.3.0 | KGP 2.3.0 compatível com Gradle 8.13 e AGP 8.13.x |
+| Gradle CI | 8.9 | 8.13 | Mínimo requerido pelo AGP 8.13 |
+| compileSdk | 35 | 36 | Compilar contra API 36 |
+| targetSdk | 35 | 35 | Mantido para separar mudanças de toolchain de mudanças de comportamento Android |
+| minSdk | 23 | 23 | Mantido para não excluir aparelhos Android antigos |
+| Compose BOM | 2024.12.01 | 2026.11.01 | BOM oficial atual consultado; linhas estáveis recentes de Compose |
+
+O build #141 é experimento controlado. A promoção depende de CI completo, relatórios JUnit e APK instalável. Se a migração gerar incompatibilidade, reverter apenas os arquivos de toolchain e retomar a migração em etapas menores.
+
+Fontes: https://developer.android.com/build/releases/agp-8-13-0-release-notes ; https://kotlinlang.org/docs/whatsnew23.html ; https://kotlinlang.org/docs/gradle-configure-project.html ; https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler

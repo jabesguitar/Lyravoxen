@@ -1,0 +1,37 @@
+# Lyravoxen Android — continuidade do build #141
+
+Data: 03/12/2026
+Branch: `feature/android-foundation`
+Base: `fcdd14336c09ac896bfcdae19d2873e656dc70cd`
+
+## Objetivo
+Modernizar a cadeia de compilação Android de forma coordenada, sem mudar o comportamento de runtime nem reduzir a compatibilidade declarada do app.
+
+## Alterações
+- Android Gradle Plugin: 8.7.3 → 8.13.2.
+- Kotlin Android + Compose compiler plugin: 2.0.21 → 2.3.0.
+- Gradle do GitHub Actions: 8.9 → 8.13.
+- compileSdk: 35 → 36.
+- Compose BOM: 2024.12.01 → 2026.11.01.
+- minSdk 23 e targetSdk 35 mantidos.
+
+## Justificativa técnica
+A matriz anterior combinava Kotlin 2.0.21 com Gradle 8.9 e AGP 8.7.3, acima do limite plenamente suportado da versão Kotlin. A matriz nova foi escolhida por compatibilidade documentada: Kotlin 2.3.0 suporta Gradle até 9.0 e AGP até 8.13.0; AGP 8.13.2 inclui R8 com suporte Kotlin 2.3 e requer Gradle 8.13; AGP 8.13 suporta API 36.1. O patch 8.13.2 deve ser validado no CI antes de considerar a migração concluída.
+
+## Validação
+- Build #141: aguardando GitHub Actions.
+- JUnit, APK e relatórios: pendentes.
+- Teste físico: não executado.
+
+## Rollback
+Se a compilação ou os testes falharem por incompatibilidade do toolchain, reverter somente os três arquivos de build/workflow deste commit. O código funcional #139 e os atalhos #140 permanecem em commits anteriores.
+
+## Próximas etapas
+1. Concluir build #140 e registrar APK/relatórios.
+2. Concluir build #141 e investigar logs caso falhe.
+3. Inspecionar JUnit XML e instalar APK em emulador Android API 23 e 36, se o ambiente CI permitir.
+4. Só então avaliar targetSdk 36, MediaRouter preferencial com fallback DisplayManager e instrumentação multi-display.
+5. Manter homologação USB-C/DP por SKU separada de teste simulado.
+
+## Segurança de escopo
+Somente toolchain Android, workflow Android e documentação em `feature/android-foundation`. Windows/PC, `main` e merge não tocados.

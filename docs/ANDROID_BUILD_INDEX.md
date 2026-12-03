@@ -129,3 +129,11 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - MediaRouter recomendado pela documentação Presentation para acompanhar display preferido e mudanças de rota; arquitetura candidata com fallback DisplayManager, ainda não implementada.
 - MediaRouter AndroidX 1.9.0 eleva minSdk para 24; manter minSdk 23 até decisão e teste.
 - USB Host não implica vídeo DisplayPort. DP Alt Mode depende de hardware/negociação no caminho físico.
+
+
+## Build #141 — modernização de toolchain em validação
+
+- Commit: `248abdcd2ef8634c7f696427a8317c284c6f324b`.
+- AGP 8.13.2; Kotlin/Compose compiler 2.3.0; Gradle 8.13; compileSdk 36; Compose BOM 2026.11.01.
+- minSdk 23 e targetSdk 35 preservados.
+- CI pendente; resultado e artefatos serão registrados após conclusão.

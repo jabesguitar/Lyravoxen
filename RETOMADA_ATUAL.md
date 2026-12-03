@@ -102,3 +102,11 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Avaliar MediaRouter como seleção preferencial de display, com fallback DisplayManager, sem alterar política atual antes dos testes.
 - Manter minSdk 23; MediaRouter AndroidX 1.9.0 requer minSdk 24.
 - Separar comprovação de USB Host de comprovação DP Alt Mode/USB4.
+
+
+## Etapa corrente — build #141
+- Build #140 (atalhos Ctrl+1–5) em validação; status final ainda pendente na última consulta.
+- Modernização coordenada do toolchain: AGP 8.13.2, Kotlin/Compose compiler 2.3.0, Gradle 8.13, compileSdk 36, Compose BOM 2026.11.01.
+- minSdk 23 e targetSdk 35 mantidos.
+- CI #141 pendente; registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-141.md`.
+- Se falhar, corrigir com base nos logs ou reverter somente o commit da migração, mantendo APK #139 aprovado.
