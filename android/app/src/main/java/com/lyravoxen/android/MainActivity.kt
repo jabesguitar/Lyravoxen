@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.os.Bundle
 import android.os.StrictMode
+import android.content.pm.ApplicationInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -90,7 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Freeze Guardian: surface accidental disk/network work on the UI thread in debug builds.
-        if (BuildConfig.DEBUG) {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
                     .detectDiskReads()
