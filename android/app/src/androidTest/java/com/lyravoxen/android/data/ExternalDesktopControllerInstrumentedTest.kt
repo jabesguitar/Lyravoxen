@@ -1,10 +1,10 @@
 package com.lyravoxen.android.data
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
-import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +23,7 @@ class ExternalDesktopControllerInstrumentedTest {
             .trim().takeUnless { it.isBlank() || it == "null" }
         var scenario: ActivityScenario<DesktopTestHostActivity>? = null
         var controller: ExternalDesktopController? = null
+        var hostTask: ActivityManager.AppTask? = null
 
         try {
             shell(instrumentation, "appops set " + context.packageName + " android:system_alert_window allow")
@@ -34,9 +35,12 @@ class ExternalDesktopControllerInstrumentedTest {
 
             scenario = ActivityScenario.launch(Intent(context, DesktopTestHostActivity::class.java))
             scenario.onActivity { activity ->
+                val activityManager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                hostTask = activityManager.appTasks.firstOrNull { it.taskInfo.id == activity.taskId }
                 controller = ExternalDesktopController(activity)
                 controller?.start()
             }
+            assertTrue("Could not resolve the host ActivityManager task", hostTask != null)
             assertTrue("Lyravoxen Presentation did not open", awaitController(controller, instrumentation) { it != null })
 
             // Backgrounding the task exercises the real ON_STOP path without relying on
@@ -47,7 +51,9 @@ class ExternalDesktopControllerInstrumentedTest {
             assertTrue("Presentation did not close when the host task went to background",
                 awaitController(controller, instrumentation) { it == null })
 
-            scenario.moveToState(Lifecycle.State.RESUMED)
+            // Bring the same stopped task back to the foreground. ActivityScenario.moveToState
+            // does not reliably foreground a task that was moved behind the launcher on API 35.
+            hostTask?.moveToFront()
             assertTrue("Presentation did not recover when the host task resumed",
                 awaitController(controller, instrumentation) { it != null })
 
