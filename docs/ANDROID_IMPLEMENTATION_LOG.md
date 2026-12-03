@@ -497,3 +497,12 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Diagnóstico USB identifica VID/nome potencial DisplayLink como indício, sem alegar driver/vídeo; evita divisão por densidade zero e tem testes JUnit; #117 em validação.
 - Runs #113–#117 precisam concluir antes de declarar HEAD aprovado. Consulte `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
 - Não há homologação física de HDMI/DP, dock/PD, DisplayLink, mouse/teclado ou hot-plug.
+
+
+
+## 2026-12-03 — correção da pesquisa DisplayLink Direct 2.1.0
+
+- A conclusão anterior de que Android USB não-rooted não estava disponível foi supersedida. DisplayLink Direct 2.1.0 (16/11/2026) suporta apps Android de produção sem root, usando `UsbManager` + JNI + libusb para anexar adaptador e enviar frames diretamente; multi-display é suportado.
+- Isso abre rota potencial de desktop Lyravoxen independente em dispositivos ARM64 com USB Host/OTG e adaptador DisplayLink, mesmo sem DP Alt Mode. SDK API21+; libusb >=1.0.27; USB 3.2 Gen1 recomendado.
+- Core proprietário/fechado e licença com restrições de finalidade/redistribuição em object code para chips Synaptics. Não adicionar binários ao APK sem confirmar termos e eventual custo.
+- Pesquisa e plano de protótipo em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; matriz em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
