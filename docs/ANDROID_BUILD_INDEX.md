@@ -421,3 +421,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - CI #164 validou lifecycle da Presentation em display overlay virtual.
 - Nenhum teste físico de cabo/dock/DP Alt Mode/DisplayLink, PD, áudio, mouse, teclado ou sleep/wake.
 - Nenhuma API de desktop OEM é requisito; connected display Android 16 QPR3 é integração complementar, não pré-requisito.
+
+
+### Atualização do run #165 — compile/JUnit passou (03/12/2026)
+- Run `47143785154`: etapa `Compile Android layout and Kotlin sources` concluiu `success`; execução Gradle inclui `:app:processDebugResources`, `:app:compileDebugKotlin` e `:app:testDebugUnitTest`.
+- Configuração KVM/TCG/emulador concluída `success`.
+- `connectedDebugAndroidTest` está em andamento; assembleDebug e uploads ainda pendentes.
+- Não declarar teste instrumentado/APK aprovados até conclusão do job.
