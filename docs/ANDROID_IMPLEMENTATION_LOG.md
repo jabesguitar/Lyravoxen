@@ -796,3 +796,12 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Workflow executa connectedDebugAndroidTest em emulador API 35 e inclui os relatórios instrumentados no artefato de testes.
 - Teste de display simulado valida o ciclo Android/Presentation; não substitui homologação física DP Alt Mode/HDMI nem valida compatibilidade por SKU.
 - CI #147 pendente; resultado não presumido.
+
+
+## Build #148 — reforço do ambiente instrumentado
+
+- Reaplicada a suíte de instrumentação multi-display após a etapa documental #147.
+- Teste agora habilita explicitamente o AppOp \`android:system_alert_window\` para o pacote de instrumentação antes de criar o overlay display, seguindo o padrão observado nos testes CTS/AOSP.
+- Manifesto de androidTest define tema também no nível da aplicação, para que o Context de Presentation tenha tema consistente.
+- Alteração restrita ao harness de teste; lógica de produção do desktop permanece igual.
+- Build #148 pendente; confirmar connectedDebugAndroidTest e APK antes de declarar homologação.

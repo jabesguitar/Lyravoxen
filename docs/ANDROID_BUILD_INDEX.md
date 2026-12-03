@@ -218,3 +218,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Teste real via emulador para display overlay, Presentation, lifecycle stop/resume e remoção de display.
 - Workflow usa emulator API 35 e connectedDebugAndroidTest; relatórios instrumentados incluídos no artefato de testes.
 - Resultado pendente; simulação não substitui homologação física.
+
+
+## Build #148 — robustez do harness de instrumentação
+- Configurado AppOp system_alert_window para o pacote de instrumentação antes de criar display overlay, conforme padrão CTS/AOSP.
+- Definido tema no nível de application do manifesto androidTest.
+- Mudanças no harness, sem alterar a lógica desktop de produção.
+- CI #148 pendente.
