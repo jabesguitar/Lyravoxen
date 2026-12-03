@@ -799,6 +799,11 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("Se o aparelho não tiver saída de vídeo, use o receptor local pelo navegador de uma Smart TV ou TV Box na mesma rede.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {
+            Text("ATALHOS DE TECLADO NO MONITOR", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("F1: Ao vivo • F2: Letras • F3: Próxima • F4: Bíblia • F5: Ajuda", color = fg)
+            Text("Page Up / Page Down: bloco anterior/próximo • Ctrl + seta esquerda/direita: navegar entre blocos • Play/Pause, Anterior e Próxima: controles de áudio.", color = Muted, fontSize = 12.sp)
+        }
+        CardPanel(surface) {
             Text("TELA EXTERNA POR REDE LOCAL", color = Cyan, fontWeight = FontWeight.Bold)
             Text("Inicie o receptor somente quando quiser compartilhar a tela. O endereço contém uma chave temporária de acesso; compartilhe apenas com a TV/TV Box desejada e desligue o receptor ao terminar.", color = fg)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
