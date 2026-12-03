@@ -37,6 +37,7 @@ import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
+import com.lyravoxen.android.data.DesktopLayoutProfile
 import com.lyravoxen.android.data.WebDesktopReceiverHolder
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
@@ -293,40 +294,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     colorScheme = if (light) lightColorScheme(primary = desktopAccent, background = desktopBg, surface = desktopSurface, onSurface = desktopFg, onBackground = desktopFg)
                     else darkColorScheme(primary = desktopAccent, background = desktopBg, surface = desktopSurface, onSurface = desktopFg, onBackground = desktopFg)
                 ) {
-                    Row(
-                        Modifier.fillMaxSize().background(desktopBg).padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            Modifier.width(215.dp).fillMaxHeight().background(desktopSurface, RoundedCornerShape(18.dp)).padding(12.dp)
-                        ) {
-                            Text("LYRAVOXEN", color = desktopFg, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                            Text("ANDROID • DESKTOP", color = desktopAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Muted.copy(alpha = .25f))
-                            Workspace.values().forEach { tab ->
-                                NavigationDrawerItem(
-                                    label = { Text(tab.label) },
-                                    selected = selected == tab.name,
-                                    onClick = { selected = tab.name },
-                                    modifier = Modifier.height(48.dp),
-                                    colors = NavigationDrawerItemDefaults.colors(
-                                        selectedContainerColor = desktopAccent.copy(alpha = .18f),
-                                        selectedTextColor = desktopFg,
-                                        unselectedTextColor = desktopFg
-                                    )
-                                )
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Tema claro", color = desktopFg, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                                Switch(light, { light = it; saveSettings() })
-                            }
-                        }
-                        Column(Modifier.weight(1f).fillMaxHeight()) {
-                            Header(desktopFg, desktopAccent, true)
-                            Spacer(Modifier.height(10.dp))
+                    BoxWithConstraints(Modifier.fillMaxSize().background(desktopBg)) {
+                        val compact = DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
+                        val renderPanel: @Composable (Boolean) -> Unit = { wide ->
                             MainPanel(
-                                selected, true, desktopFg, desktopSurface, desktopAccent,
+                                selected, wide, desktopFg, desktopSurface, desktopAccent,
                                 address, { address = it; saveSettings() },
                                 pin, { pin = it; saveSettings() },
                                 remoteStatus, busy, { send("state") }, { send("live") },
@@ -366,9 +338,77 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 AudioQueueStore.decode(localAudioUris).size
                             )
                         }
+                        if (!compact) {
+                            Row(
+                                Modifier.fillMaxSize().padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(
+                                    Modifier.width(215.dp).fillMaxHeight().background(desktopSurface, RoundedCornerShape(18.dp)).padding(12.dp)
+                                ) {
+                                    Text("LYRAVOXEN", color = desktopFg, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                                    Text("ANDROID • DESKTOP", color = desktopAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Muted.copy(alpha = .25f))
+                                    Workspace.values().forEach { tab ->
+                                        NavigationDrawerItem(
+                                            label = { Text(tab.label) },
+                                            selected = selected == tab.name,
+                                            onClick = { selected = tab.name },
+                                            modifier = Modifier.height(48.dp),
+                                            colors = NavigationDrawerItemDefaults.colors(
+                                                selectedContainerColor = desktopAccent.copy(alpha = .18f),
+                                                selectedTextColor = desktopFg,
+                                                unselectedTextColor = desktopFg
+                                            )
+                                        )
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Tema claro", color = desktopFg, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                        Switch(light, { light = it; saveSettings() })
+                                    }
+                                }
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight(),
+                                    contentAlignment = Alignment.TopCenter
+                                ) {
+                                    Column(Modifier.fillMaxHeight().widthIn(max = 1800.dp).fillMaxWidth()) {
+                                        Header(desktopFg, desktopAccent, true)
+                                        Spacer(Modifier.height(10.dp))
+                                        renderPanel(true)
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(
+                                Modifier.fillMaxSize().padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Header(desktopFg, desktopAccent, false)
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Workspace.values().forEach { tab ->
+                                        FilterChip(
+                                            selected = selected == tab.name,
+                                            onClick = { selected = tab.name },
+                                            label = { Text(tab.label) }
+                                        )
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Tema claro", color = desktopFg, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                    Switch(light, { light = it; saveSettings() })
+                                }
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    renderPanel(false)
+                                }
+                            }
+                        }
                     }
                 }
-            }
+            }   }
         )
         controller
     }
