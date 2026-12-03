@@ -423,3 +423,8 @@ CI #81 (47019065295) aprovado no commit 760164254751624fb88f18ad7fb2ba19a05308ad
 ## CI #85 — associação áudio/música na biblioteca
 
 CI #85 (47019786826) aprovado no commit d0d8877854b83455e32738fdfa67d41cd386235e. SavedSong guarda URIs locais de áudio por música; salvar associa a fila atual, carregar restaura e prepara o player, e carregar música sem áudio limpa fila anterior. Compatibilidade com registros antigos mantida via audioUris vazio. Artefato ID 15677649969; SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Teste físico SAF ainda pendente.
+
+
+## CI #87 — biblioteca com áudio e recuperação do build
+
+CI #87 (47020334921) passou no commit 137a619ec1558a0c213900a0e75438c8ca38febc após retry de uma falha transitória HTTP 429 do Maven Central. Artefato ID 15678519720; SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b. O build inclui associação de URIs de áudio por música e indicador de faixas na biblioteca. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47020334921.
