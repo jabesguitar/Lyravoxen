@@ -49,3 +49,11 @@ A camada offline já foi escrita no código: OfflineRequestStore em filesDir, HT
 Próximo: confirmar #173; corrigir falhas reais; verificar os XML de testes; depois desenvolver painel de Biblioteca Offline/Media3, testes reais de armazenamento, cleanup periódico, ACK seguro e Keystore.
 
 Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emulador não é homologação física.
+
+---
+
+## Evidência CI #167/#168 (03/12/2026)
+- #167 run 47149315886: 38 unitários +1 instrumentado SUCCESS; APK artifact 15747938570; reports 15748038465.
+- #168 run 47149346464: 42 unitários +1 instrumentado SUCCESS; XML JUnit conferidos diretamente: 42/42, zero failure/error/skipped. APK artifact 15749180270; reports 15749605673.
+- Esses builds validaram o módulo e a política offline em commits intermediários; não validaram a tela Pedidos integrada, que falhou nos #169–#171 por `savedOffline` fora do escopo.
+- Correção no #173 commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47; run 47150284691 ainda estava in_progress na última consulta.
