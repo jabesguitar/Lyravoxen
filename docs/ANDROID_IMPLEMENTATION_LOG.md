@@ -525,3 +525,12 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: Kotlin/recursos + JUnit, assembleDebug e upload aprovados. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`.
 - Verificação do monitor atualizada para consultar `DisplayManager.getDisplay(displayId)` e não depender de Display cacheado; abertura manual/automática usa contexto consistente.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
+
+
+
+## 2026-12-03 — build #120 aprovada: interface completa no monitor externo
+
+- Run `47026840870`, commit `5903ebfd8ff0faafd769ac2f8f42fe51bee2a170`: Kotlin/recursos + JUnit, assembleDebug e upload aprovados. Artifact `15681562626`, 12.806.025 bytes, SHA-256 `08df808ef21877d96da346e8eeec779233da7686b832b106517ffb499faded50`.
+- A Presentation aceita uma função Compose viva e renderiza o MainPanel completo com os estados do telefone, não só o dashboard snapshot. Interface externa oferece tabs, letras, Bíblia, Próxima, Help, biblioteca, áudio e controle remoto.
+- #121 adiciona owners da Activity ao ComposeView; #122 extrai política de atalhos e JUnit. Aguardando CI.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`.
