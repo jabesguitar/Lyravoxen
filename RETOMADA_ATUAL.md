@@ -242,3 +242,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - A ação passa a usar disable-linux-hw-accel: auto e emulator-boot-timeout: 600. Esta é a primeira execução que valida a configuração correta; não declarar homologação instrumentada até connectedDebugAndroidTest terminar.
 - Runs #154–#157 ainda estavam na etapa de emulador com a configuração anterior e não devem ser tratados como resultado conclusivo.
 - Referências oficiais: https://github.com/ReactiveCircus/android-emulator-runner; diagnóstico do erro 37.3.10: https://app.semanticdiff.com/gh/pytorch/executorch/commit/a73bcb5ada28292a72e29517aeb83bd0b2396296.
+
+
+## 03/12/2026 — #158 e #159: emulator CI
+
+- #158 provou que o runner pode iniciar o Android Emulator 37.3.10 com TCG: KVM/TCG step passou, boot confirmado em ~30 s, e relatório JUnit teve 36 testes aprovados (0 falhas/erros/ignorados).
+- #158 falhou antes do connectedDebugAndroidTest porque o script da action executou cd android e gradle em processos separados; o Gradle foi executado na raiz e não encontrou settings.gradle.
+- #159 corrige o problema com working-directory: android diretamente na action e um único comando Gradle.
+- #159 em execução; não declarar homologação Presentation até testes instrumentados passarem.
