@@ -767,3 +767,17 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - O run #240 não inclui StrictMode, adicionado depois.
 - StrictMode debug implementado em MainActivity nos commits 906a346 e 6db6e72: detecta disk reads/writes e network na main thread quando FLAG_DEBUGGABLE está ativo; penaltyLog sem crash. CI específico do HEAD 6db6e72 ainda não confirmado.
 - O plano Device Guardian + Freeze Guardian está aprovado e consolidado em docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md.
+
+
+## Builds #240–#243 — auditoria de fixture/StrictMode (03/12/2026)
+
+| Build | Run | Commit | Resultado | Evidência |
+|---|---|---|---|---|
+| [#240](https://github.com/jabesguitar/Lyravoxen/actions/runs/47177962612) | 47177962612 | 9fa3e47 | Falha | Kotlin/layout e emulador passaram; compilação androidTest falhou em OfflineTestAudioProvider.java:79 por `throws IOException` incompatível com ContentProvider.openFile. Reports artifact 15762551221; APK não gerado. |
+| [#241](https://github.com/jabesguitar/Lyravoxen/actions/runs/47178238188) | 47178238188 | 906a346 | Falha | StrictMode adicionado, mas mesma falha de compilação da fixture. |
+| [#242](https://github.com/jabesguitar/Lyravoxen/actions/runs/47178295451) | 47178295451 | 6db6e72 | Falha | Gate StrictMode corrigido para FLAG_DEBUGGABLE; mesma falha da fixture. Reports artifact 15760688091; APK não gerado. |
+| [#243](https://github.com/jabesguitar/Lyravoxen/actions/runs/47201830287) | 47201830287 | f3db4a1 | Em execução na última consulta | Corrige openFile para FileNotFoundException e converte IOException de createPipe. Aguardar instrumentação, XMLs, reports e APK artifact. |
+
+**Diagnóstico:** a alteração Java removeu a dependência Kotlin direta, mas #240–#242 não chegaram a executar a instrumentação por erro de compilação Java. Portanto, o erro Kotlin Intrinsics de #238 não foi demonstrado como resolvido em teste funcional; precisa de execução completa após f3db4a1.
+
+**Critério:** reports artifact não é APK. APK só pode ser registrado como aprovado quando workflow success, XMLs sem falhas/erros e artifact APK efetivamente publicado forem verificados.
