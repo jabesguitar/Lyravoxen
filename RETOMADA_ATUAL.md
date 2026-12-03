@@ -391,3 +391,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - A licença pública é proprietária e a seção 2(b) limita uso a configuração/teste de produtos com ICs Synaptics; seção 2(c) restringe redistribuição em código objeto. O direito de usar o SDK como runtime de vídeo no Lyravoxen e distribuir no APK de produção não está claro, nem há preço público confirmado.
 - Não integrar binários nem declarar Direct pronto até obter confirmação escrita da Synaptics sobre uso runtime, redistribuição e custo. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
 - Requer autorização do usuário para solicitar esclarecimento à Synaptics; sem essa resposta, seguir com DP Alt Mode nativo e manter Direct apenas como rota potencial.
+
+
+
+## Build #137 aprovada — licença Direct esclarecida
+
+- Run `47029803412`, commit `2cf38d7815da7c43daa6fcf8afca12f0c3aa8a0c`: success; artifact `15682388399`, 12.816.770 bytes, SHA-256 `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412/artifacts/15682388399).
+- Diagnóstico/Ajuda agora deixam claro: Direct 2.1.0 tem modo técnico não-root, mas EULA limita uso a configuração/teste e o direito de runtime/redistribuição em produção não está confirmado. Nenhum binário foi integrado.
+- Índice atualizado: `docs/ANDROID_BUILD_INDEX.md`; registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-137.md`.
+- Decisão pendente do usuário: autorizar solicitação formal sem compromisso à Synaptics para confirmar runtime, redistribuição e custos. Enquanto isso, manter DP Alt Mode como caminho principal.
