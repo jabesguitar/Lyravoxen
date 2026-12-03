@@ -234,7 +234,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 blocks = splitStanzas(lyrics),
                 currentBlock = currentBlock,
                 audioTitle = currentAudioTrack.ifBlank { localAudioName },
-                audioPlaying = audioPlaying
+                audioPlaying = audioPlaying,
+                audioQueueCount = localAudioUris.lines().count { it.isNotBlank() }
             )
         )
     }
