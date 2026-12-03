@@ -227,3 +227,38 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Rep
 - #186 run 47158137195, commit final UI 9b65c39: setup Android SDK em andamento na última consulta.
 - Nenhum resultado negativo declarado nesse momento; consultar até conclusão e inspecionar APK/reports/XML de #186 como build de referência.
 - A API de logs pode não disponibilizar os logs completos enquanto jobs estão ativos; usar steps/conclusion/artifacts como status oficial.
+
+
+## Estado validado do hardening — resultados finais de #179 e #182
+
+A execução final do código de armazenamento offline (HEAD Android #182) foi confirmada como SUCCESS, após inspeção direta dos XMLs.
+
+**#179 — SUCCESS final**
+- Run ID 47155518211; commit 8f957e6c556d64040993042504b58376ab8f4035.
+- XML: 42 unitários +5 instrumentados; zero failures/errors/skipped.
+- Relatórios artifact 15752335104; APK artifact 15752006344.
+
+**#182 — SUCCESS final do código de armazenamento**
+- Run ID 47155756330; commit 57e4b2917aae62efa130407b6e6d3e81be8858b2.
+- XML: 42 unitários +5 instrumentados; zero failures/errors/skipped.
+- Todas as etapas: compile, KVM, instrumentation, assembleDebug, upload APK/reports = SUCCESS.
+- APK artifact 15750173619 (ZIP SHA-256 1c1df26a092666f3c8d484302d24d333003929959bef5e9f81f05ce56b6ae503), APK interno 15.782.188 bytes (SHA-256 ded4759f7e7d5e1ff2f31083fa6aa417cf76b26855f9706d56f02c5f76aa1a1e).
+- Report artifact 15750323728.
+- Essa é a base aprovada para a implementação Biblioteca Offline.
+
+## Estado de Biblioteca Offline depois da primeira implementação
+
+- Código da subview Pedidos/Biblioteca Offline e callbacks nos dois shells foi gravado em MainActivity.kt.
+- #184 run 47157897226 testa o primeiro commit da UI.
+- #185 run 47158066279 testa atualização da verificação de arquivo para IO.
+- #186 run 47158137195 testa a versão final da primeira fatia de UI, commit 9b65c39b98ed2dbee3ec773cea721b17e1e76b68.
+- Em última consulta, #183–#186 continuavam ativos, sem falha declarada; #183/#184 na instrumentação e #185/#186 na compilação. Nenhum artefato publicado ainda. Consultar esses runs de novo e aguardar a conclusão; #186 é a validação principal da primeira Biblioteca Offline.
+- Biblioteca: lista offline independente da inbox, título/formato/tamanho/savedAt/TTL/origem, play via MediaController existente, remove offline separado. Tocar usa addMediaItem + seekTo, preservando playlist carregada; setMediaItem foi removido da ação pois limparia a playlist.
+- Remoção da cópia atualmente tocando é bloqueada até pausar. Verificação de arquivos é feita em dispatcher IO; UI recebe IDs indisponíveis sem tocar o filesystem durante a composição.
+- Sem testes Compose UI por falta de dependency; nenhuma dependência adicional adicionada nesta fase. APIs de playlist Media3 foram checadas na documentação oficial.
+
+## Próxima ação após #186
+1. Confirmar #183–#186, principalmente #186 com APK + reports/XMLs.
+2. Se verde, não empilhar novos commits de UI imediatamente; avaliar manualmente o APK em Android real para navegação da subview, reprodução, preservação de fila e remoção.
+3. Expandir testes reais de import e rede, depois WorkManager API23 e Keystore.
+4. Manter claro: emulador secondary display não é teste físico DeX.
