@@ -1142,3 +1142,13 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #168: 42 testes unitários (42 aprovados, 0 falhas, 0 erros, 0 ignorados), com 4 casos em `OfflineRequestPolicyTest`; 1 instrumentado também aprovado conforme job steps; APK artifact `15749180270`, 15.140.141 bytes, digest `sha256:ad81eff9a111219e40ebad95cf86a8357ad3240ff8a730a1a3394db898f87425`; reports artifact `15749605673`, digest `sha256:8b150e7c97a4bdc8790ed8b01348b6493b500a09721c1aef2814569341063886`.
 - Builds #167 e #168: instrumented test, APK generation, APK/report upload todos SUCCESS. Artifacts expiram 17/12/2026.
 - Os dois builds são commits intermediários e não validam a integração RequestsScreen nem o hardening posterior; #169–#171 falharam com savedOffline no UI; #173 no commit corretivo continua sendo o alvo de validação.
+
+
+---
+
+### Build #173/#174 — correção do import ausente
+- #173 run `47150284691` falhou em `MainActivity.kt:1230:101`: `Unresolved reference File`. A correção anterior tinha movido `savedOffline` para o escopo do item, mas faltava importar `java.io.File`.
+- Commit de correção: `ff1801ceb2343869e305dfcf293e5edddb8725d8` — somente o import `java.io.File` foi adicionado em `MainActivity.kt`.
+- Build #174 run `47151164052`, commit `ff1801c`; última consulta: checkout/JDK/SDK/Gradle SUCCESS, etapa compile in_progress, sem artefatos; instrumentation/APK pendentes.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
+- Aguardar CI completo; não declarar aprovado com base em setup concluído.
