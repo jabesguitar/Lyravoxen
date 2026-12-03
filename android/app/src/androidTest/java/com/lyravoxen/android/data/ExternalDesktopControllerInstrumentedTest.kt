@@ -39,21 +39,28 @@ class ExternalDesktopControllerInstrumentedTest {
             }
             assertTrue("Lyravoxen Presentation did not open", awaitController(controller, instrumentation) { it != null })
 
-            scenario.moveToState(Lifecycle.State.CREATED)
-            assertTrue("Presentation did not close on host stop", awaitController(controller, instrumentation) { it == null })
+            // Backgrounding the task exercises the real ON_STOP path without relying on
+            // ActivityScenario's CREATED transition, which can destroy the host on API 35.
+            scenario.onActivity { activity ->
+                assertTrue("Host task could not be moved to the background", activity.moveTaskToBack(true))
+            }
+            assertTrue("Presentation did not close when the host task went to background",
+                awaitController(controller, instrumentation) { it == null })
 
             scenario.moveToState(Lifecycle.State.RESUMED)
-            assertTrue("Presentation did not recover on host resume", awaitController(controller, instrumentation) { it != null })
+            assertTrue("Presentation did not recover when the host task resumed",
+                awaitController(controller, instrumentation) { it != null })
 
             shell(instrumentation, "settings delete global overlay_display_devices")
-            assertTrue("Presentation did not close after display removal", awaitController(controller, instrumentation) { it == null })
+            assertTrue("Presentation did not close after display removal",
+                awaitController(controller, instrumentation) { it == null })
         } finally {
             scenario?.onActivity { controller?.close() }
             scenario?.close()
             if (previous == null) {
                 shell(instrumentation, "settings delete global overlay_display_devices")
             } else {
-                val escaped = previous.replace("\"", "\\\"")
+                val escaped = previous.replace("\"", "\\\\"")
                 shell(instrumentation, "settings put global overlay_display_devices \"$escaped\"")
             }
         }
