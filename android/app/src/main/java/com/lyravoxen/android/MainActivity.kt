@@ -3,6 +3,7 @@ package com.lyravoxen.android
 import android.os.Bundle
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -177,7 +178,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             }
         if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
-                controller.setMediaItems(uris.map { MediaItem.fromUri(it) })
+                controller.setMediaItems(uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
                 controller.prepare()
             }
         }
@@ -203,16 +204,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             localAudioUris = uris.joinToString("\n") { it.toString() }
             localAudioName = "${uris.size} faixa(s) na fila local"
             prefs.edit().putString("local_audio_uris", localAudioUris).putString("local_audio_name", localAudioName).apply()
-            val mediaItems = uris.map { uri ->
-                val displayName = runCatching {
-                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    }
-                }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Áudio"
-                MediaItem.Builder().setUri(uri).setMediaMetadata(
-                    androidx.media3.common.MediaMetadata.Builder().setTitle(displayName).build()
-                ).build()
-            }
+            val mediaItems = uris.map { uri -> buildLocalAudioMediaItem(context, uri) }
+            currentAudioTrack = mediaItems.firstOrNull()?.mediaMetadata?.title?.toString().orEmpty()
             audioController?.run {
                 setMediaItems(mediaItems)
                 prepare()
@@ -778,4 +771,22 @@ private fun extractVideoId(input: String): String {
         else -> null
     }.orEmpty()
     return id.takeIf { Regex("^[A-Za-z0-9_-]{11}$").matches(it) }.orEmpty()
+}
+
+private fun buildLocalAudioMediaItem(context: Context, uri: Uri): MediaItem {
+    val displayName = runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Áudio local"
+    return MediaItem.Builder()
+        .setUri(uri)
+        .setMediaMetadata(
+            androidx.media3.common.MediaMetadata.Builder().setTitle(displayName).build()
+        )
+        .build()
 }
