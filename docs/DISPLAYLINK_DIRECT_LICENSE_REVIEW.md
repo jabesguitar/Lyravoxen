@@ -17,7 +17,7 @@ A versão 2.1.0 do DisplayLink Direct, publicada em 16/11/2026, documenta integr
 - Integração: `UsbManager` pede permissão, `openDevice()` fornece FD, `dlsdk_usb_attach_device()` anexa; a conexão deve permanecer aberta até detach.
 - Saída: buffers XRGB/XBGR, stride, dirty rectangles, EDID, modos, hotplug, power on/off e múltiplos monitores.
 - Entrada: o display Direct não é necessariamente um Android Display; mouse/teclado e cursor precisam de integração própria no Lyravoxen.
-- Sample Android oficial: Android 15/API35, AGP 9.5, Gradle 9.8.2, JDK21, ExoPlayer, SurfaceTexture, OpenGL ES e AHardwareBuffer. O SDK base aceita API21; não é obrigatório elevar o minSdk do app se implementarmos um pipeline próprio e testarmos as APIs usadas.
+- Sample Android oficial Video Wall: Android 16/API36+, ARM64 e USB Host. O SDK base aceita API21 (`arm64-v8a`); o requisito API36 pertence ao sample de referência, não necessariamente ao SDK base. O Lyravoxen pode manter minSdk23 com renderer próprio, mas isso exige teste em aparelhos/versões suportados.
 
 ## Termos do LICENSE do repositório DisplayLink Direct
 
@@ -32,14 +32,14 @@ O arquivo LICENSE publicado no repositório é um End-User Software Library Lice
 - Seção 7: fornecido "AS IS", sem garantias.
 - Seção 10: licença pode terminar por descumprimento; exige cessar uso e destruir cópias após término.
 
-O contrato não apresenta nesta cópia uma tabela de preço ou royalty explícito. Isso **não prova que o uso comercial/produção seja gratuito**. A seção 2(b) também precisa ser interpretada em conjunto com a documentação que chama o modo não-rooted de adequado a apps de produção. Não assumir que a licença de avaliação/teste autoriza distribuição pública do APK.
+O contrato não apresenta nesta cópia uma tabela de preço ou royalty explícito. Isso **não prova que o uso comercial/produção seja gratuito**. Há uma ambiguidade material: a documentação técnica descreve o modo não-rooted como caminho para apps distribuídos pela Play Store/produção, mas a licença pública limita a seção 2(b) a configuração e/ou testes de produtos que utilizem ICs Synaptics. A seção 2(c) permite redistribuição em código objeto somente de acordo com o contrato e para uso com esses ICs. Não presumir que o modo técnico de produção concede, por si só, direito jurídico de usar o SDK como runtime de um app público. É necessária confirmação escrita da Synaptics.
 
 ## Perguntas que precisam de resposta escrita da Synaptics
 
-1. Um app independente como Lyravoxen pode integrar `libdlsdk.so` e `libusb-1.0.so` e distribuir ambos dentro de um APK público para usuários finais?
-2. A licença atual permite uso em produção e redistribuição em app gratuito distribuído por GitHub/Play Store?
+1. Um app independente como Lyravoxen pode usar o SDK continuamente como runtime de renderização de letras/interface (não apenas para configurar/testar hardware) sob a licença atual?
+2. A licença atual permite integrar `libdlsdk.so` e `libusb-1.0.so` no APK e redistribuir ambos a usuários finais por GitHub/Play Store?
 3. Há royalties, taxa de licença, contrato comercial, limitação de volume ou exigência de aprovação?
-4. A cláusula 2(b) permite que o app funcione como desktop/launcher de produtividade e apresentação, ou limita a integração a configuração/teste do hardware?
+4. A cláusula 2(b) limita a licença a configuração/teste do produto Synaptics, ou também cobre o uso normal do adaptador como saída de vídeo em uma aplicação de apresentação?
 5. Quais obrigações de NOTICE/atribuição e versão mínima de firmware devem ser incluídas?
 
 Contato técnico listado na documentação: `technical-enquiries@synaptics.com`. Não foi enviada mensagem em nome do usuário.
@@ -78,3 +78,23 @@ Contato técnico listado na documentação: `technical-enquiries@synaptics.com`.
 - O blog Synaptics de 24/11/2026 apresenta DisplayLink Direct para handset/extended desktop como solução enterprise e direciona interessados a Sales. Portanto, não presumir que o EULA público de SDK autoriza distribuição gratuita em produção; confirmar diretamente com Synaptics.
 - Existe uma alternativa de legado open-source: libdlo LGPL2.1 para DL-1x0/DL-1x5 antigos, e driver udlfb GPL. O projeto é antigo e não cobre adaptadores modernos; só estudar para docks USB2 legados e após análise de compatibilidade de licença.
 - Fontes: https://displaylink.github.io/displaylink-direct/code-samples/android-video-wall/ · https://www.synaptics.com/company/blog/displaylink-direct-control-what-every-display-shows-straight-from-your-application · https://wiki.freedesktop.org/libdlo/
+
+
+## Revisão crítica da licença — 03/12/2026
+
+A leitura da licença oficial atual confirma que as bibliotecas centrais são proprietárias/fechadas e distribuídas como binários de release. A seção 2(b) concede uso **somente para configuração e/ou teste** de produtos que utilizem circuitos integrados Synaptics; a seção 2(c) permite redistribuir código objeto apenas conforme o contrato e para uso com ICs Synaptics. A documentação técnica descreve o modo não-rooted como apropriado a apps Play Store/produção, mas isso não elimina a restrição contratual. O preço não aparece no texto; não declarar gratuito.
+
+A documentação atual do Android Direct declara:
+- SDK base: ARM64 / API 21, `libusb >= 1.0.27`.
+- Modo não-rooted: `UsbManager`, permissão do usuário, `openDevice()` e entrega do FD via JNI.
+- Sample Android Video Wall: Android 16/API36+ (requisito do sample; não confundir com API mínima do SDK base).
+- Core libraries: proprietary/closed-source, binary release assets.
+
+**Decisão mantida:** não baixar, embutir ou distribuir os binários no APK de produção até obter resposta escrita da Synaptics sobre uso runtime, redistribuição e custos. O protótipo pode ser planejado/documentado, mas não integrar binários sem autorização.
+
+Fontes primárias atualizadas:
+- LICENSE (seções 2, 4, 7 e 14): https://github.com/DisplayLink/displaylink-direct/blob/main/LICENSE
+- README (core libraries proprietary/closed-source): https://github.com/DisplayLink/displaylink-direct/blob/main/README.md
+- Android non-rooted mode: https://displaylink.github.io/displaylink-direct/getting-started/installation-android/
+- Android Video Wall sample (API36+): https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video
+- Release notes 2.1.0, 16/11/2026: https://github.com/DisplayLink/displaylink-direct/blob/main/ReleaseNotes.txt
