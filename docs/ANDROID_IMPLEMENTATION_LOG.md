@@ -359,3 +359,10 @@ O build #48 (run ID 47014874054) foi concluído com sucesso em bfce4da5446ac5733
 Depois desse build, o controller foi atualizado para selecionar o monitor Presentation ligado com maior resolução, verificar validade/estado em hot-plug e alterações de display, e recuperar a janela quando o monitor é removido ou reconectado. A Ajuda distingue explicitamente o modo Presentation independente do modo de espelhamento DisplayLink Presenter, recomendando paisagem para espelhamento. Commits: 7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35 e a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a. Aguardar próximo CI para validar esses dois commits.
 
 O breakpoint 600dp é uma heurística inicial, não garantia de layout perfeito em toda densidade, proporção ou resolução. Validar 4:3, 16:9, 720p, 1080p e escalas de densidade distintas. Compatibilidade física depende de modelo, porta, chipset, dock e firmware; a compilação não comprova sinal HDMI.
+
+
+## 03/12/2026 — primeira integração do player local
+
+Implementada a estrutura inicial de reprodução local Android: dependências Media3 ExoPlayer/MediaSession 1.5.1; LocalAudioService como MediaSessionService; serviço foreground mediaPlayback no manifesto; seletor SAF com permissão URI persistente; botões de reprodução/pausa na área Letras; restauração da URI selecionada ao reconectar ao serviço. A seleção de áudio é local e não extrai áudio do YouTube nem copia automaticamente o arquivo selecionado.
+
+CI #56 (run ID 47015797001, commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1) estava na etapa de compilação Kotlin na última verificação. Portanto, compilação, APK e reprodução ainda não estão confirmados. Próximos testes: build; serviço/notification; seleção e reprodução de MP3/WAV; persistência após fechar/reabrir; foco/áudio em segundo plano; depois fila e sincronização de letras.
