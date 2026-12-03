@@ -577,3 +577,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - #130 `47028342107`: JUnit para layout ultrawide, artifact `15682428915`, SHA-256 `eaa8f98ba2777da5accad0e0bc68d1e989daf2b5a276925130a74f6f3d0c9f68`.
 - #131 `47028383113`: diagnóstico diferencia DisplayLink Presenter e Direct 2.1.0, artifact `15682346917`, SHA-256 `b3b0aaebf2e0d31d3a5ab1014c9b33b028ad54204481d8b80334bc9c801eaeac`.
 - #129 falhou por HTTP 429 do Maven Central. #132 limita workers Gradle a dois e desativa paralelismo para reduzir pressão de resolução de dependências.
+
+
+
+## 2026-12-03 — build #132 aprovada
+
+- Run `47028835434`: success, artifact `15682117667`, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`.
+- Gradle `parallel=false`, workers=2, workflow `--max-workers=2`; reduz pressão de resolução Maven após #129 HTTP 429.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-132.md`.
