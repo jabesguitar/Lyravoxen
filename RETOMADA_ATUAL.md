@@ -227,3 +227,16 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Corrigido no commit `8d12c9c6876132a1a111686939af4183989f9bdc`: removido o uso incorreto de `display.realSize`; resolução usa `Display.mode.physicalWidth/physicalHeight` quando disponível e fallback de `DisplayMetrics.widthPixels/heightPixels`.
 - A correção é localizada; não altera Windows nem a lógica da Presentation. A compilação do HEAD corrigido ainda precisa concluir no Actions antes de considerar resolvido.
 - A política de concorrência do workflow foi alterada para `cancel-in-progress: false`, para enfileirar validações em vez de interromper builds ativos.
+
+
+
+## RETOMADA — Android desktop físico próprio (03/12/2026, após build #108)
+
+- Prioridade confirmada pelo usuário: desktop físico Lyravoxen independente, tipo DeX; DP Alt Mode é rota principal quando o modelo suporta. DisplayLink Presenter/espelhamento e rede/TV Box são contingências, não substitutos do desktop independente.
+- Build #108 (run `47025030684`, commit `8d12c9c`) concluída com sucesso: Kotlin/recursos + JUnit, assembleDebug e upload. APK debug artifact `15679949063`, 12.784.875 bytes, SHA-256 `4118bb082d51baada9a089e9b10894b2f5745831c51514ae5275e8c0b8b5d30b`; expira 17/12/2026.
+- Corrigido erro de compilação do diagnóstico (`Display.realSize`); o relatório usa Display.Mode e DisplayMetrics.
+- Correção posterior `355cdb7`: trata `Presentation.onStop()`, limpa referência antiga e tenta recuperar o desktop sem reabrir após fechamento manual. Build #109 precisa ser confirmada.
+- Commit `e9c12ec`: seleciona primeiro display elegível na ordem preferida pelo Android, em vez de maior resolução. Políticas extraídas/testes em commits `01edb39`, `991cfc0`, `1c0fb81`; consultar Actions para resultado final.
+- Concorrência foi ajustada no commit `809bc74` para usar grupo único por run_id; a configuração anterior ainda permitia que uma execução pendente fosse substituída por outra no mesmo grupo.
+- Pesquisa técnica: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro desta etapa: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`.
+- Próxima ação: consultar #109 e builds mais recentes; depois auditar foco/teclado/mouse e ampliar testes de hot-plug. Não marcar compatibilidade física sem aparelho/monitor reais. Windows e `main` permanecem intocados.
