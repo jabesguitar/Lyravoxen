@@ -156,3 +156,13 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Relatórios artifact `15733057022`; XML inspecionados: 30 testes, 0 falhas, 0 erros, 0 ignorados, sete classes.
 - Próxima alteração isolada #146: atualizar `media3-exoplayer` e `media3-session` de 1.5.1 para 1.11.1; manter minSdk 23. Versão estável e notas oficiais: https://developer.android.com/jetpack/androidx/releases/media3 (1.11.1, 10/09/2026).
 - CI #146 pendente; não declarar atualização aprovada até testes, APK e relatórios concluídos.
+
+
+## Build #147 — instrumentação Android multi-display
+
+- Adicionado AndroidJUnitRunner e AndroidX Test estáveis: core 1.7.0, ext.junit 1.3.0 e runner 1.7.0, compatíveis com minSdk 23.
+- Criado host Activity mínimo exclusivo de androidTest.
+- Teste instrumentado cria display overlay simulado, inicia ExternalDesktopController, verifica Presentation ativa, fechamento em ON_STOP, recuperação em ON_START e fechamento após remoção do display.
+- Workflow executa connectedDebugAndroidTest em emulador API 35 e inclui os relatórios instrumentados no artefato de testes.
+- Teste de display simulado valida o ciclo Android/Presentation; não substitui homologação física DP Alt Mode/HDMI nem valida compatibilidade por SKU.
+- CI #147 pendente; resultado não presumido.

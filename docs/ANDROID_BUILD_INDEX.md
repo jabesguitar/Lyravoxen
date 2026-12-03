@@ -211,3 +211,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 ## Build #146 — Media3 1.11.1
 - Atualização de media3-exoplayer e media3-session de 1.5.1 para 1.11.1.
 - CI aguardando validação; minSdk23 preservado.
+
+
+## Build #147 — instrumentação Android
+- AndroidJUnitRunner + AndroidX Test core 1.7.0 / ext.junit 1.3.0 / runner 1.7.0.
+- Teste real via emulador para display overlay, Presentation, lifecycle stop/resume e remoção de display.
+- Workflow usa emulator API 35 e connectedDebugAndroidTest; relatórios instrumentados incluídos no artefato de testes.
+- Resultado pendente; simulação não substitui homologação física.

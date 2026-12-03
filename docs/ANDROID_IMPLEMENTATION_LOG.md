@@ -786,3 +786,13 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Referência: https://developer.android.com/jetpack/androidx/releases/media3.
 - Mantidos minSdk 23, targetSdk 35 e restante do toolchain.
 - CI #146 ainda pendente; atualizar resultado após execução.
+
+
+## Build #147 — instrumentação Android multi-display
+
+- Adicionado AndroidJUnitRunner e AndroidX Test estáveis: core 1.7.0, ext.junit 1.3.0 e runner 1.7.0, compatíveis com minSdk 23.
+- Criado host Activity mínimo exclusivo de androidTest.
+- Teste instrumentado cria display overlay simulado, inicia ExternalDesktopController, verifica Presentation ativa, fechamento em ON_STOP, recuperação em ON_START e fechamento após remoção do display.
+- Workflow executa connectedDebugAndroidTest em emulador API 35 e inclui os relatórios instrumentados no artefato de testes.
+- Teste de display simulado valida o ciclo Android/Presentation; não substitui homologação física DP Alt Mode/HDMI nem valida compatibilidade por SKU.
+- CI #147 pendente; resultado não presumido.

@@ -129,9 +129,6 @@ class ExternalDesktopController(
         mainHandler.post { presentation?.update(value) }
     }
 
-    /** Internal state probe used by Android instrumentation tests. */
-    internal fun activePresentationDisplayIdForTest(): Int? = presentation?.display?.displayId
-
     fun close() {
         if (started) {
             runCatching { displayManager.unregisterDisplayListener(this) }
