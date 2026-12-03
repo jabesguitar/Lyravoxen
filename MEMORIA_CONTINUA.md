@@ -585,3 +585,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 
 
 - Índice das builds Android #119–#134: `docs/ANDROID_BUILD_INDEX.md`. APK aprovado mais recente #132; #133 e #134 aguardam CI.
+
+
+
+## 03/12/2026 — build #133 aprovada
+
+- Artifact `15683087648`, 12.816.390 bytes, SHA-256 `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`.
+- Ajuda atualizada: workspace completo no monitor, Direct SDK ainda não integrado por gate de licença/custo e testes físicos pendentes.
+- #134/#135/#136 continuam em validação.
