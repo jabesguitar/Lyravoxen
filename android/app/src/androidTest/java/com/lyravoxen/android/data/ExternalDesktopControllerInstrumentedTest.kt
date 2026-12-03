@@ -25,14 +25,14 @@ class ExternalDesktopControllerInstrumentedTest {
         var controller: ExternalDesktopController? = null
 
         try {
-            shell(instrumentation, "appops set " + instrumentation.context.packageName + " android:system_alert_window allow")
+            shell(instrumentation, "appops set " + context.packageName + " android:system_alert_window allow")
             shell(instrumentation, "settings put global overlay_display_devices 1280x720/160")
             assertTrue("Simulated presentation display was not created", awaitCondition {
                 displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
                     .any { it.isValid && it.state == android.view.Display.STATE_ON }
             })
 
-            scenario = ActivityScenario.launch(Intent(instrumentation.context, DesktopTestHostActivity::class.java))
+            scenario = ActivityScenario.launch(Intent(context, DesktopTestHostActivity::class.java))
             scenario.onActivity { activity ->
                 controller = ExternalDesktopController(activity)
                 controller?.start()
