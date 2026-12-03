@@ -79,7 +79,6 @@ class AndroidDisplayDiagnostics(context: Context) {
 
     private fun displayReport(display: Display): JSONObject {
         val mode = runCatching { display.mode }.getOrNull()
-        val real = runCatching { display.realSize }.getOrNull()
         val metrics = runCatching {
             android.util.DisplayMetrics().also { display.getMetrics(it) }
         }.getOrNull()
@@ -92,8 +91,8 @@ class AndroidDisplayDiagnostics(context: Context) {
             .put("flags", display.flags)
             .put("category", if (display.displayId == Display.DEFAULT_DISPLAY) "default" else "secondary")
             .put("presentationCategory", displayManagerCategory(display))
-            .put("widthPixels", mode?.physicalWidth ?: real?.x ?: 0)
-            .put("heightPixels", mode?.physicalHeight ?: real?.y ?: 0)
+            .put("widthPixels", mode?.physicalWidth ?: metrics?.widthPixels ?: 0)
+            .put("heightPixels", mode?.physicalHeight ?: metrics?.heightPixels ?: 0)
             .put("densityDpi", metrics?.densityDpi ?: 0)
             .put("widthDp", metrics?.let { (it.widthPixels / it.density).toInt() } ?: 0)
             .put("heightDp", metrics?.let { (it.heightPixels / it.density).toInt() } ?: 0)
