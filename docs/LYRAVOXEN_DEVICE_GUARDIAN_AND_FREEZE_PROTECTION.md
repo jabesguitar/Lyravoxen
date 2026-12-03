@@ -341,3 +341,15 @@ Após inspecionar o contexto completo de cada chamada em MainActivity, a anotaç
 - **ProfilingManager** (API35+): permite solicitar system trace, heap profile/dump e stack sampling. Requests são rate-limited e não garantidos; usar sob consentimento/diagnóstico local, com executor/listener corretos, sem upload automático. Referência: https://developer.android.com/reference/android/os/ProfilingManager.
 
 **Decisão de integração:** manter API23 como baseline. Recursos acima entram por feature detection e módulos opcionais; nunca tornar API avançada requisito de inicialização. Instrumentação deve ser opt-in/debug ou amostrada e medir o próprio overhead.
+
+
+## 12.8 Resultado final build #243 e atualização das prioridades (03/12/2026)
+
+Build #243 (run 47201830287, commit f3db4a1) terminou completed/success. Job 144595301111 passou compile, setup do emulador, instrumentação, geração e upload APK e reports. Relatórios XML: 50/50 unitários e 15/15 instrumentados, zero falhas/erros/ignorados. OfflineRequestStore instrumentado 10/10, incluindo replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot; RequestTokenVault 3/3; CleanupWorker 1/1; ExternalDesktopController 1/1. Test-result.textproto sem Kotlin Intrinsics/NoClassDefFoundError/failure/error. APK debug artifact ID 15772843097; reports ID 15772323424; SHA-256 do APK extraído 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. CI/emulador aprovados; não substitui homologação física ou release assinado.
+
+### Atualização da prioridade de main thread
+- AndroidLibraryStore permanece SharedPreferences + JSON síncrono e all/save/delete são usados na UI.
+- CloudRequestStore tem all/merge/remove/cloudVersion/setCloudVersion síncronos; fetch de rede está em IO, mas merge/persist/reload pós-fetch executam no contexto chamador.
+- OfflineRequestStore calls observados da Biblioteca Offline já estão em Dispatchers.IO; não relatar como violação confirmada.
+- Implementar repository suspending + dispatcher IO + cache/coalescing + serialização de writes. Antes, testes de compatibilidade/migração; DataStore para dados simples, Room para fila/catalogo quando estrutura/consulta justificar. Preservar formato legado e semântica ACK.
+- StrictMode continua detector em debug; conferir logs em fluxos completos, sem interpretar sucesso CI como prova de zero leituras lentas em qualquer aparelho.
