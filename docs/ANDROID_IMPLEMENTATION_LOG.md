@@ -1397,3 +1397,32 @@ O usuário aprovou todas as proteções preventivas já propostas e a ampliaçã
 - O run #240 não inclui StrictMode, adicionado depois.
 - StrictMode debug implementado em MainActivity nos commits 906a346 e 6db6e72: detecta disk reads/writes e network na main thread quando FLAG_DEBUGGABLE está ativo; penaltyLog sem crash. CI específico do HEAD 6db6e72 ainda não confirmado.
 - O plano Device Guardian + Freeze Guardian está aprovado e consolidado em docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md.
+
+
+## 2026-12-03 — auditoria dos builds #240–#243 e correção do provider Java
+
+### Evidência dos builds
+- #240 (run 47177962612, commit 9fa3e47): compilação principal passou; compilação Java do androidTest falhou em `OfflineTestAudioProvider.openFile`, pois `throws IOException` não é permitido na sobrescrita de ContentProvider.openFile. APK e upload foram pulados.
+- #241 (run 47178238188, commit 906a346) e #242 (run 47178295451, commit 6db6e72) repetiram a mesma falha.
+- Relatórios foram publicados em artifacts separados, IDs 15762551221 e 15760688091; nenhum deles é APK.
+
+### Correção implementada
+- Commit `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76` em `feature/android-foundation`.
+- `openFile` declara `FileNotFoundException`; exceção de `ParcelFileDescriptor.createPipe()` é capturada como IOException e reemitida com causa preservada.
+- Pipe continua transmitindo fixture em thread dedicada e fecha stream ao terminar; consumer pode cancelar/fechar antecipadamente.
+- Build #243 (run 47201830287) foi disparado; resultado ainda pendente na última consulta.
+
+### Auditoria Freeze/Device Guardian
+- StrictMode em MainActivity é condicionado por `ApplicationInfo.FLAG_DEBUGGABLE` e usa disk reads/writes, network e penaltyLog. CI #241/#242 falhou antes de executar os instrumentados, então StrictMode não foi aprovado por CI verde.
+- LocalAudioService mantém ExoPlayer e MediaSession em MediaSessionService; preservar esta fronteira.
+- ExternalDesktopController ainda fecha Presentation no ON_STOP. Requisito de telefone livre com desktop persistente segue não atendido; estudar Activity/task no display externo com guards de API/feature e Presentation como fallback.
+- DevicePowerPolicy não implementa histerese nem thermal headroom; AndroidPowerMonitor coleta thermal status desde API29. Próximo passo: transições testáveis, sem interferir em áudio/ACKs.
+- MainActivity e stores devem passar por auditoria de I/O na main thread após a estabilização do CI.
+
+### Pesquisa oficial
+- ContentProvider.openFile permite FileNotFoundException e pipes para streaming.
+- Android recomenda main thread sem operações bloqueantes, StrictMode como diagnóstico e coroutines/dispatchers para trabalho longo.
+- Frozen frame >700ms é diferente de ANR; FrameTimeline/Perfetto ajudam a diagnosticar jank.
+- Macrobenchmark é recomendado para fluxos Jetpack Compose e pode gerar traces/JSON.
+- Media3 recomenda Player/MediaSession dentro de MediaSessionService para playback em background.
+- Connected Displays Android 16 QPR3 é condicionado a dispositivos suportados; ActivityOptions.setLaunchDisplayId desde API26 depende de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS.
