@@ -321,3 +321,7 @@ Commit `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`: assinatura de `OfflineTestAud
 ### 12.5 Estado e sequência
 
 Não declarar APK aprovado até workflow success, XMLs de testes verificados e artifact APK separado publicado. Próximo: concluir #243; confirmar a fixture sem Kotlin Intrinsics em instrumentação real; confirmar StrictMode em build verde; depois ANR/main-thread, Compose/jank, continuidade Media3, lifecycle DeX independente, memória, térmico/bateria com histerese, GPU/ARR, storage/rede/USB e profiling/benchmarks.
+
+
+### 12.6 Achado concreto de I/O na main thread
+A inspeção de `MainActivity.kt` encontrou chamadas diretas a `OfflineRequestStore.all()` durante composição e handlers. Esse método lê `index.json` pelo caminho `readRecords()`, parseia JSON e opera sob lock; portanto pode gerar disk-read na main thread e precisa ser carregado em dispatcher IO, com cache/coalescência. `AndroidLibraryStore.all()` lê SharedPreferences e faz parsing JSON, também chamado diretamente na UI. A correção futura deve serializar mutações e preservar atomicidade/ordem de save/delete. Não bloquear ou recriar o Media3 player como parte desse refactor.
