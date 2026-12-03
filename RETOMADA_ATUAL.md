@@ -280,3 +280,37 @@ Arquitetura atualizada: `docs/ANDROID_ARCHITECTURE.md`.
 7. Validar em CI e só depois preparar novo APK para uma única sessão de teste integrado.
 
 **Estado atual:** pesquisa e arquitetura atualizadas; os novos caminhos ainda não estão implementados. O APK #23 não deve ser tratado como entrega que atende à nova exigência.
+
+ 
+---
+
+## IMPLEMENTAÇÃO EM ANDAMENTO — 03/12/2026 — Desktop externo + receiver Web
+
+### Código criado
+- `android/app/src/main/java/com/lyravoxen/android/data/ExternalDesktopController.kt`: detector DisplayManager e shell Compose próprio em Presentation; tenta abrir automaticamente ao detectar display externo.
+- `android/app/src/main/java/com/lyravoxen/android/data/WebDesktopReceiver.kt`: receiver HTTP local opcional para navegador de TV/TV Box, porta 8765, token aleatório temporário, endpoint somente leitura e página responsiva.
+- `MainActivity.kt`: atualiza snapshot para o desktop externo; Ajuda permite ligar/desligar receiver e copiar URL; receiver encerra no onDestroy.
+- Commits de código nesta sequência: `d728e5b697e433da62db9094c645c0684d8bbadf`, `d92dded8ac66de367f99f131d5ec9806edb39269`, `ea77bcecee52c048bf336cb841f947bc0c7bda71`, `a90d5c6396e5f199818f6ab65abc3c02b72be1cf`, `3fc634777dfb24a37e2e9cbd82e2ce01c08dcf0b`, `937cd754a4451ca1212e0e438098eec661aa924d`, `0b191933a1fbeeee21b6ccb52ac240c3a1e5bef4`, `ab7e0b5c116283e7d4ce1bdcaf32f566fe1a8a06`.
+
+### Como testar quando houver APK verde
+1. Instalar o APK novo.
+2. Se houver conexão cabeada que o Android reconheça, abrir Lyravoxen; a área externa Compose deve aparecer automaticamente.
+3. Para aparelho sem saída de vídeo, conectar telefone e TV/TV Box à mesma rede Wi-Fi, abrir Ajuda > Iniciar receptor, copiar URL e abrir no navegador da TV.
+4. Verificar se a tela mostra música/intérprete/letra; desligar receiver ao terminar.
+
+### Limites ainda presentes
+- Presentation é shell visual; não é ainda uma área de trabalho completa com todas as funções.
+- Receiver Web é somente visualização; sem botões de controle, streaming de áudio ou acesso à biblioteca.
+- O receiver precisa de rede local com comunicação entre dispositivos habilitada.
+- DisplayLink não foi integrado ao APK; exige Presenter oficial e dock/adaptador genuíno.
+- Funções essenciais ainda dependem de Windows em alguns fluxos. Não declarar independência total.
+- Build CI do código mais recente ainda precisa ser confirmado; não distribuir APK anterior como se incluísse esta implementação.
+
+### Próximas tarefas
+1. Confirmar build e corrigir erros.
+2. Melhorar desktop externo para compartilhar navegação/ações do app.
+3. Tornar receiver persistente e seguro, com controles locais autorizados, se necessário.
+4. Migrar operações Ao Vivo, player/fila, sincronização, Bíblia e biblioteca para serviços Android locais.
+5. Fazer matriz de compatibilidade e teste em aparelhos econômicos.
+
+Preservar Windows e não fazer merge em main.
