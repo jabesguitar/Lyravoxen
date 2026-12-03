@@ -502,3 +502,15 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Requisitos documentados: ARM64, API21+, libusb >=1.0.27, adaptador DisplayLink genuíno, USB Host/OTG; USB 3.2 Gen1 recomendado para alto desempenho. Sample Android oficial usa API35 e pipeline ExoPlayer/OpenGL/AHardwareBuffer.
 - Core proprietário/fechado; licença restrita a uso com chips Synaptics e redistribuição em object code sob condições. Não integrar ao APK sem confirmar licença, uso comercial/produção e eventual custo.
 - Próximo passo: protótipo isolado de renderização e input se os termos forem aceitáveis. Documentos atualizados: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`, `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`, registros BUILD-108/109.
+
+
+
+## 03/12/2026 — build #118 aprovada
+
+- Build #118 run `47025980823`, commit `ef4a1b39c14909f41f5c10873fd01bf8aa01c249`: sucesso em Kotlin/recursos + JUnit, assembleDebug e upload. Artifact `15681382171`, 12.788.741 bytes, SHA-256 `879db1ae8b71849d26e7e02dc9fdac81e95ac94fd06a7ee55787f93c4a315731`, expira 17/12/2026.
+- Corrigido erro #116/#117: `ComposeView(getContext())` usa Context da Presentation. #118 valida compilação e testes do HEAD correspondente.
+- Builds #113/#114/#115 também passaram; #113 valida políticas JUnit, #114 pipeline run_id, #115 foco inicial ComposeView.
+- Seleção de display evita o que já hospeda Activity; diagnóstico USB tem classificação DisplayLink apenas indicativa e dp protegido contra density zero.
+- Descoberta DisplayLink Direct 2.1.0: Android não-rooted via UsbManager/JNI/libusb, frame buffers diretos, ARM64/API21+. Core proprietário e contrato requer confirmação para produção/redistribuição/custo antes de integrar.
+- Registro individual #118 e plano/licença em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-118.md`, `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-113-118.md` e `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
+- Sem teste físico ainda; Windows/`main` intocados.
