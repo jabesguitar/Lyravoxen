@@ -202,3 +202,20 @@ A prioridade número 1 é conexão FÍSICA do celular a um dock/adaptador e aber
 - O `minSdk` foi reduzido de 26 para 23 (Android 6.0) na branch Android para ampliar compatibilidade com aparelhos econômicos/antigos, mantendo por enquanto a pilha de dependências já usada.
 - Embora o DisplayLink Presenter anuncie compatibilidade a partir do Android 5.0, isso não significa que o APK Lyravoxen já instale em Android 5.x: a versão atual do APK exige Android 6.0 ou superior.
 - Avaliar API 21 (Android 5.x) depois de auditar as versões de Activity Compose, Compose Material3, Navigation e Lifecycle e comprovar compilação e inicialização.
+
+## Matriz inicial de aparelhos disponíveis para teste (03/12/2026)
+
+| Aparelho | Evidência documental | Rota física a investigar | Estado |
+|---|---|---|---|
+| Motorola Moto G32 | USB-C para carga, transferência e dados; isso não comprova DP Alt Mode | USB Host/OTG + DisplayLink genuíno; vídeo nativo somente se confirmado por diagnóstico/ficha específica | Não testado |
+| Xiaomi Redmi Note 13 | Xiaomi confirma OTG e informa que não há saída de vídeo com fio | DisplayLink genuíno + Presenter, condicionado ao USB Host e teste real | Não testado |
+| Motorola Moto G9 Play | USB-C 2.0 conforme ficha Motorola | OTG + DisplayLink genuíno; não presumir DP Alt Mode | Não testado |
+| Motorola Moto G7 Play | USB-C/USB 2.0 conforme ficha Motorola | OTG + DisplayLink genuíno; não presumir DP Alt Mode | Não testado |
+| Samsung antigo (~2018, modelo desconhecido) | Sem código de modelo não é possível confirmar DeX, DP Alt Mode ou MHL | Identificar modelo/código SM-xxxx; então consultar suporte oficial | Não classificado |
+
+### Observações
+- A variante exata do Redmi Note 13 (4G/5G) precisa ser confirmada; a FAQ consultada é para o Redmi Note 13 convencional.
+- OTG significa que o telefone pode atuar como host USB para periféricos; não significa que a porta transmita vídeo HDMI.
+- DisplayLink requer chip compatível no dock/adaptador e o Presenter oficial; um hub USB-C HDMI comum não se transforma em DisplayLink.
+- A matriz só será marcada como compatível após evidência técnica específica e teste real. O app deve incluir diagnóstico local para mostrar fabricante/modelo, versão Android, USB Host, dispositivos USB conectados e displays secundários.
+- Referências: Motorola Moto G32 hardware (https://help.motorola.com/hc/3332/13/global/pt-br/CGT2002173049.html); Xiaomi Redmi Note 13 specs (https://www.mi.com/br/product/redmi-note-13/specs/); Xiaomi Redmi Note 13 FAQ (https://www.mi.com/ph/support/faq/details/KA-91513/); Motorola Moto G9 Play specs (https://en-us.support.motorola.com/app/answers/detail/a_id/153419/~/moto-g9-play---specifications); Motorola Moto G7 Play specs (https://en-us.support.motorola.com/app/answers/detail/a_id/137729/~/specifications--moto-g7-play).
