@@ -453,3 +453,14 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - A Ajuda Android agora explica a diferença entre desktop independente via Presentation e espelhamento do DisplayLink Presenter, orientando rotação para paisagem no modo espelhado. Commit: a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a.
 - Atenção: o APK do build #48 não contém essas duas alterações posteriores. O próximo build Android precisa validá-las.
 - Próxima etapa: auditar e implementar player Android local-first com Media3 + MediaSessionService + Storage Access Framework; em seguida, integração dos controles e estado com desktop externo. Ainda não há validação física em aparelhos ou docks.
+
+
+## ETAPA EM CURSO — player local Android (03/12/2026)
+
+- Adicionada dependência AndroidX Media3 ExoPlayer + MediaSession 1.5.1, compatível com o minSdk 23 pretendido.
+- Criado LocalAudioService com MediaSessionService/ExoPlayer para reprodução em segundo plano e integração com controles de mídia do Android.
+- Manifesto registra o serviço foreground mediaPlayback e as permissões exigidas.
+- Tela Letras ganhou seletor de arquivo de áudio via Storage Access Framework e controles reproduzir/pausar. URI escolhida e permissão persistente são registradas nas preferências; não é feita cópia automática do arquivo para a pasta privada.
+- Código da implementação: commits 57378af5b66a421b65e09c80b819ee2dc1812491, 5689941de6cc592bd70af251a581c78bbd82b406, 2abee2c11edad89583bf1fb2ddeb2f8217480242, 2c47e2abea5aa29f0be5038aea1d25c4bd9c77b9, bca238d8cf369db826793dd354a07409a312ec33, 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1.
+- CI #56 (run ID 47015797001) estava em execução na etapa de compilação Kotlin na última consulta. Não afirmar que o player compila ou funciona até concluir o CI e testar em aparelho.
+- Pendências imediatas: validar CI #56; corrigir erros de compilação; confirmar reprodução local, controles de mídia/notification, retorno ao app e acesso URI após reiniciar; depois adicionar fila/metadata e controles no desktop externo.
