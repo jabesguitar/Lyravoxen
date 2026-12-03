@@ -1,0 +1,66 @@
+# Matriz de compatibilidade — vídeo externo Android
+
+Atualizada em 03/12/2026. Esta matriz é um inventário de candidatos de teste, não uma promessa de compatibilidade do Lyravoxen.
+
+## Estados de evidência
+
+- **Documentado pelo fabricante:** existe documentação oficial para vídeo externo/HDMI/DisplayPort naquela família; ainda exige variante exata.
+- **Desktop do sistema documentado:** existe suporte do Android/OEM para sessão desktop em versões/modelos específicos.
+- **Detectado:** o Android expõe um display secundário válido para `DISPLAY_CATEGORY_PRESENTATION` no relatório de diagnóstico.
+- **Testado fisicamente:** cabo/dock/monitor, reconexão, teclado/mouse e áudio foram testados no aparelho/firmware específico.
+- **Não verificado:** sem documentação oficial suficiente ou sem teste.
+
+Nenhum aparelho nesta matriz foi fisicamente homologado pelo Lyravoxen até esta data.
+
+## Candidatos documentados
+
+| Fabricante | Família/modelos candidatos | Evidência oficial disponível | O que ainda precisa ser confirmado |
+|---|---|---|---|
+| Samsung | Galaxy S8–S26, Galaxy Note8–Note20, Galaxy Z Fold/Fold2–Fold8; Z Flip7/8 em modelos específicos; Galaxy Tab compatíveis | Lista oficial Samsung DeX para cabo HDMI/DeX | SKU/variante, versão One UI, se o Android expõe display de Presentation ao app sem depender do DeX, hot-plug, teclado/mouse. Atenção às exceções FE e Flip citadas pelo fabricante |
+| Google Pixel | Pixel 8 e posteriores; Pixel 8/9/10 nas famílias citadas no anúncio Android 16 QPR3 | Google documenta conexão cabeada USB-C DisplayPort/HDMI para Pixel 8+; Android 16 QPR3 documenta connected display desktop em aparelhos suportados | Versão exata de Android/QPR/OEM; distinguir espelhamento cabeado de desktop do sistema; verificar se o Lyravoxen recebe display secundário independente |
+| Motorola | ThinkPhone; razr 40/2022/2023; edge 20/30/40 e Edge Plus listados em Ready For; moto g100/g200 e demais modelos citados na página Ready For | Motorola documenta Ready For/Smart Connect, cabos USB-C 3.1 com vídeo e experiência Mobile Desktop; também alerta que nem todo telefone suporta vídeo por USB-C | A lista Ready For não significa que cada SKU tenha HDMI físico; confirmar o manual da variante e o relatório real de display |
+| DisplayLink (adaptador, não fabricante de telefone) | Docks/adaptadores com chip DisplayLink genuíno | Synaptics documenta Presenter Android, USB Host/OTG e limitações de display/energia | VID/PID, Presenter, compatibilidade do modelo Android, espelhamento vs desktop independente e carregamento simultâneo |
+
+## Famílias sem confirmação geral
+
+| Fabricante | Famílias a pesquisar | Status atual |
+|---|---|---|
+| Xiaomi / Redmi / POCO | Xiaomi flagship, Redmi Note/K, POCO F/X | Não verificado por modelo/variante; não inferir DP Alt Mode pelo USB-C |
+| OPPO | Find X, Reno, A | Não verificado por modelo/variante |
+| OnePlus | OnePlus numerado, Nord | Não verificado por modelo/variante |
+| realme | GT, Number, Narzo | Não verificado por modelo/variante |
+| Vivo / iQOO | X, V, T, iQOO | Não verificado por modelo/variante |
+| Honor | Magic, Number, X | Não verificado por modelo/variante |
+| Huawei | Mate, Pura/P, Nova | Não verificado por modelo/variante |
+| Tecno / Infinix | Phantom, Camon, Zero, Note | Não verificado por modelo/variante |
+
+## Como adicionar um aparelho
+
+Para cada registro, usar o modelo comercial e o código de modelo/SKU exatos (ex.: variantes regionais), versão Android/firmware, evidência oficial, cabo/adaptador, monitor e resultados. Não agrupar variantes diferentes como um único resultado.
+
+Campos obrigatórios no futuro inventário de teste:
+- Fabricante, modelo, código de modelo e região.
+- Versão Android, build/patch e firmware OEM.
+- Tipo de porta e suporte documentado: DP Alt Mode, HDMI, MHL/SlimPort/MyDP, DisplayLink ou wireless.
+- USB Host, VID/PID e nome do adaptador quando aplicável.
+- Display IDs, categoria Presentation, resolução, densidade e refresh.
+- Resultado de abrir/fechar Presentation, desconectar/reconectar, sleep/wake.
+- Teclado (atalhos/foco), mouse (clique/scroll/arrasto) e áudio.
+- Alimentação/PD e capacidade de carregar durante o uso.
+- Evidência anexada e status final.
+
+## Fontes oficiais
+
+- Samsung DeX: https://www.samsung.com/us/apps/dex/
+- Samsung compatibilidade e exceções: https://www.samsung.com/us/support/answer/ANS10001972/
+- Google Pixel USB display: https://support.google.com/pixelphone/answer/2865484?hl=pt-BR
+- Android 16 QPR3 connected display: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
+- Motorola Ready For devices: https://help.motorola.com/hc/apps/readyfor/rf50/en-us/T1051332039.html
+- Motorola Smart Connect displays: https://help.motorola.com/hc/apps/smartconnect/sc90/pt-br/CG1690333466.html
+- Motorola cabo USB-C com vídeo e limitações: https://help.motorola.com/hc/apps/readyfor/rf30a/en-us/CG1140506955.html
+- Synaptics DisplayLink Android: https://www.synaptics.com/products/displaylink-graphics/downloads/android
+- Android DisplayManager: https://developer.android.com/reference/android/hardware/display/DisplayManager
+
+## Regra de aprovação
+
+A compatibilidade do Lyravoxen só muda para **testado fisicamente** depois que o próprio app gera o relatório, a tela desktop independente abre e sobrevive a reconexão, e mouse/teclado/áudio funcionam no modelo/firmware informado. DeX/Ready For/Mobile Desktop de terceiros servem como evidência de capacidade do hardware, não como prova de que o desktop Lyravoxen funciona.
