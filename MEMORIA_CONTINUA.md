@@ -452,3 +452,13 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - HEAD após a atualização documental: `b3ea4fa31cc5e6a0c662bc17bd4edb6ce21c9621`.
 - Preservados o escopo Windows e `main`; nenhuma alteração de código Windows foi feita por esta atualização.
 - Próxima prioridade de desenvolvimento: ciclo de vida/foco/entrada do desktop externo, diagnóstico de USB/display e testes em camadas; seguir depois para robustez de player/fila, letras, Bíblia e offline.
+
+
+---
+
+## 03/12/2026 — Diagnóstico físico Android e guardrails de compatibilidade
+
+- Após a auditoria da build #101, criada camada reutilizável de diagnóstico estruturado para dados de aparelho, USB e displays, integrada à Ajuda com relatório copiável.
+- Adicionados guardrails/testes para não confundir USB Host com DP Alt Mode e para exigir evidências antes de classificar DisplayLink/MHL/SlimPort/MyDP.
+- Execuções #102–#104 canceladas quando novos commits chegaram; #105 ainda estava em andamento na última consulta; último commit UI observado `29311e6`. Consultar HEAD/Actions e só considerar APK atual aprovado quando o build do HEAD concluir.
+- Detalhes e limites registrados em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md`.
