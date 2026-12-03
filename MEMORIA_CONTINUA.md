@@ -739,3 +739,13 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Build #140 estável: 30 testes, 0 falhas, APK e relatórios publicados.
 - Build #141 falhou apenas na configuração do DSL antigo; correção já commitada para #142.
 - Próximo: confirmar compilação Kotlin, testes, assembleDebug e upload; se surgir outro erro, tratar pelo log real.
+
+
+## 03/12/2026 — Build #142: falha AAR metadata; #143: alinhamento completo
+
+- Build #142 falhou em `:app:checkDebugAarMetadata` após a correção da DSL Kotlin. Foram 26 avisos/erros de metadados: Compose Material3 1.5.0, Compose UI/Foundation 1.13.0 e androidx.core 1.19.0 exigem compileSdk 37 e AGP 9.1.0 ou superior; o build estava em compileSdk 36/AGP 8.13.2.
+- Evidência: log do run https://github.com/jabesguitar/Lyravoxen/actions/runs/47126177784.
+- Correção de matriz commitada para build #143: AGP 9.1.1, Gradle 9.3.1, Kotlin/Compose compiler 2.5.0, compileSdk 37, Compose BOM 2026.11.01.
+- Migrado para Kotlin integrado do AGP 9: removido plugin `org.jetbrains.kotlin.android` do root e módulo; mantido `org.jetbrains.kotlin.plugin.compose` alinhado ao Kotlin 2.5.0.
+- minSdk 23 e targetSdk 35 mantidos para separar toolchain/API compile de mudanças de runtime.
+- CI #143 pendente; registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-143.md`.

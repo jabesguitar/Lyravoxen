@@ -124,3 +124,11 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Corrigida DSL de compilação Kotlin JVM target para Kotlin 2.3.
 - CI #142 em andamento; compilação/testes/APK ainda sem resultado final.
 - Registro por build: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-142.md`.
+
+
+## Etapa corrente — build #143
+- Build #142 falhou por 26 incompatibilidades de AAR metadata: Compose 1.13.0/Material3 1.5.0/Core 1.19.0 exigem compileSdk 37 e AGP 9.1+.
+- Alinhamento aplicado: AGP 9.1.1 + Gradle 9.3.1 + Kotlin 2.5.0 + Compose BOM 2026.11.01 + compileSdk 37.
+- Kotlin integrado do AGP 9 ativado; plugin kotlin-android removido.
+- minSdk 23 e targetSdk 35 mantidos.
+- CI #143 pendente. Rollback isolado disponível caso a nova DSL revele incompatibilidades.
