@@ -1,6 +1,6 @@
 # ESTADO VIGENTE — SOBRESCREVE ANOTAÇÕES PROVISÓRIAS ANTERIORES (03/12/2026)
 
-**HEAD documental atual:** `20be16a757b404314dec8a39ed203be68b14304b`  
+**HEAD documental atual:** consultar `refs/heads/feature/android-foundation` no início da próxima sessão (os commits desta sessão alteram apenas documentação).  
 **Build #243 / run 47201830287:** `completed / success`. Não está mais em andamento.  
 **Resultado XML confirmado:** 50/50 testes unitários e 15/15 instrumentados; 0 falhas, 0 erros, 0 ignorados.  
 **Artifacts separados:** APK debug ID `15772843097`; reports ID `15772323424`. APK SHA-256: `1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa`.  
