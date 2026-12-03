@@ -292,3 +292,14 @@ A CI #34 falhou em `ExternalDesktopController.kt:17:43` por importação indevid
 5. Atualizar este registro após cada etapa e manter o trabalho exclusivamente em feature/android-foundation.
 
 Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, não copiar código GPL/proprietário sem análise de licença e não declarar teste físico sem realizá-lo.
+# CORREÇÃO DE PRIORIDADE — 03/12/2026 — ANDROID DESKTOP FÍSICO ESTILO DEX
+
+O objetivo atual e prioritário do usuário é a versão Android independente com desktop próprio do Lyravoxen em monitor externo, conectado fisicamente por dock/adaptador. A experiência deve lembrar Samsung DeX, mas não depender do recurso Samsung nem do desktop do fabricante. O celular continua sendo a central de operação. Prioridade: HDMI/VGA, USB para mouse/teclado, rede e alimentação quando o hardware permitir. O receptor LAN/TV Box é uma alternativa complementar, nunca substitui a conexão física como caminho principal.
+
+Expandir compatibilidade ao máximo, inclusive celulares econômicos/antigos, pesquisando e implementando rotas físicas: USB-C DisplayPort Alt Mode; DisplayLink USB Graphics com Presenter oficial + USB Host/OTG; MHL/SlimPort/MyDP somente em aparelhos cujo hardware declare suporte. Não presumir que USB-C significa vídeo e não declarar suporte universal.
+
+Pesquisa atualizada: Android 16 QPR3 connected display existe em modelos suportados, não em todos os telefones. Synaptics DisplayLink Presenter suporta Android 5.0+ com hardware DisplayLink genuíno e OTG; limitações importantes: USB Ethernet do dock não funciona, alimentação simultânea varia, e alvo conservador de vídeo é 1080p até teste. DisplayLink pode espelhar ou exibir conteúdo apresentado por aplicativos; o Lyravoxen já usa Presentation e precisa ser validado com esse Presenter.
+
+Projetos Dextop e android-display-extend foram estudados como referência de desktop/display; ambos GPL-3.0 e não foram incorporados. Preferir APIs públicas Android e desktop próprio sem exigir root/Shizuku para fluxo principal.
+
+Última evolução: commit `d5a5b2b` modernizou o shell externo com barra superior, lançador lateral, área de trabalho e barra de tarefas persistente. Run #39 (47012660683) em andamento na última consulta. Windows e `main` continuam intocados; trabalho exclusivamente na branch `feature/android-foundation`.
