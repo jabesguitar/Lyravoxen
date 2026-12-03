@@ -163,3 +163,11 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Build #142 aguarda GitHub Actions.
 - Build #140 permanece como APK estável aprovado (30/0/0/0).
 - Próxima ação: confirmar compilação, JUnit, assembleDebug e artefatos #142; corrigir novos erros com logs reais.
+
+
+## Build #142 — correção Kotlin DSL em validação
+
+- Commit: `55f178c80b9b439bf3bd11920b02d93c499accdb`.
+- Corrigido `kotlinOptions.jvmTarget` para `kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_17` após falha #141.
+- CI: https://github.com/jabesguitar/Lyravoxen/actions/runs/47126177784 — em andamento na última consulta.
+- Build #140: 30 testes, 0 falhas/erros/ignorados; APK artifact `15730384556`.

@@ -118,3 +118,9 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Build #142 aguarda GitHub Actions.
 - Build #140 permanece como APK estável aprovado (30/0/0/0).
 - Próxima ação: confirmar compilação, JUnit, assembleDebug e artefatos #142; corrigir novos erros com logs reais.
+
+
+## Etapa corrente — build #142
+- Corrigida DSL de compilação Kotlin JVM target para Kotlin 2.3.
+- CI #142 em andamento; compilação/testes/APK ainda sem resultado final.
+- Registro por build: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-142.md`.

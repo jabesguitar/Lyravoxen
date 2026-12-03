@@ -728,3 +728,14 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Build #142 aguarda GitHub Actions.
 - Build #140 permanece como APK estável aprovado (30/0/0/0).
 - Próxima ação: confirmar compilação, JUnit, assembleDebug e artefatos #142; corrigir novos erros com logs reais.
+
+
+## 03/12/2026 — Build #142: correção da DSL Kotlin JVM target
+
+- Base de código: `55f178c80b9b439bf3bd11920b02d93c499accdb`.
+- Correção: substituir `kotlinOptions { jvmTarget = "17" }` (erro fatal com Kotlin 2.3) pela DSL `kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_17`.
+- Nenhuma mudança de comportamento do app; Java/Kotlin continuam em JVM 17.
+- CI #142 em andamento na última consulta: https://github.com/jabesguitar/Lyravoxen/actions/runs/47126177784.
+- Build #140 estável: 30 testes, 0 falhas, APK e relatórios publicados.
+- Build #141 falhou apenas na configuração do DSL antigo; correção já commitada para #142.
+- Próximo: confirmar compilação Kotlin, testes, assembleDebug e upload; se surgir outro erro, tratar pelo log real.
