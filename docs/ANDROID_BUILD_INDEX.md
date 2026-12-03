@@ -233,3 +233,18 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - APK SHA-256: `4598b39e60a939f5f6989847dd00248fa3a8671f4997582a324ab2f7d5739b47`.
 - JUnit: 30 testes, zero falhas, zero erros, zero ignorados.
 - minSdk 23 e targetSdk 35 preservados.
+
+
+## Builds #147 e #149 — emulator runner
+- Ambos falharam após compile e unit tests, antes do connectedDebugAndroidTest, pois o runner desativou aceleração hardware e o Android Emulator 37.3.10 não suporta `-accel off` sem modo TCG explicitamente ativado.
+- Erro observado: `Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required`; ADB reportou `emulator-5554 not found` e houve timeout de boot.
+- Corrigido o workflow para `disable-linux-hardware-acceleration: false`; validar em novo run.
+
+## Build #150 — CloudRequests client
+- Adicionado cliente HTTPS Worker, parser #LYRA/WhatsApp texto, persistência local, deduplicação e backoff; CI em execução.
+
+## Build #151 — aba Pedidos
+- Integrada a aba Pedidos no Compose e na Presentation externa, com configuração, status, atualização e ações; CI em execução.
+
+## Paridade Android
+- Matriz completa em `docs/ANDROID_FEATURE_PARITY.md`, baseada no inventário da branch main.

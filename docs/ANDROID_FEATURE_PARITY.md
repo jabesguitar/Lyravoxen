@@ -1,0 +1,110 @@
+# Lyravoxen Android — Matriz de paridade com o projeto original
+
+Data da revisão: 03/12/2026  
+Fonte de referência: branch \`main\` do repositório \`jabesguitar/Lyravoxen\` (aplicativo Windows/WPF).  
+Implementação Android: branch \`feature/android-foundation\`.  
+Regra: preservar o Windows; portar comportamento e contratos para Android, não copiar arquivos WPF/XAML literalmente.
+
+## Objetivo
+
+A versão Android deve incorporar o conjunto de funções úteis do Lyravoxen original, adaptadas ao ciclo de vida, armazenamento, permissões, rede, mídia e interface do Android. Uma função só será considerada concluída quando houver implementação, teste apropriado e registro da validação. O conteúdo abaixo diferencia o que já existe do que ainda falta.
+
+## Inventário de módulos do original (branch main)
+
+| Módulo original | Responsabilidade observada no código | Situação Android |
+|---|---|---|
+| \`MainWindow.xaml(.cs)\` | Shell principal, abas e estado de operação | Interface Compose existente; paridade completa ainda pendente |
+| \`MainWindow.Requests.cs\` | Lista Pedidos, polling de nuvem, importação WhatsApp, ações abrir/preparar/descartar | Primeira etapa Android implementada nesta branch; recursos adicionais pendentes |
+| \`CloudRequestClient.cs\` | Ping, GET /pedidos?v=, parse de resposta e ACK | Cliente Android de ping/fetch implementado; ACK ainda não portado |
+| \`CloudWorker.cs\` | Worker Cloudflare, endpoints /pedido, /enviar, /ping, /pedidos e /confirmar, fila KV e expiração | Android consome o Worker existente; gerador/deploy do Worker não é responsabilidade do APK |
+| \`OfflineRequestForm.cs\` | Formulário HTML com fallback sem JavaScript, múltiplas músicas, WhatsApp e envio cloud | Formulário público já existe no Worker; geração local/exportação HTML Android pendente |
+| \`SongRequestStore.cs\` | Validação de URL, deduplicação, parse #LYRA, mensagens e conversas WhatsApp | Parser #LYRA/texto simples e inbox persistente portados; importação integral de conversas pendente |
+| \`WhatsAppSettings.cs\` | Número, grupo, convite, clipboard watch, URL/token cloud e polling | URL/token e sincronização cloud portados; grupo, convite e importação clipboard pendentes |
+| \`RemoteControlServer.cs\` | HTTP local, PIN, API remota, endpoint /pedido, rate limit, QR, streaming de áudio | Cliente Android para API Windows existente; receptor Android atual só publica estado (/ e /state); servidor Android completo pendente |
+| \`MainWindow.Remote.cs\` | Controle remoto, PIN, QR, áudio e comandos | Cliente Android já conversa com /api do Windows; ampliar cobertura de comandos pendente |
+| \`MainWindow.RemoteQueue.cs\` | Fila, set-next, auto-advance, busca de letra e ações remotas | Android envia setnext/qadd ao Windows; fila/auto-advance nativos Android pendentes |
+| \`MainWindow.RemoteLive.cs\` | Estado ao vivo e projeção remota | Base de controle Android existente; cobertura integral pendente |
+| \`MainWindow.LinkLyrics.cs\`, \`NextLyrics.cs\`, \`TapSync.cs\` | Busca, revisão, sincronização manual e letras da próxima | UI Android de letras/próxima existe em nível inicial; portabilidade dos fluxos completos pendente |
+| \`MainWindow.BibleKeys.cs\`, \`QuickBible.cs\` | Bíblia e comandos/atalhos | Bíblia Android com consulta/cache e controle remoto existente; paridade de atalhos/voz pendente |
+| \`MainWindow.Voice.cs\` | Fluxos de voz | Não portado integralmente |
+| \`MainWindow.Backup.cs\`, \`BackupService.cs\` | Backup e restauração da biblioteca/configurações/mídia/pedidos | Backup/restore Android pendente |
+| \`AudioMonitorService.cs\`, \`LiveAudioTranscriptionService.cs\` | Captura WASAPI, transmissão PCM e transcrição local | Media3 para áudio local Android existe; captura/transcrição WASAPI é específica Windows e precisa de arquitetura Android própria |
+| \`LibraryFolder.cs\`, \`LyricCue.cs\`, \`CueTimeline.cs\` | Biblioteca, metadados e sincronização de letras | AndroidLibraryStore salva música/letra local; pastas, cues e edição avançada pendentes |
+| \`BibleReaderService.cs\`, \`BibleReferenceParser.cs\` | Consulta e interpretação bíblica | BibleRepository Android implementado em parte |
+| \`LyricsPreviewService.cs\`, \`VagalumeLyricsService.cs\`, \`LyricsTextCleaner.cs\` | Prévia, fontes e limpeza de letras | Portar/adaptar fontes e cache é pendência |
+| \`ProjectionWindow.xaml(.cs)\`, \`HolyricsClient.cs\` | Projeção e integração Holyrics | Android Presentation independente existe; integração direta Android/Holyrics pendente, mantendo controle Windows quando conectado |
+| \`AppLog.cs\`, \`WhisperDiagnostics.cs\`, \`AndroidDisplayDiagnostics.kt\` | Diagnóstico e logs | Diagnóstico de display Android existe; centralização e exportação de logs pendente |
+
+## Pedidos — comportamento já portado nesta etapa
+
+Arquivos Android:
+- \`android/app/src/main/java/com/lyravoxen/android/data/CloudRequests.kt\`
+- \`android/app/src/main/java/com/lyravoxen/android/MainActivity.kt\`
+- \`android/app/src/test/java/com/lyravoxen/android/data/CloudRequestsTest.kt\`
+
+Implementação:
+1. Nova aba \`Pedidos\` no shell Android e na área desktop externa.
+2. Cliente HTTPS para o Worker original, usando \`/ping\` e \`/pedidos?v=\`.
+3. Compatibilidade com o formato original de formulário \`#LYRA:\` Base64/JSON e texto simples com links e grupo.
+4. Fila local persistente em SharedPreferences; pedidos já recebidos permanecem visíveis sem internet e após fechar/reabrir o app.
+5. Deduplicação por ID da nuvem e URL, com janela local de 2 dias para URL repetida.
+6. Polling automático a cada 20 segundos quando configurado.
+7. Retentativa exponencial após falha: 20 s, 40 s, 80 s, 160 s, até 300 s.
+8. Timeout de conexão de 6 s e leitura de 12 s; HTTP 401 e demais erros exibem estado de falha.
+9. Ações na lista: abrir link, copiar link, descartar, preparar próxima no computador e adicionar à fila remota do computador.
+10. Atalhos F6/Ctrl+6 para abrir Pedidos no desktop externo.
+
+## Pedidos — pendências para paridade completa
+
+- Importar conversas WhatsApp exportadas (.txt), com separação de remetente, mensagens e últimas 40 entradas.
+- Importação manual de mensagem colada e detecção segura de conteúdo #LYRA.
+- Configurações de número do operador, nome/link de grupo e texto de convite.
+- Geração/exportação de formulário HTML offline com fallback sem JavaScript.
+- QR code e exibição/cópia de links de rede local e cloud na interface Android.
+- Servidor HTTP Android para receber pedidos diretamente pela LAN, com rate limit, validação, PIN quando aplicável e lifecycle robusto.
+- ACK \`/confirmar\` e política explícita de retenção/expiração com o Worker.
+- Testes de rede offline/online, timeout, 401, respostas inválidas, retomada, duplicidade e perda de conexão durante o polling.
+- Armazenamento seguro do token usando Android Keystore; nesta primeira etapa o token fica no armazenamento privado de preferências do app, ainda sem criptografia adicional.
+- A ação Preparar próxima nesta etapa utiliza o computador Windows conectado via PIN. O fluxo de reprodução/próxima totalmente nativo Android ainda precisa ser ligado ao player Android.
+
+## Queda de conexão — política adotada
+
+- A interface não limpa a fila local quando a rede cai.
+- O marcador de versão da nuvem só avança após resposta válida; em falha, o marcador anterior é preservado para permitir nova busca.
+- A sincronização não executa duas requisições simultâneas.
+- O app informa desconexão e tenta novamente com backoff.
+- Limite externo conhecido: o Worker original grava pedidos com TTL de 12 horas. Se o aparelho ficar desconectado por mais de 12 horas, um pedido ainda não sincronizado pode expirar no servidor. A fila local protege o que já foi baixado, não o que nunca chegou ao aparelho. Aumentar TTL exige atualizar e publicar o Worker; ainda não foi alterado.
+
+## Próximos módulos na ordem de portabilidade
+
+1. Finalizar homologação do desktop externo e o teste instrumentado de Presentation.
+2. Fechar paridade de Pedidos (importação WhatsApp, formulário HTML, QR e servidor LAN).
+3. Portar biblioteca com pastas, cues, metadados e backup/restore.
+4. Portar fluxo de letras: fontes, busca, confirmação, LRC/SRT, sincronização manual e preview.
+5. Completar player/próxima/fila local Android e recuperação após processo/áudio interrompido.
+6. Bíblia: parser, busca, navegação, atalhos e operação offline/cache.
+7. Integração Holyrics e comandos remotos, sem quebrar o contrato Windows atual.
+8. Diagnósticos, logs exportáveis e testes de regressão.
+9. Homologação física por SKU, adaptador, monitor, teclado, mouse e rede.
+
+## Classificação das evidências
+
+- **Implementado:** código presente na branch Android.
+- **CI aprovado:** build e testes executados com sucesso.
+- **Simulado:** validado em emulador/display overlay.
+- **Físico:** validado no modelo real de aparelho, cabo, dock e monitor.
+- **Pendente:** não declarar como entregue até fechar o teste correspondente.
+
+
+
+## 03/12/2026 — Paridade original e aba Pedidos Android
+
+- Auditoria da branch \`main\` identificou os módulos originais de pedidos: MainWindow.Requests, CloudRequestClient, CloudWorker, OfflineRequestForm, SongRequestStore, WhatsAppSettings e RemoteControlServer.
+- A auditoria também listou os demais módulos de biblioteca, Bíblia, letras, player/fila, backup, áudio, voz, projeção/Holyrics e diagnóstico na matriz \`docs/ANDROID_FEATURE_PARITY.md\`.
+- Implementado cliente Android para o Worker Cloudflare original, parser do payload #LYRA e texto simples, inbox persistente local, deduplicação por ID/URL, polling de 20 s e retentativa exponencial até 5 min.
+- Criada a aba Pedidos com configuração do endpoint/token, teste de conexão, atualização manual, estado de sincronização, lista persistente e ações abrir/copiar/descartar/preparar próxima/adicionar à fila remota.
+- Adicionados atalhos F6/Ctrl+6 para Pedidos na área desktop externa.
+- A ação preparar próxima/fila usa o computador Windows conectado via PIN; reprodução e fila totalmente nativas Android permanecem pendentes.
+- O Worker original tem TTL de 12 h; se o app ficar offline por mais tempo antes de baixar um pedido, o pedido pode expirar no serviço. Aumentar TTL requer publicar Worker atualizado.
+- Token é armazenado em preferências privadas do app, ainda sem camada adicional Android Keystore; hardening pendente.
+- Builds #150 (cliente e testes) e #151 (aba UI) em validação; não declarar aprovados antes de CI completo.

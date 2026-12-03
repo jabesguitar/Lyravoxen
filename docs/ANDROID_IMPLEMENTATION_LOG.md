@@ -816,3 +816,25 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - JUnit artifact \`15733753507\`; 30 testes, 0 falhas, 0 erros, 0 ignorados.
 - minSdk 23 / targetSdk 35 preservados.
 - Classificação: build e testes unitários aprovados; sem teste físico de player/saída HDMI nesta etapa.
+
+
+## 03/12/2026 — Paridade original e aba Pedidos Android
+
+- Auditoria da branch \`main\` identificou os módulos originais de pedidos: MainWindow.Requests, CloudRequestClient, CloudWorker, OfflineRequestForm, SongRequestStore, WhatsAppSettings e RemoteControlServer.
+- A auditoria também listou os demais módulos de biblioteca, Bíblia, letras, player/fila, backup, áudio, voz, projeção/Holyrics e diagnóstico na matriz \`docs/ANDROID_FEATURE_PARITY.md\`.
+- Implementado cliente Android para o Worker Cloudflare original, parser do payload #LYRA e texto simples, inbox persistente local, deduplicação por ID/URL, polling de 20 s e retentativa exponencial até 5 min.
+- Criada a aba Pedidos com configuração do endpoint/token, teste de conexão, atualização manual, estado de sincronização, lista persistente e ações abrir/copiar/descartar/preparar próxima/adicionar à fila remota.
+- Adicionados atalhos F6/Ctrl+6 para Pedidos na área desktop externa.
+- A ação preparar próxima/fila usa o computador Windows conectado via PIN; reprodução e fila totalmente nativas Android permanecem pendentes.
+- O Worker original tem TTL de 12 h; se o app ficar offline por mais tempo antes de baixar um pedido, o pedido pode expirar no serviço. Aumentar TTL requer publicar Worker atualizado.
+- Token é armazenado em preferências privadas do app, ainda sem camada adicional Android Keystore; hardening pendente.
+- Builds #150 (cliente e testes) e #151 (aba UI) em validação; não declarar aprovados antes de CI completo.
+
+
+## 03/12/2026 — Builds #147/#149 e correção do emulador
+
+- #147 e #149 compilaram fontes e testes unitários, mas falharam antes de executar androidTest porque o emulador foi iniciado com \`-accel off\`.
+- Log inequívoco: \`Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required\`; o dispositivo \`emulator-5554\` nunca apareceu no ADB e o runner terminou em \`Timeout waiting for emulator to boot\`.
+- Portanto, não é uma falha de código do Presentation nem uma falha assertiva do teste; é configuração do runner. Ainda não há resultado de teste instrumentado.
+- Correção aplicada no workflow: \`disable-linux-hardware-acceleration: false\`, para permitir KVM/hardware acceleration no runner Ubuntu. Novo CI será a evidência desta correção.
+- #150/#151 em validação: cliente Android de Pedidos e integração da nova aba. Resultados pendentes.
