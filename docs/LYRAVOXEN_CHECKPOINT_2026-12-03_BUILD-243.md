@@ -1,7 +1,7 @@
 # Lyravoxen Android / Desktop DeX — checkpoint final 03/12/2026
 
 **Branch:** `feature/android-foundation`
-**HEAD documental consultado:** `f9ea387ee27cd7ce66875d7d2d5760b9426b45d4`
+**HEAD documental consultado:** `20be16a757b404314dec8a39ed203be68b14304b`
 **Commit de código validado pelo build:** `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`
 **Build #243:** https://github.com/jabesguitar/Lyravoxen/actions/runs/47201830287
 **Estado:** CI completed/success; XMLs verificados; APK debug artifact separado publicado. Homologação física e release assinado pendentes.
