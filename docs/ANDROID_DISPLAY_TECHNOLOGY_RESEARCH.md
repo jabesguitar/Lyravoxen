@@ -25,7 +25,7 @@ Não existe uma técnica puramente por software que force vídeo HDMI em todo te
 - Android `Presentation`: é uma janela em display secundário e pode ser encerrada automaticamente quando a elegibilidade muda ou o display desaparece. O sistema chama `onStop()`; o controlador agora limpa referência obsoleta e tenta recuperar a sessão quando apropriado.
 - Android 16 QPR3: anúncio oficial do Android em 03/03/2026 informa disponibilidade geral de connected display em dispositivos compatíveis, com sessões desktop, janelas livres/maximizadas, taskbar e entrada teclado/mouse. O anúncio cita Pixel 8/9/10 e modelos Samsung compatíveis naquele momento; a disponibilidade depende de aparelho/atualização/OEM.
 - DisplayLink Android: documentação Synaptics requer Android 5+, USB Host Mode, OTG e hardware DisplayLink; o suporte oficial descreve um display e limitações de resolução/energia. O artigo de suporte informa explicitamente o modo espelhado.
-- DisplayLink Direct: SDK para renderizar diretamente em displays DisplayLink; Android arm64 é listado, mas o core é proprietário e fechado. A documentação de integração Android encontrada informa que o modo USB não-rooted ainda não está suportado, logo não pode ser tratado como rota de produto pronta para celulares sem root.
+- DisplayLink Direct: SDK para renderizar diretamente em displays DisplayLink; Android arm64 é listado, mas o core é proprietário e fechado. A documentação Android 2.1.0 atual descreve explicitamente modo USB não-rooted para apps Play Store, usando `UsbManager`/FD via JNI. Porém, a licença pública das bibliotecas limita a seção 2(b) a configuração/teste de produtos que utilizem ICs Synaptics; o direito de uso contínuo como runtime de app público e a redistribuição em APK precisam de confirmação escrita.
 
 ## Decisões de arquitetura
 
@@ -201,3 +201,19 @@ Fonte: https://displaylink.github.io/displaylink-direct/code-samples/android-vid
 O blog corporativo Synaptics de 24/11/2026 posiciona o uso de DisplayLink Direct para handset/extended desktop como solução enterprise e orienta contato com Sales. Isso reforça que a licença pública do repositório não basta para concluir que há direito gratuito de distribuir um app de produção. A decisão de integração continua bloqueada até confirmação escrita sobre uso em produção, distribuição de APK e custo/royalties.
 
 Fonte: https://www.synaptics.com/company/blog/displaylink-direct-control-what-every-display-shows-straight-from-your-application
+
+
+## Distinção essencial: suporte técnico não é autorização jurídica (03/12/2026)
+
+A documentação técnica atual confirma que DisplayLink Direct 2.1.0 possui modo Android não-rooted para aplicações distribuídas em dispositivos de consumo: o app pede permissão com `UsbManager`, abre `UsbDeviceConnection` e entrega o file descriptor ao SDK. O SDK base declara ARM64/API21; o sample Android Video Wall exige Android 16/API36+.
+
+Entretanto, o repositório declara as bibliotecas centrais proprietárias/fechadas. O LICENSE permite uso das bibliotecas para configuração/teste de produtos que utilizem ICs Synaptics e redistribuição em código objeto apenas nos termos e para uso com esses ICs. A documentação de integração e o texto da licença não são suficientemente claros para concluir que um app como Lyravoxen pode usar o SDK como motor de vídeo em produção e redistribuir os binários em APK público. Portanto:
+- Não baixar/embutir binários de produção ainda.
+- Solicitar confirmação escrita da Synaptics sobre uso runtime, redistribuição e custos/royalties.
+- Manter DisplayLink Direct como rota técnica promissora, mas juridicamente bloqueada até resposta.
+
+Fontes primárias:
+- Android non-rooted mode/API21: https://displaylink.github.io/displaylink-direct/getting-started/installation-android/
+- Sample Android API36+: https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video
+- Core libraries proprietary/closed-source: https://github.com/DisplayLink/displaylink-direct#readme
+- LICENSE, especialmente seções 2(b), 2(c), 4(d), 7 e 14: https://github.com/DisplayLink/displaylink-direct/blob/main/LICENSE
