@@ -129,3 +129,17 @@ Foram lidos diretamente os handlers do servidor remoto, fila/próxima música, e
 
 ### Validação pendente
 Os commits Android posteriores ao build #5 acionaram execuções #7 em diante. A aprovação do build #5 não cobre o código novo. Aguardar e validar o workflow associado ao HEAD atual; corrigir qualquer falha real antes de enviar o APK para a sessão de teste único do usuário.
+
+
+## 2026-12-02 — build final da portabilidade Android/DeX
+
+- Execução [Android APK build #23](https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500), run ID `47006132500`: **success**.
+- Commit do workflow: `6df143ae0c68118b83f9497412fca959d422e376`.
+- Compilação de recursos e Kotlin: sucesso.
+- `:app:assembleDebug`: sucesso.
+- Upload: sucesso.
+- Artefato `Lyravoxen-Android-APK-debug`, ID `15671577280`, tamanho ZIP 9.543.230 bytes, expiração 17/12/2026.
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280
+- Workflow otimizado: removida a etapa redundante `gradle tasks`; a compilação de recursos/Kotlin e o empacotamento APK são a validação efetiva.
+- Esta execução valida o código Android/DeX portado até o commit atual da aplicação. Ainda não houve teste físico; o usuário fará uma única sessão integrada conforme `docs/ANDROID_DEX_TEST_CHECKLIST.md`.
+- Não foram alterados arquivos Windows nem realizado merge.
