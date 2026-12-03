@@ -44,3 +44,10 @@
 - Build/CI não equivale a teste físico.
 - Nenhum teste de HDMI/DP Alt Mode, DisplayLink, dock/PD, áudio físico, mouse/teclado físico ou sleep/wake foi concluído nesta etapa.
 - Nenhuma alteração feita em Windows/PC, main ou merge.
+
+
+### Atualização do run #165 — compile/JUnit passou (03/12/2026)
+- Run `47143785154`: etapa `Compile Android layout and Kotlin sources` concluiu `success`; execução Gradle inclui `:app:processDebugResources`, `:app:compileDebugKotlin` e `:app:testDebugUnitTest`.
+- Configuração KVM/TCG/emulador concluída `success`.
+- `connectedDebugAndroidTest` está em andamento; assembleDebug e uploads ainda pendentes.
+- Não declarar teste instrumentado/APK aprovados até conclusão do job.
