@@ -1116,3 +1116,16 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - DownloadManager security considerations: https://developer.android.com/privacy-and-security/risks/unsafe-download-manager
 - WorkManager periodic constraints: https://developer.android.com/reference/androidx/work/PeriodicWorkRequest
 - XDM open-source download reference, fair-use restrictions and license must be reviewed before reuse: https://github.com/itsolaph/xdm
+
+
+---
+
+## Correção #173 — escopo da cópia offline na UI (03/12/2026)
+- Builds #169 run `47149437780`, #170 run `47149623178` e #171 run `47149649120` falharam em `:app:compileDebugKotlin`.
+- Log: `MainActivity.kt:1242/1241 Unresolved reference 'savedOffline'`.
+- Causa: lookup da cópia offline estava sendo usado no cartão da LazyColumn sem declaração no escopo do item.
+- Correção: commit `8a1cc936dcd742d74cc4f65a7f30b25562993b47`; `savedOffline` agora é calculado dentro do bloco `items(items, key = { it.id }) { item -> ... }`, antes do cartão.
+- Build #173 run `47150284691`, commit `8a1cc936...`; última consulta: setup Android SDK em andamento; compile, unit tests, instrumentação, APK e artefatos ainda pendentes.
+- Build #172 run `47149736179` usa commit `be913904...`, anterior à correção. Não valida #173.
+- Falha restrita à referência Kotlin na UI. Não houve mudança no OfflineRequestStore, parser Cloudflare, player, Presentation ou projeto Windows.
+- Sem alteração em `main`, Windows/PC ou workflow Windows.
