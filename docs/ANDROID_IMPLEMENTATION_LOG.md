@@ -259,3 +259,10 @@ Build Android #34 falhou por importação explícita indevida de `androidx.compo
 5. Atualizar este registro após cada etapa e manter o trabalho exclusivamente em feature/android-foundation.
 
 Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, não copiar código GPL/proprietário sem análise de licença e não declarar teste físico sem realizá-lo.
+### Referências técnicas abertas consultadas
+- AndroidX Media3 / ExoPlayer, player básico: https://developer.android.com/media/media3/exoplayer/hello-world
+- MediaSessionService e reprodução em segundo plano: https://developer.android.com/media/implement/playback-app
+- Storage Access Framework e permissões persistentes de URI: https://developer.android.com/training/data-storage/shared/documents-files
+- Otimização Jetpack Compose para aparelhos modestos: https://developer.android.com/develop/ui/compose/performance
+- Referência de desktop externo/wireless XDesk (GPL-3.0; não incorporado): https://github.com/n2ray/xdesk
+- Exemplo aberto de player Android Media3/Room/MediaSessionService para estudo comparativo: https://github.com/skaftab-in/android-music-player
