@@ -96,3 +96,8 @@ Referências: https://developer.android.com/blog/posts/android-devices-extend-se
 A versão Android começou a incorporar reprodução de arquivos locais com Media3 ExoPlayer e MediaSessionService, usando Storage Access Framework para selecionar áudio sem permissões amplas de armazenamento. A UI básica de reproduzir/pausar fica na área Letras; o URI e o acesso persistente são armazenados em preferências. A arquitetura mantém o arquivo na origem selecionada, não copia nem baixa áudio protegido. O serviço foi configurado para reprodução em segundo plano e integração com controles de mídia do sistema.
 
 Estado: implementação submetida ao CI #56 (run ID 47015797001); compilação ainda não confirmada na última consulta. Não tratar como funcionalmente validada até build bem-sucedido e teste em aparelhos reais. Próximas extensões: playlist/metadata, busca de áudio local, estado compartilhado com Presentation e integração com a fila de músicas.
+
+
+## Estado após CI #56 — 03/12/2026
+
+A implementação inicial Media3 local-first compila e empacota: CI #56 (47015797001) passou no commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1; artefato ID 15676901156, SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. O app seleciona áudio local com SAF, mantém URI e permissão persistente nas preferências e envia playback ao MediaSessionService/ExoPlayer. O próximo estágio deve validar no hardware e ampliar playlist/metadados e estado compartilhado entre telefone e Presentation. CI não prova compatibilidade física nem comportamento em segundo plano real.
