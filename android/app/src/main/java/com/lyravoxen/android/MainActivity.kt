@@ -72,7 +72,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
-    val bible = remember { BibleRepository() }
+    val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
     val bg = if (light) Color(0xFFF1F5FA) else Navy
     val surface = if (light) Color.White else Panel
