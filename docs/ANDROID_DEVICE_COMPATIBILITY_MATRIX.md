@@ -25,7 +25,7 @@ Nenhum aparelho nesta matriz foi fisicamente homologado pelo Lyravoxen até esta
 
 | Fabricante | Famílias a pesquisar | Status atual |
 |---|---|---|
-| Xiaomi / Redmi / POCO | Xiaomi flagship, Redmi Note/K, POCO F/X | Não verificado por modelo/variante; não inferir DP Alt Mode pelo USB-C |
+| Xiaomi / Redmi / POCO | **Xiaomi 15** (saída de vídeo cabeada documentada); Xiaomi 15T, Redmi Note 15/15 Pro+, Redmi 15C, POCO F7/F8 Pro/X7 (DP Alt Mode não suportado nas FAQs oficiais consultadas) | Evidência forte por SKU; não generalizar para toda a linha. USB-C 2.0/OTG não significa vídeo. Confirmar variante/região e comportamento Android/HyperOS |
 | OPPO | Find X, Reno, A | Não verificado por modelo/variante |
 | OnePlus | OnePlus numerado, Nord | Não verificado por modelo/variante |
 | realme | GT, Number, Narzo | Não verificado por modelo/variante |
@@ -94,3 +94,29 @@ Fontes: https://displaylink.github.io/displaylink-direct/getting-started/install
 | libdlo / udlfb | DisplayLink DL-120/DL-160/DL-125/DL-165/DL-195 (famílias DL-1x0/DL-1x5 USB2 antigas) | libdlo LGPL 2.1; udlfb GPL; código antigo, port Android 1.6 citado, sem suporte Android moderno pronto | Experimento de legado, não rota principal nem suporte universal |
 
 Fontes: https://wiki.freedesktop.org/libdlo/ · https://dri.freedesktop.org/docs/drm/fb/udlfb.html
+
+
+## Exemplos Xiaomi/Redmi/POCO confirmados por FAQ oficial (03/12/2026)
+
+| Modelo exato | Saída de vídeo cabeada / DP Alt Mode | Interpretação |
+|---|---|---|
+| Xiaomi 15 | FAQ oficial confirma saída de vídeo cabeada para monitor/TV por HDMI ou USB-C para HDMI; especificação oficial lista USB 3.2 Gen1 | Candidato confirmado por fabricante para teste físico; ainda não homologado pelo Lyravoxen |
+| Xiaomi 15T | FAQ oficial diz sem saída de vídeo cabeada e sem DP Alt Mode | Não usar dock HDMI comum; USB-C/OTG não resolve DP Alt Mode |
+| POCO F8 Pro | FAQ oficial diz sem saída de vídeo cabeada e sem DP Alt Mode | Sem vídeo DP nativo documentado |
+| POCO F7 | FAQ oficial diz sem saída de vídeo cabeada e sem DP Alt Mode | Sem vídeo DP nativo documentado |
+| POCO X7 | FAQ oficial diz que não suporta vídeo via adaptador USB-C–HDMI | Sem vídeo DP nativo documentado |
+| Redmi Note 15 Pro+ 5G | FAQ oficial diz USB 2.0/OTG, sem DP Alt Mode | USB Host/OTG pode ajudar em periféricos/DisplayLink Direct, mas não é saída HDMI nativa |
+| Redmi Note 15 / Note 15 5G | FAQs oficiais dizem sem DP Alt Mode | Sem vídeo DP nativo documentado |
+| Redmi 15C | FAQ oficial diz sem saída de vídeo cabeada e sem DP Alt Mode | Sem vídeo DP nativo documentado |
+| Xiaomi Pad Mini | USB-C longo suporta DP 1.4/Alt Mode; USB-C curto não | Porta física específica importa; não extrapolar para telefones |
+
+Fontes oficiais Xiaomi:
+- Xiaomi 15 wired video: https://www.mi.com/global/support/faq/details/KA-544001/ · specs USB 3.2 Gen1: https://www.mi.com/global/product/xiaomi-15/specs/
+- Xiaomi 15T sem DP Alt Mode: https://www.mi.com/global/support/faq/details/KA-607966/
+- POCO F8 Pro sem DP Alt Mode: https://www.mi.com/global/support/faq/details/KA-628083/
+- POCO F7 sem DP Alt Mode: https://www.mi.com/uk/support/faq/details/KA-577311/
+- POCO X7 sem vídeo cabeado: https://www.mi.com/global/support/faq/details/KA-524826/
+- Redmi Note 15 Pro+ sem DP Alt Mode: https://www.mi.com/global/support/faq/details/KA-651624/
+- Redmi Note 15 sem DP Alt Mode: https://www.mi.com/uk/support/faq/details/KA-651629/
+- Redmi 15C sem DP Alt Mode: https://www.mi.com/global/support/faq/details/KA-597672/
+- Xiaomi Pad Mini portas DP diferentes: https://www.mi.com/uk/support/faq/details/KA-607905/
