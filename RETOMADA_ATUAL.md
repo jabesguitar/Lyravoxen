@@ -1,12 +1,11 @@
-# ESTADO VIGENTE — SOBRESCREVE ANOTAÇÕES PROVISÓRIAS ANTERIORES (03/12/2026)
+# ESTADO VIGENTE — 03/12/2026 (Build #243 fechado)
 
-**HEAD documental atual:** consultar `refs/heads/feature/android-foundation` no início da próxima sessão (os commits desta sessão alteram apenas documentação).  
-**Build #243 / run 47201830287:** `completed / success`. Não está mais em andamento.  
-**Resultado XML confirmado:** 50/50 testes unitários e 15/15 instrumentados; 0 falhas, 0 erros, 0 ignorados.  
-**Artifacts separados:** APK debug ID `15772843097`; reports ID `15772323424`. APK SHA-256: `1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa`.  
-**Próxima ação:** refatorar AndroidLibraryStore e CloudRequestStore para I/O assíncrono serializado e testes de migração/concorrência/ACK. A homologação física e release assinado continuam pendentes.
-
-As menções históricas abaixo a #243 “in_progress”, reports/APK pendentes, ou a HEAD anteriores representam o estado em consultas antigas e ficam supersedidas por este bloco e pelo checkpoint final.
+**HEAD documental:** atualizado por commits sequenciais nesta atualização.  
+**Build #243 / run 47201830287:** `completed / success`.  
+**XML:** 50/50 unitários e 15/15 instrumentados, zero falhas/erros/ignorados.  
+**Artifacts:** APK debug `15772843097`; reports `15772323424`.  
+**APK SHA-256:** `1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa`.  
+**Próximo:** remover I/O/JSON síncrono de AndroidLibraryStore e CloudRequestStore da main thread, com escrita serializada e testes de compatibilidade/concorrência/ACK.
 
 ---
 
