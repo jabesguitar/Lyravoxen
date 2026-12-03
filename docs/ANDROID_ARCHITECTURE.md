@@ -151,3 +151,13 @@ Cada música salva no Android pode guardar as URIs SAF da fila de áudio associa
 ### Estado de validação
 
 #225 comprovou 45/45 unitários e 13/15 instrumentados. Worker 1/1 e Keystore 3/3 passaram. As duas falhas eram lifecycle do Presentation e diretório de fixture SAF; correções aguardam #230. Emulador não equivale a homologação física.
+
+
+## Energia, temperatura e multitarefa DeX — 03/12/2026
+
+- DevicePowerPolicy e AndroidPowerMonitor adicionados; MainActivity ajusta polling de Pedidos a 20/60/90 s conforme perfil normal, economia e proteção térmica.
+- Battery/Saver monitor compatível API23+; thermal listener API29+. Cinco testes unitários puros.
+- A política reduz trabalho do próprio app; não controla clocks CPU/GPU nem substitui proteções térmicas do Android.
+- Integração completa de efeitos, tarefas adiáveis e seletor manual Automático/Economia/Normal ainda pendente. Ver docs/ANDROID_POWER_THERMAL_STRATEGY.md.
+- Requisito telefone-livre: Presentation atual é encerrada em ON_STOP. Para manter desktop enquanto o telefone executa outros apps, priorizar Connected Display/Desktop Windowing Android 16 QPR3 e Activity/task real no display externo quando suportado; Presentation fallback. Testar chamadas, WhatsApp, notificações, tela interna e reconexão.
+- #233 identificou ausência de Kotlin stdlib no APK androidTest; dependência explícita adicionada. As novas classes e dependência aguardam CI no HEAD atual.
