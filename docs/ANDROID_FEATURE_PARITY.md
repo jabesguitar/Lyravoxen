@@ -145,3 +145,34 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Métricas zero, inválidas, NaN ou infinitas são tratadas como compactas para evitar layout inválido em inicialização/transição.
 - Esta etapa ainda é política testável; próxima implementação deve aplicar os valores ao shell compartilhado em `Presentation` e `MainActivity` e instrumentar mudanças de configuração/densidade.
 - Não altera nem comprova saída física, DP Alt Mode ou DisplayLink.
+
+
+## Auditoria de paridade Android/PC — 03/12/2026
+
+### Capacidades Android locais confirmadas no código
+- Biblioteca de letras: `AndroidLibraryStore` mantém canções/metadados no armazenamento privado local.
+- Reprodução local: `LocalAudioService` usa Media3 `ExoPlayer` + `MediaSessionService`; a fila usa URIs persistentes concedidas via SAF (`AudioQueueStore`).
+- Bíblia: `BibleRepository` tem cache local de livros/capítulos, mas a primeira consulta requer rede.
+- Pedidos: `CloudRequestsClient` busca o Worker HTTPS e `CloudRequestStore` persiste/deduplica a inbox; o polling tem backoff e reconexão.
+- Desktop externo: `Presentation` compartilha o `MainPanel` real com a UI do telefone; navegação Pedidos e `RequestsScreen` têm callbacks reais.
+
+### Dependências ainda explícitas de PC / serviços externos
+- `RemoteControlClient.command()` envia comandos `/api` protegidos por PIN ao servidor Windows. Play/pause ao vivo, encerrar/limpar telão, cues, preparar próxima e `qadd/setnext` remotos não são operações independentes do Android.
+- Biblioteca de letras local guarda texto/metadados, mas não substitui ainda uma biblioteca robusta com pastas, busca local por conteúdos, backup/restore e expiração.
+- Pedidos Android consomem nuvem e mantêm cópia local, mas não têm ainda download offline ligado à biblioteca, TTL configurável de 7/14/30 dias, importação de conversas WhatsApp, ACK completo, servidor LAN Android ou token protegido por Android Keystore.
+- Fila Media3 é local para arquivos selecionados; a fila nativa ainda precisa de operações de adicionar/remover/reordenar/auto-advance e associação segura com pedidos.
+- Bíblia usa API externa para primeira carga; cache offline existe, mas experiência offline precisa ser testada e enriquecida.
+- Fontes de letras, busca e sincronização manual avançada permanecem parciais; não confundir `Presentation` local com integração Holyrics ou sync temporal completo.
+
+### Direção de implementação
+1. Não remover o controle remoto Windows; mantê-lo como integração opcional para quem já usa PC.
+2. Fazer os controles locais Android usarem player/fila Media3 sempre que o recurso não exigir controle do Windows.
+3. Portar queue/advance offline e fluxo de pedidos sem descartar item até cópia local confirmada.
+4. Adicionar Android Keystore para token de administração e manter rede HTTPS.
+5. Testar perda/retorno de rede, processo encerrado, reinicialização, armazenamento cheio/permissões SAF e cache da Bíblia.
+6. Não iniciar esses módulos em paralelo até a validação #165 e a aplicação do perfil aos containers de desktop; registrar cada lote e teste.
+
+### Limites de homologação
+- CI #164 validou lifecycle da Presentation em display overlay virtual.
+- Nenhum teste físico de cabo/dock/DP Alt Mode/DisplayLink, PD, áudio, mouse, teclado ou sleep/wake.
+- Nenhuma API de desktop OEM é requisito; connected display Android 16 QPR3 é integração complementar, não pré-requisito.
