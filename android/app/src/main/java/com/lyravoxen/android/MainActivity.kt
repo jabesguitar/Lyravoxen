@@ -840,7 +840,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("ATALHOS DE TECLADO NO MONITOR", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("F1: Ao vivo • F2: Letras • F3: Próxima • F4: Bíblia • F5: Ajuda", color = fg)
+            Text("F1–F5 ou Ctrl+1–5: alternar entre as áreas Ao vivo, Letras, Próxima, Bíblia e Ajuda.", color = fg)
             Text("Page Up / Page Down: bloco anterior/próximo • Ctrl + seta esquerda/direita: navegar entre blocos • Play/Pause, Anterior e Próxima: controles de áudio.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {

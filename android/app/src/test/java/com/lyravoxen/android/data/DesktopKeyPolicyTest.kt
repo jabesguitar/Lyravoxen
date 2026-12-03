@@ -16,6 +16,17 @@ class DesktopKeyPolicyTest {
     }
 
     @Test
+    fun mapsCtrlNumberKeysToWorkspaceSectionsWithoutStealingNormalTyping() {
+        assertEquals(DesktopKeyAction.LIVE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_1, true))
+        assertEquals(DesktopKeyAction.LYRICS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_2, true))
+        assertEquals(DesktopKeyAction.NEXT, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_3, true))
+        assertEquals(DesktopKeyAction.BIBLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_4, true))
+        assertEquals(DesktopKeyAction.HELP, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_5, true))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_1, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_5, false))
+    }
+
+    @Test
     fun mapsPageKeysAndCtrlArrowsToBlockNavigation() {
         assertEquals(DesktopKeyAction.PREVIOUS_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_UP, false))
         assertEquals(DesktopKeyAction.NEXT_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_DOWN, false))

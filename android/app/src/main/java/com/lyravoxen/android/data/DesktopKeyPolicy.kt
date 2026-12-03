@@ -22,6 +22,11 @@ internal object DesktopKeyPolicy {
         KeyEvent.KEYCODE_PAGE_DOWN -> DesktopKeyAction.NEXT_BLOCK
         KeyEvent.KEYCODE_DPAD_LEFT -> if (ctrlPressed) DesktopKeyAction.PREVIOUS_BLOCK else null
         KeyEvent.KEYCODE_DPAD_RIGHT -> if (ctrlPressed) DesktopKeyAction.NEXT_BLOCK else null
+        KeyEvent.KEYCODE_1 -> if (ctrlPressed) DesktopKeyAction.LIVE else null
+        KeyEvent.KEYCODE_2 -> if (ctrlPressed) DesktopKeyAction.LYRICS else null
+        KeyEvent.KEYCODE_3 -> if (ctrlPressed) DesktopKeyAction.NEXT else null
+        KeyEvent.KEYCODE_4 -> if (ctrlPressed) DesktopKeyAction.BIBLE else null
+        KeyEvent.KEYCODE_5 -> if (ctrlPressed) DesktopKeyAction.HELP else null
         KeyEvent.KEYCODE_F1 -> DesktopKeyAction.LIVE
         KeyEvent.KEYCODE_F2 -> DesktopKeyAction.LYRICS
         KeyEvent.KEYCODE_F3 -> DesktopKeyAction.NEXT
