@@ -382,3 +382,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Manifest marca USB Host como opcional para permitir adaptadores futuros sem filtrar aparelhos sem USB Host; DP Alt Mode continua disponível nos modelos compatíveis.
 - #137 esclarece a licença Direct e está em andamento.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-136.md`.
+
+
+
+## Gate de licença DisplayLink Direct — decisão pendente
+
+- A documentação técnica Direct 2.1.0 confirma modo Android não-rooted com UsbManager/FD/JNI; SDK base API21/ARM64; sample Android Video Wall API36+.
+- A licença pública é proprietária e a seção 2(b) limita uso a configuração/teste de produtos com ICs Synaptics; seção 2(c) restringe redistribuição em código objeto. O direito de usar o SDK como runtime de vídeo no Lyravoxen e distribuir no APK de produção não está claro, nem há preço público confirmado.
+- Não integrar binários nem declarar Direct pronto até obter confirmação escrita da Synaptics sobre uso runtime, redistribuição e custo. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md` e `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+- Requer autorização do usuário para solicitar esclarecimento à Synaptics; sem essa resposta, seguir com DP Alt Mode nativo e manter Direct apenas como rota potencial.
