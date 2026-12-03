@@ -11,7 +11,7 @@ Branch: \`feature/android-foundation\`
 - GitHub Actions executa connectedDebugAndroidTest em emulador API 35 e arquiva relatórios instrumentados.
 
 ## Validação
-- CI #147 pendente. Não declarar aprovado até emulator boot, testes instrumentados, JUnit e APK concluírem.
+- CI #147 falhou antes dos testes instrumentados por boot do emulador: o runner lançou -accel off, e o Android Emulator 37.3.10 recusou software CPU emulation. Não foi uma falha assertiva do teste Presentation.
 - Display overlay é simulado; não valida HDMI, DP Alt Mode, USB-C físico, Power Delivery, docks ou SKU.
 
 ## Referências
@@ -28,3 +28,9 @@ Branch: \`feature/android-foundation\`
 
 ## Restrições
 Não alterar Windows/PC, \`main\` ou fazer merge. Não afirmar DP Alt Mode sem evidência do SKU. Não integrar DisplayLink Direct sem autorização escrita Synaptics sobre runtime, redistribuição e custos.
+
+
+## Resultado real #147
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47130041843 — falhou em boot do emulador; compile e JUnit passaram.
+- Log: Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required; ADB não encontrou emulator-5554.
+- Correção aplicada no workflow em commit posterior: disable-linux-hardware-acceleration: false.

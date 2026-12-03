@@ -108,3 +108,14 @@ Implementação:
 - O Worker original tem TTL de 12 h; se o app ficar offline por mais tempo antes de baixar um pedido, o pedido pode expirar no serviço. Aumentar TTL requer publicar Worker atualizado.
 - Token é armazenado em preferências privadas do app, ainda sem camada adicional Android Keystore; hardening pendente.
 - Builds #150 (cliente e testes) e #151 (aba UI) em validação; não declarar aprovados antes de CI completo.
+
+
+## Requisitos adicionais definidos pelo usuário — Pedidos e biblioteca offline
+
+Estes itens são requisitos do usuário e não devem ser confundidos com funcionalidades que já estejam no código original atual:
+
+- A aba Pedidos deve oferecer uma ação para baixar/salvar offline o conteúdo ou referência do pedido na biblioteca do aparelho para uso em eventos.
+- A biblioteca offline deve permitir prazo configurável de 7, 14 ou 30 dias e apagar automaticamente itens vencidos.
+- Se o link recebido não for um arquivo de áudio direto, deve existir fluxo para importar/associar um MP3/WAV local como alternativa.
+- A fila de pedidos já baixada deve continuar acessível sem internet; ao voltar a rede, o app deve retomar a sincronização automaticamente.
+- A implementação Android atual ainda não tem o botão de download offline ligado à biblioteca nem a expiração automática. Esses itens permanecem pendentes e serão integrados sem apagar o pedido antes de a cópia offline estar confirmada.

@@ -248,3 +248,31 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 
 ## Paridade Android
 - Matriz completa em `docs/ANDROID_FEATURE_PARITY.md`, baseada no inventário da branch main.
+
+
+## Builds #150–#153 — primeira integração da aba Pedidos
+- #150 run https://github.com/jabesguitar/Lyravoxen/actions/runs/47133343319 — falhou no JUnit: 36 testes, 2 falhas (CloudRequestsTest).
+- #151 run https://github.com/jabesguitar/Lyravoxen/actions/runs/47133449337 — falhou no JUnit com os mesmos 2 testes.
+- #152 run https://github.com/jabesguitar/Lyravoxen/actions/runs/47133535363 — falhou no JUnit com os mesmos 2 testes.
+- #153 run https://github.com/jabesguitar/Lyravoxen/actions/runs/47133883186 — falhou no JUnit com os mesmos 2 testes.
+- Causas: implementação org.json não estava no classpath de teste JVM; prefixo URL incompleto https:// era tratado como texto cru.
+- Artefatos JUnit: #150 15737497209; #151 15739555901.
+
+## Build #154 — parser e testes corrigidos
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47134219758.
+- Commit: 9ae91f77e4c9e8c7426c81ff41d7ab18302e0179.
+- Compilação e JUnit passaram; connectedDebugAndroidTest em execução no emulador API35; resultado final pendente.
+
+## Build #155 — robustez do inbox
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47134476753.
+- Commit: d5aa1e26a71fc0e6e3fca94eb980fbf540e4efca.
+- Limite de 1.000 URLs no histórico de deduplicação e validação de URL/token ao salvar. Compilação e JUnit passaram; instrumentação em execução.
+
+## Build #156 — retomada após reconexão
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47134690742.
+- Commit: 5f794e1fd659bf509948819c05ffd6db03cee0b5.
+- ConnectivityManager NetworkCallback adicionado para sincronização imediata ao detectar rede com INTERNET. Compilação e JUnit passaram; instrumentação em execução.
+- Revisar callback para observar valores atualizados de configuração e despachar mudanças de UI na coroutine principal.
+
+## Requisitos adicionais do usuário
+- Download offline de pedidos, validade configurável 7/14/30 dias, remoção automática de vencidos e fallback MP3/WAV quando link não for áudio direto: pendentes, ver docs/ANDROID_FEATURE_PARITY.md.

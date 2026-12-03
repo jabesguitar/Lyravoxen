@@ -208,3 +208,26 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Portanto, não é uma falha de código do Presentation nem uma falha assertiva do teste; é configuração do runner. Ainda não há resultado de teste instrumentado.
 - Correção aplicada no workflow: \`disable-linux-hardware-acceleration: false\`, para permitir KVM/hardware acceleration no runner Ubuntu. Novo CI será a evidência desta correção.
 - #150/#151 em validação: cliente Android de Pedidos e integração da nova aba. Resultados pendentes.
+
+
+## 03/12/2026 — Diagnóstico e correção da primeira integração Pedidos
+
+- Builds #150, #151, #152 e #153 chegaram à compilação Kotlin, mas o JUnit falhou em dois testes novos da classe CloudRequestsTest: o parser #LYRA retornava apenas uma mensagem em vez de duas e a mensagem com URL incompleta https:// era preservada como texto cru.
+- Causa identificada no ambiente JVM: o parser usa org.json, mas os testes locais não tinham a implementação JVM de org.json no classpath. Também faltava distinguir um prefixo de URL incompleto de uma mensagem livre sem link.
+- Correção #154: adicionada dependência de teste org.json:json:20240303 e o parser passou a não criar placeholder de texto cru quando a mensagem contém prefixo HTTP/HTTPS inválido.
+- Resultado #154 observado: compilação Kotlin e testDebugUnitTest concluíram com sucesso; connectedDebugAndroidTest ainda em execução no emulador API 35.
+- Correção #155: limite de 1.000 URLs no histórico de deduplicação e validação explícita de endereço HTTPS/token ao salvar configuração.
+- Correção #156: adicionado ConnectivityManager.NetworkCallback para disparar sincronização imediatamente quando uma rede com INTERNET fica disponível; #156 passou por compilação e JUnit, com instrumentação em andamento.
+- #147/#149 falharam no boot do emulador por -accel off, não por falha da Presentation. Workflow ajustado para aceleração de hardware.
+- Pendência de revisão: NetworkCallback deve observar valores atualizados de URL/token/auto-sync e só alterar estado Compose na coroutine principal; ajustar chaves/rememberUpdatedState antes de considerar reconexão homologada.
+
+
+## Requisitos adicionais definidos pelo usuário — Pedidos e biblioteca offline
+
+Estes itens são requisitos do usuário e não devem ser confundidos com funcionalidades que já estejam no código original atual:
+
+- A aba Pedidos deve oferecer uma ação para baixar/salvar offline o conteúdo ou referência do pedido na biblioteca do aparelho para uso em eventos.
+- A biblioteca offline deve permitir prazo configurável de 7, 14 ou 30 dias e apagar automaticamente itens vencidos.
+- Se o link recebido não for um arquivo de áudio direto, deve existir fluxo para importar/associar um MP3/WAV local como alternativa.
+- A fila de pedidos já baixada deve continuar acessível sem internet; ao voltar a rede, o app deve retomar a sincronização automaticamente.
+- A implementação Android atual ainda não tem o botão de download offline ligado à biblioteca nem a expiração automática. Esses itens permanecem pendentes e serão integrados sem apagar o pedido antes de a cópia offline estar confirmada.
