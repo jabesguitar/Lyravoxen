@@ -636,3 +636,9 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47029803412`: success, artifact `15682388399`, SHA-256 `2b403bab10e8347b08d995f84a619bf4dffd6a8abfab84863eaab8efa7b11a31`.
 - Diagnóstico JSON adiciona `production_rights_unconfirmed`; Help explica ambiguidade entre modo técnico não-root e licença de produção Direct.
 - Sem binários proprietários integrados; aguarda decisão sobre contato Synaptics.
+
+
+
+## 2026-12-03 — build #138: relatórios de teste
+
+- Workflow publica os relatórios HTML/XML de `testDebugUnitTest` em artefato separado com `if: always()`; run `47030423301` aguardando conclusão.
