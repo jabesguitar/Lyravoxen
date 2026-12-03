@@ -46,10 +46,6 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Verify Android project
-        working-directory: android
-        run: gradle tasks --no-daemon
-
       - name: 1 - Compile Android layout and Kotlin sources
         working-directory: android
         run: gradle :app:processDebugResources :app:compileDebugKotlin --no-daemon
