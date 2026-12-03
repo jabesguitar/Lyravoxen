@@ -695,8 +695,12 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         val displayLines = displayManager.displays.map { display ->
             val mode = if (android.os.Build.VERSION.SDK_INT >= 23) display.mode else null
+            val metrics = android.util.DisplayMetrics().also { display.getMetrics(it) }
+            val logicalSize = if (metrics.density > 0f) {
+                "${(metrics.widthPixels / metrics.density).toInt()}x${(metrics.heightPixels / metrics.density).toInt()}dp"
+            } else "densidade não informada"
             val resolution = mode?.let { "${it.physicalWidth}x${it.physicalHeight} @ ${it.refreshRate}Hz" } ?: "resolução não informada"
-            "Tela ${display.displayId}: ${display.name} • ${if (display.displayId == android.view.Display.DEFAULT_DISPLAY) "Principal" else "Secundária"} • $resolution • estado=${display.state} • flags=${display.flags}"
+            "Tela ${display.displayId}: ${display.name} • ${if (display.displayId == android.view.Display.DEFAULT_DISPLAY) "Principal" else "Secundária"} • $resolution • ${metrics.widthPixels}x${metrics.heightPixels}px • $logicalSize • ${metrics.densityDpi}dpi • estado=${display.state} • flags=${display.flags}"
         }
         deviceReport = buildString {
             appendLine("DIAGNÓSTICO LYRAVOXEN ANDROID")
