@@ -120,3 +120,19 @@ Implementar uma arquitetura com um único workspace e múltiplos transportes de 
 ## Estado
 
 Esta pesquisa define a estratégia técnica; não significa que os novos modos já estejam implementados. O APK #23 não entrega ainda desktop independente nem compatibilidade universal. A próxima implementação deve começar pela camada de saída externa e pelo receptor Web, em paralelo à substituição das dependências Windows por serviços locais. A aplicação Windows e a branch `main` permanecem intocadas.
+ 
+## Implementação inicial — 03/12/2026
+
+Foi adicionada uma primeira prova de conceito no código Android:
+- `ExternalDesktopController.kt`: observa eventos do DisplayManager e abre automaticamente uma Presentation Compose própria quando o Android expõe um display externo na categoria Presentation. A tela externa tem navegação lateral e painéis de música/intérprete/conteúdo; recebe snapshot do app principal.
+- `WebDesktopReceiver.kt`: servidor HTTP local opt-in na porta 8765 para navegador de Smart TV/TV Box. A página tem layout desktop responsivo e atualiza o snapshot via polling. A URL usa token aleatório temporário; somente GET de página/estado é exposto, sem API de arquivos ou comandos.
+- `MainActivity.kt`: inicia detector de monitor enquanto o app está aberto; adiciona controles de ligar/desligar receptor e copiar URL na Ajuda; encerra o receptor ao destruir a Activity.
+
+### Limites da prova de conceito
+- A tela Presentation ainda é um shell visual com snapshot de título/intérprete/letra; não é ainda o aplicativo completo em múltiplas janelas nem todas as ações são operacionais na tela externa.
+- O receptor Web é uma tela de visualização/monitoramento, não uma sessão remota completa com comandos. Exige que telefone e TV/TV Box estejam na mesma rede local e que a rede permita comunicação entre clientes.
+- O receptor Web não transforma HDMI nem elimina a exigência de hardware para saída cabeada.
+- DisplayLink continua dependendo do Presenter oficial e de hardware genuíno; não foi integrado ao APK.
+- O app ainda contém ações que dependem do servidor Windows. A independência funcional total continua pendente.
+
+O build/CI do novo código precisa terminar com sucesso antes de distribuir um APK. Nenhum arquivo Windows foi alterado e não houve merge em main.
