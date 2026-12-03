@@ -1468,3 +1468,20 @@ Próxima ação obrigatória: verificar run #230 e os relatórios; se falhar, co
 - Commits: 325804e25bfe6b4c235b6e30e1271255d8e8a36e (provider pipe/IPC), b0990b546e813df371f130e5942e2fbbb6097776 (teste configura fixture por IPC).
 - #231 run 47172840504 é intermediário: provider pipe antes da atualização do teste. #232 run 47172897808 contém provider e teste atualizados; instrumentação estava em andamento na última consulta.
 - Não há APK aprovado ainda. Próxima ação: ler XML/logs/artifacts #232 e confirmar 45 unitários/15 instrumentados, depois inspecionar APK.
+
+
+---
+
+## Checkpoint #233 e continuidade DeX/energia — 03/12/2026
+
+HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/android-foundation.
+
+- #233 (run 47174246023, commit 6d108d8) passou compilação principal e iniciou 15 testes instrumentados; falhou 1 teste porque o ContentProvider de androidTest não encontrou kotlin.jvm.internal.Intrinsics. APK não foi gerado. Reports artifact 15760861561.
+- Correção: androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0"), commit 03d3a4e5a0638d33ca8510098b08c99977e7ceff. A falha é isolamento do APK instrumentado, não evidência de defeito na validação de produção do OfflineRequestStore.
+- DevicePowerPolicy define NORMAL (20 s), BATTERY_SAVER (60 s) e THERMAL_GUARD (90 s). Battery Saver ou bateria <=20% sem carregar ativa economia; thermal status >= MODERATE tem prioridade.
+- AndroidPowerMonitor observa bateria/Battery Saver em API23+ e thermal status em API29+. MainActivity ajusta polling de Pedidos. Cinco testes unitários adicionados.
+- Commits: 80091ce0366e065a84f284f6a98b65bac089d7b1; 5adc5003f0c9f73bcd37792d7b0d0a0db7e7f277; 6898d7a2d1c1a2a9f50bf360e6d2ea5f57a2f6e4; cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- #234 (47176017977) foi disparado no commit 03d3a4e, antes dos commits energéticos. CI para HEAD atual continua pendente.
+- Requisito telefone-livre: Presentation atual encerra em Activity.ON_STOP e não mantém o desktop quando o usuário troca para outro app no telefone. Priorizar Connected Display/Desktop Windowing Android 16 QPR3 e Activity/task externa quando suportados; Presentation fallback.
+- Não prometer impedir aquecimento: o app reduz sua carga; Android/fabricante mantêm controle térmico. Não controlar clocks nem desabilitar proteções.
+- Estratégia e fontes em docs/ANDROID_POWER_THERMAL_STRATEGY.md; checkpoint/comando em docs/ANDROID_CONTINUITY_2026-12-03_BUILD-233.md.
