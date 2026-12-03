@@ -112,7 +112,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     
                 }
             },
-            onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() }
+            onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() },
+            onAudioPrevious = { ExternalDesktopAudioBridge.onPrevious?.invoke() },
+            onAudioNext = { ExternalDesktopAudioBridge.onNext?.invoke() }
         )
     }
     DisposableEffect(externalDesktop) {
@@ -193,7 +195,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 it.play()
             }
         }
-        onDispose { ExternalDesktopAudioBridge.onToggle = null }
+        ExternalDesktopAudioBridge.onPrevious = { audioController?.seekToPreviousMediaItem() }
+        ExternalDesktopAudioBridge.onNext = { audioController?.seekToNextMediaItem() }
+        onDispose {
+            ExternalDesktopAudioBridge.onToggle = null
+            ExternalDesktopAudioBridge.onPrevious = null
+            ExternalDesktopAudioBridge.onNext = null
+        }
     }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
