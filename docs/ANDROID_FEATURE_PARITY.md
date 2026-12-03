@@ -136,3 +136,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #158: KVM/TCG setup e boot do Android Emulator 37.3.10 passaram; 36 testes unitários aprovados. Instrumentação não rodou porque a action executou cd android e gradle em shells separados, levando o Gradle à raiz sem settings.gradle.
 - #159: configurado working-directory: android no reactivecircus/android-emulator-runner; script agora executa somente o comando connectedDebugAndroidTest.
 - Resultado #159 pendente. Ainda não há homologação instrumentada de Presentation.
+
+
+## Desktop Android — perfil lógico em três níveis (03/12/2026)
+
+- `DesktopLayoutProfile` classifica superfícies por dp em `COMPACT`, `EXPANDED` e `LARGE`; fornece recomendações de largura para navegação, gutters e largura máxima do conteúdo em ultrawide.
+- O perfil é puro Kotlin, não usa API nova nem consulta pixels físicos; mantém `minSdk 23` e compatibilidade da função `isCompact`.
+- Métricas zero, inválidas, NaN ou infinitas são tratadas como compactas para evitar layout inválido em inicialização/transição.
+- Esta etapa ainda é política testável; próxima implementação deve aplicar os valores ao shell compartilhado em `Presentation` e `MainActivity` e instrumentar mudanças de configuração/densidade.
+- Não altera nem comprova saída física, DP Alt Mode ou DisplayLink.
