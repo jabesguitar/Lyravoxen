@@ -333,3 +333,32 @@ Essas classificações são pesquisa documental, não teste real dos aparelhos.
 
 ### Regra de desenvolvimento
 Manter perfis adaptativos: aparelhos antigos/econômicos recebem interface compacta e menor consumo; aparelhos intermediários usam desktop externo conforme capacidades USB; aparelhos avançados podem usar saída nativa/desktop do sistema quando disponível. Não desativar funcionalidades sem necessidade nem prometer vídeo físico sem suporte do chipset/porta.
+
+
+# PRIORIDADE ABSOLUTA REAFIRMADA — DESKTOP FÍSICO (03/12/2026)
+O usuário determinou que o modo desktop físico estilo Samsung DeX é a prioridade central e não deve ser tratado como recurso opcional ou paliativo. LAN/Wi-Fi/TV Box é contingência para aparelhos sem caminho físico viável. Não pedir ao usuário que traga ou identifique telefone específico; desenvolver arquitetura ampla por marcas/famílias e usar diagnóstico automático no APK.
+
+### Build e commits
+- Run #44 `47014034619`, commit `cb1275c`: compilação, APK e upload aprovados.
+- Artefato #44 SHA-256 `4a454444fb77dff9dbe3d2c673dcb87a4f633a4d267299f944e9568f9df37336`; é anterior ao diagnóstico e ajuste de manifesto seguintes.
+- `f254c28`: relatório de diagnóstico do aparelho/telas/USB na Ajuda.
+- `c030828`: `resizeableActivity=true` no manifesto.
+- CI posterior ainda pendente na última atualização.
+
+### Estratégia técnica de saída
+- Desktop do sistema (DeX/Ready For/Android connected display) quando disponível.
+- DP Alt Mode com shell Lyravoxen próprio via Presentation em telas secundárias reais.
+- DisplayLink com hardware genuíno e Presenter como caminho físico alternativo OTG; estratégia deve aceitar que o Presenter oficial pode operar por espelhamento, não necessariamente segunda tela independente.
+- LAN/TV Box apenas como último recurso.
+
+### Fatos e limites
+- Android 16 QPR3 connected-display desktop não está disponível em todos os aparelhos.
+- AOSP desktop windowing depende de habilitação/configuração OEM.
+- DP Alt Mode não é consequência automática de USB-C.
+- DisplayLink exige USB Host/OTG e dock genuíno; limites oficiais documentados: um monitor até 1080p, conteúdo protegido pode ficar indisponível, Ethernet USB não suportada, energia/USB Host varia por aparelho.
+- API pública Presentation/DisplayManager permite listar telas secundárias e apresentar conteúdo quando o sistema expõe um display adequado.
+- O diagnóstico informa USB Host, mas não consegue provar DP Alt Mode por software genérico.
+- Nenhuma compatibilidade física foi testada em hardware real até aqui.
+
+### Próxima etapa
+Validar o CI pós-diagnóstico/manifesto; então construir interface espelhada otimizada para DisplayLink e suporte de teclado/mouse; em seguida concluir player Android local e estado compartilhado para player/fila/letras/Bíblia/biblioteca. Manter branch `feature/android-foundation`; preservar `main` e Windows.
