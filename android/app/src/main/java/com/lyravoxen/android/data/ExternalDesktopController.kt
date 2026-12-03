@@ -148,71 +148,126 @@ private fun DesktopWorkspace(
 ) {
     val navy = Color(0xFF07172E)
     val panel = Color(0xFF102744)
+    val panelRaised = Color(0xFF163657)
     val cyan = Color(0xFF20D5E8)
     val white = Color(0xFFEAF4FF)
-    val sections = listOf("Ao vivo", "Letras", "Próxima", "Bíblia", "Ajuda")
-    Row(Modifier.fillMaxSize().background(navy).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(
-            Modifier.weight(0.22f).background(panel, RoundedCornerShape(20.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    val muted = Color(0xFF9CB2C9)
+    val sections = listOf(
+        "Ao vivo" to "●",
+        "Letras" to "♫",
+        "Próxima" to "▶",
+        "Bíblia" to "✝",
+        "Ajuda" to "?"
+    )
+
+    Column(
+        Modifier.fillMaxSize().background(navy).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("LYRAVOXEN", color = white, fontSize = 25.sp, fontWeight = FontWeight.Black)
-            Text("DESKTOP ANDROID", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.padding(4.dp))
-            sections.forEach { section ->
-                Surface(
-                    color = if (snapshot.section == section) cyan.copy(alpha = .18f) else Color.Transparent,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    TextButton(onClick = { onSection(section) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(section, color = white, modifier = Modifier.fillMaxWidth())
+            Text("LYRAVOXEN", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text("  DESKTOP", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("AMBIENTE ANDROID INDEPENDENTE", color = muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.padding(horizontal = 10.dp))
+            Text("●  ${snapshot.status}", color = cyan, fontSize = 11.sp)
+        }
+
+        Row(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                Modifier.width(190.dp).fillMaxHeight().background(panel, RoundedCornerShape(16.dp)).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("APLICATIVOS", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                sections.forEach { (section, glyph) ->
+                    Surface(
+                        color = if (snapshot.section == section) cyan.copy(alpha = .16f) else Color.Transparent,
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        TextButton(onClick = { onSection(section) }, modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(glyph, color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(section, color = white, fontSize = 14.sp, fontWeight = if (snapshot.section == section) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
                     }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Lyravoxen Android", color = white, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Controle local • sem PC", color = muted, fontSize = 10.sp)
+            }
+
+            Column(
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(snapshot.section.uppercase(), color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Área de trabalho", color = white, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Surface(color = panelRaised, shape = RoundedCornerShape(10.dp)) {
+                        Text("TELA EXTERNA", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DesktopTile("MÚSICA", snapshot.title.ifBlank { "Nenhuma música selecionada" }, Modifier.weight(1f))
+                    DesktopTile("INTÉRPRETE", snapshot.artist.ifBlank { "—" }, Modifier.weight(1f))
+                    DesktopTile("CONEXÃO", "Celular • USB / HDMI", Modifier.weight(1f))
+                }
+
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(if (snapshot.section == "Letras") "LETRA EM EXIBIÇÃO" else "CONTEÚDO ATUAL", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (snapshot.section == "Letras") snapshot.blocks.getOrNull(snapshot.currentBlock)
+                            ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
+                        else snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." },
+                        color = white,
+                        fontSize = 25.sp,
+                        lineHeight = 36.sp,
+                        maxLines = 9,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
+                        Spacer(Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) {
+                                Text("◀  Bloco anterior", color = white)
+                            }
+                            Text("${snapshot.currentBlock + 1} / ${snapshot.blocks.size}", color = cyan, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) {
+                                Text("Próximo bloco  ▶", color = white)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("✦  Início", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
+            Spacer(Modifier.weight(1f))
+            sections.forEach { (section, glyph) ->
+                TextButton(onClick = { onSection(section) }) {
+                    Text("$glyph  $section", color = if (snapshot.section == section) cyan else white, fontSize = 11.sp)
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text("Modo autônomo • Android", color = cyan, fontSize = 11.sp)
-        }
-        Column(Modifier.weight(0.78f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(snapshot.section.uppercase(), color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("Área de trabalho Lyravoxen", color = white, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                }
-                Text(snapshot.status, color = cyan, fontSize = 12.sp)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DesktopTile("MÚSICA", snapshot.title.ifBlank { "Nenhuma música selecionada" }, Modifier.weight(1f))
-                DesktopTile("INTÉRPRETE", snapshot.artist.ifBlank { "—" }, Modifier.weight(1f))
-                DesktopTile("ESTADO", "Aplicativo Android independente", Modifier.weight(1f))
-            }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(20.dp)).padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("PRÉVIA / CONTEÚDO ATUAL", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    if (snapshot.section == "Letras") snapshot.blocks.getOrNull(snapshot.currentBlock)
-                        ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
-                    else snapshot.lyrics.ifBlank { "O conteúdo selecionado aparecerá aqui." },
-                    color = white,
-                    fontSize = 24.sp,
-                    lineHeight = 34.sp,
-                    maxLines = 9,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) {
-                            Text("◀ Bloco anterior", color = white)
-                        }
-                        Text("${snapshot.currentBlock + 1} / ${snapshot.blocks.size}", color = cyan, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) {
-                            Text("Próximo bloco ▶", color = white)
-                        }
-                    }
-                }
-            }
-            Text("Mouse e teclado • Layout externo independente do modo DeX do fabricante", color = Color(0xFF9CB2C9), fontSize = 11.sp)
+            Text("Mouse • Teclado • USB / HDMI", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }
