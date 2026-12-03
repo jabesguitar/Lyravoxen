@@ -2,6 +2,7 @@ package com.lyravoxen.android.data
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -152,10 +153,19 @@ class OfflineRequestStoreInstrumentedTest {
     fun replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot() {
         val externalFile = File(context.cacheDir, "lyravoxen-old-copy-outside.bin").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText(indexJson(externalFile, expiresAt = System.currentTimeMillis() + DAY_MS))
-        val providerContext = InstrumentationRegistry.getInstrumentation().context
-        val providerCache = providerContext.cacheDir.apply { mkdirs() }
-        val importSource = File(providerCache, "offline-provider-replacement.mp3").apply { writeBytes(validMp3()) }
         val sourceUri = Uri.parse("content://${context.packageName}.offline-test-audio/replacement.mp3")
+        val fixtureResult = context.contentResolver.call(
+            sourceUri,
+            OfflineTestAudioProvider.METHOD_SET_FIXTURE,
+            null,
+            Bundle().apply {
+                putByteArray(OfflineTestAudioProvider.KEY_FIXTURE_BYTES, validMp3())
+            }
+        )
+        assertTrue(
+            "Test provider did not accept audio fixture",
+            fixtureResult?.getBoolean(OfflineTestAudioProvider.KEY_OK) == true
+        )
 
         try {
             val result = store.importAudio(
@@ -169,7 +179,12 @@ class OfflineRequestStoreInstrumentedTest {
             assertTrue("An index record must not authorize deletion outside the private store", externalFile.isFile)
             assertEquals(1, store.all().size)
         } finally {
-            importSource.delete()
+            context.contentResolver.call(
+                sourceUri,
+                OfflineTestAudioProvider.METHOD_CLEAR_FIXTURE,
+                null,
+                null
+            )
             externalFile.delete()
         }
     }
