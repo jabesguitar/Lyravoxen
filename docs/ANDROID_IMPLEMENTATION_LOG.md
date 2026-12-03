@@ -401,3 +401,8 @@ CI #78 (run ID 47018478049) passou no commit 394f963d2d13bf8ec61826f8a45d71668fb
 ## CI #81 — breakpoint e composição compacta Presentation
 
 CI #81 (run ID 47019065295) passou no commit 760164254751624fb88f18ad7fb2ba19a05308ad. Artefato ID 15678487200; 12.777.886 bytes; SHA-256 c78b1147e14ff097dc1c478f4f05f89981bde54952c334ef7defa71d53aa29d5. DesktopWorkspace usa BoxWithConstraints e modo compacto para largura abaixo de 900dp ou altura abaixo de 540dp: reduz menu, margens e fontes, simplifica rodapé. Teclas de navegação foram ajustadas para preservar foco com setas simples. Ainda é necessária inspeção visual em 4:3/16:9 e densidades reais.
+
+
+## CI #85 — persistência de áudio por música
+
+CI #85 (run ID 47019786826) aprovado. Commit d0d8877854b83455e32738fdfa67d41cd386235e. Testes JUnit, assembleDebug e upload concluídos. Artefato ID 15677649969; 12.780.298 bytes; SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Modelo SavedSong acrescenta audioUris opcional, com compatibilidade para JSON antigo. Salvar grava associação da fila local; carregar reconstitui a fila e prepara MediaSession; música sem áudio limpa fila anterior. Requer validação física das permissões URI.
