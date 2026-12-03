@@ -1,3 +1,9 @@
+# NOVA PROPOSTA REGISTRADA — DEVICE GUARDIAN (03/12/2026)
+
+Foi criado `docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md` com um plano preventivo abrangente: proteção térmica, bateria/carregamento, ARR/renderização, memória, CPU/GPU, armazenamento, conectividade/USB, recuperação de sessão e diagnóstico/performance. **Estado: proposta documentada, aguardando aprovação do usuário; não iniciar implementação adicional sem aprovação.**
+
+O build #238 (run 47176187225) continua em validação; na última consulta, compilação e setup de emulador passaram e instrumentação estava em andamento. APK/artifacts ainda pendentes.
+
 # RETOMADA ATUAL — Lyravoxen Android / Desktop DeX
 
 Atualizado em 03/12/2026. HEAD de código: cec1dd2cf130e8541aced9f5823ff386acdec16e, branch feature/android-foundation.
