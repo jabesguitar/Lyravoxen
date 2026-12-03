@@ -78,3 +78,11 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB. Rep
 - #202 é run 47160178407 e cobre a ponta atual (UI Biblioteca Offline + reprodução/remoção de Media3 com fila pausada).
 - Não criar mais commits android até #202 terminar.
 - Detalhes/retomada: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md.
+
+
+## Atualização — Build #205/#206 (03/12/2026)
+- #205 run 47161643828, commit 4fcb4333ae609b53f875eacc577fd45f7e80ca0a: compilação passou; falhou em compileDebugAndroidTestKotlin no provider de teste: tipo reificado inferido como interseção Comparable/Serializable na linha 37.
+- Correção no OfflineTestAudioProvider.kt: `row: Array<Any?>` e casts explícitos para String/Long; commit `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`.
+- Build #206 run 47162696191 testa esse commit; último estado: setup completo e compileDebugKotlin/testDebugUnitTest em andamento; instrumentação/APK pendentes.
+- Branch HEAD no último poll: `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`.
+- Teste de substituição ainda não está aprovado; corrigimos o provider, aguardando #206.
