@@ -1227,6 +1227,7 @@ private fun RequestsScreen(
             }
         } else {
             items(items, key = { it.id }) { item ->
+                val savedOffline = offlineCopies.firstOrNull { copy -> copy.requestId == item.id && File(copy.localPath).isFile }
                 CardPanel(surface) {
                     Text(item.name.ifBlank { "Pedido sem nome" }, color = fg, fontWeight = FontWeight.Bold)
                     if (item.group.isNotBlank()) Text("Conjunto: " + item.group, color = Muted, fontSize = 11.sp)
