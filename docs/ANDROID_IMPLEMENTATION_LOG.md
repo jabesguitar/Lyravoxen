@@ -1152,3 +1152,44 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Build #174 run `47151164052`, commit `ff1801c`; última consulta: checkout/JDK/SDK/Gradle SUCCESS, etapa compile in_progress, sem artefatos; instrumentation/APK pendentes.
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
 - Aguardar CI completo; não declarar aprovado com base em setup concluído.
+
+## Build #174 — aprovação completa da integração de Pedidos offline (03/12/2026)
+- Workflow run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
+- Build #174, run ID 47151164052; commit de código testado: ff1801ceb2343869e305dfcf293e5edddb8725d8; branch feature/android-foundation.
+- Conclusão global SUCCESS. Etapas checkout, JDK 17, Android SDK, Gradle, compile/resources/Kotlin/JUnit, preparação KVM/TCG, connectedDebugAndroidTest em display secundário virtual, assembleDebug, upload APK e upload dos relatórios concluíram SUCCESS.
+- APK debug artifact 15748084880, ZIP 15.157.468 bytes; SHA-256 do ZIP: 05483b1b9d7a711c07786b44d2f36d439756da7f379f8f5da2aaac363032f10b. O ZIP contém app-debug.apk com 15.782.191 bytes. Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052/artifacts/15748084880
+- Relatórios artifact 15750330952, ZIP 48.688 bytes, SHA-256: 397840740cdb16eeeafd574f98aa1cf737310e7f5b0bc64940e61a3a6bad12c5. Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052/artifacts/15750330952
+- XML JUnit extraídos diretamente: 42 testes unitários, zero failures/errors/skipped. Distribuição: AudioQueueStoreTest 5; CloudRequestsTest 6; DesktopKeyPolicyTest 4; DesktopLayoutProfileTest 6; DisplayCompatibilityClaimsTest 4; ExternalDisplayPolicyTest 6; OfflineRequestPolicyTest 4; PresentationConnectionPolicyTest 4; UsbDisplayAdapterClassifierTest 3.
+- XML instrumentado: 1 teste, zero failures/errors/skipped. ExternalDesktopControllerInstrumentedTest.presentationFollowsSecondaryDisplayAndHostLifecycle; emulador emulator-5554 API 35 com display secundário virtual 1280x720/160. É validação de emulador, não homologação física HDMI/DP/USB-C.
+- Logs confirmam JDK17, Gradle 9.3.1 e BUILD SUCCESSFUL. Avisos Node/action deprecation não afetaram o resultado.
+- Anotações antigas que diziam #174 in_progress ficam substituídas por esta confirmação definitiva.
+
+## HEAD documental após #174
+- HEAD consultado da branch: 407ca0f6eba5b5db80b9f46469e57ae5422ddb43, commit apenas documental "docs(android): update offline continuity for build 174".
+- Código testado por #174 permanece ff1801ceb2343869e305dfcf293e5edddb8725d8. O HEAD documental não disparou Android workflow porque os filtros do workflow abrangem android/** e android-build.yml.
+
+## Auditoria técnica pós-#174
+- MainActivity já executa download e importação em Dispatchers.IO; não bloquear a thread principal. LocalAudioService já usa Media3 ExoPlayer/MediaSession e MainActivity cria MediaController; reutilizar, sem duplicar player.
+- Pedidos já tem opções TTL 7/14/30, Baixar offline e Importar MP3/WAV nos dois contextos de interface. A cópia não remove a inbox e o descarte continua explícito.
+- Não existe ainda tela independente Biblioteca Offline: cópias vinculadas podem ficar sem gestão visual quando o pedido é removido da inbox. A tela dedicada precisa listar OfflineRequestStore.all() independentemente dos itens CloudRequests.
+- OfflineRequestStore usa .part, limita bytes, valida assinatura inicial, calcula SHA-256, promove arquivo e guarda metadados em index.json. Testes atuais cobrem apenas política (TTL, URL, MIME/nome); faltam testes reais de ciclo do armazenamento, interrupção, falha, purge e recuperação.
+- Risco a tratar: readRecords() converte erros de leitura/JSON em lista vazia; writeRecords() tenta renameTo e depois escrita direta do índice. Um índice corrompido pode tornar arquivos existentes invisíveis. Planejar robustez do índice (temp, backup/atomic replace quando suportado, validação de canonical path, recuperação controlada) e limpeza de .part órfãos sem apagar cópias válidas.
+- ADMIN_TOKEN permanece em SharedPreferences; migrar cuidadosamente para Android Keystore, compatível minSdk23, preservando valor anterior até confirmar migração.
+- setnext tem remoção baseada em strings de resposta; revisar ACK ambíguo somente após mapear o contrato real do serviço e criar testes. Não tocar Windows/PC nem Worker Cloudflare.
+- Manifest declara usesCleartextTraffic=true; verificar chamadas LAN locais e migrar para exceções explícitas por domínio/IP com Network Security Config somente depois de inventariar fluxos para evitar quebrar receptor e controle remoto.
+- minSdk23 confirmado.
+
+## Próxima sequência
+1. Testes storage com Context real: ciclo de gravação/import, tamanho, MIME adulterado, parcial interrompido, índice danificado, purge/remoção idempotentes.
+2. Corrigir atomicidade e recuperação do índice com validação de path confinado em filesDir/offline-requests.
+3. Criar Biblioteca Offline independente da inbox: mostrar título, tamanho/formato, data e validade; Tocar/Abrir com Media3 pelo controller já existente; Remover cópia sem tocar no pedido.
+4. Agendar limpeza com WorkManager compatível API23, lembrando intervalo periódico mínimo de 15 min e execução inexata; manter purge ao iniciar/abrir.
+5. Migrar ADMIN_TOKEN para Keystore; revisar ACK de setnext e reconexão/backoff.
+6. Cobrir UI/instrumentação para rede interrompida/retomada, relaunch, hot-plug, foco, teclado e mouse.
+7. Prosseguir Desktop DeX independente e matriz física por SKU/firmware/cabo/dock. CI/emulador não prova DP Alt Mode.
+8. DisplayLink Direct só após confirmação escrita Synaptics para uso de produção e redistribuição.
+
+## Limites
+- #174 é APK debug aprovado e teste instrumentado em emulador secundário, não APK release assinada nem homologação física.
+- Artefatos #174 expiram em 17/12/2026.
+- Não alterar Windows/PC, main ou fazer merge; somente feature/android-foundation, arquivos Android e documentação Android; manter minSdk23.
