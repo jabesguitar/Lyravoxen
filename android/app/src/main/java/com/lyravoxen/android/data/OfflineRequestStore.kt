@@ -184,7 +184,7 @@ class OfflineRequestStore(context: Context) {
                 val records = readRecords()
                 val old = records.firstOrNull { it.requestId == requestId }
                 writeRecords(records.filterNot { it.requestId == requestId } + record)
-                old?.let { File(it.localPath).delete() }
+                old?.let { managedFile(it.localPath)?.delete() }
             }
             return record
         } catch (error: Throwable) {
