@@ -373,3 +373,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Run `47029475485`, commit `fc9e735f542e4d370b5b23ed9d50e7fd9d5e7c48`: success; artifact `15683755445`, 12.816.566 bytes, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445).
 - Lifecycle da Presentation evita transições duplicadas e save após DESTROYED. #136 USB Host opcional e #137 licença Direct em validação.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-135.md`.
+
+
+
+## Build #136 aprovada — USB Host opcional
+
+- Run `47029512447`, commit `85c72d2d0483e1496a6773218de157a4561b7b68`: success; artifact `15682717650`, 12.816.653 bytes, SHA-256 `ca7c3fd60c2e4177b9c98fba9b24f08a5251e2f79404d0e0ddb2b247342ff0f3`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650).
+- Manifest marca USB Host como opcional para permitir adaptadores futuros sem filtrar aparelhos sem USB Host; DP Alt Mode continua disponível nos modelos compatíveis.
+- #137 esclarece a licença Direct e está em andamento.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-136.md`.
