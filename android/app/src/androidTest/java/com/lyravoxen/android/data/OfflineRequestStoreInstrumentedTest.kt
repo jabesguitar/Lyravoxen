@@ -152,19 +152,24 @@ class OfflineRequestStoreInstrumentedTest {
     fun replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot() {
         val externalFile = File(context.cacheDir, "lyravoxen-old-copy-outside.bin").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText(indexJson(externalFile, expiresAt = System.currentTimeMillis() + DAY_MS))
-        val replacement = File(root, "replacement.mp3").apply { writeBytes(validMp3()) }
+        val importSource = File(context.cacheDir, "offline-provider-replacement.mp3").apply { writeBytes(validMp3()) }
+        val sourceUri = Uri.parse("content://${context.packageName}.offline-test-audio/replacement.mp3")
 
-        val result = store.importAudio(
-            requestId = "request-1",
-            title = "Substituída",
-            uri = Uri.fromFile(replacement),
-            ttlDays = 14
-        )
+        try {
+            val result = store.importAudio(
+                requestId = "request-1",
+                title = "Substituída",
+                uri = sourceUri,
+                ttlDays = 14
+            )
 
-        assertTrue(result.isSuccess)
-        assertTrue("An index record must not authorize deletion outside the private store", externalFile.isFile)
-        assertEquals(1, store.all().size)
-        externalFile.delete()
+            assertTrue("ContentResolver import should succeed: ${result.exceptionOrNull()?.message}", result.isSuccess)
+            assertTrue("An index record must not authorize deletion outside the private store", externalFile.isFile)
+            assertEquals(1, store.all().size)
+        } finally {
+            importSource.delete()
+            externalFile.delete()
+        }
     }
 
     @Test
