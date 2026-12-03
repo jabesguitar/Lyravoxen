@@ -210,3 +210,30 @@ Depois de build verde, usuário fará uma sessão de teste integrada, quando tiv
 ### Roteiro único de validação física
 - Criado `docs/ANDROID_DEX_TEST_CHECKLIST.md` com uma sessão integrada para instalação, interface, player, integração PC/IP/PIN, letras/sincronização, Bíblia, DeX e projeção externa. O usuário prefere executar tudo depois de montar o equipamento, e devolver as pequenas correções em lote.
 - Link: https://github.com/jabesguitar/Lyravoxen/blob/feature/android-foundation/docs/ANDROID_DEX_TEST_CHECKLIST.md
+
+
+---
+
+## BUILD FINAL PARA PRIMEIRO TESTE INTEGRADO — 02/12/2026
+
+<badge>Build aprovado</badge>
+- GitHub Actions: [Android APK build #23](https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500)
+- Run ID: `47006132500`
+- Commit do workflow/build: `6df143ae0c68118b83f9497412fca959d422e376`
+- Resultado: **success**.
+- Compilação Kotlin e `:app:assembleDebug`: sucesso.
+- Upload do artefato: sucesso.
+- Artefato: `Lyravoxen-Android-APK-debug`, ID `15671577280`, ZIP de 9.543.230 bytes, válido até 17/12/2026.
+- Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280
+- O build inclui o código Android/DeX portado e o botão de abrir/fechar a projeção externa. É APK debug, não release assinada.
+
+### Entrega para o usuário
+- Executar uma única sessão de teste integrado quando o equipamento DeX estiver montado.
+- Seguir `docs/ANDROID_DEX_TEST_CHECKLIST.md`; enviar todas as falhas e capturas em uma única devolutiva.
+- A primeira consulta bíblica exige internet; a integração remota exige Windows ativo e mesma rede; o YouTube usa player oficial; a projeção externa depende de suporte do DeX/dispositivo.
+- Não há validação física realizada pelo CI. O build verde confirma compilação e empacotamento, não garante comportamento em todos os aparelhos.
+
+### Pendências reais após o teste
+- Corrigir pequenos problemas de compatibilidade/layout encontrados no hardware do usuário.
+- Evoluir recursos Android independentes que ainda não foram portados: reconhecimento automático de áudio, player/offline de mídia local e demais integrações que exigem hardware/serviços específicos.
+- Não alterar Windows nem fazer merge para `main` sem autorização.
