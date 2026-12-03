@@ -195,3 +195,36 @@ Orientar o usuário a executar o workflow Windows build na branch `redesign/bran
 - APK debug artefato ID `15671577280`, download https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280, expira 17/12/2026.
 - Próxima ação: usuário instala e faz a sessão integrada em Android/DeX com computador Windows na mesma rede; devolve capturas e falhas em lote. O CI não substitui teste físico.
 - Limites: player YouTube oficial com anúncios/políticas da plataforma; integração remota exige PC ligado; sincronização temporal executada pelo Windows conectado; Bíblia primeira consulta online; projeção Presentation depende de suporte do display; biblioteca guarda texto/metadados, não áudio protegido; APK é debug, não release assinada.
+
+
+---
+
+## Atualização cronológica — 03/12/2026 — desktop autônomo e compatibilidade ampla de monitores
+
+### Decisão do usuário
+O usuário quer que o Lyravoxen Android seja totalmente independente do Windows e do Holyrics. Não dispõe de Samsung DeX nos aparelhos. Ao conectar o telefone a um monitor por cabo/hub, deseja que o próprio Lyravoxen abra uma área de trabalho horizontal semelhante à de um computador, com mouse e teclado. Prioridade: funcionar na maior quantidade possível de celulares, inclusive econômicos.
+
+### Pesquisa externa
+- USB-C DisplayPort Alt Mode é o caminho cabeado nativo, mas depende do hardware do telefone.
+- DisplayLink Presenter permite saída USB em Android 5+, porém requer dock/adaptador com chip DisplayLink, USB Host/OTG e alimentação adequada. A documentação aponta limitações de monitor/resolução, conteúdo protegido e Ethernet cabeada.
+- XDesk é um projeto aberto GPL-3.0 que explora desktop Android em telas externas e receivers wireless; será referência de pesquisa, sujeito à revisão da licença.
+- Receptor Web local do Lyravoxen é uma alternativa planejada para telefones sem saída de vídeo, usando navegador de Smart TV/TV Box na rede local.
+- Miracast/cast poderá ser opção adicional quando suportado, sem ser requisito universal.
+
+### Auditoria do estado Android
+- `ExternalProjectionController.kt` atual usa Android Presentation e mostra texto, não uma área de trabalho completa.
+- `MainActivity.kt` adapta a UI pela largura, mas não faz descoberta/abertura automática de desktop externo.
+- A interface ainda tem dependências do servidor Windows para funções essenciais; precisam ser substituídas por serviços locais Android.
+- Hub HDMI/VGA comum não cria sinal de vídeo em telefone sem DP Alt Mode; DisplayLink exige hardware específico.
+- Nenhum arquivo Windows foi alterado.
+
+### Documentos atualizados
+- Criado `docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md` com fontes, matriz de hardware, arquitetura proposta e plano.
+- Atualizado `docs/ANDROID_ARCHITECTURE.md`.
+- Atualizado `docs/ANDROID_IMPLEMENTATION_LOG.md`.
+- Atualizado `RETOMADA_ATUAL.md`.
+
+### Próxima ação técnica
+Implementar detector de monitor, workspace externo completo, receptor Web local seguro e migração de funções essenciais para serviços Android locais. Testar DisplayLink apenas com hardware genuíno. Não recomendar compra de adaptador antes de validação. Manter branch `feature/android-foundation`; preservar Windows e não fazer merge em `main` sem autorização.
+
+**Status:** pesquisa e arquitetura documentadas; as novas soluções ainda não estão implementadas. APK #23 não cumpre a independência total nem a compatibilidade ampla solicitada.
