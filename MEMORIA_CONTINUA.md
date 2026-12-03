@@ -921,3 +921,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 8. APK atual é debug; assinatura release e distribuição permanecem pendentes.
 
 **Tecnologia/decisões:** manter Kotlin + Compose, minSdk 23, Media3 1.11.1, API pública Presentation/DisplayManager e arquitetura local-first. Não reduzir compatibilidade mínima para adotar AndroidX MediaRouter 1.9.0 (minSdk 24) sem decisão explícita e evidência. Não confundir USB Host com saída de vídeo DP Alt Mode.
+
+
+## CI #161 associado
+- GitHub Actions run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
+- Commit de código: `5999abcb015d145b7968aa587f327c7690d2f8a2`.
+- Estado na atualização documental: `in_progress`; resultado final ainda não observado.
