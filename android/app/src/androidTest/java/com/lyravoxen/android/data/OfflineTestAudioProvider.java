@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 
 /**
@@ -76,13 +77,21 @@ public final class OfflineTestAudioProvider extends ContentProvider {
     }
 
     @Override
-    public ParcelFileDescriptor openFile(Uri uri, String mode) throws IOException {
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!DOCUMENT_NAME.equals(uri.getLastPathSegment()) || !"r".equals(mode)) {
             throw new IllegalArgumentException("Unsupported test audio request");
         }
         byte[] bytes = fixtureBytes;
         if (bytes == null) throw new IllegalStateException("Test audio fixture was not configured");
-        ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+        ParcelFileDescriptor[] pipe;
+        try {
+            pipe = ParcelFileDescriptor.createPipe();
+        } catch (IOException error) {
+            FileNotFoundException failure = new FileNotFoundException(
+                    "Unable to create test audio pipe");
+            failure.initCause(error);
+            throw failure;
+        }
         final ParcelFileDescriptor writeEnd = pipe[1];
         Thread writer = new Thread(() -> {
             try (ParcelFileDescriptor.AutoCloseOutputStream output =
