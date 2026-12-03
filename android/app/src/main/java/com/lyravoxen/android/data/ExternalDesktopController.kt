@@ -1,5 +1,6 @@
 package com.lyravoxen.android.data
 
+
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -289,7 +290,7 @@ private fun DesktopWorkspace(
     )
 
     BoxWithConstraints(Modifier.fillMaxSize().background(navy)) {
-        val compact = maxWidth < 900.dp || maxHeight < 540.dp
+        val compact = DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
         Column(
             Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
