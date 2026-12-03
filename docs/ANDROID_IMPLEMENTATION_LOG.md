@@ -343,3 +343,10 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 - Commit `0fe09485e7138f362b41446db46e6dce4793daaf`: Presentation agora aceita teclas de navegação para blocos de letra e teclas F1–F5 para alternar as áreas Ao vivo, Letras, Próxima, Bíblia e Ajuda.
 - Setas esquerda/direita e PageUp/PageDown avançam/retornam blocos. Ações são encaminhadas ao estado do workspace no telefone.
 - Ainda falta testar teclado/mouse físicos e implementar atalhos de reprodução quando o player Android local estiver implementado.
+
+
+### Layout adaptável para monitores menores e tablets — 03/12/2026
+- Commit `bfce4da5446ac573312508db3c4be5f36b975269`: breakpoint principal do workspace Android passou de 850dp para 600dp.
+- Motivo: aparelhos e monitores conectados com densidade alta podem reportar largura lógica inferior a 850dp mesmo em 720p; 600dp é um limiar mais inclusivo para ativar a disposição em duas colunas/desktop. O shell externo Presentation permanece separado e já usa layout próprio.
+- A mudança precisa ser validada visualmente em 4:3, 16:9, 720p, 1080p e diferentes densidades; o breakpoint não garante que todos os painéis tenham proporção ideal sem esses testes.
+- CI associado: run #48, ID `47014874054`, commit `bfce4da`; aguardar conclusão.
