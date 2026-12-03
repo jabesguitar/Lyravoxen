@@ -50,6 +50,7 @@ import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.RequestCommandAckPolicy
+import com.lyravoxen.android.data.RequestTokenVault
 import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.CloudRequestStore
@@ -96,6 +97,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
+    val requestTokenVault = remember { RequestTokenVault(context) }
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
     var light by remember { mutableStateOf(prefs.getBoolean("light", false)) }
     var address by remember { mutableStateOf(prefs.getString("pc_address", "") ?: "") }
@@ -129,7 +131,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val requestClient = remember { CloudRequestsClient() }
     val requestSyncMutex = remember { Mutex() }
     var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
-    var requestToken by rememberSaveable { mutableStateOf(prefs.getString("requests_token", "") ?: "") }
+    var requestToken by remember { mutableStateOf(requestTokenVault.load()) }
     var requestAuto by remember { mutableStateOf(prefs.getBoolean("requests_auto", true)) }
     var requests by remember { mutableStateOf(requestStore.all()) }
     var requestStatus by remember { mutableStateOf(if (requestToken.isBlank()) "Configure a senha do serviço para receber pedidos pela internet." else "Aguardando sincronização.") }
@@ -316,12 +318,17 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             requestStatus = "A senha do serviço precisa ter pelo menos 12 letras ou números."
             return
         }
+        val tokenSaved = if (safeToken.isBlank()) requestTokenVault.clear() else requestTokenVault.save(safeToken)
+        if (!tokenSaved) {
+            requestStatus = "Não foi possível proteger a senha no Android Keystore. A configuração anterior foi preservada."
+            return
+        }
         requestUrl = normalized
         requestToken = safeToken
-        prefs.edit().putString("requests_url", requestUrl).putString("requests_token", requestToken)
+        prefs.edit().putString("requests_url", requestUrl)
             .putBoolean("requests_auto", requestAuto).apply()
         if (requestToken.isBlank()) requestStatus = "Configure a senha do serviço de pedidos."
-        else requestStatus = "Configuração de pedidos salva."
+        else requestStatus = "Configuração de pedidos salva com proteção local."
     }
 
     fun removeRequest(item: SongRequest) {
