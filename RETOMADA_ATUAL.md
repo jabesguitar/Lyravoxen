@@ -205,3 +205,8 @@ Foram inspecionados diretamente os serviços/fluxos existentes, incluindo:
 
 ### Teste único desejado pelo usuário
 Depois de build verde, usuário fará uma sessão de teste integrada, quando tiver montado celular + DeX/dock + HDMI + teclado/mouse. Checklist único: instalação/abertura/ícone; interface ampla e celular; player YouTube; conexão PC/IP/PIN; play/pausa e seek; preparar/tocar próxima/fila; envio de letra; marcação/estimativa; leitura bíblica/cache/projeção Windows; projeção Presentation em tela externa; persistência da biblioteca; reconexão/rede. Coletar todas as pequenas correções depois dessa rodada, sem pedir testes fragmentados antes.
+
+
+### Roteiro único de validação física
+- Criado `docs/ANDROID_DEX_TEST_CHECKLIST.md` com uma sessão integrada para instalação, interface, player, integração PC/IP/PIN, letras/sincronização, Bíblia, DeX e projeção externa. O usuário prefere executar tudo depois de montar o equipamento, e devolver as pequenas correções em lote.
+- Link: https://github.com/jabesguitar/Lyravoxen/blob/feature/android-foundation/docs/ANDROID_DEX_TEST_CHECKLIST.md
