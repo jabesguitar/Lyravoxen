@@ -597,3 +597,11 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47029076285`: success; artifact `15683087648`, SHA-256 `d9075767dd5c76b62e68bc24ab91bfedfd1454df811f14ac5a5f222d325ec085`.
 - Ajuda esclarece desktop externo completo, Presenter vs Direct e bloqueio de licença/custo Direct.
 - #134 unifica breakpoints; #135 lifecycle guards; #136 USB Host opcional.
+
+
+
+## 2026-12-03 — build #134 aprovada
+
+- Run `47029309386`: success, artifact `15682762299`, SHA-256 `7c387c9e0115a0a88ef358e46841e4c919273713755d9eae83fa9ba75bfc0b75`.
+- `DesktopLayoutProfile.isCompact(widthDp,heightDp)` unifica breakpoint de telefone e monitor e considera altura/densidade.
+- #135 lifecycle guards; #136 USB Host opcional; #137 licença Direct esclarecida.
