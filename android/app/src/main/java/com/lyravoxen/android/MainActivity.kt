@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.os.Bundle
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebChromeClient
