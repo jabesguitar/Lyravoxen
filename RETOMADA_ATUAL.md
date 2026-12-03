@@ -278,3 +278,13 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 
 - Run `47026550123`, commit `6bd765eca3a4719b01fb62352eabc332d8e3d4f3`: Kotlin/recursos + JUnit, assembleDebug e upload passaram. Artifact `15681684005`, 12.788.865 bytes, SHA-256 `f8fab44e8583c89f3e4da331889c41d2ff297fd7ebe03fabedd78cf94ac5bbd7`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026550123/artifacts/15681684005).
 - Controller usa contexto consistente da Presentation e consulta DisplayManager para validar display atual em vez de confiar em objeto antigo. Registro `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-119.md`.
+
+
+
+## Build #120 aprovada — desktop externo com interface completa (03/12/2026)
+
+- Run `47026840870`, commit `5903ebfd8ff0faafd769ac2f8f42fe51bee2a170`: Kotlin/recursos + JUnit, assembleDebug e upload passaram.
+- APK artifact `15681562626`, 12.806.025 bytes, SHA-256 `08df808ef21877d96da346e8eeec779233da7686b832b106517ffb499faded50`, expira 17/12/2026. [Download](https://github.com/jabesguitar/Lyravoxen/actions/runs/47026840870/artifacts/15681562626).
+- Presentation externa agora renderiza a interface completa e interativa do Lyravoxen usando o mesmo estado Compose do telefone: Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto. F1–F5 e navegação de blocos preservadas. Branding usa Android Desktop, sem depender de DeX.
+- #121 acrescenta owners de lifecycle/saved-state ao ComposeView; aguarda CI. #122 adiciona testes de atalhos de teclado; aguarda CI.
+- Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`. Sem teste físico ainda.
