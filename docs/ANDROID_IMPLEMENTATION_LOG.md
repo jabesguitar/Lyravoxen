@@ -1354,5 +1354,5 @@ A fixture foi redesenhada para não gravar arquivo: o teste chama ContentResolve
 
 ### Build #238 — camada de energia em validação
 - Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e.
-- Último estado consultado: etapa de compilação Kotlin/layout em andamento; instrumentação, geração APK e artifacts pendentes.
+- Estado atualizado: compilação Kotlin/layout e setup do emulador SUCCESS; connectedDebugAndroidTest em andamento; geração APK e artifacts pendentes.
 - #234 (47176017977) é do commit anterior 03d3a4e e não valida as classes energéticas.
