@@ -1350,3 +1350,9 @@ A fixture foi redesenhada para não gravar arquivo: o teste chama ContentResolve
 - Priorizar Android 16 QPR3 Connected Displays/Desktop Windowing e Activity/task no display externo quando suportados. Presentation segue fallback; não remover guardas sem evidência.
 - Referências: Android connected displays, PowerManager, PerformanceHintManager e ADPF sample https://github.com/android/games-samples/tree/main/agdk/adpf.
 - #234 47176017977 iniciou no commit 03d3a4e antes dos commits de energia; CI do HEAD cec1dd2 ainda necessário.
+
+
+### Build #238 — camada de energia em validação
+- Run 47176187225, commit cec1dd2cf130e8541aced9f5823ff386acdec16e.
+- Último estado consultado: etapa de compilação Kotlin/layout em andamento; instrumentação, geração APK e artifacts pendentes.
+- #234 (47176017977) é do commit anterior 03d3a4e e não valida as classes energéticas.
