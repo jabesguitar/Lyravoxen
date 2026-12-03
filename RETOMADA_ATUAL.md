@@ -1,3 +1,8 @@
+## ESTADO MAIS RECENTE — 03/12/2026
+
+A atualização cronológica e o estado atual estão registrados no fim deste arquivo. Consulte a seção ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — CONTROLES REAIS NO DISPLAY EXTERNO antes de seguir instruções históricas mais antigas. O estado de CI #38 estava pendente na última consulta. Branch exclusiva: feature/android-foundation; Windows e main intocados.
+
+---
 # RETOMADA_ATUAL — Lyravoxen Android
 
 Atualizado em: 02/12/2026 (horário da sessão; commits registrados pelo GitHub em 03/12/2026 UTC)
