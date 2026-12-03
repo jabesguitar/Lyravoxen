@@ -19,6 +19,7 @@ class DesktopLayoutProfileTest {
         assertTrue(DesktopLayoutProfile.isCompact(853f, 480f))
         assertTrue(DesktopLayoutProfile.isCompact(800f, 600f))
         assertTrue(DesktopLayoutProfile.isCompact(1280f, 500f))
+        assertTrue(DesktopLayoutProfile.isCompact(768f, 1024f))
     }
 
     @Test
