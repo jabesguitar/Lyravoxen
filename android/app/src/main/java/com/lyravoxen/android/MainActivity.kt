@@ -326,6 +326,10 @@ private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
             Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
             OutlinedButton(onClick = { onCommand("autoadvance", "") }, modifier = Modifier.fillMaxWidth()) { Text("Alternar avanço automático") }
             OutlinedButton(onClick = { onCommand("qadd", "url|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Adicionar à fila") }
+            OutlinedButton(onClick = { onCommand("nextcheck", "") }, modifier = Modifier.fillMaxWidth()) { Text("Verificar letra da próxima") }
+            OutlinedButton(onClick = { onCommand("nextconfirm", "") }, modifier = Modifier.fillMaxWidth()) { Text("Confirmar letra encontrada") }
+            OutlinedButton(onClick = { onCommand("fixnames", "") }, modifier = Modifier.fillMaxWidth()) { Text("Corrigir título e intérprete") }
+            OutlinedButton(onClick = { onCommand("lyricsfetch", "next|") }, modifier = Modifier.fillMaxWidth()) { Text("Buscar letra no Vagalume (PC)") }
         }
         CardPanel(surface) {
             Text("CONTROLE DO PLAYER", color = accent, fontWeight = FontWeight.Bold)
