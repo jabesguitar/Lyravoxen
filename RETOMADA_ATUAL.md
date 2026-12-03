@@ -219,3 +219,11 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Build #101 (run `47022361130`) é o último APK comprovadamente aprovado até aqui. A execução posterior #105 (run `47023475393`, commit `0be6cb6`) ainda estava em andamento na última consulta; houve execução #102–#104 canceladas pela chegada de novos commits, sem falha reportada.
 - Commit mais recente de integração UI observado: `29311e6600fc53ebb1a7d5b3d2c8141c9766a3b8`; o CI correspondente ainda precisa ser consultado. Não distribuir #101 como se tivesse o diagnóstico novo.
 - Nenhum arquivo Windows foi intencionalmente alterado; não houve merge para `main`.
+
+
+## Correção de compilação — AndroidDisplayDiagnostics (03/12/2026)
+
+- Diagnóstico real obtido nos logs do Actions #107, job `143971530008`: falha em `AndroidDisplayDiagnostics.kt` linhas 82, 95 e 96. A API `Display.realSize` não estava disponível como propriedade Kotlin; isso gerou também falhas de inferência e referências `x/y` não resolvidas.
+- Corrigido no commit `8d12c9c6876132a1a111686939af4183989f9bdc`: removido o uso incorreto de `display.realSize`; resolução usa `Display.mode.physicalWidth/physicalHeight` quando disponível e fallback de `DisplayMetrics.widthPixels/heightPixels`.
+- A correção é localizada; não altera Windows nem a lógica da Presentation. A compilação do HEAD corrigido ainda precisa concluir no Actions antes de considerar resolvido.
+- A política de concorrência do workflow foi alterada para `cancel-in-progress: false`, para enfileirar validações em vez de interromper builds ativos.
