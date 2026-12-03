@@ -73,3 +73,14 @@ A compatibilidade do Lyravoxen só muda para **testado fisicamente** depois que 
 | Silicon Motion InstantView (SMI) | Manual oficial requer adaptador SMI, USB 3.0/3.1 Host, Android 8+ e permissão USB; app Android publica espelhamento até 1920×1080 e áudio USB | App Android documentado é mirror/clone, não Presentation independente do Lyravoxen; pode exigir OTG habilitado em alguns OEMs | Candidato de contingência/espelhamento, não homologado |
 
 Fonte: https://www.siliconmotion.com/downloads/video/SMI_Android_InstantView_User_Manual.pdf e https://play.google.com/store/apps/details?id=com.siliconmotion.usbdisplay.SM77X
+
+
+## Rota avançada: DisplayLink Direct 2.1.0 (Android sem root)
+
+| Tecnologia | Evidência oficial | Requisitos | Status para Lyravoxen |
+|---|---|---|---|
+| DisplayLink Direct 2.1.0 | Suporte oficial Android não-rooted; app pode anexar USB via `UsbManager` e enviar buffers diretamente ao adaptador; SDK oferece múltiplos displays | Adaptador com chip DisplayLink; USB Host/OTG; ARM64 `arm64-v8a`; Android API 21+ segundo SDK; libusb >=1.0.27; USB 3.2 Gen 1 recomendado para resoluções maiores/múltiplos displays | Candidato prioritário para protótipo de desktop independente sem DP Alt Mode. Não integrado até confirmar licença/redistribuição/custo; não testado fisicamente |
+
+**Atenção à diferença:** DisplayLink Presenter é espelhamento do sistema; DisplayLink Direct é SDK para a própria aplicação enviar pixels ao adaptador. O segundo é a rota que pode sustentar um desktop Lyravoxen independente. O core é proprietário/fechado; a licença limita uso/redistribuição a condições relacionadas a chips Synaptics. Exigir confirmação de uso em APK de produção antes de embutir binários.
+
+Fontes: https://displaylink.github.io/displaylink-direct/getting-started/installation-android/ · https://displaylink.github.io/displaylink-direct/introduction/key-features/ · https://github.com/DisplayLink/displaylink-direct/blob/main/LICENSE
