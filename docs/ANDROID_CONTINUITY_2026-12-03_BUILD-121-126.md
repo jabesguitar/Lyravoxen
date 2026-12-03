@@ -1,0 +1,28 @@
+# Continuidade Android — builds #121 a #126
+
+Data: 03/12/2026  
+Branch: `feature/android-foundation`.
+
+## Histórico das builds
+
+| Build | Run ID | Commit | Resultado | Observação |
+|---|---|---|---|---|
+| #121 | `47027047082` | `1e17320128d584e9b4313e51403bbe1f8c34d6b8` | Falha | Tentativa de usar classes ViewTree owner como objetos estáticos; AndroidX atual requer extensões Kotlin |
+| #122 | `47027130451` | `211a154557931a11815653a88a2c27dcd0280759` | Falha | Repetiu os imports incompatíveis; também incluía política/testes de atalhos |
+| #123 | `47027356364` | `73d78d0aff7db9ef662a31c6fd1819bdc82882b1` | Falha | Corrigiu para extensões `setViewTreeLifecycleOwner` / `setViewTreeSavedStateRegistryOwner`, mas ficou um argumento antigo no construtor de Presentation |
+| #124 | `47027678038` | `253d1893a3b5ef812179b0173266c4ec356492e3` | Sucesso | Lifecycle da Activity hospedeira e política de recuperação com teste |
+| #125 | `47027795874` | `2ef36ad2577dda8dca1bb043c3c88087dda8a4d6` | Sucesso | Atalhos documentados na Ajuda; APK gerado |
+| #126 | `47027990771` | `cce269622dc040edd9d960ed0585ebe638e257fa` | Em andamento | Presentation passa a ter lifecycle/saved-state próprios |
+| #127 | `47028141881` | `e6d4ba1a000546392854e40796c32596017e7bda` | Em andamento | Perfil de layout compacto/wide por dp e limite de largura ultrawide; commit continha um fechamento extra de bloco |
+| #128 | `47028167120` | `758d7d4959f793a9881c13aaf1cf89ae0f98b59a` | Na fila | Corrige fechamento extra do bloco Compose da #127 |
+
+## Artefatos aprovados
+
+- #124 artifact `15682715860`, 12.808.622 bytes, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`, expira 17/12/2026.
+- #125 artifact `15682765822`, 12.808.791 bytes, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`, expira 17/12/2026.
+
+## Próximos passos
+1. Confirmar #126 e #128.
+2. Verificar layout em 4:3, 16:9, high-density 720p e ultrawide.
+3. Manter o teste físico como pendente até conectar monitores/docks reais.
+4. Prosseguir com mais testes e compilações; sem alterações Windows/`main`.
