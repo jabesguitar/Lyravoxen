@@ -313,3 +313,12 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 
 - Matriz agora registra Xiaomi 15 com saída de vídeo cabeada documentada pela Xiaomi; Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C aparecem em FAQs oficiais como sem DP Alt Mode/vídeo cabeado. Xiaomi Pad Mini tem DP1.4 apenas na porta USB-C longa.
 - Isso confirma que não se pode inferir vídeo pela marca nem pela presença de USB-C; consultar `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md` antes de classificar um aparelho.
+
+
+
+## Matriz oficial Samsung/Motorola/Xiaomi atualizada
+
+- Motorola publicou matriz Smart Connect Wired Display por modelo: Edge+ 2020/2022/2023, Edge 20 Pro, Edge 30 Fusion/Pro/Ultra, Edge 40 Pro, Edge 50 Pro/Ultra, Edge 2024, Razr 2022/Razr Fold, moto g100/g200, Signature e ThinkPhone são candidatos wired; muitos Edge 60/70, Razr 50/60 e Moto G recentes são wireless-only.
+- Samsung oficial confirma DeX cabeado em S8–S26, Note8–Note20, Fold/Z Fold2–Z Fold8, Z TriFold, Z Flip7/8 e tablets compatíveis, com exceções S26 FE, Z Flip7 FE e Flip antigos.
+- Xiaomi 15 wired video documentado; 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C sem DP Alt Mode nas FAQs consultadas.
+- Detalhes e links oficiais em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`. Cada modelo ainda precisa de teste físico no Lyravoxen.
