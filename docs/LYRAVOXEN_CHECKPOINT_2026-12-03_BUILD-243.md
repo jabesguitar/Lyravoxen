@@ -1,90 +1,63 @@
-# Lyravoxen Android / Desktop DeX — checkpoint 03/12/2026
+# Lyravoxen Android / Desktop DeX — checkpoint final 03/12/2026
 
-**Branch autorizada:** `feature/android-foundation`  
-**HEAD de código da correção:** `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`  
-**HEAD documental posterior:** consultar branch remoto; os commits seguintes atualizaram apenas arquivos Markdown.  
-**Estado:** correção Java enviada; build #243 em execução na última verificação. APK ainda não aprovado.
+**Branch:** `feature/android-foundation`
+**HEAD documental consultado:** `f9ea387ee27cd7ce66875d7d2d5760b9426b45d4`
+**Commit de código validado pelo build:** `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`
+**Build #243:** https://github.com/jabesguitar/Lyravoxen/actions/runs/47201830287
+**Estado:** CI completed/success; XMLs verificados; APK debug artifact separado publicado. Homologação física e release assinado pendentes.
 
-## Decisões fixas
-- Somente Android APK nesta etapa.
-- Não alterar `main`, não fazer merge, não tocar código/workflows Windows.
-- minSdk23; sem root/Shizuku; evitar APIs/serviços pagos.
-- Prioridade: áudio/MediaSession, fila, letras/sincronização, pedidos/ACKs, arquivos e sessão externa.
-- Desktop externo deve permanecer ativo enquanto o telefone usa outros apps, quando suportado pelo Android/hardware.
-- Não declarar APK aprovado sem CI success, XMLs de teste verificados e artifact APK separado.
+## Evidências de CI
+- Job Build Android APK ID 144595301111: sucesso.
+- Passaram compile Kotlin/layout, setup KVM/TCG, instrumentação em emulador com display secundário, geração APK, upload APK e upload de relatórios.
+- Unitários: 50 testes, 0 falhas, 0 erros, 0 ignorados.
+- Instrumentados: 15 testes, 0 falhas, 0 erros, 0 ignorados.
+  - ExternalDesktopControllerInstrumentedTest: 1/1.
+  - OfflineRequestCleanupWorkerInstrumentedTest: 1/1.
+  - OfflineRequestStoreInstrumentedTest: 10/10.
+  - RequestTokenVaultInstrumentedTest: 3/3.
+- O teste replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot passou.
+- test-result.textproto sem kotlin.jvm.internal.Intrinsics, NoClassDefFoundError, failure ou error.
+- APK artifact `Lyravoxen-Android-APK-debug`: ID 15772843097, 15.765.688 bytes no ZIP.
+- Reports artifact `Lyravoxen-Android-Test-Reports`: ID 15772323424, 85.805 bytes no ZIP.
+- Expiração dos artifacts indicada: 17/12/2026.
+- APK interno app-debug.apk: 16.395.027 bytes; SHA-256 `1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa`.
+- É APK debug, não release assinado e não representa homologação física.
 
-## Builds auditados
-- #234 / run 47176017977 / commit 03d3a4e: instrumentação falhou em OfflineRequestStoreInstrumentedTest por Kotlin Intrinsics ausente no pacote androidTest.
-- #235 / run 47176126748 / commit 80091ce: falhas instrumentadas incluíram fixture do provider e Intrinsics.
-- #236 / run 47176149012 / commit 5adc500: mesma falha da fixture/Intrinsics.
-- #237 / run 47176164613 / commit 6898d7a: mesma falha da fixture/Intrinsics.
-- #238 / run 47176187225 / commit cec1dd2: 1/15 instrumentados falhou; OfflineTestAudioProvider.call não carregou kotlin.jvm.internal.Intrinsics. APK não gerado.
-- #239 / commit 4a9996f: provider Kotlin removido, mas CI ainda falhou na validação da fixture.
-- #240 / run 47177962612 / commit 9fa3e47: compilação principal e setup emulador passaram; compilação Java androidTest falhou porque OfflineTestAudioProvider.openFile declarava throws IOException. Reports artifact 15762551221; APK pulado.
-- #241 / run 47178238188 / commit 906a346: StrictMode incluído, mas mesma falha Java.
-- #242 / run 47178295451 / commit 6db6e72: gate StrictMode corrigido para ApplicationInfo.FLAG_DEBUGGABLE; mesma falha Java. Reports artifact 15760688091; APK pulado.
-- #243 / run 47201830287 / commit f3db4a1: correção da assinatura openFile; execução estava em andamento na última consulta. Verificar status final, instrumentação, XMLs, relatório e APK artifact.
-
-## Correção no código
-Arquivo: `android/app/src/androidTest/java/com/lyravoxen/android/data/OfflineTestAudioProvider.java`.
-
-Commit: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
-
-- openFile agora declara FileNotFoundException, compatível com ContentProvider.
-- IOException de ParcelFileDescriptor.createPipe() é capturada e convertida em FileNotFoundException com causa preservada.
-- Writer continua em thread dedicada usando AutoCloseOutputStream.
-- A instrumentação ainda precisa executar com sucesso para provar o fluxo end-to-end e confirmar a ausência de Kotlin Intrinsics em runtime.
-
-## StrictMode
-- Commit 906a346 adicionou detectDiskReads, detectDiskWrites, detectNetwork e penaltyLog em debug.
-- Commit 6db6e72 substituiu BuildConfig.DEBUG por ApplicationInfo.FLAG_DEBUGGABLE.
-- #241 e #242 chegaram ao CI, mas foram bloqueados antes da execução dos instrumentados pela falha Java. StrictMode ainda não está validado por CI verde.
+## Correção validada
+OfflineTestAudioProvider.openFile declara FileNotFoundException, compatível com ContentProvider; IOException de createPipe é convertida preservando a causa; writer segue em thread dedicada. Os testes instrumentados do #243 validaram a fixture Java e o teste antes problemático passou.
 
 ## Auditoria de arquitetura
-- `LocalAudioService` mantém ExoPlayer + MediaSession em MediaSessionService. Preservar player no serviço e controle via MediaController.
-- `ExternalDesktopController` fecha Presentation em Activity.ON_STOP. Requisito de desktop persistente com telefone livre segue pendente.
-- ActivityOptions.setLaunchDisplayId existe desde API26 e depende de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS. Criar Activity/task no display externo com feature detection e fallback Presentation; não assumir suporte universal em API23–25.
-- AndroidPowerMonitor observa bateria, Battery Saver e thermal status API29+, mas não implementa thermal headroom/histerese.
-- DevicePowerPolicy usa thresholds sem histerese; implementar transições puras testáveis.
-- MainActivity chama OfflineRequestStore.all() em UI; método lê index.json e parseia JSON sob lock. Também chama AndroidLibraryStore.all(), que lê SharedPreferences e parseia JSON. Mover I/O comprovado para Dispatchers.IO com cache e serialização de mutações.
-- Não alterar player ou parar playback em resposta a economia térmica/bateria.
+- Media3: ExoPlayer + MediaSession continuam no LocalAudioService/MediaSessionService. Não recriar o player no lifecycle da Activity.
+- AndroidLibraryStore: SharedPreferences + JSON; all/save/delete síncronos, chamados durante composição/handlers. Risco confirmado de I/O/parse na main thread.
+- CloudRequestStore: SharedPreferences + JSON; all/merge/remove/cloudVersion/setCloudVersion síncronos. A chamada de rede fetch já usa Dispatchers.IO, mas merge/version/reload pós-fetch executam no contexto chamador; remove também persiste sincronamente. Corrigir sem alterar semântica de pedidos/ACK/dedupe.
+- OfflineRequestStore: call sites de biblioteca examinados estão em Dispatchers.IO; não o classificar como bloqueio main-thread comprovado sem nova evidência.
+- StrictMode: debug only via FLAG_DEBUGGABLE, detectDiskReads/Writes/Network e penaltyLog. O CI compilou e executou; ainda é necessário conferir logs StrictMode em fluxos reais de UI.
+- ExternalDesktopController fecha Presentation no host Activity.ON_STOP. O requisito do desktop persistir enquanto o telefone usa outros apps não está atendido. Teste 1/1 no emulador não comprova independência real do host lifecycle.
+- AndroidPowerMonitor lê bateria/saver e thermal status API29+, sem thermal headroom. DevicePowerPolicy não tem histerese; 5 testes da policy passaram.
+- minSdk23; USB Host opcional; display Activity requer feature detection.
 
-## Pesquisa técnica oficial
-- ContentProvider.openFile aceita FileNotFoundException e pipes para streaming: https://developer.android.com/reference/android/content/ContentProvider#openFile(android.net.Uri,java.lang.String)
-- ANR/main thread: https://developer.android.com/topic/performance/anrs/keep-your-app-responsive
-- Frozen frames e FrameTimeline: https://developer.android.com/topic/performance/issues/render
-- Macrobenchmark Compose e traces: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview
+## Pesquisa técnica
+- DataStore fornece Flow e updateData transacional; apropriado a estados pequenos. Room deve ser avaliado para fila/catálogo com consultas e atualizações estruturadas: https://developer.android.com/topic/libraries/architecture/datastore
+- Connected displays: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays
+- ActivityOptions.setLaunchDisplayId API26+: https://developer.android.com/reference/android/app/ActivityOptions#setLaunchDisplayId(int)
+- PowerManager.getThermalHeadroom API30+, estimativa de sensor lento; evitar frequência maior que aproximadamente 1 Hz e tratar NaN/indisponibilidade: https://developer.android.com/reference/android/os/PowerManager#getThermalHeadroom(int)
+- ANR: https://developer.android.com/topic/performance/anrs/keep-your-app-responsive
+- FrameTimeline/frozen frames: https://developer.android.com/topic/performance/issues/render
+- Macrobenchmark: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview
 - Media3 background playback: https://developer.android.com/media/media3/session/background-playback
-- Connected Displays Android 16 QPR3: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays
-- ActivityOptions launchDisplayId: https://developer.android.com/reference/android/app/ActivityOptions#setLaunchDisplayId(int)
+- DisplayLink Direct Android guide (ARM64/API21+, USB Host non-root; licença de produção deve ser confirmada antes de integrar): https://displaylink.github.io/displaylink-direct/getting-started/installation-android/
 
 ## Próximas ações
-1. Verificar #243 e obter log final. Confirmar instrumentação completa e relatório XML.
-2. Confirmar ausência de Kotlin Intrinsics e sucesso dos testes OfflineRequestStore.
-3. Verificar APK artifact separado; não confundir reports artifact com APK.
-4. Rodar CI no HEAD documental atual se mudanças de documentação não acionarem workflow; o CI do commit f3db4a1 valida código, não commits documentais posteriores.
-5. Refatorar I/O síncrono da UI com testes de ordem/concurrency.
-6. Implementar histerese térmica/bateria, sem afetar áudio/ACK.
-7. Medir Compose/jank com Macrobenchmark, Perfetto e FrameTimeline.
-8. Projetar Activity externa independente; testar displays simulados e hardware real.
-9. Memory Guardian, storage/rede/USB, recovery, profiling e benchmarks.
-10. Homologação física 30–120 minutos nos aparelhos/acessórios representativos.
+1. Refatorar AndroidLibraryStore e CloudRequestStore para repositório suspend/IO, cache/coalescing e escrita serializada.
+2. Criar testes de compatibilidade JSON legado, migração, ordem save/delete/merge, concorrência, dedupe, versionamento, ACK e operação offline.
+3. Avaliar DataStore para estado pequeno e Room para fila/catálogo se justificável. Migração não destrutiva e idempotente.
+4. Auditar StrictMode logs em jornadas completas; Macrobenchmark, Perfetto, FrameTimeline, Compose tracing diagnóstico, JankStats e Baseline Profiles.
+5. Separar Activity/task externa do lifecycle da MainActivity em dispositivos suportados; Presentation como fallback honesto.
+6. Histerese térmica/bateria e thermal headroom API30+; Memory Guardian; ARR/GPU; storage/rede/USB/recovery.
+7. Homologação física 30–120 minutos com aparelhos, docks, cabos, monitor, teclado/mouse, áudio contínuo, troca de apps, rede e offline.
 
-## Comando para a próxima conversa
-CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DE feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md, docs/ANDROID_BUILD_INDEX.md e docs/LYRAVOXEN_CHECKPOINT_2026-12-03_BUILD-243.md. Verifique o resultado final do build #243 (run 47201830287) do commit f3db4a1, confirme instrumentação/ausência de Kotlin Intrinsics, XMLs, reports e APK artifact separado. O StrictMode dos commits 906a346 e 6db6e72 ainda não teve CI verde devido à falha Java da fixture nos #241/#242. Não declarar APK aprovado sem CI success + XMLs + artifact APK. Depois continue auditoria/refactor de I/O da MainActivity, ANR/main-thread, Compose/jank, continuidade Media3, DeX externo independente, memória, histerese térmica/bateria, GPU/ARR, storage/rede/USB e profiling. Preservar áudio, fila, letras, pedidos/ACKs e sessão desktop; telefone livre quando suportado. minSdk23, sem root/Shizuku, sem alterar Windows/main e sem merge. Atualize todos os MDs e gere novo checkpoint.
+## Restrições
+Somente feature/android-foundation; não tocar main, não fazer merge, não modificar Windows/workflows Windows; minSdk23; sem root/Shizuku/serviços pagos; preservar áudio/MediaSession/fila/letras/sync/Pedidos/ACKs/Biblioteca Offline/desktop. Diferenciar CI, emulador e homologação física.
 
-
-### Correção da auditoria estática de I/O — revisão de call sites
-Após inspecionar o contexto completo de cada chamada em MainActivity, a anotação anterior sobre `OfflineRequestStore.all()` foi refinada: os call sites observados para a Biblioteca Offline estão dentro de `withContext(Dispatchers.IO)`/LaunchedEffect IO. Portanto, não classificar essas chamadas como I/O comprovado na main thread. O risco confirmado está em `AndroidLibraryStore.all()/save()/delete()` e `CloudRequestStore.all()/merge()/remove()/cloudVersion()`, chamados diretamente durante inicialização/handlers e após retorno da rede. Ambos usam SharedPreferences e parse JSON; o sync de Pedidos atualmente retorna ao contexto chamador após fetch IO e executa merge/all no contexto da UI. Próxima auditoria deve mover essas operações para IO com serialização/mutex e manter ACK/estado durável. `OfflineRequestStore` continua exigindo IO, mas seus call sites inspecionados já usam dispatcher IO.
-
-
-## Atualização de andamento — build #243
-
-Consulta posterior ao checkpoint confirmou que o passo `1 - Compile Android layout and Kotlin sources` concluiu com sucesso e que o setup do emulador/KVM também passou. A etapa `1b - Run Android instrumentation tests on a secondary-display emulator` estava em execução; geração APK e upload permaneciam pendentes. Portanto, a correção Java passou pela compilação principal, mas a fixture ainda não tem confirmação funcional até os instrumentados concluírem.
-
-
-## Atualização de estado do build #243 — última consulta
-- Branch remota atual: `feature/android-foundation`, HEAD `ea0e86683360e9de3cf5c29bcc3ca009862d0c05` (último commit apenas documental).
-- Código da correção validado pelo run #243: `f3db4a1e8ec424c8d54d77f1fa210ece8ad47e76`.
-- Run #243 (47201830287) permanece `in_progress`; compilação Kotlin/layout e preparação do emulador/KVM concluídas com sucesso; instrumentação secundária em execução; geração e upload do APK ainda pendentes; nenhum artifact publicado até esta consulta.
-- O run #243 não valida os commits documentais posteriores, mas estes não alteraram código Android.
+## Comando de retomada
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO HEAD REAL DE feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md, docs/ANDROID_BUILD_INDEX.md e este checkpoint. Build #243 (run 47201830287) passou; XMLs: 50/50 unitários e 15/15 instrumentados, zero falhas/erros/ignorados; APK debug artifact 15772843097; reports artifact 15772323424; SHA-256 do APK 1af4ae4751921b4ae0cccc38fd964588dc85482dfaf5b92eb3805acc5e7418aa. CI/emulador aprovados; homologação física/release assinado pendentes. Próxima etapa: corrigir I/O síncrono de AndroidLibraryStore e CloudRequestStore com repositório suspend/IO, escrita serializada e testes de compatibilidade/migração/concorrência/dedupe/ACK; avaliar DataStore/Room sem migração destrutiva. OfflineRequestStore library call sites estão em IO. Depois ANR/StrictMode/Perfetto/Macrobenchmark/FrameTimeline, Media3, desktop externo independente (Presentation fecha em Activity.ON_STOP), histerese térmica/bateria, Memory Guardian, GPU/ARR, storage/rede/USB e homologação. Preservar todas as funções. minSdk23, sem root/Shizuku, sem serviços pagos, sem main/merge/Windows. Atualizar MDs e sempre entregar cópia e comando de retomada.
