@@ -66,3 +66,34 @@ Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emu
 - Build #174 run `47151164052`, commit `ff1801c`; última consulta: checkout/JDK/SDK/Gradle SUCCESS, etapa compile in_progress, sem artefatos; instrumentation/APK pendentes.
 - Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
 - Aguardar CI completo; não declarar aprovado com base em setup concluído.
+
+---
+
+## Atualização de retomada — 03/12/2026 — Builds #206–#209 e correção SAF
+
+### Estado consultado nesta sessão
+- HEAD antes desta atualização: `cb5c8b58e33a64ea24b0869a80d8eb23cadc0124`.
+- Branch: `feature/android-foundation`.
+- Build #174 (run `47151164052`, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`) confirmado SUCCESS completo: compile, 42 testes unitários, 1 teste instrumentado de Presentation/display secundário em emulador API35, APK e reports publicados. APK artifact `15748084880`; reports `15750330952` (ver docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md).
+- O HEAD evoluiu depois de #174; não usar o commit #174 como HEAD atual.
+
+### Falhas posteriores verificadas
+- #206 run `47162696191`, commit `17a3f33505d52d59b0c503cadc9b0b6631f4de2e`: compilação principal passou, mas instrumentação falhou em `replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot`. Erro: ContentResolver import não identificou o fixture como áudio suportado.
+- #207 run `47164333106`, commit `9249fd90c21052eac9a16d6dba84d488ad8918e0`: compilação falhou em `compileDebugAndroidTestKotlin`; `OfflineTestAudioProvider` não implementava `queryRoots(projection)`.
+- #208 run `47164480446`, commit `cb5c8b58e33a64ea24b0869a80d8eb23cadc0124`: mesma falha de assinatura de queryRoots; D8 também emitiu avisos de incompatibilidade de reescrita de metadata Kotlin/R8 durante dexing de teste. Falha primária explícita continuou sendo `ABSTRACT_CLASS_MEMBER_NOT_IMPLEMENTED`.
+
+### Correção enviada nesta sessão
+- Commit `f88de1e13d045ad3d6a18aff55785279a5b89fea` — `fix(androidTest): implement SAF provider root query contract`.
+- Arquivo alterado: `android/app/src/androidTest/java/com/lyravoxen/android/data/OfflineTestAudioProvider.kt`.
+- Implementada assinatura `queryRoots(projection: Array<out String>?)` e construção da linha de raiz segundo as colunas pedidas.
+- Provider permanece isolado em `src/androidTest`; nenhum critério de validação ou código de produção foi relaxado.
+- Workflow #209 run `47166127254` criado para commit `f88de1e13d045ad3d6a18aff55785279a5b89fea`. Na primeira consulta estava queued; é obrigatório confirmar seu status final, logs e artifacts antes de declarar a correção aprovada.
+
+### Próximas ações
+1. Acompanhar #209 até conclusão. Confirmar compile + unitários + connectedDebugAndroidTest + assemble + APK + reports; inspecionar XMLs, não apenas badge SUCCESS.
+2. Se a falha SAF persistir, inspecionar manifest de androidTest/provider authority e comportamento ContentResolver.getType/query para a URI de teste; corrigir somente o fixture.
+3. Inspecionar contagem atual esperada: 42 unitários e 11 instrumentados (10 OfflineRequestStore + 1 Presentation/display), confirmando XML real.
+4. Validar Biblioteca Offline e o fluxo SAF em Android 15/API35; isso ainda é teste em emulador, não homologação física.
+5. Depois da validação, implementar WorkManager cleanup API23 (intervalo periódico mínimo 15 min; inexato sob Doze), preservando purge ao iniciar/abrir.
+6. Migrar token de Pedidos para Android Keystore com fallback reversível; mapear ACK antes de alterar.
+7. Não mexer em `main`, Windows/PC ou workflows Windows. Não fazer merge. Manter minSdk 23.
