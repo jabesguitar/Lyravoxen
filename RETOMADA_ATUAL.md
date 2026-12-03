@@ -485,3 +485,12 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - Tela Letras agora seleciona múltiplos arquivos via SAF, monta fila local, apresenta contagem, oferece anterior/tocar/pausar/próxima e define título de faixa para metadados do MediaSession. A fila/URIs são persistidos em preferências.
 - Limite atual: seleção de novo conjunto substitui a fila anterior; não há ainda gestão/ordenação individual de faixas nem teste real de reprodução em aparelho. O arquivo continua no local original.
 - Próximo: comparar fila persistida com fila ativa do serviço para evitar restauração obsoleta, validar acesso URI após reinício e testar controles de mídia em aparelho.
+
+
+## VALIDAÇÃO — CI #62 (03/12/2026)
+
+- CI #62 passou no commit 67c82ab594839d1a4ff8a402e06b563f936fc513. Kotlin, APK e upload aprovados.
+- Artefato ID 15676766606, tamanho 12.770.596 bytes, SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47016799403
+- A restauração da fila agora compara as URIs persistidas com a fila ativa do MediaSession; evita reinicializar a fila se já for a mesma e substitui fila ativa divergente.
+- Próxima etapa aprovada sem necessidade de decisão: conectar controles do player ao desktop externo, mantendo o mesmo MediaController/MediaSession.
