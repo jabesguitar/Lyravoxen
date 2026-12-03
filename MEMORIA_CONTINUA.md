@@ -175,3 +175,13 @@ Orientar o usuário a executar o workflow Windows build na branch `redesign/bran
 - Revisão do código reforçou que esta ainda é uma fundação: navegação, tema em sessão, editor simples, divisão/seleção de blocos e prévia local estão presentes; pesquisa/player, controles ao vivo, fila funcional, Bíblia com texto, persistência/biblioteca, sincronização temporal, projeção externa e modo offline não estão implementados/validados. O cliente HTTP remoto ainda não está conectado à interface.
 - Roteiro inicial: instalar APK, conferir ícone/abertura, navegar nas cinco áreas, alternar tema, editar letra e selecionar blocos, verificar responsividade/DeX e reportar falhas com modelo/Android/capturas. Não interpretar prévia local como telão real.
 - Próxima etapa: teste físico de interface e estabilidade pelo usuário; corrigir defeitos confirmados; depois implementar funções reais por módulo, sem alterar Windows nem fazer merge para main sem aprovação.
+
+
+### Atualização cronológica — 02/12/2026 — portabilidade de recursos Windows para Android/DeX
+- Usuário reforçou: não alterar a versão Windows; ler sua implementação como referência e copiar/portar recursos para Android/DeX, tentando concentrar tudo num único APK para uma rodada de teste físico, porque montar o conjunto DeX/dock/HDMI/teclado/mouse exige preparação.
+- Foram inspecionados diretamente os handlers Windows de controle remoto, fila/próxima música, envio de letras, marcação/estimativa temporal, leitor bíblico, planejador de cues e parser de links. Nenhum arquivo Windows foi editado.
+- Android recebeu cliente remoto mais completo para API existente com PIN; biblioteca local persistente; leitor bíblico baseado no mesmo serviço Midvash/versões livres e cache privado; controles remotos para playback, próxima, fila, letras, marcação e Bíblia; player YouTube incorporado oficial; saída de texto via Presentation para monitor secundário compatível.
+- UI Android/DeX foi ampliada com conexão IP/PIN, pesquisa/YouTube, editor/biblioteca, ferramentas de marcação, Bíblia e projeção externa.
+- Limites: PC Windows ativo para comandos remotos; embed YouTube com políticas/anúncios; sincronização temporal executada no PC; Bíblia primeira consulta online; Presentation precisa de validação física; biblioteca local não baixa áudio; APK debug não release assinada.
+- O build #5 só validou a fundação anterior. Builds posteriores (#7 em diante) foram acionados para os novos commits e precisam ser acompanhados; não distribuir como pronto antes de build verde do HEAD atual.
+- Preferência operacional: não solicitar testes fragmentados. Depois de build final verde, entregar um APK único e checklist integrado para o usuário executar quando montar o DeX, retornando com pequenas correções em lote.
