@@ -476,6 +476,7 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
 
 @Composable
 private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val receiver = remember { WebDesktopReceiver() }
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
@@ -508,16 +509,11 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
                         }
                     }
                 }) { Text(if (receiver.isRunning()) "Desligar receptor" else "Iniciar receptor") }
-                if (receiverUrl.isNotBlank()) {
-                    OutlinedButton(onClick = {
-                        androidx.compose.ui.platform.LocalClipboardManager
-                    }) { Text("Endereço disponível abaixo") }
-                }
             }
             if (receiverUrl.isNotBlank()) {
                 Text(receiverUrl, color = Cyan, fontSize = 12.sp)
                 TextButton(onClick = {
-                    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(receiverUrl))
                 }) { Text("Copiar endereço") }
             }
             Text(receiverStatus, color = fg, fontSize = 12.sp)
