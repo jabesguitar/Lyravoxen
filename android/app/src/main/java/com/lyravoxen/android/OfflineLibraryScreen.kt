@@ -16,11 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lyravoxen.android.data.OfflineRequestCopy
-import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,8 +69,7 @@ internal fun OfflineLibraryScreen(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(copies, key = { it.localPath }) { entry ->
-                    val localFile = File(entry.localPath)
-                    val exists = localFile.isFile && entry.requestId !in unavailableIds
+                    val exists = entry.requestId !in unavailableIds
                     val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                     val savedAt = date.format(Date(entry.savedAt))
                     val expiresAt = date.format(Date(entry.expiresAt))
