@@ -539,3 +539,12 @@ Não tocar em `main` nem nos arquivos Windows. Não afirmar compatibilidade fís
 - CI #85 passou no commit d0d8877854b83455e32738fdfa67d41cd386235e. Testes JUnit, assembleDebug e upload passaram.
 - Artefato ID 15677649969, 12.780.298 bytes, SHA-256 3011d712427161d5e4fb2073674c79926c9800debb88d9dc33c35238b2ba7541. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47019786826
 - Pendência: testar associação/retorno em aparelho físico e garantir que as permissões SAF continuam válidas após reinício e mudança de provedor de arquivos.
+
+
+## VALIDAÇÃO — CI #87 (03/12/2026)
+
+- CI #87 terminou com sucesso após repetir o job que havia falhado temporariamente por HTTP 429 no Maven Central. Não houve erro de código na primeira tentativa; retry passou.
+- Commit: 137a619ec1558a0c213900a0e75438c8ca38febc. Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47020334921
+- APK artifact ID 15678519720, tamanho 12.780.471 bytes, SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b.
+- Inclui persistência de fila de áudio por SavedSong, limpeza de fila ao carregar música sem áudio, UI mostrando contagem de faixas vinculadas e workflow com JUnit AudioQueueStore.
+- Próxima etapa: testes unitários de breakpoints do desktop e exibição da faixa atual no painel do telefone; hardware ainda não testado.
