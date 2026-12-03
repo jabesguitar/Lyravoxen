@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -20,21 +22,25 @@ class RequestTokenVault(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    fun load(): String {
+    suspend fun load(): String = withContext(Dispatchers.IO) {
         val encrypted = preferences.getString(ENCRYPTED_KEY, null)
         if (!encrypted.isNullOrBlank()) {
             val decrypted = runCatching { decrypt(encrypted) }.getOrNull()
-            if (!decrypted.isNullOrBlank()) return decrypted
+            if (!decrypted.isNullOrBlank()) return@withContext decrypted
         }
 
         val legacy = preferences.getString(LEGACY_KEY, "").orEmpty()
-        if (legacy.isNotBlank()) save(legacy)
-        return legacy
+        if (legacy.isNotBlank()) saveInternal(legacy)
+        legacy
     }
 
     /** Returns false without deleting the previous token if encryption or disk commit fails. */
-    fun save(token: String): Boolean {
-        if (token.isBlank()) return clear()
+    suspend fun save(token: String): Boolean = withContext(Dispatchers.IO) {
+        saveInternal(token)
+    }
+
+    private fun saveInternal(token: String): Boolean {
+        if (token.isBlank()) return clearInternal()
         return runCatching {
             val encrypted = encrypt(token)
             preferences.edit()
@@ -44,13 +50,15 @@ class RequestTokenVault(context: Context) {
         }.getOrDefault(false)
     }
 
-    fun clear(): Boolean = preferences.edit()
+    suspend fun clear(): Boolean = withContext(Dispatchers.IO) { clearInternal() }
+
+    private fun clearInternal(): Boolean = preferences.edit()
         .remove(ENCRYPTED_KEY)
         .remove(LEGACY_KEY)
         .commit()
 
     /** True only when a legacy plaintext value remains because migration could not commit. */
-    fun hasLegacyPlaintext(): Boolean = preferences.contains(LEGACY_KEY)
+    suspend fun hasLegacyPlaintext(): Boolean = withContext(Dispatchers.IO) { preferences.contains(LEGACY_KEY) }
 
     private fun encrypt(plainText: String): String {
         val payload = try {
