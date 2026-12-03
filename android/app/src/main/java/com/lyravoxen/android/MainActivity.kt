@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
+import com.lyravoxen.android.data.AndroidPowerMonitor
+import com.lyravoxen.android.data.DevicePowerPolicy
+import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
@@ -80,10 +83,23 @@ private val Cyan = Color(0xFF20D5E8)
 private val Muted = Color(0xFF9CB2C9)
 
 class MainActivity : ComponentActivity() {
+    private val powerMonitor by lazy { AndroidPowerMonitor(applicationContext) }
+    private var powerSnapshot by mutableStateOf(DevicePowerSnapshot())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
-        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext)) }
+        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        powerMonitor.start { powerSnapshot = it }
+    }
+
+    override fun onStop() {
+        powerMonitor.stop()
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -93,8 +109,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
+private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: DevicePowerSnapshot) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
     val requestTokenVault = remember { RequestTokenVault(context) }
@@ -482,15 +499,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
-    LaunchedEffect(requestAuto, requestUrl, requestToken) {
+    LaunchedEffect(requestAuto, requestUrl, requestToken, workloadPolicy.requestPollIntervalMs) {
         var failures = 0
         while (true) {
             if (requestAuto && requestUrl.isNotBlank() && requestToken.isNotBlank()) {
                 val ok = syncCloudRequests()
                 failures = if (ok) 0 else failures + 1
-                delay(if (ok) RequestSyncPolicy.POLL_INTERVAL_MS else RequestSyncPolicy.retryDelayMillis(failures))
+                delay(if (ok) workloadPolicy.requestPollIntervalMs else RequestSyncPolicy.retryDelayMillis(failures))
             } else {
-                delay(30_000L)
+                delay(maxOf(30_000L, workloadPolicy.requestPollIntervalMs))
             }
         }
     }
