@@ -198,3 +198,7 @@ A prioridade número 1 é conexão FÍSICA do celular a um dock/adaptador e aber
 3. Validar DP Alt Mode em telefone compatível.
 4. Validar DisplayLink Presenter + adaptador genuíno em telefone OTG sem DP Alt Mode, incluindo exibição de conteúdo `Presentation` e alimentação.
 5. Só depois publicar uma matriz de modelos confirmados. Não inferir compatibilidade apenas pelo conector USB-C.
+### MinSDK e alcance do APK
+- O `minSdk` foi reduzido de 26 para 23 (Android 6.0) na branch Android para ampliar compatibilidade com aparelhos econômicos/antigos, mantendo por enquanto a pilha de dependências já usada.
+- Embora o DisplayLink Presenter anuncie compatibilidade a partir do Android 5.0, isso não significa que o APK Lyravoxen já instale em Android 5.x: a versão atual do APK exige Android 6.0 ou superior.
+- Avaliar API 21 (Android 5.x) depois de auditar as versões de Activity Compose, Compose Material3, Navigation e Lifecycle e comprovar compilação e inicialização.
