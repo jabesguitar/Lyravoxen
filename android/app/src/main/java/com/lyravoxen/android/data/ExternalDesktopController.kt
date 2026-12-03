@@ -75,7 +75,8 @@ class ExternalDesktopController(
     private val onBlockStep: (Int) -> Unit = {},
     private val onAudioToggle: () -> Unit = {},
     private val onAudioPrevious: () -> Unit = {},
-    private val onAudioNext: () -> Unit = {}
+    private val onAudioNext: () -> Unit = {},
+    private val desktopContent: (@Composable () -> Unit)? = null
 ) : DisplayManager.DisplayListener {
     private val hostContext = context
     private val appContext = context.applicationContext
@@ -169,7 +170,7 @@ class ExternalDesktopController(
         }
         val display = connected ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
             }
@@ -190,7 +191,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
             }
@@ -237,7 +238,8 @@ class ExternalDesktopController(
         private val onAudioToggle: () -> Unit,
         private val onAudioPrevious: () -> Unit,
         private val onAudioNext: () -> Unit,
-        private val onStopped: (Int) -> Unit
+        private val onStopped: (Int) -> Unit,
+        private val desktopContent: (@Composable () -> Unit)?
     ) : Presentation(appContext, display) {
         private var current by mutableStateOf(initial)
 
@@ -253,18 +255,23 @@ class ExternalDesktopController(
                 isFocusable = true
                 isFocusableInTouchMode = true
                 setContent {
-                    MaterialTheme {
-                        DesktopWorkspace(
-                            snapshot = current,
-                            onSection = { section ->
-                                current = current.copy(section = section)
-                                onSectionSelected(section)
-                            },
-                            onBlockStep = onBlockStep,
-                            onAudioToggle = onAudioToggle,
-                            onAudioPrevious = onAudioPrevious,
-                            onAudioNext = onAudioNext
-                        )
+                    val liveContent = desktopContent
+                    if (liveContent != null) {
+                        liveContent()
+                    } else {
+                        MaterialTheme {
+                            DesktopWorkspace(
+                                snapshot = current,
+                                onSection = { section ->
+                                    current = current.copy(section = section)
+                                    onSectionSelected(section)
+                                },
+                                onBlockStep = onBlockStep,
+                                onAudioToggle = onAudioToggle,
+                                onAudioPrevious = onAudioPrevious,
+                                onAudioNext = onAudioNext
+                            )
+                        }
                     }
                 }
             }

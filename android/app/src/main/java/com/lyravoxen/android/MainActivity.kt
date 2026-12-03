@@ -99,29 +99,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
-    val externalDesktop = remember {
-        ExternalDesktopController(
-            context,
-            onSectionSelected = { section ->
-                selected = Workspace.values().firstOrNull { it.label == section }?.name ?: selected
-            },
-            onBlockStep = { delta ->
-                val blocks = splitStanzas(lyrics)
-                if (blocks.isNotEmpty()) {
-                    currentBlock = (currentBlock + delta).coerceIn(0, blocks.lastIndex)
-                    projectedText = blocks[currentBlock]
-                    
-                }
-            },
-            onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() },
-            onAudioPrevious = { ExternalDesktopAudioBridge.onPrevious?.invoke() },
-            onAudioNext = { ExternalDesktopAudioBridge.onNext?.invoke() }
-        )
-    }
-    DisposableEffect(externalDesktop) {
-        externalDesktop.start()
-        onDispose { externalDesktop.close() }
-    }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         WebDesktopReceiverHolder.instance.update(
@@ -224,28 +201,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             }
         }
     }
-    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, selected, title, artist, lyrics, projectedText, currentBlock) {
-        val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
-        externalDesktop.update(
-            DesktopSnapshot(
-                section = section,
-                title = title,
-                artist = artist,
-                lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
-                status = "Modo Android independente",
-                blocks = splitStanzas(lyrics),
-                currentBlock = currentBlock,
-                audioTitle = currentAudioTrack.ifBlank { localAudioName },
-                audioPlaying = audioPlaying,
-                audioQueueCount = AudioQueueStore.decode(localAudioUris).size,
-                bibleReference = bibleChapter?.let { "${it.book} ${it.chapter}" } ?: bibleReference,
-                bibleVersion = bibleChapter?.version ?: bibleVersion,
-                bibleText = bibleChapter?.verses?.mapIndexed { index, verse -> "${index + 1}. $verse" }?.joinToString("\n").orEmpty(),
-                nextQuery = search,
-                remoteStatus = remoteStatus
-            )
-        )
-    }
     fun loadSavedSong(song: SavedSong) {
         title = song.title
         artist = song.artist
@@ -312,6 +267,138 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
         }
     }
 
+    val externalDesktop = remember {
+        lateinit var controller: ExternalDesktopController
+        controller = ExternalDesktopController(
+            context,
+            onSectionSelected = { section ->
+                selected = Workspace.values().firstOrNull { it.label == section }?.name ?: selected
+            },
+            onBlockStep = { delta ->
+                val blocks = splitStanzas(lyrics)
+                if (blocks.isNotEmpty()) {
+                    currentBlock = (currentBlock + delta).coerceIn(0, blocks.lastIndex)
+                    projectedText = blocks[currentBlock]
+                }
+            },
+            onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() },
+            onAudioPrevious = { ExternalDesktopAudioBridge.onPrevious?.invoke() },
+            onAudioNext = { ExternalDesktopAudioBridge.onNext?.invoke() },
+            desktopContent = {
+                val desktopBg = if (light) Color(0xFFF1F5FA) else Navy
+                val desktopSurface = if (light) Color.White else Panel
+                val desktopFg = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
+                val desktopAccent = if (light) Color(0xFF087F9D) else Cyan
+                MaterialTheme(
+                    colorScheme = if (light) lightColorScheme(primary = desktopAccent, background = desktopBg, surface = desktopSurface, onSurface = desktopFg, onBackground = desktopFg)
+                    else darkColorScheme(primary = desktopAccent, background = desktopBg, surface = desktopSurface, onSurface = desktopFg, onBackground = desktopFg)
+                ) {
+                    Row(
+                        Modifier.fillMaxSize().background(desktopBg).padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(
+                            Modifier.width(215.dp).fillMaxHeight().background(desktopSurface, RoundedCornerShape(18.dp)).padding(12.dp)
+                        ) {
+                            Text("LYRAVOXEN", color = desktopFg, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                            Text("ANDROID • DESKTOP", color = desktopAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Muted.copy(alpha = .25f))
+                            Workspace.values().forEach { tab ->
+                                NavigationDrawerItem(
+                                    label = { Text(tab.label) },
+                                    selected = selected == tab.name,
+                                    onClick = { selected = tab.name },
+                                    modifier = Modifier.height(48.dp),
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = desktopAccent.copy(alpha = .18f),
+                                        selectedTextColor = desktopFg,
+                                        unselectedTextColor = desktopFg
+                                    )
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Tema claro", color = desktopFg, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                Switch(light, { light = it; saveSettings() })
+                            }
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            Header(desktopFg, desktopAccent, true)
+                            Spacer(Modifier.height(10.dp))
+                            MainPanel(
+                                selected, true, desktopFg, desktopSurface, desktopAccent,
+                                address, { address = it; saveSettings() },
+                                pin, { pin = it; saveSettings() },
+                                remoteStatus, busy, { send("state") }, { send("live") },
+                                { command, arg -> send(command, arg) },
+                                title, { title = it }, artist, { artist = it },
+                                url, { url = it }, lyrics, { lyrics = it },
+                                { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                                savedSongs, { song -> loadSavedSong(song) },
+                                { song -> store.delete(song.id); savedSongs = store.all() },
+                                search, { search = it },
+                                currentBlock, { idx, block -> currentBlock = idx; projectedText = block },
+                                projectedText, bibleBooks, bibleVersion, { bibleVersion = it },
+                                bibleReference, { bibleReference = it }, bibleChapter, bibleStatus,
+                                { loadBibleBooks() }, { book, chapter -> loadBibleChapter(book, chapter) },
+                                bibleBookIndex, chapterNumber,
+                                { delta ->
+                                    val index = (bibleBookIndex + delta).coerceIn(0, bibleBooks.lastIndex)
+                                    bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
+                                },
+                                { delta ->
+                                    bibleBooks.getOrNull(bibleBookIndex)?.let {
+                                        loadBibleChapter(it, (chapterNumber + delta).coerceIn(1, it.chapters))
+                                    }
+                                },
+                                { projectionStatus = controller.toggle() }, projectionStatus,
+                                { audioPicker.launch(arrayOf("audio/*")) },
+                                {
+                                    if (audioController?.isPlaying == true) audioController?.pause()
+                                    else audioController?.let {
+                                        if (it.playbackState == Player.STATE_ENDED) it.seekTo(0)
+                                        it.play()
+                                    }
+                                },
+                                { audioController?.seekToPreviousMediaItem() },
+                                { audioController?.seekToNextMediaItem() },
+                                localAudioName, currentAudioTrack, audioPlaying,
+                                AudioQueueStore.decode(localAudioUris).size
+                            )
+                        }
+                    }
+                }
+            }
+        )
+        controller
+    }
+    DisposableEffect(externalDesktop) {
+        externalDesktop.start()
+        onDispose { externalDesktop.close() }
+    }
+    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, selected, title, artist, lyrics, projectedText, currentBlock) {
+        val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
+        externalDesktop.update(
+            DesktopSnapshot(
+                section = section,
+                title = title,
+                artist = artist,
+                lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
+                status = "Modo Android independente",
+                blocks = splitStanzas(lyrics),
+                currentBlock = currentBlock,
+                audioTitle = currentAudioTrack.ifBlank { localAudioName },
+                audioPlaying = audioPlaying,
+                audioQueueCount = AudioQueueStore.decode(localAudioUris).size,
+                bibleReference = bibleChapter?.let { "${it.book} ${it.chapter}" } ?: bibleReference,
+                bibleVersion = bibleChapter?.version ?: bibleVersion,
+                bibleText = bibleChapter?.verses?.mapIndexed { index, verse -> "${index + 1}. $verse" }?.joinToString("\n").orEmpty(),
+                nextQuery = search,
+                remoteStatus = remoteStatus
+            )
+        )
+    }
+
     MaterialTheme(colorScheme = if (light) lightColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)
         else darkColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
@@ -320,7 +407,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.width(215.dp).fillMaxHeight().background(surface, RoundedCornerShape(18.dp)).padding(12.dp)) {
                         Text("LYRAVOXEN", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                        Text("ANDROID • DEX", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("ANDROID • DESKTOP", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Muted.copy(alpha = .25f))
                         Workspace.values().forEach { tab ->
                             NavigationDrawerItem(label = { Text(tab.label) }, selected = selected == tab.name,
@@ -394,7 +481,7 @@ private fun Header(fg: Color, accent: Color, wide: Boolean) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Lyravoxen", color = fg, fontSize = if (wide) 25.sp else 21.sp, fontWeight = FontWeight.ExtraBold)
-            Text(if (wide) "Central de operação • Android/DeX" else "Central de operação", color = accent, fontSize = 11.sp)
+            Text(if (wide) "Central de operação • Android Desktop" else "Central de operação", color = accent, fontSize = 11.sp)
         }
         Surface(color = accent.copy(alpha = .13f), shape = RoundedCornerShape(20.dp)) {
             Text("MODO ADAPTATIVO", color = accent, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), fontSize = 9.sp, fontWeight = FontWeight.Bold)
