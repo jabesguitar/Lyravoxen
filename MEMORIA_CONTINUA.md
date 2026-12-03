@@ -1061,3 +1061,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - AndroidLibraryStore guarda metadados de música/lyrics e URIs, mas não é armazenamento de bytes de download nem gerenciador de expiração.
 - Próxima implementação proposta: novo OfflineRequestStore separado, usando SAF/ContentResolver para bytes e URI persistida, metadados receivedAt/savedAt/expiresAt/sourceUrl/status, opções TTL 7/14/30 dias, limpeza apenas de cópias expiradas, mantendo a inbox original independente. Download somente para URLs diretas permitidas e arquivo verificado; YouTube deve permanecer como link/preparação online, não fingir que baixou áudio.
 - Antes de codificar, desenhar tratamento de duplicidade, permissões SAF revogadas, falta de espaço, rede interrompida e rollback sem remover o pedido original.
+
+
+### Atualização do Build #166 — compilação aprovada, instrumentação ativa (03/12/2026)
+- Run 47145048035: checkout, JDK, SDK, Gradle e etapa compileDebugKotlin/testDebugUnitTest concluíram success.
+- KVM/TCG setup concluído success.
+- connectedDebugAndroidTest em andamento; assembleDebug e upload de APK/relatórios aguardam.
+- Nenhum artefato #166 listado na última consulta. Resultado global ainda in_progress.
