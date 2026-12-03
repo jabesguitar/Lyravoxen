@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import android.content.Context
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -151,26 +152,17 @@ class OfflineRequestStoreInstrumentedTest {
     fun replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot() {
         val externalFile = File(context.cacheDir, "lyravoxen-old-copy-outside.bin").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText(indexJson(externalFile, expiresAt = System.currentTimeMillis() + DAY_MS))
+        val replacement = File(root, "replacement.mp3").apply { writeBytes(validMp3()) }
 
-        val replacementFile = File(root, "replacement.mp3").apply { writeBytes(validMp3()) }
-        val replacementRecord = indexObject("request-1", replacementFile, expiresAt = System.currentTimeMillis() + DAY_MS)
-        val replacement = OfflineRequestCopy(
+        val result = store.importAudio(
             requestId = "request-1",
             title = "Substituída",
-            sourceUrl = "content://instrumented-test/audio",
-            localPath = replacementFile.absolutePath,
-            mimeType = "audio/mpeg",
-            sizeBytes = replacementFile.length(),
-            sha256 = sha256(replacementFile.readBytes()),
-            savedAt = 2L,
-            expiresAt = System.currentTimeMillis() + DAY_MS,
-            ttlDays = 14,
-            imported = true
+            uri = Uri.fromFile(replacement),
+            ttlDays = 14
         )
 
-        assertEquals("request-1", replacement.requestId)
-        assertTrue(externalFile.isFile)
-        assertTrue(replacementFile.isFile)
+        assertTrue(result.isSuccess)
+        assertTrue("An index record must not authorize deletion outside the private store", externalFile.isFile)
         assertEquals(1, store.all().size)
         externalFile.delete()
     }
