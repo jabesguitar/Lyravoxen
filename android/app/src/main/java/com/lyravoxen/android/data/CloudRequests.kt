@@ -221,8 +221,73 @@ class CloudRequestsClient {
 /** Persistent local inbox. Requests remain visible and actionable while the network is unavailable. */
 class CloudRequestStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("lyravoxen_cloud_requests", Context.MODE_PRIVATE)
+    private val mutations = kotlinx.coroutines.sync.Mutex()
 
-    fun all(): List<SongRequest> = runCatching {
+    suspend fun all(): List<SongRequest> = withContext(Dispatchers.IO) {
+        readAll()
+    }
+
+    suspend fun cloudVersion(): String = withContext(Dispatchers.IO) {
+        prefs.getString("cloud_version", "") ?: ""
+    }
+
+    suspend fun setCloudVersion(value: String) = withContext(Dispatchers.IO) {
+        mutations.withLock {
+            check(prefs.edit().putString("cloud_version", value).commit()) {
+                "Não foi possível atualizar a versão da caixa de pedidos."
+            }
+        }
+    }
+
+    suspend fun merge(batch: CloudRequestBatch): Int = withContext(Dispatchers.IO) {
+        mutations.withLock {
+            val pending = readAll().toMutableList()
+            val seenIds = prefs.getStringSet("seen_cloud_ids", emptySet()).orEmpty().toMutableSet()
+            val seenUrls = readSeenUrls()
+            val now = System.currentTimeMillis()
+            val added = mutableListOf<SongRequest>()
+            batch.items.forEach { envelope ->
+                if (!seenIds.add(envelope.id)) return@forEach
+                RequestMessageParser.parse(envelope.text, envelope.id, envelope.receivedAt).forEach { request ->
+                    if (request.url.isBlank()) {
+                        added.add(request)
+                    } else {
+                        val key = request.url.lowercase(Locale.ROOT)
+                        if (!seenUrls.containsKey(key)) {
+                            seenUrls[key] = now
+                            added.add(request)
+                        }
+                    }
+                }
+            }
+            val seenArray = JSONArray()
+            seenUrls.entries.sortedBy { it.value }.takeLast(1000)
+                .forEach { entry -> seenArray.put(JSONObject().put("url", entry.key).put("at", entry.value)) }
+            val pendingArray = JSONArray()
+            (pending + added).forEach { item ->
+                pendingArray.put(item.toJson())
+            }
+            val saved = prefs.edit()
+                .putString("pending", pendingArray.toString())
+                .putStringSet("seen_cloud_ids", seenIds.toList().takeLast(1000).toSet())
+                .putString("seen_urls", seenArray.toString())
+                .commit()
+            check(saved) { "Não foi possível salvar os pedidos recebidos." }
+            added.size
+        }
+    }
+
+    suspend fun remove(id: String) = withContext(Dispatchers.IO) {
+        mutations.withLock {
+            val pendingArray = JSONArray()
+            readAll().filterNot { it.id == id }.forEach { pendingArray.put(it.toJson()) }
+            check(prefs.edit().putString("pending", pendingArray.toString()).commit()) {
+                "Não foi possível remover o pedido local."
+            }
+        }
+    }
+
+    private fun readAll(): List<SongRequest> = runCatching {
         val array = JSONArray(prefs.getString("pending", "[]"))
         (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
@@ -230,55 +295,6 @@ class CloudRequestStore(context: Context) {
                 item.optString("name"), item.optString("url"), item.optLong("receivedAt"), item.optString("rawText"))
         }.sortedBy { it.receivedAt }
     }.getOrDefault(emptyList())
-
-    fun cloudVersion(): String = prefs.getString("cloud_version", "") ?: ""
-    fun setCloudVersion(value: String) { prefs.edit().putString("cloud_version", value).apply() }
-
-    @Synchronized
-    fun merge(batch: CloudRequestBatch): Int {
-        val pending = all().toMutableList()
-        val seenIds = prefs.getStringSet("seen_cloud_ids", emptySet()).orEmpty().toMutableSet()
-        val seenUrls = readSeenUrls()
-        val now = System.currentTimeMillis()
-        val added = mutableListOf<SongRequest>()
-        batch.items.forEach { envelope ->
-            if (!seenIds.add(envelope.id)) return@forEach
-            RequestMessageParser.parse(envelope.text, envelope.id, envelope.receivedAt).forEach { request ->
-                if (request.url.isBlank()) added.add(request)
-                else {
-                    val key = request.url.lowercase(Locale.ROOT)
-                    if (!seenUrls.containsKey(key)) {
-                        seenUrls[key] = now
-                        added.add(request)
-                    }
-                }
-            }
-        }
-        val seenArray = JSONArray()
-        seenUrls.entries.sortedBy { it.value }.takeLast(1000)
-            .forEach { entry -> seenArray.put(JSONObject().put("url", entry.key).put("at", entry.value)) }
-        val pendingArray = JSONArray()
-        (pending + added).forEach { item ->
-            pendingArray.put(JSONObject().put("id", item.id).put("cloudId", item.cloudId)
-                .put("group", item.group).put("name", item.name).put("url", item.url)
-                .put("receivedAt", item.receivedAt).put("rawText", item.rawText))
-        }
-        prefs.edit().putString("pending", pendingArray.toString())
-            .putStringSet("seen_cloud_ids", seenIds.toList().takeLast(1000).toSet())
-            .putString("seen_urls", seenArray.toString()).apply()
-        return added.size
-    }
-
-    @Synchronized
-    fun remove(id: String) {
-        val array = JSONArray()
-        all().filterNot { it.id == id }.forEach { item ->
-            array.put(JSONObject().put("id", item.id).put("cloudId", item.cloudId)
-                .put("group", item.group).put("name", item.name).put("url", item.url)
-                .put("receivedAt", item.receivedAt).put("rawText", item.rawText))
-        }
-        prefs.edit().putString("pending", array.toString()).apply()
-    }
 
     private fun readSeenUrls(): MutableMap<String, Long> {
         val limit = System.currentTimeMillis() - 2L * 24L * 60L * 60L * 1000L
@@ -292,4 +308,8 @@ class CloudRequestStore(context: Context) {
             }
         }.toMutableMap()
     }
+
+    private fun SongRequest.toJson(): JSONObject = JSONObject()
+        .put("id", id).put("cloudId", cloudId).put("group", group).put("name", name)
+        .put("url", url).put("receivedAt", receivedAt).put("rawText", rawText)
 }
