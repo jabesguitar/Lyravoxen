@@ -278,3 +278,11 @@ O Lyravoxen pode reduzir o trabalho que ele próprio executa e melhorar sua recu
 
 ---
 **Regra de continuidade:** sempre consultar este documento e `RETOMADA_ATUAL.md` antes de iniciar nova etapa; continuar do HEAD real, nunca reconstruir o projeto do zero.
+
+
+## Atualização de implementação — StrictMode (03/12/2026)
+
+- Freeze Guard inicial implementado em MainActivity: StrictMode detecta disk reads, disk writes e network na main thread, somente quando ApplicationInfo.FLAG_DEBUGGABLE está ativo; violações são registradas via penaltyLog, sem penalidade fatal.
+- Commits: 906a346ebb62600090866504cc2f039877fd140b e 6db6e72405ca4e9d8dea706de5efc791370b5ca5.
+- O run #240 (47177962612) testa o commit 9fa3e478, portanto não contém esta camada StrictMode. Na última consulta, compilação passou e instrumentação estava em andamento.
+- A validação CI do HEAD 6db6e72 ainda precisa ser confirmada.
