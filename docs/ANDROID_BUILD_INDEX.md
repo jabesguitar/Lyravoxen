@@ -669,3 +669,21 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #205 falhou antes da instrumentação: compilador Kotlin não inferiu o tipo do row passado a MatrixCursor.addRow; agora explicitado Array<Any?>.
 - #206: setup completo, compileDebugKotlin/testDebugUnitTest em andamento no último poll; aguardar XML de 42 unitários +11 instrumentados e APK.
 - #183 continua como último build integralmente aprovado até esse novo fluxo ser validado.
+
+## 03/12/2026 — Atualização operacional após #174 e #209
+
+| Build | Run | Commit | Estado verificado |
+|---|---:|---|---|
+| #174 | 47151164052 | ff1801ceb2343869e305dfcf293e5edddb8725d8 | SUCCESS completo; 42 unitários +1 instrumentado; APK 15748084880; reports 15750330952 |
+| #206 | 47162696191 | 17a3f33505d52d59b0c503cadc9b0b6631f4de2e | FAILURE instrumentação SAF: ContentResolver não reconheceu fixture como áudio |
+| #207 | 47164333106 | 9249fd90c21052eac9a16d6dba84d488ad8918e0 | FAILURE compileDebugAndroidTestKotlin: queryRoots(projection) ausente no provider de teste |
+| #208 | 47164480446 | cb5c8b58e33a64ea24b0869a80d8eb23cadc0124 | FAILURE mesma assinatura queryRoots(projection); warnings D8/R8 metadata no dexing de androidTest |
+| #209 | 47166127254 | f88de1e13d045ad3d6a18aff55785279a5b89fea | Durante esta sessão: compile principal e setup KVM/TCG SUCCESS; connectedDebugAndroidTest in_progress; APK/artifacts pendentes |
+
+### Correção #209 em análise
+- Commit f88de1e13d045ad3d6a18aff55785279a5b89fea corrige exclusivamente o DocumentsProvider em src/androidTest: queryRoots recebe a projeção e retorna apenas as colunas pedidas.
+- Último estado no meio da sessão: run ativo; o endpoint temporário de logs retornou BlobNotFound enquanto o job seguia ativo. Reconsultar run 47166127254 antes de classificar.
+- XMLs ainda não foram verificados. Contagem prevista é 42 unitários +11 instrumentados, mas a contagem final só vale após ler os relatórios publicados.
+- #183 (run 47157638705) permanece como referência integralmente aprovada para OfflineRequestStore (42+10), não aprova a tela Biblioteca Offline posterior nem o provider SAF mais novo.
+
+Consulte RETOMADA_ATUAL.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS.md para sequência/retomada. Não alterar Windows ou main.
