@@ -231,7 +231,9 @@ class ExternalDesktopController(
         override fun onCreate(savedInstanceState: android.os.Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            setContentView(ComposeView(presentationContext).apply {
+            val desktopView = ComposeView(presentationContext).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
                 setContent {
                     MaterialTheme {
                         DesktopWorkspace(
@@ -247,7 +249,9 @@ class ExternalDesktopController(
                         )
                     }
                 }
-            })
+            }
+            setContentView(desktopView)
+            desktopView.requestFocus()
         }
 
         override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
