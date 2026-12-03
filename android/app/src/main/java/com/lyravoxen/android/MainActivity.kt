@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
-import com.lyravoxen.android.data.ExternalProjectionController
 import com.lyravoxen.android.data.ExternalDesktopController
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.WebDesktopReceiverHolder
@@ -86,9 +85,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
-    val projection = remember { ExternalProjectionController(context) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
-    DisposableEffect(projection) { onDispose { projection.close() } }
     val externalDesktop = remember {
         ExternalDesktopController(
             context,
@@ -100,7 +97,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 if (blocks.isNotEmpty()) {
                     currentBlock = (currentBlock + delta).coerceIn(0, blocks.lastIndex)
                     projectedText = blocks[currentBlock]
-                    projection.update(projectedText)
+                    
                 }
             }
         )
@@ -196,14 +193,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
                             savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
                             { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
-                            currentBlock, { idx, block -> currentBlock = idx; projectedText = block; projection.update(block) },
+                            currentBlock, { idx, block -> currentBlock = idx; projectedText = block;  },
                             projectedText, bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
                             bibleChapter, bibleStatus, { loadBibleBooks() }, { book, chapter -> loadBibleChapter(book, chapter) },
                             bibleBookIndex, chapterNumber, { d ->
                                 val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                                 bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
                             }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
-                            { projectionStatus = projection.open() }, projectionStatus)
+                            { projectionStatus = externalDesktop.toggle() }, projectionStatus)
                     }
                 }
             } else {
@@ -226,7 +223,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
                             bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
                         }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } },
-                            { projectionStatus = projection.open() }, projectionStatus)
+                            { projectionStatus = externalDesktop.toggle() }, projectionStatus)
                 }
             }
         }
