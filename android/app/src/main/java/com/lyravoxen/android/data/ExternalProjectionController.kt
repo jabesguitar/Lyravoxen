@@ -23,6 +23,10 @@ class ExternalProjectionController(private val context: Context) {
     }
 
     fun open(): String {
+        if (presentation != null) {
+            close()
+            return "Tela de projeção externa fechada."
+        }
         val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
             .firstOrNull { it.state == Display.STATE_ON }
             ?: return "O Android não disponibilizou uma tela externa independente. Confira se o monitor/dock está em modo de área de trabalho estendida."
