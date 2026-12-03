@@ -350,3 +350,12 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 - Motivo: aparelhos e monitores conectados com densidade alta podem reportar largura lógica inferior a 850dp mesmo em 720p; 600dp é um limiar mais inclusivo para ativar a disposição em duas colunas/desktop. O shell externo Presentation permanece separado e já usa layout próprio.
 - A mudança precisa ser validada visualmente em 4:3, 16:9, 720p, 1080p e diferentes densidades; o breakpoint não garante que todos os painéis tenham proporção ideal sem esses testes.
 - CI associado: run #48, ID `47014874054`, commit `bfce4da`; aguardar conclusão.
+
+
+## 03/12/2026 — CI #48 e tratamento de hot-plug
+
+O build #48 (run ID 47014874054) foi concluído com sucesso em bfce4da5446ac573312508db3c4be5f36b975269. A compilação, geração do APK e upload foram aprovados. Artefato debug ID 15675414934; SHA-256 9c72fb101ef8a72f58979b10f4d7854b12051b0ca5e3ff5f08116985efccbb63.
+
+Depois desse build, o controller foi atualizado para selecionar o monitor Presentation ligado com maior resolução, verificar validade/estado em hot-plug e alterações de display, e recuperar a janela quando o monitor é removido ou reconectado. A Ajuda distingue explicitamente o modo Presentation independente do modo de espelhamento DisplayLink Presenter, recomendando paisagem para espelhamento. Commits: 7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35 e a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a. Aguardar próximo CI para validar esses dois commits.
+
+O breakpoint 600dp é uma heurística inicial, não garantia de layout perfeito em toda densidade, proporção ou resolução. Validar 4:3, 16:9, 720p, 1080p e escalas de densidade distintas. Compatibilidade física depende de modelo, porta, chipset, dock e firmware; a compilação não comprova sinal HDMI.
