@@ -288,3 +288,11 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Presentation externa agora renderiza a interface completa e interativa do Lyravoxen usando o mesmo estado Compose do telefone: Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca, áudio e controle remoto. F1–F5 e navegação de blocos preservadas. Branding usa Android Desktop, sem depender de DeX.
 - #121 acrescenta owners de lifecycle/saved-state ao ComposeView; aguarda CI. #122 adiciona testes de atalhos de teclado; aguarda CI.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-120.md`. Sem teste físico ainda.
+
+
+
+## Documentação de validação física e rota Direct
+
+- Criado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com 20 testes de DP Alt Mode/Presentation e 8 testes futuros de DisplayLink Direct, todos marcados pendentes/bloqueados corretamente até hardware/licença.
+- DisplayLink Direct 2.1.0 tem integração Android sem root, mas o sample Android oficial requer API36+ e ARM64; núcleo SDK API21+ conforme docs. A Synaptics posiciona a solução para handset como enterprise e direciona a Sales. Licença/produção/custo não confirmados; não integrar binários ainda. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
+- Existe alternativa comunitária libdlo/udlfb para chips DisplayLink DL-1x0/DL-1x5 antigos, mas é legado e GPL/LGPL; apenas pesquisa experimental, não rota principal.
