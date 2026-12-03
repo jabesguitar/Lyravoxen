@@ -90,3 +90,9 @@ DisplayLink Presenter é um app/driver de terceiro e exige hardware DisplayLink 
 Android 16 QPR3 connected display e AOSP desktop windowing são recursos do sistema em modelos suportados; não são universais. O desktop Lyravoxen próprio deve funcionar pelo API pública `Presentation` quando houver display secundário, inclusive sem o modo DeX do fabricante.
 
 Referências: https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/desktop-windowing ; https://developer.android.com/reference/android/hardware/display/DisplayManager ; https://www.synaptics.com/products/displaylink-graphics/downloads/android ; https://support.displaylink.com/knowledgebase/articles/557862-known-issues-and-limitations-with-displaylink-for
+
+## Camada de reprodução local — implementação inicial (03/12/2026)
+
+A versão Android começou a incorporar reprodução de arquivos locais com Media3 ExoPlayer e MediaSessionService, usando Storage Access Framework para selecionar áudio sem permissões amplas de armazenamento. A UI básica de reproduzir/pausar fica na área Letras; o URI e o acesso persistente são armazenados em preferências. A arquitetura mantém o arquivo na origem selecionada, não copia nem baixa áudio protegido. O serviço foi configurado para reprodução em segundo plano e integração com controles de mídia do sistema.
+
+Estado: implementação submetida ao CI #56 (run ID 47015797001); compilação ainda não confirmada na última consulta. Não tratar como funcionalmente validada até build bem-sucedido e teste em aparelhos reais. Próximas extensões: playlist/metadata, busca de áudio local, estado compartilhado com Presentation e integração com a fila de músicas.
