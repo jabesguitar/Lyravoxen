@@ -201,3 +201,15 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - AndroidLibraryStore guarda metadados de música/lyrics e URIs, mas não é armazenamento de bytes de download nem gerenciador de expiração.
 - Próxima implementação proposta: novo OfflineRequestStore separado, usando SAF/ContentResolver para bytes e URI persistida, metadados receivedAt/savedAt/expiresAt/sourceUrl/status, opções TTL 7/14/30 dias, limpeza apenas de cópias expiradas, mantendo a inbox original independente. Download somente para URLs diretas permitidas e arquivo verificado; YouTube deve permanecer como link/preparação online, não fingir que baixou áudio.
 - Antes de codificar, desenhar tratamento de duplicidade, permissões SAF revogadas, falta de espaço, rede interrompida e rollback sem remover o pedido original.
+
+---
+
+## Pedidos — biblioteca offline Android (implementada no código, aguardando CI/hardware)
+- [Parcial, aguardando validação] cópia local real de arquivos de áudio diretos HTTP/HTTPS; sem baixar YouTube/streaming.
+- [Parcial, aguardando validação] importação MP3/WAV/áudio existente pela SAF, copiada ao diretório app-private.
+- [Implementada no código] TTL selecionável 7/14/30 dias, padrão 14, datas expiresAt, limpeza de cópias vencidas; periodicidade de cleanup ainda pendente.
+- [Implementada no código] pedido inbox original preservado durante download/importação e em falhas; descarte da inbox é ação separada.
+- [Implementada no código] validação do host, HTTPS, redirecionamento, MIME, tamanho máximo 100 MiB e magic bytes de áudio, SHA-256 e publicação de temporário só após sucesso.
+- [Pendente] validação CI do HEAD final, transferência real, armazenamento cheio/interrompido, reboot e teste em telefone.
+- [Pendente] UI separada de biblioteca para reproduzir, visualizar vencimento e excluir cópias.
+- [Pendente] integrar cópias ao Media3 queue sem autoplay e sem perder associação do pedido.
