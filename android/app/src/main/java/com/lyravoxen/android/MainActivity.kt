@@ -49,6 +49,7 @@ import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
+import com.lyravoxen.android.data.RequestCommandAckPolicy
 import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.CloudRequestStore
