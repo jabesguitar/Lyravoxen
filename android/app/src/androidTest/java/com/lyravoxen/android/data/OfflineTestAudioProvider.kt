@@ -5,22 +5,36 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
-import java.io.File
 
 /**
- * Test-only content provider for exercising the same ContentResolver metadata and stream
- * contract used after a user selects a document through Android's system file picker.
- *
- * This deliberately is not a DocumentsProvider: DocumentsProvider must be protected by the
- * system-only MANAGE_DOCUMENTS permission and is not directly callable by ordinary test apps.
+ * Test-only ContentProvider for the ContentResolver contract used after a document is selected.
+ * The fixture is transferred over Binder and streamed through a pipe; no cross-package cache
+ * directory or privileged DocumentsProvider permission is required.
  */
 class OfflineTestAudioProvider : ContentProvider() {
+    @Volatile
+    private var fixtureBytes: ByteArray? = null
+
     override fun onCreate(): Boolean = true
 
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? =
+        when (method) {
+            METHOD_SET_FIXTURE -> {
+                fixtureBytes = extras?.getByteArray(KEY_FIXTURE_BYTES)
+                Bundle().apply { putBoolean(KEY_OK, fixtureBytes != null) }
+            }
+            METHOD_CLEAR_FIXTURE -> {
+                fixtureBytes = null
+                Bundle().apply { putBoolean(KEY_OK, true) }
+            }
+            else -> super.call(method, arg, extras)
+        }
+
     override fun getType(uri: Uri): String? =
-        if (uri.lastPathSegment == DOCUMENT_NAME) AUDIO_MIME else null
+        if (uri.lastPathSegment == DOCUMENT_NAME && fixtureBytes != null) AUDIO_MIME else null
 
     override fun query(
         uri: Uri,
@@ -30,11 +44,11 @@ class OfflineTestAudioProvider : ContentProvider() {
         sortOrder: String?
     ): Cursor {
         require(uri.lastPathSegment == DOCUMENT_NAME)
-        val file = sourceFile()
+        val size = checkNotNull(fixtureBytes) { "Test audio fixture was not configured." }.size.toLong()
         val columns = projection ?: DEFAULT_PROJECTION
         val values = mapOf<String, Any?>(
             OpenableColumns.DISPLAY_NAME to DOCUMENT_NAME,
-            OpenableColumns.SIZE to file.length()
+            OpenableColumns.SIZE to size
         )
         return MatrixCursor(columns).apply {
             addRow(columns.map { values[it] }.toTypedArray())
@@ -43,7 +57,14 @@ class OfflineTestAudioProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         require(uri.lastPathSegment == DOCUMENT_NAME && mode == "r")
-        return ParcelFileDescriptor.open(sourceFile(), ParcelFileDescriptor.MODE_READ_ONLY)
+        val bytes = checkNotNull(fixtureBytes) { "Test audio fixture was not configured." }
+        val (readEnd, writeEnd) = ParcelFileDescriptor.createPipe()
+        Thread({
+            ParcelFileDescriptor.AutoCloseOutputStream(writeEnd).use { output ->
+                output.write(bytes)
+            }
+        }, "offline-test-audio-pipe").start()
+        return readEnd
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? =
@@ -59,18 +80,13 @@ class OfflineTestAudioProvider : ContentProvider() {
         selectionArgs: Array<out String>?
     ): Int = throw UnsupportedOperationException("Read-only test provider")
 
-    private fun sourceFile(): File {
-        val cache = checkNotNull(context).cacheDir.canonicalFile
-        val file = File(cache, SOURCE_FILE_NAME).canonicalFile
-        require(file.path.startsWith(cache.path + File.separator))
-        require(file.isFile) { "Test source file is missing." }
-        return file
-    }
-
     companion object {
         const val DOCUMENT_NAME = "replacement.mp3"
         const val AUDIO_MIME = "audio/mpeg"
-        private const val SOURCE_FILE_NAME = "offline-provider-replacement.mp3"
+        const val METHOD_SET_FIXTURE = "set_test_audio_fixture"
+        const val METHOD_CLEAR_FIXTURE = "clear_test_audio_fixture"
+        const val KEY_FIXTURE_BYTES = "fixture_bytes"
+        const val KEY_OK = "ok"
         private val DEFAULT_PROJECTION = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
     }
 }
