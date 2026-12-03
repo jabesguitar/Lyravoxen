@@ -546,3 +546,10 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - #124 run `47027678038`: success; artifact `15682715860`, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`. Recovery respeita lifecycle da Activity e teste impede reabertura com host parado.
 - #125 run `47027795874`: success; artifact `15682765822`, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`. Ajuda lista atalhos de teclado.
 - #126 lifecycle/saved-state próprios da Presentation; #127 layout responsivo 4:3/16:9/ultrawide; #128 corrige fechamento Compose; todos aguardando CI na última atualização.
+
+
+
+## 03/12/2026 — pesquisa por SKU Xiaomi/Redmi/POCO
+
+- Fonte oficial confirma saída de vídeo cabeada no Xiaomi 15; FAQs oficiais negam DP Alt Mode em Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C. Xiaomi Pad Mini diferencia a porta USB-C longa (DP1.4) da curta (sem vídeo).
+- Matriz atualizada em `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`; compatibilidade é sempre por modelo/variante, nunca por marca.
