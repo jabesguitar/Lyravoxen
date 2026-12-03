@@ -114,3 +114,51 @@ Ao encerrar cada etapa importante:
 - Atualizado o histórico Android: commit `b70b01367d3d7d53c211b0d7b90d630b0bb18d4a`.
 - Acrescentada a atualização cronológica em `MEMORIA_CONTINUA.md`: commit `baef058670ddb7d26d0f8df94fd983e3e4d497d5`.
 - Na última consulta após as atualizações documentais, o run #5 ainda aparecia como `in_progress`; a compilação Kotlin não tinha resultado final. Consultar novamente antes de retomar o desenvolvimento.
+
+
+---
+
+## ATUALIZAÇÃO DE ESTADO — 02/12/2026 — APK DEBUG GERADO
+
+Esta seção substitui o status antigo de execução #5 que ainda aparecia como “in_progress”. A consulta real ao GitHub Actions confirmou a conclusão.
+
+### Resultado confirmado
+- Branch: `feature/android-foundation`
+- Commit compilado: `da7b3810ab55a3dc9a553202d23ecf59e089f677`
+- Workflow: [Android APK build — execução #5](https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046)
+- Run ID: `47003631046`
+- Resultado: **success**
+- Job: `Build Android APK` — concluído com sucesso.
+- Compilação Kotlin: `BUILD SUCCESSFUL`.
+- Geração: `:app:assembleDebug` — `BUILD SUCCESSFUL`.
+- Upload: concluído; artefato `Lyravoxen-Android-APK-debug` disponível.
+- Artefato ID: `15672010410`; tamanho ZIP: 9.462.400 bytes; retenção indicada pelo GitHub até 17/12/2026.
+- Link direto para baixar o artefato: https://github.com/jabesguitar/Lyravoxen/actions/runs/47003631046/artifacts/15672010410
+
+### Situação real do produto
+O APK está pronto para **primeiro teste de instalação e interface**, não para homologação de todas as funções do Lyravoxen Windows. A revisão do código confirmou:
+- Navegação, mudança de tema durante a sessão, edição local de título/intérprete/letra, separação de blocos e prévia local estão presentes.
+- A seleção de bloco altera apenas a prévia local do próprio aplicativo.
+- Botões de controle ao vivo, preparar/tocar próxima e localizar Bíblia ainda são demonstrativos/inertes.
+- A caixa de pesquisa não executa busca real; não há player YouTube integrado.
+- O cliente HTTP remoto existe como classe, mas não está conectado à interface nem foi validado contra o servidor Windows.
+- Não há ainda biblioteca persistente de músicas/letras, sincronização temporal real, leitura bíblica, projeção externa independente ou reprodução offline.
+- Não foi possível testar em aparelho físico pelo ambiente de CI. O usuário precisa fazer o primeiro teste em Android real.
+
+### Como instalar e fazer o primeiro teste
+1. Abra o link do artefato acima, estando conectado ao GitHub.
+2. Baixe `Lyravoxen-Android-APK-debug` (arquivo ZIP) e extraia o conteúdo.
+3. No Android, permita temporariamente a instalação de aplicativos desta fonte, se o sistema solicitar.
+4. Toque em `app-debug.apk` para instalar. O app exige Android 8.0/API 26 ou superior.
+5. Abra o Lyravoxen e teste: abertura/ícone; navegação entre Ao vivo, Letras, Próxima Música, Bíblia e Ajuda; tema claro/escuro; digitação de título/intérprete; colagem de letra com parágrafos separados por linha em branco; seleção de blocos e mudança da prévia local; rotação e tamanhos de tela.
+6. Em celular, verifique legibilidade e rolagem. Em tela externa/DeX, verifique painel lateral, proporção e três colunas de blocos.
+7. Não use os botões inertes como teste de função: eles ainda não executam comandos reais. Não considerar prévia local como projeção para telão.
+8. Envie capturas e descreva qualquer falha (modelo do aparelho, versão Android, tela, ação e resultado esperado/obtido).
+
+### Próxima etapa técnica
+- [ ] Obter retorno do teste físico inicial (instalação, abertura, ícone, navegação, responsividade e estabilidade).
+- [ ] Corrigir problemas comprovados de interface/estabilidade, sem alterar Windows.
+- [ ] Em seguida, implementar e testar funções reais por módulo: persistência local e biblioteca; integração remota com API Windows; player e pesquisa; sincronização; Bíblia com fonte autorizada; projeção externa; offline.
+- [ ] Cada função só será marcada concluída após teste real.
+
+**Regra de continuidade:** não declarar o projeto Android completo. O APK #5 é uma compilação debug válida para primeiro teste de interface, com as limitações acima. Branch Windows e `main` permanecem intocadas.
