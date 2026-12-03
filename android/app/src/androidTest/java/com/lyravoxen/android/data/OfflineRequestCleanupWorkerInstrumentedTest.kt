@@ -1,0 +1,54 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.ListenableWorker
+import androidx.work.testing.TestListenableWorkerBuilder
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class OfflineRequestCleanupWorkerInstrumentedTest {
+    @Test
+    fun workerRemovesExpiredCopyWithoutNetworkOrUi() = runBlocking {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.filesDir, "offline-requests")
+        root.deleteRecursively()
+        assertTrue(root.mkdirs())
+        val expiredAudio = File(root, "expired-worker-test.mp3").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val metadata = JSONArray().put(
+            JSONObject()
+                .put("requestId", "expired-worker-test")
+                .put("title", "Expirado")
+                .put("sourceUrl", "content://worker-test/audio")
+                .put("localPath", expiredAudio.absolutePath)
+                .put("mimeType", "audio/mpeg")
+                .put("sizeBytes", expiredAudio.length())
+                .put("sha256", "test")
+                .put("savedAt", 1L)
+                .put("expiresAt", 1L)
+                .put("ttlDays", 7)
+                .put("imported", true)
+        )
+        File(root, "index.json").writeText(metadata.toString())
+
+        try {
+            val worker = TestListenableWorkerBuilder<OfflineRequestCleanupWorker>(context).build()
+            val result = worker.doWork()
+
+            assertTrue("Cleanup worker should finish successfully", result is ListenableWorker.Result.Success)
+            assertFalse("Expired private audio should be removed", expiredAudio.exists())
+            assertTrue("Expired metadata should be removed from the catalog",
+                File(root, "index.json").readText() == "[]")
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+}
