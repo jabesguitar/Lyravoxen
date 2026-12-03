@@ -1276,3 +1276,9 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 3. Testar playlist paused/playing e inexistência de arquivo; ampliar testes instrumentados de OfflineLibraryScreen sem nova dependência pesada se possível.
 4. WorkManager cleanup API23, Android Keystore para requests_token/ADMIN_TOKEN com migração segura, ACK setnext/reconexão.
 5. Testes de foco, teclado, mouse, hot-plug, multi-monitor; homologação física depois.
+
+
+## 03/12/2026 — ContentResolver import regression test
+- #202: 10/11 instrumentados passaram, novo importAudio replacement test falhou antes da substituição porque a origem Uri.fromFile não garantia MIME/nome reconhecível.
+- Migrado para provider de teste content:// (Manifest apenas em src/androidTest). #205 falhou na compilação do provider por inferência de Array<Any>; corrigido no commit 17a3f335 com Array<Any?> explícito.
+- #206 run 47162696191 valida a correção; última situação conhecida: etapa de compile em andamento.
