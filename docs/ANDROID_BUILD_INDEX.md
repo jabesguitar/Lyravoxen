@@ -27,6 +27,7 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 | [#135](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485) | `47029475485` | `fc9e735` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029475485/artifacts/15683755445), 12.816.566 bytes; guardas lifecycle |
 | [#136](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447) | `47029512447` | `85c72d2` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029512447/artifacts/15682717650), 12.816.653 bytes; USB Host opcional |
 | [#137](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412) | `47029803412` | `2cf38d7` | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47029803412/artifacts/15682388399), 12.816.770 bytes; Direct license gate |
+| [#138](https://github.com/jabesguitar/Lyravoxen/actions/runs/47030423301) | `47030423301` | `8f13104` | Em andamento | Adiciona artefato separado de relatórios JUnit |
 
 ## APK aprovado mais recente
 
