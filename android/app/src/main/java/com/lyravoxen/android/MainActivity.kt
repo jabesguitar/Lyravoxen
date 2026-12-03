@@ -8,6 +8,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,12 +23,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lyravoxen.android.data.AndroidLibraryStore
+import com.lyravoxen.android.data.BibleBookItem
+import com.lyravoxen.android.data.BibleChapterData
+import com.lyravoxen.android.data.BibleRepository
+import com.lyravoxen.android.data.RemoteControlClient
+import com.lyravoxen.android.data.SavedSong
+import kotlinx.coroutines.launch
 
-private enum class Workspace(val label: String, val symbol: String) {
-    LIVE("Ao vivo", "▶"), LYRICS("Letras", "♫"), NEXT("Próxima Música", "＋"),
-    BIBLE("Bíblia", "✦"), HELP("Ajuda", "?")
+private enum class Workspace(val label: String) {
+    LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda")
 }
-
 private val Navy = Color(0xFF07172E)
 private val Panel = Color(0xFF102744)
 private val Cyan = Color(0xFF20D5E8)
@@ -35,59 +42,137 @@ private val Muted = Color(0xFF9CB2C9)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LyravoxenWorkspace() }
+        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext)) }
     }
 }
 
 @Composable
-private fun LyravoxenWorkspace() {
+private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
-    var light by rememberSaveable { mutableStateOf(false) }
+    var light by remember { mutableStateOf(prefs.getBoolean("light", false)) }
+    var address by remember { mutableStateOf(prefs.getString("pc_address", "") ?: "") }
+    var pin by remember { mutableStateOf(prefs.getString("pc_pin", "") ?: "") }
+    var remoteStatus by remember { mutableStateOf("Configure o endereço e o PIN do Lyravoxen no computador.") }
     var title by rememberSaveable { mutableStateOf("") }
     var artist by rememberSaveable { mutableStateOf("") }
+    var url by rememberSaveable { mutableStateOf("") }
+    var lyrics by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
-    var bibleRef by rememberSaveable { mutableStateOf("") }
     var currentBlock by rememberSaveable { mutableIntStateOf(0) }
-    var projectedText by rememberSaveable { mutableStateOf("A prévia da projeção aparecerá aqui") }
-    var lyricsText by rememberSaveable { mutableStateOf("Digite ou cole a letra. Separe os versos em linhas para formar os blocos.") }
+    var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
+    var savedSongs by remember { mutableStateOf(store.all()) }
+    var busy by remember { mutableStateOf(false) }
+    var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
+    var bibleVersion by rememberSaveable { mutableStateOf("alm1911") }
+    var bibleReference by rememberSaveable { mutableStateOf("João 3:16") }
+    var bibleChapter by remember { mutableStateOf<BibleChapterData?>(null) }
+    var bibleStatus by remember { mutableStateOf("Toque em Carregar livros para consultar a Bíblia.") }
+    var bibleBookIndex by remember { mutableIntStateOf(-1) }
+    var chapterNumber by remember { mutableIntStateOf(1) }
+    val remote = remember { RemoteControlClient() }
+    val bible = remember { BibleRepository() }
+    val scope = rememberCoroutineScope()
     val bg = if (light) Color(0xFFF1F5FA) else Navy
     val surface = if (light) Color.White else Panel
-    val foreground = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
+    val fg = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
     val accent = if (light) Color(0xFF087F9D) else Cyan
 
-    MaterialTheme(
-        colorScheme = if (light) lightColorScheme(primary = accent, background = bg, surface = surface, onSurface = foreground, onBackground = foreground)
-        else darkColorScheme(primary = accent, background = bg, surface = surface, onSurface = foreground, onBackground = foreground)
-    ) {
+    fun saveSettings() { prefs.edit().putBoolean("light", light).putString("pc_address", address).putString("pc_pin", pin).apply() }
+    fun send(command: String, argument: String = "", done: (String) -> Unit = { remoteStatus = it }) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            remote.command(address, pin, command, argument).onSuccess { done(it) }.onFailure { done("Falha: ${it.message}") }
+            busy = false
+        }
+    }
+    fun saveSong() {
+        val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
+        store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis()))
+        savedSongs = store.all()
+    }
+    fun loadBibleBooks() {
+        if (busy) return
+        busy = true; bibleStatus = "Carregando lista de livros…"
+        scope.launch {
+            bible.books().onSuccess { bibleBooks = it; bibleStatus = "${it.size} livros disponíveis." }
+                .onFailure { bibleStatus = "Não foi possível carregar: ${it.message}" }
+            busy = false
+        }
+    }
+    fun loadBibleChapter(book: BibleBookItem, chapter: Int) {
+        if (busy) return
+        busy = true; bibleStatus = "Carregando ${book.name} $chapter…"
+        scope.launch {
+            bible.chapter(bibleVersion, book, chapter).onSuccess {
+                bibleChapter = it; bibleBookIndex = bibleBooks.indexOfFirst { b -> b.slug == book.slug }; chapterNumber = chapter
+                bibleReference = "${book.name} $chapter"; bibleStatus = if (it.copyright.isBlank()) "Texto carregado" else it.copyright
+            }.onFailure { bibleStatus = "Erro ao carregar capítulo: ${it.message}" }
+            busy = false
+        }
+    }
+
+    MaterialTheme(colorScheme = if (light) lightColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)
+        else darkColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
-            val desktop = maxWidth >= 850.dp
-            if (desktop) {
+            val wide = maxWidth >= 850.dp
+            if (wide) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NavigationPanel(selected, { selected = it }, light, { light = it }, foreground, surface, Modifier.width(210.dp).fillMaxHeight())
+                    Column(Modifier.width(215.dp).fillMaxHeight().background(surface, RoundedCornerShape(18.dp)).padding(12.dp)) {
+                        Text("LYRAVOXEN", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        Text("ANDROID • DEX", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Muted.copy(alpha = .25f))
+                        Workspace.values().forEach { tab ->
+                            NavigationDrawerItem(label = { Text(tab.label) }, selected = selected == tab.name,
+                                onClick = { selected = tab.name }, modifier = Modifier.height(48.dp),
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = accent.copy(alpha = .18f), selectedTextColor = fg, unselectedTextColor = fg))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Tema claro", color = fg, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                            Switch(light, { light = it; saveSettings() })
+                        }
+                    }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        WorkspaceHeader(foreground, accent, desktop = true)
+                        Header(fg, accent, true)
                         Spacer(Modifier.height(10.dp))
-                        WorkspaceContent(selected, title, { title = it }, artist, { artist = it }, search, { search = it },
-                            bibleRef, { bibleRef = it }, lyricsText, { lyricsText = it }, currentBlock,
-                            { index, text -> currentBlock = index; projectedText = text }, projectedText,
-                            foreground, surface, accent, desktop)
+                        MainPanel(selected, wide, fg, surface, accent, address, { address = it; saveSettings() },
+                            pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
+                            { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
+                            url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
+                            savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
+                            { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
+                            currentBlock, { idx, block -> currentBlock = idx; projectedText = block },
+                            projectedText, bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
+                            bibleChapter, bibleStatus, { loadBibleBooks() }, { book, chapter -> loadBibleChapter(book, chapter) },
+                            bibleBookIndex, chapterNumber, { d ->
+                                val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
+                                bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
+                            }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } })
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize().padding(10.dp)) {
-                    WorkspaceHeader(foreground, accent, desktop = false)
-                    Spacer(Modifier.height(8.dp))
+                    Header(fg, accent, false)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Workspace.values().forEach { tab ->
-                            FilterChip(selected == tab.name, onClick = { selected = tab.name }, label = { Text(tab.label, maxLines = 1) })
-                        }
-                        TextButton(onClick = { light = !light }) { Text(if (light) "Escuro" else "Claro") }
+                        Workspace.values().forEach { tab -> FilterChip(selected == tab.name, { selected = tab.name }, label = { Text(tab.label) }) }
+                        TextButton(onClick = { light = !light; saveSettings() }) { Text(if (light) "Escuro" else "Claro") }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    WorkspaceContent(selected, title, { title = it }, artist, { artist = it }, search, { search = it },
-                        bibleRef, { bibleRef = it }, lyricsText, { lyricsText = it }, currentBlock,
-                        { index, text -> currentBlock = index; projectedText = text }, projectedText,
-                        foreground, surface, accent, false)
+                    MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
+                        pin, { pin = it; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
+                        { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
+                        url, { url = it }, lyrics, { lyrics = it }, { saveSong(); remoteStatus = "Música salva na biblioteca local." },
+                        savedSongs, { song -> title = song.title; artist = song.artist; url = song.url; lyrics = song.lyrics },
+                        { song -> store.delete(song.id); savedSongs = store.all() }, search, { search = it },
+                        currentBlock, { idx, block -> currentBlock = idx; projectedText = block }, projectedText,
+                        bibleBooks, bibleVersion, { bibleVersion = it }, bibleReference, { bibleReference = it },
+                        bibleChapter, bibleStatus, { loadBibleBooks() }, { book, chapter -> loadBibleChapter(book, chapter) },
+                        bibleBookIndex, chapterNumber, { d ->
+                            val index = (bibleBookIndex + d).coerceIn(0, bibleBooks.lastIndex)
+                            bibleBooks.getOrNull(index)?.let { loadBibleChapter(it, 1) }
+                        }, { d -> bibleBooks.getOrNull(bibleBookIndex)?.let { loadBibleChapter(it, (chapterNumber + d).coerceIn(1, it.chapters)) } })
                 }
             }
         }
@@ -95,109 +180,237 @@ private fun LyravoxenWorkspace() {
 }
 
 @Composable
-private fun NavigationPanel(selected: String, onSelect: (String) -> Unit, light: Boolean, onLight: (Boolean) -> Unit,
-    foreground: Color, surface: Color, modifier: Modifier) {
-    Column(modifier.background(surface, RoundedCornerShape(18.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("LYRAVOXEN", color = foreground, fontWeight = FontWeight.Black, fontSize = 20.sp)
-        Text("MOBILE • DESKTOP", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        HorizontalDivider(color = Muted.copy(alpha = .25f))
-        Workspace.values().forEach { tab ->
-            NavigationDrawerItem(label = { Text(tab.label, maxLines = 1) }, selected = selected == tab.name,
-                onClick = { onSelect(tab.name) }, modifier = Modifier.height(48.dp),
-                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Cyan.copy(alpha = .18f),
-                    selectedTextColor = foreground, unselectedTextColor = foreground))
-        }
-        Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Modo claro", color = foreground, modifier = Modifier.weight(1f), fontSize = 12.sp)
-            Switch(checked = light, onCheckedChange = onLight)
-        }
-        Text("Lyravoxen Android/DeX", color = Muted, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun WorkspaceHeader(foreground: Color, accent: Color, desktop: Boolean) {
+private fun Header(fg: Color, accent: Color, wide: Boolean) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Lyravoxen", color = foreground, fontSize = if (desktop) 24.sp else 21.sp, fontWeight = FontWeight.ExtraBold)
-            Text(if (desktop) "Central de operação • modo Desktop" else "Central de operação", color = accent, fontSize = 11.sp)
+            Text("Lyravoxen", color = fg, fontSize = if (wide) 25.sp else 21.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (wide) "Central de operação • Android/DeX" else "Central de operação", color = accent, fontSize = 11.sp)
         }
         Surface(color = accent.copy(alpha = .13f), shape = RoundedCornerShape(20.dp)) {
-            Text("INDEPENDENTE", color = accent, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("MODO ADAPTATIVO", color = accent, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun WorkspaceContent(selected: String, title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
-    search: String, onSearch: (String) -> Unit, bibleRef: String, onBibleRef: (String) -> Unit, lyricsText: String,
-    onLyricsText: (String) -> Unit, currentBlock: Int, onProjectBlock: (Int, String) -> Unit, projectedText: String,
-    foreground: Color, surface: Color, accent: Color, desktop: Boolean) {
+private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color, accent: Color,
+    address: String, onAddress: (String) -> Unit, pin: String, onPin: (String) -> Unit,
+    status: String, busy: Boolean, onConnect: () -> Unit, onRefresh: () -> Unit,
+    onCommand: (String, String) -> Unit,
+    title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
+    url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
+    songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
+    search: String, onSearch: (String) -> Unit, currentBlock: Int, onSelectBlock: (Int, String) -> Unit,
+    preview: String, bibleBooks: List<BibleBookItem>, bibleVersion: String, onVersion: (String) -> Unit,
+    bibleReference: String, onBibleReference: (String) -> Unit, bibleChapter: BibleChapterData?, bibleStatus: String,
+    onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
+    onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit) {
     when (Workspace.valueOf(selected)) {
-        Workspace.LIVE -> LiveScreen(foreground, surface, accent, projectedText, desktop)
-        Workspace.LYRICS -> LyricsScreen(title, onTitle, artist, onArtist, lyricsText, onLyricsText, currentBlock, onProjectBlock, foreground, surface, accent, desktop)
-        Workspace.NEXT -> NextScreen(search, onSearch, foreground, surface, accent, desktop)
-        Workspace.BIBLE -> BibleScreen(bibleRef, onBibleRef, foreground, surface, accent, desktop)
-        Workspace.HELP -> HelpScreen(foreground, surface)
+        Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand)
+        Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
+            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand)
+        Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
+        Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
+            onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
+        Workspace.HELP -> HelpScreen(fg, surface)
     }
 }
 
 @Composable
-private fun LiveScreen(fg: Color, surface: Color, accent: Color, projected: String, desktop: Boolean) {
+private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
+    address: String, onAddress: (String) -> Unit, pin: String, onPin: (String) -> Unit,
+    status: String, busy: Boolean, onConnect: () -> Unit, onRefresh: () -> Unit, onCommand: (String, String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("AO VIVO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            WorkspaceCard(Modifier.weight(1.6f), surface) {
-                Text("PRÉVIA DO TELÃO", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Box(Modifier.fillMaxWidth().height(if (desktop) 300.dp else 190.dp).background(Color(0xFF030A14), RoundedCornerShape(12.dp)).padding(18.dp), contentAlignment = Alignment.Center) {
-                    Text(projected, color = Color.White, fontSize = if (desktop) 26.sp else 19.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("Prévia ajustável • proporções 16:9 e 4:3", color = Muted, fontSize = 11.sp)
+        Text("AO VIVO • CONEXÃO COM O COMPUTADOR", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        CardPanel(surface) {
+            Text("Conectar ao Lyravoxen Windows", color = fg, fontWeight = FontWeight.Bold)
+            OutlinedTextField(address, onAddress, modifier = Modifier.fillMaxWidth(), label = { Text("Endereço IP e porta") },
+                placeholder = { Text("http://192.168.0.10:5280") }, singleLine = true)
+            OutlinedTextField(pin, onPin, modifier = Modifier.fillMaxWidth(), label = { Text("PIN do controle remoto") }, singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onConnect, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Conectar") }
+                OutlinedButton(onClick = onRefresh, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Atualizar estado") }
             }
-            if (desktop) WorkspaceCard(Modifier.weight(1f), surface) {
-                Text("CONTROLES AO VIVO", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                listOf("Anterior", "Pausar / Continuar", "Próxima", "Tela preta", "Encerrar projeção").forEach {
-                    OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(it) }
-                }
-            }
+            Text(status, color = if (status.startsWith("Falha")) MaterialTheme.colorScheme.error else fg, fontSize = 12.sp)
         }
-        if (!desktop) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Anterior", "Pausar", "Próxima").forEach { OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { Text(it) } }
+        CardPanel(surface) {
+            Text("CONTROLES DO COMPUTADOR", color = accent, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCommand("toggle", "") }, modifier = Modifier.weight(1f)) { Text("Play / Pausa") }
+                Button(onClick = { onCommand("endlive", "") }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9E3652))) { Text("Encerrar") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onCommand("cueprev", "") }, modifier = Modifier.weight(1f)) { Text("Frase anterior") }
+                OutlinedButton(onClick = { onCommand("cuenext", "") }, modifier = Modifier.weight(1f)) { Text("Próxima frase") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onCommand("clearlive", "") }, modifier = Modifier.weight(1f)) { Text("Limpar telão") }
+                OutlinedButton(onClick = { onCommand("auto", "") }, modifier = Modifier.weight(1f)) { Text("Voltar automático") }
+            }
+            Text("Esses comandos são enviados ao servidor do computador pela rede local e exigem que o Lyravoxen Windows esteja aberto.", color = Muted, fontSize = 11.sp)
         }
     }
 }
 
 @Composable
-private fun LyricsScreen(title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
-    lyrics: String, onLyrics: (String) -> Unit, currentBlock: Int, onProjectBlock: (Int, String) -> Unit,
-    fg: Color, surface: Color, accent: Color, desktop: Boolean) {
+private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
+    title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
+    url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
+    songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
+    currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit) {
+    val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("LETRAS  /  BLOCOS", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
             OutlinedTextField(artist, onArtist, modifier = Modifier.weight(1f), label = { Text("Intérprete") }, singleLine = true)
         }
-        OutlinedTextField(lyrics, onLyrics, modifier = Modifier.fillMaxWidth().height(if (desktop) 90.dp else 115.dp), label = { Text("Letra para formar os blocos") })
-        val blocks = remember(lyrics) { lyrics.split(Regex("\\n\\s*\\n")).filter { it.isNotBlank() }.ifEmpty { listOf(lyrics) } }
-        Text("BLOCOS PARA PROJEÇÃO MANUAL  •  ${blocks.size} blocos", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        if (desktop) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                blocks.forEachIndexed { index, block ->
-                    BlockCard(index, block, index == currentBlock, fg, surface, accent, Modifier.weight(1f).fillMaxHeight()) { onProjectBlock(index, block) }
-                }
-                if (blocks.size < 3) repeat(3 - blocks.size) {
-                    Box(Modifier.weight(1f).fillMaxHeight().border(1.dp, Muted.copy(alpha = .3f), RoundedCornerShape(14.dp)))
-                }
+        OutlinedTextField(url, onUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Link do YouTube (opcional)") }, singleLine = true)
+        OutlinedTextField(lyrics, onLyrics, modifier = Modifier.fillMaxWidth().height(if (wide) 105.dp else 130.dp), label = { Text("Letra completa") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onSave, modifier = Modifier.weight(1f)) { Text("Salvar no aparelho") }
+            OutlinedButton(onClick = { onCommand("lyricsnext", lyrics) }, modifier = Modifier.weight(1f)) { Text("Enviar p/ próxima") }
+            OutlinedButton(onClick = { onCommand("lyricsnow", lyrics) }, modifier = Modifier.weight(1f)) { Text("Enviar p/ atual") }
+        }
+        Text("BLOCOS • ${blocks.size} ESTROFAS", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        if (wide) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                blocks.forEachIndexed { i, block -> BlockCard(i, block, i == currentBlock, fg, surface, accent, Modifier.weight(1f).fillMaxHeight()) { onSelectBlock(i, block) } }
+                if (blocks.size < 3) repeat(3 - blocks.size) { Spacer(Modifier.weight(1f)) }
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                blocks.forEachIndexed { index, block ->
-                    BlockCard(index, block, index == currentBlock, fg, surface, accent, Modifier.fillMaxWidth().heightIn(min = 125.dp)) { onProjectBlock(index, block) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                blocks.forEachIndexed { i, block -> BlockCard(i, block, i == currentBlock, fg, surface, accent, Modifier.fillMaxWidth().heightIn(min = 90.dp)) { onSelectBlock(i, block) } }
+            }
+        }
+        CardPanel(surface) {
+            Text("PRÉVIA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Text(preview, color = fg)
+            Text("A prévia local não é a saída do telão. Use Enviar p/ atual/próxima para transferir a letra ao computador conectado.", color = Muted, fontSize = 10.sp)
+        }
+        Text("MÚSICAS SALVAS NESTE CELULAR", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        LazyColumn(Modifier.heightIn(max = 130.dp)) {
+            items(songs, key = { it.id }) { song ->
+                Row(Modifier.fillMaxWidth().clickable { onLoadSong(song) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title.ifBlank { "Sem título" }, color = fg, fontWeight = FontWeight.SemiBold)
+                        Text(song.artist, color = Muted, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { onDeleteSong(song) }) { Text("Excluir") }
+                }
+                HorizontalDivider(color = Muted.copy(alpha = .2f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
+    search: String, onSearch: (String) -> Unit, onCommand: (String, String) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("PRÓXIMA MÚSICA • CONTROLE REMOTO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        CardPanel(surface) {
+            OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Cole o link do YouTube") }, singleLine = true)
+            Button(onClick = { onCommand("setnext", "0|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Preparar próxima no computador") }
+            OutlinedButton(onClick = { onCommand("setnext", "1|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Trocar próxima preparada") }
+            Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
+            OutlinedButton(onClick = { onCommand("autoadvance", "") }, modifier = Modifier.fillMaxWidth()) { Text("Alternar avanço automático") }
+        }
+        CardPanel(surface) {
+            Text("CONTROLE DO PLAYER", color = accent, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onCommand("seek", "-10") }, modifier = Modifier.weight(1f)) { Text("−10 s") }
+                OutlinedButton(onClick = { onCommand("seek", "10") }, modifier = Modifier.weight(1f)) { Text("+10 s") }
+                OutlinedButton(onClick = { onCommand("vol", "-10") }, modifier = Modifier.weight(1f)) { Text("Vol −") }
+                OutlinedButton(onClick = { onCommand("vol", "+10") }, modifier = Modifier.weight(1f)) { Text("Vol +") }
+            }
+            OutlinedButton(onClick = { onCommand("vol", "mute") }, modifier = Modifier.fillMaxWidth()) { Text("Silenciar / ativar som") }
+        }
+        Text("A preparação e reprodução são executadas pelo Windows conectado; o Android envia os comandos existentes do controle remoto.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
+    books: List<BibleBookItem>, version: String, onVersion: (String) -> Unit, reference: String, onReference: (String) -> Unit,
+    chapter: BibleChapterData?, status: String, onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit,
+    bookIndex: Int, chapterNumber: Int, onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit,
+    onCommand: (String, String) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("CENTRAL BÍBLICA • LEITURA COM CACHE", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            OutlinedTextField(reference, onReference, modifier = Modifier.weight(1f), label = { Text("Referência") }, singleLine = true)
+            Button(onClick = {
+                val match = Regex("^(.+?)\\s+(\\d+)(?::(\\d+))?$").find(reference.trim())
+                val book = books.firstOrNull { b -> match?.groupValues?.get(1)?.let { b.name.equals(it, true) || b.name.startsWith(it, true) } == true }
+                if (book != null) onLoadChapter(book, match?.groupValues?.get(2)?.toIntOrNull() ?: 1)
+                else onCommand("ref", reference)
+            }) { Text("Buscar") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(onClick = { expanded = true }) { Text("Versão: $version") }
+                DropdownMenu(expanded, { expanded = false }) {
+                    listOf("alm1911", "almeida-livre", "bpm", "blpt").forEach { v ->
+                        DropdownMenuItem(text = { Text(v) }, onClick = { onVersion(v); expanded = false })
+                    }
+                }
+            }
+            Button(onClick = onLoadBooks) { Text("Carregar livros") }
+        }
+        Text(status, color = Muted, fontSize = 11.sp)
+        if (books.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { onBookStep(-1) }, enabled = bookIndex > 0) { Text("Livro ◀") }
+                OutlinedButton(onClick = { onChapterStep(-1) }, enabled = chapterNumber > 1) { Text("Capítulo ◀") }
+                OutlinedButton(onClick = { onChapterStep(1) }) { Text("Capítulo ▶") }
+                OutlinedButton(onClick = { onBookStep(1) }, enabled = bookIndex < books.lastIndex) { Text("Livro ▶") }
+            }
+        }
+        if (chapter != null) {
+            Text("${chapter.book} ${chapter.chapter} • ${chapter.version}", color = accent, fontWeight = FontWeight.Bold)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().background(surface, RoundedCornerShape(14.dp)).padding(10.dp)) {
+                items(chapter.verses.size) { i ->
+                    Text("${i + 1}. ${chapter.verses[i]}", color = fg, modifier = Modifier.padding(vertical = 5.dp), lineHeight = 22.sp)
+                }
+            }
+            Text(chapter.copyright, color = Muted, fontSize = 9.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCommand("ref", "${chapter.book} ${chapter.chapter}") }, modifier = Modifier.weight(1f)) { Text("Projetar capítulo no PC") }
+                OutlinedButton(onClick = { onCommand("clear", "") }, modifier = Modifier.weight(1f)) { Text("Limpar telão") }
+            }
+        } else {
+            CardPanel(surface) {
+                Text("A Bíblia usa a mesma API de consulta do serviço Windows, com cache local de capítulos consultados. A primeira carga exige internet.", color = fg)
+                Text("Versões disponíveis: alm1911 (domínio público), almeida-livre (CC BY), bpm (domínio público) e blpt (CC BY-SA 4.0).", color = Muted, fontSize = 11.sp)
+            }
+            if (books.isNotEmpty()) {
+                LazyColumn(Modifier.weight(1f)) {
+                    items(books) { book -> Text(book.name + " • ${book.chapters} capítulos", color = fg,
+                        modifier = Modifier.fillMaxWidth().clickable { onLoadChapter(book, 1) }.padding(8.dp)) }
                 }
             }
         }
-        Text("Toque/clique em um bloco para selecioná-lo na prévia de projeção.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun HelpScreen(fg: Color, surface: Color) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CardPanel(surface) {
+            Text("COMO CONECTAR AO COMPUTADOR", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("1. Abra o Lyravoxen Windows no computador.\n2. Abra a opção Controle pelo celular e copie o endereço IP, a porta e o PIN.\n3. Conecte celular e computador à mesma rede Wi-Fi.\n4. Cole endereço e PIN na aba Ao vivo e toque em Conectar.", color = fg)
+        }
+        CardPanel(surface) {
+            Text("MODO DeX / TELA EXTERNA", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("Conecte o celular ao monitor/dock, ligue teclado e mouse e abra o Lyravoxen. A interface detecta janelas largas e mostra navegação lateral e painéis expandidos. A saída de projeção HDMI própria e o espelhamento de tela não são a mesma função.", color = fg)
+        }
+        CardPanel(surface) {
+            Text("O QUE JÁ ESTÁ PORTADO NESTA ETAPA", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("Conexão com comandos remotos existentes do Windows; controle de reprodução, próxima música, player, avanço/retrocesso de frases, limpar/retomar telão e envio de letras para música atual/próxima; biblioteca local no celular; leitura bíblica com cache local.", color = fg)
+            Text("Ainda dependem de implementação ou validação adicional: player independente Android, pesquisa musical integrada, sincronização automática de áudio no Android, projeção HDMI independente e operação offline de áudio.", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
@@ -205,72 +418,40 @@ private fun LyricsScreen(title: String, onTitle: (String) -> Unit, artist: Strin
 private fun BlockCard(index: Int, text: String, active: Boolean, fg: Color, surface: Color, accent: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.background(surface, RoundedCornerShape(14.dp))
         .border(if (active) 2.dp else 1.dp, if (active) accent else Muted.copy(alpha = .25f), RoundedCornerShape(14.dp))
-        .clickable(onClick = onClick).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("BLOCO ${index + 1}", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            if (active) Text("SELECIONADO", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(text.ifBlank { "Bloco vazio" }, color = fg, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 16, overflow = TextOverflow.Ellipsis)
-        Text("Selecionar para projetar", color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        .clickable(onClick = onClick).padding(11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text("BLOCO ${index + 1}${if (active) " • SELECIONADO" else ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = fg, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 14, overflow = TextOverflow.Ellipsis)
+        Text("Selecionar", color = accent, fontSize = 10.sp)
     }
 }
 
 @Composable
-private fun NextScreen(search: String, onSearch: (String) -> Unit, fg: Color, surface: Color, accent: Color, desktop: Boolean) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(if (desktop) 3.2f else 1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("PRÓXIMA MÚSICA  /  NAVEGAÇÃO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Pesquisar música ou colar link") }, singleLine = true)
-            WorkspaceCard(Modifier.weight(1f).fillMaxWidth(), surface) {
-                Text("ÁREA DE NAVEGAÇÃO E RESULTADOS", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(if (search.isBlank()) "Pesquise pelo título, intérprete ou cole um link do YouTube. Os resultados e as letras encontradas aparecerão aqui." else "Pesquisa pronta para: $search", color = fg)
-                Spacer(Modifier.weight(1f))
-                Text("A pesquisa integrada será conectada às fontes independentes de sincronização.", color = Muted, fontSize = 11.sp)
-            }
-        }
-        if (desktop) WorkspaceCard(Modifier.weight(1f).fillMaxHeight(), surface) {
-            Text("FILA / AÇÕES", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Preparar próxima") }
-            Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
-            Text("A fila permanece compacta para preservar a área de navegação.", color = Muted, fontSize = 11.sp)
-        }
+private fun CardPanel(surface: Color, content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = surface, shape = RoundedCornerShape(15.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
-@Composable
-private fun BibleScreen(reference: String, onReference: (String) -> Unit, fg: Color, surface: Color, accent: Color, desktop: Boolean) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("CENTRAL BÍBLICA", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(reference, onReference, modifier = Modifier.weight(1f), label = { Text("Livro, capítulo e versículo") }, placeholder = { Text("João 3:16") })
-            if (desktop) Button(onClick = {}, modifier = Modifier.align(Alignment.CenterVertically)) { Text("Localizar") }
-        }
-        WorkspaceCard(Modifier.fillMaxSize(), surface) {
-            Text("TRADUÇÃO", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Text("Seleção de versão • ARC • NVI • NVT • KJA • ACF • ARA", color = fg, fontSize = 12.sp)
-            Text("O texto da tradução selecionada será exibido aqui após conectar uma fonte licenciada ou importar um pacote autorizado.", color = Muted)
-            Spacer(Modifier.weight(1f))
-            Text("Leitura offline disponível para traduções e pacotes com licença compatível.", color = Muted, fontSize = 11.sp)
-        }
-    }
+private fun splitStanzas(text: String): List<String> {
+    val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
+    val stanzas = normalized.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotBlank() }
+    if (stanzas.size == 1 && stanzas[0].lines().size > 6) return stanzas[0].lines().chunked(4).map { it.joinToString("\n") }
+    return stanzas.ifEmpty { if (text.isBlank()) emptyList() else listOf(text.trim()) }
 }
 
-@Composable
-private fun HelpScreen(fg: Color, surface: Color) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("AJUDA E DISPOSITIVOS", color = Cyan, fontWeight = FontWeight.Bold)
-        WorkspaceCard(Modifier.fillMaxWidth(), surface) {
-            Text("Modo celular e Desktop adaptável", color = fg, fontWeight = FontWeight.Bold)
-            Text("Monitor externo, teclado e mouse dependem do suporte do aparelho e do adaptador. A projeção própria e os terminais de rede serão integrados nesta edição.")
-            Text("Perfil Lite: mesma funcionalidade, menos efeitos e carregamento visual sob demanda.", color = Muted)
+private fun extractVideoId(input: String): String {
+    val raw = input.trim()
+    if (Regex("^[A-Za-z0-9_-]{11}$").matches(raw)) return raw
+    val uri = runCatching { java.net.URI(raw) }.getOrNull() ?: return ""
+    val host = uri.host?.lowercase().orEmpty()
+    val id = when {
+        host == "youtu.be" || host == "www.youtu.be" -> uri.path.trim('/')
+        host.endsWith("youtube.com") -> when {
+            uri.path == "/watch" -> uri.rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("v=") }?.substringAfter("v=")
+            uri.path.startsWith("/embed/") || uri.path.startsWith("/shorts/") -> uri.path.substringAfterLast('/')
+            else -> null
         }
-    }
-}
-
-@Composable
-private fun WorkspaceCard(modifier: Modifier = Modifier, surface: Color, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier, color = surface, shape = RoundedCornerShape(16.dp), tonalElevation = 1.dp) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
-    }
+        else -> null
+    }.orEmpty()
+    return id.takeIf { Regex("^[A-Za-z0-9_-]{11}$").matches(it) }.orEmpty()
 }
