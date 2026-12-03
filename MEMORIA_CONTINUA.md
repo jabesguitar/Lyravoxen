@@ -185,3 +185,13 @@ Orientar o usuário a executar o workflow Windows build na branch `redesign/bran
 - Limites: PC Windows ativo para comandos remotos; embed YouTube com políticas/anúncios; sincronização temporal executada no PC; Bíblia primeira consulta online; Presentation precisa de validação física; biblioteca local não baixa áudio; APK debug não release assinada.
 - O build #5 só validou a fundação anterior. Builds posteriores (#7 em diante) foram acionados para os novos commits e precisam ser acompanhados; não distribuir como pronto antes de build verde do HEAD atual.
 - Preferência operacional: não solicitar testes fragmentados. Depois de build final verde, entregar um APK único e checklist integrado para o usuário executar quando montar o DeX, retornando com pequenas correções em lote.
+
+
+### Atualização cronológica — 02/12/2026 — APK Android/DeX integrado aprovado
+- Concluída a portabilidade da primeira camada de funções Windows para Android/DeX, preservando o Windows sem alterações.
+- Adicionados controles remotos por IP/PIN para player Windows, próxima música/fila, comandos de letra e marcação temporal; player YouTube incorporado oficial; biblioteca local de letras; Bíblia Midvash com cache local; saída de projeção via Android Presentation; interface adaptativa celular/DeX.
+- Criado roteiro de teste único em `docs/ANDROID_DEX_TEST_CHECKLIST.md`, conforme preferência do usuário de montar o hardware uma vez e devolver todas as pequenas correções em lote.
+- Build #23, run ID `47006132500`, commit workflow `6df143ae0c68118b83f9497412fca959d422e376`: sucesso. Kotlin compile e assembleDebug concluídos, artefato enviado.
+- APK debug artefato ID `15671577280`, download https://github.com/jabesguitar/Lyravoxen/actions/runs/47006132500/artifacts/15671577280, expira 17/12/2026.
+- Próxima ação: usuário instala e faz a sessão integrada em Android/DeX com computador Windows na mesma rede; devolve capturas e falhas em lote. O CI não substitui teste físico.
+- Limites: player YouTube oficial com anúncios/políticas da plataforma; integração remota exige PC ligado; sincronização temporal executada pelo Windows conectado; Bíblia primeira consulta online; projeção Presentation depende de suporte do display; biblioteca guarda texto/metadados, não áudio protegido; APK é debug, não release assinada.
