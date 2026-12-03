@@ -378,3 +378,8 @@ Validar o CI pós-diagnóstico/manifesto; então construir interface espelhada o
 ## Registro cronológico — 03/12/2026 — Desktop externo
 
 CI #48 (47014874054) foi concluído com sucesso no commit bfce4da5446ac573312508db3c4be5f36b975269; artefato debug ID 15675414934, SHA-256 9c72fb101ef8a72f58979b10f4d7854b12051b0ca5e3ff5f08116985efccbb63. Depois do build, o controller externo foi alterado (commit 7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35) para escolher o display Presentation ligado com maior resolução, revalidar estado e conexão em eventos de alteração, e recuperar após remoção/reconexão. A Ajuda esclarece DisplayLink Presenter como espelhamento, distinto da janela independente Presentation (commit a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a). Essas mudanças aguardam CI subsequente. Nenhum hardware físico foi testado; Windows e main permanecem fora do escopo.
+
+
+## Registro cronológico — 03/12/2026 — player local-first Android
+
+Foi iniciada a primeira camada de reprodução local independente do Windows: Media3 ExoPlayer + MediaSessionService, serviço foreground e seletor SAF para abrir áudio local com URI persistente. A tela Letras contém controles básicos de reproduzir/pausar. O arquivo permanece na localização escolhida; o app não o duplica nem baixa áudio do YouTube. CI #56 (47015797001) estava compilando na última consulta; esta implementação ainda não deve ser considerada validada até CI e teste físico. Commits principais: 57378af5b66a421b65e09c80b819ee2dc1812491, 5689941de6cc592bd70af251a581c78bbd82b406, 2abee2c11edad89583bf1fb2ddeb2f8217480242, 2c47e2abea5aa29f0be5038aea1d25c4bd9c77b9, bca238d8cf369db826793dd354a07409a312ec33, 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1. Windows e main permanecem intocados.
