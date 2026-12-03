@@ -601,3 +601,11 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - Artifact `15682762299`, 12.816.484 bytes, SHA-256 `7c387c9e0115a0a88ef358e46841e4c919273713755d9eae83fa9ba75bfc0b75`.
 - Breakpoint responsivo unificado entre telefone e monitor; perfil compacto considera largura e altura lógica.
 - #135 lifecycle guards, #136 USB Host opcional, #137 correção de licença Direct aguardam CI.
+
+
+
+## 03/12/2026 — build #135 aprovada
+
+- Artifact `15683755445`, 12.816.566 bytes, SHA-256 `ba86b9d94fb464582cc075bc316c6d962e8bf37d5ce09a921ec5a18d93f9ebf2`.
+- Presentation lifecycle protegido contra ON_STOP/ON_DESTROY duplicados e save após destruição.
+- #136 e #137 em andamento.
