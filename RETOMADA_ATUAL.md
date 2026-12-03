@@ -296,3 +296,13 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Criado `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md` com 20 testes de DP Alt Mode/Presentation e 8 testes futuros de DisplayLink Direct, todos marcados pendentes/bloqueados corretamente até hardware/licença.
 - DisplayLink Direct 2.1.0 tem integração Android sem root, mas o sample Android oficial requer API36+ e ARM64; núcleo SDK API21+ conforme docs. A Synaptics posiciona a solução para handset como enterprise e direciona a Sales. Licença/produção/custo não confirmados; não integrar binários ainda. Ver `docs/DISPLAYLINK_DIRECT_LICENSE_REVIEW.md`.
 - Existe alternativa comunitária libdlo/udlfb para chips DisplayLink DL-1x0/DL-1x5 antigos, mas é legado e GPL/LGPL; apenas pesquisa experimental, não rota principal.
+
+
+
+## Builds #124 e #125 aprovadas; #126–#128 em andamento (03/12/2026)
+
+- #124 run `47027678038`, commit `253d1893a3b5ef812179b0173266c4ec356492e3`: success, artifact `15682715860`, 12.808.622 bytes, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`. Lifecycle host Activity e recovery testada.
+- #125 run `47027795874`, commit `2ef36ad2577dda8dca1bb043c3c88087dda8a4d6`: success, artifact `15682765822`, 12.808.791 bytes, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`. Ajuda documenta atalhos do desktop.
+- #121–#123 falharam durante a introdução de owners Compose; #124 corrigiu e passou. #126 implementa owner próprio na Presentation (em andamento). #127 ajusta layout compacto/4:3/ultrawide, #128 corrige fechamento de bloco no mesmo código.
+- Registros: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-124.md`, `BUILD-125.md`, `BUILD-121-126.md`.
+- Plano de hardware: `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
