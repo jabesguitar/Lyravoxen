@@ -54,3 +54,8 @@ Um app comum não controla diretamente CPU/GPU/clocks e não pode garantir que o
 - Sem regressão no Media3 em segundo plano.
 - Redução mensurável de trabalho não essencial antes de throttling severo.
 - Nenhum percentual de economia divulgado sem medições repetíveis.
+
+
+## Expansão proposta: Lyravoxen Device Guardian
+
+Proposta registrada em 03/12/2026; ainda não aprovada para implementação. Documento completo: [docs/LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md](LYRAVOXEN_DEVICE_GUARDIAN_PLAN.md). Inclui Thermal Guard com histerese/headroom opcional, Battery & Charging Guardian, Adaptive Rendering/ARR, Memory Guardian, CPU/workload hints, Storage Integrity, Connectivity/USB Guardian, Session Recovery, Perfetto/Macrobenchmark/Baseline Profiles. Manter minSdk23 e feature detection; não controlar clocks/corrente, não prometer evitar todo aquecimento. O usuário ainda decidirá quais blocos aprova.
