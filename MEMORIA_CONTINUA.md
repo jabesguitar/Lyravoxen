@@ -1150,3 +1150,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Build #172 run `47149736179` usa commit `be913904...`, anterior à correção. Não valida #173.
 - Falha restrita à referência Kotlin na UI. Não houve mudança no OfflineRequestStore, parser Cloudflare, player, Presentation ou projeto Windows.
 - Sem alteração em `main`, Windows/PC ou workflow Windows.
+
+---
+
+## 03/12/2026 — CI offline #167 e #168: testes confirmados
+- #167 run 47149315886: 38 unitários + 1 instrumentado aprovados; APK artifact 15747938570; reports 15748038465.
+- #168 run 47149346464: 42 unitários (incluindo 4 OfflineRequestPolicyTest) + 1 instrumentado aprovados; APK artifact 15749180270; reports 15749605673.
+- XML JUnit do #168 conferidos diretamente: 42/42, zero falhas/erros/ignorados.
+- Esses são commits intermediários anteriores à integração final da UI; não validam o #173.
+- #169–#171 falharam por `savedOffline` fora de escopo. Fix #173: commit 8a1cc936dcd742d74cc4f65a7f30b25562993b47, run 47150284691; último status consultado ainda in_progress.
