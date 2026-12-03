@@ -272,6 +272,16 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             OutlinedButton(onClick = { onCommand("lyricsnext", lyrics) }, modifier = Modifier.weight(1f)) { Text("Enviar p/ próxima") }
             OutlinedButton(onClick = { onCommand("lyricsnow", lyrics) }, modifier = Modifier.weight(1f)) { Text("Enviar p/ atual") }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { onCommand("estimate", "") }, modifier = Modifier.weight(1f)) { Text("Estimar tempos") }
+            OutlinedButton(onClick = { onCommand("tapstart", "") }, modifier = Modifier.weight(1f)) { Text("Iniciar toque") }
+            Button(onClick = { onCommand("tapmark", "") }, modifier = Modifier.weight(1f)) { Text("Marcar estrofe") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { onCommand("tapundo", "") }, modifier = Modifier.weight(1f)) { Text("Desfazer marcação") }
+            OutlinedButton(onClick = { onCommand("tapfinish", "") }, modifier = Modifier.weight(1f)) { Text("Finalizar e salvar tempos") }
+            OutlinedButton(onClick = { onCommand("tapcancel", "") }, modifier = Modifier.weight(1f)) { Text("Cancelar") }
+        }
         Text("BLOCOS • ${blocks.size} ESTROFAS", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         if (wide) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,6 +325,7 @@ private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
             OutlinedButton(onClick = { onCommand("setnext", "1|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Trocar próxima preparada") }
             Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
             OutlinedButton(onClick = { onCommand("autoadvance", "") }, modifier = Modifier.fillMaxWidth()) { Text("Alternar avanço automático") }
+            OutlinedButton(onClick = { onCommand("qadd", "url|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Adicionar à fila") }
         }
         CardPanel(surface) {
             Text("CONTROLE DO PLAYER", color = accent, fontWeight = FontWeight.Bold)
