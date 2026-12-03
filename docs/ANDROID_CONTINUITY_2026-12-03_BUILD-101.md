@@ -96,3 +96,11 @@ Para cada novo build, acrescentar ao início deste registro ou criar outro arqui
 4. Melhorar a sincronização de snapshot e callbacks do desktop; assegurar que as cinco seções apresentem conteúdo funcional (não só rótulo).
 5. Evoluir diagnóstico para incluir estado de conexão USB/permissões quando aplicável, sem inferir DP Alt Mode.
 6. Prosseguir nos módulos locais: fila/áudio Media3, biblioteca, letras e cues, Bíblia/cache offline.
+
+
+## Correção de compilação registrada — 03/12/2026
+
+- Logs #107 confirmaram causa raiz em `AndroidDisplayDiagnostics.kt`: `display.realSize` não é uma propriedade Kotlin válida nesse contexto, com falhas derivadas de inferência e `x/y` não resolvidos.
+- Commit corretivo: `8d12c9c6876132a1a111686939af4183989f9bdc`. Agora as dimensões usam `display.mode.physicalWidth/physicalHeight` e fallback de `DisplayMetrics.widthPixels/heightPixels`.
+- A build corretiva ainda deve ser confirmada no Actions; build #101 permanece a última aprovação comprovada até a conclusão da nova execução.
+- Workflow Android usa agora `cancel-in-progress: false` para manter os jobs ativos e enfileirar novos pushes.
