@@ -48,7 +48,12 @@ data class DesktopSnapshot(
     val currentBlock: Int = 0,
     val audioTitle: String = "",
     val audioPlaying: Boolean = false,
-    val audioQueueCount: Int = 0
+    val audioQueueCount: Int = 0,
+    val bibleReference: String = "",
+    val bibleVersion: String = "",
+    val bibleText: String = "",
+    val nextQuery: String = "",
+    val remoteStatus: String = ""
 )
 
 /**
@@ -351,22 +356,42 @@ private fun DesktopWorkspace(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     DesktopTile("MÚSICA", snapshot.title.ifBlank { "Nenhuma música selecionada" }, Modifier.weight(1f))
                     DesktopTile("INTÉRPRETE", snapshot.artist.ifBlank { "—" }, Modifier.weight(1f))
-                    DesktopTile("CONEXÃO", "Celular • USB / HDMI", Modifier.weight(1f))
+                    DesktopTile("AMBIENTE", "Lyravoxen Android", Modifier.weight(1f))
                 }
 
                 Column(
                     Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(if (compact) 14.dp else 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(if (snapshot.section == "Letras") "LETRA EM EXIBIÇÃO" else "CONTEÚDO ATUAL", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (snapshot.section == "Letras") snapshot.blocks.getOrNull(snapshot.currentBlock)
-                            ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
-                        else snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." },
+                        when (snapshot.section) {
+                            "Letras" -> "LETRA EM EXIBIÇÃO"
+                            "Bíblia" -> "LEITURA BÍBLICA"
+                            "Ao vivo" -> "CONTROLE AO VIVO"
+                            "Próxima" -> "PRÓXIMA MÚSICA"
+                            else -> "CONTEÚDO ATUAL"
+                        },
+                        color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                    )
+                    if (snapshot.section == "Bíblia" && snapshot.bibleReference.isNotBlank()) {
+                        Text(
+                            "${snapshot.bibleReference} • ${snapshot.bibleVersion}",
+                            color = cyan, fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(
+                        when (snapshot.section) {
+                            "Letras" -> snapshot.blocks.getOrNull(snapshot.currentBlock)
+                                ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
+                            "Bíblia" -> snapshot.bibleText.ifBlank { "Carregue um livro e capítulo na aba Bíblia do celular." }
+                            "Ao vivo" -> snapshot.remoteStatus.ifBlank { "Controles locais do Lyravoxen Android disponíveis. Conecte o computador apenas para comandos remotos." }
+                            "Próxima" -> snapshot.nextQuery.ifBlank { "Pesquise ou cole o link de uma música na aba Próxima do celular." }
+                            else -> snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." }
+                        },
                         color = white,
                         fontSize = if (compact) 18.sp else 25.sp,
                         lineHeight = if (compact) 26.sp else 36.sp,
-                        maxLines = 9,
+                        maxLines = if (snapshot.section == "Bíblia") 12 else 9,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
