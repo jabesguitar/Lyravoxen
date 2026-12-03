@@ -347,3 +347,9 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Host Activity movido para source set debug do app, manifesto debug próprio e Intent com targetContext; manifesto androidTest removido.
 - Commits finais: 5999abcb015d145b7968aa587f327c7690d2f8a2 (precedido por bb84a4f, 632236c e dc843cc).
 - Run #161 ainda não confirmado nesta atualização. Não marcar como aprovado.
+
+
+## CI #161 associado
+- GitHub Actions run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47140386708
+- Commit de código: `5999abcb015d145b7968aa587f327c7690d2f8a2`.
+- Estado na atualização documental: `in_progress`; resultado final ainda não observado.
