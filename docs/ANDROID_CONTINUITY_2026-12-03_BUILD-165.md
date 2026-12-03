@@ -1,0 +1,46 @@
+# Continuidade Android — Build #165 — 03/12/2026
+
+## Identificação
+- Repositório: https://github.com/jabesguitar/Lyravoxen
+- Branch: `feature/android-foundation`
+- Commit de código: `41465043eac21ebd499fdac611c27e779cf7567e`
+- Workflow run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154
+- Título: feat(android): add three-tier adaptive desktop profile
+
+## Implementação enviada
+- Criado `DesktopLayoutTier`: COMPACT, EXPANDED e LARGE.
+- `DesktopLayoutProfile.tier(widthDp,heightDp)` classifica por dimensões lógicas e trata zero, valores inválidos, NaN e infinito como compacto.
+- `isCompact` mantido para compatibilidade com os chamadores atuais.
+- Recomendação de largura de rail lateral, gutter e largura máxima do conteúdo ultrawide.
+- Sem nova dependência AndroidX, API nova ou alteração de minSdk (23 mantido).
+- Alteração ainda não aplicada aos tamanhos dos containers da UI externa; futura integração deve usar o perfil compartilhado e não duplicar MainPanel.
+
+## Testes
+- Suíte foi ampliada para validar formatos 4:3/16:9, telas menores, ultrawide, limites e métricas inválidas.
+- Total exato de testes e resultado serão registrados após CI finalizar.
+
+## Estado observado do CI
+- Run #165 identificado para o commit exato.
+- SDK Android e Gradle setup: concluídos com sucesso.
+- Etapa Kotlin/layout/JUnit: estava `in_progress` na última consulta.
+- Instrumentação secondary display, geração APK e uploads: ainda pendentes.
+- Não declarar aprovação enquanto run não terminar.
+
+## Documentação de continuidade atualizada
+- `RETOMADA_ATUAL.md`
+- `MEMORIA_CONTINUA.md`
+- `docs/ANDROID_IMPLEMENTATION_LOG.md`
+- `docs/ANDROID_BUILD_INDEX.md`
+- `docs/ANDROID_FEATURE_PARITY.md`
+
+## Próxima ação
+1. Consultar o resultado final do run #165, incluindo os passos e relatórios.
+2. Corrigir somente problemas evidenciados pelo CI.
+3. Se verde, baixar artefatos, contar JUnit e validar o teste instrumentado.
+4. Em etapa seguinte, usar o tier responsivo nos containers, com testes de recomposição em alteração de densidade/tamanho.
+5. Continuar a auditoria de ações locais Android versus ações dependentes do PC e a portabilidade progressiva.
+
+## Limites
+- Build/CI não equivale a teste físico.
+- Nenhum teste de HDMI/DP Alt Mode, DisplayLink, dock/PD, áudio físico, mouse/teclado físico ou sleep/wake foi concluído nesta etapa.
+- Nenhuma alteração feita em Windows/PC, main ou merge.
