@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -37,11 +38,9 @@ class OfflineRequestStoreInstrumentedTest {
 
     @Test
     fun corruptedPrimaryIndexRecoversLastGoodBackupAndPreservesAudioFile() {
-        val audio = File(root, "saved-track.mp3").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        val metadata = privateFile("metadata")
-        val backup = privateFile("indexBackup")
-        backup.writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
-        metadata.writeText("{ this is not valid JSON")
+        val audio = File(root, "saved-track.mp3").apply { writeBytes(validMp3()) }
+        privateFile("metadata").writeText("{ this is not valid JSON")
+        privateFile("indexBackup").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
 
         val recovered = store.all()
 
@@ -57,37 +56,47 @@ class OfflineRequestStoreInstrumentedTest {
     fun purgeNeverDeletesAFileOutsideThePrivateOfflineDirectory() {
         val externalFile = File(context.cacheDir, "lyravoxen-outside-offline-test.bin")
             .apply { writeText("must survive") }
-        val metadata = privateFile("metadata")
-        metadata.writeText(indexJson(externalFile, expiresAt = 1L))
+        privateFile("metadata").writeText(indexJson(externalFile, expiresAt = 1L))
 
         val removed = store.purgeExpired(now = 2L)
 
         assertEquals(1, removed)
-        assertTrue("An index path must never authorize deleting files outside offline-requests",
-            externalFile.isFile)
+        assertTrue("An index path must never authorize deleting files outside offline-requests", externalFile.isFile)
         assertEquals(0, store.all(now = 2L).size)
         externalFile.delete()
     }
 
     @Test
     fun corruptPrimaryWithoutBackupShowsWarningAndPreservesAudio() {
-        val audio = File(root, "orphaned-but-preserved.mp3").apply { writeBytes(byteArrayOf(7, 6, 5, 4)) }
+        val audio = File(root, "orphaned-but-preserved.mp3").apply { writeBytes(validMp3()) }
         val metadata = privateFile("metadata")
         metadata.writeText("{ invalid json")
 
         val visibleCopies = store.all()
 
         assertTrue("The broken catalog must not crash the caller or invent entries", visibleCopies.isEmpty())
-        assertNotNull("The caller must receive a storage warning instead of a silent empty library",
-            store.storageWarning())
+        assertNotNull("The caller must receive a storage warning instead of a silent empty library", store.storageWarning())
         assertTrue("The audio data must remain on disk for recovery", audio.isFile)
         assertTrue("The damaged index must remain available for diagnosis", metadata.isFile)
         assertTrue(metadata.readText().contains("invalid"))
     }
 
     @Test
+    fun corruptPrimaryAndBackupArePreservedAndReported() {
+        val audio = File(root, "preserve-both.mp3").apply { writeBytes(validMp3()) }
+        val primary = privateFile("metadata").apply { writeText("{broken-primary") }
+        val backup = privateFile("indexBackup").apply { writeText("{broken-backup") }
+
+        assertTrue(store.all().isEmpty())
+        assertNotNull(store.storageWarning())
+        assertTrue(primary.isFile)
+        assertTrue(backup.isFile)
+        assertTrue(audio.isFile)
+    }
+
+    @Test
     fun indexUpdatesKeepRecoverablePreviousSnapshot() {
-        val audio = File(root, "retained-track.mp3").apply { writeBytes(byteArrayOf(4, 3, 2, 1)) }
+        val audio = File(root, "retained-track.mp3").apply { writeBytes(validMp3()) }
         privateFile("metadata").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
 
         val removed = store.purgeExpired()
@@ -98,27 +107,85 @@ class OfflineRequestStoreInstrumentedTest {
         assertTrue(audio.isFile)
     }
 
+    @Test
+    fun purgeIsIdempotentAndNeverDeletesUnexpiredCopies() {
+        val active = File(root, "active.mp3").apply { writeBytes(validMp3()) }
+        val expired = File(root, "expired.mp3").apply { writeBytes(validMp3()) }
+        privateFile("metadata").writeText(JSONArray()
+            .put(indexObject("active", active, expiresAt = 50_000L))
+            .put(indexObject("expired", expired, expiresAt = 10L)).toString())
+
+        assertEquals(1, store.purgeExpired(now = 20L))
+        assertTrue(active.isFile)
+        assertFalse(expired.exists())
+        assertEquals(0, store.purgeExpired(now = 20L))
+        assertEquals(listOf("active"), store.all(now = 20L).map { it.requestId })
+    }
+
+    @Test
+    fun removeIsIdempotentAndDeletesOnlyManagedAudio() {
+        val audio = File(root, "remove-me.mp3").apply { writeBytes(validMp3()) }
+        privateFile("metadata").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+
+        assertTrue(store.remove("request-1"))
+        assertFalse(audio.exists())
+        assertTrue(store.all().isEmpty())
+        assertFalse(store.remove("request-1"))
+    }
+
+    @Test
+    fun reloadReconstructsCatalogAndRetainsAudioBytes() {
+        val bytes = validMp3()
+        val audio = File(root, "reloaded.mp3").apply { writeBytes(bytes) }
+        privateFile("metadata").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+
+        val item = OfflineRequestStore(context).all().single()
+
+        assertEquals(audio.absolutePath, item.localPath)
+        assertEquals(audio.length(), item.sizeBytes)
+        assertEquals(sha256(bytes), item.sha256)
+        assertTrue(audio.isFile)
+    }
+
+    @Test
+    fun stalePartialFilesAreNotExposedAsSavedCopies() {
+        val partial = File(root, "interrupted-download.part").apply { writeBytes(validMp3()) }
+        privateFile("metadata").writeText("[]")
+
+        assertTrue(store.all().isEmpty())
+        assertTrue("A partial transfer must not be presented as a completed offline copy", partial.isFile)
+    }
+
     private fun privateFile(fieldName: String): File {
         val field = OfflineRequestStore::class.java.getDeclaredField(fieldName)
         field.isAccessible = true
         return field.get(store) as File
     }
 
-    private fun indexJson(file: File, expiresAt: Long): String {
-        val item = JSONObject()
-            .put("requestId", "request-1")
+    private fun indexJson(file: File, expiresAt: Long): String =
+        JSONArray().put(indexObject("request-1", file, expiresAt)).toString()
+
+    private fun indexObject(requestId: String, file: File, expiresAt: Long): JSONObject =
+        JSONObject()
+            .put("requestId", requestId)
             .put("title", "Teste de recuperação")
             .put("sourceUrl", "content://instrumented-test/audio")
             .put("localPath", file.absolutePath)
             .put("mimeType", "audio/mpeg")
             .put("sizeBytes", file.length())
-            .put("sha256", "test-digest")
+            .put("sha256", sha256(file.readBytes()))
             .put("savedAt", 1L)
             .put("expiresAt", expiresAt)
             .put("ttlDays", 14)
             .put("imported", true)
-        return JSONArray().put(item).toString()
-    }
+
+    private fun validMp3(): ByteArray = byteArrayOf(
+        0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0x64, 0x00, 0x00
+    )
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     companion object {
         private const val DAY_MS = 24L * 60L * 60L * 1000L
