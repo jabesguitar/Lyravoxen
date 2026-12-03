@@ -469,3 +469,17 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - #106 e #107 falharam na tarefa `:app:compileDebugKotlin` por uso inválido de `display.realSize` no `AndroidDisplayDiagnostics.kt` (linhas 82, 95, 96); não era problema do Gradle/SDK.
 - Corrigido no commit `8d12c9c6876132a1a111686939af4183989f9bdc`: removida chamada não suportada e adotados `Display.Mode` e `DisplayMetrics` como fontes de dimensão.
 - Alterada concorrência do workflow para enfileirar builds (`cancel-in-progress: false`). Validar o run do commit corrigido antes de declarar sucesso.
+
+
+
+## 2026-12-03 — build #108 e endurecimento do desktop externo
+
+- Build #108 (run `47025030684`, commit `8d12c9c`) aprovada: compilação Kotlin/recursos + JUnit, assembleDebug e upload. Artifact ID `15679949063`; 12.784.875 bytes; SHA-256 `4118bb082d51baada9a089e9b10894b2f5745831c51514ae5275e8c0b8b5d30b`; expira em 17/12/2026.
+- Causa #106/#107: uso inválido de `Display.realSize`; correção usa Display.Mode e DisplayMetrics.
+- Commit `355cdb7`: `DesktopPresentation.onStop()` notifica controlador, remove referência obsoleta e recupera a apresentação se o controlador estiver ativo e o usuário não tiver fechado manualmente.
+- Commit `e9c12ec`: seleção usa primeiro display válido/ligado na ordem de preferência do `DisplayManager`, não maior resolução arbitrária.
+- Commits `01edb39`, `991cfc0`, `1c0fb81`: políticas puras de seleção e recuperação e JUnit `ExternalDisplayPolicyTest` cobrindo preferência, filtros de display, recuperação e fechamento manual.
+- Ajuste de concorrência `809bc74`: grupo do workflow baseado em `github.run_id`, porque grupo por branch/ref mantém somente uma execução pendente e pode substituir pendentes anteriores.
+- Consultar runs #109 em diante antes de considerar essas mudanças aprovadas; builds canceladas antes da execução não contam como falha de código.
+- Pesquisa técnica e limites em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro de continuidade em `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`.
+- Ainda não homologado em hardware: DP Alt Mode, docks/PD, DisplayLink, hot-plug, foco/teclado/mouse e áudio físico. CI não substitui teste real.
