@@ -101,3 +101,8 @@ Estado: implementação submetida ao CI #56 (run ID 47015797001); compilação a
 ## Estado após CI #56 — 03/12/2026
 
 A implementação inicial Media3 local-first compila e empacota: CI #56 (47015797001) passou no commit 0b152728e9b1bbf8f08cdeb39f3f31da0a5d31d1; artefato ID 15676901156, SHA-256 5b0b3dd83c948ab8d8d154c5b7d28984571e0fc42028b0a397d9be17949db218. O app seleciona áudio local com SAF, mantém URI e permissão persistente nas preferências e envia playback ao MediaSessionService/ExoPlayer. O próximo estágio deve validar no hardware e ampliar playlist/metadados e estado compartilhado entre telefone e Presentation. CI não prova compatibilidade física nem comportamento em segundo plano real.
+
+
+## Atualização — fila local após CI #60
+
+A camada de player local evoluiu para seleção múltipla SAF, MediaItems com metadados de título, fila e comandos anterior/próxima/play/pause. CI #60 (47016349727) passou; artefato ID 15677895643, SHA-256 d40cd5668fa64c7bfbf159d11f1ebc93947c3d76662f35568df14e974a6960bd. A fila é atualmente substituída ao selecionar outro conjunto; o próximo refinamento é reconciliar fila persistida e fila do serviço sem reiniciar a reprodução quando já forem iguais.
