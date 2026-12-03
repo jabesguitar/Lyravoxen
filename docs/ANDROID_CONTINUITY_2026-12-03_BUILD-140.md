@@ -36,3 +36,8 @@ Compose BOM recomendado `2026.11.01`; Compose UI/Foundation/Runtime `1.13.1`; Ma
 
 ## Proteção de escopo
 Somente Android e documentação na branch `feature/android-foundation`; nenhum arquivo Windows/PC, `main` ou merge.
+
+
+## Resultado final #140
+
+Workflow: sucesso. APK artifact `15730384556`, ZIP 12.817.195 bytes; APK interno 13.381.131 bytes, SHA-256 `2ba6e705c0c1a5cee6ca5d09522d173717e1ffde0bb29f3501f3cc66952b8f75`. Relatórios artifact `15730449393`; XML inspecionados: 30 testes, 0 falhas, 0 erros, 0 ignorados, sete classes.

@@ -35,3 +35,18 @@ Se a compilação ou os testes falharem por incompatibilidade do toolchain, reve
 
 ## Segurança de escopo
 Somente toolchain Android, workflow Android e documentação em `feature/android-foundation`. Windows/PC, `main` e merge não tocados.
+
+
+## Resultado e correção
+
+Build #141 falhou antes da compilação Kotlin por erro de DSL: `Using 'jvmTarget: String' is an error. Please migrate to the compilerOptions DSL` em `android/app/build.gradle.kts:25`. A configuração antiga `kotlinOptions { jvmTarget = "17" }` foi substituída por:
+
+```kotlin
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+```
+
+Correção commitada em `55f178c80b9b439bf3bd11920b02d93c499accdb`. Build #142 valida a correção. Nenhuma mudança em runtime/funcionalidade; Java target permanece 17.

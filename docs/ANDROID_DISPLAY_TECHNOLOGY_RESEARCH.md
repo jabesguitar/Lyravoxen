@@ -299,3 +299,10 @@ Fontes: https://www.displayport.org/faq/ ; https://www.displayport.org/displaypo
 O build #141 é experimento controlado. A promoção depende de CI completo, relatórios JUnit e APK instalável. Se a migração gerar incompatibilidade, reverter apenas os arquivos de toolchain e retomar a migração em etapas menores.
 
 Fontes: https://developer.android.com/build/releases/agp-8-13-0-release-notes ; https://kotlinlang.org/docs/whatsnew23.html ; https://kotlinlang.org/docs/gradle-configure-project.html ; https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler
+
+
+## Resultado de teste do build #140 e falha do build #141
+
+- Build #140: 30 testes JUnit, zero falhas/erros/ignorados; atalhos Ctrl+1–5 aprovados no CI.
+- Build #141: falha na configuração por remoção do DSL antigo `kotlinOptions.jvmTarget` no Kotlin 2.3; correção para `compilerOptions.jvmTarget` aplicada e submetida ao build #142.
+- A modernização ainda não foi aprovada. O toolchain só será considerado atualizado após compilação, testes e APK completos.
