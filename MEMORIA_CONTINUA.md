@@ -438,3 +438,17 @@ O desktop Presentation recebeu conteúdo específico para Letras, Bíblia, Ao Vi
 ## 03/12/2026 — densidade real do monitor e testes de responsividade
 
 A Presentation passou a usar o contexto do próprio display externo no ComposeView, evitando herdar a densidade do celular e melhorando medidas em telas externas com DPI diferente. O diagnóstico de hardware agora informa resolução em pixels, tamanho lógico em dp e densidade dpi para cada display. Criados testes unitários para perfis de desktop em 4:3, 16:9 720p/1080p, baixa área lógica e retrato. Commits `fbaa7dc`, `59d6bbe`, `b09a3a7`. CI #94/#97/#98/#99 cancelados por pushes posteriores; CI #100 (`47021989090`) está em execução. Nenhum arquivo Windows ou `main` alterado.
+
+
+---
+
+## 03/12/2026 — Continuidade consolidada após build Android #101
+
+- Usuário reafirmou prioridade: desktop físico próprio no monitor, tipo DeX, como caminho principal; rede/TV Box apenas contingência. Compatibilidade deve abranger o máximo de marcas/modelos possíveis, comprovada por modelo/variante e sem promessas universais.
+- Confirmado HEAD da branch `feature/android-foundation`: `f42fff3767c55e22430cc2f269b78c2b763852a7` antes desta atualização documental.
+- Android APK build #101 (run ID `47022361130`) passou: compilação, testes unitários, assembleDebug e upload concluídos. Alteração de código #101 usa Context específico do Display para Presentation/ComposeView.
+- Auditoria do código confirmou a existência de Presentation desktop, Media3/MediaSessionService, seleção/importação de áudio SAF, AudioQueueStore, AndroidLibraryStore, RemoteControlClient, BibleRepository com cache, WebDesktopReceiver e testes de layout/fila. Isso não comprova teste físico, integração de todos os fluxos nem estabilidade em hardware.
+- Criado o registro detalhado `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-101.md` para servir de ponto de retomada e plano técnico.
+- HEAD após a atualização documental: `b3ea4fa31cc5e6a0c662bc17bd4edb6ce21c9621`.
+- Preservados o escopo Windows e `main`; nenhuma alteração de código Windows foi feita por esta atualização.
+- Próxima prioridade de desenvolvimento: ciclo de vida/foco/entrada do desktop externo, diagnóstico de USB/display e testes em camadas; seguir depois para robustez de player/fila, letras, Bíblia e offline.
