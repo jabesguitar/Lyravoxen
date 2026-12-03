@@ -46,6 +46,13 @@ import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
+import com.lyravoxen.android.data.CloudRequestStore
+import com.lyravoxen.android.data.CloudRequestsClient
+import com.lyravoxen.android.data.RequestSyncPolicy
+import com.lyravoxen.android.data.SongRequest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -54,7 +61,7 @@ import androidx.media3.session.SessionToken
 import kotlinx.coroutines.launch
 
 private enum class Workspace(val label: String) {
-    LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda")
+    LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos")
 }
 private val Navy = Color(0xFF07172E)
 private val Panel = Color(0xFF102744)
@@ -76,6 +83,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
     var light by remember { mutableStateOf(prefs.getBoolean("light", false)) }
@@ -99,6 +107,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
+    val requestStore = remember { CloudRequestStore(context) }
+    val requestClient = remember { CloudRequestsClient() }
+    val requestSyncMutex = remember { Mutex() }
+    var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
+    var requestToken by rememberSaveable { mutableStateOf(prefs.getString("requests_token", "") ?: "") }
+    var requestAuto by remember { mutableStateOf(prefs.getBoolean("requests_auto", true)) }
+    var requests by remember { mutableStateOf(requestStore.all()) }
+    var requestStatus by remember { mutableStateOf(if (requestToken.isBlank()) "Configure a senha do serviço para receber pedidos pela internet." else "Aguardando sincronização.") }
+    var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
@@ -242,6 +259,108 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
             busy = false
         }
     }
+    suspend fun syncCloudRequests(force: Boolean = false): Boolean {
+        if (requestUrl.isBlank() || requestToken.isBlank()) {
+            requestStatus = "Configure o endereço e a senha do serviço de pedidos."
+            return false
+        }
+        if (!requestSyncMutex.tryLock()) return true
+        requestBusy = true
+        return try {
+            val version = if (force) "" else requestStore.cloudVersion()
+            requestClient.fetch(requestUrl, requestToken, version).fold(
+                onSuccess = { batch ->
+                    val added = requestStore.merge(batch)
+                    requestStore.setCloudVersion(batch.version)
+                    requests = requestStore.all()
+                    requestStatus = if (added > 0) "Conectado • " + added + " novo(s) pedido(s)." else "Conectado • lista atualizada."
+                    true
+                },
+                onFailure = { error ->
+                    requestStatus = "Sem conexão com o serviço. Pedidos já recebidos continuam salvos neste aparelho. " + (error.message ?: "")
+                    false
+                }
+            )
+        } finally {
+            requestBusy = false
+            requestSyncMutex.unlock()
+        }
+    }
+
+    fun saveRequestSettings() {
+        requestUrl = CloudRequestsClient.normalizeBaseUrl(requestUrl)
+        requestToken = CloudRequestsClient.safeToken(requestToken)
+        prefs.edit().putString("requests_url", requestUrl).putString("requests_token", requestToken)
+            .putBoolean("requests_auto", requestAuto).apply()
+        if (requestToken.isBlank()) requestStatus = "Configure a senha do serviço de pedidos."
+    }
+
+    fun removeRequest(item: SongRequest) {
+        requestStore.remove(item.id)
+        requests = requestStore.all()
+    }
+
+    fun openRequest(item: SongRequest) {
+        if (item.url.isBlank()) {
+            requestStatus = "Este pedido não contém um link reconhecido. Confira o texto recebido."
+            return
+        }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
+            .onFailure { requestStatus = "Não foi possível abrir o link: " + (it.message ?: "") }
+    }
+
+    fun prepareRequestAsNext(item: SongRequest) {
+        if (extractVideoId(item.url).isBlank()) {
+            requestStatus = "O link não é um vídeo do YouTube. Abra o pedido para conferir."
+            return
+        }
+        if (address.isBlank() || pin.isBlank()) {
+            requestStatus = "Conecte primeiro ao computador na aba Ao vivo para preparar a próxima música."
+            return
+        }
+        scope.launch {
+            requestBusy = true
+            remote.command(address, pin, "setnext", "0|" + item.url)
+                .onSuccess { message ->
+                    requestStatus = message
+                    if (!message.startsWith("Esse link") && !message.startsWith("Falha")) removeRequest(item)
+                }
+                .onFailure { requestStatus = "Não foi possível enviar ao computador: " + (it.message ?: "") }
+            requestBusy = false
+        }
+    }
+
+    fun addRequestToQueue(item: SongRequest) {
+        if (extractVideoId(item.url).isBlank()) {
+            requestStatus = "O link não é um vídeo do YouTube."
+            return
+        }
+        if (address.isBlank() || pin.isBlank()) {
+            requestStatus = "Conecte ao computador na aba Ao vivo para usar a fila remota."
+            return
+        }
+        scope.launch {
+            requestBusy = true
+            remote.command(address, pin, "qadd", "url|" + item.url)
+                .onSuccess { requestStatus = it }
+                .onFailure { requestStatus = "Falha ao adicionar à fila: " + (it.message ?: "") }
+            requestBusy = false
+        }
+    }
+
+    LaunchedEffect(requestAuto, requestUrl, requestToken) {
+        var failures = 0
+        while (true) {
+            if (requestAuto && requestUrl.isNotBlank() && requestToken.isNotBlank()) {
+                val ok = syncCloudRequests()
+                failures = if (ok) 0 else failures + 1
+                delay(if (ok) RequestSyncPolicy.POLL_INTERVAL_MS else RequestSyncPolicy.retryDelayMillis(failures))
+            } else {
+                delay(30_000L)
+            }
+        }
+    }
+
     fun saveSong(audioUris: String) {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
         store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), audioUris))
@@ -335,7 +454,37 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                 { audioController?.seekToPreviousMediaItem() },
                                 { audioController?.seekToNextMediaItem() },
                                 localAudioName, currentAudioTrack, audioPlaying,
-                                AudioQueueStore.decode(localAudioUris).size
+                                AudioQueueStore.decode(localAudioUris).size,
+                                requestContent = { RequestsScreen(
+                                fg = fg, surface = surface, accent = accent,
+                                serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
+                                token = requestToken, onToken = { requestToken = it },
+                                autoSync = requestAuto, onAutoSync = { requestAuto = it; saveRequestSettings() },
+                                status = requestStatus, busy = requestBusy, items = requests,
+                                onSave = { saveRequestSettings() },
+                                onTest = {
+                                    scope.launch {
+                                        val normalized = CloudRequestsClient.normalizeBaseUrl(requestUrl)
+                                        val tokenValue = CloudRequestsClient.safeToken(requestToken)
+                                        if (normalized.isBlank() || tokenValue.length < 12) {
+                                            requestStatus = "Informe um endereço HTTPS e uma senha com pelo menos 12 caracteres."
+                                        } else {
+                                            requestBusy = true
+                                            requestClient.ping(normalized, tokenValue).onSuccess {
+                                                requestStatus = it
+                                                syncCloudRequests(force = true)
+                                            }.onFailure { requestStatus = it.message ?: "Falha ao testar conexão." }
+                                            requestBusy = false
+                                        }
+                                    }
+                                },
+                                onSync = { scope.launch { syncCloudRequests(force = true) } },
+                                onOpen = { openRequest(it) }, onPrepare = { prepareRequestAsNext(it) },
+                                onQueue = { addRequestToQueue(it) },
+                                onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
+                                onRemove = { removeRequest(it) }
+                            ) }
+                            
                             )
                         }
                         if (!compact) {
@@ -481,7 +630,37 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
+                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size,
+                                requestContent = { RequestsScreen(
+                                fg = fg, surface = surface, accent = accent,
+                                serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
+                                token = requestToken, onToken = { requestToken = it },
+                                autoSync = requestAuto, onAutoSync = { requestAuto = it; saveRequestSettings() },
+                                status = requestStatus, busy = requestBusy, items = requests,
+                                onSave = { saveRequestSettings() },
+                                onTest = {
+                                    scope.launch {
+                                        val normalized = CloudRequestsClient.normalizeBaseUrl(requestUrl)
+                                        val tokenValue = CloudRequestsClient.safeToken(requestToken)
+                                        if (normalized.isBlank() || tokenValue.length < 12) {
+                                            requestStatus = "Informe um endereço HTTPS e uma senha com pelo menos 12 caracteres."
+                                        } else {
+                                            requestBusy = true
+                                            requestClient.ping(normalized, tokenValue).onSuccess {
+                                                requestStatus = it
+                                                syncCloudRequests(force = true)
+                                            }.onFailure { requestStatus = it.message ?: "Falha ao testar conexão." }
+                                            requestBusy = false
+                                        }
+                                    }
+                                },
+                                onSync = { scope.launch { syncCloudRequests(force = true) } },
+                                onOpen = { openRequest(it) }, onPrepare = { prepareRequestAsNext(it) },
+                                onQueue = { addRequestToQueue(it) },
+                                onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
+                                onRemove = { removeRequest(it) }
+                            ) }
+                            )
                     }
                 }
             } else {
@@ -509,7 +688,37 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
+                            localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size,
+                                requestContent = { RequestsScreen(
+                                fg = fg, surface = surface, accent = accent,
+                                serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
+                                token = requestToken, onToken = { requestToken = it },
+                                autoSync = requestAuto, onAutoSync = { requestAuto = it; saveRequestSettings() },
+                                status = requestStatus, busy = requestBusy, items = requests,
+                                onSave = { saveRequestSettings() },
+                                onTest = {
+                                    scope.launch {
+                                        val normalized = CloudRequestsClient.normalizeBaseUrl(requestUrl)
+                                        val tokenValue = CloudRequestsClient.safeToken(requestToken)
+                                        if (normalized.isBlank() || tokenValue.length < 12) {
+                                            requestStatus = "Informe um endereço HTTPS e uma senha com pelo menos 12 caracteres."
+                                        } else {
+                                            requestBusy = true
+                                            requestClient.ping(normalized, tokenValue).onSuccess {
+                                                requestStatus = it
+                                                syncCloudRequests(force = true)
+                                            }.onFailure { requestStatus = it.message ?: "Falha ao testar conexão." }
+                                            requestBusy = false
+                                        }
+                                    }
+                                },
+                                onSync = { scope.launch { syncCloudRequests(force = true) } },
+                                onOpen = { openRequest(it) }, onPrepare = { prepareRequestAsNext(it) },
+                                onQueue = { addRequestToQueue(it) },
+                                onCopy = { clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(it)) },
+                                onRemove = { removeRequest(it) }
+                            ) }
+                            )
                 }
             }
         }
@@ -543,7 +752,8 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit, bibleBookIndex: Int, chapterNumber: Int,
     onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
-    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int) {
+    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int,
+    requestContent: (@Composable () -> Unit)? = null) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
@@ -552,6 +762,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
         Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
+        Workspace.REQUESTS -> requestContent?.invoke() ?: Text("Pedidos indisponíveis.", color = fg)
     }
 }
 
@@ -804,6 +1015,81 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     }
 }
 
+
+@Composable
+private fun RequestsScreen(
+    fg: Color, surface: Color, accent: Color,
+    serviceUrl: String, onServiceUrl: (String) -> Unit,
+    token: String, onToken: (String) -> Unit,
+    autoSync: Boolean, onAutoSync: (Boolean) -> Unit,
+    status: String, busy: Boolean, items: List<SongRequest>,
+    onSave: () -> Unit, onTest: () -> Unit, onSync: () -> Unit,
+    onOpen: (SongRequest) -> Unit, onPrepare: (SongRequest) -> Unit,
+    onQueue: (SongRequest) -> Unit, onCopy: (String) -> Unit,
+    onRemove: (SongRequest) -> Unit
+) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp),
+        contentPadding = PaddingValues(bottom = 12.dp)) {
+        item {
+            CardPanel(surface) {
+                Text("PEDIDOS • RECEBIMENTO PELA INTERNET", color = accent, fontWeight = FontWeight.Bold)
+                Text("O serviço original do Lyravoxen continua recebendo pedidos de qualquer rede. Este aparelho sincroniza a fila e mantém uma cópia local para consulta durante quedas de internet.", color = fg, fontSize = 12.sp)
+                OutlinedTextField(serviceUrl, onServiceUrl, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Endereço do serviço Cloudflare") },
+                    placeholder = { Text("https://lyravoxen-pedidos.workers.dev") })
+                OutlinedTextField(token, onToken, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(), label = { Text("Senha ADMIN_TOKEN") })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Sincronização automática", color = fg, modifier = Modifier.weight(1f))
+                    Switch(checked = autoSync, onCheckedChange = onAutoSync)
+                }
+                Text(status, color = if (status.startsWith("Conectado")) accent else Muted, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onSave, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Salvar") }
+                    OutlinedButton(onClick = onTest, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Testar conexão") }
+                }
+                OutlinedButton(onClick = onSync, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Sincronizando…" else "Atualizar pedidos agora")
+                }
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("FILA DE PEDIDOS", color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(items.size.toString() + " aguardando", color = Muted, fontSize = 11.sp)
+            }
+        }
+        if (items.isEmpty()) {
+            item {
+                CardPanel(surface) {
+                    Text("Nenhum pedido aguardando.", color = fg)
+                    Text("Quando houver conexão, os pedidos enviados pelo formulário aparecerão aqui. Os pedidos já recebidos ficam salvos no aparelho.", color = Muted, fontSize = 11.sp)
+                }
+            }
+        } else {
+            items(items, key = { it.id }) { item ->
+                CardPanel(surface) {
+                    Text(item.name.ifBlank { "Pedido sem nome" }, color = fg, fontWeight = FontWeight.Bold)
+                    if (item.group.isNotBlank()) Text("Conjunto: " + item.group, color = Muted, fontSize = 11.sp)
+                    Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(item.receivedAt)), color = Muted, fontSize = 10.sp)
+                    if (item.url.isNotBlank()) Text(item.url, color = accent, fontSize = 11.sp)
+                    else Text(item.rawText, color = Muted, fontSize = 11.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(onClick = { onPrepare(item) }, enabled = item.url.isNotBlank() && !busy, modifier = Modifier.weight(1f)) { Text("Preparar próxima") }
+                        OutlinedButton(onClick = { onQueue(item) }, enabled = item.url.isNotBlank() && !busy, modifier = Modifier.weight(1f)) { Text("Adicionar à fila") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { onOpen(item) }, enabled = item.url.isNotBlank(), modifier = Modifier.weight(1f)) { Text("Abrir") }
+                        OutlinedButton(onClick = { onCopy(item.url) }, enabled = item.url.isNotBlank(), modifier = Modifier.weight(1f)) { Text("Copiar link") }
+                        TextButton(onClick = { onRemove(item) }) { Text("Descartar") }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -840,7 +1126,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("ATALHOS DE TECLADO NO MONITOR", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("F1–F5 ou Ctrl+1–5: alternar entre as áreas Ao vivo, Letras, Próxima, Bíblia e Ajuda.", color = fg)
+            Text("F1–F6 ou Ctrl+1–6: alternar entre Ao vivo, Letras, Próxima, Bíblia, Ajuda e Pedidos.", color = fg)
             Text("Page Up / Page Down: bloco anterior/próximo • Ctrl + seta esquerda/direita: navegar entre blocos • Play/Pause, Anterior e Próxima: controles de áudio.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {
