@@ -27,15 +27,14 @@ class OfflineTestAudioProvider : ContentProvider() {
     ): Cursor {
         val file = sourceFile(uri)
         val columns = projection ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-        return MatrixCursor(columns).apply {
-            addRow(columns.map { column ->
-                when (column) {
-                    OpenableColumns.DISPLAY_NAME -> file.name
-                    OpenableColumns.SIZE -> file.length()
-                    else -> null
-                }
-            }.toTypedArray())
-        }
+        val row: Array<Any?> = columns.map { column ->
+            when (column) {
+                OpenableColumns.DISPLAY_NAME -> file.name as Any?
+                OpenableColumns.SIZE -> file.length() as Any?
+                else -> null
+            }
+        }.toTypedArray()
+        return MatrixCursor(columns).apply { addRow(row) }
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
