@@ -593,7 +593,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                             offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
                                         }
                                         result.onSuccess {
-                                            offlineCopies = withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }.also { offlineCopies = it }
                                             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                             requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
                                         }.onFailure {
@@ -811,7 +811,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                                             offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
                                         }
                                         result.onSuccess {
-                                            offlineCopies = withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { offlineRequestStore.all() }.also { offlineCopies = it }
                                             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
                                             requestStatus = "Áudio importado; pedido original mantido."
                                         }.onFailure { requestStatus = it.message ?: "Falha ao importar áudio." }
