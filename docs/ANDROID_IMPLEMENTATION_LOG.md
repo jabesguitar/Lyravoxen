@@ -585,3 +585,7 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Run `47028835434`: success, artifact `15682117667`, SHA-256 `4bcf387dc4725aad8810a0e6ca15bfc127ceb90b0bb9569184ce57c0855174ba`.
 - Gradle `parallel=false`, workers=2, workflow `--max-workers=2`; reduz pressão de resolução Maven após #129 HTTP 429.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-132.md`.
+
+
+
+- Índice consolidado de builds e artefatos #119–#134: `docs/ANDROID_BUILD_INDEX.md`.
