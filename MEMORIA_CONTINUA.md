@@ -766,3 +766,20 @@ A Presentation passou a usar o contexto do próprio display externo no ComposeVi
 - #145 altera somente Compose BOM para 2026.09.00, cuja linha estável inclui Material3 1.4.0/Compose 1.12.1, mantendo minSdk 23. AGP9.1.1, Gradle9.3.1, Kotlin2.5.0, compileSdk37, targetSdk35 e Kotlin integrado permanecem.
 - Motivo: preservar instalação em Android 6.0 enquanto mantém toolchain moderno; validação do BOM e das dependências fica a cargo do CI #145.
 - CI #145 pendente; APK não aprovado até build completo.
+
+
+## Build #145 — homologação CI aprovada (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47127482665 — sucesso em todas as etapas: compile resources/Kotlin, JUnit, assembleDebug e upload dos artefatos.
+- Commit: `2d8f10a7bdd10edb368b706d2dd1e65d4a794028`.
+- APK artifact `15732982212`; ZIP 14.821.947 bytes; APK interno 15.431.731 bytes; SHA-256 `157ea1b30329622073ee99e3713158543a1de4d6e7b7a5404d402387eadaad46`.
+- JUnit artifact `15733057022`; sete classes, 30 testes, 0 falhas, 0 erros, 0 ignorados.
+- Toolchain validada: AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.5.0 integrado / Compose compiler plugin 2.5.0 / compileSdk 37 / Compose BOM 2026.09.00 / minSdk 23 / targetSdk 35.
+- Classificação: CI e testes unitários aprovados. Não representa homologação física de DP Alt Mode, HDMI, docks, PD, hot-plug ou compatibilidade por SKU.
+
+## Build #146 — atualização Media3 1.11.1
+
+- Atualização isolada de `media3-exoplayer` e `media3-session` de 1.5.1 para 1.11.1, versão estável oficial publicada em 10/09/2026.
+- Referência: https://developer.android.com/jetpack/androidx/releases/media3.
+- Mantidos minSdk 23, targetSdk 35 e restante do toolchain.
+- CI #146 ainda pendente; atualizar resultado após execução.

@@ -198,3 +198,16 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - #145 altera somente Compose BOM para 2026.09.00, cuja linha estável inclui Material3 1.4.0/Compose 1.12.1, mantendo minSdk 23. AGP9.1.1, Gradle9.3.1, Kotlin2.5.0, compileSdk37, targetSdk35 e Kotlin integrado permanecem.
 - Motivo: preservar instalação em Android 6.0 enquanto mantém toolchain moderno; validação do BOM e das dependências fica a cargo do CI #145.
 - CI #145 pendente; APK não aprovado até build completo.
+
+
+| [#145](https://github.com/jabesguitar/Lyravoxen/actions/runs/47127482665) | 47127482665 | 2d8f10a | Sucesso | [APK](https://github.com/jabesguitar/Lyravoxen/actions/runs/47127482665/artifacts/15732982212), APK interno 15.431.731 bytes; [JUnit](https://github.com/jabesguitar/Lyravoxen/actions/runs/47127482665/artifacts/15733057022), 30/0/0/0 |
+
+## Build #145 — homologação CI
+- APK SHA-256: `157ea1b30329622073ee99e3713158543a1de4d6e7b7a5404d402387eadaad46`.
+- Toolchain AGP9.1.1 / Gradle9.3.1 / Kotlin2.5.0 / Compose BOM2026.09.00; minSdk23 e targetSdk35.
+- Testes JUnit: 30 aprovados, zero falhas/erros/ignorados.
+- Homologação física por aparelho/SKU ainda pendente.
+
+## Build #146 — Media3 1.11.1
+- Atualização de media3-exoplayer e media3-session de 1.5.1 para 1.11.1.
+- CI aguardando validação; minSdk23 preservado.

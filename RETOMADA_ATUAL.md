@@ -146,3 +146,13 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - AGP9.1.1 / Gradle9.3.1 / Kotlin2.5.0 / compileSdk37 / targetSdk35 mantidos.
 - Build #145 aguardando CI.
 - Registro: docs/ANDROID_CONTINUITY_2026-12-03_BUILD-145.md.
+
+
+## 03/12/2026 — Build #145 aprovado; próxima etapa #146
+
+- Build #145: sucesso no GitHub Actions (run `47127482665`), commit de código `2d8f10a7bdd10edb368b706d2dd1e65d4a794028`.
+- Toolchain validada: AGP 9.1.1, Gradle 9.3.1, Kotlin 2.5.0 integrado ao AGP, Compose Compiler plugin 2.5.0, compileSdk 37, Compose BOM 2026.09.00, minSdk 23, targetSdk 35.
+- APK artifact `15732982212` (ZIP 14.821.947 bytes; APK interno 15.431.731 bytes), SHA-256 APK `157ea1b30329622073ee99e3713158543a1de4d6e7b7a5404d402387eadaad46`.
+- Relatórios artifact `15733057022`; XML inspecionados: 30 testes, 0 falhas, 0 erros, 0 ignorados, sete classes.
+- Próxima alteração isolada #146: atualizar `media3-exoplayer` e `media3-session` de 1.5.1 para 1.11.1; manter minSdk 23. Versão estável e notas oficiais: https://developer.android.com/jetpack/androidx/releases/media3 (1.11.1, 10/09/2026).
+- CI #146 pendente; não declarar atualização aprovada até testes, APK e relatórios concluídos.
