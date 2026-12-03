@@ -179,3 +179,25 @@ O fluxo oficial permite um protótipo incremental sem alterar o caminho `Present
 - A amostra oficial usa AHardwareBuffer/OpenGL ES/SurfaceTexture para evitar cópia `glReadPixels`; o Lyravoxen pode começar com bitmap/CPU para UI textual e otimizar depois, mas não deve usar software render contínuo de vídeo em aparelho modesto.
 
 Fontes primárias: API frame/show/hotplug/USB attach-detach https://displaylink.github.io/displaylink-direct/api-reference/api-documentation/ ; sample Android e pipeline https://github.com/DisplayLink/displaylink-direct/tree/main/samples/android-video ; requisitos host https://displaylink.github.io/displaylink-direct/requirements/host-requirements/ .
+
+
+## Alternativa open-source de legado: libdlo / udlfb
+
+A Synaptics também aponta código aberto comunitário para chips DisplayLink antigos:
+- `libdlo` é uma biblioteca LGPL 2.1, com suporte documentado a DL-120/DL-160 (DL-1x0) e DL-125/DL-165/DL-195 (DL-1x5); a wiki menciona um port Android 1.6 antigo.
+- `udlfb/udl` é um driver Linux GPL para a geração USB 2.0; não é um driver Android moderno pronto.
+- Essa via poderia ser estudada para docks USB 2.0 muito antigos, mas exige portar libusb/protocolo e respeitar LGPL/GPL; não cobre a família moderna completa e não é recomendada como rota principal.
+
+Fonte: https://wiki.freedesktop.org/libdlo/ e https://dri.freedesktop.org/docs/drm/fb/udlfb.html
+
+## Ajuste dos requisitos do sample oficial DisplayLink Direct
+
+A documentação atual do sample Android Video Wall exige dispositivo ARM64 com USB Host e Android 16/API 36 ou superior. Isso é requisito do sample de referência, não do núcleo SDK: a página de integração declara ABI `arm64-v8a` e API `android-21` para o SDK base. O Lyravoxen pode manter minSdk23 se implementar seu próprio renderer sem depender de APIs recentes do sample, mas isso precisa ser testado e não deve ser presumido.
+
+Fonte: https://displaylink.github.io/displaylink-direct/code-samples/android-video-wall/ e https://displaylink.github.io/displaylink-direct/getting-started/installation-android/
+
+## Risco comercial da rota Direct
+
+O blog corporativo Synaptics de 24/11/2026 posiciona o uso de DisplayLink Direct para handset/extended desktop como solução enterprise e orienta contato com Sales. Isso reforça que a licença pública do repositório não basta para concluir que há direito gratuito de distribuir um app de produção. A decisão de integração continua bloqueada até confirmação escrita sobre uso em produção, distribuição de APK e custo/royalties.
+
+Fonte: https://www.synaptics.com/company/blog/displaylink-direct-control-what-every-display-shows-straight-from-your-application
