@@ -1253,3 +1253,27 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #175/#176/#177 já SUCCESS e XML verificados; #180 é a única falha conhecida nesta série: erro "Unresolved reference withContext" em MainActivity.kt linhas 596/814, corrigida nos commits posteriores #181/#182.
 - #179 (run 47155518211, commit 8f957e6) ainda instrumentação em andamento; #182 (run 47155756330, commit 57e4b29 HEAD de código) ainda instrumentação em andamento. Ambos compileDebugKotlin/testDebugUnitTest success; aguardar conclusão e artefatos, especialmente #182.
 - Detalhes/digests e histórico em docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md.
+
+
+---
+
+## 03/12/2026 — Build #182 aprovado e ampliação de testes #183
+
+- HEAD de código #182: `57e4b2917aae62efa130407b6e6d3e81be8858b2`, Actions run `47155756330`, SUCCESS.
+- Etapas do workflow: compile/resources/Kotlin/JUnit, preparação KVM/TCG, instrumentação no emulador secundário API35, assembleDebug e uploads SUCCESS.
+- XMLs de #182 inspecionados: 42 unitários +5 instrumentados (4 OfflineRequestStore + 1 ExternalDesktop/Presentation), zero falhas/errors/skipped.
+- Artifact APK #182: 15750173619; reports: 15750323728; retenção até 17/12/2026.
+- APK debug no ZIP: 15.782.188 bytes; não é release assinada. Display test usa monitor virtual; não é homologação física.
+
+### Commit de testes adicionais
+- Commit `174c9956f0dea1b48718b920d0ddefe17c15b881` em `feature/android-foundation`, mensagem `test(android): expand offline library storage lifecycle coverage`.
+- Apenas `android/app/src/androidTest/java/com/lyravoxen/android/data/OfflineRequestStoreInstrumentedTest.kt` foi alterado. Preservados testes existentes e adicionados cinco cenários: ambos índices corrompidos preservados; purge idempotente mantendo arquivos válidos; remove idempotente; reload do catálogo e integridade de SHA; .part parcial não aparece como cópia concluída.
+- Build #183 run `47157638705`: checkout/JDK17/SDK/Gradle e compile+JUnit concluídos success; KVM/TCG success; no último estado conectado, `connectedDebugAndroidTest` ainda in_progress, assemble/upload pendentes. Não classificar como aprovado até os XMLs.
+- Documento de detalhe e comando de retomada: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-183.md`.
+
+### Próxima sequência
+1. Monitorar #183, baixar relatórios e APK e confirmar 42 unitários +10 instrumentados (9 testes offline +1 Presentation) e zero falhas.
+2. Criar tela Biblioteca Offline independente da inbox, compartilhada em telefone e Presentation. Usar `OfflineRequestStore.all()`; ações explícitas tocar/abrir/remover; reutilizar Media3/MediaController existente; sem autoplay.
+3. Criar instrumentação da tela e interação/playback.
+4. Depois WorkManager minSdk23; migração de ADMIN_TOKEN/requests_token para Android Keystore com fallback reversível; ACK remoto seguro; reconexão/backoff; testes DeX físicos.
+5. Não tocar Windows/PC, `main` ou merge. Distinguir emulador de homologação física.
