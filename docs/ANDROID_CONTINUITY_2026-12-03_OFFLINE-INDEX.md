@@ -167,3 +167,38 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Rep
 - #182 run 47155756330 / commit 57e4b29 (HEAD de código): instrumentação em andamento; compile/JUnit já success. Este é o commit que mantém download/import e atualização do catálogo no mesmo bloco IO, com callback Compose fora do trecho suspenso.
 - #178 e #181 concluídas; #175–#178 e #181 aprovadas. #180 é a única falha de compilação conhecida e foi substituída por commits posteriores.
 - Aguardando resultado de #179 e especialmente #182; não declarar sucesso nem gerar novo APK de referência antes do último run.
+
+
+## Validação final do HEAD de código — #179 e #182 (03/12/2026)
+
+**#179 — SUCCESS**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155518211
+- Commit: `8f957e6c556d64040993042504b58376ab8f4035`
+- Reports artifact 15752335104, ZIP 55.666 bytes, SHA-256 `0a61f0613346e3a31df78bbe05a81c6964ec6f1d1c53dc9ab05de4f0f0a11867`.
+- APK artifact 15752006344, ZIP 15.161.243 bytes, SHA-256 `297b6ccde1560efefaf2ab5fb38e8d3a15b6f98ff9f7c28cff10563fac895176`.
+- XMLs lidos: 42 unitários +5 instrumentados; zero failures/errors/skipped.
+- Cinco instrumentados: Presentation secondary display lifecycle + quatro métodos OfflineRequestStore (backup restore, backup retained, path escape blocked, corrupt primary/no backup warning).
+
+**#182 — SUCCESS FINAL DO HEAD DE CÓDIGO**
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47155756330
+- Commit: `57e4b2917aae62efa130407b6e6d3e81be8858b2`
+- Todas as etapas GitHub Actions passaram: checkout, JDK17, Android SDK, Gradle, compileDebugKotlin/testDebugUnitTest, KVM/TCG, connectedDebugAndroidTest, assembleDebug, APK upload e report upload.
+- XMLs baixados e inspecionados diretamente: **42 unitários +5 instrumentados**, zero failures, zero errors, zero skipped.
+- Instrumentados no emulator-5554 API 35: Presentation lifecycle/secondary display; corruptPrimaryWithoutBackupShowsWarningAndPreservesAudio; indexUpdatesKeepRecoverablePreviousSnapshot; purgeNeverDeletesAFileOutsideThePrivateOfflineDirectory; corruptedPrimaryIndexRecoversLastGoodBackupAndPreservesAudioFile.
+- Reports artifact 15750323728, ZIP 57.044 bytes, SHA-256 `cf50ada58ba9c92e49d7dc321ec060b01a02391d8d9d2526a9a9ab3fa2c20b09`, expira 17/12/2026 16:58:28Z.
+- APK artifact 15750173619, ZIP 15.160.857 bytes, SHA-256 `1c1df26a092666f3c8d484302d24d333003929959bef5e9f81f05ce56b6ae503`, expira 17/12/2026 16:58:27Z.
+- Dentro do ZIP há `app-debug.apk` de 15.782.188 bytes, SHA-256 do APK extraído `ded4759f7e7d5e1ff2f31083fa6aa417cf76b26855f9706d56f02c5f76aa1a1e`.
+- Arquivo extraído local para entrega nesta conversa: `/mnt/data/Lyravoxen-Android-182-debug.apk`.
+- Este build é debug, não release assinada. Emulador não substitui homologação física.
+- O commit #182 é a última versão de código aprovada antes de iniciar a próxima fase Biblioteca Offline.
+
+## Próxima fase liberada
+- Integrar uma tela/visualização Biblioteca Offline independente da inbox; exibir todas as cópias em OfflineRequestStore, inclusive se o pedido remoto foi removido da inbox.
+- Reutilizar Media3/LocalAudioService/MediaController existentes, sem criar player duplicado e sem autoplay.
+- Implementar abrir/tocar e remover cópia, validade e metadados; manter import/download existentes.
+- Primeiro inspecionar o arquivo atual de OfflineRequestCopy e a estrutura de RequestsScreen nos dois shells. Testar navegação e estados nos dois layouts; adicionar testes e executar CI Android completo.
+
+## Balanço das builds #175–#182
+- SUCCESS: #175, #176, #177, #178, #179, #181, #182.
+- FAILURE isolada corrigida: #180 por unresolved withContext nos dois callbacks; #181/#182 e respectivos testes passaram.
+- Total acumulado na última build #182: 42 unitários +5 instrumentados, tudo verde.
