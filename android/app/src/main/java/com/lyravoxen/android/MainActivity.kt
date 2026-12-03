@@ -44,6 +44,7 @@ import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.SavedSong
+import com.lyravoxen.android.data.AudioQueueStore
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -174,11 +175,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
     }
     LaunchedEffect(audioController, localAudioUris) {
         val controller = audioController
-        val uris = localAudioUris.lines().filter { it.isNotBlank() }
-        val queueAlreadyMatches = controller != null && controller.mediaItemCount == uris.size &&
-            uris.indices.all { index ->
-                controller.getMediaItemAt(index).localConfiguration?.uri?.toString() == uris[index]
+        val uris = AudioQueueStore.decode(localAudioUris)
+        val activeUris = if (controller == null) emptyList() else
+            (0 until controller.mediaItemCount).mapNotNull { index ->
+                controller.getMediaItemAt(index).localConfiguration?.uri?.toString()
             }
+        val queueAlreadyMatches = AudioQueueStore.matches(uris, activeUris)
         if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
                 controller.setMediaItems(uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
@@ -210,7 +212,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                     context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
-            localAudioUris = uris.joinToString("\n") { it.toString() }
+            localAudioUris = AudioQueueStore.encode(uris.map { it.toString() })
             localAudioName = "${uris.size} faixa(s) na fila local"
             prefs.edit().putString("local_audio_uris", localAudioUris).putString("local_audio_name", localAudioName).apply()
             val mediaItems = uris.map { uri -> buildLocalAudioMediaItem(context, uri) }
@@ -235,7 +237,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                 currentBlock = currentBlock,
                 audioTitle = currentAudioTrack.ifBlank { localAudioName },
                 audioPlaying = audioPlaying,
-                audioQueueCount = localAudioUris.lines().count { it.isNotBlank() }
+                audioQueueCount = AudioQueueStore.decode(localAudioUris).size
             )
         )
     }
@@ -321,7 +323,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, audioPlaying, localAudioUris.lines().count { it.isNotBlank() })
+                            localAudioName, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
                     }
                 }
             } else {
@@ -349,7 +351,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore) {
                             { if (audioController?.isPlaying == true) audioController?.pause() else audioController?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } },
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
-                            localAudioName, audioPlaying, localAudioUris.lines().count { it.isNotBlank() })
+                            localAudioName, audioPlaying, AudioQueueStore.decode(localAudioUris).size)
                 }
             }
         }
