@@ -76,9 +76,8 @@ jobs:
           disable-linux-hw-accel: auto
           emulator-boot-timeout: 600
           disable-animations: true
-          script: |
-            cd android
-            gradle :app:connectedDebugAndroidTest --no-daemon --max-workers=2
+          working-directory: android
+          script: gradle :app:connectedDebugAndroidTest --no-daemon --max-workers=2
 
       - name: 2 - Generate debug APK
         working-directory: android
