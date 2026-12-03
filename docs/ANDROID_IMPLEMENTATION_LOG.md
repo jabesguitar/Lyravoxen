@@ -1193,3 +1193,28 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #174 é APK debug aprovado e teste instrumentado em emulador secundário, não APK release assinada nem homologação física.
 - Artefatos #174 expiram em 17/12/2026.
 - Não alterar Windows/PC, main ou fazer merge; somente feature/android-foundation, arquivos Android e documentação Android; manter minSdk23.
+
+
+---
+
+## 03/12/2026 — Hardening OfflineRequestStore / builds #175–#182
+
+- Código mais recente no momento deste registro: `57e4b2917aae62efa130407b6e6d3e81be8858b2`, branch `feature/android-foundation`.
+- Build #174 (run 47151164052, commit ff1801c) permanece a última compilação FINAL aprovada: SUCCESS, 42 unitários +1 instrumentado, APK artifact 15748084880 e reports 15750330952, expiração 17/12/2026.
+- Série de hardening:
+  - #175 run 47154459387 / commit 7d0765c: backup recuperável de index.json, gravação temp/sync/promoção, path confinement.
+  - #176 run 47154503524 / commit ad04a54: três testes instrumentados de recuperação do catálogo, path fora da pasta e backup.
+  - #177 run 47155326634 / commit 278d313: `all()` expõe aviso de catálogo corrompido e preserva dados.
+  - #178 run 47155483854 / commit efd9e1a: aviso de integridade na aba Pedidos; inicialização de catálogo em IO.
+  - #179 run 47155518211 / commit 8f957e6: quarto teste instrumentado para índice corrompido sem backup.
+  - #180 run 47155615231 / commit 43b3f1e: atualização de catálogo após save em IO.
+  - #181 run 47155663303 / commit 7e000e7: qualificação do dispatcher no código.
+  - #182 run 47155756330 / commit 57e4b29: import/save e refresh do catálogo no mesmo bloco IO, incluindo ambos os shells.
+- Último estado consultado dos oito workflows: nenhum tinha erro/conclusão final/artefato. #175–#177 em `connectedDebugAndroidTest`; #178–#182 em `compileDebugKotlin/testDebugUnitTest`. Consultar novamente antes de qualquer conclusão. Endpoint de logs retornou BlobNotFound para jobs ainda ativos, que não equivale a falha.
+- Testes instrumentados adicionados no arquivo `OfflineRequestStoreInstrumentedTest.kt`: (1) recuperar índice corrompido do backup mantendo áudio, (2) purge não apaga caminho externo ao offline root, (3) manter backup em atualização, (4) índice sem backup não derruba chamador e avisa sem apagar áudio/índice. Esperado #182: 42 unitários + 5 instrumentados; validar com XMLs.
+- `OfflineRequestStore.kt`: `index.json.bak`; temp write via FileOutputStream + fd.sync; recuperação de backup; corrupt file preservado para diagnóstico; canonical path check para listar/remover/expirar; leitura corrompida não vira empty-list silencioso.
+- `MainActivity.kt`: estado da biblioteca inicia vazio e carrega via Dispatchers.IO; purge/load fora da UI; aviso de integridade entregue em RequestsScreen no telefone e Presentation; refresh depois de download/import também executado em IO.
+- Diff cumulativo desde #174: somente AndroidRequestStore/MainActivity/teste instrumentado e Markdown de documentação; nenhum arquivo Windows/PC ou workflow foi alterado. Nenhuma alteração main/merge.
+- Risco a verificar nos testes: comportamento de fallback caso o índice principal e backup estejam inválidos; a lista deve permanecer acessível com aviso, sem apagar arquivos. `purgeExpired()` pode lançar para a tela, que agora o captura no startup.
+- Próxima ação: concluir #175–#182; a validação definitiva é #182. Se verde, ampliar testes e construir Biblioteca Offline independente da inbox. Reutilizar Media3/MediaController existentes.
+- Documento completo: `docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md`.
