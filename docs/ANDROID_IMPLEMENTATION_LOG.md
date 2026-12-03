@@ -1019,3 +1019,15 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Run 47143785154 avançou: connectedDebugAndroidTest concluiu SUCCESS; compilação/Kotlin/JUnit e KVM também estavam SUCCESS.
 - Etapa 2 Generate debug APK está em andamento; upload APK e relatórios aguardam.
 - Run global ainda in_progress; sem artefatos listados na consulta. Ainda não declarar build final verde até assembleDebug e uploads concluírem.
+
+
+## Build #165 — SUCCESS final (03/12/2026)
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154 — conclusão SUCCESS; commit 41465043eac21ebd499fdac611c27e779cf7567e.
+- 38 testes unitários aprovados + 1 instrumentado aprovado = 39/39; zero falhas, erros ou ignorados. Relatórios XML baixados e contados diretamente.
+- Teste instrumentado presentationFollowsSecondaryDisplayAndHostLifecycle: 1 teste, 0 falhas/erros/ignorados, 6,878 s; display secundário virtual e lifecycle Presentation.
+- APK artifact 15745598479, ZIP 15.124.546 bytes, SHA-256 sha256:f95ecd90d560fa889b7d8d74f28b0af68648fb517ea57ae7ed9397a74111e2b6. Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154/artifacts/15745598479
+- Relatórios artifact 15745559356, ZIP 47.519 bytes, SHA-256 sha256:3158051e3de1fa9cbc193e2998d53878c545dc4b9326eb77cee75a02b6e5c83d. Download: https://github.com/jabesguitar/Lyravoxen/actions/runs/47143785154/artifacts/15745559356
+- Ambos expiram em 17/12/2026. APK debug, sem homologação física.
+
+## Build #166 — integração responsiva do Presentation
+- Run 47145048035, commit 2334ee1e7da3e4f5780af1ebc4a24c3e97b04d39; workflow in_progress na última consulta, compilação Kotlin em andamento. Instrumentação, APK e artefatos pendentes.
