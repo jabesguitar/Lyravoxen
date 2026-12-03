@@ -428,3 +428,8 @@ CI #85 (47019786826) aprovado no commit d0d8877854b83455e32738fdfa67d41cd386235e
 ## CI #87 — biblioteca com áudio e recuperação do build
 
 CI #87 (47020334921) passou no commit 137a619ec1558a0c213900a0e75438c8ca38febc após retry de uma falha transitória HTTP 429 do Maven Central. Artefato ID 15678519720; SHA-256 4506ee952876eeedff04e44cabc616397dd27133545fcba5e1eba845d6500b9b. O build inclui associação de URIs de áudio por música e indicador de faixas na biblioteca. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47020334921.
+
+
+## 03/12/2026 — Desktop externo com conteúdo contextual por área
+
+O desktop Presentation recebeu conteúdo específico para Letras, Bíblia, Ao Vivo e Próxima. O snapshot agora transporta referência/versão/versículos bíblicos, consulta em edição e status remoto, além do áudio e dos blocos de letra. Foi removido um efeito Compose redundante que atualizava a mesma Presentation com snapshot parcial e podia sobrescrever os campos de áudio. O cartão de conexão externo deixou de afirmar que toda conexão é USB/HDMI. Teste JUnit adicional verifica normalização idempotente da fila local. Commits: 80fe2d6, b265f8b, 3a64245. CI #94 (run 47021607817) aguardava conclusão na última consulta; #93 foi cancelado por push subsequente, não por erro de código. Nenhum arquivo Windows ou main foi alterado.
