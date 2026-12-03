@@ -1,0 +1,100 @@
+# Continuidade — robustez do armazenamento offline (03/12/2026)
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch: `feature/android-foundation`
+HEAD consultado: `57e4b2917aae62efa130407b6e6d3e81be8858b2`
+Código anterior aprovado: #174 / `ff1801ceb2343869e305dfcf293e5edddb8725d8`
+Status da etapa atual: CI Android em andamento, ainda sem resultados finais nos runs #175–#182 na última consulta.
+
+## Execuções Actions geradas nesta etapa
+
+| Build | Run ID | Commit testado | Estado na última consulta |
+|---|---:|---|---|
+| #175 | 47154459387 | `7d0765cdd31525dc1a28c825c769865b06fcd19a` | instrumentação em andamento; compile + JUnit success |
+| #176 | 47154503524 | `ad04a54a27c19f26f7cec3065c8a23d24f7739ac` | instrumentação em andamento; compile + JUnit success |
+| #177 | 47155326634 | `278d313d99794c1979054b1729b31d78c8ef2405` | instrumentação em andamento; compile + JUnit success |
+| #178 | 47155483854 | `efd9e1a41b03ef107c97f3f006449eb3ea982581` | compilação/Kotlin/JUnit em andamento |
+| #179 | 47155518211 | `8f957e6c556d64040993042504b58376ab8f4035` | compilação/Kotlin/JUnit em andamento |
+| #180 | 47155615231 | `43b3f1ec2e5bf08407d3f2a9bd1486e18dc80861` | compilação/Kotlin/JUnit em andamento |
+| #181 | 47155663303 | `7e000e7ab462ed942725f0d33d0571dedda29aaa` | compilação/Kotlin/JUnit em andamento |
+| #182 | 47155756330 | `57e4b2917aae62efa130407b6e6d3e81be8858b2` | compilação/Kotlin/JUnit em andamento |
+
+- Na última consulta, nenhum dos oito runs tinha falha declarada, conclusão final ou artefatos publicados.
+- Runs #175–#177 estavam na etapa `connectedDebugAndroidTest` com KVM/TCG e compilação já concluídos.
+- Runs #178–#182 já tinham checkout, JDK17, Android SDK e Gradle concluídos; compilação em andamento.
+- O endpoint de logs devolveu `BlobNotFound` para os jobs ativos. Não é evidência de erro; acompanhar status/steps/artefatos no Actions.
+- Não fazer rerun enquanto estes jobs estiverem ativos. A validação decisiva é #182, pois aponta ao HEAD atual.
+
+## Alterações de código enviadas
+
+### 1) OfflineRequestStore — commit 7d0765c
+Arquivo: `android/app/src/main/java/com/lyravoxen/android/data/OfflineRequestStore.kt`
+- Introduz `index.json.bak` como cópia recuperável do último índice íntegro.
+- Grava o novo JSON em `index.json.tmp` via FileOutputStream, chama `fd.sync()`, move o índice atual para backup e promove o novo temporário.
+- Se a promoção falhar, tenta restaurar o backup; não escreve o JSON diretamente sobre o arquivo final.
+- A leitura recupera o backup quando o índice primário está ausente ou corrompido; a versão corrompida fica preservada como `index.json.corrupt-<timestamp>` para diagnóstico.
+- O leitor não converte mais todo JSON inválido em uma lista vazia silenciosa.
+- Adiciona `managedFile()` com canonical path para garantir que listar, remover ou expirar um item não apague um arquivo fora de `filesDir/offline-requests`.
+- Observação: este mecanismo é uma estratégia de backup/recuperação manual, com sincronização de conteúdo e bloqueio por monitor; reavaliar uso de AndroidX AtomicFile em etapa posterior. A classe AtomicFile não fornece bloqueio concorrente, então o lock da aplicação continua necessário.
+
+### 2) Testes instrumentados de armazenamento — commit ad04a54
+Arquivo: `android/app/src/androidTest/java/com/lyravoxen/android/data/OfflineRequestStoreInstrumentedTest.kt`
+- Recuperação do índice principal corrompido a partir do backup e preservação do arquivo de áudio.
+- `purgeExpired()` não remove caminho de arquivo fora da pasta privada.
+- Atualização mantém o índice anterior no backup.
+
+### 3) Erro de catálogo visível e inicialização segura — commit 278d313 + efd9e1a
+Arquivos: `OfflineRequestStore.kt`, `MainActivity.kt`
+- `all()` captura falha de leitura, devolve lista vazia sem apagar arquivos e expõe `storageWarning()`.
+- A interface mostra aviso de integridade/recuperação dentro da aba Pedidos, em vez de encerrar a composição quando não existe backup íntegro.
+- A lista começa vazia e é hidratada na inicialização do composable.
+
+### 4) IO da biblioteca fora da UI — commits 43b3f1e, 7e000e7 e 57e4b29
+Arquivo: `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt`
+- Limpeza inicial e leitura da biblioteca executadas em `Dispatchers.IO`.
+- Download/importação e atualização do catálogo são feitas na mesma operação IO; atualização de estado Compose ocorre depois, na coroutine da UI.
+- Ambos os locais de renderização de Pedidos (telefone e Presentation/desktop Android externo) recebem o aviso de armazenamento e usam o catálogo carregado.
+- Não foi criada uma segunda instância de player. O Media3/MediaController existente segue como caminho da futura biblioteca.
+
+### 5) Quarto teste de recuperação — commit 8f957e6
+- Índice corrompido sem backup válido não derruba o chamador.
+- O chamador recebe `storageWarning()`.
+- Arquivo de áudio e JSON danificado são mantidos para recuperação/diagnóstico.
+
+## Contagem de testes esperada após #182
+- Testes unitários existentes: 42.
+- Testes instrumentados anteriores: 1 teste de desktop/secondary display.
+- Novos testes instrumentados de OfflineRequestStore: 4 métodos.
+- Esperado se todos executarem: 42 unitários + 5 instrumentados; só registrar como aprovado após ler os XMLs dos artefatos de #182.
+- Nenhum teste físico de HDMI/DP/USB-C foi realizado.
+
+## Auditoria de escopo
+Compare entre código #174 e HEAD #182:
+- Arquivos Android alterados: `OfflineRequestStore.kt`, `MainActivity.kt`, novo `OfflineRequestStoreInstrumentedTest.kt`.
+- Arquivos Markdown/documentação Android atualizados.
+- Nenhum arquivo Windows/PC alterado por esta série de mudanças.
+- Nenhuma alteração de workflow Android ou Windows; nenhum merge; `main` não foi alterada.
+- `minSdk 23` mantido.
+
+## Pendências — ordem recomendada
+
+1. Consultar os oito Actions #175–#182 até conclusão e artefatos; para #182 baixar APK e reports, inspecionar XML JUnit unitário e instrumentado e confirmar todos os resultados.
+2. Se falhar, olhar primeiro a etapa e o log exato, corrigir apenas erro comprovado. Não tratar `BlobNotFound` como falha do build.
+3. Após CI verde, adicionar testes instrumentados de importação real via ContentResolver/mock provider, persistência após reconstrução do store, tamanho máximo, cabeçalho de áudio falso, interrupção de leitura e purge idempotente.
+4. Construir a visualização/tela Biblioteca Offline independente da inbox de Pedidos, exibindo cópias mesmo depois de o pedido original sair da inbox; título, bytes/formato, origem/importado, data/validade, tocar/abrir/remover.
+5. Reutilizar o `LocalAudioService` e o `MediaController` existentes. Reprodução somente após ação explícita; sem autoplay.
+6. Agendar limpeza com WorkManager após avaliar dependência compatível com API23; intervalo periódico mínimo 15 min e execução sujeita a Doze. Manter limpeza também ao abrir app/biblioteca.
+7. Migrar `ADMIN_TOKEN` de SharedPreferences para Android Keystore com migração reversível e só remover o valor antigo após confirmar gravação/leitura da nova credencial.
+8. Revisar ACK `setnext` com testes de respostas e preservar inbox em resultado remoto ambíguo; não alterar Windows/PC.
+9. Revisar `usesCleartextTraffic=true` após inventariar tráfego LAN; não quebrar receiver/controle remoto.
+10. Expandir testes de foco, teclado, mouse, hot-plug, múltiplos monitores e ciclo sleep/wake; depois homologar com hardware físico.
+
+## Pesquisa oficial útil para as próximas fases
+- AndroidX AtomicFile sincroniza o arquivo temporário antes da substituição e não fornece lock concorrente; manter sincronização externa: https://developer.android.com/reference/androidx/core/util/AtomicFile
+- PeriodicWorkRequest tem mínimo 15 minutos e execução pode ser atrasada por otimização de bateria/Doze: https://developer.android.com/reference/androidx/work/PeriodicWorkRequest
+- KeyGenParameterSpec existe desde API 23; chave AES pode ser gerada no AndroidKeyStore para GCM: https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+
+## COMANDO PARA O PRÓXIMO CHAT
+```text
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX NO ESTADO REAL DO GITHUB. Repo jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_PROJECT_CONTEXT.md, docs/ANDROID_ARCHITECTURE.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_CONTINUITY_2026-12-03_BUILD-174.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-INDEX.md. Confirme o HEAD da branch: na última atualização 57e4b2917aae62efa130407b6e6d3e81be8858b2. Build #174 continua como última compilação final aprovada: run 47151164052, 42 unitários +1 instrumentado, APK artifact 15748084880, reports 15750330952. Builds #175–#182 foram criadas para endurecimento do índice offline e estão em andamento na última consulta; não declarar sucesso até consultar jobs, XMLs e artefatos. Prioridade imediata: acompanhar #175–#182; #182 é o HEAD atual e adiciona 4 testes instrumentados de OfflineRequestStore (esperado 42 unitários +5 instrumentados). Corrigir somente falhas comprovadas. Alterações: backup index.json.bak, recuperação do índice, canonical path safety, aviso de catálogo corrompido na UI e operações do catálogo em Dispatchers.IO. Depois de CI aprovado, implementar Biblioteca Offline independente da inbox, com tocar/remover/validade, reutilizando Media3/MediaController já existente. Em seguida WorkManager API23, Android Keystore para ADMIN_TOKEN, ACK setnext seguro, reconexão e testes teclado/mouse/hot-plug/multi-display. NÃO alterar main, NÃO fazer merge, NÃO modificar Windows/PC ou workflows Windows. Manter minSdk23; sem root/Shizuku. Distinguir emulador de homologação física. Registre cada avanço e falha em Markdown.
+```
