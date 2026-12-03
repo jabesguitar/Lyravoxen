@@ -111,3 +111,8 @@ A camada de player local evoluiu para seleção múltipla SAF, MediaItems com me
 ## Atualização após CI #62
 
 A restauração da fila local é agora idempotente: compara a lista de URIs persistidas com a lista ativa de MediaItems e só reconstrói quando necessário. CI #62 passou (47016799403), artefato ID 15676766606, SHA-256 fa69dc48cca3ccfa74f919a8c430491c15f72e0e2c4870a52824adbc8a8bcde0. Próxima extensão é conectar play/pause e metadados do MediaSession ao shell Presentation sem duplicar o player.
+
+
+## Estado após CI #67
+
+A janela Presentation externa está conectada ao MediaSession do telefone: título da faixa e estado de reprodução aparecem no rodapé, o botão Tocar/Pausar e a tecla Media Play/Pause usam o mesmo controlador. CI #67 passou (47017463145), artefato ID 15677534196, SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. CI #66 falhou por import Context faltante e foi corrigido no commit subsequente. Próxima extensão: navegação anterior/próxima no desktop e testes físicos.
