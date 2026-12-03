@@ -528,3 +528,11 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Run `47150284691`, commit `8a1cc936dcd742d74cc4f65a7f30b25562993b47`.
 - Última consulta: in_progress na etapa compile; sem artefatos; endpoint de logs retornou BlobNotFound. Aguardar e confirmar.
 - Builds #169–#171 falharam com `Unresolved reference savedOffline`; correção está no #173.
+
+---
+
+## Build #174 — import File corrigido
+- Run `47151164052`, commit `ff1801ceb2343869e305dfcf293e5edddb8725d8`.
+- Corrige erro #173 `Unresolved reference File` via import explícito `java.io.File` em MainActivity.kt.
+- Último estado: compile em progresso; instrumentação, APK e artefatos pendentes.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47151164052
