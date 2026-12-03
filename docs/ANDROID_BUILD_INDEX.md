@@ -87,3 +87,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Extraída regra testável para manter Presentation somente quando o display atual continua válido, ligado e preferido.
 - Quatro testes JUnit novos cobrem troca de destino e estados inválidos/desligados/ausentes.
 - Alterações somente Android + documentação. CI aguardando; artefato e resultado serão acrescentados após conclusão.
+
+
+## Pesquisa e validação multi-display (03/12/2026)
+
+- Pesquisa atualizada com Connected Displays Android 16 QPR3, mudanças dinâmicas de Display/configuração e diretrizes de teclado/mouse/Compose.
+- Plano físico ganhou SIM-001–SIM-005 para display secundário simulado, teclado, mouse/trackpad, mudança de configuração e remoção/recriação.
+- Teste simulado não equivale a homologação DP Alt Mode/HDMI/dock físico.

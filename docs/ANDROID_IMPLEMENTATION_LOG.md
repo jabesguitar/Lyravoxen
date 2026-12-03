@@ -664,3 +664,13 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - Alteração restrita a arquivos Android e documentação. Nenhum arquivo Windows, workflow Windows ou `main` alterado.
 - Build #139: aguardando GitHub Actions. Não declarar CI aprovado antes do resultado final.
 - Teste físico: não executado; nenhum monitor/dock/aparelho foi homologado nesta etapa.
+
+
+## 03/12/2026 — pesquisa Android Connected Displays e entrada desktop
+
+- Google confirma Android 16 QPR3 connected display em aparelhos suportados, com sessão desktop, janelas livres/maximizadas e compatibilidade de teclado/mouse. É recurso do sistema/OEM em modelos selecionados; não é requisito para o workspace próprio via Presentation e não garante DP Alt Mode em aparelhos arbitrários.
+- Diretrizes oficiais recomendam não presumir Display/configuração fixos, reconsultar métricas, adaptar densidade e preservar estado em mudança de display.
+- Diretrizes Compose pedem testes de teclado completo (Tab/setas/Enter), foco explícito para composables customizados, clique direito/context menu, hover, scroll e drag-and-drop.
+- AOSP recomenda display secundário simulado como etapa de validação multi-display antes do hardware físico. Esse teste não prova saída de vídeo por USB-C/HDMI.
+- Fontes: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/multi_display/testing-dev-environment ; https://developer.android.com/develop/ui/compose/touch-input/input-compatibility-on-large-screens
+- Plano SIM-001–SIM-005 incluído em `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.

@@ -65,3 +65,9 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Build #139 aguarda resultado; teste físico continua pendente.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-139.md`.
 - Próxima etapa: camada instrumentada de ciclo de vida/foco/hot-plug e auditoria funcional por módulo.
+
+
+## Pesquisa técnica adicional
+- Revisadas as diretrizes oficiais Android Connected Displays/Android 16 QPR3 e input Compose.
+- Novo plano SIM-001–SIM-005 para display secundário simulado, teclado, mouse, alteração de configuração e remoção/recriação. Não substitui teste físico HDMI/DP.
+- Próxima auditoria: foco completo, Tab/setas/Enter, clique direito, hover, scroll, drag-and-drop e atualização de configuração/densidade.

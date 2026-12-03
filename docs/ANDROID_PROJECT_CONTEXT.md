@@ -211,3 +211,13 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID DESKTOP A PARTIR DO ESTADO REAL DO GITHUB. 
 ## Atualização 03/12/2026 — política de retenção de Presentation
 
 A decisão de conservar uma Presentation foi isolada em `PresentationConnectionPolicy.shouldKeep`. A sessão só permanece aberta quando o display atual continua válido, ligado e ainda é o display preferido pelo Android. A regra foi extraída sem alterar o fluxo externo do controller e coberta por quatro testes JUnit (display mantido, mudança de preferência, display inválido/desligado e IDs ausentes). Build #139 aguarda CI; nenhuma validação física foi realizada.
+
+
+## 03/12/2026 — pesquisa Android Connected Displays e entrada desktop
+
+- Google confirma Android 16 QPR3 connected display em aparelhos suportados, com sessão desktop, janelas livres/maximizadas e compatibilidade de teclado/mouse. É recurso do sistema/OEM em modelos selecionados; não é requisito para o workspace próprio via Presentation e não garante DP Alt Mode em aparelhos arbitrários.
+- Diretrizes oficiais recomendam não presumir Display/configuração fixos, reconsultar métricas, adaptar densidade e preservar estado em mudança de display.
+- Diretrizes Compose pedem testes de teclado completo (Tab/setas/Enter), foco explícito para composables customizados, clique direito/context menu, hover, scroll e drag-and-drop.
+- AOSP recomenda display secundário simulado como etapa de validação multi-display antes do hardware físico. Esse teste não prova saída de vídeo por USB-C/HDMI.
+- Fontes: https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays ; https://developer.android.com/blog/posts/android-devices-extend-seamlessly-to-connected-displays ; https://source.android.com/docs/core/display/multi_display/testing-dev-environment ; https://developer.android.com/develop/ui/compose/touch-input/input-compatibility-on-large-screens
+- Plano SIM-001–SIM-005 incluído em `docs/ANDROID_DESKTOP_HARDWARE_TEST_PLAN.md`.
