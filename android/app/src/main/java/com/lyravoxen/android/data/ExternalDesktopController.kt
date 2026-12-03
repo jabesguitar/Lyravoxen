@@ -159,10 +159,11 @@ class ExternalDesktopController(
         val connected = findPresentationDisplay()
         val current = presentation
         if (current != null) {
-            val stillConnected = runCatching {
-                current.display.isValid && current.display.state == Display.STATE_ON &&
-                    connected?.displayId == current.display.displayId
-            }.getOrDefault(false)
+            val currentDisplayId = runCatching { current.display.displayId }.getOrNull()
+            val liveDisplay = currentDisplayId?.let { displayManager.getDisplay(it) }
+            val stillConnected = liveDisplay?.let {
+                it.isValid && it.state == Display.STATE_ON && connected?.displayId == it.displayId
+            } ?: false
             if (stillConnected) return
             dismissPresentation()
         }
@@ -189,7 +190,7 @@ class ExternalDesktopController(
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         return runCatching {
-            DesktopPresentation(appContext.createDisplayContext(display), display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped).also {
                 presentation = it
                 it.show()
             }
@@ -216,8 +217,10 @@ class ExternalDesktopController(
         mainHandler.post {
             // Handles power-state, mode and density changes as well as reconnects.
             if (presentation?.display?.displayId == displayId) {
-                val display = presentation?.display
-                if (display == null || !display.isValid || display.state != Display.STATE_ON) {
+                // Refresh the Display object instead of trusting a cached instance after mode,
+                // density, power-state or topology changes.
+                val liveDisplay = displayManager.getDisplay(displayId)
+                if (liveDisplay == null || !liveDisplay.isValid || liveDisplay.state != Display.STATE_ON) {
                     dismissPresentation()
                 }
             }
