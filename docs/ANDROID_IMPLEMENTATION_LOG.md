@@ -549,3 +549,10 @@ A compilação não substitui validação em aparelho real. O desktop contextual
 - #124 run `47027678038`: lifecycle host Activity + teste de recovery; artifact `15682715860`, SHA-256 `8d19a949348ab239871d4d8bd2a2501067d6cf6063d3a2be50b2ca87a1b02ce9`.
 - #125 run `47027795874`: Ajuda com atalhos externos; artifact `15682765822`, SHA-256 `015fce18c6ed9923c2da3bf82fc00993434c7c04ad864f3a8d8176745d28ea4f`.
 - #126 implementa LifecycleOwner/SavedStateRegistryOwner próprios para a Presentation; #127/#128 layout responsivo por dp; aguardando validação.
+
+
+
+## 2026-12-03 — compatibilidade por SKU Xiaomi
+
+- Atualizada matriz com Xiaomi 15 (saída cabeada documentada) e exclusões oficiais de DP Alt Mode para Xiaomi 15T, POCO F7/F8 Pro/X7, Redmi Note 15/15 Pro+ e Redmi 15C. Xiaomi Pad Mini exige porta USB-C específica.
+- Ver `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`.
