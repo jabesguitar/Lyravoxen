@@ -64,3 +64,12 @@ Campos obrigatórios no futuro inventário de teste:
 ## Regra de aprovação
 
 A compatibilidade do Lyravoxen só muda para **testado fisicamente** depois que o próprio app gera o relatório, a tela desktop independente abre e sobrevive a reconexão, e mouse/teclado/áudio funcionam no modelo/firmware informado. DeX/Ready For/Mobile Desktop de terceiros servem como evidência de capacidade do hardware, não como prova de que o desktop Lyravoxen funciona.
+
+
+## Adaptadores USB adicionais
+
+| Tecnologia | Evidência | Limite | Status |
+|---|---|---|---|
+| Silicon Motion InstantView (SMI) | Manual oficial requer adaptador SMI, USB 3.0/3.1 Host, Android 8+ e permissão USB; app Android publica espelhamento até 1920×1080 e áudio USB | App Android documentado é mirror/clone, não Presentation independente do Lyravoxen; pode exigir OTG habilitado em alguns OEMs | Candidato de contingência/espelhamento, não homologado |
+
+Fonte: https://www.siliconmotion.com/downloads/video/SMI_Android_InstantView_User_Manual.pdf e https://play.google.com/store/apps/details?id=com.siliconmotion.usbdisplay.SM77X
