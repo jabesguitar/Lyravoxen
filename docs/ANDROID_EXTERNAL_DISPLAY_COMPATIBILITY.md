@@ -245,3 +245,12 @@ A prioridade número 1 é conexão FÍSICA do celular a um dock/adaptador e aber
 
 #### Implicação para o produto
 O Lyravoxen deve funcionar como aplicação de desktop dentro do desktop do sistema quando o fabricante oferecer DeX/Ready For/connected display, e manter sua própria interface em tela externa via Presentation quando Android expuser um display secundário. Em aparelhos sem saída nativa, investigar DisplayLink genuíno e uma interface espelhada Lyravoxen; rede local é a última alternativa. Nenhuma dessas rotas pode ser declarada universal.
+
+
+## Atualização de compatibilidade — build #48 e hot-plug
+
+O build #48 (run ID 47014874054) passou com sucesso, incluindo compilação Kotlin, assembleDebug e upload. Artefato debug ID 15675414934, SHA-256 9c72fb101ef8a72f58979b10f4d7854b12051b0ca5e3ff5f08116985efccbb63. O breakpoint da interface ampla foi reduzido para 600dp; isso melhora a chance de ativar a composição desktop em monitores 720p com densidade alta, mas precisa de validação visual em resoluções e densidades reais.
+
+Commits posteriores ao #48 endurecem a descoberta de telas Presentation e recuperação hot-plug (7bd45dc0a2d2d38c6f1bd1fb3f8e4bd1d9221a35) e explicam o comportamento de espelhamento do DisplayLink Presenter na Ajuda (a50fbdc77d3f5c2f02b4ac779b7b8359c6371f9a). O CI desses commits ainda precisa passar. O DisplayLink Presenter deve ser tratado como espelhamento da tela do telefone, não como garantia de desktop independente em segundo monitor. Para espelhamento, a interface deve ser usada em paisagem.
+
+Não há validação em aparelhos físicos. Não declarar que o desktop funciona em todos os modelos; classificar a compatibilidade por recursos reais do aparelho e adaptador.
