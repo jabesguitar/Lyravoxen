@@ -3,7 +3,7 @@
 Atualizado em: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch exclusiva Android: `feature/android-foundation`
-Último commit documental: `e324c0fd2324ca7de135b3877b4a32c02d7ce36a`
+Último HEAD documental conhecido: `6615251d92ee695a6115a40ddbbda8345daf0b2c`
 Último código Android validado: `8f1310485ab1fad5eb71ab1a0c067d6244daed33` (build #138).
 
 ## 1. Objetivo e regras inegociáveis
