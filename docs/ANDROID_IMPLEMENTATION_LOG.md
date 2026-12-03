@@ -386,3 +386,8 @@ CI #62 (run ID 47016799403) aprovado no commit 67c82ab594839d1a4ff8a402e06b563f9
 ## CI #67 — MediaSession compartilhado com Presentation
 
 CI #67 (run ID 47017463145) passou após correção do import Context que causou falha no #66. Commit: 11bdc9870534f839c51f6434c62fb42bc2ecf893. Artefato ID 15677534196; 12.775.276 bytes; SHA-256 5f5d6babaca345b60386776b5b5a4d9a401815c6f6d421b1fdeceda352cab651. O shell externo exibe metadado/estado do áudio e aciona play/pause no mesmo MediaController do telefone via callback compartilhado. Tecla Media Play/Pause também suportada. A validação CI não substitui teste real.
+
+
+## CI #72 — controles de faixa no desktop externo
+
+CI #72 (run ID 47017970525) aprovado. Commit: a554a3c0797bc1edf5035e069880d36a60307b5b. Artefato ID 15677653006; 12.776.784 bytes; SHA-256 434e4fb70e91d892175168c84e214529025836fc8c4ab83d497a95c39034ccf7. O shell Presentation tem faixa atual e botões anterior/tocar-pausar/próxima, ligados ao MediaController do telefone; navegação anterior/próxima é desativada para fila com até uma faixa. Teclas multimídia suportadas.
