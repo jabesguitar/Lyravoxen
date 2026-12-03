@@ -705,3 +705,14 @@ Consulte RETOMADA_ATUAL.md e docs/ANDROID_CONTINUITY_2026-12-03_OFFLINE-REQUESTS
 | #230 | 47171055581 | 767248f78e4e01c9864f44725a50a323a1d6fe27 | Compilação principal/unitária passou; instrumentação pendente na última consulta |
 
 #225 reports artifact: `15759127007` (XML baixado e inspecionado). #227 reports artifact: `15758826326`. #230 ainda precisa confirmar instrumentação, assembleDebug e artifact APK. Não marcar execução aprovada sem XML e APK.
+
+
+## Atualização #230–#232 — 03/12/2026
+
+| Build | Run | Resultado |
+|---|---|---|
+| #230 | 47171055581 | 45/45 unit; 14/15 instrumentados; lifecycle 1/1, Worker 1/1, Keystore 3/3 e ACK 3/3 aprovados; falhou apenas fixture de áudio no cache de teste |
+| #231 | 47172840504 | Execução intermediária do provider pipe antes de atualizar o teste para configurar bytes via IPC |
+| #232 | 47172897808 | HEAD b0990b5; provider e teste configuram fixture via ContentResolver.call e pipe; instrumentação pendente na última consulta |
+
+#230 não gerou APK aprovado por causa de uma falha instrumentada. #232 precisa confirmar XMLs, assembleDebug e upload do artifact.

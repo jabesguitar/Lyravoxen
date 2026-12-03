@@ -1320,3 +1320,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - XML #225: 45/45 unitários e 13/15 instrumentados; ACK 3/3, Worker 1/1, Keystore 3/3. Duas falhas remanescentes: lifecycle e diretório de fixture. Correções posteriores em 9cf3642, cd58824 e 767248f aguardam validação #230.
 - #230 run 47171055581: compile principal e unitários passaram; instrumentação estava em andamento. Nenhum APK aprovado ainda.
 - D8/R8 emitiu warnings de metadata Kotlin 2.5.0 com R8 9.1.31; não fatal, investigar antes de release/minificação.
+
+
+## 03/12/2026 — correção final da fixture ContentResolver
+
+#230 confirmou que o teste de lifecycle do desktop passou; a única falha restante foi FileNotFoundException no cache do pacote de instrumentação, mesmo após mkdirs. A diferença de contexto/UID impede depender desse filesystem.
+
+A fixture foi redesenhada para não gravar arquivo: o teste chama ContentResolver.call com byte array MP3; o provider guarda o conteúdo em memória, responde getType/OpenableColumns e entrega openFile por ParcelFileDescriptor.createPipe com thread escritor. O teste limpa por call no finally. Commits 325804e e b0990b5. Aguardando #232 para validação final.

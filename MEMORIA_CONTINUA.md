@@ -1458,3 +1458,13 @@ Branch `feature/android-foundation`, HEAD registrado `767248f78e4e01c9864f44725a
 - D8/R8 avisou metadata Kotlin 2.5.0 com R8 9.1.31; não fatal, mas investigar alinhamento AGP/R8 antes de release.
 
 Próxima ação obrigatória: verificar run #230 e os relatórios; se falhar, corrigir somente causa comprovada. Depois validar APK no emulador e, separadamente, homologar fisicamente DeX/HDMI/USB-C, mouse, teclado, foco, hot-plug e múltiplos monitores.
+
+
+## Checkpoint 03/12/2026 — #230 e correção IPC #232
+
+- HEAD atual: `b0990b546e813df371f130e5942e2fbbb6097776`, branch `feature/android-foundation`.
+- XML #230: 45/45 unitários, 14/15 instrumentados. Desktop lifecycle 1/1, Worker 1/1, Keystore 3/3 e ACK 3/3 passaram. A única falha foi a fixture MP3 no cache do pacote de instrumentação.
+- A tentativa cacheDir + mkdirs não resolveu o isolamento entre contextos/UIDs. Nova abordagem: o teste configura bytes no ContentProvider por ContentResolver.call; provider mantém ByteArray em memória e openFile entrega por pipe ParcelFileDescriptor. Teste limpa fixture por call no finally.
+- Commits: 325804e25bfe6b4c235b6e30e1271255d8e8a36e (provider pipe/IPC), b0990b546e813df371f130e5942e2fbbb6097776 (teste configura fixture por IPC).
+- #231 run 47172840504 é intermediário: provider pipe antes da atualização do teste. #232 run 47172897808 contém provider e teste atualizados; instrumentação estava em andamento na última consulta.
+- Não há APK aprovado ainda. Próxima ação: ler XML/logs/artifacts #232 e confirmar 45 unitários/15 instrumentados, depois inspecionar APK.

@@ -106,3 +106,8 @@ Somente feature/android-foundation; sem Windows/PC, main ou merge; minSdk23; emu
 - RequestTokenVault migra requests_token plaintext para AES/GCM via Android Keystore. Só remove a preferência antiga depois do commit do ciphertext; se falhar, mantém valor antigo e interface avisa. 3 testes instrumentados passaram em #225.
 - Resultado XML #225: 45/45 unitários, 13/15 instrumentados; falhas remanescentes eram lifecycle e diretório cache da fixture, não ACK, Worker ou Keystore.
 - Próximo passo: confirmar #230 (run 47171055581) para validar as duas correções instrumentadas e obter APK. Não declarar APK aprovado antes de assembleDebug/upload e inspeção do artifact.
+
+
+## Fixture ContentResolver — 03/12/2026
+
+#230 passou no teste de lifecycle e manteve Worker/Keystore/ACK aprovados; restou uma falha de filesystem na fixture. A fixture de áudio agora é transmitida por IPC: ContentResolver.call configura um ByteArray no provider; openFile entrega bytes por pipe ParcelFileDescriptor. Isso remove a dependência do cache do pacote de teste e mantém o contrato getType/OpenableColumns/openFile. Commit 325804e + b0990b5. Aguardando #232.

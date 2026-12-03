@@ -117,3 +117,10 @@ CI usa display secundário simulado. Isso não equivale a homologação física 
 5. Continuar scheduler WorkManager, API23, ACK/reconexão, fila Media3, hot-plug, teclado/mouse/foco e homologação física.
 
 Consulte também `RETOMADA_ATUAL.md` para o comando completo de início da próxima conversa.
+
+
+## Aditivo #230–#232 — 03/12/2026
+
+#230 foi auditado: 45/45 unitários e 14/15 instrumentados. O teste de lifecycle Desktop passou 1/1; Worker 1/1, Keystore 3/3 e ACK 3/3 também passaram. A única falha foi o arquivo de fixture não poder ser criado no cache do pacote de instrumentação.
+
+A tentativa mkdirs não resolveu o isolamento de UID/contexto. Commits 325804e e b0990b5 substituem o arquivo por fixture em memória configurada via ContentResolver.call e stream por pipe ParcelFileDescriptor. #232 (run 47172897808) contém a correção completa e estava em instrumentação na última consulta. Consulte o novo checkpoint `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-209-232.md` e `RETOMADA_ATUAL.md`.
