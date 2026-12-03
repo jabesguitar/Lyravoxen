@@ -102,3 +102,8 @@ Commits: `debc5b0` (vault IO), `c5be4de` (MainActivity), `1a1bb87` (testes).
 ## 9. Desktop externo — pesquisa complementar
 
 Foi criado `docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md`. A recomendação é Activity externa nativa + ActivityOptions em API26+, detecção de feature/capacidade e Presentation fallback em API23–25. XDesk e DroidDesk foram avaliados como referências GPL-3.0, sem copiar código; MagicDesk/Dextop/DexDroid dependem de runtime privilegiado em partes relevantes e não atendem ao requisito de não usar Shizuku/root. A arquitetura deve continuar baseada em APIs públicas, Media3 MediaSessionService e estado compartilhado não visual.
+
+
+## 10. OfflineRequestStore — construção sem I/O
+
+A auditoria encontrou criação de diretório via `mkdirs()` no inicializador de `OfflineRequestStore`, executado quando o objeto é lembrado pela composição. A criação foi removida do construtor; a pasta é criada no caminho de gravação, já executado em `Dispatchers.IO`. Leitura/importação/salvamento/remoção/purga permanecem nos caminhos IO identificados. Commit: `944a2d5`.
