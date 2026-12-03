@@ -1327,3 +1327,26 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 #230 confirmou que o teste de lifecycle do desktop passou; a única falha restante foi FileNotFoundException no cache do pacote de instrumentação, mesmo após mkdirs. A diferença de contexto/UID impede depender desse filesystem.
 
 A fixture foi redesenhada para não gravar arquivo: o teste chama ContentResolver.call com byte array MP3; o provider guarda o conteúdo em memória, responde getType/OpenableColumns e entrega openFile por ParcelFileDescriptor.createPipe com thread escritor. O teste limpa por call no finally. Commits 325804e e b0990b5. Aguardando #232 para validação final.
+
+
+## 03/12/2026 — #233 e primeira camada de gerenciamento de energia
+
+### Falha #233
+- Run 47174246023 / commit 6d108d820c3d3847a464b0648d53510fb93fd451.
+- Compilação principal e setup do emulador passaram. 15 instrumentados iniciados; 1 falhou em replacingCopyNeverDeletesAnIndexedFileOutsidePrivateRoot.
+- Logcat: NoClassDefFoundError: kotlin/jvm/internal/Intrinsics dentro de OfflineTestAudioProvider.call; fixture IPC rejeitada. assembleDebug e upload APK foram skipped. Reports artifact 15760861561.
+- Correção: androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0") em android/app/build.gradle.kts, commit 03d3a4e5a0638d33ca8510098b08c99977e7ceff.
+
+### Energia e térmica
+- DevicePowerPolicy.kt: NORMAL 20 s, BATTERY_SAVER 60 s, THERMAL_GUARD 90 s; Battery Saver ou bateria <=20% sem carregar ativa economia; thermal status >= MODERATE ativa proteção.
+- AndroidPowerMonitor.kt: ACTION_BATTERY_CHANGED, ACTION_POWER_SAVE_MODE_CHANGED e listener PowerManager API29+; fallback sem thermal listener API23–28.
+- DevicePowerPolicyTest.kt: cinco testes unitários.
+- MainActivity inicia monitor em onStart, encerra em onStop e adapta polling de Pedidos.
+- Commits 80091ce, 5adc500, 6898d7a e cec1dd2.
+- Restante: seletor Automático/Economia/Normal, redução real de efeitos e tarefas secundárias, diagnóstico na UI e testes físicos de consumo/temperatura.
+
+### DeX multitarefa
+- ExternalDesktopController fecha Presentation em Activity.ON_STOP; isso não mantém o desktop ativo quando o usuário troca para outro app no telefone.
+- Priorizar Android 16 QPR3 Connected Displays/Desktop Windowing e Activity/task no display externo quando suportados. Presentation segue fallback; não remover guardas sem evidência.
+- Referências: Android connected displays, PowerManager, PerformanceHintManager e ADPF sample https://github.com/android/games-samples/tree/main/agdk/adpf.
+- #234 47176017977 iniciou no commit 03d3a4e antes dos commits de energia; CI do HEAD cec1dd2 ainda necessário.
