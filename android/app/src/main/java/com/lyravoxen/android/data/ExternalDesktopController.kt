@@ -88,7 +88,7 @@ class ExternalDesktopController(
         val display = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
             .firstOrNull { it.state == Display.STATE_ON } ?: return
         runCatching {
-            DesktopPresentation(appContext, display, snapshot).also {
+            DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep).also {
                 presentation = it
                 it.show()
             }
@@ -109,7 +109,9 @@ class ExternalDesktopController(
     private class DesktopPresentation(
         private val presentationContext: Context,
         display: Display,
-        initial: DesktopSnapshot
+        initial: DesktopSnapshot,
+        private val onSectionSelected: (String) -> Unit,
+        private val onBlockStep: (Int) -> Unit
     ) : Presentation(presentationContext, display) {
         private var current by mutableStateOf(initial)
 
