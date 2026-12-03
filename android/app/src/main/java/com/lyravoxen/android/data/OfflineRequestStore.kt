@@ -1,0 +1,228 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.UUID
+
+/** Pure policy and metadata for temporary offline copies of song requests. */
+object OfflineRequestPolicy {
+    const val DEFAULT_TTL_DAYS = 14
+    val allowedTtlDays = setOf(7, 14, 30)
+
+    fun expiresAt(savedAt: Long, ttlDays: Int): Long {
+        require(ttlDays in allowedTtlDays) { "Validade deve ser 7, 14 ou 30 dias." }
+        return savedAt + ttlDays.toLong() * 24L * 60L * 60L * 1000L
+    }
+
+    fun isExpired(expiresAt: Long, now: Long): Boolean = expiresAt <= now
+
+    /** Only direct HTTP(S) files are candidates. YouTube and known streaming pages are rejected. */
+    fun validateDirectDownloadUrl(value: String): String {
+        val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return ""
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+        if (scheme != "https" && scheme != "http") return ""
+        if (host.isBlank() || !host.contains(".")) return ""
+        if (host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" ||
+            host.endsWith(".youtu.be") || host == "googlevideo.com" || host.endsWith(".googlevideo.com")) return ""
+        if (uri.userInfo != null) return ""
+        return uri.toASCIIString()
+    }
+
+    fun safeFileName(value: String): String {
+        val cleaned = value.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().trim('.').take(100)
+        return cleaned.ifBlank { "pedido-audio" }
+    }
+
+    fun isAudioMime(mime: String): Boolean {
+        val normalized = mime.substringBefore(';').trim().lowercase(Locale.ROOT)
+        return normalized.startsWith("audio/") || normalized in setOf("application/octet-stream", "binary/octet-stream")
+    }
+}
+
+data class OfflineRequestCopy(
+    val requestId: String, val title: String, val sourceUrl: String, val localPath: String,
+    val mimeType: String, val sizeBytes: Long, val sha256: String, val savedAt: Long,
+    val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
+)
+
+/** App-private storage. Inbox entries are deliberately kept in CloudRequestStore. */
+class OfflineRequestStore(context: Context) {
+    private val appContext = context.applicationContext
+    private val root = File(appContext.filesDir, "offline-requests").apply { mkdirs() }
+    private val metadata = File(root, "index.json")
+    private val lock = Any()
+
+    fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
+        readRecords().filter { File(it.localPath).isFile && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
+            .sortedByDescending { it.savedAt }
+    }
+
+    fun find(requestId: String): OfflineRequestCopy? = all().firstOrNull { it.requestId == requestId }
+
+    fun saveDirectAudio(requestId: String, title: String, sourceUrl: String, ttlDays: Int = OfflineRequestPolicy.DEFAULT_TTL_DAYS,
+                       maxBytes: Long = DEFAULT_MAX_BYTES): Result<OfflineRequestCopy> = runCatching {
+        require(requestId.isNotBlank()) { "Pedido sem identificador." }
+        require(ttlDays in OfflineRequestPolicy.allowedTtlDays) { "Validade deve ser 7, 14 ou 30 dias." }
+        require(maxBytes in 1..DEFAULT_MAX_BYTES) { "Limite de download inválido." }
+        val safeUrl = OfflineRequestPolicy.validateDirectDownloadUrl(sourceUrl)
+        require(safeUrl.isNotBlank()) { "Este link não é um arquivo direto permitido. Links do YouTube não são baixados." }
+        val connection = openConnection(safeUrl)
+        try {
+            val code = connection.responseCode
+            require(code in 200..299) { "Download respondeu HTTP $code." }
+            require(OfflineRequestPolicy.isAudioMime(connection.contentType.orEmpty())) { "O endereço não retornou um arquivo de áudio." }
+            val declaredLength = connection.contentLengthLong
+            require(declaredLength <= 0L || declaredLength <= maxBytes) { "Arquivo excede o limite permitido de ${maxBytes / (1024 * 1024)} MB." }
+            val extension = extensionFor(connection.contentType.orEmpty(), safeUrl)
+            connection.inputStream.use { input -> writeCompletedCopy(requestId, title, safeUrl, input, connection.contentType.orEmpty(), ttlDays, maxBytes, extension, false) }
+        } finally { connection.disconnect() }
+    }
+
+    fun importAudio(requestId: String, title: String, uri: Uri, ttlDays: Int = OfflineRequestPolicy.DEFAULT_TTL_DAYS,
+                    maxBytes: Long = DEFAULT_MAX_BYTES): Result<OfflineRequestCopy> = runCatching {
+        require(requestId.isNotBlank()) { "Pedido sem identificador." }
+        require(ttlDays in OfflineRequestPolicy.allowedTtlDays) { "Validade deve ser 7, 14 ou 30 dias." }
+        val mime = appContext.contentResolver.getType(uri).orEmpty()
+        val displayName = queryDisplayName(uri).orEmpty()
+        val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        require(mime.startsWith("audio/") || extension in setOf("mp3", "wav", "m4a", "aac", "ogg", "flac")) {
+            "Selecione um arquivo de áudio MP3, WAV ou outro formato compatível."
+        }
+        val input = appContext.contentResolver.openInputStream(uri) ?: error("Não foi possível ler o arquivo selecionado.")
+        input.use { writeCompletedCopy(requestId, title.ifBlank { displayName }, uri.toString(), it, mime, ttlDays, maxBytes,
+            extension.takeIf { ext -> ext.matches(Regex("[a-z0-9]{2,5}")) } ?: extensionFor(mime, displayName), true) }
+    }
+
+    /** Deletes expired copies only; it never removes inbox requests. */
+    fun purgeExpired(now: Long = System.currentTimeMillis()): Int = synchronized(lock) {
+        val records = readRecords()
+        var removed = 0
+        val kept = records.filter { record ->
+            val expired = OfflineRequestPolicy.isExpired(record.expiresAt, now)
+            if (expired) { File(record.localPath).delete(); removed++; false } else File(record.localPath).isFile
+        }
+        writeRecords(kept)
+        removed
+    }
+
+    fun remove(requestId: String): Boolean = synchronized(lock) {
+        val records = readRecords()
+        val target = records.firstOrNull { it.requestId == requestId } ?: return@synchronized false
+        File(target.localPath).delete()
+        writeRecords(records.filterNot { it.requestId == requestId })
+        true
+    }
+
+    private fun writeCompletedCopy(requestId: String, title: String, source: String, input: InputStream, mime: String,
+                                   ttlDays: Int, maxBytes: Long, extension: String, imported: Boolean): OfflineRequestCopy {
+        if (!root.exists() && !root.mkdirs()) error("Não foi possível criar a biblioteca offline.")
+        val id = UUID.randomUUID().toString()
+        val safeTitle = OfflineRequestPolicy.safeFileName(title)
+        val finalFile = File(root, "$safeTitle-$id.$extension")
+        val partialFile = File(root, "$id.part")
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        try {
+            FileOutputStream(partialFile).use { output ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= maxBytes) { "Arquivo excede o limite permitido." }
+                    digest.update(buffer, 0, count)
+                    output.write(buffer, 0, count)
+                }
+                output.fd.sync()
+            }
+            require(total > 0L) { "O arquivo recebido está vazio." }
+            if (!partialFile.renameTo(finalFile)) error("Não foi possível concluir a gravação do arquivo.")
+            val now = System.currentTimeMillis()
+            val record = OfflineRequestCopy(requestId, title.ifBlank { safeTitle }, source, finalFile.absolutePath, mime,
+                total, digest.digest().joinToString("") { "%02x".format(it) }, now,
+                OfflineRequestPolicy.expiresAt(now, ttlDays), ttlDays, imported)
+            synchronized(lock) {
+                val records = readRecords()
+                val old = records.firstOrNull { it.requestId == requestId }
+                writeRecords(records.filterNot { it.requestId == requestId } + record)
+                old?.let { File(it.localPath).delete() }
+            }
+            return record
+        } catch (error: Throwable) {
+            partialFile.delete(); finalFile.delete(); throw error
+        }
+    }
+
+    private fun openConnection(url: String): HttpURLConnection {
+        var current = url
+        repeat(MAX_REDIRECTS + 1) { attempt ->
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"; connectTimeout = CONNECT_TIMEOUT_MS; readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = false; useCaches = false
+                setRequestProperty("Accept", "audio/*,application/octet-stream;q=0.8")
+                setRequestProperty("User-Agent", "Lyravoxen-Android")
+            }
+            val code = connection.responseCode
+            if (code in 300..399) {
+                val location = connection.getHeaderField("Location"); connection.disconnect()
+                require(attempt < MAX_REDIRECTS && !location.isNullOrBlank()) { "Redirecionamento excessivo ou inválido." }
+                val target = URL(URL(current), location).toString()
+                current = OfflineRequestPolicy.validateDirectDownloadUrl(target)
+                require(current.isNotBlank()) { "Redirecionamento para destino não permitido." }
+            } else return connection
+        }
+        error("Não foi possível abrir o download.")
+    }
+
+    private fun queryDisplayName(uri: Uri): String? = appContext.contentResolver.query(uri,
+        arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+
+    private fun extensionFor(mime: String, source: String): String {
+        val fromMime = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime.substringBefore(';').trim())
+        val fromPath = runCatching { URI(source).path.substringAfterLast('.', "") }.getOrDefault("")
+        val candidate = (fromMime ?: fromPath).lowercase(Locale.ROOT)
+        return candidate.takeIf { it.matches(Regex("[a-z0-9]{2,5}")) } ?: "audio"
+    }
+
+    private fun readRecords(): List<OfflineRequestCopy> = runCatching {
+        val array = JSONArray(metadata.readText())
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            OfflineRequestCopy(item.optString("requestId"), item.optString("title"), item.optString("sourceUrl"),
+                item.optString("localPath"), item.optString("mimeType"), item.optLong("sizeBytes"), item.optString("sha256"),
+                item.optLong("savedAt"), item.optLong("expiresAt"), item.optInt("ttlDays", OfflineRequestPolicy.DEFAULT_TTL_DAYS),
+                item.optBoolean("imported"))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun writeRecords(records: List<OfflineRequestCopy>) {
+        val temp = File(root, "index.json.tmp")
+        val array = JSONArray()
+        records.forEach { record -> array.put(JSONObject().put("requestId", record.requestId).put("title", record.title)
+            .put("sourceUrl", record.sourceUrl).put("localPath", record.localPath).put("mimeType", record.mimeType)
+            .put("sizeBytes", record.sizeBytes).put("sha256", record.sha256).put("savedAt", record.savedAt)
+            .put("expiresAt", record.expiresAt).put("ttlDays", record.ttlDays).put("imported", record.imported)) }
+        temp.writeText(array.toString())
+        if (!temp.renameTo(metadata)) { metadata.writeText(array.toString()); temp.delete() }
+    }
+
+    companion object {
+        const val DEFAULT_MAX_BYTES = 100L * 1024L * 1024L
+        private const val CONNECT_TIMEOUT_MS = 10_000
+        private const val READ_TIMEOUT_MS = 30_000
+        private const val MAX_REDIRECTS = 5
+    }
+}
