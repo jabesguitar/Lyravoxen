@@ -266,3 +266,34 @@ Regra de isolamento mantida: não tocar em main, não alterar arquivos Windows, 
 - Otimização Jetpack Compose para aparelhos modestos: https://developer.android.com/develop/ui/compose/performance
 - Referência de desktop externo/wireless XDesk (GPL-3.0; não incorporado): https://github.com/n2ray/xdesk
 - Exemplo aberto de player Android Media3/Room/MediaSessionService para estudo comparativo: https://github.com/skaftab-in/android-music-player
+## 03/12/2026 — prioridade DeX física e shell desktop
+
+### Direção confirmada pelo usuário
+- Prioridade principal: conectar o celular fisicamente a um dock/adaptador com HDMI/VGA/USB/rede e abrir o desktop próprio do Lyravoxen no monitor, com experiência semelhante ao DeX.
+- Receptor por Wi-Fi/LAN/TV Box é alternativa complementar; não substitui o dock físico.
+- Buscar compatibilidade máxima com celulares econômicos e antigos, investigando DP Alt Mode, DisplayLink USB Graphics e padrões legados MHL/SlimPort/MyDP quando disponíveis no hardware.
+- Preservar Windows e trabalhar exclusivamente em `feature/android-foundation`.
+
+### Pesquisa técnica comprovada
+- Android 16 QPR3 trouxe connected-display desktop windowing a modelos suportados, mas não é universal nem requisito para o shell próprio do Lyravoxen.
+- Synaptics DisplayLink Presenter funciona em Android 5.0+ com USB Host/OTG e adaptador/dock DisplayLink real; documentação de suporte indica um monitor até 1080p, enquanto a ficha atual do Play Store anuncia até 4K. Usar 1080p como alvo conservador até teste.
+- DisplayLink pode espelhar a tela ou exibir conteúdo apresentado por apps; `Presentation` já é a API usada no Lyravoxen e precisa ser validada com o Presenter real.
+- Ethernet USB do dock não é suportada pelo Presenter; manter Wi-Fi para rede. USB Host e carregamento simultâneo variam entre dispositivos e docks.
+- MHL/SlimPort são padrões legados dependentes de suporte físico no aparelho; não podem ser habilitados por software em qualquer telefone.
+- Dextop e Android Display Extend foram encontrados como projetos de referência GPL-3.0; não foram copiados nem adicionados ao app.
+
+### Alteração de código desta etapa
+- Commit `d5a5b2bdf8c1288b995d2addacb883dd6f4782ca`: `ExternalDesktopController.kt` recebeu shell externo mais próximo de desktop DeX, com barra superior, lançador lateral de aplicativos, área principal e barra de tarefas inferior persistente.
+- Mantidos os callbacks já conectados para navegação entre seções e avanço/retorno dos blocos de letra.
+- CI acionado: Android APK build #39, run ID `47012660683`, commit `d5a5b2b`; estado inicial em andamento.
+
+### Validação anterior confirmada
+- Run #38, ID `47011760096`, commit `756a4be10800f325a55c798bd661dd87973bc206`, concluiu com sucesso em Kotlin compile, assembleDebug e upload.
+- Artefato #38: `Lyravoxen-Android-APK-debug`, ID `15674861561`, 9.583.456 bytes, SHA-256 `5edfa4877713796eaa2c4c4331c7c80cc3d28399492b0deb0c8864c8f23fa115`, expira 17/12/2026.
+
+### Próxima implementação
+1. Confirmar build #39 e obter o APK se aprovado.
+2. Adicionar diagnóstico de displays (nome, resolução, estado, flags/categoria), detecção de conexão e tratamento robusto de reconexão.
+3. Garantir adaptação do desktop a resoluções 720p/1080p e proporções 4:3/16:9, com mouse e teclado.
+4. Implementar player local e estado único de operação; ligar as seções do desktop a ações reais, sem controles cenográficos.
+5. Planejar teste DP Alt Mode e DisplayLink com aparelhos/docks reais antes de declarar compatibilidade.
