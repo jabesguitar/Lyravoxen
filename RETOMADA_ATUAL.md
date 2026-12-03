@@ -298,3 +298,11 @@ HEAD documental observado antes da atualização: f9ea387ee27cd7ce66875d7d2d5760
 - Pesquisa DeX em `docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md`; auditoria I/O em `docs/ANDROID_IO_MAIN_THREAD_AUDIT_2026-12-03.md`.
 - Pendência: fechar run #253, examinar XMLs e artifact APK; se falhar, corrigir a causa do último HEAD, não os commits intermediários já superados.
 - Próxima prioridade após CI: revisar qualquer I/O residual de preferências; em seguida Activity externa nativa com ActivityOptions API26+, fallback Presentation API23–25, testes de lifecycle e áudio; depois Macrobenchmark/Perfetto/JankStats, histerese térmica, memória, ARR e homologação física.
+
+
+## Atualização de continuidade — build #253 e correção #254 (03/12/2026)
+
+- Build #253 / run 47211676249 / commit `944a2d5` falhou na compilação porque a edição do OfflineRequestStore deixou `\\n` literal dentro de um comentário, ocultando a declaração `root` e causando erros derivados. O problema foi localizado nos logs, não inferido.
+- Commit `75d0ba7be33f867f6f7857552d58c6bda1165b3f` corrigiu a quebra de linha e restaurou a declaração `root` em linha separada; o conteúdo foi relido no GitHub.
+- Build #254 / run 47212056124 / commit `75d0ba7` é a validação ativa da correção. Até a última consulta, setup concluído e compilação Kotlin/layout em andamento; instrumentação e APK ainda não aprovados.
+- Não declarar APK novo nem testes instrumentados verdes até run #254 concluir, relatórios XML serem verificados e artifact APK existir.
