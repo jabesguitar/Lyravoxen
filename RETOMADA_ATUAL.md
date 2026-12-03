@@ -240,3 +240,13 @@ O APK está pronto para **primeiro teste de instalação e interface**, não par
 - Concorrência foi ajustada no commit `809bc74` para usar grupo único por run_id; a configuração anterior ainda permitia que uma execução pendente fosse substituída por outra no mesmo grupo.
 - Pesquisa técnica: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`; registro desta etapa: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-108.md`.
 - Próxima ação: consultar #109 e builds mais recentes; depois auditar foco/teclado/mouse e ampliar testes de hot-plug. Não marcar compatibilidade física sem aparelho/monitor reais. Windows e `main` permanecem intocados.
+
+
+
+## RETOMADA — após build Android #109 (03/12/2026)
+
+- Build #109 aprovada: run `47025432589`, commit `355cdb79087ea34c33a8b4c342fd3acd67e6b324`; Kotlin/recursos + JUnit, assembleDebug e upload passaram. Artifact `15680343771`, 12.785.630 bytes, SHA-256 `ce61154d7d33e07177cd05b20ab34af3fdda5eb55af0e5f7afb75544ad1da0aa`; expira 17/12/2026. [Baixar artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/47025432589/artifacts/15680343771).
+- Build #109 valida `Presentation.onStop()`: limpeza da referência antiga e tentativa de recuperação quando Android encerra a janela, respeitando fechamento manual.
+- Alterações posteriores em validação: #113 políticas JUnit; #114 concorrência por run_id; #115 foco de teclado; #116 contexto correto da Presentation e exclusão do display que hospeda a Activity; #117 diagnóstico USB potencial DisplayLink + testes.
+- Detalhes e SHA de cada alteração: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-109.md`. Pesquisa tecnológica e fontes: `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+- Próxima ação: consultar Actions #113–#117 e validar o HEAD. Ainda não há teste físico de HDMI/DP/DisplayLink, nem homologação por modelo. Windows e `main` continuam fora do escopo.
