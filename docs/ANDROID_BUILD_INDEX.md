@@ -304,3 +304,10 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47136795998.
 - Workflow usa working-directory: android no reactivecircus action e script de uma linha.
 - CI em execução; aguardar resultado instrumentado.
+
+
+## Resultado final #154 e #155
+- Ambos falharam na etapa de boot do emulador, não em testes de Presentation.
+- Log dos dois runs: Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required; o workflow ainda não definia ANDROID_I_WANT_MY_TCG e usava input com nome incorreto.
+- Os dois runs passaram compilação Kotlin e JUnit, mas não executaram connectedDebugAndroidTest.
+- A correção KVM/TCG válida está no #158; o emulador iniciou neste run, e o novo erro de diretório foi corrigido no #159.

@@ -20,3 +20,9 @@ Branch: feature/android-foundation
 1. Confirmar #158.
 2. Testar inbox persistente após reinício do app e deduplicação.
 3. Implementar botão salvar offline e limpeza automática por validade.
+
+
+## Resultado final #155
+- Compile e JUnit passaram.
+- connectedDebugAndroidTest falhou antes de iniciar por boot do emulador, mesma causa do #154: input de aceleração incorreto e ausência de ANDROID_I_WANT_MY_TCG.
+- Não foi executado teste de Presentation. Correção do ambiente aplicada no #158.

@@ -20,3 +20,10 @@ Branch: feature/android-foundation
 1. Confirmar teste instrumentado com workflow corrigido #158.
 2. Adicionar teste de persistência e deduplicação da inbox.
 3. Integrar download offline e política de expiração.
+
+
+## Resultado final #154
+- Compile e JUnit passaram.
+- connectedDebugAndroidTest falhou antes de iniciar por boot do emulador: input de aceleração incorreto, KVM inacessível e TCG não habilitado.
+- Erro: Software CPU emulation (-accel off) is not supported; timeout waiting for emulator to boot.
+- Não foi executado teste de Presentation. Correção do ambiente aplicada no #158.
