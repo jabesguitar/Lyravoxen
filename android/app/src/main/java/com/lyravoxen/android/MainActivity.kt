@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalProjectionController
 import com.lyravoxen.android.data.ExternalDesktopController
 import com.lyravoxen.android.data.DesktopSnapshot
+import com.lyravoxen.android.data.WebDesktopReceiver
 import com.lyravoxen.android.data.AndroidLibraryStore
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
@@ -242,7 +243,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
-        Workspace.HELP -> HelpScreen(fg, surface)
+        Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
     }
 }
 
@@ -474,20 +475,60 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
 }
 
 @Composable
-private fun HelpScreen(fg: Color, surface: Color) {
+private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
+    val receiver = remember { WebDesktopReceiver() }
+    var receiverUrl by remember { mutableStateOf("") }
+    var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
+    LaunchedEffect(title, artist, lyrics) {
+        receiver.update(DesktopSnapshot(section = "Letras", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
+    }
+    DisposableEffect(receiver) { onDispose { receiver.stop() } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardPanel(surface) {
-            Text("COMO CONECTAR AO COMPUTADOR", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("1. Abra o Lyravoxen Windows no computador.\n2. Abra a opção Controle pelo celular e copie o endereço IP, a porta e o PIN.\n3. Conecte celular e computador à mesma rede Wi-Fi.\n4. Cole endereço e PIN na aba Ao vivo e toque em Conectar.", color = fg)
+            Text("MODO DESKTOP INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("O Lyravoxen pode abrir sua própria área de trabalho em um monitor reconhecido pelo Android. Isso não exige Samsung DeX, mas exige que o telefone/adaptador consiga fornecer vídeo ao monitor.", color = fg)
+            Text("Se o aparelho não tiver saída de vídeo, use o receptor local pelo navegador de uma Smart TV ou TV Box na mesma rede.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {
-            Text("MODO DeX / TELA EXTERNA", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("Conecte o celular ao monitor/dock, ligue teclado e mouse e abra o Lyravoxen. A interface detecta janelas largas e mostra navegação lateral e painéis expandidos. A saída de projeção HDMI própria e o espelhamento de tela não são a mesma função.", color = fg)
+            Text("TELA EXTERNA POR REDE LOCAL", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("Inicie o receptor somente quando quiser compartilhar a tela. O endereço contém uma chave temporária de acesso; compartilhe apenas com a TV/TV Box desejada e desligue o receptor ao terminar.", color = fg)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (receiver.isRunning()) {
+                        receiver.stop()
+                        receiverUrl = ""
+                        receiverStatus = "Receptor desligado."
+                    } else {
+                        receiver.update(DesktopSnapshot(section = "Letras", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
+                        receiver.start().onSuccess {
+                            receiverUrl = it
+                            receiverStatus = "Receptor ativo. Abra o endereço no navegador da TV/TV Box."
+                        }.onFailure {
+                            receiverStatus = "Não foi possível iniciar: ${it.message}"
+                        }
+                    }
+                }) { Text(if (receiver.isRunning()) "Desligar receptor" else "Iniciar receptor") }
+                if (receiverUrl.isNotBlank()) {
+                    OutlinedButton(onClick = {
+                        androidx.compose.ui.platform.LocalClipboardManager
+                    }) { Text("Endereço disponível abaixo") }
+                }
+            }
+            if (receiverUrl.isNotBlank()) {
+                Text(receiverUrl, color = Cyan, fontSize = 12.sp)
+                TextButton(onClick = {
+                    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                }) { Text("Copiar endereço") }
+            }
+            Text(receiverStatus, color = fg, fontSize = 12.sp)
         }
         CardPanel(surface) {
-            Text("O QUE JÁ ESTÁ PORTADO NESTA ETAPA", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("Conexão com comandos remotos existentes do Windows; controle de reprodução, próxima música, player, avanço/retrocesso de frases, limpar/retomar telão e envio de letras para música atual/próxima; biblioteca local no celular; leitura bíblica com cache local.", color = fg)
-            Text("Ainda dependem de implementação ou validação adicional: player independente Android, pesquisa musical integrada, sincronização automática de áudio no Android, projeção HDMI independente e operação offline de áudio.", color = Muted, fontSize = 11.sp)
+            Text("CONEXÕES CABEADAS COMPATÍVEIS", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis. Outra possibilidade é um dock com chip DisplayLink genuíno, USB Host/OTG e alimentação adequada, usando o Presenter oficial da Synaptics. Um hub HDMI comum não cria saída de vídeo em celular sem suporte de hardware.", color = fg)
+        }
+        CardPanel(surface) {
+            Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
+            Text("O receptor Web transmite a interface de apresentação pela rede local; não transforma a porta USB-C em HDMI. A saída cabeada depende do aparelho ou de hardware DisplayLink. A independência funcional total dos módulos Android ainda está em desenvolvimento.", color = Muted, fontSize = 12.sp)
         }
     }
 }
