@@ -113,3 +113,19 @@ Escopo: Android APK; nenhuma alteração em Windows ou `main`.
 - APK artifact: `15730238565`, 12.817.050 bytes, SHA-256 `9a4387ecec837c0f361772b9b4e0eba2844c0f0abc5e19a0020af770880aa598`.
 - Relatório JUnit artifact: `15729589036`; contagem XML detalhada ainda não verificada.
 - Próximo código em validação: build #140, atalhos Ctrl+1–5.
+
+
+## 03/12/2026 — descoberta MediaRouter e vídeo USB-C
+
+- Documentação oficial de `Presentation` recomenda MediaRouter como mecanismo para obter o display preferido e reagir a `onRoutePresentationDisplayChanged`; o display recomendado pode mudar sem troca de rota.
+- Avaliar MediaRouter como fonte preferencial, mantendo DisplayManager como fallback. Não substituir controller antes de testes em display simulado, HDMI cabeado e rota sem apresentação.
+- AndroidX MediaRouter 1.9.0 estável exige minSdk 24; projeto atual é minSdk 23. Preservar API 23 por ora e avaliar API framework legada com cautela, ou aceitar mudança de minSdk só após decisão técnica fundamentada.
+- USB Host não cria sinal DisplayPort. DP Alt Mode/USB4 depende de suporte elétrico/hardware no aparelho e no caminho de conexão; evidência e homologação precisam ser separadas.
+- Pesquisa completa e fontes oficiais em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+
+
+## Pesquisa complementar
+
+- MediaRouter recomendado pela documentação Presentation para acompanhar display preferido e mudanças de rota; arquitetura candidata com fallback DisplayManager, ainda não implementada.
+- MediaRouter AndroidX 1.9.0 eleva minSdk para 24; manter minSdk 23 até decisão e teste.
+- USB Host não implica vídeo DisplayPort. DP Alt Mode depende de hardware/negociação no caminho físico.

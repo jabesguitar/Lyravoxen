@@ -226,3 +226,12 @@ A decisão de conservar uma Presentation foi isolada em `PresentationConnectionP
 ## Atualização 03/12/2026 — desktop keyboard workflow
 
 A política `DesktopKeyPolicy` agora mapeia Ctrl+1..5 para as cinco áreas do workspace. F1..F5, Page Up/Down, Ctrl+setas e teclas de mídia permanecem. Teclas numéricas sem Ctrl não são capturadas, preservando digitação em campos. Testes unitários cobrem o mapeamento e a não interceptação de números comuns. Build #140 aguarda CI; teclado físico ainda não foi homologado.
+
+
+## 03/12/2026 — descoberta MediaRouter e vídeo USB-C
+
+- Documentação oficial de `Presentation` recomenda MediaRouter como mecanismo para obter o display preferido e reagir a `onRoutePresentationDisplayChanged`; o display recomendado pode mudar sem troca de rota.
+- Avaliar MediaRouter como fonte preferencial, mantendo DisplayManager como fallback. Não substituir controller antes de testes em display simulado, HDMI cabeado e rota sem apresentação.
+- AndroidX MediaRouter 1.9.0 estável exige minSdk 24; projeto atual é minSdk 23. Preservar API 23 por ora e avaliar API framework legada com cautela, ou aceitar mudança de minSdk só após decisão técnica fundamentada.
+- USB Host não cria sinal DisplayPort. DP Alt Mode/USB4 depende de suporte elétrico/hardware no aparelho e no caminho de conexão; evidência e homologação precisam ser separadas.
+- Pesquisa completa e fontes oficiais em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.

@@ -87,3 +87,18 @@ Contexto integral: `docs/ANDROID_PROJECT_CONTEXT.md`.
 - Testes JUnit novos adicionados; build #140 aguardando CI.
 - Registro: `docs/ANDROID_CONTINUITY_2026-12-03_BUILD-140.md`.
 - Próximo: auditar menu contextual, hover, scroll/trackpad, foco e suporte adaptativo; planejar atualização coordenada de Compose/Kotlin/AGP.
+
+
+## 03/12/2026 — descoberta MediaRouter e vídeo USB-C
+
+- Documentação oficial de `Presentation` recomenda MediaRouter como mecanismo para obter o display preferido e reagir a `onRoutePresentationDisplayChanged`; o display recomendado pode mudar sem troca de rota.
+- Avaliar MediaRouter como fonte preferencial, mantendo DisplayManager como fallback. Não substituir controller antes de testes em display simulado, HDMI cabeado e rota sem apresentação.
+- AndroidX MediaRouter 1.9.0 estável exige minSdk 24; projeto atual é minSdk 23. Preservar API 23 por ora e avaliar API framework legada com cautela, ou aceitar mudança de minSdk só após decisão técnica fundamentada.
+- USB Host não cria sinal DisplayPort. DP Alt Mode/USB4 depende de suporte elétrico/hardware no aparelho e no caminho de conexão; evidência e homologação precisam ser separadas.
+- Pesquisa completa e fontes oficiais em `docs/ANDROID_DISPLAY_TECHNOLOGY_RESEARCH.md`.
+
+
+## Nova trilha técnica pendente
+- Avaliar MediaRouter como seleção preferencial de display, com fallback DisplayManager, sem alterar política atual antes dos testes.
+- Manter minSdk 23; MediaRouter AndroidX 1.9.0 requer minSdk 24.
+- Separar comprovação de USB Host de comprovação DP Alt Mode/USB4.
