@@ -66,6 +66,20 @@ class RemoteControlPinVaultInstrumentedTest {
         assertEquals("", vault.load())
     }
 
+    @Test
+    fun concurrentSavesDoNotCorruptEncryptedValue() = runBlocking {
+        val first = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { vault.save("2468") }
+        val second = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { vault.save("8642") }
+
+        assertTrue(first.await())
+        assertTrue(second.await())
+
+        val loaded = vault.load()
+        assertTrue(loaded == "2468" || loaded == "8642")
+        assertNull(preferences.getString(LEGACY_KEY, null))
+        assertNotNull(preferences.getString(ENCRYPTED_KEY, null))
+    }
+
     companion object {
         private const val LEGACY_KEY = "pc_pin"
         private const val ENCRYPTED_KEY = "pc_pin_enc_v1"
