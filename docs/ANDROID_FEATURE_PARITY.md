@@ -282,3 +282,13 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Atalhos, seção Pedidos, seleção de blocos e comandos de áudio foram conectados ao snapshot/bridge.
 - A UI independente atual usa DesktopWorkspace baseado em snapshot. A migração integral do MainPanel e dos fluxos avançados ainda não foi concluída.
 - CI #300 compilou Kotlin com sucesso; instrumentação ainda em execução na última consulta. CI #301 e #302 pendentes. Não marcar como homologado.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+- Activity independente API26+ e Presentation fallback passaram no teste instrumentado do #305.
+- Estado externo compartilhado via StateFlow; Activity conecta MediaController à LocalAudioService existente, sem player paralelo.
+- Fechamento manual, taskAffinity exclusiva, hot-plug, frame monitor e fallback por timeout adicionados.
+- Teste multi-display aceita ambos os caminhos e #305 concluiu 91/91.
+- DesktopWorkspace ainda é versão baseada em snapshot; migração integral do MainPanel e todos os fluxos avançados segue pendente.
+- Sem homologação em aparelho físico. #308 valida Kotlin 2.4 e Emulator retry; instrumentação pendente.

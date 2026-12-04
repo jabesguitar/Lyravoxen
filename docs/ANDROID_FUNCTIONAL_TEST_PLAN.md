@@ -154,3 +154,17 @@ Preencher uma linha por modelo/variante/firmware. Incluir os aparelhos já indic
 ## 03/12/2026 — CI por ref e teste multi-display corrigido
 
 O teste instrumentado ExternalDesktopControllerInstrumentedTest foi atualizado para validar ambos os caminhos da política: Activity independente ou Presentation fallback. Também valida que a Activity externa permanece quando o host do telefone vai para background, que o monitor de frames acompanha o ciclo de vida e que a remoção do display encerra a superfície. CI ainda pendente para a versão mais recente.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+**Resultado instrumentado #305:** ExternalDesktopControllerInstrumentedTest passou, validando Activity secundária ou Presentation fallback, ciclo de vida do host, hot-plug e encerramento. Relatório global: 91/91 testes, zero falhas/erros/ignorados.
+
+| ID | Teste | Status atualizado |
+|---|---|---|
+| DEX-018 | Activity não exportada/taskAffinity isolada | Código presente; #305 verde; revisão de segurança final pendente |
+| DEX-019 | Fechamento manual persistente | Código e teste unitário presentes; #305 verde |
+| DEX-020 | Sessão de áudio única via MediaController | Implementado; teste físico com playback prolongado pendente |
+| DEX-021 | Activity em display secundário e MainActivity ON_STOP | Instrumentação #305 passou |
+| DEX-022 | Presentation fallback quando política nega Activity | Política e teste instrumentado #305 passaram no caminho elegível; teste OEM/API23–25 físico pendente |
+| DEX-023 | Monitor de frames lifecycle | Código presente e #305 verde; métricas em hardware pendentes |

@@ -99,3 +99,17 @@ Esta é a arquitetura recomendada para satisfazer o requisito de independência.
 - DisplayListener encerra Activity ao remover ou desligar o display; JankStats/FrameHealthMonitor segue onStart/onStop.
 - A primeira UI independente é DesktopWorkspace baseada em snapshot. Ainda é necessário extrair/migrar o MainPanel completo para UI compartilhada orientada ao estado, sem reter lambda Compose capturando MainActivity.
 - CI #300: Kotlin compile SUCCESS; instrumentação ainda pendente na consulta. #301 e #302 ainda pendentes. Sem validação física.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+## Validação automatizada
+Build #305 passou 91/91 (67 unitários + 24 instrumentados), incluindo o teste que aceita Activity secundária quando permitida e Presentation fallback quando negada. O teste confirma que a Activity externa permanece quando o host do telefone vai para background e encerra após remoção do display.
+
+## Estado atual e limites
+- A Activity é independente do lifecycle do MainActivity e usa taskAffinity própria.
+- O áudio é controlado por MediaController conectado à sessão LocalAudioService existente.
+- O snapshot e comandos de UI são process-scoped; o conteúdo renderizado é DesktopWorkspace simplificado.
+- O MainPanel completo ainda não foi extraído para UI compartilhada; não declarar paridade completa.
+- #308 está validando Kotlin/Compose 2.4.0 e instalação resiliente do Emulator; instrumentação pendente.
+- Nenhum monitor físico foi testado nesta etapa.

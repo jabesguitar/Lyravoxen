@@ -108,3 +108,8 @@ O usuário informou atraso de prazo e solicitou execução acelerada. Pesquisar 
 ## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
 
 O usuário solicitou aceleração máxima com qualidade, pesquisa de tecnologia e repositórios open source e continuidade até próximo do limite prático da conversa. Priorizar o caminho crítico, verificar licenças, reutilizar componentes maduros e agrupar arquivos coesos em um commit Git Tree para evitar execuções CI por arquivo. Não reduzir testes, ocultar falhas, duplicar MediaSession/ExoPlayer nem alterar main/Windows. Registrar SHA, build, testes, artefatos, riscos e próxima ação. Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e checkpoint antes da passagem de conversa.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+A primeira Activity externa independente foi validada em #305 com 91/91 testes, sem falhas. Continuar pelo caminho crítico: confirmar #308 (Kotlin 2.4.0, R8 e Emulator retry), depois migrar MainPanel avançado para estado compartilhado e preparar homologação física. Progresso estimado atualizado para 41%; não marcar paridade total nem hardware como concluídos. Antes da passagem, atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, Build Index e checkpoint.

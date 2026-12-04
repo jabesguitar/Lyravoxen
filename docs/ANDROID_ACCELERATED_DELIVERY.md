@@ -99,3 +99,12 @@ Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A mat
 - O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
 - Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
 - #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+- #305 SUCCESS: 91/91 testes (67 unitários + 24 instrumentados), zero falhas/erros/ignorados; APK artifact 15801602313, SHA-256 54bbdbb735a9e7630499bf3ef1a512fc793d29720c71a6fbbfeeebfb9fe7a788; reports 15802112274.
+- #308: pacote Emulator instalado com retry; Kotlin compile SUCCESS usando Compose plugin 2.4.0 e androidTest stdlib 2.4.0; instrumentação ainda em andamento. Verificar log final para confirmar D8 metadata warnings ausentes.
+- Teste multi-display foi corrigido para aceitar Activity independente quando permitida e Presentation fallback quando negada. Controller cai para Presentation se Activity não for observada em 5s.
+- A UI externa atual usa DesktopWorkspace com snapshot. A migração completa do MainPanel segue como pendência P1; nenhuma homologação física.
+- Progresso atualizado para 41% global (P0 55%, P1 45%, P2 23%, P3 0%), após #305 91/91.
