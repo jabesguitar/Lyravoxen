@@ -1040,11 +1040,12 @@ private fun DesktopRailItem(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
                 .testTag("desktop-rail-$label")
-                // clickable owns both pointer activation and its keyboard focus target.
-                // A second focusable node here steals Enter from clickable on Android 15.
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
+                // Explicit focus target makes the rail deterministic for hardware keyboards
+                // and Compose semantics tests while clickable retains Enter activation.
+                .focusable()
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .onDesktopSecondaryClick { contextMenuOpen = true }
         ) {
