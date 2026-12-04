@@ -96,3 +96,8 @@ A causa da #311 foi confirmada pelo relatório XML: o teste `typedDesktopActions
 A correção subsequente removeu o Channel buffered e tornou o StateFlow compartilhado o mecanismo de observação; MainActivity agora coleta o snapshot process-scoped. Novos testes cobrem coletor tardio, observação ativa, limites de índice e navegação. Código HEAD conhecido: `18044ad9f3424f93a320228279cecc7e48b7aece`. Build #315, run `47256821876`, está em andamento.
 
 Pesquisa de tecnologias open source, arquitetura alvo, plano de execução, comandos e progresso está em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`. O último progresso global validado continua 42%, congelado até CI verde.
+
+
+## Aditivo — build #316 aprovada
+
+Run 47257311688, SHA f6843a2f65c2bf53028d90c7184f54638129be67, SUCCESS. 71 unitários + 24 instrumentados = 95/95; APK artifact 15804262713, reports 15805703366; APK extraído SHA256 3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2. A correção determinística do StateFlow está validada. Próximo lote: reducer atômico/overflow e teste concorrente, depois DesktopRepository e DevicePowerRepository.
