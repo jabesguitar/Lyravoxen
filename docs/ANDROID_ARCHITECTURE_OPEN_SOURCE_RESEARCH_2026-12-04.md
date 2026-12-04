@@ -273,3 +273,25 @@ A documentação oficial e o repositório foram revistos novamente:
 | Receptor Web local | Funciona por rede/Wi-Fi em navegador/TV Box compatível, não requer DP Alt Mode | Rota complementar para TVs sem USB-C DP; não é HDMI direto |
 
 Não afirmar que um aplicativo consegue ativar saída HDMI nativa em qualquer celular. Se o aparelho não expõe DP Alt Mode e não há dock DisplayLink compatível, o caminho realista é receptor Web pela rede ou trocar o hardware.
+
+
+### 7.1 Comandos GitHub CLI para continuidade
+
+```bash
+# Atualizar a branch de trabalho sem merge com main
+git fetch origin
+git switch feature/android-foundation
+git pull --ff-only origin feature/android-foundation
+git rev-parse HEAD
+
+# Acompanhar as últimas builds Android da branch
+gh run list -R jabesguitar/Lyravoxen --workflow "Android APK build" --branch feature/android-foundation --limit 10
+gh run watch 47257311688 -R jabesguitar/Lyravoxen
+gh run view 47257311688 -R jabesguitar/Lyravoxen --log
+
+# Baixar APK e relatórios quando existirem
+gh run download 47257311688 -R jabesguitar/Lyravoxen --name Lyravoxen-Android-APK-debug
+gh run download 47257311688 -R jabesguitar/Lyravoxen --name Lyravoxen-Android-Test-Reports
+```
+
+Substituir o ID da run pelos valores mais recentes confirmados. Não usar `git push origin main`, não fazer merge e não promover APK sem aprovação/homologação.
