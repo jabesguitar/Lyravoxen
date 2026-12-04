@@ -37,6 +37,9 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 | P0-07 | Áudio e sessão | Media3/MediaSession presente | playback longo, background, interrupções, reconexão, troca de display e estado da fila |
 | P0-08 | Release candidate instalável | APK debug atual; assinatura/release ainda não homologada | pacote versionado, assinatura definida, instalação/upgrade/backup verificados |
 
+
+| P0-09 | Compatibilidade Kotlin/D8/R8 | avisos de metadata Kotlin 2.5.0 no D8 9.1.31; #280 passou, #281/#282 ainda em execução | resolver ou justificar com evidência oficial; APK sem erro de dexing e testes completos |
+
 ### P1 — Fluxos essenciais de uso no evento
 | ID | Entrega | Estado conhecido | Critério de saída |
 |---|---|---|---|
