@@ -1,3 +1,19 @@
+## Build #273 — resultado final
+
+- Run 47242741694 / SHA 66bb72e: SUCCESS.
+- 59/59 unitários + 21/21 instrumentados, zero falhas/erros/ignorados.
+- APK artifact 15793595617; reports 15792881374.
+- APK 16.444.562 bytes; SHA-256 c6117fa16ba652475c6c3298c2cd7f86d2442dfc0b72799e62b6bebe3bb32b2f.
+- Teste concorrente do PIN passou.
+
+## DataStore fase 1 — estado
+- Código criado no commit a674758f (dependency 1.3.0, repository, migration allow-list, instrumented tests).
+- Import Flow.first corrigido no commit b8d9c1de.
+- #274 testa a674758f (intermediário); #275 testa b8d9c1de (SHA atual) e estava in_progress.
+- MainActivity ainda usa SharedPreferences; integrar somente após #275 verde.
+
+---
+
 ## Progresso parcial #273
 
 - SHA 66bb72e: compileDebugKotlin, testDebugUnitTest e compileDebugAndroidTestKotlin passaram; Gradle registrou BUILD SUCCESSFUL na fase de compile/unitários.
