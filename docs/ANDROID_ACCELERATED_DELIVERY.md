@@ -1,0 +1,61 @@
+# Estratégia de entrega acelerada — Lyravoxen Android
+
+**Vigência:** 03/12/2026 (horário local do usuário)
+**Branch:** feature/android-foundation
+**Objetivo:** reduzir o tempo até uma versão candidata entregável sem trocar velocidade por regressões, perda de dados, falhas de áudio ou incompatibilidade.
+
+## Diretriz permanente solicitada pelo usuário
+
+O projeto está atrasado em relação ao prazo. Priorizar execução acelerada e contínua até o limite prático de cada conversa. Não encerrar após uma resposta de planejamento quando houver trabalho técnico seguro e executável. Ao chegar perto do limite de contexto, atualizar os registros e entregar um comando exato de retomada.
+
+## Regras de aceleração com qualidade
+1. Trabalhar pelo caminho crítico: fechar o primeiro bloqueador P0 antes de ampliar paridade não essencial.
+2. Reutilizar tecnologia madura: pesquisar primeiro AndroidX/AOSP e projetos open source ativos, com licença verificável; evitar reimplementar infraestrutura existente.
+3. Reduzir ciclos de CI: agrupar alterações coesas e pequenas; executar testes unitários rápidos quando disponíveis; disparar CI completo após cada fatia integrável. Nunca acumular muitas mudanças sem validação.
+4. Não duplicar subsistemas: uma única MediaSession/ExoPlayer; Activity externa observa/controla a sessão existente via MediaController.
+5. Separar código de validação: implementação, testes unitários, instrumentados, CI verde, emulador e homologação física são estados diferentes.
+6. Não esconder falhas: preservar cobertura; corrigir a causa real; não desabilitar testes nem relaxar asserts para obter build verde.
+7. Evitar dependências novas sem necessidade: preferir bibliotecas já presentes; adicionar dependência somente quando reduzir risco/tempo de forma demonstrável.
+8. Compatibilidade: manter minSdk 23 enquanto viável; usar APIs novas por guards e fallback; medir RAM/CPU/bateria.
+9. Escopo: Android apenas. Não alterar main, Windows/PC, workflows Windows ou fazer merge.
+10. Registrar continuamente: cada lote inclui SHA, arquivos, testes, resultado, risco, decisão e próxima ação.
+
+## Pesquisa open source e decisões
+
+### Multi-display
+- AOSP CTS MultiDisplayActivityLaunchTests demonstra testes de Activity em display secundário: https://android.googlesource.com/platform/cts/+/cf266c05d499bbc17cb0a6fdafa0f85f54f6c41d/tests/framework/base/windowmanager/src/android/server/wm/MultiDisplayActivityLaunchTests.java
+- API oficial ActivityOptions.setLaunchDisplayId existe desde API 26; regras de segurança e preflight isActivityStartAllowedOnDisplay API29+: https://developer.android.com/reference/android/app/ActivityOptions e https://source.android.com/docs/core/display/multi_display/activity-launch
+- Não copiar chamadas ocultas, permissões de sistema ou hacks de launcher.
+- android-desk depende de scrcpy, shell e virtual display; não é dependência incorporável a um APK comum: https://github.com/jitunayak/android-desk
+- MagicDesk é referência de desktop Android, mas possui requisitos privilegiados/versões recentes em partes do produto; não é base compatível com minSdk 23: https://github.com/mekhontsev/magicdesk
+- Decisão: Activity própria API26+ em display público elegível; Presentation fallback API23–25 e em recusas OEM. HDMI/DP Alt Mode depende de hardware/firmware.
+
+### Desempenho
+- Android Performance Samples (Apache-2.0) contém exemplos oficiais de JankStats, Macrobenchmark, Microbenchmark, Baseline Profiles e tracing: https://github.com/android/performance-samples
+- Macrobenchmark mede startup e jornadas UI/Compose e pode rodar em CI: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview
+- Manter JankStats já existente; adicionar Perfetto/Macrobenchmark para riscos mensuráveis, sem profiling pesado contínuo em produção.
+
+### Áudio
+- Manter Media3 MediaSessionService como único dono do player/sessão; Activity externa conecta-se à sessão existente. Documentação: https://developer.android.com/reference/androidx/media3/session/MediaSessionService
+- Referências: https://github.com/RcuDev/SimpleMediaPlayer e https://github.com/androidx/media. Usar padrões e revisar licença/versão antes de copiar.
+- Não introduzir segundo ExoPlayer, MediaSession ou serviço para a Activity externa.
+
+## Ordem acelerada
+1. Fechar runs #284 e #285; inspecionar jobs, logs, XMLs e APK. Corrigir causa exata se falhar.
+2. Integrar ExternalDisplayLaunchPolicy ao controller com testes de seleção e fallback.
+3. Criar sessão process-scoped mínima com StateFlow e eventos tipados; não transportar lambda Compose que captura MainActivity para a Activity externa.
+4. Implementar ExternalDesktopActivity API26+, Manifest não exportado, launch explícito com ActivityOptions e guards; manter Presentation fallback.
+5. Instrumentar Activity em display público simulado/suportado; validar MainActivity ON_STOP, hot-plug, configuração e idempotência.
+6. Reutilizar MediaSession existente via MediaController; validar playback longo e troca de display.
+7. Executar regressão, build APK, revisar artefatos e atualizar percentual somente conforme critérios do roadmap.
+8. Depois do P0, selecionar o menor conjunto P1 necessário para a primeira versão candidata; listar pendências pós-candidata explicitamente.
+
+## Critério de saída da primeira versão candidata
+- P0 crítico sem bloqueadores conhecidos; CI verde no SHA final.
+- APK instalável e versionado; relatório de testes e hash disponíveis.
+- Fluxos P1 críticos de música/letra/player/Pedidos/offline testados no app.
+- Limitações de hardware descritas; nenhum teste físico alegado sem execução.
+- Checklist de instalação/upgrade e regressões preenchido.
+
+## Licenças
+As fontes são referências, não autorização automática para copiar código. Conferir licença por repositório/arquivo, compatibilidade e avisos. Preferir APIs oficiais e dependências existentes. Não adicionar API paga sem autorização.
