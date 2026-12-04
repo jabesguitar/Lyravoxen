@@ -1033,3 +1033,8 @@ JankStats está ligado separadamente às janelas do telefone, Activity externa e
 
 ## CI #316 — atualização parcial confirmada
 - Run `47257311688`, SHA `f6843a2f65c2bf53028d90c7184f54638129be67`: compile Kotlin/Compose + `:app:testDebugUnitTest` concluídos com SUCCESS; KVM/TCG setup SUCCESS; testes instrumentados em display secundário em andamento. Ainda sem APK/artifacts; não marcar build completa como verde.
+
+
+## Pendência de correção de conteúdo no app
+
+Depois de fechar a build #316, corrigir o texto de Ajuda em `MainActivity.kt` que ainda chama o DisplayLink Direct de versão 2.1.0. A release pública observada no repositório é v2.0.0; SDK core proprietário/fechado, Android ARM64 only, API 21 baseline e integração non-rooted via UsbManager documentada. A decisão continua: não integrar sem confirmação escrita de licença/custo e prova em hardware; atualizar o texto para refletir limitações e alternativa Web.
