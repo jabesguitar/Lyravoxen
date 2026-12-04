@@ -62,3 +62,8 @@ Use os repositórios e fontes registrados em `docs/ANDROID_ARCHITECTURE_OPEN_SOU
 ## Atualização de continuidade — Build #318
 
 Última build aprovada: #318, run `47259530600`, SHA `50e6576862e9e108e7f23b4267718ffef8d6ea27`; 78 unitários + 24 instrumentados = 102/102. APK extraído SHA256 `14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f`. Próximo lote: hardening transacional de AndroidPowerMonitor.start() com rollback/retry; depois DesktopRepository/DesktopUiState e updates por domínio.
+
+
+## Atualização — lote #319
+
+Último commit de código `1dc91b409f69e9cc308e509fb30edd4d4191cd48`; run `47260568004` em andamento. Contém start transacional de AndroidPowerMonitor, rollback de listeners/receiver, teste instrumentado de retry real e teste unitário de retry do lease manager. Consultar resultado antes de avançar.
