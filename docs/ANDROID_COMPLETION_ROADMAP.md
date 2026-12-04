@@ -226,3 +226,7 @@ AndroidPowerMonitor.start() transacional passou 104/104 testes, incluindo falha 
 ## 04/12/2026 — Escopo Lyravoxen Desktop ampliado
 
 Foi documentada a arquitetura premium em `docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md`. Shell/launcher/dock/workspaces são responsabilidade do app; Android WindowManager continua dono de janelas reais. #320 adiciona app drawer e tentativa de launch seguro no display secundário, aguardando CI. Pendências: manifest queries restrito, instrumentação de catálogo/launch, dock/favoritos, lifecycle ao alternar apps, capability matrix e hardware. Não marcar desktop multiwindow completo com base apenas no app drawer. O percentual global permanece último valor reconciliado (42%) até recalcular pesos.
+
+
+## Desktop app drawer — validação #321 pendente
+#320 falhou na compilação; #321 unifica a policy existente, acrescenta <queries> launcher e adia catálogo de apps. Compile e setup do emulador passaram; instrumentação ainda em andamento. Não marcar app drawer como concluído até #321 integralmente verde e testes de app launch/return.
