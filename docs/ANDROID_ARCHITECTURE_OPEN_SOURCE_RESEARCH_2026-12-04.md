@@ -440,3 +440,8 @@ Commit 50e6576862e9e108e7f23b4267718ffef8d6ea27 cria um único AndroidPowerMonit
 ### 13.3 Hardening de falha parcial ao registrar o monitor
 
 A revisão do `AndroidPowerMonitor.start()` mostra que `started` é marcado antes de concluir o registro de receiver e thermal listener. Se um registro lançar exceção, o lease counter não incrementa (corretamente), mas o monitor pode ficar marcado como iniciado sem ter todos os listeners. Próxima correção: tornar `start()` transacional, registrar flags locais de receiver/thermal, rollback/unregister em catch, limpar callback e só marcar `started=true` após todos os registros concluírem. Testar retry depois de falha simulada. Não considerar DevicePowerRepository completo até esse hardening.
+
+
+## 14.4 Evidência de validação #318
+
+Build #318 (47259530600) passou 102/102 testes: 78 unitários + 24 instrumentados. DevicePowerRepository/PowerMonitorLeaseCounter estão integrados a MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. APK e reports enviados. Resta hardening de start/rollback do monitor Android antes de declarar a camada térmica completa.
