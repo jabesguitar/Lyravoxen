@@ -1627,3 +1627,13 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - #369 run `47383372414`, SHA código `2b12bba9774b75588c94118430e30d70e99c3858`; última consulta: compilação Kotlin ativa; instrumentação e APK pendentes.
 - HEAD de branch consultado: `3722f6864406db5e9c5704748586be9d1a68102b`.
 - APK não criado. Sem tamanho/SHA.
+
+
+## CI #369 — atualização de andamento após compilação
+
+- Run `47383372414`, SHA `2b12bba9774b75588c94118430e30d70e99c3858`.
+- Checkout/JDK/SDK/Emulator/Gradle SUCCESS.
+- `:app:compileDebugKotlin` e KVM/TCG SUCCESS.
+- `connectedDebugAndroidTest` secondary-display emulator permanece IN_PROGRESS.
+- APK build/upload ainda PENDING; não há artifact nem SHA de APK.
+- Próximo gate: resultado XML instrumentado; observar em especial RequestFocus+Enter, Start search e comandos Requests/Offline.
