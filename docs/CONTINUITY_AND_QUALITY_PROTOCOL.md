@@ -98,3 +98,8 @@ P2 Paridade ampliada: NN%  [██--------]
 P3 Homologação física: NN%  [----------]
 Base: data + branch + SHA + run CI
 ```
+
+
+## 03/12/2026 — Regime de entrega acelerada
+
+O usuário informou atraso de prazo e solicitou execução acelerada. Pesquisar primeiro tecnologias e repositórios open source maduros, verificar licença e compatibilidade, reutilizar componentes já presentes e reduzir retrabalho/ciclos CI. Trabalhar pelo caminho crítico P0, agrupar mudanças coesas e validar no SHA exato. Não reduzir testes, ocultar falhas, duplicar MediaSession/ExoPlayer, introduzir APIs pagas ou comprometer minSdk/segurança. Continuar até próximo do limite prático da conversa; antes da passagem, atualizar registros, gráfico percentual e comando de retomada. Detalhes: docs/ANDROID_ACCELERATED_DELIVERY.md.
