@@ -38,6 +38,17 @@ class OfflineRequestStoreInstrumentedTest {
         root.deleteRecursively()
     }
 
+
+    @Test
+    fun purgeOnFreshInstallWithoutOfflineDirectoryIsSuccessfulAndDoesNotCreateCatalog() {
+        root.deleteRecursively()
+
+        assertEquals(0, store.purgeExpired())
+        assertFalse("Cleanup must not create an empty offline directory on first launch", root.exists())
+        assertEquals(emptyList<OfflineRequestCopy>(), store.all())
+        assertEquals(null, store.storageWarning())
+    }
+
     @Test
     fun corruptedPrimaryIndexRecoversLastGoodBackupAndPreservesAudioFile() {
         val audio = File(root, "saved-track.mp3").apply { writeBytes(validMp3()) }
