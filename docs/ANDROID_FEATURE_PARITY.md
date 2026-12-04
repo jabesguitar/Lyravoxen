@@ -356,3 +356,6 @@ Código do catálogo, busca/grade e tentativa de launch em display externo está
 
 ## Android Desktop — visual/product quality gate (04/12/2026)
 The user rejected the previous basic, Windows-remote-like UI and requires a real, premium Android desktop workspace. The initial shell is a foundation only. Acceptance now requires restrained elegant desktop canvas, coherent vector iconography, no duplicate navigation, functional Start search, compact dock/taskbar, real clock/connection state, adaptive display sizing, keyboard/mouse/focus and accessibility, plus performance on LITE hardware. See docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Keep parity status partial until all gates and CI are verified.
+
+## Adaptive DeX-inspired external desktop — partial
+DisplayManager listener and automatic openIfAvailable path exist for eligible external displays while host Activity is started. Full user-requested plug-and-open flow is not yet accepted: hardware profile must use physical RAM and thermal signals, window-size class must be separate from performance tier, background Activity launch rules must be respected, and actual monitor/adapter/device validation remains pending. See docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md.
