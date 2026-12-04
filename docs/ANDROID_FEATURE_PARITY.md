@@ -307,3 +307,7 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Paridade funcional ainda não implementada para ações externas de Bíblia, Pedidos, Offline Library e controle remoto. Não contar presença de tela/snapshot como paridade de ações.
 - Ação futura só pode ser marcada implementada quando tem consumidor independente do MainActivity, operação real/repository, erro/estado refletido e testes.
 
+
+## Atualização 04/12/2026 — estado externo
+
+Comando tipado de workspace/bloco agora é aplicado ao snapshot process-scoped via reducer e observado por StateFlow; MainActivity não depende mais do Channel para receber comandos externos. Isto cobre apenas navegação e bloco de letra. Paridade completa de Bíblia, Pedidos, Offline, Próxima e controles remotos entre celular/monitor segue pendente. Ver arquitetura/research 04/12.
