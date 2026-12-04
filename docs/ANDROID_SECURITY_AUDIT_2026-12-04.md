@@ -56,3 +56,16 @@ A correção completa da query string exige que o servidor Windows aceite um pro
 - Alta: proteção local do PIN com Keystore e migração idempotente.
 - Alta: inventário de SharedPreferences e remoção de leituras síncronas.
 - Pendente por escopo: migrar GET query para POST/header e TLS com servidor Windows.
+
+
+## 6. Mitigação local implementada na branch — CI pendente
+
+- `RemoteControlPinVault.kt` implementa AES/GCM com chave não exportável no Android Keystore.
+- Chave de preferência cifrada: `pc_pin_enc_v1`; alias dedicado: `lyravoxen.remote-control.pin.v1`; AAD vinculada ao package e à chave.
+- Migração lê `pc_pin` legado e remove plaintext somente após ciphertext commit() bem-sucedido.
+- Operações load/save/clear/hasLegacy serializadas por Mutex e executadas em Dispatchers.IO.
+- MainActivity não lê mais `pc_pin` sincronicamente nem grava plaintext; carrega via LaunchedEffect, preserva edição durante a migração e persiste PIN com debounce de 600ms para não cifrar a cada tecla.
+- Testes instrumentados adicionados: round-trip sem plaintext, migração legado e clear.
+- Commits: a3432a8 vault; d60498b testes; 066d557 MainActivity integração; cff2b8b callbacks de edição; 76f80d6 Mutex; 0c88c06 debounce.
+- Ainda sem Android CI/Gradle confirmado. O build #255 (commit 776d644) não cobre esta implementação.
+- O transporte continua GET com PIN na query string e pode usar HTTP. A proteção local no Keystore não resolve o segredo em trânsito. A mudança completa exige endpoint compatível no Windows (fora do escopo atual); não afirmar que a exposição foi resolvida.
