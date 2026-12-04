@@ -1,3 +1,29 @@
+# ATUALIZAÇÃO — FALHAS CI INVESTIGADAS E TESTE PIN CORRIGIDO
+
+**Último commit de código:** `66bb72ee5a13b4e080110109e2d1c78926b24434`  
+**Branch:** `feature/android-foundation`
+
+## Falhas de Actions analisadas
+- [#257](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241345697), commit `27d824c`: falhou na compilação porque `DevicePowerPolicy.kt:79` declarou `IntRange` como `const val`. A correção já está no commit posterior `194d9628` (valor alterado para `val`). Run #259, para esse SHA corretivo, estava em andamento na última consulta.
+- [#261](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241588781), commit `74022ad`: falhou porque MainActivity passou a referenciar `FrameHealthMonitor` antes de a classe ser adicionada. O monitor foi adicionado em `f2be3857`; run #263 para esse commit estava em andamento na última consulta.
+- Runs #259, #260, #262–#272 estavam em andamento na última consulta. Consultar o estado final antes de concluir qualquer validação.
+
+## Correção adicional encontrada nesta sessão
+- O teste `RemoteControlPinVaultInstrumentedTest.concurrentSavesDoNotCorruptEncryptedValue` ainda tinha uma chamada inválida `kotlinx.coroutines.async(...)` sem receiver.
+- Reproduzido localmente: o compilador Kotlin retorna `unresolved reference: async` para a forma qualificada sem receiver.
+- Corrigido para `async(Dispatchers.IO)` usando o receiver implícito de `runBlocking`.
+- Commit: `66bb72ee5a13b4e080110109e2d1c78926b24434`.
+- O snippet Kotlin isolado com as duas chamadas `async(Dispatchers.IO)` compilou e executou localmente.
+- Ainda não há run Actions associado ao commit `66bb72e`; CI oficial pendente. Não declarar correção aprovada pelo Gradle/Android até run completo.
+
+## Próxima ação imediata
+1. Acompanhar #259 (correção IntRange), #260/#263/#264 (JankStats/FrameHealthMonitor), #265–#272 (PIN vault e testes).
+2. Disparar/obter Android APK build para `66bb72e` ou SHA posterior atual. Se não houver run automático, usar Actions → Android APK build → Run workflow → branch `feature/android-foundation`.
+3. Só depois fechar o gate de CI, avançar com a implementação Preferences DataStore já auditada.
+4. A auditoria de DataStore está em `docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md`; versão estável indicada pela documentação AndroidX consultada: `androidx.datastore:datastore-preferences:1.3.0`. Validar resolução no CI.
+
+---
+
 # RETOMADA VIGENTE — AUDITORIA DE PREFERÊNCIAS / CI ANDROID
 
 **Branch:** `feature/android-foundation`  
