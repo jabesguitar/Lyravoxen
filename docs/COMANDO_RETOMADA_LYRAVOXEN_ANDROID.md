@@ -771,3 +771,37 @@ Somente Android APK, minSdk 23, feature/android-foundation; não tocar main, nã
 EXECUÇÃO E FECHAMENTO:
 Trabalhar em lotes verticais, evitar retrabalho e cancelar builds, corrigir logs reais, executar unit tests/instrumentação/CI completa e coletar APK/tamanho/SHA quando existir. Atualizar checkpoint, memória cronológica, roadmap, build index, parity, test plan e comando. Mostrar percentual global inicial/final, critérios aceitos, cálculo líquido, testes, run, APK, bloqueios e próximo lote. Só declarar meta cumprida com >=5,00 p.p. validados.
 ```
+
+
+---
+
+## COMANDO DE RETOMADA MAIS RECENTE — 04/12/2026 — CI #369
+
+Copie integralmente:
+
+```text
+CONTINUE O LYRAVOXEN ANDROID EXATAMENTE DO ESTADO REGISTRADO NO GITHUB.
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch: feature/android-foundation
+HEAD: 2b12bba9774b75588c94118430e30d70e99c3858
+Progresso global validado: 42%.
+Ganho funcional validado nesta conversa até agora: 0,00 p.p.
+META MÍNIMA OBRIGATÓRIA DE CADA CONVERSA: +5,00 P.P. FUNCIONAIS REAIS, LÍQUIDOS E VALIDADOS. Não é tentativa nem previsão. Planeje lotes verticais suficientes; continue implementando, testando, corrigindo e validando até ≥5,00 p.p. pela fórmula oficial. Não conte documentação, pesquisa, commits, compilação isolada, correções de CI ou testes apenas adicionados. Não fabrique, arredonde nem conte duas vezes. Se bloqueio comprovado impedir atingir +5, declare META MÍNIMA NÃO CUMPRIDA e preserve pendência.
+
+PRIMEIRA AÇÃO:
+1. Verificar CI #369: https://github.com/jabesguitar/Lyravoxen/actions/runs/47383372414 no SHA 2b12bba9774b75588c94118430e30d70e99c3858.
+2. Se ainda ativa, aguardar a execução completa; não fazer push Android concorrente.
+3. Se falhar, ler logs de compilação/testes e corrigir só o novo erro real. Se passar, verificar testes instrumentados, artefatos e APK.
+4. Confirmar: foco do rail com RequestFocus + Enter; teste de callback SaveRequestOffline (quatro comandos); teste de entrega do ActionBus; fluxo real MainActivity STOPPED/recriada; ACK de pedidos, arquivo offline, MIME/SHA/TTL; Start search; cache adaptativo.
+5. Se o teste de SaveRequestOffline ainda falhar, inspecionar UI bounds/semantics e callback real; nunca remover a assertion nem o gate. Fazer um commit atômico depois da CI e executar novamente.
+6. Atualizar a métrica apenas com critérios funcionais não sobrepostos e aceitos. O global não sobe por import, layout, documentação ou testes; continua 42% até aceite real. Os pesos atuais 40/35/15/10 são por fase e as faixas estimadas não são pesos fixos; reconciliar critérios numerados antes de cálculo.
+
+RESTRIÇÕES:
+Somente Android APK, minSdk 23, branch feature/android-foundation. Não tocar main, não fazer merge, não trabalhar em Windows/PC. Sem APIs pagas, root ou Shizuku obrigatório. Não remover testes/gates. Preservar uma única LocalAudioService/MediaSession/ExoPlayer e os fluxos áudio, fila, letras/sincronização, Bíblia, projeção, Pedidos/ACKs, Biblioteca Offline e controles. Sem declarar HDMI/USB-C/DeX/OEM homologados sem teste físico.
+
+LEITURA:
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md e docs/ANDROID_FUNCTIONAL_TEST_PLAN.md.
+
+EXECUÇÃO:
+Lotes grandes, atômicos; não cancelar CI com commits concorrentes. Continuar além de pequenas correções. Registrar cada falha, solução, commit, status dos testes, APK/tamanho/SHA quando gerado e próximo lote. Fechar esta conversa apenas com +5,00 p.p. ou declarar explicitamente meta não cumprida.
+```
