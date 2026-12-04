@@ -3,10 +3,11 @@ package com.lyravoxen.android.data
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 
 /**
- * Runtime-selected UI/performance tier. The application remains one APK:
- * capability detection chooses resource/animation behavior at runtime.
+ * Runtime-selected UI/performance tier. The app remains one APK: display geometry and
+ * hardware resource budget are independent decisions.
  */
 enum class DesktopPerformanceTier {
     LITE,
@@ -17,43 +18,81 @@ enum class DesktopPerformanceTier {
 data class DesktopPerformanceProfile(
     val tier: DesktopPerformanceTier,
     val lowRamDevice: Boolean,
+    val totalRamMb: Int,
+    val availableRamMb: Int,
+    val lowMemory: Boolean,
     val memoryClassMb: Int,
     val largeMemoryClassMb: Int,
     val apiLevel: Int,
     val supportsWideGamut: Boolean,
     val reduceVisualEffects: Boolean,
     val preloadAppIcons: Boolean,
-    val maxVisibleAppIcons: Int
+    val maxVisibleAppIcons: Int,
+    val iconCacheEntries: Int,
+    val maxConcurrentVisualTasks: Int,
+    val deferNonEssentialWork: Boolean,
+    val thermalPressure: Boolean
 ) {
     companion object {
         fun detect(context: Context): DesktopPerformanceProfile {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memoryInfo = ActityManager.MemoryInfo().also(manager::getMemoryInfo)
             val lowRam = manager.isLowRamDevice
             val memoryClass = manager.memoryClass
             val largeMemoryClass = manager.largeMemoryClass
-            val tier = when {
-                lowRam || memoryClass < 128 -> DesktopPerformanceTier.LITE
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    !lowRam && largeMemoryClass >= 256 -> DesktopPerformanceTier.PREMIUM
-                else -> DesktopPerformanceTier.BALANCED
-            }
-            return DesktopPerformanceProfile(
-                tier = tier,
+            val apiLevel = Build.VERSION.SDK_INT
+            val signals = DesktopHardwareSignals(
+                totalRamMb = memoryInfo.totalMem.toMebibytes(),
                 lowRamDevice = lowRam,
                 memoryClassMb = memoryClass,
+                availableRamMb = memoryInfo.availMem.toMebibytes(),
+                lowMemory = memoryInfo.lowMemory,
+                apiLevel = apiLevel,
+                thermalStatus = readThermalStatus(appContext, apiLevel),
+                thermalHeadroom = readThermalHeadroom(appContext, apiLevel)
+            )
+            val decision = DesktopPerformancePolicy.resolve(signals)
+            return DesktopPerformanceProfile(
+                tier = decision.tier,
+                lowRamDevice = lowRam,
+                totalRamMb = signals.totalRamMb,
+                availableRamMb = signals.availableRamMb,
+                lowMemory = memoryInfo.lowMemory,
+                memoryClassMb = memoryClass,
                 largeMemoryClassMb = largeMemoryClass,
-                apiLevel = Build.VERSION.SDK_INT,
-                supportsWideGamut = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                apiLevel = apiLevel,
+                supportsWideGamut = apiLevel >= Build.VERSION_CODES.O &&
                     appContext.resources.configuration.isScreenWideColorGamut,
-                reduceVisualEffects = tier == DesktopPerformanceTier.LITE,
-                preloadAppIcons = tier != DesktopPerformanceTier.LITE,
-                maxVisibleAppIcons = when (tier) {
-                    DesktopPerformanceTier.LITE -> 24
-                    DesktopPerformanceTier.BALANCED -> 48
-                    DesktopPerformanceTier.PREMIUM -> 96
-                }
+                reduceVisualEffects = decision.budget.reduceVisualEffects,
+                preloadAppIcons = decision.budget.preloadAppIcons,
+                maxVisibleAppIcons = decision.budget.maxVisibleAppIcons,
+                iconCacheEntries = decision.budget.iconCacheEntries,
+                maxConcurrentVisualTasks = decision.budget.maxConcurrentVisualTasks,
+                deferNonEssentialWork = decision.budget.deferNonEssentialWork,
+                thermalPressure = decision.thermalPressure
             )
         }
-    }
-}
+
+        private fun Long.toMebibytes(): Int =
+            (this.coerceAtLeast(0L) / MEBIBYTE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+        private fun readThermalStatus(context: Context, apiLevel: Int): Int? {
+            if (apiLevel < Build.VERSION_CODES.Q) return null
+            return runCatching {
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
+            }.getOrNull()
+        }
+
+        private fun readThermalHeadroom(context: Context, apiLevel: Int): Float? {
+            if (apiLevel < Build.VERSION_CODES.R) return null
+            return runCatching {
+                // One detection-time snapshot only. Runtime thermal updates come from the
+                // process-scoped PowerManager status listener; never poll headroom in a loop.
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .getThermalHeadroom(0)
+                    .takeIf { it.isFinite() && it >= 0f }
+            }.getOrNull()
+        }
+
+        private const val MEBIBYTE  = 1024L * 1024L

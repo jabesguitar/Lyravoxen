@@ -1,9 +1,31 @@
 package com.lyravoxen.android.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPerformanceProfileTest {
+    private fun signals(
+        ramMb: Int,
+        lowRam: Boolean = false,
+        memoryClassMb: Int = 192,
+        availableMb: Int = 2_048,
+        lowMemory: Boolean = false,
+        api: Int = 23,
+        thermalStatus: Int? = 0,
+        headroom: Float? = null
+    ) = DesktopHardwareSignals(
+        totalRamMb = ramMb,
+        lowRamDevice = lowRam,
+        memoryClassMb = memoryClassMb,
+        availableRamMb = availableMb,
+        lowMemory = lowMemory,
+        apiLevel = api,
+        thermalStatus = thermalStatus,
+        thermalHeadroom = headroom
+    )
+
     @Test
     fun tierNamesKeepSingleApkRuntimeModel() {
         assertEquals(3, DesktopPerformanceTier.values().size)
@@ -14,37 +36,95 @@ class DesktopPerformanceProfileTest {
 
     @Test
     fun liteProfileHasBoundedWorkAndNoIconPreload() {
-        val profile = DesktopPerformanceProfile(
-            tier = DesktopPerformanceTier.LITE,
-            lowRamDevice = true,
-            memoryClassMb = 96,
-            largeMemoryClassMb = 192,
-            apiLevel = 23,
-            supportsWideGamut = false,
-            reduceVisualEffects = true,
-            preloadAppIcons = false,
-            maxVisibleAppIcons = 24
-        )
-        assertEquals(true, profile.reduceVisualEffects)
-        assertEquals(false, profile.preloadAppIcons)
-        assertEquals(24, profile.maxVisibleAppIcons)
+        val budget = DesktopPerformancePolicy.resolve(signals(2_048)).budget
+        assertTrue(budget.reduceVisualEffects)
+        assertFalse(budget.preloadAppIcons)
+        assertEquals(24, budget.maxVisibleAppIcons)
+        assertEquals(32, budget.iconCacheEntries)
+        assertEquals(1, budget.maxConcurrentVisualTasks)
     }
 
     @Test
-    fun premiumProfileAllowsMoreConcurrentUiResources() {
-        val profile = DesktopPerformanceProfile(
-            tier = DesktopPerformanceTier.PREMIUM,
-            lowRamDevice = false,
-            memoryClassMb = 256,
-            largeMemoryClassMb = 512,
-            apiLevel = 35,
-            supportsWideGamut = true,
-            reduceVisualEffects = false,
-            preloadAppIcons = true,
-            maxVisibleAppIcons = 96
-        )
-        assertEquals(false, profile.reduceVisualEffects)
-        assertEquals(true, profile.preloadAppIcons)
-        assertEquals(96, profile.maxVisibleAppIcons)
+    fun physicalRamControlsBaseTierAtProvisionalBoundaries() {
+        assertEquals(DesktopPerformanceTier.LITE, DesktopPerformancePolicy.resolve(signals(3_071)).tier)
+        assertEquals(DesktopPerformanceTier.BALANCED, DesktopPerformancePolicy.resolve(signals(3_072)).tier)
+        assertEquals(DesktopPerformanceTier.BALANCED, DesktopPerformancePolicy.resolve(signals(6_143)).tier)
+        assertEquals(DesktopPerformanceTier.PREMIUM, DesktopPerformancePolicy.resolve(signals(6_144)).tier)
     }
-}
+
+    @Test
+    fun lowRamDeviceOverridesLargePhysicalRam() {
+        assertEquals(DesktopPerformanceTier.LITE, DesktopPerformancePolicy.resolve(signals(12_288, lowRam = true)).tier)
+    }
+
+    @Test
+    fun lowMemorySignalDowngradesTierAndDefersOptionalWork() {
+        val decision = DesktopPerformancePolicy.resolve(signals(12_288, lowMemory = true))
+        assertEquals(DesktopPerformanceTier.BALANCED, decision.tier)
+        assertTrue(decision.memoryPressure)
+        assertTrue(decision.budget.deferNonEssentialWork)
+        assertTrue(decision.budget.reduceVisualEffects)
+        assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(1, decision.budget.maxConcurrentVisualTasks)
+        assertEquals(48, decision.budget.iconCacheEntries)
+    }
+
+    @Test
+    fun availableMemoryBoundaryDowngradesTier() {
+        val pressured = DesktopPerformancePolicy.resolve(signals(8_192, availableMb = 511))
+        assertEquals(DesktopPerformanceTier.BALANCED, pressured.tier)
+        assertTrue(pressured.memoryPressure)
+        assertTrue(pressured.budget.deferNonEssentialWork)
+        assertEquals(
+            DesktopPerformanceTier.PREMIUM,
+            DesktopPerformancePolicy.resolve(signals(8_192, availableMb = 512)).tier
+        )
+    }
+
+    @Test
+    fun appMemoryClassCanPreventPremiumButCannotPromoteLowRamDevice() {
+        assertEquals(
+            DesktopPerformanceTier.BALANCED,
+            DesktopPerformancePolicy.resolve(signals(8_192, memoryClassMb = 160)).tier
+        )
+        assertEquals(
+            DesktopPerformanceTier.LITE,
+            DesktopPerformancePolicy.resolve(signals(2_048, memoryClassMb = 512)).tier
+        )
+    }
+
+    @Test
+    fun thermalStatusAndHeadroomDowngradeOnlyOptionalResourceBudget() {
+        val byStatus = DesktopPerformancePolicy.resolve(signals(8_192, thermalStatus = 2))
+        val byHeadroom = DesktopPerformancePolicy.resolve(signals(8_192, thermalStatus = 0, headroom = 1.0f))
+        listOf(byStatus, byHeadroom).forEach { decision ->
+            assertEquals(DesktopPerformanceTier.BALANCED, decision.tier)
+            assertTrue(decision.thermalPressure)
+            assertTrue(decision.budget.reduceVisualEffects)
+            assertTrue(decision.budget.deferNonEssentialWork)
+            assertFalse(decision.budget.preloadAppIcons)
+            assertEquals(1, decision.budget.maxConcurrentVisualTasks)
+            assertEquals(48, decision.budget.iconCacheEntries)
+        }
+    }
+
+    @Test
+    fun unsupportedThermalSignalsAreAValidFallback() {
+        val decision = DesktopPerformancePolicy.resolve(signals(8_192, api = 23, thermalStatus = null, headroom = null))
+        assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
+        assertFalse(decision.thermalPressure)
+    }
+
+    @Test
+    fun invalidThermalHeadroomDoesNotDowngrade() {
+        val decision = DesktopPerformancePolicy.resolve(signals(8_192, headroom = Float.NaN))
+        assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
+    }
+
+    @Test
+    fun premiumBudgetAllowsSelectivePreloadWithoutChangingLayoutGeometry() {
+        val budget = DesktopPerformancePolicy.resolve(signals(8_192)).budget
+        assertEquals(96, budget.maxVisibleAppIcons)
+        assertEquals(192, budget.iconCacheEntries)
+        assertEquals(3, budget.maxConcurrentVisualTasks)
+        assertTrukkºwµç[Êjz
