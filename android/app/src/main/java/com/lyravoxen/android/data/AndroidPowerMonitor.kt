@@ -54,20 +54,30 @@ class AndroidPowerMonitor(context: Context) {
 
     fun start(onUpdate: (DevicePowerSnapshot) -> Unit) {
         callback = onUpdate
-        if (!started) {
-            started = true
+        if (started) {
+            publish()
+            return
+        }
+
+        var receiverRegistrationAttempted = false
+        var thermalRegistrationAttempted = false
+        try {
             val batteryFilter = IntentFilter().apply {
                 addAction(Intent.ACTION_BATTERY_CHANGED)
                 addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             }
             val sticky = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             if (sticky != null) readBattery(sticky)
+
+            // Mark attempts before invoking Android so rollback also covers partial registration.
+            receiverRegistrationAttempted = true
             if (Build.VERSION.SDK_INT >= 33) {
                 appContext.registerReceiver(receiver, batteryFilter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 @Suppress("DEPRECATION")
                 appContext.registerReceiver(receiver, batteryFilter)
             }
+
             if (Build.VERSION.SDK_INT >= 29) {
                 thermalStatus = powerManager.currentThermalStatus
                 thermalGuardActive = thermalHysteresis.update(
@@ -81,9 +91,25 @@ class AndroidPowerMonitor(context: Context) {
                         ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
                     )
                 }
+                thermalRegistrationAttempted = true
                 powerManager.addThermalStatusListener(appContext.mainExecutor, thermalListener)
             }
+
+            // Publish the started state only after every platform listener is registered.
+            started = true
+        } catch (failure: Throwable) {
+            mainHandler.removeCallbacks(thermalCooldownRunnable)
+            if (thermalRegistrationAttempted && Build.VERSION.SDK_INT >= 29) {
+                runCatching { powerManager.removeThermalStatusListener(thermalListener) }
+            }
+            if (receiverRegistrationAttempted) {
+                runCatching { appContext.unregisterReceiver(receiver) }
+            }
+            callback = null
+            started = false
+            throw failure
         }
+
         publish()
     }
 

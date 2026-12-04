@@ -87,4 +87,27 @@ class PowerMonitorLeaseCounterTest {
         assertTrue(failure is IllegalStateException)
         assertEquals(0, counter.activeLeaseCountForTest())
     }
+
+    @Test
+    fun failedStartCanBeRetriedAndOnlySuccessfulLeaseIsReleased() {
+        var attempts = 0
+        var stops = 0
+        val counter = PowerMonitorLeaseCounter(
+            onFirstLease = {
+                attempts += 1
+                if (attempts == 1) error("first registration attempt fails")
+            },
+            onLastLeaseReleased = { stops += 1 }
+        )
+
+        assertTrue(runCatching { counter.acquire() }.exceptionOrNull() is IllegalStateException)
+        assertEquals(0, counter.activeLeaseCountForTest())
+
+        val lease = counter.acquire()
+        assertEquals(2, attempts)
+        assertEquals(1, counter.activeLeaseCountForTest())
+        lease.close()
+        assertEquals(1, stops)
+        assertEquals(0, counter.activeLeaseCountForTest())
+    }
 }
