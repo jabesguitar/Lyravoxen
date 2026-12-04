@@ -428,3 +428,15 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
 - Integrar alteração de tier de performance à recriação segura de DesktopAppIconCache quando concorrência muda; manter cache limitado, lazy load, sem bloquear UI ou afetar áudio.
 - Meta de planejamento do lote: critérios com potencial conjunto ≥+5 p.p.; alvo +7–10. Não creditar por código sem CI/testes.
 - Global ainda 42%; fases P0 57%, P1 45%, P2 23%, P3 0%.
+
+
+## 04/12/2026 — Reconciliação após CI #365
+
+- Global: 42% concluído, 58% restante. Ganho funcional aceito nesta conversa: 0 p.p.
+- P0/P1/P2/P3 permanecem 57% / 45% / 23% / 0%, pesos 40/35/15/10, sem novo critério de saída aprovado nesta etapa.
+- #365 executou 37 instrumentados: 35 passaram, 2 falharam. Kotlin/Compose produção compilou, mas APK foi ignorado por falha dos testes.
+- Falhas abertas:
+  - DEX keyboard focus: teste encontrou item Letras sem Focused=true após RequestFocus.
+  - DEX requests/offline: SaveRequestOffline não apareceu no callback observado.
+- Alterações enviadas para correção e cobertura: commit `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1` (foco explícito); `6e5798e598c9bb595913b0746a5283f5669d7691` (documentação do contrato); `5d1cddba6a040897fabd3b1423fdb08d6302e7ff` (teste de entrega de SaveRequestOffline no barramento). Não aceitar até CI integral verde.
+- Próximo pacote deve corrigir as falhas instrumentadas reais, assegurar que operações do barramento Requests/Offline sejam coletadas e processadas de modo lifecycle-safe, testar ACK exato/arquivo offline e cache adaptativo. Um único lote de código, sem novos pushes durante CI.
