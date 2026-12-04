@@ -1323,3 +1323,6 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 - #326 (run 47267566797, commit 26c0b195c8380cade18f9d574446b8290eb2039b): FAILURE, missing Compose Box import; no APK/tests.
 - Fix commit 3969fa177d84337400d5bd28f8c227c3b41c0fd1; #327 run 47268265723 was in_progress on last check. Record final status, reports, artifact IDs, APK size/hash only after run finishes.
 - Desktop design criteria: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Do not mark UI complete on code existence alone.
+
+## Desktop adaptativo inspirado no DeX — requisito 04/12/2026
+A partir do próximo lote, perfil de hardware e tamanho da janela devem ser decisões independentes. DesktopPerformanceProfile atual usa largeMemoryClass para PREMIUM, o que não mede RAM física; corrigir com MemoryInfo.totalMem e testes. ExternalDesktopController já tem DisplayManager.DisplayListener e auto-open básico no display elegível enquanto host está STARTED. Aguardar #327 (compile já SUCCESS; instrumented tests em execução na última consulta) antes de novo commit Android. Requisitos completos em docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md.
