@@ -1,0 +1,17 @@
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB.
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: feature/android-foundation.
+
+Leia primeiro RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md e docs/LYRAVOXEN_CHECKPOINT_2026-12-03_PIN-TEST-FIX_DATASTORE-AUDIT.md. Depois confirme o HEAD remoto e o último commit de código.
+
+Estado no checkpoint:
+- Último build verde comprovado: #255 / run 47239595317, apenas para commit 776d6443b4609d568e43059d9978a5885ad3affa; 50/50 unitários e 17/17 instrumentados.
+- #257 falhou por IntRange como const val em DevicePowerPolicy.kt; corrigido no commit 194d9628. #261 falhou porque MainActivity usava FrameHealthMonitor antes de a classe existir; adicionada em f2be3857. Runs #259 e #263, que testam essas correções, estavam em andamento na última consulta.
+- O teste concorrente RemoteControlPinVault tinha uma segunda chamada kotlinx.coroutines.async sem receiver. Corrigido para async(Dispatchers.IO) no commit 66bb72ee5a13b4e080110109e2d1c78926b24434. Ainda falta CI oficial para esse commit.
+- Existem vários runs #256 e #258–#272; consultar cada status final. Não assumir sucesso com base em runs in_progress.
+- A integração não expõe workflow_dispatch. Se ainda não existir run para o SHA atual, solicitar que o usuário execute manualmente Actions → Android APK build → Run workflow → feature/android-foundation, pelo link https://github.com/jabesguitar/Lyravoxen/actions/workflows/android-build.yml.
+
+Auditoria DataStore já feita: migrar somente light, pc_address, offline_request_ttl_days, requests_url, requests_auto, local_audio_uris e local_audio_name. Excluir pc_pin, pc_pin_enc_v1, requests_token e requests_token_enc_v1 (Android Keystore). Manter stores JSON, Offline/SAF e Media3 separados. Ver documento de auditoria; versão estável AndroidX consultada 1.3.0. Não iniciar DataStore até validar o código atual por CI.
+
+Avance sem reconstruir o projeto. Preserve minSdk23, áudio/MediaSession, fila, letras/sync, Bíblia, Pedidos/ACKs e Biblioteca Offline. Não alterar main, Windows nem fazer merge. Não declarar código aprovado sem compile, unitários, instrumentados e APK. Atualize os arquivos de continuidade no GitHub a cada etapa.
