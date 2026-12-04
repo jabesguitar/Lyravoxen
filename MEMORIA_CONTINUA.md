@@ -1946,3 +1946,7 @@ Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumen
 
 
 Registro consolidado mais recente: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD-255_FINAL.md`. Comando de retomada: `docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-04_FINAL.md`.
+
+## Plano de homologação funcional
+
+Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
