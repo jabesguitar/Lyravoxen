@@ -166,3 +166,8 @@ A arquitetura parcial de ações tipadas + StateFlow passou em build completa: 7
 ## Validação #317
 
 Build #317 passou 98/98 testes, incluindo display secundário. Reducer é atômico e overflow-safe. A próxima lacuna é compartilhar AndroidPowerMonitor entre MainActivity, ExternalDesktopActivity e LocalAudioService com um único listener e ref-count; a consolidação de DesktopRepository ainda está pendente.
+
+
+## Monitor compartilhado implementado — aguardando #318
+
+DevicePowerRepository process-scoped e PowerMonitorLeaseCounter foram adicionados. MainActivity, ExternalDesktopActivity e LocalAudioService (durante isPlaying) adquirem leases sobre um único AndroidPowerMonitor. O estado térmico continua monitorado quando o telefone vai para STOPPED e o display externo permanece ativo; playback em segundo plano também mantém o monitor. CI #318 pendente.
