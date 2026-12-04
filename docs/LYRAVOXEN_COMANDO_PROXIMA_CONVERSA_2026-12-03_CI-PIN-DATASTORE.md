@@ -1,3 +1,12 @@
+## DataStore API 23 — correção de versão e CI #276
+
+- #274 (a674758f) e #275 (b8d9c1de) falharam em processDebugMainManifest: DataStore 1.3.0 exige minSdk24.
+- Documentação oficial consultada: 1.2.1 é estável; 1.3.0-rc01 é release candidate. Alterada dependency para 1.2.1 no commit df2d97fa; minSdk23 preservado.
+- #276 / run 47244688745 testa df2d97fa com 1.2.1; in_progress na última consulta, ainda sem steps/logs expostos.
+- Repository + migration allow-list + testes instrumentados permanecem; MainActivity não migrada até CI verde.
+
+---
+
 # CORREÇÃO DE VERSÃO DATASTORE — API 23 PRESERVADA
 
 - Builds #274 / run 47244282326 (SHA a674758f) e #275 / run 47244309186 (SHA b8d9c1de) falharam em `:app:processDebugMainManifest`.
