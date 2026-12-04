@@ -1,3 +1,12 @@
+## HEAD atual e gate #276
+
+- HEAD documental antes desta atualização: 5c077c1fa4efcada76f6ee77bc9644e24b5a47fc.
+- Último commit de código: df2d97fa797840f8db41db303228238377b2ccc6.
+- #276 / run 47244688745 valida DataStore 1.2.1; estava in_progress, sem steps/logs expostos.
+- Não migrar MainActivity até #276 verde.
+
+---
+
 ## DataStore API 23 — correção de versão e CI #276
 
 - #274 (a674758f) e #275 (b8d9c1de) falharam em processDebugMainManifest: DataStore 1.3.0 exige minSdk24.
