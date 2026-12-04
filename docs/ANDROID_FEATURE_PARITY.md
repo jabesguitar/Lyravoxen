@@ -363,3 +363,10 @@ DisplayManager listener and automatic openIfAvailable path exist for eligible ex
 
 ## Desktop adaptativo — estado 04/12/2026
 Implementada policy pura que converte sinais de RAM física/pressão/thermal em orçamento LITE/BALANCED/PREMIUM e limites de recursos; tamanho/geometria do display continua independente. Lote A está submetido a CI #331 e não deve ser chamado concluído antes do sucesso integral. #327 passou 106/106 em emulador API35; sem homologação física. Atualizações térmicas em runtime e conexão do budget aos consumidores ainda pendentes. Áudio, projeção, letras e controles críticos devem manter prioridade.
+
+
+## Método de execução em lotes
+Funcionalidades de desktop e compatibilidade devem avançar em lotes coerentes de arquitetura, implementação, testes e documentação. Evitar fragmentação e microentregas; manter um commit por lote e CI como gate. Não reduzir a qualidade nem misturar Android com Windows/Desktop PC.
+
+## Estado térmico e adaptativo
+Já existem AndroidPowerMonitor, DevicePowerRepository e ThermalGuardHysteresis compartilhados por leases process-scoped. A próxima integração deve alimentar um budget de recursos unificado para MainActivity e ExternalDesktopActivity. Ainda não foi comprovado que o tier de desempenho altera a renderização real.
