@@ -138,3 +138,12 @@ Pontos ainda abertos observados no MainActivity.kt:
 - OfflineRequestStore permanece com construtor sem criação de diretório; criação ocorre em caminho de gravação IO. Não mover novamente mkdirs para composição.
 
 Plano: inventariar chaves e todos os call sites; preservar exatamente nomes/valores existentes; desenhar migração DataStore com leitura do legado, gravação confirmada, rollback/compatibilidade e testes de upgrade. Não adicionar DataStore nem mudar schema até esse inventário estar completo.
+
+
+## Atualização incremental após #254 — correção I/O da reprodução offline (03/12/2026)
+
+- Auditoria do MainActivity.kt identificou `File(copy.localPath).isFile` em `playOfflineCopy()`, executado diretamente no callback de UI. Essa consulta ao filesystem foi movida para `withContext(Dispatchers.IO)`.
+- Commit de código: `776d6443b4609d568e43059d9978a5885ad3affa` — `fix(android): move offline file check off main thread`.
+- A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
+- Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
+- Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
