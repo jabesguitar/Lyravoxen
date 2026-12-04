@@ -67,3 +67,8 @@ Use os repositórios e fontes registrados em `docs/ANDROID_ARCHITECTURE_OPEN_SOU
 ## Atualização — lote #319
 
 Último commit de código `1dc91b409f69e9cc308e509fb30edd4d4191cd48`; run `47260568004` em andamento. Contém start transacional de AndroidPowerMonitor, rollback de listeners/receiver, teste instrumentado de retry real e teste unitário de retry do lease manager. Consultar resultado antes de avançar.
+
+
+## Atualização — Build #319
+
+Última build aprovada: #319, run `47260568004`, SHA `1dc91b409f69e9cc308e509fb30edd4d4191cd48`; 79 unitários + 25 instrumentados = 104/104. APK extraído SHA256 `dedd4d277b73ce33885ba86f210554f52e1073e0dfcd3e4ecc1bc518cb35ee91`. Próximo lote: DesktopRepository/DesktopUiState process-scoped, patches por domínio e proteção contra snapshots obsoletos; teste simultâneo de áudio, letra e workspace.
