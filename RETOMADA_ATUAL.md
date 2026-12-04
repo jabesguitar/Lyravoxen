@@ -1001,3 +1001,12 @@ Base: 04/12/2026, feature/android-foundation, code 32c8e0c, docs HEAD 22c3500, r
 - Dois testes unitários adicionados: reducer mantém workspace sem collector e avança bloco sem collector. Executar CI e confirmar compilação/testes antes de considerar validado.
 - Não marcar os demais domínios como implementados; Bíblia, Pedidos, Offline e remote continuam pendentes.
 
+
+## Retomada — 04/12/2026 — estado compartilhado StateFlow
+
+- Branch Android: `feature/android-foundation`; código atual `18044ad9f3424f93a320228279cecc7e48b7aece`; documento de pesquisa `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
+- Build #311 falhou em teste unitário, não na compilação Kotlin: 70 testes, 69 aprovados, 1 falha, 0 ignorados. O teste recebeu evento residual de Channel buffered. Relatório artifact 15804995758.
+- Alteração atual substitui canal de eventos por reducer + StateFlow process-scoped; MainActivity observa o snapshot. Testes reescritos/ampliados para coletor tardio, estado, limites de bloco e ciclo de vida.
+- Build #315, run 47256821876, valida SHA 18044ad9...; status em andamento no checkpoint. Builds #312–314 canceladas por commits sucessivos.
+- Não elevar o progresso global além do último validado de 42% até CI verde. Meta do usuário: avançar até pelo menos 65% real, sem reduzir testes.
+- Próximo: fechar #315, corrigir por XML se necessário, depois criar DesktopRepository/Application-scoped DesktopUiState e migrar fluxos verticais. Consultar o novo documento de arquitetura/open source.
