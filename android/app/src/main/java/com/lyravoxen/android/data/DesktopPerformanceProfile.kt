@@ -37,9 +37,12 @@ data class DesktopPerformanceProfile(
         fun detect(context: Context): DesktopPerformanceProfile {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            val memoryInfo = ActityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+            val memoryInfo = ActivityManager.MemoryInfo()
+            manager.getMemoryInfo(memoryInfo)
+
             val lowRam = manager.isLowRamDevice
             val memoryClass = manager.memoryClass
+            // Diagnostic only: largeMemoryClass is an app heap allowance, not physical RAM.
             val largeMemoryClass = manager.largeMemoryClass
             val apiLevel = Build.VERSION.SDK_INT
             val signals = DesktopHardwareSignals(
@@ -53,6 +56,7 @@ data class DesktopPerformanceProfile(
                 thermalHeadroom = readThermalHeadroom(appContext, apiLevel)
             )
             val decision = DesktopPerformancePolicy.resolve(signals)
+
             return DesktopPerformanceProfile(
                 tier = decision.tier,
                 lowRamDevice = lowRam,
@@ -75,12 +79,15 @@ data class DesktopPerformanceProfile(
         }
 
         private fun Long.toMebibytes(): Int =
-            (this.coerceAtLeast(0L) / MEBIBYTE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            (this.coerceAtLeast(0L) / MEBIBYTE)
+                .coerceAtMost(Int.MAX_VALUE.toLong())
+                .toInt()
 
         private fun readThermalStatus(context: Context, apiLevel: Int): Int? {
             if (apiLevel < Build.VERSION_CODES.Q) return null
             return runCatching {
-                (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                powerManager.currentThermalStatus
             }.getOrNull()
         }
 
@@ -89,12 +96,11 @@ data class DesktopPerformanceProfile(
             return runCatching {
                 // One detection-time snapshot only. Runtime thermal updates come from the
                 // process-scoped PowerManager status listener; never poll headroom in a loop.
-                (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
-                    .getThermalHeadroom(0)
-                    .takeIf { it.isFinite() && it >= 0f }
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                powerManager.getThermalHeadroom(0).takeIf { it.isFinite() && it >= 0f }
             }.getOrNull()
         }
 
-        private const val MEBIBYTE - 1024L, 1024L
+        private const val MEBIBYTE = 1024L * 1024L
     }
 }
