@@ -1043,3 +1043,17 @@ Depois de fechar a build #316, corrigir o texto de Ajuda em `MainActivity.kt` qu
 ## Nova pendência P0 — concorrência entre snapshots
 
 Auditoria do MainActivity e ExternalDesktopActivity encontrou publicação de snapshot completo pela MainActivity e updates parciais de áudio pela Activity externa. Uma escrita completa atrasada pode sobrescrever campos de áudio/estado externo mais recentes. Próximo DesktopRepository deve expor intents/patches por domínio e reducer atômico; adicionar teste de concorrência áudio + letra + workspace antes de migrar todos os domínios. Detalhes no plano de testes e documento de arquitetura.
+
+
+## Build #316 — concluída e aprovada — 04/12/2026
+
+- Run: `47257311688`; URL: https://github.com/jabesguitar/Lyravoxen/actions/runs/47257311688
+- Código validado: `f6843a2f65c2bf53028d90c7184f54638129be67`
+- Resultado: 71 testes unitários + 24 instrumentados = **95/95 aprovados**, 0 falhas, 0 erros, 0 ignorados.
+- Compile Kotlin/Compose SUCCESS; instrumented secondary-display SUCCESS; assembleDebug SUCCESS; upload APK e reports SUCCESS.
+- APK artifact: `15804262713`, ZIP 16,690,540 bytes, SHA-256 `9bd4c1c933f4a5fd1020d53076803ca7b7940ed993058a400a3c17c90c6b1f1d`, expira 18/12/2026.
+- APK extraído: 17,387,651 bytes, SHA-256 `3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2`.
+- Reports artifact: `15805703366`, 99,955 bytes, SHA-256 `02d17efe15802bebb1e3e22a0716e3924588b643410d60087b5e2bfad8a463c3`, expira 18/12/2026.
+- Build #315 foi cancelada pela chegada da correção determinística de teste; #316 é a validação completa aprovada.
+- Próximo lote: reducer StateFlow atômico + proteção contra overflow + teste concorrente + corrigir texto Help que cita DisplayLink Direct 2.1.0 (release pública observada é v2.0.0, SDK proprietário/ARM64 only). Depois DevicePowerRepository e DesktopRepository.
+- Progresso global continua no último valor validado 42%; não elevar apenas por uma correção de infraestrutura. Recalcular quando roadmap funcional P0/P1 for efetivamente entregue.
