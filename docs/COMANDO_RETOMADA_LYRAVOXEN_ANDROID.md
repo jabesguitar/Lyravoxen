@@ -805,3 +805,15 @@ Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_AND
 EXECUÇÃO:
 Lotes grandes, atômicos; não cancelar CI com commits concorrentes. Continuar além de pequenas correções. Registrar cada falha, solução, commit, status dos testes, APK/tamanho/SHA quando gerado e próximo lote. Fechar esta conversa apenas com +5,00 p.p. ou declarar explicitamente meta não cumprida.
 ```
+
+ 
+## ESTADO DE FECHAMENTO MAIS RECENTE — 04/12/2026
+
+- Global: 42%; ganho funcional desta conversa: 0,00 p.p.
+- **META MÍNIMA DESTA CONVERSA NÃO CUMPRIDA.**
+- HEAD remoto `feature/android-foundation`: `3722f6864406db5e9c5704748586be9d1a68102b`.
+- Código em validação: `2b12bba9774b75588c94118430e30d70e99c3858`.
+- CI #369 run `47383372414`: in_progress na compilação `:app:compileDebugKotlin`, ainda sem testes instrumentados/APK.
+- Primeira ação: verificar https://github.com/jabesguitar/Lyravoxen/actions/runs/47383372414, esperar gate completo, examinar logs/XML/artifacts, corrigir apenas falhas reais e não empilhar commits enquanto CI roda.
+- Persistem os dois critérios de #365: keyboard focus RequestFocus+Enter e SaveRequestOffline callback; #368 esclareceu import ausente `focusable`, corrigido em #369.
+- Exigir prova end-to-end de ação Requests/Offline e MainActivity STOPPED/recriada, preservando ACK/inbox e integridade do arquivo. Depois finalizar critérios P0/P1 suficientes para no mínimo +5 p.p. calculados com pesos fixos e não sobrepostos.
