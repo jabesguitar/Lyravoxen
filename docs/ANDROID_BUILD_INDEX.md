@@ -1619,3 +1619,11 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - Correção consolidada no commit `2b12bba9774b75588c94118430e30d70e99c3858`: import correto incluído e ações de Pedidos reorganizadas em duas linhas com largura ponderada, deixando `Salvar offline` acessível sem disputar espaço com as outras ações.
 - CI #369 / run `47383372414` para SHA `2b12bba9774b75588c94118430e30d70e99c3858`: em andamento na última consulta; SDK instalado; pacote de emulador ainda em instalação. Compilação, instrumentação e APK ainda não começaram.
 - Progresso funcional permanece 42%, ganho validado da conversa 0,00 p.p.; nenhuma feature recebeu gate verde nesta etapa.
+
+ 
+## FECHAMENTO DA CONVERSA — 04/12/2026
+
+- Global 42% → 42%; ganho aceito 0,00 p.p.; piso +5,00 p.p. não atingido.
+- #369 run `47383372414`, SHA código `2b12bba9774b75588c94118430e30d70e99c3858`; última consulta: compilação Kotlin ativa; instrumentação e APK pendentes.
+- HEAD de branch consultado: `3722f6864406db5e9c5704748586be9d1a68102b`.
+- APK não criado. Sem tamanho/SHA.
