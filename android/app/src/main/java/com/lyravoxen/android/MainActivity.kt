@@ -521,12 +521,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             return
         }
         scope.launch {
-            // File metadata checks can touch storage; keep them off the UI thread.
-            val fileExists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                File(copy.localPath).isFile
-            }
-            if (!fileExists) {
-                requestStatus = "O arquivo desta cópia offline não foi encontrado. Atualize a biblioteca."
+            // Re-read the canonical catalog entry on IO and verify both size and SHA-256 before playback.
+            val verifiedCopy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                offlineRequestStore.findAny(verifiedCopy.requestId)
+            }?.takeIf { !OfflineRequestPolicy.isExpired(it.expiresAt, System.currentTimeMillis()) }
+            if (verifiedCopy == null) {
+                requestStatus = offlineRequestStore.storageWarning()
+                    ?: "A cópia offline expirou, foi removida ou não passou na verificação de integridade."
                 return@launch
             }
             val controller = audioController
@@ -534,11 +535,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 requestStatus = "O player local ainda está conectando. Tente novamente."
                 return@launch
             }
-            val audioFile = File(copy.localPath)
+            val audioFile = File(verifiedCopy.localPath)
             val item = MediaItem.Builder()
                 .setMediaId("offline:${copy.requestId}")
                 .setUri(Uri.fromFile(audioFile))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(verifiedCopy.title).build())
                 .build()
             runCatching {
                 val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
