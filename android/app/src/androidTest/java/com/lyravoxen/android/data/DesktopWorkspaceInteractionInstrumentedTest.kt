@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsDisplayed
@@ -144,10 +145,16 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         // A single 40px wheel event cannot traverse a 48-item grid. Send enough
         // realistic wheel input to reach the final row, then try the opposite direction
         // only if the platform reports the sign convention in reverse.
-        grid.performMouseInput { repeat(12) { scroll(delta = 120f) } }
+        grid.performMouseInput {
+            moveTo(Offset(50f, 50f))
+            repeat(12) { scroll(delta = 120f) }
+        }
         composeRule.waitForIdle()
         if (runCatching { lastApp.assertIsDisplayed() }.isFailure) {
-            grid.performMouseInput { repeat(24) { scroll(delta = -120f) } }
+            grid.performMouseInput {
+                moveTo(Offset(50f, 50f))
+                repeat(24) { scroll(delta = -120f) }
+            }
             composeRule.waitForIdle()
         }
         lastApp.assertIsDisplayed()
