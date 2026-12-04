@@ -2176,3 +2176,6 @@ Run 47258413538, SHA 1a0bbde1b3283f79baa43b5cfe5fa98390044396, SUCCESS. 74 teste
 ## 04/12/2026 — monitor de energia/thermal compartilhado
 
 Commit 50e6576862e9e108e7f23b4267718ffef8d6ea27 cria DevicePowerRepository application/process-scoped com StateFlow e PowerMonitorLeaseCounter ref-counted. MainActivity, ExternalDesktopActivity e LocalAudioService (enquanto isPlaying) compartilham um único AndroidPowerMonitor; sem Activity armazenada e sem listeners duplicados. MainActivity coleta via repeatOnLifecycle(STARTED). Quatro testes novos cobrem primeira/última lease, close idempotente, 40 consumidores concorrentes e falha de start. Build #318 / run 47259530600 em fila. #317 validou 98/98.
+
+## Build #318 — status parcial
+Compile Kotlin/Compose, unit tests e KVM setup passaram; instrumented secondary-display tests em andamento. APK ainda pendente.
