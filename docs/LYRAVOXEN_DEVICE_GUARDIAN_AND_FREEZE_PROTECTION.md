@@ -439,3 +439,13 @@ Build #243 (run 47201830287, commit f3db4a1) terminou completed/success. Job 144
 
 ## 14. Referência de arquitetura
 Ver `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md` para plano de ANR/Freeze, DataStore, Memory Guardian, ExternalDesktopActivity, Media3, Adaptive Rendering, USB/rede e profiling.
+
+
+## 15. Atualização 04/12/2026 — JankStats / FrameHealthMonitor
+
+- Adicionada dependência `androidx.metrics:metrics-performance:1.0.0`.
+- `FrameHealthMonitor` inicia no onStart da MainActivity, desativa tracking em onStop e libera referência em onDestroy.
+- `FrameHealthCounters` agrega frames totais, jank, frozen >=700ms e maior duração usando AtomicLong. Listener não executa I/O, Log por frame, rede, listas ou retenção de FrameData. Resumo só é escrito no Logcat em build debuggable ao parar a Activity.
+- Commits: 0eddd7e, 74022ad, f2be385, bb7836c.
+- Testes JUnit adicionados; harness local com stubs/Kotlin 1.9.0 passou 6 assertions. CI Android ainda pendente.
+- Em API23 o callback pode ocorrer na main thread; preservar callback O(1). JankStats só acompanha a Window da Activity telefone; criar instância por Window para desktop quando Activity externa independente estiver pronta.
