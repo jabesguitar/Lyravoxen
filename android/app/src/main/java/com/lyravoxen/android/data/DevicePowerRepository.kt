@@ -4,8 +4,11 @@ import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.Closeable
@@ -20,6 +23,8 @@ class DevicePowerRepository private constructor(context: Context) : ComponentCal
     private val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     private val mutableSnapshot = MutableStateFlow(DevicePowerSnapshot())
     val snapshot: StateFlow<DevicePowerSnapshot> = mutableSnapshot.asStateFlow()
+    private val mutableTrimMemoryEvents = MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 8)
+    val trimMemoryEvents: SharedFlow<Int> = mutableTrimMemoryEvents.asSharedFlow()
 
     init {
         // One process-scoped callback registration; no polling loop and no Activity reference.
@@ -46,12 +51,14 @@ class DevicePowerRepository private constructor(context: Context) : ComponentCal
     }
 
     override fun onTrimMemory(level: Int) {
+        mutableTrimMemoryEvents.tryEmit(level)
         if (MemoryPressurePolicy.shouldReduceOptionalWork(level)) {
             mutableSnapshot.update { it.copy(memoryPressure = true) }
         }
     }
 
     override fun onLowMemory() {
+        mutableTrimMemoryEvents.tryEmit(MemoryPressurePolicy.TRIM_MEMORY_COMPLETE)
         mutableSnapshot.update { it.copy(memoryPressure = true) }
     }
 

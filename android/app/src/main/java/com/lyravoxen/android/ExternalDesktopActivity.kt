@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.media3.common.MediaItem
@@ -33,6 +34,8 @@ import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.DevicePowerRepository
+import com.lyravoxen.android.data.DesktopAppIconCache
+import com.lyravoxen.android.data.DesktopPerformanceProfile
 import com.lyravoxen.android.data.DesktopLaunchableApp
 import com.lyravoxen.android.data.InstalledAppCatalog
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
@@ -52,6 +55,13 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
+    private val performanceProfile by lazy {
+        DesktopPerformanceProfile.detect(applicationContext, powerRepository.snapshot.value.memoryPressure)
+    }
+    private val appIconCache by lazy {
+        DesktopAppIconCache(applicationContext, performanceProfile.iconCacheEntries, performanceProfile.maxConcurrentVisualTasks)
+    }
+    private var trimEventsJob: Job? = null
     private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
     private var appsLoading by mutableStateOf(false)
     private var appsLoaded = false
@@ -85,7 +95,16 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         if (appsLoading || appsLoaded) return
         appsLoading = true
         lifecycleScope.launch {
-            val result = runCatching { withContext(Dispatchers.IO) { appCatalog.load() } }
+            val result = runCatching {
+                val apps = withContext(Dispatchers.IO) { appCatalog.load() }
+                if (performanceProfile.preloadAppIcons &&
+                    !performanceProfile.deferNonEssentialWork &&
+                    !powerRepository.snapshot.value.memoryPressure
+                ) {
+                    appIconCache.preload(apps.take(performanceProfile.maxVisibleAppIcons))
+                }
+                apps
+            }
             if (!isFinishing && !isDestroyed) {
                 installedApps = result.getOrDefault(emptyList())
                 appsLoaded = result.isSuccess
@@ -142,6 +161,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
         setContent {
             val snapshot by ExternalDesktopSessionStore.snapshot.collectAsState()
+            val powerSnapshot by powerRepository.snapshot.collectAsState()
             LaunchedEffect(Unit) {
                 ExternalDesktopSessionStore.closeRequests.collect { requestedDisplayId ->
                     if (requestedDisplayId == externalDisplayId) finish()
@@ -160,6 +180,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     showAppLauncher = true,
                     appsLoading = appsLoading,
                     onRequestApps = ::loadInstalledAppsIfNeeded,
+                    appIconLoader = appIconCache::load,
+                    iconLoadingEnabled = !powerSnapshot.memoryPressure,
                     onLaunchApp = { app ->
                         appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
                             ExternalDisplayLaunchResult.LAUNCHED ->
@@ -191,12 +213,18 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     override fun onStart() {
         super.onStart()
         if (powerLease == null) powerLease = powerRepository.acquire()
+        trimEventsJob?.cancel()
+        trimEventsJob = lifecycleScope.launch {
+            powerRepository.trimMemoryEvents.collect { level -> appIconCache.onTrimMemory(level) }
+        }
         frameHealthMonitor?.let { monitor ->
             ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
         }
     }
 
     override fun onStop() {
+        trimEventsJob?.cancel()
+        trimEventsJob = null
         frameHealthMonitor?.stop()
         ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         powerLease?.close()
@@ -255,6 +283,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         externalAudioController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
+        appIconCache.clear()
         if (externalDisplayId != Display.INVALID_DISPLAY) {
             ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
         }

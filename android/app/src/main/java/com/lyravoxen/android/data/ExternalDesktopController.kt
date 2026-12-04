@@ -48,7 +48,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -553,7 +555,9 @@ internal fun DesktopWorkspace(
     launchStatus: String = "",
     showAppLauncher: Boolean = false,
     appsLoading: Boolean = false,
-    onRequestApps: () -> Unit = {}
+    onRequestApps: () -> Unit = {},
+    appIconLoader: suspend (DesktopLaunchableApp) -> Drawable? = { null },
+    iconLoadingEnabled: Boolean = true
 ) {
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
@@ -665,11 +669,26 @@ internal fun DesktopWorkspace(
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(filteredApps, key = { it.componentName }) { app ->
+                                    val appIcon by produceState<Drawable?>(
+                                        initialValue = null,
+                                        key1 = app.componentName,
+                                        key2 = iconLoadingEnabled
+                                    ) {
+                                        value = if (iconLoadingEnabled) appIconLoader(app) else null
+                                    }
                                     Surface(color = surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.clickable { onLaunchApp(app) }) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Image(bitmap = remember(app.componentName) { app.icon.toBitmap(96, 96).asImageBitmap() },
-                                                contentDescription = app.label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                            if (appIcon != null) {
+                                                Image(bitmap = remember(app.componentName, appIcon) { appIcon!!.toBitmap(96, 96).asImageBitmap() },
+                                                    contentDescription = app.label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                            } else {
+                                                Surface(color = raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Text(app.label.take(1).uppercase(), color = accent, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
                                             Text(app.label, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         }

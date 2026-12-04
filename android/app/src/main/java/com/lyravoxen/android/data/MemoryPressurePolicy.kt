@@ -4,6 +4,8 @@ package com.lyravoxen.android.data
  * Pure interpretation of Android ComponentCallbacks2 trim signals.
  * These values mirror the public Android constants and keep unit tests independent of a device.
  */
+internal enum class MemoryPressureSeverity { NONE, MODERATE, CRITICAL }
+
 internal object MemoryPressurePolicy {
     const val TRIM_MEMORY_RUNNING_MODERATE = 5
     const val TRIM_MEMORY_RUNNING_LOW = 10
@@ -15,19 +17,28 @@ internal object MemoryPressurePolicy {
 
     const val RECOVERY_THRESHOLD_MB = 512
 
-    fun shouldReduceOptionalWork(trimLevel: Int): Boolean = when (trimLevel) {
-        TRIM_MEMORY_RUNNING_MODERATE,
-        TRIM_MEMORY_RUNNING_LOW,
-        TRIM_MEMORY_RUNNING_CRITICAL,
-        TRIM_MEMORY_BACKGROUND,
-        TRIM_MEMORY_MODERATE,
-        TRIM_MEMORY_COMPLETE -> true
-        else -> false
+    fun severityForTrimLevel(trimLevel: Int): MemoryPressureSeverity = when (trimLevel) {
+        TRIM_MEMORY_RUNNING_MODERATE, TRIM_MEMORY_BACKGROUND -> MemoryPressureSeverity.MODERATE
+        TRIM_MEMORY_RUNNING_LOW, TRIM_MEMORY_RUNNING_CRITICAL,
+        TRIM_MEMORY_MODERATE, TRIM_MEMORY_COMPLETE -> MemoryPressureSeverity.CRITICAL
+        else -> MemoryPressureSeverity.NONE
     }
 
+    fun shouldReduceOptionalWork(trimLevel: Int): Boolean =
+        severityForTrimLevel(trimLevel) != MemoryPressureSeverity.NONE
+
     /** UI_HIDDEN requests cache release, but is not itself proof of system memory pressure. */
-    fun shouldReleaseUiCaches(trimLevel: Int): Boolean =
-        trimLevel == TRIM_MEMORY_UI_HIDDEN || shouldReduceOptionalWork(trimLevel)
+    fun shouldReleaseUiCaches(trimLevel: Int): Boolean = trimLevel == TRIM_MEMORY_UI_HIDDEN
+
+    fun targetIconCacheEntries(trimLevel: Int, maxEntries: Int): Int {
+        val safeMax = maxEntries.coerceAtLeast(0)
+        return when {
+            shouldReleaseUiCaches(trimLevel) || trimLevel == TRIM_MEMORY_COMPLETE -> 0
+            severityForTrimLevel(trimLevel) == MemoryPressureSeverity.MODERATE -> safeMax / 2
+            severityForTrimLevel(trimLevel) == MemoryPressureSeverity.CRITICAL -> safeMax / 4
+            else -> safeMax
+        }
+    }
 
     fun hasRecovered(lowMemory: Boolean, availableRamMb: Int): Boolean =
         !lowMemory && availableRamMb >= RECOVERY_THRESHOLD_MB

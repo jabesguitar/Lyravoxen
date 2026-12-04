@@ -2,15 +2,13 @@ package com.lyravoxen.android.data
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Drawable
 
 /** A launchable app discovered through the system launcher contract. */
 data class DesktopLaunchableApp(
     val packageName: String,
     val activityName: String,
     val componentName: String,
-    val label: String,
-    val icon: Drawable
+    val label: String
 )
 
 /**
@@ -34,8 +32,7 @@ class InstalledAppCatalog(context: Context) {
                     activityName = activityInfo.name,
                     componentName = component,
                     label = resolveInfo.loadLabel(packageManager).toString()
-                        .ifBlank { activityInfo.packageName },
-                    icon = resolveInfo.loadIcon(packageManager)
+                        .ifBlank { activityInfo.packageName }
                 )
             }
             .distinctBy { it.componentName }

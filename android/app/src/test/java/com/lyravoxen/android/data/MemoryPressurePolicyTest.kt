@@ -1,5 +1,6 @@
 package com.lyravoxen.android.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +24,7 @@ class MemoryPressurePolicyTest {
     fun uiHiddenRequestsCacheReleaseButIsNotMemoryPressure() {
         assertTrue(MemoryPressurePolicy.shouldReleaseUiCaches(MemoryPressurePolicy.TRIM_MEMORY_UI_HIDDEN))
         assertFalse(MemoryPressurePolicy.shouldReduceOptionalWork(MemoryPressurePolicy.TRIM_MEMORY_UI_HIDDEN))
+        assertFalse(MemoryPressurePolicy.shouldReleaseUiCaches(MemoryPressurePolicy.TRIM_MEMORY_RUNNING_LOW))
     }
 
     @Test
@@ -30,6 +32,15 @@ class MemoryPressurePolicyTest {
         assertFalse(MemoryPressurePolicy.shouldReduceOptionalWork(0))
         assertFalse(MemoryPressurePolicy.shouldReduceOptionalWork(-1))
         assertFalse(MemoryPressurePolicy.shouldReleaseUiCaches(99))
+    }
+
+    @Test
+    fun iconCacheBudgetShrinksBySeverityAndUiHiddenEvictsAll() {
+        assertEquals(64, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_RUNNING_MODERATE, 128))
+        assertEquals(32, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_RUNNING_LOW, 128))
+        assertEquals(0, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_UI_HIDDEN, 128))
+        assertEquals(0, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_COMPLETE, 128))
+        assertEquals(128, MemoryPressurePolicy.targetIconCacheEntries(0, 128))
     }
 
     @Test
