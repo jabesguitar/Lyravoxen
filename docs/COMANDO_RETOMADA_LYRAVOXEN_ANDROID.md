@@ -385,3 +385,30 @@ Fechar a CI do commit 6d6d61f; então executar o lote completo de cache/lifecycl
 - CI do commit `1a3c00f`: **PENDENTE**. Consultas de workflow runs e status não retornaram execução. O workflow `.github/workflows/android-build.yml` contém `workflow_dispatch`; iniciar em Actions → Android APK build → Run workflow → branch `feature/android-foundation`. A integração GitHub desta sessão lê runs/logs e altera arquivos/commits, mas não oferece ação de dispatch. Não declarar verde até compile, unit tests, instrumented tests, APK, relatórios, tamanho e SHA-256.
 - CI #337 / run `47277611001` permanece a última base validada: 126/126 testes, APK extraído 17.469.628 bytes, SHA-256 `a0e27dbba20f0f238505317ea4bbd11abe0157a07cdc8babe2cd2b73507818a7`. Não atribuir esses resultados ao commit novo.
 - Progresso global continua em 42% até validar este lote e recalcular por pesos/aceite do roadmap. Não declarar homologação física; emulador não substitui Moto G32/G9/G7, Xiaomi Note 13 e adaptadores reais.
+
+
+## RETOMADA IMEDIATA — LOTE DE PERFIL RUNTIME / CI #343
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch: feature/android-foundation
+Último commit funcional: 1a3c00f2e4ea5955b3f76ec016894e488e9d1ad5
+HEAD documental anterior a este adendo: da1a590ca8dc8eb583bd42a826af296965c1d047
+
+PRIMEIRA AÇÃO: acompanhar CI #343 — run 47354747949:
+https://github.com/jabesguitar/Lyravoxen/actions/runs/47354747949
+
+Estado observado: Checkout/JDK/Android SDK/Gradle SUCCESS; :app:processDebugResources, :app:compileDebugKotlin e :app:testDebugUnitTest concluídos SUCCESS; configuração KVM/TCG SUCCESS; teste instrumentado em display secundário ainda IN_PROGRESS; APK e uploads aguardando. Não iniciar lote dependente até a execução terminar.
+
+Após CI #343:
+1. Baixar artifacts e XMLs; contabilizar testes unitários e instrumentados, falhas/erros/ignorados; extrair APK, tamanho e SHA-256.
+2. Se verde, adicionar teste instrumentado direto de DesktopAppIconCache para resize real, UI_HIDDEN, trim e recuperação; validar fluxo de trim events/recovery no DevicePowerRepository. Se falhar, corrigir sem remover testes.
+3. Em seguida, lote DeX de capabilities usando a arquitetura existente: DisplayManager/FLAG_PRESENTATION/FLAG_PRIVATE, Display.Mode, DeviceProductInfo API31+ e InputDevice.isExternal API29+. Não criar controlador duplicado; ActivityOptions API26+, preflight API29+, Presentation fallback. Excluir displays privados/inválidos; não inferir DP Alt Mode por USB-C.
+4. Integrar a classificação de capabilities ao controller/UI e testes de hot-plug/mode changes; preservar minSdk23, um APK, áudio/MediaSession única, letras, projeção, controles, fila e ACKs.
+5. Considerar suporte teclado/mouse e foco/hover/context menu como extensão do P0-06; DesktopKeyPolicy existente já mapeia F1–F6, Ctrl+1–6, PageUp/PageDown, Ctrl+setas e teclas de mídia. Não duplicar.
+6. Atualizar os dez documentos de continuidade com resultados, novo HEAD, gráfico recalculado e comando seguinte.
+
+Lote funcional atual já foi enviado em um commit: perfil runtime separado de memory/thermal pressure, lifecycle gating, cache LruCache.resize/restore, faixas de trim e recuperação pelo monitor existente. CI #343 é o gate exato desse commit.
+
+Progresso global de referência permanece 42% até CI #343 e critérios ponderados do roadmap. Metodologia oficial: P0 40%, P1 35%, P2 15%, P3 10%; último quadro reconciliado P0 57%, P1 45%, P2 23%, P3 0%. Não inventar incremento. Nenhuma homologação física foi feita.
+
+Regras: não alterar main, não fazer merge, Android APK apenas, minSdk23, um APK adaptativo, não remover testes, não reduzir fontes/canvas/áudio essenciais, trabalhar em lotes substanciais com um commit funcional por lote e CI verde antes do próximo lote dependente.
