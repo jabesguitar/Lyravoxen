@@ -69,20 +69,28 @@ class OfflineRequestStore(context: Context) {
     /** Non-null when the catalog could not be read safely; stored audio files are left untouched. */
     fun storageWarning(): String? = storageErrorMessage
 
-    fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
-        try {
-            val records = readRecords()
-            val verified = records.filter(::hasVerifiedAudio)
-            val invalidCount = records.size - verified.size
-            storageErrorMessage = invalidCount.takeIf { it > 0 }?.let {
-                "$it arquivo(s) offline falharam na verificação de integridade (tamanho/SHA-256). Os arquivos foram preservados para recuperação."
-            }
-            verified.filter { !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
-                .sortedByDescending { it.savedAt }
-        } catch (error: Exception) {
-            storageErrorMessage = error.message ?: "O índice da biblioteca offline não pôde ser lido."
-            emptyList()
+    /** Safe UI snapshot: keeps the legacy non-throwing contract and exposes failures via storageWarning(). */
+    fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = try {
+        allStrict(now)
+    } catch (error: Exception) {
+        storageErrorMessage = error.message ?: "O índice da biblioteca offline não pôde ser lido."
+        emptyList()
+    }
+
+    /**
+     * Strict catalog read for readiness gates and mutations. A corrupt/unreadable index must
+     * propagate so callers do not mistake a storage failure for a successfully loaded empty library.
+     * Individual audio files that fail integrity checks remain hidden but are preserved and warned.
+     */
+    fun allStrict(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
+        val records = readRecords()
+        val verified = records.filter(::hasVerifiedAudio)
+        val invalidCount = records.size - verified.size
+        storageErrorMessage = invalidCount.takeIf { it > 0 }?.let {
+            "$it arquivo(s) offline falharam na verificação de integridade (tamanho/SHA-256). Os arquivos foram preservados para recuperação."
         }
+        verified.filter { !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
+            .sortedByDescending { it.savedAt }
     }
 
     fun find(requestId: String): OfflineRequestCopy? = all().firstOrNull { it.requestId == requestId }
