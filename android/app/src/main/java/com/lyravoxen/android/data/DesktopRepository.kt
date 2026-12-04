@@ -33,6 +33,7 @@ data class DesktopUiState(
     val remoteBusy: Boolean = false,
     val remoteLiveTitle: String = "",
     val remoteLiveState: String = "",
+    val remoteLiveManual: Boolean = false,
     val remoteProjectionLine: String = "",
     val remoteNextLine: String = "",
     val remoteNextTitle: String = "",
@@ -142,6 +143,7 @@ object DesktopRepository {
             current.copy(
                 remoteLiveTitle = value.title,
                 remoteLiveState = value.playbackState,
+                remoteLiveManual = value.manual,
                 remoteProjectionLine = value.line,
                 remoteNextLine = value.nextLine,
                 remoteNextTitle = value.nextTitle,

@@ -10,7 +10,7 @@ class RemoteLiveStateParserTest {
     fun parsesCurrentProjectionAndPreparedNextFromWindowsLiveJson() {
         val payload = """{
             "now":{"title":"Louvor","state":"tocando","line":"Linha atual","next":"Próxima frase","manual":true},
-            "next":{"title":"Próxima música","videoId":"abc123","preview":["Verso 1","Refrão"]},
+            "next":{"title":"Próxima música","videoId":"abc123def45","preview":["Verso 1","Refrão"]},
             "autoAdvance":true,
             "requestCount":3
         }"""
@@ -21,7 +21,7 @@ class RemoteLiveStateParserTest {
         assertEquals("Próxima frase", state.nextLine)
         assertTrue(state.manual)
         assertEquals("Próxima música", state.nextTitle)
-        assertEquals("abc123", state.nextVideoId)
+        assertEquals("abc123def45", state.nextVideoId)
         assertEquals(listOf("Verso 1", "Refrão"), state.nextPreview)
         assertTrue(state.autoAdvance)
         assertEquals(3, state.requestCount)
@@ -35,6 +35,14 @@ class RemoteLiveStateParserTest {
         assertTrue(state.nextPreview.isEmpty())
         assertFalse(state.autoAdvance)
         assertEquals(0, state.requestCount)
+    }
+
+    @Test
+    fun ignoresMalformedRemoteVideoIdsBeforeBuildingActionLinks() {
+        val state = RemoteLiveStateParser.parse(
+            """{"now":{"state":"tocando"},"next":{"videoId":"https://evil.example"}}"""
+        ).getOrThrow()
+        assertEquals("", state.nextVideoId)
     }
 
     @Test

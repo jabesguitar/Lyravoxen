@@ -102,7 +102,8 @@ object RemoteLiveStateParser {
             nextLine = now.optString("next", ""),
             manual = now.optBoolean("manual", false),
             nextTitle = next?.optString("title", "").orEmpty(),
-            nextVideoId = next?.optString("videoId", "").orEmpty(),
+            nextVideoId = next?.optString("videoId", "").orEmpty()
+                .takeIf { it.matches(Regex("^[A-Za-z0-9_-]{11}$")) }.orEmpty(),
             nextPreview = preview,
             autoAdvance = root.optBoolean("autoAdvance", false),
             requestCount = root.optInt("requestCount", 0).coerceAtLeast(0)

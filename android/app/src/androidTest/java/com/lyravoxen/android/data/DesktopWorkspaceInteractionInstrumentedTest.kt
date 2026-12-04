@@ -394,7 +394,7 @@ class DesktopWorkspaceInteractionInstrumentedTest {
                     snapshot = DesktopSnapshot(
                         section = "Próxima",
                         remoteNextTitle = "Próxima música no PC",
-                        remoteNextVideoId = "abc123",
+                        remoteNextVideoId = "abc123def45",
                         remoteNextPreview = listOf("Primeira frase", "Segunda frase")
                     ),
                     onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
@@ -412,10 +412,10 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         composeRule.runOnIdle {
             assertEquals(
                 listOf(
-                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext("https://youtu.be/abc123")),
-                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext("https://youtu.be/abc123")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext("https://youtu.be/abc123def45")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext("https://youtu.be/abc123def45")),
                     ExternalDesktopCommand.RemoteControl(RemoteControlAction.PlayNext),
-                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue("https://youtu.be/abc123")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue("https://youtu.be/abc123def45")),
                     ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleAutomaticAdvance),
                     ExternalDesktopCommand.RemoteControl(RemoteControlAction.SeekForward),
                     ExternalDesktopCommand.RemoteControl(RemoteControlAction.VolumeUp)

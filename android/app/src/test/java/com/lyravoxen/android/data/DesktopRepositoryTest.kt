@@ -110,7 +110,7 @@ class DesktopRepositoryTest {
                 nextLine = "Próxima frase",
                 manual = true,
                 nextTitle = "Próxima música",
-                nextVideoId = "abc123",
+                nextVideoId = "abc123def45",
                 nextPreview = preview,
                 autoAdvance = true,
                 requestCount = 2
@@ -125,7 +125,7 @@ class DesktopRepositoryTest {
         assertEquals("Linha atual", state.remoteProjectionLine)
         assertEquals("Próxima frase", state.remoteNextLine)
         assertEquals("Próxima música", state.remoteNextTitle)
-        assertEquals("abc123", state.remoteNextVideoId)
+        assertEquals("abc123def45", state.remoteNextVideoId)
         assertEquals(listOf("Verso", "Refrão"), state.remoteNextPreview)
         assertEquals(true, state.remoteAutoAdvance)
         assertEquals(2, state.remoteRequestCount)

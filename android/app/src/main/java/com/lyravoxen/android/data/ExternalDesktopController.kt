@@ -806,7 +806,13 @@ internal fun DesktopWorkspace(
                                             color = primary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            if (hasRemoteState) snapshot.remoteProjectionLine.ifBlank { "Nenhuma música tocando no computador." } else snapshot.lyrics,
+                                            if (hasRemoteState) snapshot.remoteProjectionLine.ifBlank {
+                                                when (snapshot.remoteLiveState) {
+                                                    "tocando" -> "Música tocando; sem frase projetada no momento."
+                                                    "pausada" -> "Música pausada."
+                                                    else -> "Nenhuma música tocando no computador."
+                                                }
+                                            } else snapshot.lyrics,
                                             color = primary, fontSize = 12.sp,
                                             maxLines = if (compact) 4 else 6, overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.testTag("desktop-remote-live-projection")
@@ -815,8 +821,13 @@ internal fun DesktopWorkspace(
                                             Text("Próxima frase: ${snapshot.remoteNextLine}", color = muted, fontSize = 9.sp,
                                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         }
-                                        Text(snapshot.remoteStatus.ifBlank { "Aguardando endereço e PIN protegidos no celular." },
-                                            color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            if (hasRemoteState) {
+                                                (if (snapshot.remoteLiveManual) "Projeção manual" else "Projeção automática") +
+                                                    " · Pedidos no PC: ${snapshot.remoteRequestCount}"
+                                            } else snapshot.remoteStatus.ifBlank { "Aguardando endereço e PIN protegidos no celular." },
+                                            color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                        )
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.RefreshState)) },
                                                 enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-refresh")) {
@@ -887,7 +898,7 @@ internal fun DesktopWorkspace(
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleAutomaticAdvance)) },
                                                 enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-next-auto")) {
-                                                Text("Avanço automático", color = primary, fontSize = 9.sp)
+                                                Text(if (snapshot.remoteAutoAdvance) "Avanço automático: ligado" else "Avanço automático: desligado", color = primary, fontSize = 9.sp)
                                             }
                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.SeekBackward)) },
                                                 enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-seek-back")) {
