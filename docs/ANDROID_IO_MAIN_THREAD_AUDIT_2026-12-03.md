@@ -147,3 +147,11 @@ Plano: inventariar chaves e todos os call sites; preservar exatamente nomes/valo
 - A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
 - Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
 - Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
+
+
+## 04/12/2026 — atualização de auditoria
+
+- Commit `776d6443b4609d568e43059d9978a5885ad3affa`: `playOfflineCopy()` agora verifica `File(copy.localPath).isFile` em `withContext(Dispatchers.IO)`; só depois retorna à coroutine de UI para atualizar estado e controlar MediaController. Preserva mediaId, fila e tratamento de erro. Build #255/run 47239595317 estava em execução, sem artifacts na última consulta.
+- Inventário SharedPreferences em MainActivity confirmado: `light`, `pc_address`, `pc_pin`, `offline_request_ttl_days`, `requests_url`, `requests_auto`, `local_audio_uris`, `local_audio_name`. Reads iniciais estão dentro do Composable/remember e são síncronos; gravações usam apply() em handlers. PIN exige análise de segurança separada. Token Pedidos não deve migrar para DataStore; permanece RequestTokenVault/Android Keystore.
+- Plano de migração: Preferences DataStore estável + SharedPreferencesMigration explícita/idempotente, mantendo defaults, chaves e grants SAF; testes de upgrade/rollback antes de remover acesso legado. Não iniciar migração sem cobrir todas as chaves/call sites no módulo.
+- Referência completa: `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md`.
