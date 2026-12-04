@@ -1,3 +1,13 @@
+# CHECKPOINT MAIS RECENTE — 03/12/2026
+
+- HEAD documental da branch após checkpoint/comando: `fafecdd416b46f9c859ba39c54669ae8782d03b3`.
+- Último commit de código: `66bb72ee5a13b4e080110109e2d1c78926b24434`.
+- Checkpoint completo: [docs/LYRAVOXEN_CHECKPOINT_2026-12-03_PIN-TEST-FIX_DATASTORE-AUDIT.md](docs/LYRAVOXEN_CHECKPOINT_2026-12-03_PIN-TEST-FIX_DATASTORE-AUDIT.md).
+- Comando para próxima conversa: [docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-03_CI-PIN-DATASTORE.md](docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-03_CI-PIN-DATASTORE.md).
+- Próximo gate: revisar #259–#272 e obter CI oficial para o commit de código 66bb72e. DataStore permanece auditado, mas ainda não implementado.
+
+---
+
 # ATUALIZAÇÃO — FALHAS CI INVESTIGADAS E TESTE PIN CORRIGIDO
 
 **Último commit de código:** `66bb72ee5a13b4e080110109e2d1c78926b24434`  
