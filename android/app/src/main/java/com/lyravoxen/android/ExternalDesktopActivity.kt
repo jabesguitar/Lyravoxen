@@ -67,18 +67,10 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     private fun stepBlock(delta: Int) {
-        val current = ExternalDesktopSessionStore.snapshot.value
-        if (current.blocks.isEmpty()) return
-        val index = (current.currentBlock + delta).coerceIn(0, current.blocks.lastIndex)
-        ExternalDesktopSessionStore.update(
-            current.copy(currentBlock = index, lyrics = current.blocks[index])
-        )
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(delta))
     }
 
     private fun selectSection(section: String) {
-        val current = ExternalDesktopSessionStore.snapshot.value
-        ExternalDesktopSessionStore.update(current.copy(section = section))
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace(section))
     }
 

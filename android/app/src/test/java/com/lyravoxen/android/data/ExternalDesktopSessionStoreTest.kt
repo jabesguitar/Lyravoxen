@@ -23,6 +23,21 @@ class ExternalDesktopSessionStoreTest {
     }
 
     @Test
+    fun reducerKeepsExternalWorkspaceSelectionWithoutMainActivityCollector() {
+        ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace("Bíblia"))
+        assertEquals("Bíblia", ExternalDesktopSessionStore.snapshot.value.section)
+    }
+
+    @Test
+    fun reducerStepsLyricsBlocksWithoutMainActivityCollector() {
+        ExternalDesktopSessionStore.update(DesktopSnapshot(blocks = listOf("Verso", "Refrão"), currentBlock = 0, lyrics = "Verso"))
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
+        assertEquals(1, ExternalDesktopSessionStore.snapshot.value.currentBlock)
+        assertEquals("Refrão", ExternalDesktopSessionStore.snapshot.value.lyrics)
+    }
+
+    @Test
     fun manualDismissalPreventsAutomaticReopenUntilUserTogglesAgain() {
         ExternalDesktopSessionStore.markUserDismissed()
         assertEquals(true, ExternalDesktopSessionStore.userDismissed)

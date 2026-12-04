@@ -31,6 +31,21 @@ object ExternalDesktopSessionStore {
     var frameMonitoringActive: Boolean = false
         private set
 
+    /** Process-scoped reducer for commands from either display surface. */
+    fun reduce(action: ExternalDesktopAction) {
+        val current = mutableSnapshot.value
+        mutableSnapshot.value = when (action) {
+            is ExternalDesktopAction.SelectWorkspace -> current.copy(section = action.section)
+            is ExternalDesktopAction.StepLyricsBlock -> {
+                if (current.blocks.isEmpty()) current
+                else {
+                    val index = (current.currentBlock + action.delta).coerceIn(0, current.blocks.lastIndex)
+                    current.copy(currentBlock = index, lyrics = current.blocks[index])
+                }
+            }
+        }
+    }
+
     fun update(value: DesktopSnapshot) {
         mutableSnapshot.value = value
     }

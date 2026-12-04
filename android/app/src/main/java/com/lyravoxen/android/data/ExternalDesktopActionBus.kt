@@ -16,5 +16,9 @@ object ExternalDesktopActionBus {
     private val channel = Channel<ExternalDesktopAction>(Channel.BUFFERED)
     val actions = channel.receiveAsFlow()
 
-    fun dispatch(action: ExternalDesktopAction): Boolean = channel.trySend(action).isSuccess
+    fun dispatch(action: ExternalDesktopAction): Boolean {
+        // Apply state immediately so commands remain effective while MainActivity is STOPPED.
+        ExternalDesktopSessionStore.reduce(action)
+        return channel.trySend(action).isSuccess
+    }
 }
