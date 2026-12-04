@@ -1,3 +1,23 @@
+# REGISTRO ATUALIZADO — 04/12/2026 — BUILDS #321 E #325
+
+## Build #321 — aprovada e auditada
+- Run: `47262593493`; commit: `944998786c89668adc3f099ef5b26072743ebf4c`; branch: `feature/android-foundation`.
+- Status: SUCCESS em todos os steps, incluindo Kotlin/Compose compile + unit tests, Emulator API35, instrumentação secondary-display, assembleDebug e uploads.
+- XMLs: 78 unitários + 25 instrumentados = **103/103**; 0 failures, 0 errors, 0 skipped.
+- APK artifact `15806474323`, ZIP 16.721.914 bytes, SHA-256 ZIP `fc2cf20a34256bded1732c278eee8cd99a378705fc2ed17d5817c7b20adebeb9`.
+- APK interno `app-debug.apk`: 17.420.476 bytes, SHA-256 `a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1`.
+- Reports artifact `15807887847`, ZIP 111.889 bytes, SHA-256 `d76fef18af645e471cb8aad8cb125811394122983aa50d0ac282965aaca9bc96`.
+- Artifacts expiram 18/12/2026. O teste `externalDesktopFollowsSecondaryDisplayAndHostLifecycle` passou. Emulador API35; não é homologação física.
+
+## Lote de performance/launcher posterior à #321
+- `c123d409f410e828d277efebddbaea8f5b7ef4fe`: cria DesktopPerformanceProfile.
+- `93cadfb71e32f4b2c21d36e7e19a7affd5900ed3`: adiciona 3 testes unitários.
+- `8718a066154651826d1f7d81de4a91538819ae4b`: revalida Activity instalada antes de launch.
+- `5beb17368b9f4b8303081eaa2b519331dd750f69`: ajusta critério Premium para largeMemoryClass.
+- #322/#323/#324 canceladas antes do gate final por commits concorrentes. #325 run `47265793373` no SHA `5beb173...` estava `in_progress` na última consulta. Não declarar testes/APK até finalizar.
+
+---
+
 ## 04/12/2026 — Build #285: política de lançamento em display secundário
 
 - Commit de implementação: `a41b6bff8b13fceeef2b69017f008fcbc74074bf`.
