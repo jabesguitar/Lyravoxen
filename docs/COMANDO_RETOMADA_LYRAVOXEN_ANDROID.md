@@ -271,3 +271,15 @@ Auto-open deve ser o padrão com o Lyravoxen visível e display externo elegíve
 
 ## Estado CI/documentação mais recente desta conversa
 HEAD documental conhecido: feb067915e5ca89cea96875718d02f82d6269379. Código sob teste: 3969fa177d84337400d5bd28f8c227c3b41c0fd1. #327 run 47268265723: compile Kotlin/Compose SUCCESS; instrumented tests IN_PROGRESS na última consulta; zero artifacts publicados até então. Não assumir sucesso integral. Próxima tarefa é fechar a CI e, depois, implementar a policy pura de classificação LITE/BALANCED/PREMIUM usando totalMem, lowRam, pressão de memória e thermal signals, com testes de fronteira. Os testes atuais só validam enum e valores construídos manualmente, não detect().
+
+
+## RETOMADA 04/12/2026 — ATUALIZAÇÃO #327 / LOTE A / CI #331
+
+Branch obrigatória: `feature/android-foundation`.
+HEAD desta atualização: `3f0f301320e5e767fc3f866090716ee6ac75f000`.
+CI #327 fechada SUCCESS (106/106, 81 unit + 25 instrumented) e APK com SHA-256 `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`; artifacts APK ID `15810585950`, reports ID `15810671425`.
+Lote A de policy real: código no branch com `MemoryInfo.totalMem/availMem/lowMemory`, `isLowRamDevice`, memoryClass auxiliar, tier + budget separado da janela, thermal snapshot API29+/30+. 11 testes isolados locais passam; isso não substitui CI.
+CI #328 e #329 foram canceladas durante pushes e não contam como gate. CI #331 run `47270874368` / SHA `3f0f301320e5e767fc3f866090716ee6ac75f000` estava IN_PROGRESS. Fechar #331 primeiro e guardar logs, contagem, artifacts, APK size e SHA-256.
+Não marcar lote A aprovado antes da CI verde. Atualizar o checkpoint e todos os documentos quando concluir.
+Depois: integrar orçamento ao monitor térmico process-scoped/histerese (sem atrasar áudio/controle crítico), implementar DesktopDisplayModePolicy, auto-open foreground/dismiss manual/background restrictions, Activity externa e Presentation fallback; evoluir desktop premium e testes físicos.
+Global fica 42% até recalcular formalmente por critérios. Não tocar main, não fazer merge, não mexer no Windows/Desktop PC.
