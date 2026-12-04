@@ -2208,3 +2208,6 @@ Criado docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Decisão proposta: she
 
 ## Compatibilidade de vídeo dos aparelhos citados
 A pesquisa identificou restrições cabeadas em Redmi Note 13 4G, Moto G9 Play e Moto G7 Play; Moto G32 permanece sem confirmação DP Alt Mode e Samsung 2018 depende do modelo exato. O produto precisa de backend wireless/presentation para parte dos dispositivos; não prometer saída HDMI por APK.
+
+
+Checkpoint 04/12/2026: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md consolida estado #319/#320/#321, pesquisa Desktop, hardware, commits e próxima ação.
