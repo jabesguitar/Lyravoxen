@@ -1,3 +1,10 @@
+## Build #265 — mesma falha térmica pré-correção
+
+- Run 47241656472 / commit 4ababb95 falhou por `Const val has type IntRange` em DevicePowerPolicy.kt:79.
+- Mesma causa de #257; já corrigida em 194d9628 e validada por #259 SUCCESS. Não reabrir correção.
+
+---
+
 ## Build #262 — debounce do PIN aprovado
 
 - Run 47241631544 / commit 0c88c065: SUCCESS.
