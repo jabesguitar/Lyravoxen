@@ -20,7 +20,12 @@ sealed interface ExternalDesktopCommand {
     data object RefreshOfflineLibrary : ExternalDesktopCommand
 }
 
-/** Unlimited process-scoped buffering prevents request/audio-library actions being lost while MainActivity is stopped. */
+/**
+ * Process-scoped command queue. Commands may be posted while MainActivity is STOPPED.
+ * The queue is intentionally bounded only by process lifetime; an unlimited Channel avoids
+ * dropping user actions under a short-lived collector restart. Consumers must collect once
+ * from the Activity's composition and process each command without blocking the UI thread.
+ */
 object ExternalDesktopActionBus {
     private val channel = Channel<ExternalDesktopCommand>(Channel.UNLIMITED)
     val commands = channel.receiveAsFlow()
