@@ -2585,3 +2585,10 @@ A métrica oficial agora está detalhada em `docs/ANDROID_CONVERSATION_PROGRESS_
 - Estimar antes do lote e medir depois, usando a fórmula ponderada P0 40%, P1 35%, P2 15%, P3 10%.
 - O usuário confirmou a direção técnica previamente registrada e pediu execução em lotes, sem aprovações redundantes para decisões reversíveis dentro do escopo.
 - Reduzir burocracia e retrabalho; manter gates essenciais, segurança e validação física. Não prometer +10 p.p. se os critérios concluídos não sustentarem esse ganho.
+
+
+### CI #358 — 04/12/2026 — BOM AndroidTest corrigido
+- Commit de código: `19b852f90ca2da2f1d0c67160cdb70020811147c`.
+- Run #358 / ID `47373890280`: **IN_PROGRESS** na última consulta. Validar unit tests, instrumentação, geração do APK e artifacts antes de considerar o bloqueador encerrado.
+- A alteração adiciona o Compose BOM ao escopo `androidTestImplementation`, corrigindo a dependência sem versão observada em #357.
+- Não iniciar outro commit de código enquanto #358 estiver em execução. Documentação pode ser atualizada sem tocar em `android/**`.
