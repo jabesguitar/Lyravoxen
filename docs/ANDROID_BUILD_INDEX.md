@@ -1,3 +1,14 @@
+## 04/12/2026 — Builds #281 e #282 aprovadas; #283 em validação
+
+- #281 / run 47247848170 / SHA 7fa4354: SUCCESS. 59 testes unitários + 24 instrumentados = 83/83; zero falhas/erros/ignorados. APK artifact 15795127530, APK interno 17.387.643 bytes, SHA-256 5d75f1d7e5e2673eae3f712ce10ce95d619f2ed09f5f1ddcf228d9c148efef39. Reports artifact 15795067755.
+- #282 / run 47247860034 / SHA 89e920f: SUCCESS. 59 unitários + 24 instrumentados = 83/83; zero falhas/erros/ignorados. APK artifact 15796830046, APK interno 17.387.637 bytes, SHA-256 32b5b5fee69cd7ed063d10f2a4eabd8aae99eda03b02a6d9a2b687b41bb3ea89. Reports artifact 15797065063.
+- #281 valida compilação e suíte completa com monitor JankStats na Presentation; #282 valida compilação do probe interno de lifecycle. A confirmação instrumentada explícita de start/stop está no commit a309404 e depende de #283.
+- #283 / run 47247869781 / SHA a309404 segue in_progress na última consulta; aguardar XML, APK e resultado final.
+- Avisos D8/R8 sobre parsing/rewriting Kotlin metadata persistiram em logs dos dois runs, mas ambos finalizaram SUCCESS. Manter issue P0-09 de compatibilidade/limpeza de toolchain; não tratar aviso como falha fatal nem ignorar risco.
+- Próxima etapa após #283: Activity própria no display secundário API26+, Presentation fallback API23–25, conforme docs/ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md.
+
+---
+
 > **HEAD remoto confirmado:** `d79144d44cf1596ccfc6765e2f942975b24e517c` (documentação). **Último commit de código Android:** `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. **Builds #281/#282/#283:** em andamento; sem steps/artifacts expostos na última consulta. **Build #280:** SUCCESS, 83/83 testes.
 
 > HEAD branch atual (docs-only): `b29cae9b8e479870479dbfccca499fcc97de793f`. Último código Android: `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. #281/#282/#283 em andamento; ver runs no bloco abaixo.
