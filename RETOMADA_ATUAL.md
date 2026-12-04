@@ -1,29 +1,29 @@
-# RETOMADA ATUAL — 04/12/2026 — P0-03 / BUILD #285 EM VALIDAÇÃO
+# RETOMADA ATUAL — 04/12/2026 — P0-03 / BUILD #285 PENDENTE
 
 **Branch:** `feature/android-foundation`  
-**HEAD remoto confirmado por compare (idêntico):** `07c7257e31e70d26b5341823bf211810ef6886cb`  
+**HEAD remoto verificado imediatamente antes desta atualização:** `b9a725b09fdf509f6288c77b61ba04281f92e812`  
 **Último SHA de código:** `1ebc16dc364b73598bae701283ff720afce1d62b`  
-**Último checkpoint:** [docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md](docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md)  
-**Protocolo obrigatório:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)
+**Checkpoint:** [docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md](docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md)  
+**Protocolo:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)
 
-- Build #285 / run 47249677675 / SHA `1ebc16d`: Android APK build localizada, ainda `in_progress` na última consulta; sem logs/artefatos disponíveis. Não declarar aprovada.
-- Código `a41b6bf`: nova `ExternalDisplayLaunchPolicy.kt`; testes `1ebc16d`: cinco casos unitários para API 23–35, feature do sistema, preflight e fallback.
-- A política é apenas a primeira fatia de P0-03; ainda não integrada ao controller e ainda não existe Activity externa independente. Presentation permanece intacta.
-- Última base CI verde: build #283 / run 47247869781 / SHA `a309404e`, 83/83 testes; APK artifact 15798450042; reports 15798560062.
-- Progresso global estimado validado permanece **40% concluído / 60% restante**. Trilhas: P0 50%, P1 45%, P2 23%, P3 0%. A nova política não elevou o percentual porque CI #285 ainda está em andamento.
-- Próxima ação: fechar #285 e inspecionar logs/XML/APK. Se verde, integrar política ao controller e implementar Activity própria API26+ com sessão process-scoped/StateFlow, eventos tipados e MediaController compartilhado. Manter Presentation API23–25 e fallback em restrições OEM.
-- Nenhum aparelho físico homologado. Não alterar `main`, Windows/PC ou fazer merge.
+- Build #285 / run 47249677675 / SHA `1ebc16d`: localizada, status `in_progress` nas últimas consultas; job sem steps/logs/artefatos expostos. CI ainda não aprovado.
+- Implementação `a41b6bf`: `ExternalDisplayLaunchPolicy.kt`; teste `1ebc16d`: cinco testes unitários de fallback/compatibilidade API 23–35.
+- A política ainda não está conectada ao `ExternalDesktopController`; Activity independente, sessão process-scoped e bridge de eventos permanecem pendentes. Presentation não deve ser removida.
+- Última base verde: #283 / run 47247869781 / SHA `a309404e7e50a7ae0d32d99c4c20390ece1ac295`, 83/83 (59 unitários + 24 instrumentados); APK artifact 15798450042 e reports 15798560062.
+- Progresso global estimado, última base confirmada: **40% concluído / 60% restante**. P0 50%, P1 45%, P2 23%, P3 0%. Sem incremento por código aguardando CI.
 
 ```text
-PROGRESSO GLOBAL — última base validada
-40% concluído | 60% restante
+Lyravoxen Android — progresso validado
+Global 40% concluído | 60% restante
 P0 Estabilidade       50%  [█████-----]
 P1 Fluxos essenciais  45%  [████▌-----]
 P2 Paridade ampliada  23%  [██▎-------]
 P3 Homologação física  0%  [----------]
 ```
 
-Em toda etapa importante e antes de encerrar uma conversa por limite de contexto, atualizar o gráfico, memória, build index, roadmap e checkpoint conforme o Protocolo Permanente. Não inventar percentuais.
+Próxima ação: fechar #285 e inspecionar logs/XML/APK. Se falhar, corrigir causa exata. Se passar, integrar a política ao controller e implementar Activity própria API26+ com estado process-scoped/StateFlow, eventos tipados e MediaController único; manter Presentation API23–25 e fallback em recusas OEM. Nenhum aparelho físico foi homologado.
+
+**Regra permanente:** apresentar gráfico percentual ao concluir cada etapa importante e em toda passagem antes do limite da conversa; atualizar protocolo, memória cronológica, build index, roadmap e checkpoint. Não inventar percentuais.
 
 ---
 
