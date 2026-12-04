@@ -164,3 +164,8 @@ Commit único `1a0bbde1b3283f79baa43b5cfe5fa98390044396` agrupa código e testes
 ## Lote #318 — monitor térmico
 
 Um commit vertical adicionou DevicePowerRepository, leases ref-counted, integração telefone/desktop/serviço de áudio e quatro testes unitários. Run #318 é a validação; não empilhar novo código antes da conclusão.
+
+
+## Build #318 — ciclo completo
+
+#318 SUCCESS, 102/102 testes, APK gerado. Monitor process-scoped com leases/ref-count e integração tela externa/serviço de áudio validados. Próximo ciclo único: AndroidPowerMonitor.start() transacional, rollback de receiver/thermal listener e teste de retry. Depois migrar DesktopRepository.
