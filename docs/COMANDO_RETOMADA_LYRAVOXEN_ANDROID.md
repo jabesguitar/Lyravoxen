@@ -240,3 +240,17 @@ A pesquisa de 04/12 indica Redmi Note 13 (variante 4G consultada) sem saída de 
 Compile Kotlin/Compose e setup do emulador passaram; testes instrumentados de display secundário estão em andamento; APK ainda não gerado. Aguardar status final.
 
 - `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md` — checkpoint consolidado do lote Desktop/app drawer e CI #321.
+
+
+---
+# ADENDO OBRIGATÓRIO — RETOMADA DESKTOP PREMIUM (04/12/2026)
+
+Na próxima conversa, leia primeiro RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md e docs/ANDROID_FUNCTIONAL_TEST_PLAN.md na branch feature/android-foundation. Não confie apenas neste comando; confira HEAD remoto e workflow mais recente.
+
+Feedback do usuário: a UI Android vista no Appetize parecia básica e como controle da versão Windows; faltava a área de trabalho real. O usuário quer desktop Android de primeira linha, moderno, elegante, sofisticado, suave, minimalista, bonito, fácil de usar e agradável para trabalhar. Evitar visual artificial, excesso de botões/cartões, neon e efeitos gratuitos. Toda pesquisa, decisão, plano, código, teste, erro e resultado deve ser registrado no GitHub. Ao final de cada conversa, atualizar registros e gerar novo comando completo.
+
+Estado conhecido: #325 SUCCESS (106/106; APK SHA-256 d4f5ab7a6ed8f471274254d4183f68e9da29443709b330c6ef065480d077be12). #326 FAILURE por falta de import Compose Box; não gerou APK nem executou testes. Fix commit 3969fa177d84337400d5bd28f8c227c3b41c0fd1. #327 run 47268265723 estava QUEUED; checar resultado. Shell inicial commit 26c0b195... é só fundação e não aprovação visual.
+
+Executar em lotes: (1) fechar #327 e capturar logs/testes/APK/hash; (2) polir desktop removendo navegação duplicada, substituindo glyphs Unicode por ícones vetoriais, adicionando wallpaper discreto, atalhos e dock enxuto; (3) tornar Start search, relógio, conexão e estado ativo reais; (4) persistir favoritos com testes; (5) corrigir sincronização de snapshot com reducers/patches de áudio e conteúdo; (6) migrar módulos, janelas internas reais, mouse/teclado/TalkBack, desempenho; (7) validar emulador e aparelhos físicos separadamente.
+
+Regras: apenas feature/android-foundation; nunca main/merge; nunca alterar Windows/Desktop PC; minSdk23; sem APIs pagas, root, Shizuku ou QUERY_ALL_PACKAGES obrigatório; um APK LITE/BALANCED/PREMIUM; uma LocalAudioService/MediaSession/ExoPlayer; não remover testes; não fingir janelas de terceiros; Presentation fallback; compatibilidade USB-C/DP Alt Mode depende do aparelho. Não enviar commits Android sequenciais durante CI porque concurrency cancela execução anterior. Global permanece 42% até critérios verificados. Consultar docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md para design, engenharia, pesquisa e aceite.
