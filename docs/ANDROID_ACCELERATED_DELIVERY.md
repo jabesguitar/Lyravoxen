@@ -118,3 +118,14 @@ Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A mat
 - APK artifact 15801773150 (16.688.861 bytes; SHA-256 53d0fcccbc4e0598ac3680247725aa00f895f059baacdaf8ba4c9cc6c80830fe); reports 15803267713.
 - Progresso estimado 42% global (P0 57%, P1 45%, P2 23%, P3 0%).
 - Próximo caminho crítico: migrar MainPanel para DesktopUiState + ações tipadas + repository Application-scoped; completar Pedidos/Offline; depois homologar hardware físico. Não declarar paridade completa.
+
+## 04/12/2026 — Build #310 aprovada; próximo lote otimizado
+
+- #310 SUCCESS no SHA 32c8e0c45338e24ca029ca967f940ae602349462; Kotlin compile, 24 instrumentados, APK e reports publicados.
+- Artefatos: APK 15803712644 (16.690.916 bytes; SHA-256 do ZIP d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61); reports 15803752648 (101.945 bytes; SHA-256 04678d659c95e05df7c8bf26313c93e79fa4c19341a328fe6912e504bcd30cc1). Extrair resultados XML para total exato de unitários.
+- Próximo lote não deve apenas aumentar quantidade de ações: deve unificar propriedade de estado e dispatch. O atual `ExternalDesktopActivity` modifica snapshot e envia evento; MainActivity recebe evento e atualiza seu estado local. Essa dualidade causa risco de desync quando MainActivity fica STOPPED.
+- Implementar DesktopRepository Application-scoped como única autoridade para estado UI e execução de ações; primeiro portar seleção de workspace e navegação de blocos; cobrir por testes unitários e instrumentação com MainActivity parada/recriada.
+- Depois portar Bíblia, Pedidos e Offline em entregas verticais, reaproveitando as classes reais existentes. Não enfraquecer tokens/ACK de pedidos, validação de arquivo/MIME/HTTPS/TTL/offline, SAF ou cache.
+- Manter uma única LocalAudioService/MediaSession/ExoPlayer; as Activities só se conectam por MediaController.
+- Agrupar cada vertical (código + testes + docs) com Git Tree/Commit e um CI; preferir zero dependência nova quando APIs Kotlin/Coroutines existentes bastarem. Nenhuma cópia de código externo sem revisar licença.
+
