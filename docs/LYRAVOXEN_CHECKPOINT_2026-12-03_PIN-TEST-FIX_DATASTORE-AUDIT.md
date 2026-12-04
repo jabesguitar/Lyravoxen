@@ -1,3 +1,13 @@
+## Atualização posterior do CI
+
+- #264/run 47241643230 (commit 0eddd7e) SUCCESS: JankStats dependency build; APK 15792130957; reports 15792300592. Valida apenas a dependência.
+- #266/run 47241704092 (commit a3432a8) SUCCESS: Keystore vault base; APK 15791423854; reports 15791528703. Não valida as integrações/testes posteriores.
+- #270/run 47241926351 (commit 1e5a376) FAILURE: `compileDebugAndroidTestKotlin`, `Unresolved reference async`; reports artifact 15791768973, sem APK.
+- Correção da chamada async enviada no commit 66bb72e; CI para esse SHA ainda não localizado.
+- #271 (82ec01c), #272 (d60498b), #259 (194d9628), #263 (f2be3857) e outros runs continuavam em andamento na última consulta.
+
+---
+
 # LYRAVOXEN — CHECKPOINT DE CONTINUIDADE: CI, PIN VAULT E DATASTORE
 
 ## Estado do repositório
