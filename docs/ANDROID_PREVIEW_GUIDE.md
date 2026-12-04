@@ -35,3 +35,7 @@ Android Studio Device Streaming permite controlar dispositivos Android remotos a
 O workflow Android atual gera um artifact ZIP contendo app-debug.apk e outro ZIP com relatórios. A integração automática a Appetize exigiria conta, autorização e credenciais apropriadas; nenhuma credencial deve ser adicionada ao repositório. Até essa integração ser configurada, a publicação do artifact no GitHub é a fonte oficial de APK por build.
 
 Para cada preview, registrar: número/run, SHA do commit, SHA-256 do APK, data de expiração do artifact e observação de que emulação não é homologação física.
+
+
+## Estado 04/12/2026
+CI #327 gerou APK debug no artifact `15810585950`; SHA-256 extraído `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`. Testes em API35 emulator, não hardware físico. Lote A ainda aguardava CI #331. Não apresentar este preview como desktop premium concluído ou compatibilidade física homologada.
