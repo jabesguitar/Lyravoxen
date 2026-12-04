@@ -74,6 +74,13 @@ class AndroidPowerMonitor(context: Context) {
                     thermalStatus,
                     SystemClock.elapsedRealtime()
                 )
+                if (thermalGuardActive && thermalStatus in ThermalGuardHysteresis.EXIT_STATUS_RANGE) {
+                    // A monitor restart must not strand an active guard without its cooldown check.
+                    mainHandler.postDelayed(
+                        thermalCooldownRunnable,
+                        ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
+                    )
+                }
                 powerManager.addThermalStatusListener(appContext.mainExecutor, thermalListener)
             }
         }
