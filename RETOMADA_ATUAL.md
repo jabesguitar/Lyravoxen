@@ -1,3 +1,33 @@
+# RETOMADA VIGENTE — AUDITORIA DE PREFERÊNCIAS / CI ANDROID
+
+**Branch:** `feature/android-foundation`  
+**HEAD documental confirmado:** `80633513a45e9f02b3a43aae00ce00e9c06448e4`  
+**Último commit de código identificado:** `82ec01c62de8381028100c0368403157d047d1ae`  
+**Último build verde comprovado:** #255 / run [47239595317](https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317), commit `776d6443b4609d568e43059d9978a5885ad3affa`, 50/50 unitários + 17/17 instrumentados, zero falhas/erros/ignorados. APK artifact 15790687453. Esse build NÃO valida código posterior.
+
+## CI observado
+- Build #269 / run [47241884724](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241884724) estava `in_progress` na última consulta.
+- SHA testado pelo #269: `76f80d67ce0210f107960acee82a15a48a8f6243`.
+- O último commit de código na branch é `82ec01c`, que adicionou/corrigiu o teste instrumentado de concorrência do RemoteControlPinVault. Não há run de push encontrado para `82ec01c`.
+- HEAD documental `80633513` inclui commits de documentação após o último commit de código. Não confundir HEAD documental com SHA validado pelo CI.
+- A execução #269, mesmo se concluir verde, não valida o teste concorrente que veio depois do SHA 76f80d.
+
+## Auditoria de preferências concluída
+- Criado [docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md](docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md).
+- Chaves simples de `lyravoxen_settings`: `light`, `pc_address`, `offline_request_ttl_days`, `requests_url`, `requests_auto`, `local_audio_uris`, `local_audio_name`.
+- Excluir da migração DataStore: `pc_pin`, `pc_pin_enc_v1`, `requests_token`, `requests_token_enc_v1`; os cofres Android Keystore continuam responsáveis por essas chaves.
+- Manter `lyravoxen_library`, `lyravoxen_cloud_requests`, OfflineRequestStore/SAF e Media3 separados.
+- Migração DataStore ainda NÃO implementada. Plano inclui keysToMigrate explícito, preservação de defaults/TTL/URIs SAF, Flow para UI e testes de upgrade/credenciais.
+
+## Próxima sequência
+1. Verificar conclusão e logs do #269.
+2. Obter CI para o último código `82ec01c` (ou novo SHA atual, caso entre correção), revisar XMLs unitários/instrumentados e APK. Se workflow_dispatch não puder ser acionado pela integração, orientar execução manual em Actions → Android APK build → Run workflow → `feature/android-foundation`.
+3. Só depois da validação, implementar migração Preferences DataStore em etapa pequena e coberta por testes.
+4. Continuar Thermal Headroom/OEM thresholds, Memory Guardian e ExternalDesktopActivity API26+ com fallback Presentation API23–25.
+5. Preservar minSdk 23, MediaSession/áudio, fila, letras/sync, Bíblia, Pedidos/ACKs e Biblioteca Offline. Não alterar `main`, Windows ou fazer merge.
+
+---
+
 # BUILD #255 FECHADO — 04/12/2026
 
 <badge>SUCCESS</badge> Run `47239595317`, commit testado `776d6443b4609d568e43059d9978a5885ad3affa`; 50/50 unitários + 17/17 instrumentados, zero failures/errors/skipped; APK artifact 15790687453; reports 15790527592; APK SHA-256 `5c1e2c290de83cc915189ec3c22d02038dea2466f37537c2c635c5e0654b3acb`.
