@@ -706,9 +706,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                             ?: run { requestStatus = "A cópia offline selecionada não está mais disponível."; null }
                     ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary().let { it }
                 }
-                operation?.join()
-                ExternalDesktopActionBus.complete(envelope)
-                acknowledged = true
+                acknowledged = ExternalDesktopActionBus.acknowledgeAfter(envelope, operation)
             } finally {
                 if (!acknowledged) ExternalDesktopActionBus.release(envelope)
             }
@@ -935,7 +933,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onRemoveOffline = { removeOfflineCopy(it) },
                                 onRefreshOffline = { refreshOfflineLibrary() },
                                 onImportAudio = { item, uri -> importRequestOffline(item, uri) }
-                            ) }
                             ) }
 
                                 ,

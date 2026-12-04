@@ -181,6 +181,23 @@ class OfflineRequestStoreInstrumentedTest {
     }
 
     @Test
+    fun purgeKeepsExpiredAudioWhenCatalogCommitFails() {
+        val bytes = validMp3()
+        val audio = File(root, "expired-must-survive-index-failure.mp3").apply { writeBytes(bytes) }
+        val metadata = privateFile("metadata").apply { writeText(indexJson(audio, expiresAt = 1L)) }
+        val blockedTempPath = File(root, "index.json.tmp")
+        assertTrue("Could not create a blocking directory", blockedTempPath.mkdir())
+
+        val result = runCatching { store.purgeExpired(now = 2L) }
+
+        assertTrue("Catalog commit should fail when its temp path is a directory", result.isFailure)
+        assertTrue("Expired audio must not be deleted before the index commit succeeds", audio.isFile)
+        assertEquals(bytes.toList(), audio.readBytes().toList())
+        assertTrue("The last valid index must remain available for recovery", metadata.isFile)
+        assertTrue(metadata.readText().contains("request-1"))
+    }
+
+    @Test
     fun reloadReconstructsCatalogAndRetainsAudioBytes() {
         val bytes = validMp3()
         val audio = File(root, "reloaded.mp3").apply { writeBytes(bytes) }

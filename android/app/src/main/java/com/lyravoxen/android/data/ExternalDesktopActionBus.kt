@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicLong
@@ -73,6 +74,11 @@ object ExternalDesktopActionBus {
         }
         if (released) wakeups.trySend(Unit)
         return released
+    }
+
+    suspend fun acknowledgeAfter(envelope: ExternalDesktopCommandEnvelope, operation: Job?): Boolean {
+        operation?.join()
+        return complete(envelope)
     }
 
     internal fun pendingCountForTest(): Int = synchronized(lock) { pending.size }

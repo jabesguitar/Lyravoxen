@@ -157,30 +157,38 @@ class OfflineRequestStore(context: Context) {
 
     /** Deletes expired copies only; it never removes inbox requests. */
     fun purgeExpired(now: Long = System.currentTimeMillis()): Int = synchronized(lock) {
-        // A fresh install has no catalog to clean. Do not try to create index.json
-        // inside a directory that does not exist just to persist an empty snapshot.
         if (!root.exists()) {
             storageErrorMessage = null
             return@synchronized 0
         }
+
         val records = readRecords()
-        var removed = 0
-        val kept = records.filter { record ->
-            val expired = OfflineRequestPolicy.isExpired(record.expiresAt, now)
+        val kept = mutableListOf<OfflineRequestCopy>()
+        val expiredToRemove = mutableListOf<OfflineRequestCopy>()
+        records.forEach { record ->
             val localFile = managedFile(record.localPath)
-            if (expired) {
+            if (OfflineRequestPolicy.isExpired(record.expiresAt, now)) {
                 if (localFile?.isFile == true && !hasVerifiedAudio(record)) {
                     storageErrorMessage = "Uma cópia offline expirada falhou na verificação de integridade e foi preservada para recuperação."
-                    true
+                    kept += record
                 } else {
-                    localFile?.delete()
-                    removed++
-                    false
+                    expiredToRemove += record
                 }
-            } else localFile?.isFile == true
+            } else if (localFile?.isFile == true) {
+                kept += record
+            }
         }
+
+        // Persist and read back the catalog before deleting any audio. If either step fails,
+        // every expired file remains on disk and can still be recovered from the old index/backup.
         writeRecords(kept)
-        removed
+        val committedIds = readRecords().mapTo(mutableSetOf()) { it.requestId }
+        check(expiredToRemove.none { it.requestId in committedIds }) {
+            "A limpeza de cópias expiradas não foi confirmada pela leitura do catálogo offline."
+        }
+
+        expiredToRemove.forEach { record -> managedFile(record.localPath)?.delete() }
+        expiredToRemove.size
     }
 
     fun remove(requestId: String): Boolean = synchronized(lock) {
