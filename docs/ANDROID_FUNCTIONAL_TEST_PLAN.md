@@ -337,3 +337,7 @@ Lote A inclui 11 testes puros: limites provisórios 3071/3072 e 6143/6144 MiB, l
 
 ## Regra de lote
 Agrupar casos de teste por funcionalidade e risco; validar o conjunto completo em uma CI por lote; não apagar testes existentes para obter verde.
+
+
+## 04/12/2026 — Novos asserts de classificação adaptativa
+Os 13 testes DesktopPerformanceProfileTest agora devem provar: RAM/memoryClass estáveis preservam tier sob baixa memória disponível e thermal status elevado; flags de pressão ativam redução de cache/preload/concorrência; nenhuma mudança de fonte ou canvas. Commit A1 22250d2 aguarda CI.

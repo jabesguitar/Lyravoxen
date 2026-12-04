@@ -198,3 +198,7 @@ A política pura separa orçamento de desempenho da geometria do monitor. Inputs
 
 ### Regra de execução em lotes — 04/12/2026
 Mudanças de design, performance e interação devem ser planejadas e implementadas em lotes coerentes com testes e documentação, evitando fragmentação. Um commit por lote, revisão integral e CI antes de avançar. Preservar a identidade visual única entre LITE/BALANCED/PREMIUM; adaptar somente o orçamento de renderização, nunca reduzir arbitrariamente fontes ou canvas externo.
+
+
+## 04/12/2026 — Preservação visual sob pressão
+O tier é orçamento de execução, não geometria de desktop. Sob pressão térmica/memória reduzir efeitos, animações, preloads, cache e concorrência visual. Preservar canvas, fontes legíveis, área de navegação, blocos de letras, controles, áudio e projeção. Não esconder apps; carregar ícones sob demanda.

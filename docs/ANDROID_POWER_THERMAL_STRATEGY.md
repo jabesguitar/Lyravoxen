@@ -67,3 +67,7 @@ O usuário aprovou todas as camadas Device Guardian. A estratégia energética p
 A proteção anti-travamento inclui main-thread/ANR (StrictMode em debug e I/O fora da UI), Compose tracing, FrameTimeline/Perfetto, Macrobenchmark/Baseline Profiles, limites de concorrência/backpressure, lifecycle do Media3 separado da Activity, continuidade de áudio e recuperação idempotente do display externo. Nenhuma dessas camadas deve ser presumida pronta apenas por constar no plano: cada uma exige implementação, testes, CI e medição física.
 
 Build #238 foi auditada e falhou em 1/15 instrumentados por NoClassDefFoundError kotlin.jvm.internal.Intrinsics no provider de teste. O provider Kotlin foi substituído por Java nos commits 4a9996f e 9fa3e47; a nova CI ainda precisa confirmar a correção.
+
+
+## 04/12/2026 — Tier-base e pressão transitória
+LITE/BALANCED/PREMIUM descreve capacidade sustentada do hardware. Memória disponível/lowMemory e thermal status não reclassificam o tier; reduzem temporariamente cache, preload, concorrência e trabalho não essencial. Android recomenda ComponentCallbacks2.onTrimMemory para sinais de memória, evitando polling repetitivo de getMemoryInfo. Commit A1 22250d2 aguarda CI.
