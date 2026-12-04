@@ -345,14 +345,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             val listener = object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     audioPlaying = isPlaying
-                    if (!isPlaying) {
-                        val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
-                        if (uri.isNotBlank()) {
-                            localAudioCurrentUri = uri
-                            localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
-                            localAudioWasPlaying = isPlaying
-                            scope.launch { settingsRepository.updateLocalAudioPosition(uri, localAudioPositionMs, isPlaying) }
-                        }
+                    val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+                    if (uri.isNotBlank()) {
+                        localAudioCurrentUri = uri
+                        localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
+                        localAudioWasPlaying = isPlaying
+                        val position = localAudioPositionMs
+                        scope.launch { settingsRepository.updateLocalAudioPosition(uri, position, isPlaying) }
                     }
                 }
                 override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
@@ -480,7 +479,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
-            val selectedUris = AudioQueueStore.decode(uris.map { it.toString() })
+            val selectedUris = AudioQueueStore.decode(AudioQueueStore.encode(uris.map { it.toString() }))
             persistAudioQueue(selectedUris)
             localAudioCurrentUri = selectedUris.firstOrNull().orEmpty()
             localAudioPositionMs = 0L
