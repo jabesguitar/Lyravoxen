@@ -2056,3 +2056,12 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Controller ganhou fallback após timeout de Activity secundária que não chega a iniciar: após 5s sem activeDisplayId, rejeita aquele display para Activity e chama Presentation. Limpa rejeição ao desconectar/reconectar.
 - Workflow Android alterado para concorrência por ref com cancel-in-progress=true, mantendo main/feature/PR isolados; objetivo é cancelar builds obsoletas e priorizar HEAD mais recente.
 - Aguardar novo run do HEAD para validar a versão atual. Não desativar instrumentação.
+
+
+## 03/12/2026 — CI com retry do pacote Emulator
+
+- #303 concluiu compilação Kotlin com SUCCESS, mas o job falhou antes dos testes instrumentados porque sdkmanager não conseguiu ler o ZIP do pacote Android Emulator ("Error reading Zip content from a SeekableByteChannel"). Não é falha do código Android.
+- Workflow ganhou instalação antecipada do pacote Emulator com até três tentativas, limpeza do pacote parcial e backoff crescente. A action emulator-runner encontrará o pacote já instalado.
+- O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
+- Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
+- #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.

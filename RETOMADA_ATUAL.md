@@ -868,3 +868,12 @@ Activity externa inicial, session store StateFlow, conexão MediaController à L
 ### Próxima ação
 Aguardar o novo run acionado pelo workflow atualizado; validar unit tests, instrumentação Activity/Presentation, APK e relatórios. Corrigir qualquer falha real sem desabilitar teste. Migração completa do MainPanel para Activity independente continua pendente.
 **Progresso global:** 40% até CI verde no HEAD atual; sem homologação física.
+
+
+## 03/12/2026 — CI com retry do pacote Emulator
+
+- #303 concluiu compilação Kotlin com SUCCESS, mas o job falhou antes dos testes instrumentados porque sdkmanager não conseguiu ler o ZIP do pacote Android Emulator ("Error reading Zip content from a SeekableByteChannel"). Não é falha do código Android.
+- Workflow ganhou instalação antecipada do pacote Emulator com até três tentativas, limpeza do pacote parcial e backoff crescente. A action emulator-runner encontrará o pacote já instalado.
+- O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
+- Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
+- #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.

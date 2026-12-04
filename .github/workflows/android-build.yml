@@ -43,6 +43,21 @@ jobs:
           packages: platform-tools
           accept-android-sdk-licenses: true
 
+      - name: Ensure Android Emulator package is installed (retry transient SDK download errors)
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          for attempt in 1 2 3; do
+            if sdkmanager --install "emulator" --channel=0 && [ -x "$SDK_ROOT/emulator/emulator" ]; then
+              echo "Android Emulator package is ready."
+              exit 0
+            fi
+            echo "Emulator SDK install attempt $attempt failed; clearing partial package and retrying."
+            rm -rf "$SDK_ROOT/emulator"
+            sleep $((attempt * 10))
+          done
+          echo "Android Emulator package could not be installed after three attempts."
+          exit 1
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:

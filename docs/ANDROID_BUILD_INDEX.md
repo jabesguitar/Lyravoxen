@@ -1204,3 +1204,12 @@ Os artefatos #284/#285 expiram em 18/12/2026. Runs intermediários #286–#299 f
 | #305 | a867daa362c079843ad4513f8f53ba827f58974d | em andamento | fallback automático após timeout de Activity |
 
 Novo workflow cancelará execuções antigas da mesma ref; próximo run é a validação autoritativa. #284/#285 seguem os últimos SUCCESS completos (83/83 e 88/88).
+
+
+## 03/12/2026 — CI com retry do pacote Emulator
+
+- #303 concluiu compilação Kotlin com SUCCESS, mas o job falhou antes dos testes instrumentados porque sdkmanager não conseguiu ler o ZIP do pacote Android Emulator ("Error reading Zip content from a SeekableByteChannel"). Não é falha do código Android.
+- Workflow ganhou instalação antecipada do pacote Emulator com até três tentativas, limpeza do pacote parcial e backoff crescente. A action emulator-runner encontrará o pacote já instalado.
+- O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
+- Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
+- #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.
