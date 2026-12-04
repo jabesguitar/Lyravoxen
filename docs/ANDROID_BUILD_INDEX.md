@@ -1235,3 +1235,12 @@ Novo workflow cancelará execuções antigas da mesma ref; próximo run é a val
 - Logs #308: zero avisos D8 de parsing/rewrite de Kotlin metadata; a mudança para Kotlin 2.4.0 resolveu os 1.269 avisos observados em #305 com Kotlin 2.5.0.
 - #305 também SUCCESS 91/91; #308 é a validação mais recente e autoritativa.
 - Progresso estimado atualizado para 42% global: P0 57%, P1 45%, P2 23%, P3 0%. A Activity inicial está validada em emulador, mas MainPanel completo e hardware físico continuam pendentes.
+
+## 04/12/2026 — Build #310 aprovada
+
+| Build | Run | SHA | Resultado | Instrumentados | APK / Reports |
+|---|---|---|---|---:|---|
+| #310 | 47254342528 | 32c8e0c45338e24ca029ca967f940ae602349462 | SUCCESS | 24 executados | APK artifact 15803712644 (16.690.916 bytes; ZIP SHA-256 d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61); reports 15803752648 (101.945 bytes; SHA-256 04678d659c95e05df7c8bf26313c93e79fa4c19341a328fe6912e504bcd30cc1) |
+
+Kotlin/Compose compile SUCCESS; Android emulator instrumentation step SUCCESS; assembleDebug SUCCESS; APK e relatórios publicados. Total de testes unitários/falhas/ignorados deve ser extraído dos XMLs do artifact antes de declarar contagem agregada. Artifacts expiram 18/12/2026. Código foi validado no SHA exato do run; HEAD docs-only atual: 22c35001389d6d9aa836aeccec5f1539291c2687.
+
