@@ -184,19 +184,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var requestStatus by remember { mutableStateOf("Carregando configuração segura de pedidos…") }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
-    LaunchedEffect(persistedSettings) {
-        val settings = persistedSettings ?: return@LaunchedEffect
-        if (!settingsLoaded) {
-            light = settings.light
-            address = settings.pcAddress
-            offlineTtlDays = settings.offlineRequestTtlDays
-            requestUrl = settings.requestsUrl
-            requestAuto = settings.requestsAuto
-            localAudioUris = settings.localAudioUris
-            localAudioName = settings.localAudioName
-            settingsLoaded = true
-        }
-    }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         WebDesktopReceiverHolder.instance.update(
@@ -242,6 +229,19 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var currentAudioTrack by rememberSaveable { mutableStateOf("") }
     var localAudioUris by rememberSaveable { mutableStateOf("") }
     var localAudioName by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(persistedSettings) {
+        val settings = persistedSettings ?: return@LaunchedEffect
+        if (!settingsLoaded) {
+            light = settings.light
+            address = settings.pcAddress
+            offlineTtlDays = settings.offlineRequestTtlDays
+            requestUrl = settings.requestsUrl
+            requestAuto = settings.requestsAuto
+            localAudioUris = settings.localAudioUris
+            localAudioName = settings.localAudioName
+            settingsLoaded = true
+        }
+    }
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, LocalAudioService::class.java))
     }
