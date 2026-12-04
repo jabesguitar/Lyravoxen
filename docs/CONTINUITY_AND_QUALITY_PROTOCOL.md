@@ -128,3 +128,7 @@ Build #308 validou o desktop externo inicial com 91/91 testes, zero falhas e zer
 - Antes de novas ações, confirmar se MainActivity está ativa; o fluxo atual não pode depender dela como único consumidor de comandos. A fonte de verdade deve ser um repository process/Application-scoped, com reducers idempotentes e Estado observável por ambas as Activities.
 - Comandos de rede/arquivo devem ser suspensos/IO e manter os contratos de segurança existentes; não executar no Main thread.
 
+
+## Atualização 04/12/2026 — qualidade e CI
+
+Não confundir falha do step agregador de compilação/testes com falha Kotlin. Build #311 compilou Kotlin, mas teve 1 falha unitária entre 70 (69 passed, 0 skipped): evento residual no Channel. A substituição por StateFlow é a correção estrutural; #315 precisa validar. É proibido reduzir cobertura ou ocultar falha. Ver `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
