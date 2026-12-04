@@ -1,3 +1,27 @@
+# ATUALIZAÇÃO DE CONTINUIDADE — AUDITORIA SHARED PREFERENCES / DATASTORE
+
+A branch `feature/android-foundation` foi consultada diretamente. HEAD documental confirmado: `80633513a45e9f02b3a43aae00ce00e9c06448e4`; último commit de código identificado: `82ec01c62de8381028100c0368403157d047d1ae`.
+
+## Estado de CI
+- #255/run 47239595317 continua sendo o último build verde comprovado, somente para `776d6443b4609d568e43059d9978a5885ad3affa`: 50/50 unitários, 17/17 instrumentados, sem falhas/erros/ignorados.
+- #269/run 47241884724 foi encontrado em `in_progress`, testando `76f80d67ce0210f107960acee82a15a48a8f6243`.
+- O teste concorrente de RemoteControlPinVault foi corrigido/adicionado depois, no commit `82ec01c`; não foi encontrado run de push para esse SHA. #269 não valida o código posterior.
+- Último HEAD documental é posterior por commits de documentação; não é evidência de CI.
+
+## Auditoria de preferências
+Arquivo: `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt`. Chaves simples no SharedPreferences `lyravoxen_settings`: `light` (Boolean false), `pc_address` (String vazio), `offline_request_ttl_days` (Int 14, aceitos 7/14/30), `requests_url` (String default CloudRequestsClient.DEFAULT_BASE_URL), `requests_auto` (Boolean true), `local_audio_uris` (String) e `local_audio_name` (String).
+
+Chaves de credenciais que não podem entrar no DataStore: `pc_pin`, `pc_pin_enc_v1`, `requests_token`, `requests_token_enc_v1`; permanecem sob controle de RemoteControlPinVault/RequestTokenVault e Android Keystore.
+
+Outros stores separados: `lyravoxen_library` (AndroidLibraryStore JSON com I/O/Mutex), `lyravoxen_cloud_requests` (CloudRequestStore JSON/ACKs) e OfflineRequestStore/SAF. Não misturar dados complexos/arquivos com preferências pequenas. Preservar URIs e permissões SAF sem revogação.
+
+Documento detalhado: `docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md`. A migração DataStore ainda não foi implementada; plano é explícito e testado, com Flow para UI, defaults preservados e migração restrita às sete chaves simples.
+
+## Próxima ação
+Fechar #269, depois disparar/obter CI para `82ec01c` antes de mais código. Após CI verde, implementar Preferences DataStore com testes de migração, defaults, credenciais excluídas, persistência e permissões SAF.
+
+---
+
 # BUILD #255 — RESULTADO FINAL — 04/12/2026
 
 - Run 47239595317 concluído SUCCESS no commit 776d6443b4609d568e43059d9978a5885ad3affa.
