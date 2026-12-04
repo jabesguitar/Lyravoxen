@@ -871,3 +871,10 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
 - Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
 - Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
+
+
+## 04/12/2026 — Build #255 e Thermal Guardian (validação pendente)
+- #255 run https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317 — commit `776d6443b4609d568e43059d9978a5885ad3affa`; na última consulta status `in_progress`, sem artifacts. Altera `playOfflineCopy()` para validar File.isFile em Dispatchers.IO. Aguardar XML e APK.
+- Depois do #255 foram enviados commits na branch: `4ababb9` (ThermalGuardHysteresis/DevicePowerPolicy), `90bf3e2` (testes), `d048d39` (AndroidPowerMonitor), `27d824c` (cooldown após restart), `194d962` (corrige IntRange como val, não const). Nenhum run Actions foi retornado para esses SHAs na última consulta; não marcar como CI verde.
+- Harness local com kotlinc 1.9.0: política pura compilou e passou 10 assertions; isso não substitui Gradle/CI oficial.
+- Nova pesquisa/roadmap: `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md`.
