@@ -196,3 +196,8 @@ A auditoria confirmou JankStats nas janelas da MainActivity, ExternalDesktopActi
 ## Validação confirmada — Build #316
 
 O estado compartilhado reducer + StateFlow e a correção determinística do teste foram validados por 95/95 testes (#316): 71 unitários + 24 instrumentados. A UI externa sobrevive ao ciclo de vida da Activity host no emulador de display secundário. Ainda não significa que DesktopRepository abrangente, sincronização de todos os domínios ou homologação física estejam concluídos. Próximo código: atomicidade/overflow do reducer; depois migração DesktopRepository e DevicePowerRepository.
+
+
+## Gate #317 aprovado
+
+Reducer StateFlow atômico, aritmética Long e testes concorrentes/extremos/lista vazia passaram 98/98 testes em #317. Help in-app foi corrigida para DisplayLink Direct v2.0.0 proprietário/ARM64-only, sem integração. Próximo lote: monitor de energia/thermal process-scoped compartilhado entre telefone, Activity externa e playback; depois DesktopRepository e migração por domínio.
