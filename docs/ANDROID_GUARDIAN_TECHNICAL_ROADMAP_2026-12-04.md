@@ -1,3 +1,15 @@
+## Atualização — auditoria SharedPreferences / DataStore
+
+Auditoria de código realizada na branch `feature/android-foundation`. Documento detalhado: [ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md](ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md).
+
+As sete chaves simples confirmadas em `lyravoxen_settings` são `light`, `pc_address`, `offline_request_ttl_days`, `requests_url`, `requests_auto`, `local_audio_uris` e `local_audio_name`. A migração deve usar `keysToMigrate` explícito. Excluir `pc_pin`, `pc_pin_enc_v1`, `requests_token` e `requests_token_enc_v1`, pois são responsabilidade dos cofres Android Keystore. Manter stores JSON, arquivos Offline/SAF e Media3 separados.
+
+Preservar URIs e permissões persistentes SAF. A UI deve consumir Flow/StateFlow e gravar por DataStore.edit em coroutine, sem leituras SharedPreferences síncronas durante composição. Testar migração idempotente, defaults, TTL 7/14/30, exclusão de credenciais, concorrência e upgrade antes de remover acessos antigos.
+
+**Status:** somente auditoria/plano; implementação pendente do CI oficial do código após #255.
+
+---
+
 # Lyravoxen Android / Desktop DeX — Pesquisa técnica e roteiro executivo
 
 **Data:** 04/12/2026  
