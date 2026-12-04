@@ -323,3 +323,12 @@ Leitura direta de `MainActivity.kt`, `ExternalDesktopActivity.kt`, `ExternalDesk
 6. Testes: MainActivity STOPPED + ExternalDesktopActivity STARTED mantém monitor; ambos STOPPED encerra monitor; duas assinaturas não duplicam listener; thermal guard entra/sai por histerese; áudio segue tocando durante transições de estado térmico.
 
 Não alterar o monitor atual sem teste de referência; fazer essa migração em lote vertical após build #316 verde.
+
+
+### 13.1 Coleta de estado e lifecycle
+
+A auditoria também observou `LaunchedEffect(Unit)` coletando o StateFlow da sessão e `collectAsState()` na Activity externa. A recomendação oficial Android é coleta lifecycle-aware (por exemplo, `repeatOnLifecycle(STARTED)` ou `collectAsStateWithLifecycle`). Próxima revisão deve:
+- coletar estado visual apenas enquanto a respectiva tela está STARTED/RESUMED, conforme necessidade;
+- manter o estado de domínio no repositório process-scoped, sem depender de collector ativo;
+- não cancelar playback, comandos de áudio, ACK ou processamento que precisam sobreviver ao lifecycle;
+- evitar adicionar dependência Compose lifecycle se o `repeatOnLifecycle` já resolver com as libs atuais; comparar custo e tamanho.
