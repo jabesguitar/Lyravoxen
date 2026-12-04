@@ -140,3 +140,12 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 ### Texto obrigatório a inserir nos próximos comandos de retomada
 
 “**META MÍNIMA OBRIGATÓRIA DE CADA CONVERSA: +5,00 PONTOS PERCENTUAIS FUNCIONAIS GLOBAIS REAIS, LÍQUIDOS E VALIDADOS.** Não é tentativa nem previsão. Planeje e execute lotes verticais suficientes para alcançar ou superar esse ganho. Continue implementando, testando, corrigindo e validando até os critérios funcionais aceitos somarem >=5,00 p.p. pela fórmula ponderada oficial. Não conte documentação, pesquisa, commits, compilação isolada ou correção de infraestrutura. Não fabrique, arredonde ou conte duas vezes. Se um bloqueio externo impedir a validação, declare a meta não cumprida e documente evidência e desbloqueio; não diga que foi alcançada. No encerramento, informe percentual inicial/final, critérios aceitos, evidências, cálculo líquido, CI/testes/APK e pendências.”
+
+
+## 04/12/2026 — Reconciliação após #368 e execução #369
+
+- Global validado: 42%; fases P0/P1/P2/P3 57/45/23/0; ganho funcional desta conversa: 0,00 p.p.
+- #365 deixou dois testes instrumentados falhos; #368 falhou antes dos testes por import ausente de `focusable`.
+- Commit `2b12bba9774b75588c94118430e30d70e99c3858` corrige o import e melhora a disposição visual de Pedidos, ainda não aceitos.
+- #369 está em andamento. Não contabilizar foco, SaveRequestOffline, Start ou cache adaptativo antes da CI integral e evidência de integração.
+- A fórmula documentada tem pesos por fase, mas não há ainda pesos fixos por critério individual; faixas estimadas de pacotes não constituem cálculo oficial. A próxima reconciliação deve numerar critérios e pesos antes de qualquer ajuste de percentual.
