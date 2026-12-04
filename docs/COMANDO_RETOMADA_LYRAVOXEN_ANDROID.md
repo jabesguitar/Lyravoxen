@@ -58,7 +58,7 @@ O relatório Desktop Product Vision contém a matriz de capacidade, a decisão a
 ### Último lote enviado
 - #320 / run `47262193465` / SHA `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`: falhou na compilação por política de launch duplicada; corrigido em #321.
 - Commit de código #321: `944998786c89668adc3f099ef5b26072743ebf4c`.
-- Run #321: `47262593493`, consultar status e jobs imediatamente; não assumir sucesso até conclusão.
+- Run #321: `47262593493`, compile Kotlin/Compose e setup de emulador SUCCESS; instrumentação de display secundário IN_PROGRESS; APK ainda pendente.
 - Alterações #320:
   - `InstalledAppCatalog` consulta apps com ACTION_MAIN/CATEGORY_LAUNCHER.
   - `DesktopWorkspace` ganhou busca/grade de aplicativos e botão Todos os apps.
@@ -183,14 +183,14 @@ Incluir em cada checkpoint:
 ## Correção após falha #320
 
 - #320 run 47262193465 falhou em compile devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch inexistente.
-- Correção enviada #321: commit `944998786c89668adc3f099ef5b26072743ebf4c`, run `47262593493`, queued.
+- Correção enviada #321: commit `944998786c89668adc3f099ef5b26072743ebf4c`, run `47262593493`, compile verde e instrumentação em andamento.
 - Launcher reutiliza ExternalDisplayLaunchPolicy.resolve; manifest queries MAIN/LAUNCHER sem QUERY_ALL_PACKAGES; catálogo carrega sob demanda; app drawer oculto em Presentation.
 - Consultar #321 antes de continuar.
 
 
 ## Correção após #320 — 04/12/2026
 
-#320 run 47262193465 falhou na compilação devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch incompatível. #321 commit 944998786c89668adc3f099ef5b26072743ebf4c unificou com resolve(), adicionou manifest queries MAIN/LAUNCHER, adiou catálogo até abrir drawer e ocultou app drawer na Presentation fallback. Run #321 47262593493 ainda precisa de validação integral.
+#320 run 47262193465 falhou na compilação devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch incompatível. #321 commit 944998786c89668adc3f099ef5b26072743ebf4c unificou com resolve(), adicionou manifest queries MAIN/LAUNCHER, adiou catálogo até abrir drawer e ocultou app drawer na Presentation fallback. Run #321 47262593493: compile/KVM setup passaram; instrumentação em andamento; APK pendente.
 
 
 ## Hardware — evidências adicionais
