@@ -924,3 +924,15 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 - Run #308 / 47252950466 / SHA de código 57f57184fcd7f4ee98cd73b4f21df899608e3eb0: pacote Emulator instalado; Kotlin compile SUCCESS com Kotlin/Compose 2.4.0; instrumentação ainda in_progress na última consulta.
 - Último progresso: 41% global (P0 55%, P1 45%, P2 23%, P3 0%). Sem homologação física.
 - Próxima ação: fechar #308, analisar D8 warnings, testes XML e APK; depois migrar MainPanel para UI state-driven conforme docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md.
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+- #308 / run 47252950466 / SHA 57f57184fcd7f4ee98cd73b4f21df899608e3eb0: SUCCESS.
+- Relatórios XML baixados e analisados: 91/91 (67 unitários + 24 instrumentados), zero falhas, erros ou ignorados.
+- APK artifact 15801773150; 16.688.861 bytes; digest SHA-256 53d0fcccbc4e0598ac3680247725aa00f895f059baacdaf8ba4c9cc6c80830fe.
+- Reports artifact 15803267713; digest SHA-256 7738a4f621ab2f0cdbb25db6e3aae5c7b3a0acba88ce065b4849bf1f7ada2995.
+- Emulator SDK retry step SUCCESS; Kotlin/Compose 2.4.0 compile SUCCESS; instrumentation SUCCESS; APK generation/upload SUCCESS.
+- Logs #308: zero avisos D8 de parsing/rewrite de Kotlin metadata; a mudança para Kotlin 2.4.0 resolveu os 1.269 avisos observados em #305 com Kotlin 2.5.0.
+- #305 também SUCCESS 91/91; #308 é a validação mais recente e autoritativa.
+- Progresso estimado atualizado para 42% global: P0 57%, P1 45%, P2 23%, P3 0%. A Activity inicial está validada em emulador, mas MainPanel completo e hardware físico continuam pendentes.
