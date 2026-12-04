@@ -481,3 +481,24 @@ Esses testes ainda não existem e não estão aprovados.
 - Acrescentar à matriz de testes: OFFLINE-INTEGRITY-04 purge não elimina bytes/índice de cópia expirada adulterada; OFFLINE-INTEGRITY-05 substituição preserva bytes antigos adulterados e aceita nova cópia íntegra com SHA correto.
 - Global permanece 42,00%; ganho líquido aceito 0,00 p.p. nesta sessão até reconciliar critérios com pesos fixos não sobrepostos e validar fluxos P1 completos. Meta por conversa +5,00 p.p. reais, líquidos e comprovados permanece obrigatória e aberta; CI/APK isolados não contam como incremento.
 - Próxima prioridade após #374: fluxo Pedidos/Offline/ACK real da UI externa até MainActivity, aguardar readiness, ACK positivo exato antes de remover inbox, arquivo salvo validado por tamanho/SHA/TTL, persistência após STOPPED/recriação sem duplicar comandos. Não alterar arquitetura única de áudio.
+
+
+## Fixture corrections after CI #374 — 04/12/2026
+
+- CleanupWorker test now calculates SHA-256 from actual fixture bytes to test ordinary expiry of an intact file.
+- Tampered replacement test now uses the exact `replacement.mp3` document accepted by OfflineTestAudioProvider.
+- OFFLINE-INTEGRITY-04/05 assertions remain strict and await the next CI.
+
+## CHECKPOINT 04/12/2026 — CI #374 e correção dos fixtures #376
+
+- CI #374 / run `47391488587` / commit `f5d21d0b25d631c4c48084007f54fae1137c6d2a`: falhou em `:app:connectedDebugAndroidTest`; compilação Kotlin/Compose passou. 43 instrumentados executaram; 41 passaram e 2 falharam. APK foi SKIPPED.
+- Falha `workerRemovesExpiredCopyWithoutNetworkOrUi`: fixture tinha SHA literal `test`, inválido. A política de integridade preservou corretamente o arquivo. Commit `2bb531f6ea1430cabf6165996c0ffc07b1afaf92` substituiu por SHA-256 calculado dos bytes reais, mantendo o cenário de expiração de arquivo íntegro.
+- Falha `replacingTamperedCopyPreservesPreviousBytesAndAcceptsNewVerifiedCopy`: URI terminava em `replacement-preserve.mp3`, enquanto o provider permite apenas `replacement.mp3`. Commit `e445bdf7030b3fd4d205955060bdccca0e0c1129` alinhou o nome do documento sem reduzir assertions.
+- CI #376 / run `47393404902`, SHA `e445bdf7030b3fd4d205955060bdccca0e0c1129`: em andamento. Checkout/JDK/SDK/Emulator/Gradle concluídos; compilação ainda estava em execução na última consulta. Não fazer push enquanto ativa.
+- Auditoria MainActivity: readiness é separado por domínio, mas a carga de Requests e Offline marca readiness mesmo se a leitura falhar. Próxima correção deverá distinguir sucesso/falha, exibir erro recuperável e impedir comando de ser tratado como pedido inexistente ou ACK positivo falso.
+- `PrepareRequestAsNext` já remove pedido apenas após `RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)`. `SaveRequestOffline` chama `saveDirectAudio`; após sucesso atualiza biblioteca e mantém inbox original. Preservar esses contratos.
+- A UI externa despacha Open/Prepare/Add/SaveOffline e Play/Remove/Refresh; os testes cobrem callbacks e buffer antes da criação do consumer. Ainda falta teste ponta a ponta do efeito real em MediaController/store através de MainActivity STOPPED/recriada, sem perda nem duplicação.
+- Risco adicional: `playOfflineCopy` verifica existência do arquivo, mas deve revalidar via `OfflineRequestStore.findAny(requestId)` (tamanho + SHA) em IO antes de playback externo, sem criar novo player/sessão.
+- Global oficial: 42,00%; fases P0/P1/P2/P3 = 57/45/23/0, pesos 40/35/15/10. Ganho funcional aceito nesta conversa: 0,00 p.p.; correções de fixtures/CI não contam. A meta +5,00 p.p. não foi atingida. A métrica ainda não possui pesos individuais fixos por critério; não fabricar percentual.
+- Próxima ação: aguardar #376, inspecionar XMLs com contagens e failures/errors/skipped, conferir artifact de relatórios, APK, tamanho e SHA do APK para o SHA #376. Se falhar, corrigir erro exato sem remover asserts.
+- Restrições: Android APK apenas, branch `feature/android-foundation`, minSdk 23; sem main/merge/Windows/serviços pagos/root/Shizuku; uma LocalAudioService, uma MediaSession e uma arquitetura ExoPlayer; nenhuma alegação de homologação física HDMI/USB-C/DP Alt Mode/DeX.
