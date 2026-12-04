@@ -2020,3 +2020,12 @@ Registro consolidado mais recente: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD-2
 ## Plano de homologação funcional
 
 Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
+
+
+## 03/12/2026 — Regime de entrega acelerada
+
+- O usuário informou que o projeto está muito atrasado em relação ao prazo e solicitou aceleração máxima com qualidade, pesquisa de melhor tecnologia e ideias de repositórios open source, mantendo continuidade até próximo do limite de cada conversa.
+- Regra: priorizar caminho crítico P0, reutilizar soluções maduras com licença verificada, reduzir retrabalho/ciclos CI, agrupar alterações coesas, manter testes e não trocar qualidade por velocidade. Não introduzir serviços pagos sem autorização.
+- Pesquisa inicial: AOSP CTS MultiDisplayActivityLaunchTests e ActivityOptions API26+/preflight API29+; Android Performance Samples (JankStats/Macrobenchmark/Perfetto); Media3 MediaSessionService para sessão única. android-desk/scrcpy e MagicDesk são referências, não dependências adequadas ao APK comum/minSdk 23.
+- #284 (run 47249672957) e #285 (run 47249677675) estavam em andamento; última CI verde #283, 83/83. Último código SHA 1ebc16d. Progresso permanece 40%/60% sem aumento enquanto CI estiver pendente.
+- Documento: docs/ANDROID_ACCELERATED_DELIVERY.md.
