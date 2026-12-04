@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,11 +21,13 @@ class ExternalDesktopSessionStoreTest {
 
     @Test
     fun activeCollectorObservesWorkspaceCommandThroughStateFlow() = runBlocking {
+        // Establish a known distinct value so this test is independent of execution order.
+        ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
         val received = async(start = CoroutineStart.UNDISPATCHED) {
             ExternalDesktopSessionStore.snapshot.drop(1).first()
         }
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace("Bíblia"))
-        assertEquals("Bíblia", received.await().section)
+        assertEquals("Bíblia", withTimeout(2_000) { received.await() }.section)
     }
 
     @Test
