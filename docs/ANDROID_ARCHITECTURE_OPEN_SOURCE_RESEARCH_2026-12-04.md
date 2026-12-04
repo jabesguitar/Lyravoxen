@@ -450,3 +450,8 @@ Build #318 (47259530600) passou 102/102 testes: 78 unitários + 24 instrumentado
 ## 14.5 Hardening #319 em validação
 
 AndroidPowerMonitor.start() agora marca started somente depois de registrar receiver e thermal listener; em falha, desfaz callbacks e listeners, limpa callback e permite nova tentativa. Teste instrumentado usa ContextWrapper que falha uma vez no registerReceiver e confirma retry. Run #319 precisa concluir para validar.
+
+
+### Limite atual da camada de energia
+
+DevicePowerRepository observa e distribui estado térmico/energia; isso não reduz, por si só, CPU, animações ou trabalho de rede. Hoje a política altera polling de pedidos na MainActivity; `reduceVisualEffects` e `deferNonEssentialWork` ainda precisam ser conectados a trabalho realmente não essencial. Próximo lote deve aplicar essas flags de forma explícita e testada, sem atrasar áudio, sincronização crítica, comandos ao vivo ou ACK.
