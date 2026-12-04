@@ -1256,3 +1256,11 @@ Run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: compilação Kotl
 - Não criar três layouts independentes: mesmo design system; janela decide geometria e perfil LITE/BALANCED/PREMIUM decide orçamento de efeitos/cache/preload/concorrência.
 - Bandas iniciais de RAM <=3GB / 3–6GB / >=6GB são apenas hipóteses para testes, nunca limiares definitivos. low-RAM/memória pressionada/thermal status podem forçar downgrade. largeMemoryClass não é RAM física; wide gamut não mede GPU.
 - CI #327 continua in_progress: compilação passou, instrumented tests ativos. Branch HEAD documental depois das atualizações: cc99c88eb9effaf793084a67f7b0a544208fd0ee.
+
+
+## Último checkpoint desta conversa — 04/12/2026
+- Exigência DeX adaptativa registrada em spec, memória, comando, roadmap, build index, funcional test plan, visão de produto e paridade.
+- Auditoria de teste confirmou que DesktopPerformanceProfileTest atual não testa detect(); cobre enum e instâncias manuais. Próximo lote deve extrair policy pura e testar sinais reais simulados.
+- CI #327 run 47268265723: Kotlin/Compose compile SUCCESS; etapa de instrumented tests ainda IN_PROGRESS na última consulta; sem artifacts publicados (total_count 0). Não declarar build verde.
+- Último HEAD documental da branch nesta consulta: feb067915e5ca89cea96875718d02f82d6269379. SHA de código sob teste: 3969fa177d84337400d5bd28f8c227c3b41c0fd1.
+- Próxima ação: fechar #327. Depois implementar perfil adaptativo real e testes de policy, integração térmica e layout independente do tier. Global 42% mantido.
