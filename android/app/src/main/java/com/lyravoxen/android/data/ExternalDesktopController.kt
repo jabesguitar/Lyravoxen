@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.content.pm.ApplicationInfo
+import android.util.Log
 import android.view.Display
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -111,6 +113,8 @@ class ExternalDesktopController(
         }
     }
     private var presentation: DesktopPresentation? = null
+    private var presentationFrameHealthMonitor: FrameHealthMonitor? = null
+    private var lastFrameHealthSnapshot: FrameHealthSnapshot? = null
     private var started = false
     private var manuallyHidden = false
     private var snapshot = DesktopSnapshot()
@@ -131,6 +135,26 @@ class ExternalDesktopController(
 
     /** Internal state probe used by Android instrumentation tests. */
     internal fun activePresentationDisplayIdForTest(): Int? = presentation?.display?.displayId
+
+    /** Last external-window frame counters, exposed only to instrumentation tests. */
+    internal fun lastFrameHealthSnapshotForTest(): FrameHealthSnapshot? = lastFrameHealthSnapshot
+
+    private fun startPresentationFrameTracking(value: DesktopPresentation) {
+        stopPresentationFrameTracking()
+        val window = value.window ?: return
+        val monitor = FrameHealthMonitor()
+        if (monitor.start(window)) presentationFrameHealthMonitor = monitor else monitor.close()
+    }
+
+    private fun stopPresentationFrameTracking() {
+        val monitor = presentationFrameHealthMonitor ?: return
+        lastFrameHealthSnapshot = monitor.stop()
+        if (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            lastFrameHealthSnapshot?.let { Log.d("LyravoxenExternalFrameHealth", it.toDebugSummary()) }
+        }
+        monitor.close()
+        presentationFrameHealthMonitor = null
+    }
 
     fun close() {
         if (started) {
@@ -174,6 +198,7 @@ class ExternalDesktopController(
 
     private fun handlePresentationStopped(displayId: Int) {
         if (presentation?.display?.displayId != displayId) return
+        stopPresentationFrameTracking()
         presentation = null
         // Android can dismiss a Presentation itself when focus/eligibility changes.
         // Clear the stale reference and recover if the display is still available.
@@ -187,6 +212,7 @@ class ExternalDesktopController(
     private fun dismissPresentation() {
         val old = presentation
         presentation = null
+        stopPresentationFrameTracking()
         runCatching { old?.dismiss() }
     }
 
@@ -216,6 +242,7 @@ class ExternalDesktopController(
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
+                startPresentationFrameTracking(it)
             }
         }.onFailure {
             dismissPresentation()
@@ -226,8 +253,7 @@ class ExternalDesktopController(
     fun toggle(): String {
         if (presentation != null) {
             manuallyHidden = true
-            runCatching { presentation?.dismiss() }
-            presentation = null
+            dismissPresentation()
             return "Desktop Lyravoxen fechado no monitor externo."
         }
         manuallyHidden = false
@@ -237,10 +263,11 @@ class ExternalDesktopController(
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
                 it.show()
+                startPresentationFrameTracking(it)
             }
             "Desktop Lyravoxen aberto no monitor externo."
         }.getOrElse {
-            presentation = null
+            dismissPresentation()
             "Não foi possível abrir o desktop externo: ${it.message}"
         }
     }
