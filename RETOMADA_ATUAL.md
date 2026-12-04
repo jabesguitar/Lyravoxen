@@ -1,3 +1,13 @@
+# PROGRESSO PARCIAL BUILD #273 — COMPILAÇÃO E UNITÁRIOS OK
+
+- Run 47242741694 / SHA `66bb72ee5a13b4e080110109e2d1c78926b24434`.
+- `:app:compileDebugKotlin`, `:app:testDebugUnitTest` e `:app:compileDebugAndroidTestKotlin` concluíram sem erro; Gradle registrou `BUILD SUCCESSFUL` na fase de compile + unitários.
+- O fluxo avançou para dexing/instalação/testes instrumentados. D8 registrou os avisos Kotlin metadata já vistos em #269. Houve mensagem inicial `Unable to connect to adb daemon on port 5037`, mas o workflow continuou para tarefas Gradle; verificar se foi transitória.
+- Estado final do run ainda `in_progress` na última consulta. Sem confirmação de instrumentados, APK ou conclusão do workflow.
+- Próximo: aguardar conclusão #273; revisar XML, instrumentados, APK e SHA. Não marcar sucesso completo antes disso.
+
+---
+
 # OBSERVAÇÃO DE TOOLCHAIN — AVISOS D8/R8 EM METADADOS KOTLIN
 
 - Criado `docs/ANDROID_KOTLIN_D8_R8_COMPATIBILITY_AUDIT_2026-12-03.md`.
