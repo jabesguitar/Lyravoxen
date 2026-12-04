@@ -432,3 +432,13 @@ CI #365: 35/37 instrumentados aprovados; 2 falhas; APK ignorado. Relatórios: ar
 
 #368: run `47382783994`, failure em `ExternalDesktopController.kt:1048`; sem instrumentação/APK.  
 #369: run `47383372414`, SHA `2b12bba9774b75588c94118430e30d70e99c3858`, ainda em andamento na instalação do emulador, sem resultado funcional.
+
+
+## Risco adicional identificado — readiness dos comandos P1-06
+
+MainActivity inicia em paralelo o collector do ExternalDesktopActionBus e a carga inicial da inbox/OfflineRequestStore. Se um comando chegar antes da carga, o lookup imediato pode falhar e descartar a operação. Adicionar casos:
+- CMD-READY-01: SaveRequestOffline recebido antes de Requests inicializar; deve aguardar, encontrar o pedido e processar.
+- CMD-READY-02: Play/Remove/Refresh recebido antes de OfflineRequestStore inicializar; deve aguardar e processar após carga.
+- CMD-READY-03: falha ao ler store; liberar gate com erro visível, manter inbox e não confirmar ACK falso.
+- CMD-READY-04: Activity recriada enquanto comando está pendente; consumidor novo deve retomar sem duplicar efeito.
+Esses testes ainda não existem e não estão aprovados.
