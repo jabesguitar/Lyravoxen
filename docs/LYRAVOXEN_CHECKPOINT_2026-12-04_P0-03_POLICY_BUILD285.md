@@ -43,3 +43,8 @@ Pesos: P0 40%, P1 35%, P2 15%, P3 10%. A fórmula e os critérios de saída est�
 
 ## Continuidade
 O requisito de gráfico em toda etapa importante e passagem de conversa foi incorporado a `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md`, roadmap, build index, paridade, plano de testes e memória cronológica. Sempre recalcular com evidências e mostrar também o percentual restante.
+
+## Registro documental posterior
+- A memória cronológica, protocolo, roadmap, build index, paridade e plano funcional receberam o requisito de gráfico de progresso por marco e passagem de conversa.
+- `RETOMADA_ATUAL.md` foi atualizado no commit `421123f5d2252e35a8b0f3f75bfee580714a2f2f`, registrando o HEAD verificado antes da atualização (`b9a725b09fdf509f6288c77b61ba04281f92e812`) e o estado de #285.
+- O checkpoint mantém 40% como última estimativa validada; não houve incremento por falta de CI final da política.
