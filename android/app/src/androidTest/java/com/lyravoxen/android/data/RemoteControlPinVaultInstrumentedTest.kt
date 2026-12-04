@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,7 +70,7 @@ class RemoteControlPinVaultInstrumentedTest {
 
     @Test
     fun concurrentSavesDoNotCorruptEncryptedValue() = runBlocking {
-        val first = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { vault.save("2468") }
+        val first = async(Dispatchers.IO) { vault.save("2468") }
         val second = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { vault.save("8642") }
 
         assertTrue(first.await())
