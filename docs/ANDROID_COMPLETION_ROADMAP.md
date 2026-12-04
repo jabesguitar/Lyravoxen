@@ -20,7 +20,7 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 - APK Android já compila; build #280 passou com 59 testes unitários + 24 instrumentados (83/83), zero falhas/erros/ignorados.
 - minSdk 23 mantido; DataStore 1.2.1 integrado; sete preferências simples migradas; PIN/token mantidos no Android Keystore.
 - Media3/ExoPlayer + MediaSession, biblioteca de músicas/letras, Bíblia/cache, Pedidos, cópias offline e Presentation multi-display estão presentes em diferentes níveis de implementação e cobertura automatizada.
-- JankStats mede a janela principal; monitor dedicado da Presentation foi adicionado e aguarda CI #281–#283.
+- JankStats mede a janela principal; monitor dedicado da Presentation foi implementado e validado no build #283 (83/83 testes).
 - **Não é correto declarar o projeto concluído agora.** Desktop externo ainda depende do lifecycle da MainActivity; a paridade com o Windows ainda tem módulos incompletos; não há aparelho físico homologado nesta matriz.
 
 ## Trilhas de entrega
@@ -29,7 +29,7 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 | ID | Entrega | Estado em 04/12 | Critério de saída |
 |---|---|---|---|
 | P0-01 | DataStore / migração de settings | CI #280 aprovado (83/83) | preservar dados e SAF após reinício/upgrade em aparelhos |
-| P0-02 | Frame Health na Presentation externa | código enviado; #281–#283 pendentes | CI verde, tracker inicia/encerra sem leak |
+| P0-02 | Frame Health na Presentation externa | concluído em #283; 83/83 testes, lifecycle start/stop verificado | acompanhar métricas em uso real e validar sem leak em hardware |
 | P0-03 | Desktop externo independente do lifecycle do telefone | pendente; Presentation fecha em Activity.ON_STOP | Activity própria API26+; Presentation fallback API23–25; display simulado passa |
 | P0-04 | Recuperação de display | parte implementada/testada em Presentation | hot-plug, mudança de modo/densidade, sleep/wake sem janela fantasma |
 | P0-05 | Freeze/ANR/Memory/Thermal Guardian | base parcial | callbacks/I/O auditados, caches limitados, headroom API30+/thresholds API35+ com fallback, logs agregados debug |
@@ -38,7 +38,7 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 | P0-08 | Release candidate instalável | APK debug atual; assinatura/release ainda não homologada | pacote versionado, assinatura definida, instalação/upgrade/backup verificados |
 
 
-| P0-09 | Compatibilidade Kotlin/D8/R8 | avisos de metadata Kotlin 2.5.0 no D8 9.1.31; #280 passou, #281/#282 ainda em execução | resolver ou justificar com evidência oficial; APK sem erro de dexing e testes completos |
+| P0-09 | Compatibilidade Kotlin/D8/R8 | avisos de metadata Kotlin 2.5.0 no D8 9.1.31; #280–#283 concluíram SUCCESS, manter análise comparativa | resolver ou justificar com evidência oficial; APK sem erro de dexing e testes completos |
 
 ### P1 — Fluxos essenciais de uso no evento
 | ID | Entrega | Estado conhecido | Critério de saída |
@@ -88,7 +88,12 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 4. Completar P2 em lotes sem bloquear a estabilização do núcleo; registrar explicitamente o que é paridade avançada ainda pendente.
 5. Só declarar conclusão final após critérios P0/P1, paridade que o usuário definiu como obrigatória e homologação dos aparelhos-alvo.
 
-## Estimativa honesta
+## Estimativa de progresso (04/12/2026)
+
+Estimativa ponderada do projeto completo: **40% concluído / 60% restante**. Não é uma métrica automática do GitHub; é uma avaliação de engenharia com os pesos: P0 estabilidade/versão candidata 40%, P1 fluxos essenciais 35%, P2 paridade ampliada 15%, P3 homologação física 10%. Progresso por trilha: P0 50%, P1 45%, P2 23%, P3 0%. A fórmula ponderada resulta em aproximadamente 40%. As percentagens incluem implementação, testes e homologação aplicáveis; não significam que 40% do código foi escrito. Atualizar após cada marco e recalcular quando os critérios de saída mudarem.
+
+O marco #283 concluiu o monitor de frames da Presentation com 59 testes unitários + 24 instrumentados (83/83), zero falhas/erros/ignorados. APK artifact 15798450042; SHA-256 b3537e371175a2174737b4943e0036567fbfb7b2fe8aec34cb117fefc05029d2. Runs #281–#283 SUCCESS. A independência do desktop externo da MainActivity continua pendente.
+
 Não fixar prazo em dias antes de fechar P0-03 e revisar cada P1. Há trabalho de várias etapas de implementação e validação; não é apenas uma compilação restante. O núcleo Android e vários serviços já existem, então não é reconstrução do zero. O maior risco de escopo é paridade completa com o Windows (voz, reconhecimento local, fontes de letras, servidor LAN, backup e integração direta), além da compatibilidade física de vídeo externo.
 
 ## Comando de retomada
@@ -101,3 +106,7 @@ A arquitetura da Activity externa API26+ e fallback Presentation API23–25 foi 
 ## Plano de homologação funcional
 
 Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
+
+## Continuidade permanente
+
+Seguir obrigatoriamente [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](CONTINUITY_AND_QUALITY_PROTOCOL.md) em toda conversa e etapa. O comando de retomada deve ler os registros, confirmar HEAD/Actions e continuar do primeiro bloqueador pendente.
