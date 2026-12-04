@@ -1,3 +1,12 @@
+## Atualização posterior — PIN vault serializado
+
+- #268/run 47241857183 / commit cff2b8b5: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados; APK 15791519289; reports 15791329667.
+- #269/run 47241884724 / commit 76f80d67: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados; APK 15792686351; reports 15792376196. Mutex e serialização do RemoteControlPinVault validados até esse SHA.
+- Correção de contagem: #259 tem 56 unitários + 17 instrumentados (73 no total), não 52 unitários.
+- #271 falhou na chamada async sem receiver; #273 para a correção 66bb72e ainda em andamento.
+
+---
+
 ## Atualização de CI — após análise dos XMLs
 
 - #259 / run 47241403491 / `194d9628`: SUCCESS, 52 unitários + 17 instrumentados; zero falhas/erros/ignorados. APK 15790724697; reports 15790999509.
