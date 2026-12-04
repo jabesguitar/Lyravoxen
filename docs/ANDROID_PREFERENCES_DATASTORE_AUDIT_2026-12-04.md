@@ -1,3 +1,14 @@
+## Atualização 04/12/2026 — integração da MainActivity enviada; CI #280 pendente
+
+- Build #276 / run 47244688745 terminou SUCCESS no SHA df2d97fa797840f8db41db303228238377b2ccc6, validando DataStore 1.2.1 com minSdk23 e gerando APK/relatórios. Não valida as alterações posteriores da MainActivity.
+- MainActivity migrou as sete preferências simples para AndroidSettingsRepository. A tela aguarda a primeira emissão do Flow (produceState) e só libera o workspace após hidratação/migração; gravações usam APIs suspend em coroutines. Busca final não encontrou SharedPreferences direto no arquivo.
+- Commits: f58d70e, b369a9d, c13c9d9 e 80b282c2c404c7b668fa6401dd3c67a40d2cf30a.
+- Build #280 / run 47246454914 testa 80b282c e estava in_progress; sem artifacts na última consulta. Resultado não aprovado até SUCCESS e inspeção dos XMLs/APK.
+- O inventário e allow-list não mudaram: somente light, pc_address, offline_request_ttl_days, requests_url, requests_auto, local_audio_uris e local_audio_name. PIN/token e ciphertexts permanecem nos cofres Keystore; SAF, stores JSON e Media3 permanecem separados.
+- Próxima ação: fechar #280; se verde, validar persistência pós-restart e preservar grants SAF em teste; se falhar, corrigir somente a causa observada.
+
+---
+
 # Auditoria de preferências Android e plano seguro de DataStore
 
 **Data da auditoria:** 03/12/2026  
