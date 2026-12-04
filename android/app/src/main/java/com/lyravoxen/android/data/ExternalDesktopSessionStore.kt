@@ -22,16 +22,30 @@ object ExternalDesktopSessionStore {
     var activeDisplayId: Int? = null
         private set
 
+    @Volatile
+    var pendingDisplayId: Int? = null
+        private set
+
     fun update(value: DesktopSnapshot) {
         mutableSnapshot.value = value
     }
 
+    fun markLaunchRequested(displayId: Int) {
+        pendingDisplayId = displayId
+    }
+
+    fun clearPendingLaunch(displayId: Int) {
+        if (pendingDisplayId == displayId) pendingDisplayId = null
+    }
+
     fun markActivityOpened(displayId: Int) {
+        pendingDisplayId = null
         activeDisplayId = displayId
     }
 
     fun markActivityClosed(displayId: Int) {
         if (activeDisplayId == displayId) activeDisplayId = null
+        clearPendingLaunch(displayId)
     }
 
     fun requestClose() {
