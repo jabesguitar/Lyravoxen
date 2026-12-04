@@ -276,3 +276,8 @@ Plano imediato Android-only: criar RemoteControlPinVault AES/GCM + Android Keyst
 O código agora migra `pc_pin` para AES/GCM com Android Keystore em `RemoteControlPinVault`; o texto legado só é removido depois de commit confirmado. MainActivity carrega assincronamente e salva com debounce 600ms; operações do vault serializadas com Mutex em Dispatchers.IO. Testes instrumentados cobrem round-trip sem plaintext, migração e clear. Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06.
 
 **Ainda pendente de CI.** A proteção em repouso não corrige o transporte: `RemoteControlClient` ainda envia PIN em GET query e permite HTTP. Remediação integral requer servidor Windows aceitar POST/body ou Authorization header + TLS/pairing; Windows continua fora do escopo autorizado. Ver `docs/ANDROID_SECURITY_AUDIT_2026-12-04.md`.
+
+
+### Evidência CI #344 e correção de teste — 04/12/2026
+
+O código de produção passou compilação Kotlin. Falha instrumentada isolada: PackageInfo.activities era null porque o teste solicitou getPackageInfo(packageName, 0), sem PackageManager.GET_ACTIVITIES. Manifesto confirma MainActivity e ExternalDesktopActivity. Teste corrigido em 4470d19; nenhuma verificação removida. Aguardar CI #345 completa antes de considerar cache/guardian aceito. Não atribuir à CI #344 aprovação de APK: geração foi ignorada após falha.

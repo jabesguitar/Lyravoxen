@@ -343,3 +343,8 @@ CI #87 aprovado após retry de HTTP 429 transitório no Maven Central. Artefato 
 - Não interpretar IN_PROGRESS como sucesso ou falha. Integração GitHub conectada não expõe cancelamento nem workflow_dispatch; não foi possível forçar retry pelo agente. Aguardar atualização ou cancelar/reexecutar #344 pelo GitHub Actions UI se continuar sem heartbeat.
 - HEAD documental anterior: `3ac990ea057978dff0dd474be6d752572f945987`; commit funcional alvo permanece `d847356f0a4bd47118fec0fcf82f5d73415efaa6`.
 - Progresso global permanece 42%; sem aumento enquanto o gate estiver inconclusivo.
+
+
+### Gate CI #344 — 04/12/2026
+
+O teste de cache real falhou por metadados incompletos na consulta PackageInfo (flag GET_ACTIVITIES omitida); produção compilou e manifesto registra Activity principal e Activity externa. Correção no commit 4470d19; CI #345 pendente. Não declarar suporte físico HDMI/USB-C com base em overlay display de emulador. Só enumerar display que o Android reportar e manter fallback Presentation/Activity já existente.

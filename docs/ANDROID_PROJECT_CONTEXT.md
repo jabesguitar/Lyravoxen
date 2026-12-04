@@ -455,3 +455,8 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #160 corrigiu o teste para criar Intent com instrumentation.context e aplicar AppOp ao pacote de instrumentação. A lógica de produção não foi alterada.
 - Relatório de teste #159: artifact 15740546652. D8 mostrou warnings de Kotlin metadata/R8, mas não causou a falha.
 - Próxima validação: #160 precisa passar no ciclo completo de Presentation (abrir, host stop/resume, remover display).
+
+
+### Continuidade Android — 04/12/2026
+
+Escopo permanece Android APK único, minSdk23, sem desktop Windows/PC, sem alterar main ou fazer merge. CI #344 demonstrou compilação Kotlin e setup SDK/Gradle/KVM aprovados; instrumentação falhou por bug no teste PackageInfo GET_ACTIVITIES, corrigido em 4470d19. CI #345 em execução; 42% permanece referência até validação completa. Próximo lote: detecção de teclado/mouse/trackpad e UX de foco/hover/clique/scroll, preservando DesktopKeyPolicy, áudio, MediaSession, letras, projeção, fila e ACKs.

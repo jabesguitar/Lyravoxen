@@ -502,3 +502,8 @@ O lote D já está no SHA funcional acima: DesktopAppIconCache zero budget faz e
 Depois da CI: analisar XMLs, contagem total, falhas/erros/ignorados, APK bytes e SHA-256. Se falhar, corrigir sem remover testes. Se verde, próximo lote P0-06: InputManager.InputDeviceListener API16+, InputDevice.supportsSource para teclado/mouse/trackpad, isExternal API29+ com fallback API23–28, foco visível, Tab/setas/Enter, hover, clique direito, scroll, testes hot-plug. Preservar atalhos DesktopKeyPolicy já existentes.
 
 Progresso global: 42% /58% até gate e reconciliação ponderada. Não inflar. Nenhuma homologação física.
+
+
+### Comando adicional de retomada — estado 04/12/2026
+
+CONTINUAR SEM RECOMEÇAR: verificar primeiro CI #345 run 47359239111 (commit 4470d19b7a260dca33007dc5b055edb12bbc1e22), coletar jobs/logs/XMLs/artifacts; exigir 132/132, APK, tamanho e SHA-256. #344 falhou em 1 teste porque getPackageInfo(packageName, 0) não preenche activities; correção usa PackageManager.GET_ACTIVITIES. Se #345 falhar, diagnosticar log e corrigir sem remover testes. Se verde, trabalhar em lote substancial InputManager/InputDevice hot-plug, classificação keyboard/mouse/trackpad, foco visível, Tab/Shift+Tab/setas/Enter, hover, clique direito/contexto e scroll; preservar atalhos atuais. Atualizar dez documentos, roadmap, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e comando de retomada; um commit funcional por lote; sem alterar main/merge/Windows; minSdk23/APK único; percentual só por critérios verificados, sem homologação física fictícia.

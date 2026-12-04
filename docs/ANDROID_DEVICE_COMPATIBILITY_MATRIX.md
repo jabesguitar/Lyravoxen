@@ -161,3 +161,8 @@ Fontes oficiais: https://www.samsung.com/br/apps/samsung-dex/ · https://www.sam
 - Pixel 6/7 e anteriores não têm DP Alt Mode segundo as informações oficiais/comunitárias consultadas; não assumir que USB-C físico significa vídeo.
 
 Fontes oficiais: https://support.google.com/pixelphone/answer/2865484?hl=pt-BR · https://store.google.com/au/magazine/pixel-feature-drop-june-2024?hl=en-GB
+
+
+### Estado de validação — 04/12/2026
+
+CI #344 foi executada em emulador API 35: 131/132 testes passaram; falha única de teste corrigida em 4470d19; CI #345 pendente. Não converter resultado de emulador em homologação dos Moto G32/G9/G7, Xiaomi Note 13 ou Samsung antigo. Próximo ensaio físico deve identificar modelo/Android e periféricos, e classificar suporte de saída de vídeo somente quando Android enumerar display real.

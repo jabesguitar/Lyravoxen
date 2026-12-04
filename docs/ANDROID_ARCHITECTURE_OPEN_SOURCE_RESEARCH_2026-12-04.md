@@ -460,3 +460,8 @@ DevicePowerRepository observa e distribui estado térmico/energia; isso não red
 ## 14.6 Evidência de validação #319
 
 Build #319 (47260568004) passou 104/104 testes: 79 unitários + 25 instrumentados. O teste instrumentado confirmou rollback e retry real após falha de registerReceiver; APK e relatórios foram enviados. A camada de energia agora tem monitor process-scoped, leases e start transacional. Próximo foco: DesktopRepository e updates por domínio.
+
+
+### Pesquisa de entrada física — 04/12/2026
+
+Base oficial para o próximo lote: InputManager.registerInputDeviceListener (API16+) informa add/remove/change; InputDevice.supportsSource e fontes SOURCE_KEYBOARD/SOURCE_MOUSE/SOURCE_TOUCHPAD permitem classificar capacidades. SOURCE_TOUCHPAD aparece junto de SOURCE_MOUSE em getSources(), portanto não classificar trackpad como mouse simples. InputDevice.isExternal só existe API29+, com estado external desconhecido em API23–28; não bloquear funcionalidade por isso. MotionEvent ACTION_HOVER_* e ACTION_SCROLL cobrem hover e rodas/eixos. Compose oferece foco padrão Tab/Shift+Tab e setas; preservar comportamento nativo em TextField e só interceptar atalhos já definidos. Referências: https://developer.android.com/reference/android/hardware/input/InputManager ; https://developer.android.com/reference/android/view/InputDevice ; https://developer.android.com/reference/android/view/MotionEvent ; https://developer.android.com/develop/ui/compose/touch-input/focus/focus-traversal ; https://developer.android.com/codelabs/large-screens/add-keyboard-and-mouse-support-with-compose.

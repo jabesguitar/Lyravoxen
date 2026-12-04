@@ -327,3 +327,8 @@ A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão
 
 - Run 47357057877 / job 145124288744 / commit d847356f0a4bd47118fec0fcf82f5d73415efaa6. Última consulta: IN_PROGRESS, sem atualização desde 14:44:04Z; compilação Kotlin permanece IN_PROGRESS desde 14:44:36Z. Sem artifacts nem logs acessíveis durante execução.
 - Não classificar como sucesso/falha. A integração GitHub desta sessão não oferece cancelamento nem workflow_dispatch. Progresso permanece 42% até gate conclusivo.
+
+
+### Atualização de validação — 04/12/2026
+
+CI #344 (run 47357057877, commit d847356) compilou Kotlin/layout e passou setup SDK/Gradle/KVM, mas falhou em 1 dos 28 testes instrumentados. XMLs: 104 unitários aprovados + 27/28 instrumentados = 131/132, zero errors/skipped. A única falha era consulta PackageInfo sem GET_ACTIVITIES no teste do cache de ícones; não era falha de produção. Correção enviada no commit 4470d19b7a260dca33007dc5b055edb12bbc1e22. CI #345 (run 47359239111) está em execução; ainda não há APK/artifact/hash. Não avançar percentual: referência continua 42% até gate verde e critérios ponderados validados. Próxima etapa após CI verde: lote InputManager/InputDevice e navegação de periféricos.

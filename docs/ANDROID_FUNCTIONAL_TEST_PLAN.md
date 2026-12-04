@@ -378,3 +378,7 @@ Agrupar casos de teste por funcionalidade e risco; validar o conjunto completo e
 
 ## 04/12/2026 — Novos asserts de classificação adaptativa
 Os 13 testes DesktopPerformanceProfileTest agora devem provar: RAM/memoryClass estáveis preservam tier sob baixa memória disponível e thermal status elevado; flags de pressão ativam redução de cache/preload/concorrência; nenhuma mudança de fonte ou canvas. Commit A1 22250d2 aguarda CI.
+
+### Resultado CI #344 e reteste
+
+Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 falhou), total 131/132; zero errors e skipped. Causa: teste do cache consultava PackageInfo sem GET_ACTIVITIES; correção em 4470d19. CI #345 deve confirmar 132/132 e gerar APK, reports, tamanho e SHA-256. Não retirar o teste de trim/recovery nem afrouxar asserts.
