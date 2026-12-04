@@ -1,9 +1,13 @@
 package com.lyravoxen.android.data
 
 
+import android.app.ActivityManager
+import android.app.ActivityOptions
 import android.app.Presentation
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import com.lyravoxen.android.ExternalDesktopActivity
 import android.view.Display
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -89,6 +94,8 @@ object ExternalDesktopAudioBridge {
     @Volatile var onToggle: (() -> Unit)? = null
     @Volatile var onPrevious: (() -> Unit)? = null
     @Volatile var onNext: (() -> Unit)? = null
+    @Volatile var onSectionSelected: ((String) -> Unit)? = null
+    @Volatile var onBlockStep: ((Int) -> Unit)? = null
 }
 
 class ExternalDesktopController(
@@ -118,6 +125,7 @@ class ExternalDesktopController(
     private var started = false
     private var manuallyHidden = false
     private var snapshot = DesktopSnapshot()
+    private var requestedActivityDisplayId: Int? = null
 
     fun start() {
         if (started) return
@@ -130,6 +138,7 @@ class ExternalDesktopController(
 
     fun update(value: DesktopSnapshot) {
         snapshot = value
+        ExternalDesktopSessionStore.update(value)
         mainHandler.post { presentation?.update(value) }
     }
 
@@ -219,10 +228,13 @@ class ExternalDesktopController(
 
     private fun openIfAvailable() {
         if (!started || manuallyHidden) return
-        val hostIsActive = hostLifecycleOwner?.lifecycle?.currentState
-            ?.isAtLeast(Lifecycle.State.STARTED) == true
-        if (!hostIsActive) return
         val connected = findPresentationDisplay()
+        val activeDisplayId = ExternalDesktopSessionStore.activeDisplayId
+        if (activeDisplayId != null) {
+            val activeDisplay = displayManager.getDisplay(activeDisplayId)
+            if (activeDisplay?.isValid == true && activeDisplay.state == Display.STATE_ON) return
+            ExternalDesktopSessionStore.requestClose()
+        }
         val current = presentation
         if (current != null) {
             val currentDisplayId = runCatching { current.display.displayId }.getOrNull()
@@ -239,6 +251,10 @@ class ExternalDesktopController(
             dismissPresentation()
         }
         val display = connected ?: return
+        if (launchSecondaryActivityIfSupported(display)) return
+        val hostIsActive = hostLifecycleOwner?.lifecycle?.currentState
+            ?.isAtLeast(Lifecycle.State.STARTED) == true
+        if (!hostIsActive) return
         runCatching {
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
@@ -250,8 +266,51 @@ class ExternalDesktopController(
         }
     }
 
-    /** Toggles the single Lyravoxen desktop surface; avoids stacking a second Presentation on the same monitor. */
+    private fun launchSecondaryActivityIfSupported(display: Display): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        if (ExternalDesktopSessionStore.activeDisplayId == display.displayId ||
+            requestedActivityDisplayId == display.displayId
+        ) return true
+
+        val intent = Intent(appContext, ExternalDesktopActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val supportsFeature = appContext.packageManager.hasSystemFeature(
+            PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS
+        )
+        val preflight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                ActivityManager.isActivityStartAllowedOnDisplay(appContext, display.displayId, intent)
+            }.getOrDefault(false)
+        } else null
+        val mode = ExternalDisplayLaunchPolicy.resolve(
+            ExternalDisplayLaunchCapabilities(
+                apiLevel = Build.VERSION.SDK_INT,
+                supportsActivitiesOnSecondaryDisplays = supportsFeature,
+                activityLaunchAllowed = preflight
+            )
+        )
+        if (mode != ExternalDisplayLaunchMode.SECONDARY_ACTIVITY) return false
+
+        return runCatching {
+            val options = ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId)
+            requestedActivityDisplayId = display.displayId
+            appContext.startActivity(intent, options.toBundle())
+            true
+        }.onFailure {
+            requestedActivityDisplayId = null
+            Log.w("LyravoxenExternalDesktop", "Secondary Activity launch rejected; keeping Presentation fallback", it)
+        }.getOrDefault(false)
+    }
+
+    /** Toggles the single Lyravoxen desktop surface; avoids stacking a second external window. */
     fun toggle(): String {
+        if (ExternalDesktopSessionStore.activeDisplayId != null ||
+            requestedActivityDisplayId != null
+        ) {
+            ExternalDesktopSessionStore.requestClose()
+            requestedActivityDisplayId = null
+            return "Desktop Lyravoxen fechado no monitor externo."
+        }
         if (presentation != null) {
             manuallyHidden = true
             dismissPresentation()
@@ -260,6 +319,9 @@ class ExternalDesktopController(
         manuallyHidden = false
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
+        if (launchSecondaryActivityIfSupported(display)) {
+            return "Desktop Lyravoxen aberto em Activity independente no monitor externo."
+        }
         return runCatching {
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
@@ -279,6 +341,7 @@ class ExternalDesktopController(
 
     override fun onDisplayRemoved(displayId: Int) {
         mainHandler.post {
+            if (ExternalDesktopSessionStore.activeDisplayId == displayId) ExternalDesktopSessionStore.requestClose()
             if (presentation?.display?.displayId == displayId) dismissPresentation()
             // A dock may expose another eligible screen after one panel disappears.
             openIfAvailable()
@@ -287,6 +350,12 @@ class ExternalDesktopController(
 
     override fun onDisplayChanged(displayId: Int) {
         mainHandler.post {
+            if (ExternalDesktopSessionStore.activeDisplayId == displayId) {
+                val active = displayManager.getDisplay(displayId)
+                if (active == null || !active.isValid || active.state != Display.STATE_ON) {
+                    ExternalDesktopSessionStore.requestClose()
+                }
+            }
             // Handles power-state, mode and density changes as well as reconnects.
             if (presentation?.display?.displayId == displayId) {
                 // Refresh the Display object instead of trusting a cached instance after mode,
