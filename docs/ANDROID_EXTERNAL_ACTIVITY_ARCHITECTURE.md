@@ -1,0 +1,87 @@
+# Arquitetura proposta — Activity própria no display externo
+
+**Data:** 04/12/2026  
+**Estado:** especificação técnica para a próxima etapa; ainda não implementada nem aprovada por CI.  
+**Escopo:** Android-only, sem alterações Windows/PC, `main` ou merge.
+
+## Problema observado no código atual
+
+`ExternalDesktopController` cria uma `Presentation` para o display secundário e observa o lifecycle da Activity host. Em `Activity.ON_STOP`, fecha a Presentation. O teste instrumentado confirma esse contrato. Isso é adequado como fallback compatível, mas não atende ao requisito de manter o desktop Lyravoxen no monitor enquanto o usuário alterna para outros apps ou continua usando o telefone.
+
+## Caminho técnico para API 26+
+
+1. Verificar `PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS`; não presumir suporte pelo simples fato de existir HDMI/USB-C.
+2. Selecionar display público, válido, ligado e diferente do display da Activity host.
+3. Criar Intent explícito para `ExternalDesktopActivity`, não exportada, com `ActivityOptions.makeBasic().setLaunchDisplayId(displayId)`.
+4. API 29+: chamar `ActivityManager.isActivityStartAllowedOnDisplay(context, displayId, intent)` antes de iniciar; capturar `SecurityException`, `ActivityNotFoundException` e falhas OEM.
+5. API 26–28: método `setLaunchDisplayId` existe, mas não há o mesmo preflight público API29; usar tentativa protegida e fallback Presentation em qualquer recusa.
+6. A Activity externa deve ter lifecycle próprio, resizeable, UI adaptativa, JankStats na própria Window, e fechar ao remover/inutilizar o display.
+7. Não fechar a Activity externa apenas porque MainActivity recebeu `ON_STOP`. A gestão de display deve ser process-scoped/idempotente e responder a hotplug; fechar por ação explícita do usuário, remoção de display ou encerramento real da sessão.
+8. API 23–25: manter a Presentation atual, com a limitação de lifecycle documentada. Não elevar minSdk.
+
+## Estado compartilhado — requisito de arquitetura
+
+Não passar uma lambda Composable capturando estado de MainActivity para a Activity externa. Isso cria acoplamento e risco de referência à Activity destruída.
+
+Criar uma camada de sessão process-scoped (repository/ViewModel compartilhado) com:
+- `StateFlow<DesktopSnapshot>` para aba, música, intérprete, letras/blocos, Bíblia, pedidos e estado de áudio;
+- eventos tipados de UI (trocar aba, bloco anterior/próximo, play/pause, faixa anterior/próxima);
+- callbacks/eventos consumidos por um único owner da sessão;
+- atualização imutável/coalescida do snapshot, sem polling de UI;
+- persistência apenas dos dados necessários à recuperação, não de credenciais ou conteúdo sensível desnecessário.
+
+A Activity externa observa o StateFlow e emite eventos; MainActivity continua sendo a tela de controle. Se MainActivity for recriada, o repository mantém o último estado e reconecta o owner sem duplicar listeners.
+
+## Áudio
+
+- `LocalAudioService` continua como único proprietário do ExoPlayer e MediaSession.
+- MainActivity e ExternalDesktopActivity criam MediaController para a mesma SessionToken; nunca criar outro ExoPlayer na Activity externa.
+- Playback deve continuar durante troca de Activity/display e background, respeitando foreground service e políticas de áudio do Android.
+- A UI externa apenas envia comandos e observa estado.
+
+## Fallback e compatibilidade
+
+- API 26+ com feature e autorização de display: Activity própria.
+- API 26+ sem feature ou com restrição OEM/security: Presentation fallback, sem alegar independência.
+- API 23–25: Presentation.
+- Se o Android não expuser display secundário, não existe como criar HDMI por software; informar que o hardware/transporte não foi reconhecido.
+- DP Alt Mode continua dependente do modelo, SoC, firmware e dock. USB Host não gera sinal DisplayPort.
+- DisplayLink Direct não será integrado sem autorização escrita para runtime/redistribuição e custos.
+
+## Testes obrigatórios
+
+### Unitários
+- Política de seleção do display; display host nunca escolhido.
+- feature ausente/API <26 → Presentation.
+- API26+ feature presente → tentativa Activity.
+- API29+ bloqueio por `isActivityStartAllowedOnDisplay` → fallback seguro.
+- display removido, inválido, desligado ou trocado → encerrar/reavaliar sem duplicar Activity.
+- chamadas repetidas start/stop/toggle → idempotência.
+- reconexão após Activity host recriada → um owner, um MediaController por UI, uma MediaSession.
+
+### Instrumentados
+- Testar a política de Activity em display público/suportado pelo emulador ou hardware; overlay privado do teste de Presentation não prova permissão de lançamento de Activity.
+- Iniciar Activity no display secundário; verificar displayId.
+- Colocar MainActivity em background/ON_STOP; Activity externa continua visível e recebe input.
+- Navegar no telefone enquanto monitor externo continua atualizando.
+- Remover/reconectar display; verificar encerramento/recuperação.
+- Áudio ativo durante troca de Activity e tela; confirmar mesma sessão/player.
+- FrameHealth/JankStats inicia e encerra no lifecycle da Activity externa.
+- API23/25 fallback Presentation permanece aprovado.
+
+### Homologação física
+- Aparelhos com DP Alt Mode documentado e variantes exatas.
+- Samsung DeX/Ready For e demais OEMs somente como ambientes; não assumir API/feature uniforme.
+- Testar dock PD, HDMI/DP, 720p/1080p, teclado/mouse, sleep/wake, hotplug e áudio 30–60 min.
+
+## Fontes oficiais consultadas
+
+- `ActivityOptions.setLaunchDisplayId(int)`, API 26, e condição de `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS`: https://developer.android.com/reference/android/app/ActivityOptions
+- Política de lançamento em múltiplos displays e restrições de segurança; Android 10+ `isActivityStartAllowedOnDisplay`: https://source.android.com/docs/core/display/multi_display/activity-launch
+- Teste de ambientes multi-display AOSP: https://source.android.com/docs/core/display/multi_display/testing-dev-environment
+- Multi-window Android: https://developer.android.com/develop/ui/views/layout/support-multi-window-mode
+- MediaSessionService/background playback: https://developer.android.com/media/media3/session/background-playback
+
+## Decisão e status
+
+Esta é a arquitetura recomendada para satisfazer o requisito de independência. Não foi implementada ainda. A próxima alteração de código deve começar pela política pura/testável e o repository de sessão; só depois adicionar Activity/Manifest e integrar controller. Não migrar tudo de uma vez e não remover Presentation até a Activity externa ter CI e teste de fallback verde.
