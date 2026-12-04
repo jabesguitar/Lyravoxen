@@ -273,3 +273,7 @@ Entregar conjuntos de trabalho completos e coerentes, agrupando dependências, i
 
 ## CI #331/#332 — 04/12/2026
 #331 falhou apenas na compilação do teste por corrupção de token na linha 130; código principal compilou. Sem APK. Correção e ampliação para 13 testes no commit f86c1de98bd54247bc5a6c08bb902db8b9930ee6. #332 (47271611961) valida o commit corretivo; aguardava fim da compilação. Próximo lote após gate: integrar budget ao monitor térmico existente.
+
+
+## Atualização de execução — Lote A1
+A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão transitória e aguarda CI própria. Não aumentar percentual até aprovação e revisão dos gates. Próxima evolução: ComponentCallbacks2.onTrimMemory, DesktopDisplayModePolicy e integração térmica, sem polling excessivo ou redução da área útil.

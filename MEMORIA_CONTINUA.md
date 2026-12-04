@@ -2322,3 +2322,14 @@ A partir de 04/12/2026, trabalhar em lotes substanciais, coerentes e completos: 
 
 ## Arquitetura térmica já existente
 AndroidPowerMonitor, DevicePowerRepository, DevicePowerSnapshot e ThermalGuardHysteresis já existem; o repositório usa leases process-scoped compartilhados entre MainActivity e ExternalDesktopActivity. Próximo passo é integrar orçamento desktop a esse sistema existente, não duplicá-lo. Estado atual de performance ainda não está consumido pela interface externa.
+
+
+## 04/12/2026 — CI #332 aprovada; lote A1 enviado para CI
+
+CI #332 / run 47271611961 / SHA f86c1de98bd54247bc5a6c08bb902db8b9930ee6: SUCCESS. XMLs: 91 unitários +25 instrumentados =116/116, zero falhas/erros/ignorados; DesktopPerformanceProfileTest tem 13 casos aprovados. APK interno 17.453.242 bytes; SHA-256 091cca0d579b98f39a769d31c80fa61e0f96b09a981b909e0df919ae7b13c176; artifacts APK 15811679208 e reports 15811890799; expiração 18/12/2026.
+
+Lote A1 commit 22250d2160861b7eff8311643188f121da16a618: capacidade-base LITE/BALANCED/PREMIUM separada de pressão transitória. Memória disponível/lowMemory e thermal status não rebaixam o tier; alteram apenas cache, concorrência visual, preload e trabalho não essencial. Foram atualizados os 13 casos da DesktopPerformanceProfileTest. CI deste commit ainda não foi confirmada; inspecionar workflow, XMLs e APK antes de marcar A1 concluído.
+
+Pesquisa Android oficial: ComponentCallbacks2.onTrimMemory é preferível a polling repetitivo de memória; ActivityManager.isActivityStartAllowedOnDisplay oferece preflight API29+, sem dispensar SecurityException. Fontes: https://developer.android.com/topic/performance/memory/manage-app-memory e https://developer.android.com/reference/android/app/ActivityManager.
+
+Progresso global permanece 42% concluído / 58% restante até CI A1 e reconciliação objetiva do roadmap. Nenhum aparelho homologado fisicamente.
