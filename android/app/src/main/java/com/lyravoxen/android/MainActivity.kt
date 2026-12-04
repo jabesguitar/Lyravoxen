@@ -138,7 +138,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val settingsRepository = remember(context) { AndroidSettingsRepository(context) }
-    val persistedSettings by settingsRepository.settings.collectAsState(initial = null)
+    val persistedSettings by produceState<com.lyravoxen.android.data.LyravoxenSettings?>(initialValue = null, settingsRepository) {
+        settingsRepository.settings.collect { value = it }
+    }
     var settingsLoaded by remember { mutableStateOf(false) }
     val requestTokenVault = remember { RequestTokenVault(context) }
     val remotePinVault = remember { RemoteControlPinVault(context) }
