@@ -16,6 +16,25 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class OfflineRequestCleanupWorkerInstrumentedTest {
+
+    @Test
+    fun workerSucceedsOnFreshInstallWithoutCreatingOfflineCatalog() = runBlocking {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.filesDir, "offline-requests")
+        root.deleteRecursively()
+
+        try {
+            val worker = TestListenableWorkerBuilder<OfflineRequestCleanupWorker>(context).build()
+            val result = worker.doWork()
+
+            assertTrue("Cleanup worker must succeed when there is no offline catalog yet",
+                result is ListenableWorker.Result.Success)
+            assertFalse("A no-op cleanup must not create an empty offline directory", root.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun workerRemovesExpiredCopyWithoutNetworkOrUi() = runBlocking {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
