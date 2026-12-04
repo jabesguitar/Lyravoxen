@@ -885,3 +885,9 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - Agrega total frames, jank, frames >=700ms e duração máxima; callback sem I/O/Log/alocações por frame; logging agregado apenas em debuggable ao parar Activity.
 - Harness auxiliar com stubs/Kotlin 1.9.0 passou 6 assertions. CI Android/Gradle ainda não localizado. Não marcar aprovado até build com este HEAD.
 - JankStats monitora apenas a Window da MainActivity; Presentation externa não é coberta ainda.
+
+
+## 04/12/2026 — RemoteControlPinVault (CI pendente)
+- AES/GCM + Android Keystore; migração `pc_pin` plaintext para `pc_pin_enc_v1` após commit verificado; Mutex e Dispatchers.IO; MainActivity async + debounce 600ms.
+- Testes instrumentados: round-trip, migração, clear, concorrência. Commits a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c.
+- Não validado pelo #255. Transporte GET query/HTTP continua pendente e requer servidor Windows; documentado em docs/ANDROID_SECURITY_AUDIT_2026-12-04.md.
