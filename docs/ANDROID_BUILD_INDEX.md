@@ -1,3 +1,14 @@
+# ESTADO MAIS RECENTE — BUILD #280 / DATASTORE UI
+
+- Último commit de código: `80b282c2c404c7b668fa6401dd3c67a40d2cf30a`.
+- Build #280 / run [47246454914](https://github.com/jabesguitar/Lyravoxen/actions/runs/47246454914) testa o SHA acima; estava in_progress na última consulta. Sem artifacts ainda.
+- Último CI concluído: #276 / run [47244688745](https://github.com/jabesguitar/Lyravoxen/actions/runs/47244688745), SUCCESS no SHA df2d97fa797840f8db41db303228238377b2ccc6. APK artifact 15792522579; reports artifact 15794166622. Valida DataStore 1.2.1/minSdk23, não a integração MainActivity posterior.
+- MainActivity agora usa AndroidSettingsRepository/Flow, aguarda hidratação antes de liberar workspace e não contém acessos diretos a SharedPreferences. Commits f58d70e, b369a9d, c13c9d9, 80b282c. CI #280 é gate obrigatório.
+- Próxima ação: concluir #280, inspecionar JUnit/instrumentados e APK; depois continuar ExternalDesktopActivity API26+ / Presentation fallback API23–25, monitor de frames externo e Guardian térmico/memória/ANR.
+- Checkpoint: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DATASTORE_UI_MIGRATION.md.
+
+---
+
 # CHECKPOINT CORRENTE — API 23 / DATASTORE 1.2.1
 
 - HEAD documental confirmado: `5c077c1fa4efcada76f6ee77bc9644e24b5a47fc`.
