@@ -9,7 +9,7 @@
 
 - Build #310 — sucesso, código `32c8e0c45338e24ca029ca967f940ae602349462`.
 - APK #310 SHA-256: `d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61`.
-- Relatórios de testes #310 disponíveis; contagem total ainda não reextraída neste checkpoint.
+- Relatórios #310 reextraídos: 68 testes unitários + 24 instrumentados = 92, todos aprovados (0 falhas, 0 erros, 0 ignorados).
 - Build #311 — falhou na etapa agregada de compilação/testes, mas a compilação Kotlin passou. O relatório foi baixado e analisado: 70 testes unitários, 69 aprovados, 1 falha, 0 erros e 0 ignorados. A falha foi `typedDesktopActionsAreDeliveredWithoutRetainingUiOwners`: o Channel recebeu `StepLyricsBlock(delta=1)` residual quando o teste esperava `SelectWorkspace("Bíblia")`. Isso demonstrou que o canal buffered podia preservar eventos entre consumidores/testes sem identidade de sessão.
 - Build #311 não chegou aos testes instrumentados nem à geração do APK.
 - Artefato de relatórios #311: ID `15804995758`, SHA-256 `28444ab8ede431fd0bc1777b3b0bed97c1bd4569b3cb1f00a44e454f76c5e099`, expira em 18/12/2026.
