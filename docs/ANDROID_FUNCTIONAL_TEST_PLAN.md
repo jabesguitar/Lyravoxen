@@ -226,3 +226,11 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - Battery Saver/low battery altera apenas tarefas não essenciais e polling.
 - Áudio via LocalAudioService/MediaSession não é pausado ou atrasado por workload policy.
 - JankStats continua medindo cada Window separadamente, sem duplicar o monitor de energia.
+
+
+## Integridade de snapshot entre Activities — teste adicional
+
+- ExternalDesktopActivity atualiza `audioPlaying/audioTitle` a partir do MediaController, enquanto MainActivity publica snapshots completos via `externalDesktop.update(DesktopSnapshot(...))`.
+- Verificar que uma atualização de letra/workspace não sobrescreve estado de áudio mais recente e vice-versa.
+- Verificar comandos rápidos simultâneos de bloco, seleção de seção e eventos de MediaController.
+- Solução alvo: ações de domínio/patches no reducer central, evitando substituir o estado inteiro com uma cópia potencialmente obsoleta.
