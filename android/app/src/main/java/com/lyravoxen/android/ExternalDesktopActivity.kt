@@ -28,6 +28,8 @@ import com.lyravoxen.android.data.ExternalDesktopAction
 import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.FrameHealthMonitor
+import com.lyravoxen.android.data.DevicePowerRepository
+import java.io.Closeable
 
 /**
  * Independent external-display window. It consumes immutable process-scoped snapshots and sends
@@ -38,6 +40,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         getSystemService(DISPLAY_SERVICE) as DisplayManager
     }
     private var frameHealthMonitor: FrameHealthMonitor? = null
+    private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
+    private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
 
     @Suppress("DEPRECATION")
@@ -142,6 +146,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onStart() {
         super.onStart()
+        if (powerLease == null) powerLease = powerRepository.acquire()
         frameHealthMonitor?.let { monitor ->
             ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
         }
@@ -150,6 +155,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     override fun onStop() {
         frameHealthMonitor?.stop()
         ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+        powerLease?.close()
+        powerLease = null
         super.onStop()
     }
 
@@ -191,6 +198,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onDestroy() {
+        powerLease?.close()
+        powerLease = null
         runCatching { displayManager.unregisterDisplayListener(this) }
         frameHealthMonitor?.let { monitor ->
             monitor.stop()

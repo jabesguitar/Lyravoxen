@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
-import com.lyravoxen.android.data.AndroidPowerMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
+import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
@@ -80,6 +80,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import java.io.Closeable
 
 private enum class Workspace(val label: String) {
     LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos"), OFFLINE_LIBRARY("Biblioteca Offline")
@@ -90,12 +95,18 @@ private val Cyan = Color(0xFF20D5E8)
 private val Muted = Color(0xFF9CB2C9)
 
 class MainActivity : ComponentActivity() {
-    private val powerMonitor by lazy { AndroidPowerMonitor(applicationContext) }
+    private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
+    private var powerLease: Closeable? = null
     private val frameHealthMonitor by lazy { FrameHealthMonitor() }
     private var powerSnapshot by mutableStateOf(DevicePowerSnapshot())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                powerRepository.snapshot.collect { powerSnapshot = it }
+            }
+        }
         // Freeze Guardian: surface accidental disk/network work on the UI thread in debug builds.
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             StrictMode.setThreadPolicy(
@@ -113,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        powerMonitor.start { powerSnapshot = it }
+        if (powerLease == null) powerLease = powerRepository.acquire()
         frameHealthMonitor.start(window)
     }
 
@@ -122,7 +133,8 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && frameHealth != null) {
             Log.d("LyravoxenFrameHealth", frameHealth.toDebugSummary())
         }
-        powerMonitor.stop()
+        powerLease?.close()
+        powerLease = null
         super.onStop()
     }
 
