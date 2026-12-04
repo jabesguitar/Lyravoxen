@@ -246,3 +246,10 @@ Referências adicionais:
 Auditoria do código confirmou que `pc_pin` ainda é armazenado em texto simples no SharedPreferences `lyravoxen_settings`, e `RemoteControlClient.command()` envia o PIN em query string GET (`/api?pin=...`) aceitando HTTP. O Manifest permite cleartext. Isso é uma exposição sensível classificada por CWE-598/RFC9110 §17.9; ver `docs/ANDROID_SECURITY_AUDIT_2026-12-04.md`.
 
 Plano imediato Android-only: criar RemoteControlPinVault AES/GCM + Android Keystore, migrar a chave legada em Dispatchers.IO e apagar plaintext só após commit verificado; manter campo e UX. A exposição durante transporte não pode ser corrigida completamente sem alterar o servidor Windows para POST/header e TLS/pairing. Como Windows está fora de escopo, não alterar protocolo nem alegar correção total; registrar como pendência de interoperabilidade.
+
+
+## 15. RemoteControlPinVault — proteção local implementada (CI pendente)
+
+O código agora migra `pc_pin` para AES/GCM com Android Keystore em `RemoteControlPinVault`; o texto legado só é removido depois de commit confirmado. MainActivity carrega assincronamente e salva com debounce 600ms; operações do vault serializadas com Mutex em Dispatchers.IO. Testes instrumentados cobrem round-trip sem plaintext, migração e clear. Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06.
+
+**Ainda pendente de CI.** A proteção em repouso não corrige o transporte: `RemoteControlClient` ainda envia PIN em GET query e permite HTTP. Remediação integral requer servidor Windows aceitar POST/body ou Authorization header + TLS/pairing; Windows continua fora do escopo autorizado. Ver `docs/ANDROID_SECURITY_AUDIT_2026-12-04.md`.
