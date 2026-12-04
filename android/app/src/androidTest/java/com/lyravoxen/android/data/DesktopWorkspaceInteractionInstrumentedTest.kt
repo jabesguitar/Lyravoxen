@@ -17,6 +17,10 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -147,6 +151,22 @@ class DesktopWorkspaceInteractionInstrumentedTest {
                 ExternalDesktopCommand.SaveRequestOffline("request-1")
             ), dispatched)
         }
+    }
+
+    @Test
+    fun offlineSaveCommandSurvivesUntilTheProcessConsumerStarts() = runTest {
+        val received = CompletableDeferred<ExternalDesktopCommand>()
+        val command = ExternalDesktopCommand.SaveRequestOffline("request-1")
+
+        assertEquals(true, ExternalDesktopActionBus.dispatch(command))
+        val collector = launch {
+            ExternalDesktopActionBus.commands.collect { value ->
+                if (value == command) received.complete(value)
+            }
+        }
+
+        assertEquals(command, withTimeout(1_000) { received.await() })
+        collector.cancel()
     }
 
     @Test
