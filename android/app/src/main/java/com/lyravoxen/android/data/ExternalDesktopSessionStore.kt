@@ -1,10 +1,7 @@
 package com.lyravoxen.android.data
 
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
@@ -15,8 +12,8 @@ object ExternalDesktopSessionStore {
     private val mutableSnapshot = MutableStateFlow(DesktopSnapshot())
     val snapshot: StateFlow<DesktopSnapshot> = mutableSnapshot.asStateFlow()
 
-    private val mutableCloseRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val closeRequests: SharedFlow<Unit> = mutableCloseRequests.asSharedFlow()
+    private val mutableCloseDisplayId = MutableStateFlow<Int?>(null)
+    val closeRequests: StateFlow<Int?> = mutableCloseDisplayId.asStateFlow()
 
     @Volatile
     var activeDisplayId: Int? = null
@@ -31,6 +28,7 @@ object ExternalDesktopSessionStore {
     }
 
     fun markLaunchRequested(displayId: Int) {
+        mutableCloseDisplayId.value = null
         pendingDisplayId = displayId
     }
 
@@ -45,10 +43,11 @@ object ExternalDesktopSessionStore {
 
     fun markActivityClosed(displayId: Int) {
         if (activeDisplayId == displayId) activeDisplayId = null
+        if (mutableCloseDisplayId.value == displayId) mutableCloseDisplayId.value = null
         clearPendingLaunch(displayId)
     }
 
     fun requestClose() {
-        mutableCloseRequests.tryEmit(Unit)
+        mutableCloseDisplayId.value = activeDisplayId ?: pendingDisplayId
     }
 }
