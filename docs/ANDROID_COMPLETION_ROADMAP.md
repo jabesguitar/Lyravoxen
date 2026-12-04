@@ -1,3 +1,28 @@
+# ESTADO ATUAL — 04/12/2026 — BUILD #321 VALIDADA / NOVO LOTE #325 PENDENTE
+
+- Branch: `feature/android-foundation`; último HEAD de código verificado: `5beb17368b9f4b8303081eaa2b519331dd750f69`.
+- Não alterar `main`, não fazer merge e não misturar Windows/PC.
+- Build #321 / run `47262593493` / SHA `944998786c89668adc3f099ef5b26072743ebf4c`: SUCCESS. XMLs: 78 unitários + 25 instrumentados = **103/103**, sem falhas, erros ou ignorados. APK 17.420.476 bytes, SHA-256 `a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1`; artifacts APK `15806474323`, reports `15807887847`, expiram 18/12/2026.
+- Depois da #321 foram enviados DesktopPerformanceProfile, três testes unitários e hardening do launcher (ver build index). #322–#324 foram canceladas por pushes sequenciais; #325 / run `47265793373`, SHA `5beb17368b9f4b8303081eaa2b519331dd750f69`, estava `in_progress` na última consulta. Não contar como aprovada.
+- Último progresso global reconciliado permanece **42% concluído / 58% restante**. Fases no último registro: P0 57%, P1 45%, P2 23%, P3 0%; esses valores por fase ainda precisam ser reconciliados com o escopo Desktop ampliado. Não declarar 65%.
+- Perfil Lite/Balanceado/Premium existe como seleção runtime baseada em RAM/memory class/API, em um único APK. Ainda não foi ligado à UI, preload/paginação de ícones ou política de efeitos. A seleção é um esqueleto, não uma funcionalidade concluída.
+- #321 app drawer: catálogo e policy de lançamento passaram na CI; não há teste físico de abertura/retorno de aplicativos terceiros. Não prometer janelas livres em todos os OEMs.
+- ExternalDesktopSessionStore ainda recebe snapshots completos da MainActivity e patches de áudio da Activity externa; risco de sobrescrita por snapshot obsoleto permanece. Próximo P0: DesktopRepository/DesktopUiState com reducers/patches por domínio.
+- Prévia: guia em `docs/ANDROID_PREVIEW_GUIDE.md`. Appetize é a opção simples por navegador; usuário envia o artifact APK manualmente, ainda sem integração automática nem link de sessão publicado.
+- Próxima ação: fechar #325 e inspecionar logs/XML/APK. Depois refinar policy usando RAM física, integrar perfil à UI e consolidar estado compartilhado. Agrupar cada lote em um commit para evitar cancelamentos.
+
+## Gráfico de progresso
+```text
+Global 42% concluído | 58% restante
+P0 Estabilidade       57% [█████▋----]
+P1 Fluxos essenciais  45% [████▌-----]
+P2 Paridade ampliada  23% [██▎-------]
+P3 Homologação física  0% [----------]
+Base: 04/12/2026; feature/android-foundation; último global reconciliado pré-#320
+```
+
+---
+
 ## Atualização de progresso — 04/12/2026 — política de display em CI
 
 A primeira fatia de P0-03 foi adicionada nos commits `a41b6bf` e `1ebc16d`: política pura para decidir Activity em display secundário versus Presentation fallback e cinco testes unitários. Build #285 / run 47249677675 estava em andamento no momento do registro. A política ainda não foi integrada ao controller, portanto P0-03 permanece bloqueador.
