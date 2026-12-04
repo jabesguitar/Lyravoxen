@@ -2249,3 +2249,6 @@ Consultar docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Estado CI #327: compile SU
 
 
 Decisão refinada: auto-open default quando o app está visível e um display externo lógico elegível é adicionado; honrar fechamento manual e restrições Android quando app está em background. O layout é decidido pela janela e o perfil de desempenho pelo aparelho/estado térmico. Faixas iniciais de RAM <=3GB / 3–6GB / >=6GB são provisórias e precisam de calibração em aparelhos reais. wide gamut não é indicador de potência GPU; largeMemoryClass não é RAM física.
+
+
+Estado mais recente: #327 (run 47268265723) compila Kotlin/Compose com sucesso, mas instrumented tests ainda estavam em andamento; nenhum artifact publicado. Código validado pela CI é SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1. HEAD documental conhecido: feb067915e5ca89cea96875718d02f82d6269379. Próxima implementação: corrigir a classificação do DesktopPerformanceProfile com RAM física/pressão/thermal e testes puros; os testes atuais não testam detect().
