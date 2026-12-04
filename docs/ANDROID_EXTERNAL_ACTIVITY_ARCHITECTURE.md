@@ -156,3 +156,8 @@ O canal buffered foi removido como transporte principal após falha reproduzíve
 ## Auditoria de energia e frame health — 04/12/2026
 
 JankStats é monitorado por Window em MainActivity, ExternalDesktopActivity e Presentation fallback. AndroidPowerMonitor, porém, está ligado à MainActivity; se ela para enquanto a Activity externa permanece ativa, o monitor térmico/bateria pode desligar. Criar DevicePowerRepository process-scoped com um único AndroidPowerMonitor, StateFlow e consumidores lifecycle-aware/ref-counted. A Activity externa deve continuar recebendo estado térmico sem duplicar listeners. DevicePowerPolicy atualmente só altera polling de pedidos; ainda não aplica redução visual nem adiamento de tarefas não essenciais. Preservar áudio e comandos ao vivo.
+
+
+## Validação #316 — 04/12/2026
+
+A arquitetura parcial de ações tipadas + StateFlow passou em build completa: 71 unitários e 24 instrumentados, inclusive teste de display secundário. Ainda falta consolidar DesktopRepository/ DesktopUiState, impedir sobrescrita por snapshots obsoletos e compartilhar monitor térmico/bateria entre MainActivity e ExternalDesktopActivity.
