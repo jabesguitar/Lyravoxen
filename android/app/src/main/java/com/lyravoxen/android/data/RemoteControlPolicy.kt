@@ -33,7 +33,7 @@ data class RemoteControlPayload(val command: String, val argument: String = "")
 object RemoteControlPolicy {
     fun resolve(action: RemoteControlAction): Result<RemoteControlPayload> = runCatching {
         when (action) {
-            RemoteControlAction.RefreshState -> RemoteControlPayload("state")
+            RemoteControlAction.RefreshState -> RemoteControlPayload("livejson")
             RemoteControlAction.ToggleLive -> RemoteControlPayload("toggle")
             RemoteControlAction.PreviousLivePhrase -> RemoteControlPayload("cueprev")
             RemoteControlAction.NextLivePhrase -> RemoteControlPayload("cuenext")
@@ -63,6 +63,50 @@ object RemoteControlPolicy {
             "O conteúdo do comando contém caracteres não permitidos."
         }
         return normalized
+    }
+}
+
+
+data class RemoteLiveState(
+    val title: String,
+    val playbackState: String,
+    val line: String,
+    val nextLine: String,
+    val manual: Boolean,
+    val nextTitle: String,
+    val nextVideoId: String,
+    val nextPreview: List<String>,
+    val autoAdvance: Boolean,
+    val requestCount: Int
+)
+
+/** Parses the Windows livejson response without leaking credentials into shared UI state. */
+object RemoteLiveStateParser {
+    fun parse(payload: String): Result<RemoteLiveState> = runCatching {
+        val root = org.json.JSONObject(payload)
+        val now = root.optJSONObject("now")
+            ?: throw IllegalArgumentException("A resposta remota não contém o estado da música atual.")
+        val next = root.optJSONObject("next")
+        val previewArray = next?.optJSONArray("preview")
+        val preview = buildList {
+            if (previewArray != null) {
+                for (index in 0 until previewArray.length()) {
+                    previewArray.optString(index).takeIf(String::isNotBlank)?.let(::add)
+                }
+            }
+        }
+        RemoteLiveState(
+            title = now.optString("title", ""),
+            playbackState = now.optString("state", ""),
+            line = now.optString("line", ""),
+            nextLine = now.optString("next", ""),
+            manual = now.optBoolean("manual", false),
+            nextTitle = next?.optString("title", "").orEmpty(),
+            nextVideoId = next?.optString("videoId", "").orEmpty(),
+            nextPreview = preview,
+            autoAdvance = root.optBoolean("autoAdvance", false),
+            requestCount = root.optInt("requestCount", 0).coerceAtLeast(0)
+        )
     }
 }
 

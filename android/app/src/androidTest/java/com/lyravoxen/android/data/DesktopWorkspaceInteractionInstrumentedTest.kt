@@ -345,17 +345,25 @@ class DesktopWorkspaceInteractionInstrumentedTest {
     }
 
     @Test
-    fun liveNextAndBibleWorkspacesDispatchTypedRemoteCommands() {
+    fun liveWorkspaceDispatchesTypedRemoteCommandsAndShowsRemoteProjection() {
         val dispatched = mutableListOf<ExternalDesktopCommand>()
         composeRule.setContent {
             MaterialTheme {
                 DesktopWorkspace(
-                    snapshot = DesktopSnapshot(section = "Ao vivo", remoteStatus = "Conectado"),
+                    snapshot = DesktopSnapshot(
+                        section = "Ao vivo",
+                        remoteStatus = "Conectado",
+                        remoteLiveTitle = "Louvor remoto",
+                        remoteLiveState = "tocando",
+                        remoteProjectionLine = "Linha projetada no computador"
+                    ),
                     onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
                     onDesktopAction = { dispatched += it }
                 )
             }
         }
+        composeRule.onNodeWithTag("desktop-remote-live-projection").assertIsDisplayed()
+        composeRule.onNodeWithText("Linha projetada no computador").assertIsDisplayed()
         composeRule.onNodeWithTag("desktop-remote-live-refresh").performClick()
         composeRule.onNodeWithTag("desktop-remote-live-toggle").performClick()
         composeRule.onNodeWithTag("desktop-remote-live-previous").performClick()
@@ -375,12 +383,20 @@ class DesktopWorkspaceInteractionInstrumentedTest {
                 dispatched
             )
         }
+    }
 
-        dispatched.clear()
+    @Test
+    fun nextWorkspaceUsesRefreshedRemoteVideoWhenLocalSearchIsEmpty() {
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
         composeRule.setContent {
             MaterialTheme {
                 DesktopWorkspace(
-                    snapshot = DesktopSnapshot(section = "Próxima", nextQuery = "https://youtu.be/abc123"),
+                    snapshot = DesktopSnapshot(
+                        section = "Próxima",
+                        remoteNextTitle = "Próxima música no PC",
+                        remoteNextVideoId = "abc123",
+                        remoteNextPreview = listOf("Primeira frase", "Segunda frase")
+                    ),
                     onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
                     onDesktopAction = { dispatched += it }
                 )
@@ -407,8 +423,11 @@ class DesktopWorkspaceInteractionInstrumentedTest {
                 dispatched
             )
         }
+    }
 
-        dispatched.clear()
+    @Test
+    fun bibleWorkspaceDispatchesTypedProjectionAndClearCommands() {
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
         composeRule.setContent {
             MaterialTheme {
                 DesktopWorkspace(

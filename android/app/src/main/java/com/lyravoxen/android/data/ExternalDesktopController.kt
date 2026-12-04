@@ -798,8 +798,23 @@ internal fun DesktopWorkspace(
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 when (snapshot.section) {
                                     "Ao vivo" -> {
-                                        Text(snapshot.lyrics.ifBlank { "Selecione uma música para começar." }, color = primary,
-                                            fontSize = 12.sp, maxLines = if (compact) 4 else 6, overflow = TextOverflow.Ellipsis)
+                                        val hasRemoteState = snapshot.remoteLiveState.isNotBlank() || snapshot.remoteLiveTitle.isNotBlank()
+                                        Text(
+                                            if (snapshot.remoteLiveTitle.isNotBlank()) {
+                                                snapshot.remoteLiveTitle + if (snapshot.remoteLiveState.isNotBlank()) " · ${snapshot.remoteLiveState}" else ""
+                                            } else "Estado remoto não atualizado",
+                                            color = primary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            if (hasRemoteState) snapshot.remoteProjectionLine.ifBlank { "Nenhuma música tocando no computador." } else snapshot.lyrics,
+                                            color = primary, fontSize = 12.sp,
+                                            maxLines = if (compact) 4 else 6, overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.testTag("desktop-remote-live-projection")
+                                        )
+                                        if (snapshot.remoteNextLine.isNotBlank()) {
+                                            Text("Próxima frase: ${snapshot.remoteNextLine}", color = muted, fontSize = 9.sp,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
                                         Text(snapshot.remoteStatus.ifBlank { "Aguardando endereço e PIN protegidos no celular." },
                                             color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -838,15 +853,24 @@ internal fun DesktopWorkspace(
                                         }
                                     }
                                     "Próxima" -> {
-                                        Text(snapshot.nextQuery.ifBlank { "Pesquise ou prepare a próxima música no celular." },
-                                            color = primary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        val remoteNextUrl = snapshot.nextQuery.ifBlank {
+                                            snapshot.remoteNextVideoId.takeIf(String::isNotBlank)?.let { "https://youtu.be/$it" }.orEmpty()
+                                        }
+                                        Text(
+                                            snapshot.remoteNextTitle.ifBlank { snapshot.nextQuery.ifBlank { "Pesquise ou prepare a próxima música no celular." } },
+                                            color = primary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (snapshot.remoteNextPreview.isNotEmpty()) {
+                                            Text(snapshot.remoteNextPreview.joinToString("\n"), color = muted, fontSize = 10.sp,
+                                                maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext(snapshot.nextQuery))) },
-                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-prepare")) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext(remoteNextUrl))) },
+                                                enabled = !snapshot.remoteBusy && remoteNextUrl.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-prepare")) {
                                                 Text("Preparar", color = accent, fontSize = 9.sp)
                                             }
-                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext(snapshot.nextQuery))) },
-                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-replace")) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext(remoteNextUrl))) },
+                                                enabled = !snapshot.remoteBusy && remoteNextUrl.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-replace")) {
                                                 Text("Trocar", color = primary, fontSize = 9.sp)
                                             }
                                         }
@@ -855,8 +879,8 @@ internal fun DesktopWorkspace(
                                                 enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-next-play")) {
                                                 Text("Tocar", color = accent, fontSize = 9.sp)
                                             }
-                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue(snapshot.nextQuery))) },
-                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-queue")) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue(remoteNextUrl))) },
+                                                enabled = !snapshot.remoteBusy && remoteNextUrl.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-queue")) {
                                                 Text("Adicionar à fila", color = primary, fontSize = 9.sp)
                                             }
                                         }

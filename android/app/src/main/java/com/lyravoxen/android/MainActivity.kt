@@ -69,6 +69,8 @@ import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.RemoteControlAction
 import com.lyravoxen.android.data.RemoteControlCommandExecutor
+import com.lyravoxen.android.data.RemoteLiveStateParser
+import com.lyravoxen.android.data.DesktopRepository
 import com.lyravoxen.android.data.RequestCommandAckPolicy
 import com.lyravoxen.android.data.RequestTokenVault
 import com.lyravoxen.android.data.RemoteControlPinVault
@@ -433,13 +435,40 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             ).onSuccess(done).onFailure { done("Falha: ${it.message}") }
         }
     }
+    fun applyRemoteLiveState(payload: String) {
+        RemoteLiveStateParser.parse(payload).onSuccess { state ->
+            DesktopRepository.updateRemoteLiveState(state)
+            remoteStatus = if (state.title.isBlank() || state.playbackState == "parada") {
+                "Estado do computador atualizado: nenhuma música tocando."
+            } else {
+                "Computador: ${state.title} · ${state.playbackState}"
+            }
+        }.onFailure { error ->
+            remoteStatus = "Não foi possível interpretar o estado do computador: ${error.message ?: "resposta inválida"}"
+        }
+    }
     fun sendRemote(action: RemoteControlAction) = scope.launch {
         remoteCommandExecutor.execute(
             action = action,
             sender = { allowedCommand, allowedArgument -> remote.command(address, pin, allowedCommand, allowedArgument) },
             onBusyChanged = { busy = it }
-        ).onSuccess { remoteStatus = it }
-            .onFailure { remoteStatus = "Falha no controle remoto: ${it.message ?: "erro desconhecido"}" }
+        ).onSuccess { response ->
+            if (action == RemoteControlAction.RefreshState) {
+                applyRemoteLiveState(response)
+            } else {
+                remoteStatus = response
+                val refreshLiveState = action != RemoteControlAction.ClearBibleProjection &&
+                    action !is RemoteControlAction.ProjectBibleReference
+                if (refreshLiveState) {
+                    remoteCommandExecutor.execute(
+                        action = RemoteControlAction.RefreshState,
+                        sender = { command, argument -> remote.command(address, pin, command, argument) },
+                        onBusyChanged = { busy = it }
+                    ).onSuccess(::applyRemoteLiveState)
+                        .onFailure { remoteStatus = "Comando enviado, mas não foi possível atualizar o estado: ${it.message ?: "erro desconhecido"}" }
+                }
+            }
+        }.onFailure { remoteStatus = "Falha no controle remoto: ${it.message ?: "erro desconhecido"}" }
     }
     suspend fun syncCloudRequests(force: Boolean = false): Boolean {
         if (requestUrl.isBlank() || requestToken.isBlank()) {

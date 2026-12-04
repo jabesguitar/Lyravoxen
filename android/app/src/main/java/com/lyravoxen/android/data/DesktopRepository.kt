@@ -31,6 +31,15 @@ data class DesktopUiState(
     val nextQuery: String = "",
     val remoteStatus: String = "",
     val remoteBusy: Boolean = false,
+    val remoteLiveTitle: String = "",
+    val remoteLiveState: String = "",
+    val remoteProjectionLine: String = "",
+    val remoteNextLine: String = "",
+    val remoteNextTitle: String = "",
+    val remoteNextVideoId: String = "",
+    val remoteNextPreview: List<String> = emptyList(),
+    val remoteAutoAdvance: Boolean = false,
+    val remoteRequestCount: Int = 0,
     val requests: List<DesktopRequestItem> = emptyList(),
     val offlineCopies: List<DesktopOfflineItem> = emptyList(),
     val requestStatus: String = "",
@@ -69,6 +78,7 @@ object DesktopRepository {
             blocks = value.blocks.toList(),
             bibleBooks = value.bibleBooks.toList(),
             bibleVersions = value.bibleVersions.toList(),
+            remoteNextPreview = value.remoteNextPreview.toList(),
             requests = value.requests.toList(),
             offlineCopies = value.offlineCopies.toList(),
             offlineUnavailableIds = value.offlineUnavailableIds.toSet()
@@ -123,6 +133,22 @@ object DesktopRepository {
                 requestBusy = value.requestBusy,
                 offlineBusyId = value.offlineBusyId,
                 offlineUnavailableIds = value.offlineUnavailableIds.toSet()
+            )
+        }
+    }
+
+    fun updateRemoteLiveState(value: RemoteLiveState) {
+        mutableState.update { current ->
+            current.copy(
+                remoteLiveTitle = value.title,
+                remoteLiveState = value.playbackState,
+                remoteProjectionLine = value.line,
+                remoteNextLine = value.nextLine,
+                remoteNextTitle = value.nextTitle,
+                remoteNextVideoId = value.nextVideoId,
+                remoteNextPreview = value.nextPreview.toList(),
+                remoteAutoAdvance = value.autoAdvance,
+                remoteRequestCount = value.requestCount
             )
         }
     }
