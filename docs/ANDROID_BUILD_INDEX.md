@@ -1260,3 +1260,5 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 - #312 / 47256799646, #313 / 47256804531, #314 / 47256809381: cancelled por commits sucessivos.
 - #315 / 47256821876 / SHA 18044ad9f3424f93a320228279cecc7e48b7aece: em andamento no checkpoint. É a validação relevante do código atual.
 - Não inferir APK gerado ou testes instrumentados para #311/#315 sem artefatos e conclusão.
+
+- #316 / 47257311688 / SHA f6843a2f65c2bf53028d90c7184f54638129be67: queued/pending no checkpoint; contém estado inicial determinístico e timeout para teste de StateFlow. #315 ainda constava in_progress; aguardar #316.
