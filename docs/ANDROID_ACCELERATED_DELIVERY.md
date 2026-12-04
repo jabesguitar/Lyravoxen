@@ -144,3 +144,8 @@ Acelerar significa reduzir retrabalho com commits menores, CI rastreável, diagn
 O workflow usa `concurrency.cancel-in-progress: true` por branch. Os commits de código em sequência 350e1e4, 5bc60bb, 9aa5d37 e 18044ad cancelaram as runs #312–314 e deixaram apenas #315 para validação; a correção adicional de teste f6843a2 cancelou #315 e iniciou #316. Isso é esperado pelo contrato do workflow, mas consome tempo e torna a observação confusa.
 
 **Novo procedimento:** agrupar alterações coerentes de código + testes em um único commit vertical; deixar documentação em commits docs-only depois do commit de código, sem editar `android/**` enquanto a CI estiver validando; só iniciar novo lote de código após concluir a run atual, salvo falha crítica que exija cancelamento. Assim a última run cobre exatamente o código final e não há múltiplos builds cancelados.
+
+
+## Build #316 — ciclo validado
+
+A correção de teste determinístico foi validada em uma única execução completa: #316 SUCCESS, 95/95 testes. Próximo ciclo deve agrupar reducer atômico, teste concorrente e Help text em um commit vertical único, aguardar CI completa, depois iniciar DesktopRepository. Não fazer push de código em série que cancele builds; docs-only depois do SHA validado.
