@@ -1,3 +1,19 @@
+# ESTADO ATUAL — 04/12/2026 — BUILD #283 APROVADA
+
+**Protocolo obrigatório:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)  
+**Roadmap e percentual:** [docs/ANDROID_COMPLETION_ROADMAP.md](docs/ANDROID_COMPLETION_ROADMAP.md)  
+**Checkpoint:** [docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD283_CONTINUITY.md](docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD283_CONTINUITY.md)
+
+- Build #283 / run 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295: SUCCESS, 83/83 (59 unitários + 24 instrumentados), zero falhas/erros/ignorados.
+- APK artifact 15798450042; APK interno SHA-256 b3537e371175a2174737b4943e0036567fbfb7b2fe8aec34cb117fefc05029d2. Reports artifact 15798560062.
+- Builds #281/#282/#283 aprovadas. Frame Health da Presentation concluído e testado. Avisos D8/R8 Kotlin metadata persistem sem falha de build; investigação fica aberta.
+- Progresso estimado ponderado: **40% concluído, 60% restante**. P0 50%, P1 45%, P2 23%, P3 0%. Metodologia e pesos no roadmap.
+- Próxima etapa de código: Activity própria API26+ para desktop externo independente do lifecycle da MainActivity; Presentation fallback API23–25. Arquitetura detalhada em docs/ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md.
+- Não homologar hardware por inferência; nenhum aparelho foi testado fisicamente. Não alterar main nem Windows/PC; não fazer merge.
+- Em toda nova conversa: seguir o Protocolo Permanente, verificar HEAD/Actions e retomar do primeiro bloqueador pendente.
+
+---
+
 ## 04/12/2026 — Build #283 aprovada: monitor de frames da Presentation validado
 
 - Run #283 / 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295: SUCCESS.
