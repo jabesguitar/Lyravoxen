@@ -1741,3 +1741,48 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 ### Texto obrigatório a inserir nos próximos comandos de retomada
 
 “**META MÍNIMA OBRIGATÓRIA DE CADA CONVERSA: +5,00 PONTOS PERCENTUAIS FUNCIONAIS GLOBAIS REAIS, LÍQUIDOS E VALIDADOS.** Não é tentativa nem previsão. Planeje e execute lotes verticais suficientes para alcançar ou superar esse ganho. Continue implementando, testando, corrigindo e validando até os critérios funcionais aceitos somarem >=5,00 p.p. pela fórmula ponderada oficial. Não conte documentação, pesquisa, commits, compilação isolada ou correção de infraestrutura. Não fabrique, arredonde ou conte duas vezes. Se um bloqueio externo impedir a validação, declare a meta não cumprida e documente evidência e desbloqueio; não diga que foi alcançada. No encerramento, informe percentual inicial/final, critérios aceitos, evidências, cálculo líquido, CI/testes/APK e pendências.”
+
+
+---
+
+# RETOMADA ATUAL — 04/12/2026 — APÓS CI #365 / GATE INSTRUMENTADO REPROVADO
+
+**Branch exclusiva:** `feature/android-foundation`  
+**Último HEAD de código reportado neste lote:** `5d1cddba6a040897fabd3b1423fdb08d6302e7ff` (teste do barramento; consultar HEAD remoto/Actions antes de outro push)  
+**Último commit de código funcional anterior:** `f5cfdd91cf22fbf26309737476711079a8d82645`  
+**Progresso global funcional aceito:** **42%**  
+**Ganho líquido aceito nesta conversa:** **0,00 p.p.**  
+**Meta mínima +5,00 p.p.: NÃO CUMPRIDA.**
+
+## Resultado verificado da CI #365
+- Run [47380333362](https://github.com/jabesguitar/Lyravoxen/actions/runs/47380333362), SHA `f5cfdd91cf22fbf26309737476711079a8d82645`, conclusão FAILURE.
+- Produção Kotlin/Compose compilou; JDK17, SDK, emulator, Gradle e KVM/TCG setup passaram.
+- Instrumentação rodou 37 testes: 35 passaram, 2 falharam, 0 ignorados.
+- Falha 1: `railItemSupportsKeyboardFocusAndEnterActivation`; item Letras ficou `Focused=false` após RequestFocus. O teste também espera Enter ativar a seção.
+- Falha 2: `requestsWorkspaceDispatchesExistingRequestCommands`; callback coletou PrepareRequestAsNext, AddRequestToQueue e OpenRequest, mas não recebeu SaveRequestOffline.
+- APK generation/upload SKIPPED; **não existe APK #365**.
+- Relatórios Artifact ID `15863043502`, 235.492 bytes; ZIP SHA-256 `5f4eab54f9955d1435e319b6f91eb337133b7ebdc7a1b88fff02a1893397cabc`.
+
+## Commits posteriores à CI #365
+- `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1`: tentativa de corrigir foco com alvo explícito `.focusable()` em `DesktopRailItem`; ainda sem CI verde.
+- `6e5798e598c9bb595913b0746a5283f5669d7691`: esclarece o contrato do barramento (documentação/comentários; zero crédito funcional).
+- `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`: adiciona teste instrumentado para comprovar que `SaveRequestOffline` aguarda e chega a um consumidor iniciado depois; ainda sem resultado CI conhecido. O teste não substitui aceitação end-to-end com MainActivity STOPPED.
+- Registros de CI/roadmap/paridade/test plan atualizados nos commits docs-only `65324d6`, `bfc5e11`, `6b96503`, `00897ca`.
+
+## Estado de implementação x validação
+- Start search: código presente, não contar concluído até CI completa verde.
+- Pedidos e Biblioteca Offline na área externa: snapshot e comandos tipados presentes; despacho/execução lifecycle-safe ainda não provados integralmente.
+- Foco e teclado: código de correção enviado, mas sem prova.
+- Cache LITE/BALANCED/PREMIUM: lazy loading/cache e recriação por concorrência presentes; aceitação do fluxo adaptativo runtime pendente.
+- Áudio: manter uma única LocalAudioService/MediaSession/ExoPlayer. External Activity usa MediaController.
+- HDMI/USB-C/DeX/OEM: nenhuma homologação física nesta conversa.
+
+## Próxima ação exata
+1. Confirmar HEAD atual da branch e Actions para SHA `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`. Se nenhum workflow começou, consultar novamente a branch head; não usar ausência de runs como prova de sucesso.
+2. Aguardar CI integral e coletar os logs/XML. Se foco falhar, ajustar o alvo de foco para que RequestFocus funcione no nó sem duplicar foco/Enter. Não retirar assertions.
+3. Corrigir a entrega de SaveRequestOffline: manter teste do callback UI e testar o barramento; depois acrescentar prova end-to-end com consumidor do processo e MainActivity STOPPED/retorno, garantindo que pedido/inbox não seja removido antes do ACK e que arquivos offline sejam validados por HTTPS/MIME/SHA/TTL.
+4. Reaproveitar stores/funções existentes; não duplicar player/session/store. Um lote integrado de código e testes por push; esperar CI terminar para não cancelar builds.
+5. Depois do gate verde, concluir um pacote P1 suficiente para +5 p.p. na fórmula oficial: estado compartilhado e fluxos Requests/Offline reais, completar teclado/Start e integração adaptativa sem contagem sobreposta. Meta é de aceite, não antecipar pontos.
+6. Reconciliar a contribuição pelo roadmap numerado e evidências antes de aumentar 42%.
+
+**Meta obrigatória desta conversa:** +5,00 p.p. reais ou mais. Resultado atual: 0,00 p.p.; declarar não cumprida. Não inventar.
