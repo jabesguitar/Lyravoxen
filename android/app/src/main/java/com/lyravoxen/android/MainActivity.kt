@@ -303,10 +303,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         ExternalDesktopAudioBridge.onPrevious = { audioController?.seekToPreviousMediaItem() }
         ExternalDesktopAudioBridge.onNext = { audioController?.seekToNextMediaItem() }
+        ExternalDesktopAudioBridge.onSectionSelected = { section ->
+            selected = Workspace.values().firstOrNull { it.label == section }?.name ?: selected
+        }
+        ExternalDesktopAudioBridge.onBlockStep = { delta ->
+            val blocks = splitStanzas(lyrics)
+            if (blocks.isNotEmpty()) {
+                currentBlock = (currentBlock + delta).coerceIn(0, blocks.lastIndex)
+                projectedText = blocks[currentBlock]
+            }
+        }
         onDispose {
             ExternalDesktopAudioBridge.onToggle = null
             ExternalDesktopAudioBridge.onPrevious = null
             ExternalDesktopAudioBridge.onNext = null
+            ExternalDesktopAudioBridge.onSectionSelected = null
+            ExternalDesktopAudioBridge.onBlockStep = null
         }
     }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
