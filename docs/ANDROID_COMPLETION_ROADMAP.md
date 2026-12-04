@@ -440,3 +440,12 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
   - DEX requests/offline: SaveRequestOffline não apareceu no callback observado.
 - Alterações enviadas para correção e cobertura: commit `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1` (foco explícito); `6e5798e598c9bb595913b0746a5283f5669d7691` (documentação do contrato); `5d1cddba6a040897fabd3b1423fdb08d6302e7ff` (teste de entrega de SaveRequestOffline no barramento). Não aceitar até CI integral verde.
 - Próximo pacote deve corrigir as falhas instrumentadas reais, assegurar que operações do barramento Requests/Offline sejam coletadas e processadas de modo lifecycle-safe, testar ACK exato/arquivo offline e cache adaptativo. Um único lote de código, sem novos pushes durante CI.
+
+
+## 04/12/2026 — Reconciliação da CI #368 / #369
+
+- #368 falhou na compilação por import ausente de `Modifier.focusable`; instrumentação e APK não executados.
+- Commit `2b12bba9774b75588c94118430e30d70e99c3858` corrige o import e reorganiza os quatro comandos de Pedidos em duas linhas, mas ainda não há aceitação.
+- #369 / run `47383372414` valida esse commit. Último estado confirmado: preparação do SDK/emulador; ainda sem compilação, instrumentação ou APK.
+- Não somar ganho funcional. Global segue 42%. Próximo gate determinará se foco e ação Salvar offline estão aprovados.
+- A métrica oficial ainda lista pesos por fase (P0/P1/P2/P3 = 40/35/15/10) e faixas de pacote estimadas, sem pesos fixos por critério individual. Não somar faixas nem inventar incremento; antes de atualizar percentual, reconciliar critérios numerados e não sobrepostos no roadmap.
