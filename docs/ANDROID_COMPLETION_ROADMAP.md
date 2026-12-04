@@ -449,3 +449,11 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
 - #369 / run `47383372414` valida esse commit. Último estado confirmado: preparação do SDK/emulador; ainda sem compilação, instrumentação ou APK.
 - Não somar ganho funcional. Global segue 42%. Próximo gate determinará se foco e ação Salvar offline estão aprovados.
 - A métrica oficial ainda lista pesos por fase (P0/P1/P2/P3 = 40/35/15/10) e faixas de pacote estimadas, sem pesos fixos por critério individual. Não somar faixas nem inventar incremento; antes de atualizar percentual, reconciliar critérios numerados e não sobrepostos no roadmap.
+
+
+## Atualização #369 — foco e Requests/Offline
+
+- #369 validou produção compile e 37/38 instrumentados. Única falha restante é ativação Enter depois de foco bem-sucedido.
+- Requests/Offline: teste UI confirmou Prepare/Add/Open/SaveOffline; teste de entrega do barramento também passou. Ainda não há integração end-to-end lifecycle-safe nem ACK/offline real pela Activity externa.
+- Correção de Enter enviada em #370 (`cfb1f030c1051d66c3be15117d14fc563f411704`), aguardando CI.
+- Não aumentar 42%: o gate integral não passou e o fluxo de pedidos ainda tem race de inicialização identificada.
