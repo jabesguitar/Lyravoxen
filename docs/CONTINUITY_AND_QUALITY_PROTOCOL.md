@@ -1,0 +1,76 @@
+# Protocolo permanente de continuidade e qualidade — Lyravoxen
+
+**Vigência:** 04/12/2026  
+**Branch de trabalho:** `feature/android-foundation`  
+**Repositório:** https://github.com/jabesguitar/Lyravoxen
+
+## Objetivo
+Manter a continuidade entre conversas e avançar o Lyravoxen Android até uma versão candidata completa, com qualidade técnica, compatibilidade ampla, desempenho em aparelhos modestos e validação real. Não reiniciar o projeto a cada conversa nem confundir sugestões com decisões aprovadas.
+
+## Instrução obrigatória ao iniciar cada nova conversa
+Antes de sugerir mudanças ou pedir ao usuário que repita informações:
+
+1. Ler `RETOMADA_ATUAL.md`.
+2. Ler o início e as últimas entradas de `MEMORIA_CONTINUA.md`.
+3. Ler `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_FEATURE_PARITY.md` e `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`.
+4. Ler o checkpoint mais recente referenciado em `RETOMADA_ATUAL.md`.
+5. Consultar no GitHub o HEAD real da branch e os Actions mais recentes; não confiar cegamente em SHA/status copiados dos documentos.
+6. Distinguir último commit de código de commits somente documentais.
+7. Inspecionar logs, relatórios XML, artefatos e hashes do build mais recente relevante.
+8. Retomar do primeiro bloqueador aberto no roteiro; nunca reconstruir o que já foi concluído.
+9. Se um dado não estiver acessível ou confirmado, declarar a limitação e não inventar.
+
+## Protocolo de execução em cada etapa
+- Auditar o código e testes atuais antes de editar.
+- Consultar documentação oficial e alternativas tecnológicas atuais quando a escolha afetar arquitetura, compatibilidade, segurança, desempenho ou licenciamento.
+- Preferir soluções gratuitas, locais e open-source quando viáveis; não introduzir APIs pagas ou serviços externos sem autorização.
+- Priorizar arquitetura simples, sustentável, segura e compatível com aparelhos de entrada; medir impacto de RAM, CPU, armazenamento, bateria e latência.
+- Fazer alterações pequenas, isoladas e reversíveis. Preservar funcionalidades já aprovadas.
+- Não alterar `main`, Windows/PC ou fazer merge sem autorização expressa. O escopo atual é Android.
+- Não declarar uma sugestão aprovada sem confirmação do usuário.
+- Executar testes unitários, instrumentados, lint/build e verificações pertinentes. CI verde deve corresponder ao SHA exato.
+- Quando houver falha, obter logs, identificar causa, corrigir e executar novamente; não mascarar falhas nem reduzir cobertura para obter build verde.
+- Não considerar warnings automaticamente fatais ou irrelevantes: classificar risco e registrar evidência.
+- Não afirmar homologação física sem teste real no aparelho, cabo, dock e monitor especificados.
+- Preservar dados, credenciais e metadados manuais; nunca expor segredos em logs ou checkpoints.
+
+## Registro contínuo
+Após cada mudança significativa, registrar:
+- data, branch, SHA e arquivos alterados;
+- objetivo e justificativa técnica;
+- alternativas consideradas e por que foram escolhidas/rejeitadas;
+- testes executados e resultado por SHA/run;
+- logs/erros, causa, correção e regressões verificadas;
+- limitações, riscos, decisões ainda não aprovadas;
+- percentual de progresso e método de cálculo, quando atualizado;
+- próxima ação exata.
+
+Atualizar, conforme aplicável:
+- `MEMORIA_CONTINUA.md`: histórico cronológico, sem apagar registros anteriores;
+- `RETOMADA_ATUAL.md`: estado compacto e instrução da próxima etapa;
+- `docs/ANDROID_BUILD_INDEX.md`: runs, artefatos, hashes e resultados;
+- `docs/ANDROID_COMPLETION_ROADMAP.md`: critérios de conclusão e progresso;
+- checkpoint novo em `docs/` em cada marco importante.
+
+Nunca afirmar que memória/arquivo foi atualizado antes de confirmar o commit e o conteúdo no GitHub.
+
+## Limite de conversa e passagem para novo chat
+- Não esperar a conversa terminar abruptamente. Quando o contexto estiver ficando longo ou uma etapa importante for concluída, consolidar o registro preventivamente.
+- Atualizar primeiro os arquivos no GitHub e confirmar o HEAD.
+- Preparar comando de retomada que instrua a nova conversa a ler os arquivos e verificar o GitHub.
+- O novo chat deve continuar do estado real confirmado, mesmo que existam diferenças entre histórico da conversa e branch.
+- O histórico completo permanece no repositório; não depender exclusivamente da memória automática do ChatGPT.
+
+## Critério de qualidade e conclusão
+Uma entrega só pode ser marcada como concluída quando código, testes, CI e validação aplicável estiverem aprovados. Para recursos dependentes de hardware, exigir homologação física. Não sacrificar segurança, compatibilidade, estabilidade ou cobertura para acelerar uma entrega.
+
+## Preferências permanentes do usuário
+- APK Android gratuito, leve e compatível com aparelhos antigos/modestos (minSdk 23 enquanto tecnicamente viável).
+- Desktop externo semelhante ao DeX, sem depender de Windows, Holyrics ou Rollerix, respeitando limitações físicas de DP Alt Mode/USB-C.
+- Áudio confiável, letras e projeção sincronizadas, biblioteca offline, Pedidos, Bíblia e preservação de metadados inseridos manualmente.
+- Evitar APIs pagas; reconhecimento local/gratuito é objetivo de pesquisa e prova de conceito, não prometer antes de medir viabilidade.
+- Interface moderna, legível, adaptativa e sem rolagem desnecessária.
+- Priorizar qualidade e melhor tecnologia adequada ao hardware real, não apenas velocidade de implementação.
+
+## Comando padrão de retomada
+"Continue o projeto Lyravoxen Android seguindo integralmente o Protocolo Permanente de Continuidade e Qualidade. Leia os arquivos de retomada, memória cronológica, índice de builds, roadmap, paridade, plano de testes e checkpoint mais recente no GitHub. Confirme o HEAD real da branch feature/android-foundation e os Actions/artefatos mais recentes. Não reinicie o projeto, não repita etapas aprovadas, não altere main nem Windows. Continue do primeiro bloqueador pendente, implemente o próximo avanço tecnicamente correto, execute todos os testes necessários, corrija falhas e atualize os registros antes de encerrar."
