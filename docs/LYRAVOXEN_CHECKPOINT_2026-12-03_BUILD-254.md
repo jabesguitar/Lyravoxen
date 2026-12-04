@@ -3,7 +3,7 @@
 Data: 03/12/2026
 Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch: feature/android-foundation
-HEAD de código validado: 75d0ba7be33f867f6f7857552d58c6bda1165b3f
+HEAD de código aprovado pelo #254: 75d0ba7be33f867f6f7857552d58c6bda1165b3f\n\nCommit posterior ainda não validado por CI: 776d6443b4609d568e43059d9978a5885ad3affa
 
 ## Resultado fechado
 - GitHub Actions #254 / run 47212056124: completed / success.
@@ -54,3 +54,12 @@ F. Media3 continuity, ARR, USB/rede/recovery, profiling Macrobenchmark/Perfetto/
 
 ## Próxima conversa — comando inicial
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX EXATAMENTE DO HEAD REAL DA BRANCH feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_IO_MAIN_THREAD_AUDIT_2026-12-03.md, docs/LYRAVOXEN_EXTERNAL_DISPLAY_RESEARCH_2026-12-03.md e este checkpoint docs/LYRAVOXEN_CHECKPOINT_2026-12-03_BUILD-254.md. Build #254/run 47212056124 está aprovado: 50/50 unitários, 17/17 instrumentados, zero falhas/erros/ignorados, APK artifact 15777249784 e reports 15779835043. Código validado: 75d0ba7be33f867f6f7857552d58c6bda1165b3f. Primeiro confirme HEAD remoto e leia logs/XMLs se necessário; não recomece. Próxima ação: inventariar SharedPreferences síncronos e I/O residual no MainActivity, sem alterar schema; depois Freeze Guardian mensurável e Thermal Hysteresis; então Memory Guardian e ExternalDesktopActivity API26+ com Presentation fallback API23–25, preservando Media3/MediaSession. Somente feature/android-foundation, minSdk23, sem root/Shizuku, sem main/Windows, sem merge. Corrija falhas comprovadas, execute CI e atualize todos os MD. Não declare homologação física sem aparelhos reais.
+
+
+## Atualização incremental após #254 — correção I/O da reprodução offline (03/12/2026)
+
+- Auditoria do MainActivity.kt identificou `File(copy.localPath).isFile` em `playOfflineCopy()`, executado diretamente no callback de UI. Essa consulta ao filesystem foi movida para `withContext(Dispatchers.IO)`.
+- Commit de código: `776d6443b4609d568e43059d9978a5885ad3affa` — `fix(android): move offline file check off main thread`.
+- A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
+- Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
+- Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
