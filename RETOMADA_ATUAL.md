@@ -1153,3 +1153,7 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 - Catálogo de apps agora carrega somente quando o menu Todos os apps é aberto; evita scan e leitura de ícones na inicialização.
 - O botão app drawer fica disponível apenas na Activity externa real, não na Presentation fallback.
 - Commit #321 `944998786c89668adc3f099ef5b26072743ebf4c`; run `47262593493` queued. Aguardar CI completa.
+
+
+## Evidência inicial de compatibilidade física
+Redmi Note 13 (4G consultado) não tem wired video output segundo FAQ Xiaomi; Moto G9 Play e Moto G7 Play não têm A/V out listado; Moto G32 sem confirmação oficial de DP Alt Mode; Samsung 2018 depende do modelo exato. Detalhes e fontes no relatório Desktop Product Vision.
