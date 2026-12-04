@@ -1,3 +1,41 @@
+# RETOMADA MAIS RECENTE — 04/12/2026
+
+Antes de implementar:
+1. Leia integralmente `RETOMADA_ATUAL.md`, início e final de `MEMORIA_CONTINUA.md`, `docs/ANDROID_BUILD_INDEX.md`, roadmap, paridade, functional test plan, Desktop product vision, migration, arquitetura externa e checkpoint mais recente.
+2. Confirme HEAD remoto da branch `feature/android-foundation`, último commit de código e Actions recentes; separar docs-only de código.
+3. Confirme #321 run `47262593493`: SUCCESS, 78 unit + 25 instrumented = 103/103; APK SHA-256 `a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1`.
+4. Consulte #325 run `47265793373`, SHA `5beb17368b9f4b8303081eaa2b519331dd750f69`, última consulta in_progress. Fechar essa CI antes de novo lote; coletar logs/XML/test counts/APK/hash.
+5. Não confiar nos históricos de status se estiverem desatualizados; verificar Actions e HEAD no GitHub.
+
+## Estado
+- Branch `feature/android-foundation`; não tocar `main`, Windows, merge ou serviços pagos.
+- minSdk23, JDK17, Compose/Material3, DataStore1.2.1, Media3 1.11.1, uma única LocalAudioService/MediaSession/ExoPlayer.
+- #321 validou app drawer/catalog/policy; não homologou launch de todo app third-party nem hardware.
+- DesktopPerformanceProfile LITE/BALANCED/PREMIUM foi criado em um APK, mas não conectado à UI. CI #325 pendente.
+- ExternalDesktopSessionStore pode receber snapshot completo obsoleto; DesktopRepository/DesktopUiState com reducers/patches por domínio é prioridade.
+- DesktopWorkspace externo simplificado; MainPanel e Bible/Requests/Offline/Next/remote ainda não migrados integralmente.
+- Dock/Start/favoritos/relógio/status/busca/acessibilidade parciais ou pendentes.
+- Preview browser: `docs/ANDROID_PREVIEW_GUIDE.md`; upload manual do artifact em Appetize; nenhuma sessão automática.
+
+## Ordem de trabalho
+A. Fechar #325; se falhar, fetch job logs e XML, corrigir causa sem remover testes.
+B. Rever tier com `ActivityManager.MemoryInfo.totalMem` + `isLowRamDevice` + `memoryClass`; policy pura com testes de limites. Não usar largeMemoryClass isoladamente como proxy da RAM física.
+C. Integrar perfil à UI: efeitos Lite reduzidos, lazy icons/cache limitado e orçamento maior Premium; não esconder apps; separar performance tier de display/video capabilities.
+D. DesktopRepository/DesktopUiState, reducers/patches para cada domínio; impedir snapshots obsoletos; nenhum Activity/Context visual/lambda Compose no singleton.
+E. Migrar MainPanel/fluxos por domínio: Letras/player, Bíblia, Pedidos/ACK, Offline HTTPS/MIME/SHA/TTL 7/14/30, Próxima e remoto. Operações IO, estado Busy/Error e consumidor estável independente de MainActivity.
+F. Dock/Start, favoritos persistentes DataStore, clock/status, busca, acessibilidade TalkBack, teclado/mouse e layout responsivo.
+G. Testar app third-party launch/return, package removed, host STOPPED, MediaController único, hot-plug e API fallback; CI completa após commit vertical único.
+H. Revisar matriz de modelos/SKUs e receiver Wi-Fi para apresentação sem HDMI; nenhum DP Alt Mode pode ser presumido.
+I. Atualizar todos os registros e checkpoint após cada marco.
+
+## Preview no navegador
+Appetize: https://appetize.io/upload. Enviar app-debug.apk do artifact GitHub Actions. Firebase Android Device Streaming é alternativa via Android Studio e sujeito a cotas. Não adicionar credenciais/API paga ao repo sem autorização.
+
+## Progresso
+Global último reconciliado 42% concluído / 58% restante. Últimas fases anotadas: P0 57%, P1 45%, P2 23%, P3 0%, pendentes de recálculo com escopo desktop atualizado. Sem homologação física; não declarar 65%.
+
+Restrições imutáveis: não alterar main/Windows nem merge; não remover testes; não serviço pago; sem root/Shizuku obrigatório; sem janela falsa; minSdk23; uma LocalAudioService/MediaSession/ExoPlayer; um APK com perfil runtime.
+
 # Comando oficial de retomada e aceleração — Lyravoxen Android + Lyravoxen Desktop
 
 **Copie integralmente o bloco abaixo para iniciar a próxima conversa.** Ele substitui os comandos antigos e consolida o estado técnico, as regras de qualidade, a pesquisa DeX/Desktop e a estratégia de aceleração em lotes.
