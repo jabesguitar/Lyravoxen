@@ -1168,3 +1168,12 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 ## Plano de homologação funcional
 
 Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
+
+
+## 03/12/2026 — Regime de entrega acelerada
+
+- #284 / run 47249672957 / SHA a41b6bff8b13fceeef2b69017f008fcbc74074bf: in_progress na consulta local de 03/12/2026; job sem logs/steps completos; sem artefatos ainda.
+- #285 / run 47249677675 / SHA 1ebc16dc364b73598bae701283ff720afce1d62b: in_progress; job sem logs/steps completos; sem artefatos ainda.
+- Última base verde: #283 / run 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295, 83/83 testes, APK artifact 15798450042 e reports 15798560062.
+- Evitar corrida de builds: fechar #284/#285 antes de alteração adicional no controller; validar causa de falha por logs.
+- Regime acelerado: agrupar alterações Android coesas, executar testes focados e depois CI completa; não reduzir cobertura. Ver docs/ANDROID_ACCELERATED_DELIVERY.md.
