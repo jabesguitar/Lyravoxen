@@ -136,3 +136,10 @@ Migrar o MainPanel avançado para arquitetura state-driven conforme docs/ANDROID
 - Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
 - Progresso global permanece 42% até CI #310 e integração maior.
 - HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.
+
+## 04/12/2026 — Ações tipadas #310 e evolução
+
+#310 confirmou o barramento Channel BUFFERED/receiveAsFlow com `SelectWorkspace` e `StepLyricsBlock`. A Activity externa ainda atualiza o store diretamente e dispara o evento; isso deve migrar para chamadas em um DesktopRepository process/Application-scoped como autoridade única. Ações com efeitos (Bíblia, Pedidos, Offline, Remote) não podem depender de um collector da MainActivity; repository deve ser o consumidor estável e sobreviver ao lifecycle das duas Activities.
+
+Contrato sugerido por domínio (nomes são proposta arquitetural, não APIs já implementadas): Workspace.Select; Lyrics.StepBlock/SelectBlock/Update; Bible.LoadBooks/LoadChapter/ChangeVersion; Requests.Refresh/Accept/Reject; Offline.Refresh/Download/Import/Remove/Play; Remote.Connect/Refresh/Send. Operações de rede/arquivo devem ser IO e os estados Busy/Error expostos no DesktopUiState. Validar o conteúdo e as permissões no repository, não na camada visual. Não armazenar PIN/token em DesktopUiState nem registrar secrets em logs.
+
