@@ -67,6 +67,7 @@ class DesktopWorkspaceInteractionInstrumentedTest {
             }
         }
         composeRule.onNodeWithText("✦").performClick()
+        composeRule.runOnIdle { assertEquals(1, requestedApps) }
         composeRule.onNodeWithTag("desktop-start-search").performTextInput("Bíblia")
         composeRule.onNodeWithTag("desktop-start-section-Bíblia").performClick()
         composeRule.runOnIdle { assertEquals("Bíblia", selectedSection) }

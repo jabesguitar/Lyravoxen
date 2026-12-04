@@ -579,19 +579,6 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
-    val normalizedStartQuery = appSearch.trim()
-    val matchingStartSections = remember(sections, normalizedStartQuery) {
-        if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
-            section.contains(normalizedStartQuery, ignoreCase = true) ||
-                label.contains(normalizedStartQuery, ignoreCase = true)
-        }
-    }
-    val matchingStartApps = remember(installedApps, normalizedStartQuery) {
-        if (normalizedStartQuery.isBlank()) emptyList() else installedApps.filter { app ->
-            app.label.contains(normalizedStartQuery, ignoreCase = true) ||
-                app.packageName.contains(normalizedStartQuery, ignoreCase = true)
-        }.take(8)
-    }
     val background = Color(0xFF071321)
     val surface = Color(0xFF102338)
     val raised = Color(0xFF18334D)
@@ -606,6 +593,19 @@ internal fun DesktopWorkspace(
         Triple("Pedidos", "⌁", "Pedidos"),
         Triple("Ajuda", "?", "Ajuda")
     )
+    val normalizedStartQuery = appSearch.trim()
+    val matchingStartSections = remember(sections, normalizedStartQuery) {
+        if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
+            section.contains(normalizedStartQuery, ignoreCase = true) ||
+                label.contains(normalizedStartQuery, ignoreCase = true)
+        }
+    }
+    val matchingStartApps = remember(installedApps, normalizedStartQuery) {
+        if (normalizedStartQuery.isBlank()) emptyList() else installedApps.filter { app ->
+            app.label.contains(normalizedStartQuery, ignoreCase = true) ||
+                app.packageName.contains(normalizedStartQuery, ignoreCase = true)
+        }.take(8)
+    }
     val content = when (snapshot.section) {
         "Letras" -> snapshot.blocks.getOrNull(snapshot.currentBlock) ?: snapshot.lyrics.ifBlank { "Selecione uma letra no telefone para começar." }
         "Bíblia" -> snapshot.bibleText.ifBlank { "Abra a Bíblia para preparar sua leitura." }
@@ -834,8 +834,9 @@ internal fun DesktopWorkspace(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Surface(color = if (showStartMenu) accent else raised, shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.clickable {
-                        showStartMenu = !showStartMenu
-                        if (!showStartMenu && showAppLauncher) onRequestApps()
+                        val opening = !showStartMenu
+                        showStartMenu = opening
+                        if (opening && showAppLauncher) onRequestApps()
                     }) {
                     Text("✦", color = if (showStartMenu) background else accent, fontSize = 17.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
