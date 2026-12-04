@@ -82,3 +82,8 @@ Usar três camadas:
 ## Estado da migração — 04/12/2026
 
 Navegação de workspace e bloco de letra avançam para reducer + StateFlow; MainActivity observa snapshot compartilhado, e ExternalDesktopActivity já consome esse estado. Isto não significa que MainPanel e todos os módulos foram migrados. Faltam DesktopRepository/Application-scoped, estado de Bíblia/Pedidos/Offline/Próxima/remote, tratamento central busy/error, migração completa de UI e testes físicos. O relatório de pesquisa open source está em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
+
+
+## Gate de validação #316
+
+A implementação parcial de workspace/bloco compartilhados passou 95/95 testes em #316. Próxima etapa não é declarar migração concluída: migrar o estado local duplicado do MainActivity para DesktopRepository, em seguida letras/workspace, Bíblia, Pedidos, Offline, Próxima e remoto. Homologação física continua 0%.
