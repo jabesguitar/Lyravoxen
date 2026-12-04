@@ -4,11 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.MouseButton
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.setContent
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,7 +31,7 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         composeRule.setDesktop { selectedSection = it }
 
         val lyrics = composeRule.onNodeWithTag("desktop-rail-Letras")
-        lyrics.assertExists()
+        lyrics.assertIsDisplayed()
         lyrics.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus -> requestFocus() }
         lyrics.assertIsFocused()
         lyrics.performKeyInput { pressKey(Key.Enter) }
@@ -42,9 +43,9 @@ class DesktopWorkspaceInteractionInstrumentedTest {
     fun railItemOpensContextMenuOnSecondaryPointerClick() {
         composeRule.setDesktop()
         composeRule.onNodeWithTag("desktop-rail-Letras").performMouseInput {
-            click(MouseButton.Secondary)
+            click(button = MouseButton.Secondary)
         }
-        composeRule.onNodeWithText("Abrir seção: Letras").assertExists()
+        composeRule.onNodeWithText("Abrir seção: Letras").assertIsDisplayed()
     }
 
     @Test
@@ -74,9 +75,9 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         }
         composeRule.onNodeWithTag("desktop-rail-Apps").performClick()
         val appNode = composeRule.onNodeWithTag("desktop-app-${app.componentName}")
-        appNode.assertExists()
+        appNode.assertIsDisplayed()
         appNode.performMouseInput { click(MouseButton.Secondary) }
-        composeRule.onNodeWithText("Abrir aplicativo").assertExists()
+        composeRule.onNodeWithText("Abrir aplicativo").assertIsDisplayed()
     }
 
     private fun ComposeTestRule.setDesktop(onSection: (String) -> Unit = {}) {
