@@ -1,3 +1,22 @@
+# BUILD #273 — CORREÇÃO PIN APROVADA E DATASTORE FASE 1 INICIADA
+
+## Resultado final #273
+- Run [47242741694](https://github.com/jabesguitar/Lyravoxen/actions/runs/47242741694), commit `66bb72ee5a13b4e080110109e2d1c78926b24434`: SUCCESS.
+- XMLs inspecionados: 59 testes unitários + 21 instrumentados; zero falhas/erros/ignorados.
+- Teste `RemoteControlPinVaultInstrumentedTest.concurrentSavesDoNotCorruptEncryptedValue` confirmado entre os 21 instrumentados.
+- APK artifact 15793595617; reports 15792881374.
+- APK interno 16.444.562 bytes; SHA-256 `c6117fa16ba652475c6c3298c2cd7f86d2442dfc0b72799e62b6bebe3bb32b2f`.
+- D8 metadata warnings e mensagem inicial ADB port 5037 foram não fatais; workflow completou SUCCESS.
+
+## DataStore fase 1
+- Commit `a674758fdf9f5fbb5541f77fa4415057b92a3995`: adicionou dependency 1.3.0, AndroidSettingsRepository com migration allow-list e testes; continha import ausente de Flow.first no teste.
+- Commit corretivo `b8d9c1dec6c738afe210f9f07bc41f0ce51330a2`: adicionou import `kotlinx.coroutines.flow.first`.
+- Run #274 / 47244282326 testa o commit intermediário a674758f e não representa o SHA corretivo atual.
+- Run #275 / 47244309186 testa b8d9c1de; estava in_progress na última consulta.
+- MainActivity ainda NÃO foi migrada para o repository; aguardar CI verde da fase 1 antes da integração.
+
+---
+
 # PROGRESSO PARCIAL BUILD #273 — COMPILAÇÃO E UNITÁRIOS OK
 
 - Run 47242741694 / SHA `66bb72ee5a13b4e080110109e2d1c78926b24434`.
