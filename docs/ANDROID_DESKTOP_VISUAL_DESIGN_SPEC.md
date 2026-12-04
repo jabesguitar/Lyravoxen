@@ -159,3 +159,26 @@ Do not rely on device marketing name or a hard-coded whitelist. Do not infer GPU
 - Thermal status/headroom: https://developer.android.com/reference/android/os/PowerManager and https://developer.android.com/games/optimize/adpf/thermal
 - Adaptive window sizing: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes and https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
 - Background activity launch restrictions: https://developer.android.com/guide/components/activities/secure-bal
+
+### Adaptive presentation matrix (one design system)
+
+| Dimension | LITE | BALANCED | PREMIUM |
+|---|---|---|---|
+| Wallpaper | static, low-cost | static with subtle depth | subtle depth/optional restrained motion |
+| Blur/shaders | off | only if cheap and measured | optional, never required |
+| Icons | lazy decode, small bounded cache | lazy decode + modest prefetch | bounded cache + selective prefetch |
+| Motion | reduced | short, restrained transitions | same restrained motion; no gratuitous effects |
+| Multitasking | core workspace, conservative concurrency | normal workspace and bounded tasks | optional additional Lyravoxen panes if measured |
+| Essential features | all retained | all retained | all retained |
+
+The external display layout itself is selected independently by current available window bounds and density. The same LITE phone can render a wide desktop canvas on a supported monitor; it simply avoids expensive optional effects and preloading.
+
+### Plug-and-open interaction contract
+- Default behavior: automatic desktop opening is enabled when the Lyravoxen app is visible and Android reports an eligible external presentation display.
+- A user who manually closes the desktop for the current connection must not have it immediately forced open again; preserve the existing manual-dismiss protection.
+- When the monitor disconnects, return to the phone experience without interrupting the audio session or losing the current workspace.
+- When the app is not visible, respect Android background-activity launch rules; don't force the app over another foreground application.
+- If display detection succeeds but Activity-on-secondary-display is rejected by the OEM, transparently fall back to Presentation. If neither works, report the real limitation.
+
+### Initial classification policy — provisional, must be calibrated
+Use physical RAM from MemoryInfo.totalMem as a primary coarse signal, combined with isLowRamDevice, current memory pressure, app memoryClass, supported APIs and thermal budget. Initial bands may be tested around <=3 GB (LITE), 3–6 GB (BALANCED), and >=6 GB (candidate PREMIUM), but these are not final universal thresholds. Validate against representative low/mid/high devices and revise using measured frame stability, memory pressure and thermal behavior. A low-RAM flag or sustained pressure overrides an otherwise high RAM band. largeMemoryClass is an app heap allowance, not device RAM. Wide-gamut support is a display color capability, not GPU performance. CPU core count/ABI are weak secondary hints only.
