@@ -302,3 +302,15 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Correções após #320
 
 #320 falhou na compilação e não produziu evidência de teste. #321 atualiza os testes para a API real `ExternalDisplayLaunchPolicy.resolve(ExternalDisplayLaunchCapabilities)`. O resultado permanece pendente até a CI #321.
+
+
+## Added desktop visual/interaction test gates — 04/12/2026
+- Verify desktop shell is visually distinct from Windows remote-control UI and is not a dashboard of redundant cards/buttons.
+- Verify icon assets are consistent, labeled, accessible and not Unicode placeholder glyphs.
+- Verify Start search filters actual installed apps and Lyravoxen modules; launch validates package/activity and handles uninstall/race failures.
+- Verify dock active indicators, shortcut click actions, focus restoration, pointer hover, keyboard tab/arrow/Enter/Escape behavior, and TalkBack labels.
+- Verify actual clock and external-display state; no hardcoded status text presented as live data.
+- Verify compact/medium/expanded widths, 4:3, 16:9, ultrawide, density changes and display hotplug without stale Display assumptions.
+- Verify LITE tier does not decode all icons at once, does not retain unbounded bitmaps and remains readable.
+- Verify a single MediaSession/ExoPlayer continues audio during module navigation and app launch/return.
+- Preview/Appetize is not physical HDMI/DP Alt Mode or OEM desktop certification. Record physical model/OS/cable/monitor details separately.
