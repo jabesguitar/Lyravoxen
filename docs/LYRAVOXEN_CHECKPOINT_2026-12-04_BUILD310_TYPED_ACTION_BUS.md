@@ -101,3 +101,8 @@ Pesquisa de tecnologias open source, arquitetura alvo, plano de execução, coma
 ## Aditivo — build #316 aprovada
 
 Run 47257311688, SHA f6843a2f65c2bf53028d90c7184f54638129be67, SUCCESS. 71 unitários + 24 instrumentados = 95/95; APK artifact 15804262713, reports 15805703366; APK extraído SHA256 3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2. A correção determinística do StateFlow está validada. Próximo lote: reducer atômico/overflow e teste concorrente, depois DesktopRepository e DevicePowerRepository.
+
+
+## Aditivo — build #317 aprovada
+
+Run 47258413538, SHA 1a0bbde1b3283f79baa43b5cfe5fa98390044396, SUCCESS; 74 unitários + 24 instrumentados = 98/98. APK artifact 15804568878, reports 15804923929; APK extraído SHA256 e899b3ffbf6c6c049fda5c1a9b9ab07493c5dc5e19488980ebc4e1d894a62d5a. Reducer atômico, Long overflow-safe, concorrência e Help DisplayLink foram validados.
