@@ -2144,3 +2144,12 @@ Build #315 (run 47256821876, SHA 18044ad9...) foi cancelada antes de concluir pe
 
 ## 04/12/2026 — correção adicional de teste
 O teste de observação ativa do StateFlow agora reseta o estado para "Ao vivo" antes de coletar e usa `withTimeout(2_000)`; isso elimina dependência da ordem de execução e evita hang. Commit `f6843a2f65c2bf53028d90c7184f54638129be67`; build #316 em fila.
+
+
+## 04/12/2026 — auditoria complementar
+
+- Stack observada: minSdk 23, targetSdk 35, compileSdk 37, JDK17, AGP9.1.1, Kotlin2.4.0, Compose BOM 2026.09.00, Media3 1.11.1, JankStats 1.0.0, WorkManager 2.11.2.
+- Open source: Android adaptive-apps-samples, Android platform-samples WindowManager, AOSP multi-display sample, AndroidX Media3, Digi secondary-display e ScreenMaster foram avaliados. FranCastLauncher depende de Shizuku/Android 12+ e não é solução base para minSdk23. DisplayMaster/DDisplay são soluções Windows-host e não atendem ao desktop Android autônomo.
+- DisplayLink Direct v2.0.0 tem bibliotecas core proprietárias/fechadas, suporte Android ARM64 only, API21 baseline e docs atuais de integração non-rooted via UsbManager; o sample Android Video Wall exige API36. Não integrar sem licença/termos escritos; texto Help atual ainda cita 2.1.0 e precisa ser corrigido após #316.
+- Estabilidade: JankStats acompanha janelas da MainActivity, ExternalDesktopActivity e Presentation. AndroidPowerMonitor está vinculado à MainActivity e pode parar com MainActivity STOPPED; falta DevicePowerRepository process-scoped com um monitor e StateFlow/refcount. DevicePowerPolicy só consome requestPollIntervalMs; flags reduceVisualEffects/deferNonEssentialWork não são usados.
+- CI #316: compile Kotlin/Compose e unit tests SUCCESS; instrumented secondary-display tests em andamento. Não declarar APK pronto até assemble/upload e run success.
