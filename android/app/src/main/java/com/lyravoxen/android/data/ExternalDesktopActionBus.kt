@@ -1,7 +1,7 @@
 package com.lyravoxen.android.data
 
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
  * Typed, process-scoped UI intents emitted by either desktop surface.
@@ -13,8 +13,8 @@ sealed interface ExternalDesktopAction {
 }
 
 object ExternalDesktopActionBus {
-    private val mutableActions = MutableSharedFlow<ExternalDesktopAction>(extraBufferCapacity = 32)
-    val actions = mutableActions.asSharedFlow()
+    private val channel = Channel<ExternalDesktopAction>(Channel.BUFFERED)
+    val actions = channel.receiveAsFlow()
 
-    fun dispatch(action: ExternalDesktopAction): Boolean = mutableActions.tryEmit(action)
+    fun dispatch(action: ExternalDesktopAction): Boolean = channel.trySend(action).isSuccess
 }

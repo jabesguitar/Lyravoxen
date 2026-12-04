@@ -997,7 +997,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         externalDesktop.start()
         onDispose { externalDesktop.close() }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(lyrics) {
         ExternalDesktopActionBus.actions.collect { action ->
             when (action) {
                 is ExternalDesktopAction.SelectWorkspace -> {
