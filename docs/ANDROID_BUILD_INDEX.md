@@ -1292,3 +1292,5 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 - #320 / 47262193465 / SHA `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`: FAILURE na compilação; erro de duplicação de ExternalDisplayLaunchPolicy e chamada canLaunch inexistente. Nenhum APK/relatório válido foi gerado. Corrigido em #321.
 - #321 / 47262593493 / SHA `944998786c89668adc3f099ef5b26072743ebf4c`: QUEUED; unifica com ExternalDisplayLaunchPolicy.resolve, adiciona manifest queries e carrega app catalog sob demanda.
+
+- #321 partial: Kotlin/Compose compile SUCCESS; KVM/TCG setup SUCCESS; secondary-display instrumentation IN_PROGRESS. APK generation pending.
