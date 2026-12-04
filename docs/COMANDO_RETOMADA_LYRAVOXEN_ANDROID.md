@@ -436,3 +436,29 @@ Regras: não alterar main, não fazer merge, Android APK apenas, minSdk23, um AP
 - Lote de perfil runtime/cache/lifecycle/histerese térmica está validado por CI #343. Ainda falta teste instrumentado direto do LruCache real e fluxo de trim/recovery; não declarar toda a memória guardian concluída.
 - Próximo lote dependente liberado: teste instrumentado do DesktopAppIconCache/trim/recovery + capability snapshot de display externo, usando as políticas já existentes e sem duplicar controlador. Manter minSdk23 e não inferir suporte físico de USB-C.
 - Progresso global de referência ainda precisa ser recalculado pelo roadmap ponderado; não usar commits/docs como pontos. Nenhuma homologação física foi feita.
+
+
+## RETOMADA IMEDIATA APÓS CI #343 — GATE VERDE
+
+Branch: feature/android-foundation
+Último commit funcional validado: 1a3c00f2e4ea5955b3f76ec016894e488e9d1ad5
+CI #343: https://github.com/jabesguitar/Lyravoxen/actions/runs/47354747949 — SUCCESS.
+HEAD documental antes deste adendo: consulte o HEAD real da branch antes de editar.
+
+Evidências CI #343:
+- 103 unitários +25 instrumentados =128/128; zero falhas, erros ou ignorados.
+- APK extraído 17.469.629 bytes; SHA-256 de0b0314c2e8741f12cf37f6824c6af3fe0deaffd7d0d62b27943b4930894d18.
+- APK ZIP artifact 15851662241; 16.768.018 bytes; SHA-256 061f7c030cf4fe356833261f165542e3b9ca0427fd3b18ad445e4700b4a47d1e.
+- Reports artifact 15851327348; 111.970 bytes; SHA-256 9b62088d4d85ac52a673383a395529d9d77b6b80fea37c76f9c4206b4dfdc678.
+- Não confundir SHA do ZIP com SHA do APK extraído. Artifacts expiram 18/12/2026 UTC.
+
+PRÓXIMO LOTE FUNCIONAL (liberado após #343):
+1. Teste instrumentado direto do DesktopAppIconCache: maxSize real antes/depois de trim moderado, UI_HIDDEN, pressão crítica, updateBudget e recuperação; expor apenas accessor internal de teste se necessário.
+2. Testar DevicePowerRepository trimMemoryEvents e recovery; adicionar logs agregados apenas em transições, sem spam.
+3. Implementar ExternalDisplayCapabilitiesReader/Policy usando DisplayManager, FLAG_PRESENTATION/FLAG_PRIVATE, Display.Mode e DeviceProductInfo API31+; classificar direto/transitivo/presentation-unverified/built-in. Não inferir DP Alt Mode de USB-C; não usar APIs novas que quebrem minSdk23.
+4. Integrar a capability policy ao ExternalDesktopController existente, sem duplicar ExternalDisplayLaunchPolicy nem Presentation fallback. Preservar restrições de background, feature checks, preflight API29+ e SecurityException.
+5. Testar hot-plug, display change, mode/density e Presentation/Activity path. Depois ampliar teclado/mouse: DesktopKeyPolicy existente já implementa F1–F6, Ctrl+1–6, PageUp/Down, Ctrl+setas e media keys; não duplicar. Cobrir foco Tab/setas/Enter, hover, clique direito e scroll.
+6. Um commit por lote funcional; revisar diff integral; aguardar CI verde antes de lote dependente.
+7. Atualizar os dez documentos e recalcular o percentual somente com critérios do roadmap. P0-05 segue parcial até teste instrumentado direto e logs agregados. P0-04 capability matrix e P0-06 navegação desktop avançada continuam pendentes.
+
+Progresso global de referência: 42% /58% até reconciliação ponderada de P0 40%, P1 35%, P2 15%, P3 10%. Não inflar. Nenhuma homologação física.
