@@ -395,3 +395,35 @@ Build #243 (run 47201830287, commit f3db4a1) terminou completed/success. Job 144
 - Commit `75d0ba7be33f867f6f7857552d58c6bda1165b3f` corrigiu a quebra de linha e restaurou a declaração `root` em linha separada; o conteúdo foi relido no GitHub.
 - Build #254 / run 47212056124 / commit `75d0ba7` é a validação ativa da correção. Até a última consulta, setup concluído e compilação Kotlin/layout em andamento; instrumentação e APK ainda não aprovados.
 - Não declarar APK novo nem testes instrumentados verdes até run #254 concluir, relatórios XML serem verificados e artifact APK existir.
+
+
+## Atualização — Build #254 aprovado e auditoria pós-CI (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47212056124 — build #254 — `completed / success`.
+- Commit de código validado: `75d0ba7be33f867f6f7857552d58c6bda1165b3f`; checkout do job confirmou a branch `feature/android-foundation` e exatamente esse SHA.
+- Job Build Android APK ID `144631745452`: compile Kotlin/layout, emulador secondary-display, instrumentação, assembleDebug e uploads concluídos.
+- XMLs inspecionados diretamente no artifact de relatórios: 50/50 unitários e 17/17 instrumentados; zero failures, errors ou skipped. Os 17 instrumentados incluem AsyncPersistenceInstrumentedTest (2), ExternalDesktopController (1), OfflineRequestCleanupWorker (1), OfflineRequestStore (10) e RequestTokenVault (3).
+- Testes novos de persistência confirmam concorrência de gravações, schema preservado, dedupe/cloudVersion; os testes offline cobrem integridade, recuperação de índice, confinamento de paths e TTL; Keystore cobre migração e ausência de plaintext.
+- APK artifact: `Lyravoxen-Android-APK-debug`, ID `15777249784`, ZIP 15.780.234 bytes. APK interno extraído: 16.411.414 bytes; SHA-256 `2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977`. Reports artifact: ID `15779835043`, ZIP 104.107 bytes. Ambos com retenção informada até 17/12/2026.
+- Aprovação válida para CI/emulador. Não equivale a release assinado, inspeção de instalação em aparelhos físicos ou homologação DeX real.
+- O log tem avisos não bloqueantes: setup-java@v4 deprecated e actions ainda direcionadas a Node 20 sendo executadas com Node 24. Registrar como manutenção futura do workflow Android; não alterar workflow nesta etapa.
+- Nenhuma alteração de código após `75d0ba7` foi feita nesta continuação; nenhuma alteração em main/Windows e nenhum merge.
+
+
+## 11. Auditoria de implementação no HEAD #254
+
+- StrictMode debug já está ativo em MainActivity (FLAG_DEBUGGABLE; disk/network detect; penaltyLog). Não há watchdog de ANR/freeze em produção e não deve ser adicionado watchdog que mate/reinicie processo.
+- SharedPreferences ainda é lido sincronicamente durante inicialização de LyravoxenWorkspace e escrito via apply() em handlers de UI. Próxima auditoria deve mapear cada chave/call site e priorizar operações que possam causar I/O perceptível; DataStore requer migração compatível, não substituição em massa.
+- AndroidPowerMonitor é lifecycle-bound à MainActivity; coleta bateria/saver e thermal status API29+. DevicePowerPolicy ainda não tem histerese nem thermal headroom. Próximo: criar política pura com limiares de entrada/saída e testes, mantendo perfis estáveis.
+- ExternalDesktopController continua baseado em Presentation e fecha em Activity.ON_STOP. O manifesto ainda não declara ExternalDesktopActivity. Não remover o fechamento atual antes de implementar Activity própria, validar ActivityOptions API26+, feature flags, fallback Presentation API23–25 e teste de lifecycle/hot-plug.
+- LocalAudioService já isola ExoPlayer/MediaSession no MediaSessionService. Toda nova Activity deve controlar o player via MediaController/repository; não criar outro ExoPlayer.
+- Build #254 instrumenta Presentation/lifecycle e persistência; não prova Activity externa independente, estabilidade térmica, ANR-free em aparelho físico ou DeX OEM.
+
+## 12. Próxima sequência técnica refinada
+1. Auditar SharedPreferences restantes e qualquer acesso síncrono a arquivo/rede/JSON na MainActivity; criar inventário chave → owner → call sites → risco → migração/teste.
+2. Freeze Guardian mensurável: StrictMode em debug já existe; adicionar métricas locais de frame/jank e diagnóstico de bloqueios com overhead controlado, sem watchdog destrutivo. Testes para callbacks e cancelamento/backpressure.
+3. Thermal Guardian: política com histerese, thermal headroom opcional API30+ e fallback API29, NaN/unsupported tratado; testes de transição e cooldown.
+4. Memory Guardian: ComponentCallbacks2 e limites apenas para caches reconstruíveis; nunca tocar buffers/player ou dados persistidos.
+5. ExternalDesktopActivity: Activity/task nativa em display secundário API26+, checagem de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e ActivityOptions; Presentation API23–25 e fallback para aparelhos que bloqueiem lançamento.
+6. Separar estado compartilhado (StateFlow/repository) de objetos View/Compose; lifecycle telefone/desktop/MediaSession independente.
+7. Media3 continuidade, ARR/rendering, USB/rede/recovery e profiling conforme matriz do documento.
