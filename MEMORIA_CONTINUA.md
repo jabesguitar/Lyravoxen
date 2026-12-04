@@ -1,3 +1,14 @@
+## 04/12/2026 — Build #280 aprovada e monitoramento da janela externa
+
+- Run #280 / 47246454914 / SHA 80b282c: SUCCESS. Relatórios inspecionados: 59 unitários + 24 instrumentados, 83/83, zero falhas/erros/ignorados. APK artifact 15793573924; APK interno 17.387.644 bytes; SHA-256 f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658. Reports artifact 15794737890, digest a9f15924e0f382b06ec30fa00ea782a3721aa56c9d74b118909c83880569da59.
+- DataStore UI integration está aprovada no SHA 80b282c: sete preferências migradas com allow-list; PIN/token permanecem Keystore; minSdk23 preservado.
+- Nova auditoria: FrameHealthMonitor existente cobria só a janela da Activity principal. Commit 7fa4354 adiciona JankStats também à janela Presentation externa, com stop/snapshot/log apenas em debuggable; 89e920f adiciona probe interno; a309404 adiciona teste instrumentado do ciclo start/stop.
+- Runs #281 / 47247848170 (7fa4354), #282 / 47247860034 (89e920f) e #283 / 47247869781 (a309404) estavam in_progress na consulta. Não declarar etapa de monitoramento externo aprovada até todos os gates relevantes e #283 terminarem com SUCCESS e relatórios inspecionados.
+- Próxima pendência estrutural: Presentation fecha em Activity.ON_STOP; desktop externo ainda não é independente do lifecycle do telefone. Planejar Activity própria em display secundário para API26+, mantendo Presentation API23–25.
+- Checkpoint: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD280-EXTERNAL-FRAME-HEALTH.md.
+
+---
+
 # REGISTRO CRONOLÓGICO — 04/12/2026 — DATASTORE UI INTEGRATION
 
 - #276 / run 47244688745 concluiu SUCCESS no SHA df2d97fa797840f8db41db303228238377b2ccc6. DataStore Preferences 1.2.1 resolveu a incompatibilidade de minSdk24 da linha 1.3.0; minSdk23 mantido. APK artifact 15792522579; relatórios artifact 15794166622. Ambos não expirados na consulta (expiração 18/12/2026). Não atribuir a #276 validação à MainActivity migrada depois.
