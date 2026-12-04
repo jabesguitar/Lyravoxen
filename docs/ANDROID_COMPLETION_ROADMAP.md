@@ -1,3 +1,22 @@
+## Atualização de progresso — 04/12/2026 — política de display em CI
+
+A primeira fatia de P0-03 foi adicionada nos commits `a41b6bf` e `1ebc16d`: política pura para decidir Activity em display secundário versus Presentation fallback e cinco testes unitários. Build #285 / run 47249677675 estava em andamento no momento do registro. A política ainda não foi integrada ao controller, portanto P0-03 permanece bloqueador.
+
+**Percentual validado:** manter a última estimativa ponderada de **40% concluído / 60% restante** (P0 50%, P1 45%, P2 23%, P3 0%). A nova fatia não eleva o percentual até CI verde. É uma estimativa de engenharia, não porcentagem de código.
+
+```text
+Lyravoxen Android — referência: checkpoint #283 + política aguardando CI
+Global 40% concluído | 60% restante
+P0 Estabilidade       50%  [█████-----]
+P1 Fluxos essenciais  45%  [████▌-----]
+P2 Paridade ampliada  23%  [██▎-------]
+P3 Homologação física  0%  [----------]
+```
+
+Próximo passo: fechar #285, inspecionar relatório unitário e APK; corrigir falhas se houver. Depois integrar a política ao controller, criar a Activity independente, sessão process-scoped e bridge de eventos, mantendo Presentation como fallback. Nenhum teste físico foi realizado.
+
+---
+
 # Roteiro de conclusão — Lyravoxen Android / Desktop DeX
 
 **Atualizado:** 04/12/2026  
