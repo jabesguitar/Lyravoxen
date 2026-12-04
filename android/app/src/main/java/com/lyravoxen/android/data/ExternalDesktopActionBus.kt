@@ -1,11 +1,10 @@
 package com.lyravoxen.android.data
 
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
-
 /**
- * Typed, process-scoped UI intents emitted by either desktop surface.
- * Events carry values only; they never retain an Activity, Context or Composable lambda.
+ * Typed, process-scoped commands from either desktop surface.
+ *
+ * StateFlow is the delivery mechanism: it is conflated, durable for late collectors and does not
+ * depend on MainActivity being STARTED. Commands carry values only and never retain UI owners.
  */
 sealed interface ExternalDesktopAction {
     data class SelectWorkspace(val section: String) : ExternalDesktopAction
@@ -13,12 +12,8 @@ sealed interface ExternalDesktopAction {
 }
 
 object ExternalDesktopActionBus {
-    private val channel = Channel<ExternalDesktopAction>(Channel.BUFFERED)
-    val actions = channel.receiveAsFlow()
-
     fun dispatch(action: ExternalDesktopAction): Boolean {
-        // Apply state immediately so commands remain effective while MainActivity is STOPPED.
         ExternalDesktopSessionStore.reduce(action)
-        return channel.trySend(action).isSuccess
+        return true
     }
 }
