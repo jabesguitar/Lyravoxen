@@ -2179,3 +2179,8 @@ Commit 50e6576862e9e108e7f23b4267718ffef8d6ea27 cria DevicePowerRepository appli
 
 ## Build #318 — status parcial
 Compile Kotlin/Compose, unit tests e KVM setup passaram; instrumented secondary-display tests em andamento. APK ainda pendente.
+
+
+## Build #318 aprovada — monitor compartilhado validado
+
+Run 47259530600, SHA 50e6576862e9e108e7f23b4267718ffef8d6ea27, SUCCESS; 78 unitários + 24 instrumentados = 102/102, zero falhas/erros/ignorados. DevicePowerRepository/PowerMonitorLeaseCounter integrados a MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. APK artifact 15805034554; APK extraído 17,387,649 bytes, SHA256 14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f. Reports artifact 15805164377. Ambos expiram 18/12/2026. Próximo hardening: AndroidPowerMonitor.start() transacional/rollback e retry; depois DesktopRepository.
