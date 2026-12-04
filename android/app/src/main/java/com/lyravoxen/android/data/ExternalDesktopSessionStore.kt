@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Process-scoped, UI-independent state for the secondary-display Activity.
@@ -31,16 +32,19 @@ object ExternalDesktopSessionStore {
     var frameMonitoringActive: Boolean = false
         private set
 
-    /** Process-scoped reducer for commands from either display surface. */
+    /** Atomic process-scoped reducer for commands from either display surface. */
     fun reduce(action: ExternalDesktopAction) {
-        val current = mutableSnapshot.value
-        mutableSnapshot.value = when (action) {
-            is ExternalDesktopAction.SelectWorkspace -> current.copy(section = action.section)
-            is ExternalDesktopAction.StepLyricsBlock -> {
-                if (current.blocks.isEmpty()) current
-                else {
-                    val index = (current.currentBlock + action.delta).coerceIn(0, current.blocks.lastIndex)
-                    current.copy(currentBlock = index, lyrics = current.blocks[index])
+        mutableSnapshot.update { current ->
+            when (action) {
+                is ExternalDesktopAction.SelectWorkspace -> current.copy(section = action.section)
+                is ExternalDesktopAction.StepLyricsBlock -> {
+                    if (current.blocks.isEmpty()) current
+                    else {
+                        val index = (current.currentBlock.toLong() + action.delta.toLong())
+                            .coerceIn(0L, current.blocks.lastIndex.toLong())
+                            .toInt()
+                        current.copy(currentBlock = index, lyrics = current.blocks[index])
+                    }
                 }
             }
         }

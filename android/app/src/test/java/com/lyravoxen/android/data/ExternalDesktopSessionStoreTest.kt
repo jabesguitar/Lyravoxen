@@ -1,9 +1,12 @@
 package com.lyravoxen.android.data
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -21,7 +24,6 @@ class ExternalDesktopSessionStoreTest {
 
     @Test
     fun activeCollectorObservesWorkspaceCommandThroughStateFlow() = runBlocking {
-        // Establish a known distinct value so this test is independent of execution order.
         ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
         val received = async(start = CoroutineStart.UNDISPATCHED) {
             ExternalDesktopSessionStore.snapshot.drop(1).first()
@@ -46,6 +48,45 @@ class ExternalDesktopSessionStoreTest {
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(-5))
         assertEquals(0, ExternalDesktopSessionStore.snapshot.value.currentBlock)
         assertEquals("Verso", ExternalDesktopSessionStore.snapshot.value.lyrics)
+    }
+
+    @Test
+    fun extremeBlockDeltasAreClampedWithoutIntegerOverflow() {
+        ExternalDesktopSessionStore.update(
+            DesktopSnapshot(blocks = listOf("Verso", "Refrão", "Ponte"), currentBlock = 1, lyrics = "Refrão")
+        )
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MAX_VALUE))
+        assertEquals(2, ExternalDesktopSessionStore.snapshot.value.currentBlock)
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MIN_VALUE))
+        assertEquals(0, ExternalDesktopSessionStore.snapshot.value.currentBlock)
+        assertEquals("Verso", ExternalDesktopSessionStore.snapshot.value.lyrics)
+    }
+
+    @Test
+    fun concurrentBlockStepsAreAppliedAtomically() = runBlocking {
+        val blocks = List(201) { "Bloco ${it + 1}" }
+        ExternalDesktopSessionStore.update(
+            DesktopSnapshot(blocks = blocks, currentBlock = 0, lyrics = blocks.first())
+        )
+        withTimeout(5_000) {
+            coroutineScope {
+                repeat(100) {
+                    launch(Dispatchers.Default) {
+                        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
+                    }
+                }
+            }
+        }
+        assertEquals(100, ExternalDesktopSessionStore.snapshot.value.currentBlock)
+        assertEquals(blocks[100], ExternalDesktopSessionStore.snapshot.value.lyrics)
+    }
+
+    @Test
+    fun blockStepWithNoBlocksKeepsSnapshotUnchanged() {
+        val expected = DesktopSnapshot(currentBlock = 3)
+        ExternalDesktopSessionStore.update(expected)
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MAX_VALUE))
+        assertEquals(expected, ExternalDesktopSessionStore.snapshot.value)
     }
 
     @Test

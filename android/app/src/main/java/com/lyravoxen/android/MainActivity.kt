@@ -1842,7 +1842,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         CardPanel(surface) {
             Text("MODO DESKTOP INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O Lyravoxen abre uma área de trabalho própria e interativa no monitor secundário reconhecido pelo Android. Ao vivo, Letras, Próxima, Bíblia, Ajuda, biblioteca e áudio usam os mesmos estados da tela do telefone. Não exige Samsung DeX; exige que o aparelho/adaptador forneça vídeo.", color = fg)
-            Text("Se o aparelho não tiver DP Alt Mode, DisplayLink Direct é uma rota candidata ainda não integrada; o receptor local pelo navegador de Smart TV/TV Box continua como alternativa de rede.", color = Muted, fontSize = 12.sp)
+            Text("Se o aparelho não tiver DP Alt Mode, DisplayLink Direct pode ser avaliado apenas com dock compatível e aparelho ARM64; o receptor local pelo navegador de Smart TV/TV Box continua como alternativa de rede.", color = Muted, fontSize = 12.sp)
         }
         CardPanel(surface) {
             Text("ATALHOS DE TECLADO NO MONITOR", color = Cyan, fontWeight = FontWeight.Bold)
@@ -1884,7 +1884,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("CONEXÕES CABEADAS COMPATÍVEIS", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis, desde que o modelo exato suporte vídeo. DisplayLink Presenter é espelhamento. DisplayLink Direct 2.1.0 é uma rota USB sem root candidata em ARM64/USB Host, mas o SDK ainda não foi integrado enquanto a Synaptics não confirmar licença de produção e custo. Um hub HDMI comum não cria vídeo em celular sem suporte de hardware.", color = fg)
+            Text("USB-C com DisplayPort Alt Mode funciona com hubs HDMI compatíveis, desde que o modelo exato suporte vídeo. DisplayLink Presenter é espelhamento. DisplayLink Direct v2.0.0 é um SDK proprietário (bibliotecas core fechadas), somente ARM64, com integração USB Host via UsbManager documentada sem root e dependência de dock com chip DisplayLink. Não está integrado nem aprovado; exige confirmação escrita de licença e custo pela Synaptics. Um hub HDMI comum não cria vídeo em celular sem suporte de hardware.", color = fg)
         }
         CardPanel(surface) {
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
