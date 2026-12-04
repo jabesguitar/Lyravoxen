@@ -1112,3 +1112,11 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 - APK extraído: 17,387,649 bytes, SHA256 `14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f`.
 - Reports artifact `15805164377`, 102,934 bytes, SHA256 `3d8f583adba4febe7d7a82b5a2004e043018dae797a793785058211243e62955`, expira 18/12/2026.
 - Próximo: tornar AndroidPowerMonitor.start() transacional com rollback e retry testado; depois consolidar DesktopRepository/DesktopUiState e eliminar snapshot obsoleto.
+
+
+## Novo lote #319 — hardening transacional do monitor
+
+- Commit `1dc91b409f69e9cc308e509fb30edd4d4191cd48`.
+- AndroidPowerMonitor.start() agora só marca `started=true` após registros concluídos; rollback remove callbacks/listeners/receiver, limpa callback e repropaga a falha.
+- Adicionado teste instrumentado com ContextWrapper que falha uma vez no registro do receiver e confirma retry real; teste unitário confirma retry do lease counter após falha.
+- Run #319 / `47260568004` em andamento; aguardar compile, unitários, instrumentados e APK.
