@@ -1,3 +1,32 @@
+# RETOMADA ATUAL — 04/12/2026 — P0-03 / BUILD #285 EM VALIDAÇÃO
+
+**Branch:** `feature/android-foundation`  
+**HEAD remoto confirmado por compare (idêntico):** `07c7257e31e70d26b5341823bf211810ef6886cb`  
+**Último SHA de código:** `1ebc16dc364b73598bae701283ff720afce1d62b`  
+**Último checkpoint:** [docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md](docs/LYRAVOXEN_CHECKPOINT_2026-12-04_P0-03_POLICY_BUILD285.md)  
+**Protocolo obrigatório:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)
+
+- Build #285 / run 47249677675 / SHA `1ebc16d`: Android APK build localizada, ainda `in_progress` na última consulta; sem logs/artefatos disponíveis. Não declarar aprovada.
+- Código `a41b6bf`: nova `ExternalDisplayLaunchPolicy.kt`; testes `1ebc16d`: cinco casos unitários para API 23–35, feature do sistema, preflight e fallback.
+- A política é apenas a primeira fatia de P0-03; ainda não integrada ao controller e ainda não existe Activity externa independente. Presentation permanece intacta.
+- Última base CI verde: build #283 / run 47247869781 / SHA `a309404e`, 83/83 testes; APK artifact 15798450042; reports 15798560062.
+- Progresso global estimado validado permanece **40% concluído / 60% restante**. Trilhas: P0 50%, P1 45%, P2 23%, P3 0%. A nova política não elevou o percentual porque CI #285 ainda está em andamento.
+- Próxima ação: fechar #285 e inspecionar logs/XML/APK. Se verde, integrar política ao controller e implementar Activity própria API26+ com sessão process-scoped/StateFlow, eventos tipados e MediaController compartilhado. Manter Presentation API23–25 e fallback em restrições OEM.
+- Nenhum aparelho físico homologado. Não alterar `main`, Windows/PC ou fazer merge.
+
+```text
+PROGRESSO GLOBAL — última base validada
+40% concluído | 60% restante
+P0 Estabilidade       50%  [█████-----]
+P1 Fluxos essenciais  45%  [████▌-----]
+P2 Paridade ampliada  23%  [██▎-------]
+P3 Homologação física  0%  [----------]
+```
+
+Em toda etapa importante e antes de encerrar uma conversa por limite de contexto, atualizar o gráfico, memória, build index, roadmap e checkpoint conforme o Protocolo Permanente. Não inventar percentuais.
+
+---
+
 # ESTADO ATUAL — 04/12/2026 — BUILD #283 APROVADA
 
 **Protocolo obrigatório:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)  
