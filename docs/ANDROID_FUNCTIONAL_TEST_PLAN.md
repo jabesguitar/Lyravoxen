@@ -256,3 +256,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - MainActivity STOPPED + ExternalDesktopActivity STARTED mantém monitor ativo.
 - LocalAudioService mantém lease durante playback em background e libera ao pausar/parar/destruir.
 - MainActivity coleta snapshot apenas em STARTED via repeatOnLifecycle.
+
+
+## Resultado #318
+
+102/102 testes aprovados: 78 unitários + 24 instrumentados. Lease manager compartilhado passou primeira/última lease, idempotência, 40 consumidores concorrentes e falha de start sem vazamento. Integração de lifecycle em MainActivity/ExternalDesktopActivity e áudio passou instrumentação. Próximo: teste de rollback e retry do AndroidPowerMonitor após falha parcial de registro.
