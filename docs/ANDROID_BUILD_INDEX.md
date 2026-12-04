@@ -1316,3 +1316,10 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 - #321 / 47262593493 / SHA `944998786c89668adc3f099ef5b26072743ebf4c`: QUEUED; unifica com ExternalDisplayLaunchPolicy.resolve, adiciona manifest queries e carrega app catalog sob demanda.
 
 - #321 partial: Kotlin/Compose compile SUCCESS; KVM/TCG setup SUCCESS; secondary-display instrumentation IN_PROGRESS. APK generation pending.
+
+
+## 04/12/2026 — desktop shell / build #326–#327
+- #325 (run 47265793373, commit 5beb17368b9f4b8303081eaa2b519331dd750f69): SUCCESS; 81 unit +25 instrumented =106/106; APK SHA-256 d4f5ab7a6ed8f471274254d4183f68e9da29443709b330c6ef065480d077be12.
+- #326 (run 47267566797, commit 26c0b195c8380cade18f9d574446b8290eb2039b): FAILURE, missing Compose Box import; no APK/tests.
+- Fix commit 3969fa177d84337400d5bd28f8c227c3b41c0fd1; #327 run 47268265723 was in_progress on last check. Record final status, reports, artifact IDs, APK size/hash only after run finishes.
+- Desktop design criteria: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Do not mark UI complete on code existence alone.
