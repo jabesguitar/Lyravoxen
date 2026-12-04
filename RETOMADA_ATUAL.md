@@ -1021,3 +1021,7 @@ Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado
 - **Build #311 reanalisada:** 69/70 unitários; uma falha causada por evento residual do Channel buffered; Kotlin compilou; instrumentação/APK não executados.
 - **Pesquisa:** `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md` contém stack observada, links oficiais/open source, decisões de adoção/descarte, arquitetura alvo, comandos, roadmap, riscos e progresso.
 - **Progresso global:** último valor validado 42%. Mantido congelado até #315 verde e conclusão de fatias funcionais mensuráveis.
+
+## Ajuste de determinismo dos testes — 04/12/2026
+- Commit de teste: `f6843a2f65c2bf53028d90c7184f54638129be67`. O teste do coletor ativo agora define um estado inicial conhecido e usa timeout de 2s para evitar espera infinita caso o StateFlow não emita.
+- Build #316 / run `47257311688` valida esse SHA; estava pendente no momento do registro. #315 ainda aparecia em andamento na API, então não declarar conclusão da validação.
