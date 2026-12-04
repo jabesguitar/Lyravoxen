@@ -1,9 +1,9 @@
 # ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — ENTREGA ACELERADA
 
 **Branch:** feature/android-foundation
-**HEAD documental confirmado antes desta atualização:** b9a725b09fdf509f6288c77b61ba04281f92e812
+**HEAD remoto atual confirmado antes desta correção documental:** 0bfc6bd6287e799b254ff3d5b84481e9f2276f2e
 **Último SHA de código Android:** 1ebc16dc364b73598bae701283ff720afce1d62b
-**Builds abertas:** #284 / run 47249672957 / SHA a41b6bff8b13fceeef2b69017f008fcbc74074bf; #285 / run 47249677675 / SHA 1ebc16dc364b73598bae701283ff720afce1d62b. Ambas in_progress na consulta. Sem logs/artefatos publicados; não declarar sucesso.
+**Builds abertas:** #284 / run 47249672957 / SHA a41b6bff8b13fceeef2b69017f008fcbc74074bf; #285 / run 47249677675 / SHA 1ebc16dc364b73598bae701283ff720afce1d62b. Ambas in_progress na consulta. #284: checkout/SDK/Gradle concluídos e compilação Kotlin/Compose em andamento; #285 ainda configurando Gradle. Sem logs/artefatos publicados; não declarar sucesso.
 
 ## Nova ordem permanente do usuário
 O usuário informou atraso em relação ao prazo e solicitou aceleração máxima com qualidade, pesquisa das melhores tecnologias e ideias open source e continuidade até próximo do limite prático de cada conversa. Preservar segurança, estabilidade, compatibilidade e testes. Antes da passagem, atualizar memória, checkpoint, build index, roadmap, gráfico e comando de retomada.
@@ -29,7 +29,7 @@ P2 Paridade ampliada  23%  [██▎-------]
 P3 Homologação física  0%  [----------]
 ```
 
-**Base:** 03/12/2026 local; branch feature/android-foundation; último código 1ebc16d; última CI verde #283. Nenhum aparelho físico homologado.
+**Base:** 03/12/2026 local; branch feature/android-foundation; HEAD documental anterior 0bfc6bd; último código 1ebc16d; última CI verde #283. Nenhum aparelho físico homologado.
 
 ---
 # RETOMADA ATUAL — 04/12/2026 — P0-03 / BUILD #285 PENDENTE
