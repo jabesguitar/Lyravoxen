@@ -70,4 +70,43 @@ class AsyncPersistenceInstrumentedTest {
         assertTrue(store.all().isEmpty())
         assertEquals("version-1", store.cloudVersion())
     }
+    @Test
+    fun corruptPendingInboxFailsClosedAndPreservesOriginalBytes() = runBlocking {
+        val prefs = context.getSharedPreferences("lyravoxen_cloud_requests", 0)
+        prefs.edit().clear().putString("pending", "{corrupt-pending").putString("cloud_version", "version-before").commit()
+        val store = CloudRequestStore(context)
+        val original = prefs.getString("pending", null)
+
+        assertTrue(runCatching { store.all() }.isFailure)
+        assertTrue(runCatching {
+            store.merge(CloudRequestBatch("version-after", listOf(
+                CloudRequestEnvelope("cloud-message-2", "Canção - https://youtu.be/abcdefghijk", 2000L)
+            )))
+        }.isFailure)
+        assertTrue(runCatching { store.remove("any-id") }.isFailure)
+        assertEquals(original, prefs.getString("pending", null))
+        assertEquals("version-before", store.cloudVersion())
+    }
+
+    @Test
+    fun corruptSeenUrlIndexPreventsMergeAndPreservesInboxAndDeduplicationBytes() = runBlocking {
+        val prefs = context.getSharedPreferences("lyravoxen_cloud_requests", 0)
+        val existing = """[{"id":"existing","cloudId":"existing","group":"","name":"Existente","url":"https://youtu.be/abcdefghijk","receivedAt":1000,"rawText":""}]"""
+        prefs.edit().clear().putString("pending", existing).putString("seen_urls", "[broken")
+            .putString("cloud_version", "version-before").commit()
+        val store = CloudRequestStore(context)
+        val pendingBefore = prefs.getString("pending", null)
+        val seenBefore = prefs.getString("seen_urls", null)
+
+        assertTrue(runCatching {
+            store.merge(CloudRequestBatch("version-after", listOf(
+                CloudRequestEnvelope("cloud-message-3", "Outra - https://youtu.be/lmnopqrstuv", 2000L)
+            )))
+        }.isFailure)
+        assertEquals(pendingBefore, prefs.getString("pending", null))
+        assertEquals(seenBefore, prefs.getString("seen_urls", null))
+        assertEquals("version-before", store.cloudVersion())
+        assertEquals(1, runCatching { store.all().size }.getOrDefault(-1))
+    }
+
 }
