@@ -455,3 +455,8 @@ AndroidPowerMonitor.start() agora marca started somente depois de registrar rece
 ### Limite atual da camada de energia
 
 DevicePowerRepository observa e distribui estado térmico/energia; isso não reduz, por si só, CPU, animações ou trabalho de rede. Hoje a política altera polling de pedidos na MainActivity; `reduceVisualEffects` e `deferNonEssentialWork` ainda precisam ser conectados a trabalho realmente não essencial. Próximo lote deve aplicar essas flags de forma explícita e testada, sem atrasar áudio, sincronização crítica, comandos ao vivo ou ACK.
+
+
+## 14.6 Evidência de validação #319
+
+Build #319 (47260568004) passou 104/104 testes: 79 unitários + 25 instrumentados. O teste instrumentado confirmou rollback e retry real após falha de registerReceiver; APK e relatórios foram enviados. A camada de energia agora tem monitor process-scoped, leases e start transacional. Próximo foco: DesktopRepository e updates por domínio.
