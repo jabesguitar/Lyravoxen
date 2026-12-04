@@ -57,6 +57,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         getSystemService(DISPLAY_SERVICE) as DisplayManager
     }
     private var frameHealthMonitor: FrameHealthMonitor? = null
+    private var frameMonitorStartRunnable: Runnable? = null
     private var inputDeviceMonitor: ExternalInputDeviceMonitor? = null
     private var connectedInputDevices by mutableStateOf<List<ExternalInputDevice>>(emptyList())
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
@@ -156,6 +157,41 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             if (controller.playbackState == Player.STATE_ENDED) controller.seekTo(0)
             controller.play()
         }
+    }
+
+    /**
+     * Frame monitoring belongs to this Activity's visible lifecycle. Posting to the decor view
+     * waits for a ready Window, while the started-state check closes the onStart/onStop race.
+     * The pending callback and monitor are both idempotent across repeated lifecycle transitions.
+     */
+    private fun startFrameHealthMonitoringWhenReady() {
+        if (!isActivityStarted || isFinishing || isDestroyed) return
+
+        frameHealthMonitor?.let { monitor ->
+            ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
+            return
+        }
+        if (frameMonitorStartRunnable != null) return
+
+        val callback = Runnable {
+            frameMonitorStartRunnable = null
+            if (isActivityStarted && !isFinishing && !isDestroyed) {
+                val monitor = frameHealthMonitor ?: FrameHealthMonitor().also { frameHealthMonitor = it }
+                val started = monitor.start(window)
+                ExternalDesktopSessionStore.setFrameMonitoringActive(started)
+                if (!started) {
+                    monitor.close()
+                    if (frameHealthMonitor === monitor) frameHealthMonitor = null
+                }
+            }
+        }
+        frameMonitorStartRunnable = callback
+        window.decorView.post(callback)
+    }
+
+    private fun cancelPendingFrameMonitorStart() {
+        frameMonitorStartRunnable?.let(window.decorView::removeCallbacks)
+        frameMonitorStartRunnable = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -273,17 +309,6 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 )
             }
         }
-        window.decorView.post {
-            if (isFinishing || isDestroyed) return@post
-            val monitor = FrameHealthMonitor()
-            if (monitor.start(window)) {
-                frameHealthMonitor = monitor
-                ExternalDesktopSessionStore.setFrameMonitoringActive(true)
-            } else {
-                ExternalDesktopSessionStore.setFrameMonitoringActive(false)
-                monitor.close()
-            }
-        }
     }
 
     override fun onStart() {
@@ -291,6 +316,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         inputDeviceMonitor?.start()
         isActivityStarted = true
         if (powerLease == null) powerLease = powerRepository.acquire()
+        startFrameHealthMonitoringWhenReady()
         trimEventsJob?.cancel()
         trimEventsJob = lifecycleScope.launch {
             powerRepository.trimMemoryEvents.collect { level ->
@@ -312,6 +338,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         iconPreloadJob = null
         trimEventsJob?.cancel()
         trimEventsJob = null
+        cancelPendingFrameMonitorStart()
         frameHealthMonitor?.stop()
         ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         powerLease?.close()
@@ -383,6 +410,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onDestroy() {
         isActivityStarted = false
+        cancelPendingFrameMonitorStart()
         iconPreloadJob?.cancel()
         iconPreloadJob = null
         trimEventsJob?.cancel()
