@@ -58,6 +58,7 @@ import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
 import com.lyravoxen.android.data.RequestCommandAckPolicy
 import com.lyravoxen.android.data.RequestTokenVault
+import com.lyravoxen.android.data.RemoteControlPinVault
 import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.CloudRequestStore
@@ -137,10 +138,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
     val requestTokenVault = remember { RequestTokenVault(context) }
+    val remotePinVault = remember { RemoteControlPinVault(context) }
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
     var light by remember { mutableStateOf(prefs.getBoolean("light", false)) }
     var address by remember { mutableStateOf(prefs.getString("pc_address", "") ?: "") }
-    var pin by remember { mutableStateOf(prefs.getString("pc_pin", "") ?: "") }
+    var pin by remember { mutableStateOf("") }
+    var pinLoaded by remember { mutableStateOf(false) }
+    var pinEdited by remember { mutableStateOf(false) }
     var remoteStatus by remember { mutableStateOf("Configure o endereço e o PIN do Lyravoxen no computador.") }
     var title by rememberSaveable { mutableStateOf("") }
     var artist by rememberSaveable { mutableStateOf("") }
@@ -202,6 +206,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
     val bible = remember { BibleRepository(context) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(remotePinVault) {
+        val storedPin = remotePinVault.load()
+        if (!pinEdited) pin = storedPin
+        else if (!remotePinVault.save(pin)) remoteStatus = "Não foi possível proteger o PIN do controle remoto. O valor anterior foi preservado."
+        if (remotePinVault.hasLegacyPlaintext()) {
+            remoteStatus = "O PIN antigo ainda não foi migrado para o Android Keystore. Salve novamente para protegê-lo."
+        }
+        pinLoaded = true
+    }
     var audioController by remember { mutableStateOf<MediaController?>(null) }
     var audioPlaying by remember { mutableStateOf(false) }
     var currentAudioTrack by rememberSaveable { mutableStateOf("") }
@@ -321,7 +334,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val fg = if (light) Color(0xFF14243A) else Color(0xFFEAF4FF)
     val accent = if (light) Color(0xFF087F9D) else Cyan
 
-    fun saveSettings() { prefs.edit().putBoolean("light", light).putString("pc_address", address).putString("pc_pin", pin).apply() }
+    fun saveSettings() {
+        prefs.edit().putBoolean("light", light).putString("pc_address", address).apply()
+        if (pinLoaded) scope.launch {
+            if (!remotePinVault.save(pin)) {
+                remoteStatus = "Não foi possível proteger o PIN do controle remoto. O valor anterior foi preservado."
+            }
+        }
+    }
     fun send(command: String, argument: String = "", done: (String) -> Unit = { remoteStatus = it }) {
         if (busy) return
         busy = true
@@ -664,7 +684,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                             MainPanel(
                                 selected, wide, desktopFg, desktopSurface, desktopAccent,
                                 address, { address = it; saveSettings() },
-                                pin, { pin = it; saveSettings() },
+                                pin, { pin = it; pinEdited = true; saveSettings() },
                                 remoteStatus, busy, { send("state") }, { send("live") },
                                 { command, arg -> send(command, arg) },
                                 title, { title = it }, artist, { artist = it },
