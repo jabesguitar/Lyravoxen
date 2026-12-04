@@ -412,3 +412,14 @@ Lote funcional atual já foi enviado em um commit: perfil runtime separado de me
 Progresso global de referência permanece 42% até CI #343 e critérios ponderados do roadmap. Metodologia oficial: P0 40%, P1 35%, P2 15%, P3 10%; último quadro reconciliado P0 57%, P1 45%, P2 23%, P3 0%. Não inventar incremento. Nenhuma homologação física foi feita.
 
 Regras: não alterar main, não fazer merge, Android APK apenas, minSdk23, um APK adaptativo, não remover testes, não reduzir fontes/canvas/áudio essenciais, trabalhar em lotes substanciais com um commit funcional por lote e CI verde antes do próximo lote dependente.
+
+
+## CI #343 — GATE PARCIAL ATUALIZADO
+
+- Run `47354747949` / workflow Android APK build #343 / SHA funcional `1a3c00f2e4ea5955b3f76ec016894e488e9d1ad5` / branch `feature/android-foundation`.
+- Checkout, JDK 17, Android SDK, setup Gradle, `:app:processDebugResources`, `:app:compileDebugKotlin` e `:app:testDebugUnitTest`: **SUCCESS**. A etapa de compilação/testes unitários concluiu em 2m23s.
+- KVM/TCG setup: SUCCESS. Instrumentação em display secundário: **IN_PROGRESS** na última consulta. APK generation/upload e reports upload ainda pendentes. Artifacts e hashes ainda não existem para este run.
+- Não atribuir os resultados do CI #337 ao SHA #343. Não marcar lote concluído nem aumentar o progresso global antes de instrumentação, APK, reports, size e SHA-256.
+- Próximo passo: acompanhar run `https://github.com/jabesguitar/Lyravoxen/actions/runs/47354747949`; se falhar, obter logs e corrigir sem remover testes. Se verde, acrescentar teste instrumentado direto de DesktopAppIconCache/trim/recovery e avançar para a capability matrix do display externo usando APIs públicas, sem duplicar ExternalDisplayLaunchPolicy.
+- Progresso global continua em **42% / 58%** conforme metodologia ponderada P0 40%, P1 35%, P2 15%, P3 10%; último quadro P0 57%, P1 45%, P2 23%, P3 0%. Recalcular somente após gate e revisão dos critérios.
+- Nenhuma homologação física. Emulador de display secundário não confirma DP Alt Mode, HDMI/VGA, adaptadores ou compatibilidade por SKU.
