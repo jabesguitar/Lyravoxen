@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
@@ -676,9 +677,31 @@ internal fun DesktopWorkspace(
                                 }, color = muted)
                             }
                         } else {
-                            LazyVerticalGrid(columns = GridCells.Adaptive(minSize = if (compact) 92.dp else 118.dp),
-                                modifier = Modifier.weight(1f).fillMaxWidth().focusGroup().testTag("desktop-app-grid"),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val appGridState = rememberLazyGridState()
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = if (compact) 92.dp else 118.dp),
+                                state = appGridState,
+                                modifier = Modifier.weight(1f).fillMaxWidth().focusGroup().testTag("desktop-app-grid")
+                                    .pointerInput(appGridState) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                if (event.type == PointerEventType.Scroll) {
+                                                    val deltaY = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                                                    if (deltaY != 0f) {
+                                                        // Compose's LazyGrid does not consistently receive wheel events
+                                                        // from external-display mouse/trackpad devices. Forward the
+                                                        // scroll delta into the same LazyGridState used for touch.
+                                                        appGridState.dispatchRawDelta(deltaY)
+                                                        event.changes.forEach { it.consume() }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 items(filteredApps, key = { it.componentName }) { app ->
                                     val appIcon by produceState<Drawable?>(
                                         initialValue = null,
