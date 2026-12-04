@@ -171,3 +171,8 @@ Build #317 passou 98/98 testes, incluindo display secundário. Reducer é atômi
 ## Monitor compartilhado implementado — aguardando #318
 
 DevicePowerRepository process-scoped e PowerMonitorLeaseCounter foram adicionados. MainActivity, ExternalDesktopActivity e LocalAudioService (durante isPlaying) adquirem leases sobre um único AndroidPowerMonitor. O estado térmico continua monitorado quando o telefone vai para STOPPED e o display externo permanece ativo; playback em segundo plano também mantém o monitor. CI #318 pendente.
+
+
+## Desktop shell / lançamento de aplicativos externos — lote #320
+
+O desktop shell ganha app drawer e busca a partir de PackageManager MAIN/LAUNCHER. Lançamento para o display externo usa API pública ActivityOptions.setLaunchDisplayId (API26+) e preflight ActivityManager.isActivityStartAllowedOnDisplay (API29+), sempre condicionado a FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS. Android WindowManager continua gerindo tasks/janelas e segurança; o app não cria overlays para simular outras janelas. API23–25 segue Presentation. #320 aguarda CI; verificar manifest queries e instrumentação.
