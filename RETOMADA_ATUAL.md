@@ -1839,3 +1839,11 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - Artifact reports `15866210821`, 241.293 bytes, digest `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`; APK SKIPPED.
 - Commit #370: `cfb1f030c1051d66c3be15117d14fc563f411704`, intercepta KeyUp Enter. Aguardar CI #370.
 - Progresso global permanece 42%; ganho funcional aceito ainda 0,00 p.p.; fluxo ainda precisa gate integral e integração Requests/Offline real.
+
+
+## ADENDO — CI #370 / LOTE #371
+
+- #370 / run `47384761587`: FAILURE na compilação, propriedades `KeyEvent.type` e `KeyEvent.key` sem imports; instrumentação/APK ignorados.
+- #371 commit `76a0ad206919149ca2ce4975dbef8e54917921c5`, run `47385263059`: imports corrigidos + gate de readiness Requests/Offline integrado + dois testes unitários. Run iniciou, checkout em andamento na última consulta.
+- Não contar ganho funcional ainda. Global 42%; ganho desta conversa 0,00 p.p.
+- Se #371 passar, verificar teste foco/Enter, readiness unitário e instrumentação completa. Depois prosseguir para integração real do fluxo Pedidos/Offline e outros critérios P0/P1.
