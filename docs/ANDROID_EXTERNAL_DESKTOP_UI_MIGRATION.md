@@ -78,3 +78,7 @@ Usar três camadas:
 - ExternalDesktopActivity despacha ações sem escrever snapshot em paralelo.
 - Próximo: migrar fonte de verdade da MainActivity para DesktopUiState e repository; não declarar Application-scoped completo ainda.
 
+
+## Estado da migração — 04/12/2026
+
+Navegação de workspace e bloco de letra avançam para reducer + StateFlow; MainActivity observa snapshot compartilhado, e ExternalDesktopActivity já consome esse estado. Isto não significa que MainPanel e todos os módulos foram migrados. Faltam DesktopRepository/Application-scoped, estado de Bíblia/Pedidos/Offline/Próxima/remote, tratamento central busy/error, migração completa de UI e testes físicos. O relatório de pesquisa open source está em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
