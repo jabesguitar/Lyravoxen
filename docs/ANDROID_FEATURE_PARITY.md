@@ -352,3 +352,7 @@ A navegação de workspace/bloco por reducer atômico + StateFlow passou 74 unit
 
 ## Status de paridade do app drawer — #321 pendente
 Código do catálogo, busca/grade e tentativa de launch em display externo está presente; compile passou em #321, mas instrumentação ainda não terminou. Não marcar paridade de multitarefa/freeform: isso depende do Android/OEM e de homologação física.
+
+
+## Android Desktop — visual/product quality gate (04/12/2026)
+The user rejected the previous basic, Windows-remote-like UI and requires a real, premium Android desktop workspace. The initial shell is a foundation only. Acceptance now requires restrained elegant desktop canvas, coherent vector iconography, no duplicate navigation, functional Start search, compact dock/taskbar, real clock/connection state, adaptive display sizing, keyboard/mouse/focus and accessibility, plus performance on LITE hardware. See docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Keep parity status partial until all gates and CI are verified.
