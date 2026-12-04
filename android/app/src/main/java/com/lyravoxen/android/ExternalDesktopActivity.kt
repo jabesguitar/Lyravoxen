@@ -168,7 +168,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         frameHealthMonitor = null
         externalAudioController?.removeListener(audioListener)
         externalAudioController = null
-        controllerFuture?.let(MediaController::releaseFuture)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         if (externalDisplayId != Display.INVALID_DISPLAY) {
             ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
