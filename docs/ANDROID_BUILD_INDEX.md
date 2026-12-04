@@ -1,3 +1,13 @@
+# CHECKPOINT CORRENTE — API 23 / DATASTORE 1.2.1
+
+- HEAD documental confirmado: `5c077c1fa4efcada76f6ee77bc9644e24b5a47fc`.
+- Último commit de código: `df2d97fa797840f8db41db303228238377b2ccc6`.
+- #276 / run 47244688745 testa o código com DataStore 1.2.1 e estava in_progress na última consulta; ainda sem logs/steps visíveis na API.
+- #274/#275 (DataStore 1.3.0) falharam por minSdk 24. Corrigido para 1.2.1, preservando minSdk 23.
+- Se #276 passar: integrar MainActivity com hidratação assíncrona e gravação por repository; se falhar, corrigir o erro exato antes de migrar UI.
+
+---
+
 # ESTADO CORRENTE — DATASTORE 1.2.1 / BUILD #276
 
 - HEAD remoto da branch no momento do registro: `df2d97fa797840f8db41db303228238377b2ccc6`.
