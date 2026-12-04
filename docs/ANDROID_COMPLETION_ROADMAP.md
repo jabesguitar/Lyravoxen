@@ -206,3 +206,8 @@ Reducer StateFlow atômico, aritmética Long e testes concorrentes/extremos/list
 ## Novo lote DevicePowerRepository
 
 Implementado e aguardando CI #318: um monitor de energia/thermal process-scoped com leases ref-counted para MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. MainActivity coleta StateFlow lifecycle-aware. Testes cobrem consumidores concorrentes e fechamento idempotente. Não marcar concluído até #318 verde.
+
+
+## Gate #318 aprovado
+
+DevicePowerRepository process-scoped com lease/ref-count passou 102/102 testes. O monitor único é compartilhado por MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. Próxima correção: AndroidPowerMonitor.start() precisa ser transacional, desfazer registros parciais em falha e permitir retry seguro; depois DesktopRepository.
