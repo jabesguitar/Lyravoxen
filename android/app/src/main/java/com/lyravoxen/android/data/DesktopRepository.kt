@@ -22,6 +22,12 @@ data class DesktopUiState(
     val bibleReference: String = "",
     val bibleVersion: String = "",
     val bibleText: String = "",
+    val bibleBooks: List<DesktopBibleBook> = emptyList(),
+    val bibleBookIndex: Int = -1,
+    val bibleChapterNumber: Int = 1,
+    val bibleStatus: String = "",
+    val bibleBusy: Boolean = false,
+    val bibleVersions: List<DesktopBibleVersion> = emptyList(),
     val nextQuery: String = "",
     val remoteStatus: String = "",
     val requests: List<DesktopRequestItem> = emptyList(),
@@ -43,6 +49,9 @@ data class DesktopOfflineItem(
     val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
 )
 
+data class DesktopBibleBook(val name: String, val slug: String, val chapters: Int)
+data class DesktopBibleVersion(val id: String, val label: String)
+
 
 /**
  * Single source of truth for external desktop presentation state.
@@ -57,6 +66,8 @@ object DesktopRepository {
     fun replace(value: DesktopUiState) {
         mutableState.value = value.copy(
             blocks = value.blocks.toList(),
+            bibleBooks = value.bibleBooks.toList(),
+            bibleVersions = value.bibleVersions.toList(),
             requests = value.requests.toList(),
             offlineCopies = value.offlineCopies.toList(),
             offlineUnavailableIds = value.offlineUnavailableIds.toSet()
@@ -94,6 +105,12 @@ object DesktopRepository {
                 bibleReference = value.bibleReference,
                 bibleVersion = value.bibleVersion,
                 bibleText = value.bibleText,
+                bibleBooks = value.bibleBooks.toList(),
+                bibleBookIndex = if (value.bibleBooks.isEmpty()) -1 else value.bibleBookIndex.coerceIn(0, value.bibleBooks.lastIndex),
+                bibleChapterNumber = value.bibleChapterNumber.coerceAtLeast(1),
+                bibleStatus = value.bibleStatus,
+                bibleBusy = value.bibleBusy,
+                bibleVersions = value.bibleVersions.toList(),
                 nextQuery = value.nextQuery,
                 remoteStatus = value.remoteStatus,
                 requests = value.requests.toList(),

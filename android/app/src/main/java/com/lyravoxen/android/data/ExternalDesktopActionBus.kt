@@ -19,6 +19,9 @@ sealed interface ExternalDesktopCommand {
     data class PlayOfflineCopy(val requestId: String) : ExternalDesktopCommand
     data class RemoveOfflineCopy(val requestId: String) : ExternalDesktopCommand
     data object RefreshOfflineLibrary : ExternalDesktopCommand
+    data object LoadBibleBooks : ExternalDesktopCommand
+    data class LoadBibleChapter(val bookSlug: String, val chapter: Int) : ExternalDesktopCommand
+    data class SelectBibleVersion(val versionId: String) : ExternalDesktopCommand
 }
 
 data class ExternalDesktopCommandEnvelope internal constructor(val id: Long, val command: ExternalDesktopCommand)
@@ -116,6 +119,9 @@ class ExternalDesktopCommandReadiness {
             is ExternalDesktopCommand.PlayOfflineCopy,
             is ExternalDesktopCommand.RemoveOfflineCopy,
             ExternalDesktopCommand.RefreshOfflineLibrary -> offlineReady.await()
+            ExternalDesktopCommand.LoadBibleBooks,
+            is ExternalDesktopCommand.LoadBibleChapter,
+            is ExternalDesktopCommand.SelectBibleVersion -> Unit
         }
     }
 }

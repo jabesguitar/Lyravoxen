@@ -73,6 +73,22 @@ class DesktopRepositoryTest {
     }
 
     @Test
+    fun bibleCatalogCollectionsAreCopiedBeforePublishing() {
+        val books = mutableListOf(DesktopBibleBook("João", "joao", 21))
+        val versions = mutableListOf(DesktopBibleVersion("alm1911", "Almeida 1911"))
+        DesktopRepository.updateWorkspace(
+            DesktopUiState(bibleBooks = books, bibleVersions = versions, bibleBookIndex = 0, bibleChapterNumber = 3)
+        )
+        books.clear()
+        versions.clear()
+        val state = DesktopRepository.state.value
+        assertEquals(listOf(DesktopBibleBook("João", "joao", 21)), state.bibleBooks)
+        assertEquals(listOf(DesktopBibleVersion("alm1911", "Almeida 1911")), state.bibleVersions)
+        assertEquals(0, state.bibleBookIndex)
+        assertEquals(3, state.bibleChapterNumber)
+    }
+
+    @Test
     fun concurrentWorkspaceAndAudioPatchesDoNotOverwriteEachOther() = runBlocking {
         DesktopRepository.replace(DesktopUiState())
         coroutineScope {

@@ -344,6 +344,52 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         }
     }
 
+    @Test
+    fun bibleWorkspaceDispatchesBookVersionAndChapterCommands() {
+        val book = DesktopBibleBook("João", "joao", 21)
+        val versions = listOf(
+            DesktopBibleVersion("alm1911", "Almeida 1911"),
+            DesktopBibleVersion("bpm", "Bíblia Portuguesa Mundial")
+        )
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(
+                        section = "Bíblia",
+                        bibleReference = "João 2",
+                        bibleVersion = "alm1911",
+                        bibleBooks = listOf(book),
+                        bibleBookIndex = 0,
+                        bibleChapterNumber = 2,
+                        bibleStatus = "Texto carregado",
+                        bibleVersions = versions,
+                        bibleText = "1. No princípio\n2. O verbo"
+                    ),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-bible-load-books").performClick()
+        composeRule.onNodeWithTag("desktop-bible-version-selector").performClick()
+        composeRule.onNodeWithTag("desktop-bible-version-bpm").performClick()
+        composeRule.onNodeWithTag("desktop-bible-book-selector").performClick()
+        composeRule.onNodeWithTag("desktop-bible-book-joao").performClick()
+        composeRule.onNodeWithTag("desktop-bible-next-chapter").performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    ExternalDesktopCommand.LoadBibleBooks,
+                    ExternalDesktopCommand.SelectBibleVersion("bpm"),
+                    ExternalDesktopCommand.LoadBibleChapter("joao", 1),
+                    ExternalDesktopCommand.LoadBibleChapter("joao", 3)
+                ),
+                dispatched
+            )
+        }
+    }
+
     private fun ComposeContentTestRule.setDesktop(onSection: (String) -> Unit = {}) {
         setContent {
             MaterialTheme {

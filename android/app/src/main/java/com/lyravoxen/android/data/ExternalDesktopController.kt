@@ -549,6 +549,8 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
+    var showBibleVersionMenu by remember { mutableStateOf(false) }
+    var showBibleBookMenu by remember { mutableStateOf(false) }
     val background = Color(0xFF071321)
     val surface = Color(0xFF102338)
     val raised = Color(0xFF18334D)
@@ -795,6 +797,83 @@ internal fun DesktopWorkspace(
                                 }, color = primary, fontSize = if (compact) 17.sp else 24.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 when (snapshot.section) {
+                                    "Bíblia" -> {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(
+                                                onClick = { onDesktopAction(ExternalDesktopCommand.LoadBibleBooks) },
+                                                enabled = !snapshot.bibleBusy,
+                                                modifier = Modifier.testTag("desktop-bible-load-books")
+                                            ) { Text(if (snapshot.bibleBooks.isEmpty()) "Carregar livros" else "Atualizar livros", color = accent, fontSize = 9.sp) }
+                                            Box {
+                                                TextButton(
+                                                    onClick = { showBibleVersionMenu = true },
+                                                    enabled = !snapshot.bibleBusy,
+                                                    modifier = Modifier.testTag("desktop-bible-version-selector")
+                                                ) { Text("Versão: " + snapshot.bibleVersion, color = primary, fontSize = 9.sp) }
+                                                DropdownMenu(expanded = showBibleVersionMenu, onDismissRequest = { showBibleVersionMenu = false }) {
+                                                    snapshot.bibleVersions.forEach { version ->
+                                                        DropdownMenuItem(
+                                                            text = { Text(version.label) },
+                                                            onClick = {
+                                                                showBibleVersionMenu = false
+                                                                onDesktopAction(ExternalDesktopCommand.SelectBibleVersion(version.id))
+                                                            },
+                                                            modifier = Modifier.testTag("desktop-bible-version-" + version.id)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        val selectedBibleBook = snapshot.bibleBooks.getOrNull(snapshot.bibleBookIndex)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.weight(1f)) {
+                                                TextButton(
+                                                    onClick = { showBibleBookMenu = true },
+                                                    enabled = !snapshot.bibleBusy && snapshot.bibleBooks.isNotEmpty(),
+                                                    modifier = Modifier.testTag("desktop-bible-book-selector")
+                                                ) { Text(selectedBibleBook?.name ?: "Selecionar livro", color = primary, fontSize = 10.sp, maxLines = 1) }
+                                                DropdownMenu(expanded = showBibleBookMenu, onDismissRequest = { showBibleBookMenu = false }) {
+                                                    snapshot.bibleBooks.forEach { book ->
+                                                        DropdownMenuItem(
+                                                            text = { Text(book.name) },
+                                                            onClick = {
+                                                                showBibleBookMenu = false
+                                                                onDesktopAction(ExternalDesktopCommand.LoadBibleChapter(book.slug, 1))
+                                                            },
+                                                            modifier = Modifier.testTag("desktop-bible-book-" + book.slug)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            TextButton(
+                                                onClick = { selectedBibleBook?.let { onDesktopAction(ExternalDesktopCommand.LoadBibleChapter(it.slug, snapshot.bibleChapterNumber - 1)) } },
+                                                enabled = !snapshot.bibleBusy && selectedBibleBook != null && snapshot.bibleChapterNumber > 1,
+                                                modifier = Modifier.testTag("desktop-bible-previous-chapter")
+                                            ) { Text("←", color = primary) }
+                                            Text("${snapshot.bibleChapterNumber} / ${selectedBibleBook?.chapters ?: "—"}",
+                                                color = accent, fontSize = 9.sp)
+                                            TextButton(
+                                                onClick = { selectedBibleBook?.let { onDesktopAction(ExternalDesktopCommand.LoadBibleChapter(it.slug, snapshot.bibleChapterNumber + 1)) } },
+                                                enabled = !snapshot.bibleBusy && selectedBibleBook != null && snapshot.bibleChapterNumber < (selectedBibleBook?.chapters ?: 0),
+                                                modifier = Modifier.testTag("desktop-bible-next-chapter")
+                                            ) { Text("→", color = primary) }
+                                        }
+                                        Text(snapshot.bibleStatus.ifBlank { content }, color = muted, fontSize = 9.sp, maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis)
+                                        val verses = snapshot.bibleText.lineSequence().filter { it.isNotBlank() }.toList()
+                                        if (verses.isEmpty()) {
+                                            Text("Selecione um livro e capítulo para carregar o texto.", color = muted, fontSize = 12.sp)
+                                            Spacer(Modifier.weight(1f))
+                                        } else {
+                                            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                items(verses) { verse ->
+                                                    Text(verse, color = primary, fontSize = 12.sp, lineHeight = 18.sp)
+                                                }
+                                            }
+                                        }
+                                    }
                                     "Pedidos" -> {
                                         Text(snapshot.requestStatus.ifBlank { content }, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         if (snapshot.requests.isEmpty()) {
@@ -864,9 +943,6 @@ internal fun DesktopWorkspace(
                                         Text((snapshot.currentBlock + 1).toString() + " / " + snapshot.blocks.size, color = accent, fontWeight = FontWeight.Bold)
                                         TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) { Text("Próximo →", color = primary) }
                                     }
-                                }
-                                if (snapshot.section == "Bíblia" && snapshot.bibleVersion.isNotBlank()) {
-                                    Text("Versão " + snapshot.bibleVersion, color = muted, fontSize = 9.sp)
                                 }
                             }
                             Column(Modifier.weight(1f).fillMaxHeight().background(surface, RoundedCornerShape(20.dp))
