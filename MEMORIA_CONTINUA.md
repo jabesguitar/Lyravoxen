@@ -1,3 +1,11 @@
+# ATUALIZAÇÃO — PIN REMOTO PROTEGIDO — 04/12/2026
+
+- RemoteControlPinVault AES/GCM + Android Keystore, migração legacy `pc_pin` → `pc_pin_enc_v1`, remove texto somente após commit, Mutex e IO. MainActivity lê async e persiste via debounce 600ms; não grava mais PIN em SharedPreferences plaintext. Testes instrumentados incluem concorrência.
+- Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c. Ainda sem CI Android confirmado.
+- Risco residual documentado: RemoteControlClient envia PIN em GET query e permite HTTP; transporte seguro depende de endpoint servidor Windows POST/header + TLS/pairing, não alterar Windows nesta etapa. Ver docs/ANDROID_SECURITY_AUDIT_2026-12-04.md.
+
+---
+
 # ATUALIZAÇÃO — FREEZE GUARDIAN / JANKSTATS — 04/12/2026
 
 - Adicionado JankStats 1.0.0, FrameHealthMonitor e FrameHealthCounters; ligado ao lifecycle da MainActivity. Métricas agregadas: totalFrames, jankFrames, frozenFrames >=700ms, maxFrameDurationNanos. Sem gravação ou Log por frame; resumo agregado somente em debug ao parar Activity.
