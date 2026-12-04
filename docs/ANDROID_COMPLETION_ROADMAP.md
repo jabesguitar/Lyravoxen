@@ -201,3 +201,8 @@ O estado compartilhado reducer + StateFlow e a correção determinística do tes
 ## Gate #317 aprovado
 
 Reducer StateFlow atômico, aritmética Long e testes concorrentes/extremos/lista vazia passaram 98/98 testes em #317. Help in-app foi corrigida para DisplayLink Direct v2.0.0 proprietário/ARM64-only, sem integração. Próximo lote: monitor de energia/thermal process-scoped compartilhado entre telefone, Activity externa e playback; depois DesktopRepository e migração por domínio.
+
+
+## Novo lote DevicePowerRepository
+
+Implementado e aguardando CI #318: um monitor de energia/thermal process-scoped com leases ref-counted para MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. MainActivity coleta StateFlow lifecycle-aware. Testes cobrem consumidores concorrentes e fechamento idempotente. Não marcar concluído até #318 verde.
