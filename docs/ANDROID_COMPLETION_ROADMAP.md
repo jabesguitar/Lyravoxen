@@ -255,3 +255,7 @@ Foi documentada a arquitetura premium em `docs/ANDROID_DESKTOP_PRODUCT_VISION_20
 
 ## Desktop app drawer — validação #321 pendente
 #320 falhou na compilação; #321 unifica a policy existente, acrescenta <queries> launcher e adia catálogo de apps. Compile e setup do emulador passaram; instrumentação ainda em andamento. Não marcar app drawer como concluído até #321 integralmente verde e testes de app launch/return.
+
+
+## Adendo 04/12/2026 — Desktop premium
+O feedback do usuário estabelece um novo critério de qualidade: desktop Android real, sofisticado, elegante, minimalista, suave e funcional, não um painel de controle da versão Windows. Ver docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Shell inicial #326 falhou por import Box ausente; fix #327 em validação. Não marcar desktop visual como concluído antes de CI verde e revisão Appetize/monitor físico. Próximos critérios: ícones vetoriais consistentes, wallpaper discreto, dock sem navegação duplicada, Start search real, atalhos, relógio/estado real, persistência e acessibilidade. Progresso global segue 42%, sem alteração por código ainda não validado.
