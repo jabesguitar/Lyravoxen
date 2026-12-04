@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Display
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +98,12 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         }
         ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
         displayManager.registerDisplayListener(this, null)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                ExternalDesktopSessionStore.markUserDismissed()
+                finish()
+            }
+        })
         val token = SessionToken(this, ComponentName(this, LocalAudioService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future
@@ -128,9 +135,20 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             }
         }
         window.decorView.post {
+            if (isFinishing || isDestroyed) return@post
             val monitor = FrameHealthMonitor()
             if (monitor.start(window)) frameHealthMonitor = monitor else monitor.close()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        frameHealthMonitor?.start(window)
+    }
+
+    override fun onStop() {
+        frameHealthMonitor?.stop()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

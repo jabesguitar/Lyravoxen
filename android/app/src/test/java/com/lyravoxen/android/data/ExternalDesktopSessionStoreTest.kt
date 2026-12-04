@@ -6,6 +6,15 @@ import org.junit.Test
 
 class ExternalDesktopSessionStoreTest {
     @Test
+    fun manualDismissalPreventsAutomaticReopenUntilUserTogglesAgain() {
+        ExternalDesktopSessionStore.markUserDismissed()
+        assertEquals(true, ExternalDesktopSessionStore.userDismissed)
+
+        ExternalDesktopSessionStore.clearUserDismissed()
+        assertEquals(false, ExternalDesktopSessionStore.userDismissed)
+    }
+
+    @Test
     fun snapshotUpdatesAreVisibleToIndependentDesktopObservers() {
         val expected = DesktopSnapshot(
             section = "Letras",

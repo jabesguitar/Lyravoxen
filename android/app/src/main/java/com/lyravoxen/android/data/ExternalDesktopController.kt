@@ -129,7 +129,7 @@ class ExternalDesktopController(
     fun start() {
         if (started) return
         started = true
-        manuallyHidden = false
+        manuallyHidden = ExternalDesktopSessionStore.userDismissed
         hostLifecycleOwner?.lifecycle?.addObserver(hostLifecycleObserver)
         displayManager.registerDisplayListener(this, mainHandler)
         openIfAvailable()
@@ -226,7 +226,7 @@ class ExternalDesktopController(
     }
 
     private fun openIfAvailable() {
-        if (!started || manuallyHidden) return
+        if (!started || manuallyHidden || ExternalDesktopSessionStore.userDismissed) return
         val connected = findPresentationDisplay()
         val activeDisplayId = ExternalDesktopSessionStore.activeDisplayId
         if (activeDisplayId != null) {
@@ -250,10 +250,10 @@ class ExternalDesktopController(
             dismissPresentation()
         }
         val display = connected ?: return
-        if (launchSecondaryActivityIfSupported(display)) return
         val hostIsActive = hostLifecycleOwner?.lifecycle?.currentState
             ?.isAtLeast(Lifecycle.State.STARTED) == true
         if (!hostIsActive) return
+        if (launchSecondaryActivityIfSupported(display)) return
         runCatching {
             DesktopPresentation(appContext, display, snapshot, onSectionSelected, onBlockStep, onAudioToggle, onAudioPrevious, onAudioNext, ::handlePresentationStopped, desktopContent).also {
                 presentation = it
@@ -308,16 +308,20 @@ class ExternalDesktopController(
         if (ExternalDesktopSessionStore.activeDisplayId != null ||
             ExternalDesktopSessionStore.pendingDisplayId != null
         ) {
+            manuallyHidden = true
+            ExternalDesktopSessionStore.markUserDismissed()
             ExternalDesktopSessionStore.requestClose()
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             return "Desktop Lyravoxen fechado no monitor externo."
         }
         if (presentation != null) {
             manuallyHidden = true
+            ExternalDesktopSessionStore.markUserDismissed()
             dismissPresentation()
             return "Desktop Lyravoxen fechado no monitor externo."
         }
         manuallyHidden = false
+        ExternalDesktopSessionStore.clearUserDismissed()
         val display = findPresentationDisplay()
             ?: return "Nenhum monitor externo foi detectado. Verifique HDMI/DisplayLink, USB Host/OTG e se o Android reconheceu a tela."
         if (launchSecondaryActivityIfSupported(display)) {
@@ -499,6 +503,7 @@ internal fun DesktopWorkspace(
         "Letras" to "♫",
         "Próxima" to "▶",
         "Bíblia" to "✝",
+        "Pedidos" to "⌁",
         "Ajuda" to "?"
     )
 
@@ -577,6 +582,7 @@ internal fun DesktopWorkspace(
                             "Bíblia" -> "LEITURA BÍBLICA"
                             "Ao vivo" -> "CONTROLE AO VIVO"
                             "Próxima" -> "PRÓXIMA MÚSICA"
+                            "Pedidos" -> "CENTRAL DE PEDIDOS"
                             else -> "CONTEÚDO ATUAL"
                         },
                         color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold
@@ -594,6 +600,7 @@ internal fun DesktopWorkspace(
                             "Bíblia" -> snapshot.bibleText.ifBlank { "Carregue um livro e capítulo na aba Bíblia do celular." }
                             "Ao vivo" -> snapshot.lyrics.ifBlank { "Selecione uma letra ou um bloco na aba Letras para exibir o conteúdo ao vivo." }
                             "Próxima" -> snapshot.nextQuery.ifBlank { "Pesquise ou cole o link de uma música na aba Próxima do celular." }
+                            "Pedidos" -> snapshot.remoteStatus.ifBlank { "Os pedidos sincronizados serão apresentados aqui." }
                             else -> snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." }
                         },
                         color = white,

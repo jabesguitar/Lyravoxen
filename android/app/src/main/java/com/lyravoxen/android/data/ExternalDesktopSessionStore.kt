@@ -23,8 +23,20 @@ object ExternalDesktopSessionStore {
     var pendingDisplayId: Int? = null
         private set
 
+    @Volatile
+    var userDismissed: Boolean = false
+        private set
+
     fun update(value: DesktopSnapshot) {
         mutableSnapshot.value = value
+    }
+
+    fun markUserDismissed() {
+        userDismissed = true
+    }
+
+    fun clearUserDismissed() {
+        userDismissed = false
     }
 
     fun markLaunchRequested(displayId: Int) {

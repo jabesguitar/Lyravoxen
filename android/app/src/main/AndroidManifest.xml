@@ -23,6 +23,7 @@
         </service>
         <activity
             android:name=".ExternalDesktopActivity"
+            android:taskAffinity="com.lyravoxen.android.external"
             android:exported="false"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
