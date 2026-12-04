@@ -85,3 +85,8 @@ As fontes são referências, não autorização automática para copiar código.
 A instrumentação deve aceitar o resultado da política: Activity secundária quando permitida, Presentation fallback quando negada. Não testar somente uma implementação fixa. O controller agora deve cair para Presentation se a Activity não aparecer em até 5s; displays rejeitados são lembrados até desconectar/reconectar.
 
 O workflow Android usa concorrência por ref com cancel-in-progress=true para cancelar validações obsoletas e executar o HEAD mais recente. Isso é mais eficiente durante a fase de correção; manter as refs main, feature e PR isoladas.
+
+
+## Investigação de toolchain — 03/12/2026
+
+Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A matriz oficial Android documenta Kotlin 2.4 com R8 mínimo 9.1.29, mas ainda não lista 2.5.0. Foi preparado alinhamento controlado do Compose compiler plugin e do stdlib de androidTest para Kotlin 2.4.0, mantendo AGP 9.1.1/Gradle 9.3.1. Validar no próximo CI; não considerar resolvido até confirmar ausência dos avisos e sucesso de unit/instrumented tests. Fonte: https://developer.android.com/build/kotlin-support e https://developer.android.com/build/releases/agp-9-1-0-release-notes.
