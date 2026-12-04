@@ -125,7 +125,6 @@ class ExternalDesktopController(
     private var started = false
     private var manuallyHidden = false
     private var snapshot = DesktopSnapshot()
-    private var requestedActivityDisplayId: Int? = null
 
     fun start() {
         if (started) return
@@ -269,7 +268,7 @@ class ExternalDesktopController(
     private fun launchSecondaryActivityIfSupported(display: Display): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (ExternalDesktopSessionStore.activeDisplayId == display.displayId ||
-            requestedActivityDisplayId == display.displayId
+            ExternalDesktopSessionStore.pendingDisplayId == display.displayId
         ) return true
 
         val intent = Intent(appContext, ExternalDesktopActivity::class.java)
@@ -293,11 +292,12 @@ class ExternalDesktopController(
 
         return runCatching {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId)
-            requestedActivityDisplayId = display.displayId
+            ExternalDesktopSessionStore.markLaunchRequested(display.displayId)
             appContext.startActivity(intent, options.toBundle())
+            mainHandler.postDelayed({ ExternalDesktopSessionStore.clearPendingLaunch(display.displayId) }, 5_000)
             true
         }.onFailure {
-            requestedActivityDisplayId = null
+            ExternalDesktopSessionStore.clearPendingLaunch(display.displayId)
             Log.w("LyravoxenExternalDesktop", "Secondary Activity launch rejected; keeping Presentation fallback", it)
         }.getOrDefault(false)
     }
@@ -305,10 +305,10 @@ class ExternalDesktopController(
     /** Toggles the single Lyravoxen desktop surface; avoids stacking a second external window. */
     fun toggle(): String {
         if (ExternalDesktopSessionStore.activeDisplayId != null ||
-            requestedActivityDisplayId != null
+            ExternalDesktopSessionStore.pendingDisplayId != null
         ) {
             ExternalDesktopSessionStore.requestClose()
-            requestedActivityDisplayId = null
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             return "Desktop Lyravoxen fechado no monitor externo."
         }
         if (presentation != null) {
@@ -342,6 +342,7 @@ class ExternalDesktopController(
     override fun onDisplayRemoved(displayId: Int) {
         mainHandler.post {
             if (ExternalDesktopSessionStore.activeDisplayId == displayId) ExternalDesktopSessionStore.requestClose()
+            ExternalDesktopSessionStore.clearPendingLaunch(displayId)
             if (presentation?.display?.displayId == displayId) dismissPresentation()
             // A dock may expose another eligible screen after one panel disappears.
             openIfAvailable()
