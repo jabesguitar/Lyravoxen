@@ -1786,3 +1786,23 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 6. Reconciliar a contribuição pelo roadmap numerado e evidências antes de aumentar 42%.
 
 **Meta obrigatória desta conversa:** +5,00 p.p. reais ou mais. Resultado atual: 0,00 p.p.; declarar não cumprida. Não inventar.
+
+
+---
+
+# ADENDO DE RETOMADA — 04/12/2026 — CI #369 EM ANDAMENTO
+
+**Branch:** `feature/android-foundation`  
+**HEAD confirmado:** `2b12bba9774b75588c94118430e30d70e99c3858`  
+**Progresso global funcional aceito:** 42%  
+**Ganho validado nesta conversa:** 0,00 p.p.  
+**META MÍNIMA +5,00 P.P.: NÃO CUMPRIDA até esta verificação.**
+
+- CI #365: 35/37 instrumentados; falhou foco e SaveRequestOffline. Sem APK.
+- CI #368: falhou na compilação de produção por falta do import `androidx.compose.foundation.focusable`; testes/APK ignorados.
+- Correção #369 commit `2b12bba9774b75588c94118430e30d70e99c3858`: import corrigido; botões Pedidos em duas linhas.
+- Run #369 `47383372414`: em andamento; SDK pronto e pacote do emulador em instalação; ainda sem compile/instrumented/APK.
+- #366 e #367 canceladas pela sequência de pushes; não classificar como falha técnica.
+- Nenhum APK nesta conversa; nenhum tamanho/SHA de APK.
+
+**Próxima ação exata:** consultar run #369; depois, se verde, testar todos os instrumentados e artefatos. Se falhar, ler logs do job e corrigir somente a causa nova. Não empilhar outro commit durante essa run. Após o gate, retestar foco/Enter, SaveRequestOffline callback, ActionBus e consumer lifecycle; provar ACK e persistência do arquivo.
