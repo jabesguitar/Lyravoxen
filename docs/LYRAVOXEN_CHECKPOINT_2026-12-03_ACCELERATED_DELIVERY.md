@@ -45,3 +45,6 @@ P3 Homologação física  0%  [----------]
 
 ## Próxima conversa
 Ler RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md, docs/ANDROID_ACCELERATED_DELIVERY.md e este checkpoint. Confirmar HEAD e Actions atuais. Continuar do resultado real de #284/#285; não repetir, não alterar main/Windows e não fazer merge.
+
+## Evidência adicional — toolchain
+Logs dos jobs #284/#285 exibem avisos D8/R8 9.1.31 ao reescrever Kotlin metadata 2.5.0. Sem erro fatal confirmado nos trechos; runs ainda in_progress. Após CI, comparar compatibilidade oficial e executar teste controlado de versões. Não alterar toolchain durante os runs.
