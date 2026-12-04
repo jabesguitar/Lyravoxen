@@ -1,3 +1,14 @@
+ATUALIZAÇÃO DE CI:
+- #264/run 47241643230 SUCCESS para dependência JankStats (APK 15792130957; reports 15792300592).
+- #266/run 47241704092 SUCCESS para base do RemoteControlPinVault/Keystore (APK 15791423854; reports 15791528703).
+- #270/run 47241926351 FAILURE no compileDebugAndroidTestKotlin: Unresolved reference async. Corrigido em 66bb72ee5a13b4e080110109e2d1c78926b24434, mas sem CI para esse SHA.
+- #257 e #261 falharam em commits anteriores por causas posteriormente corrigidas; confirmar #259/#263.
+- #271 e #272 estavam em andamento na última consulta.
+
+Retome verificando os estados finais de todos esses runs e obtenha CI para 66bb72e antes de DataStore.
+
+---
+
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX DO ESTADO REAL DO GITHUB.
 
 Repositório: https://github.com/jabesguitar/Lyravoxen
