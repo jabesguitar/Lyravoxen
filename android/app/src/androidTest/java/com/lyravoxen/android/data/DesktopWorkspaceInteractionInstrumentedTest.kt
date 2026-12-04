@@ -345,6 +345,93 @@ class DesktopWorkspaceInteractionInstrumentedTest {
     }
 
     @Test
+    fun liveNextAndBibleWorkspacesDispatchTypedRemoteCommands() {
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(section = "Ao vivo", remoteStatus = "Conectado"),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-remote-live-refresh").performClick()
+        composeRule.onNodeWithTag("desktop-remote-live-toggle").performClick()
+        composeRule.onNodeWithTag("desktop-remote-live-previous").performClick()
+        composeRule.onNodeWithTag("desktop-remote-live-next").performClick()
+        composeRule.onNodeWithTag("desktop-remote-live-clear").performClick()
+        composeRule.onNodeWithTag("desktop-remote-live-end").performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.RefreshState),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleLive),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.PreviousLivePhrase),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.NextLivePhrase),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ClearLiveProjection),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.EndLive)
+                ),
+                dispatched
+            )
+        }
+
+        dispatched.clear()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(section = "Próxima", nextQuery = "https://youtu.be/abc123"),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-remote-next-prepare").performClick()
+        composeRule.onNodeWithTag("desktop-remote-next-replace").performClick()
+        composeRule.onNodeWithTag("desktop-remote-next-play").performClick()
+        composeRule.onNodeWithTag("desktop-remote-next-queue").performClick()
+        composeRule.onNodeWithTag("desktop-remote-next-auto").performClick()
+        composeRule.onNodeWithTag("desktop-remote-seek-forward").performClick()
+        composeRule.onNodeWithTag("desktop-remote-volume-up").performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext("https://youtu.be/abc123")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext("https://youtu.be/abc123")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.PlayNext),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue("https://youtu.be/abc123")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleAutomaticAdvance),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.SeekForward),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.VolumeUp)
+                ),
+                dispatched
+            )
+        }
+
+        dispatched.clear()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(section = "Bíblia", bibleReference = "João 3", bibleText = "1. Texto"),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-remote-bible-project").performClick()
+        composeRule.onNodeWithTag("desktop-remote-bible-clear").performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ProjectBibleReference("João 3")),
+                    ExternalDesktopCommand.RemoteControl(RemoteControlAction.ClearBibleProjection)
+                ),
+                dispatched
+            )
+        }
+    }
+
+    @Test
     fun bibleWorkspaceDispatchesBookVersionAndChapterCommands() {
         val book = DesktopBibleBook("João", "joao", 21)
         val versions = listOf(

@@ -67,6 +67,8 @@ import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
 import com.lyravoxen.android.data.RemoteControlClient
+import com.lyravoxen.android.data.RemoteControlAction
+import com.lyravoxen.android.data.RemoteControlCommandExecutor
 import com.lyravoxen.android.data.RequestCommandAckPolicy
 import com.lyravoxen.android.data.RequestTokenVault
 import com.lyravoxen.android.data.RemoteControlPinVault
@@ -193,6 +195,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
+    val remoteCommandExecutor = remember { RemoteControlCommandExecutor() }
     val requestStore = remember { CloudRequestStore(context) }
     val desktopCommandReadiness = remember { ExternalDesktopCommandReadiness() }
     val desktopCommandConsumer = remember { ExternalDesktopCommandConsumer(desktopCommandReadiness) }
@@ -270,6 +273,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         if (!remotePinVault.save(pin)) {
             remoteStatus = "Não foi possível proteger o PIN do controle remoto. O valor anterior foi preservado."
         }
+    }
+    LaunchedEffect(settingsLoaded, pinLoaded) {
+        if (settingsLoaded && pinLoaded) desktopCommandReadiness.markRemoteReady()
     }
     var audioController by remember { mutableStateOf<MediaController?>(null) }
     var audioPlaying by remember { mutableStateOf(false) }
@@ -418,12 +424,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         scope.launch { settingsRepository.updateRemoteSettings(light, address) }
     }
     fun send(command: String, argument: String = "", done: (String) -> Unit = { remoteStatus = it }) {
-        if (busy) return
-        busy = true
         scope.launch {
-            remote.command(address, pin, command, argument).onSuccess { done(it) }.onFailure { done("Falha: ${it.message}") }
-            busy = false
+            remoteCommandExecutor.executeRaw(
+                command = command,
+                argument = argument,
+                sender = { allowedCommand, allowedArgument -> remote.command(address, pin, allowedCommand, allowedArgument) },
+                onBusyChanged = { busy = it }
+            ).onSuccess(done).onFailure { done("Falha: ${it.message}") }
         }
+    }
+    fun sendRemote(action: RemoteControlAction) = scope.launch {
+        remoteCommandExecutor.execute(
+            action = action,
+            sender = { allowedCommand, allowedArgument -> remote.command(address, pin, allowedCommand, allowedArgument) },
+            onBusyChanged = { busy = it }
+        ).onSuccess { remoteStatus = it }
+            .onFailure { remoteStatus = "Falha no controle remoto: ${it.message ?: "erro desconhecido"}" }
     }
     suspend fun syncCloudRequests(force: Boolean = false): Boolean {
         if (requestUrl.isBlank() || requestToken.isBlank()) {
@@ -522,12 +538,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         requestBusy = true
         try {
-            remote.command(address, pin, "setnext", "0|" + item.url)
-                .onSuccess { message ->
-                    requestStatus = message
-                    if (RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)) removeRequest(item)
-                }
-                .onFailure { requestStatus = "Não foi possível enviar ao computador: " + (it.message ?: "") }
+            remoteCommandExecutor.executeRaw(
+                command = "setnext",
+                argument = "0|" + item.url,
+                sender = { command, argument -> remote.command(address, pin, command, argument) },
+                onBusyChanged = { busy = it }
+            ).onSuccess { message ->
+                requestStatus = message
+                if (RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)) removeRequest(item)
+            }.onFailure { requestStatus = "Não foi possível enviar ao computador: " + (it.message ?: "") }
         } finally {
             requestBusy = false
         }
@@ -797,6 +816,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     ExternalDesktopCommand.LoadBibleBooks -> loadBibleBooks()
                     is ExternalDesktopCommand.LoadBibleChapter -> loadBibleChapterBySlug(command.bookSlug, command.chapter)
                     is ExternalDesktopCommand.SelectBibleVersion -> selectBibleVersion(command.versionId)
+                    is ExternalDesktopCommand.RemoteControl -> sendRemote(command.action)
                 }
             }
             if (!completed) delay(500L)
@@ -1111,7 +1131,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(externalDesktop, selected, title, artist, author, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, bibleBooks, bibleBookIndex, chapterNumber, bibleStatus, bibleBusy, bibleVersions, search, remoteStatus, requests, offlineCopies, requestStatus, offlineStorageWarning, offlineTtlDays, requestBusy, offlineBusyId, offlineUnavailableIds) {
+    LaunchedEffect(externalDesktop, selected, title, artist, author, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, bibleBooks, bibleBookIndex, chapterNumber, bibleStatus, bibleBusy, bibleVersions, search, remoteStatus, busy, requests, offlineCopies, requestStatus, offlineStorageWarning, offlineTtlDays, requestBusy, offlineBusyId, offlineUnavailableIds) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         externalDesktop.updateWorkspace(
             DesktopSnapshot(
@@ -1134,6 +1154,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 bibleVersions = bibleVersions,
                 nextQuery = search,
                 remoteStatus = remoteStatus,
+                remoteBusy = busy,
                 requests = requests.map { DesktopRequestItem(it.id, it.name, it.url, it.receivedAt) },
                 offlineCopies = offlineCopies.map { DesktopOfflineItem(it.requestId, it.title, it.localPath, it.sizeBytes, it.expiresAt, it.ttlDays, it.imported) },
                 requestStatus = requestStatus,

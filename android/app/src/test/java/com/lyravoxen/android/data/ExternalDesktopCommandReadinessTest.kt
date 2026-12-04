@@ -28,6 +28,22 @@ class ExternalDesktopCommandReadinessTest {
     }
 
     @Test
+    fun remoteControlWaitsUntilSettingsAndPinAreReady() = runBlocking {
+        val gate = ExternalDesktopCommandReadiness()
+        val completed = CompletableDeferred<Unit>()
+        val job = launch {
+            gate.await(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleLive))
+            completed.complete(Unit)
+        }
+        yield()
+        assertFalse("Remote control must wait for settings and Keystore PIN readiness", completed.isCompleted)
+        gate.markRemoteReady()
+        withTimeout(1_000) { completed.await() }
+        assertTrue(completed.isCompleted)
+        job.cancel()
+    }
+
+    @Test
     fun offlineCommandWaitsForOfflineCatalogWithoutBlockingRequestGate() = runBlocking {
         val gate = ExternalDesktopCommandReadiness()
         val offlineCompleted = CompletableDeferred<Unit>()

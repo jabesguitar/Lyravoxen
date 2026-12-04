@@ -22,6 +22,7 @@ sealed interface ExternalDesktopCommand {
     data object LoadBibleBooks : ExternalDesktopCommand
     data class LoadBibleChapter(val bookSlug: String, val chapter: Int) : ExternalDesktopCommand
     data class SelectBibleVersion(val versionId: String) : ExternalDesktopCommand
+    data class RemoteControl(val action: RemoteControlAction) : ExternalDesktopCommand
 }
 
 data class ExternalDesktopCommandEnvelope internal constructor(val id: Long, val command: ExternalDesktopCommand)
@@ -107,8 +108,10 @@ object ExternalDesktopActionBus {
 class ExternalDesktopCommandReadiness {
     private val requestsReady = CompletableDeferred<Unit>()
     private val offlineReady = CompletableDeferred<Unit>()
+    private val remoteReady = CompletableDeferred<Unit>()
     fun markRequestsReady() { requestsReady.complete(Unit) }
     fun markOfflineReady() { offlineReady.complete(Unit) }
+    fun markRemoteReady() { remoteReady.complete(Unit) }
 
     suspend fun await(command: ExternalDesktopCommand) {
         when (command) {
@@ -122,6 +125,7 @@ class ExternalDesktopCommandReadiness {
             ExternalDesktopCommand.LoadBibleBooks,
             is ExternalDesktopCommand.LoadBibleChapter,
             is ExternalDesktopCommand.SelectBibleVersion -> Unit
+            is ExternalDesktopCommand.RemoteControl -> remoteReady.await()
         }
     }
 }

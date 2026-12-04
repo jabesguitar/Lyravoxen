@@ -797,6 +797,100 @@ internal fun DesktopWorkspace(
                                 }, color = primary, fontSize = if (compact) 17.sp else 24.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 when (snapshot.section) {
+                                    "Ao vivo" -> {
+                                        Text(snapshot.lyrics.ifBlank { "Selecione uma música para começar." }, color = primary,
+                                            fontSize = 12.sp, maxLines = if (compact) 4 else 6, overflow = TextOverflow.Ellipsis)
+                                        Text(snapshot.remoteStatus.ifBlank { "Aguardando endereço e PIN protegidos no celular." },
+                                            color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.RefreshState)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-refresh")) {
+                                                Text("Atualizar estado", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleLive)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-toggle")) {
+                                                Text(if (snapshot.remoteBusy) "Enviando…" else "Play / Pausa", color = accent, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.EndLive)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-end")) {
+                                                Text("Encerrar", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.PreviousLivePhrase)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-previous")) {
+                                                Text("Frase anterior", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.NextLivePhrase)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-next")) {
+                                                Text("Próxima frase", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ClearLiveProjection)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-clear")) {
+                                                Text("Limpar telão", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ResumeAutomaticLive)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-live-auto")) {
+                                                Text("Automático", color = accent, fontSize = 9.sp)
+                                            }
+                                        }
+                                    }
+                                    "Próxima" -> {
+                                        Text(snapshot.nextQuery.ifBlank { "Pesquise ou prepare a próxima música no celular." },
+                                            color = primary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.PrepareNext(snapshot.nextQuery))) },
+                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-prepare")) {
+                                                Text("Preparar", color = accent, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ReplacePreparedNext(snapshot.nextQuery))) },
+                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-replace")) {
+                                                Text("Trocar", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.PlayNext)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-next-play")) {
+                                                Text("Tocar", color = accent, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.AddNextToQueue(snapshot.nextQuery))) },
+                                                enabled = !snapshot.remoteBusy && snapshot.nextQuery.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-next-queue")) {
+                                                Text("Adicionar à fila", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleAutomaticAdvance)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-next-auto")) {
+                                                Text("Avanço automático", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.SeekBackward)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-seek-back")) {
+                                                Text("−10 s", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.SeekForward)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-seek-forward")) {
+                                                Text("+10 s", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.VolumeDown)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-volume-down")) {
+                                                Text("Vol −", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.VolumeUp)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-volume-up")) {
+                                                Text("Vol +", color = primary, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ToggleMute)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-volume-mute")) {
+                                                Text("Mudo", color = accent, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Text(if (snapshot.remoteBusy) "Comando remoto em execução…" else snapshot.remoteStatus,
+                                            color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                     "Bíblia" -> {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             verticalAlignment = Alignment.CenterVertically) {
@@ -873,6 +967,18 @@ internal fun DesktopWorkspace(
                                                 }
                                             }
                                         }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ProjectBibleReference(snapshot.bibleReference))) },
+                                                enabled = !snapshot.remoteBusy && snapshot.bibleReference.isNotBlank(), modifier = Modifier.weight(1f).testTag("desktop-remote-bible-project")) {
+                                                Text("Projetar referência", color = accent, fontSize = 9.sp)
+                                            }
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoteControl(RemoteControlAction.ClearBibleProjection)) },
+                                                enabled = !snapshot.remoteBusy, modifier = Modifier.weight(1f).testTag("desktop-remote-bible-clear")) {
+                                                Text("Limpar telão", color = primary, fontSize = 9.sp)
+                                            }
+                                        }
+                                        Text(if (snapshot.remoteBusy) "Comando remoto em execução…" else snapshot.remoteStatus,
+                                            color = muted, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                     "Pedidos" -> {
                                         Text(snapshot.requestStatus.ifBlank { content }, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
