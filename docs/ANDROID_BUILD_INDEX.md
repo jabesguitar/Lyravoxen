@@ -1326,3 +1326,6 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 ## Desktop adaptativo inspirado no DeX — requisito 04/12/2026
 A partir do próximo lote, perfil de hardware e tamanho da janela devem ser decisões independentes. DesktopPerformanceProfile atual usa largeMemoryClass para PREMIUM, o que não mede RAM física; corrigir com MemoryInfo.totalMem e testes. ExternalDesktopController já tem DisplayManager.DisplayListener e auto-open básico no display elegível enquanto host está STARTED. Aguardar #327 (compile já SUCCESS; instrumented tests em execução na última consulta) antes de novo commit Android. Requisitos completos em docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md.
+
+## Auditoria da classificação de desempenho — 04/12/2026
+O teste DesktopPerformanceProfileTest atual cobre apenas nomes de enum e objetos de perfil construídos manualmente; não valida detect(). Próximo lote deve extrair uma policy pura baseada em totalMem/lowRam/memoryClass/pressão de memória/API/thermal signals e testar fronteiras, downgrade e fallback sem depender de Context. Não usar largeMemoryClass como RAM física nem wide gamut como proxy de GPU. CI #327 ainda precisa concluir antes de qualquer commit Android.
