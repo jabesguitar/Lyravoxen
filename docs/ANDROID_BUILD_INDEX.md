@@ -1,3 +1,13 @@
+# ADENDO — DIAGNÓSTICO DE BUILDS #257 E #261 / TESTE PIN
+
+- #257 / run 47241345697 / `27d824c`: falha Kotlin `Const val has type IntRange` em DevicePowerPolicy.kt:79. Correção em `194d9628`; #259 para esse SHA estava em andamento.
+- #261 / run 47241588781 / `74022ad`: falha por referência a FrameHealthMonitor antes da classe existir. Classe adicionada em `f2be3857`; #263 para esse SHA estava em andamento.
+- Builds #259–#272 estavam em andamento na última consulta; revisar status e artefatos individualmente.
+- Teste concorrente do PIN corrigido em `66bb72ee5a13b4e080110109e2d1c78926b24434`: chamada `kotlinx.coroutines.async(...)` substituída por `async(Dispatchers.IO)`. Sem run Actions associado ao novo SHA na última consulta.
+- Não marcar o código atual como aprovado até CI completo (compile, unit tests, instrumentados, APK e relatórios).
+
+---
+
 # ATUALIZAÇÃO DO ÍNDICE — CI PENDENTE APÓS BUILD #255
 
 - Branch: `feature/android-foundation`
