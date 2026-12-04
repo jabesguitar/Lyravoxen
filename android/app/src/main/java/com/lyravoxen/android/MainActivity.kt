@@ -492,88 +492,75 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    fun openRequest(item: SongRequest) {
+    fun openRequest(item: SongRequest) = scope.launch {
         if (item.url.isBlank()) {
             requestStatus = "Este pedido não contém um link reconhecido. Confira o texto recebido."
-            return
+            return@launch
         }
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
             .onFailure { requestStatus = "Não foi possível abrir o link: " + (it.message ?: "") }
     }
 
-    fun prepareRequestAsNext(item: SongRequest) {
+    fun prepareRequestAsNext(item: SongRequest) = scope.launch {
         val expectedVideoId = extractVideoId(item.url)
         if (expectedVideoId.isBlank()) {
             requestStatus = "O link não é um vídeo do YouTube. Abra o pedido para conferir."
-            return
+            return@launch
         }
         if (address.isBlank() || pin.isBlank()) {
             requestStatus = "Conecte primeiro ao computador na aba Ao vivo para preparar a próxima música."
-            return
+            return@launch
         }
-        scope.launch {
-            requestBusy = true
+        requestBusy = true
+        try {
             remote.command(address, pin, "setnext", "0|" + item.url)
                 .onSuccess { message ->
                     requestStatus = message
-                    // /api reports HTTP 200 even for handler refusals. Remove the inbox item
-                    // only when the exact positive ACK for this video comes back.
-                    if (RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)) {
-                        removeRequest(item)
-                    }
+                    if (RequestCommandAckPolicy.isSetNextAccepted(message, expectedVideoId)) removeRequest(item)
                 }
                 .onFailure { requestStatus = "Não foi possível enviar ao computador: " + (it.message ?: "") }
+        } finally {
             requestBusy = false
         }
     }
 
-    fun playOfflineCopy(copy: OfflineRequestCopy) {
-        if (audioController == null) {
-            requestStatus = "O player local ainda está conectando. Tente novamente."
-            return
+    fun playOfflineCopy(copy: OfflineRequestCopy) = scope.launch {
+        val verifiedCopy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            offlineRequestStore.findAny(copy.requestId)
+        }?.takeIf { !OfflineRequestPolicy.isExpired(it.expiresAt, System.currentTimeMillis()) }
+        if (verifiedCopy == null) {
+            requestStatus = offlineRequestStore.storageWarning()
+                ?: "A cópia offline expirou, foi removida ou não passou na verificação de integridade."
+            return@launch
         }
-        scope.launch {
-            // Re-read the canonical catalog entry on IO and verify both size and SHA-256 before playback.
-            val verifiedCopy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                offlineRequestStore.findAny(copy.requestId)
-            }?.takeIf { !OfflineRequestPolicy.isExpired(it.expiresAt, System.currentTimeMillis()) }
-            if (verifiedCopy == null) {
-                requestStatus = offlineRequestStore.storageWarning()
-                    ?: "A cópia offline expirou, foi removida ou não passou na verificação de integridade."
-                return@launch
+        val controller = audioController
+        if (controller == null) {
+            requestStatus = "O player local ainda está conectando. Tente novamente."
+            return@launch
+        }
+        val audioFile = File(verifiedCopy.localPath)
+        val item = MediaItem.Builder()
+            .setMediaId("offline:${verifiedCopy.requestId}")
+            .setUri(Uri.fromFile(audioFile))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(verifiedCopy.title).build())
+            .build()
+        runCatching {
+            val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
+                controller.getMediaItemAt(index).mediaId == item.mediaId
             }
-            val controller = audioController
-            if (controller == null) {
-                requestStatus = "O player local ainda está conectando. Tente novamente."
-                return@launch
-            }
-            val audioFile = File(verifiedCopy.localPath)
-            val item = MediaItem.Builder()
-                .setMediaId("offline:${verifiedCopy.requestId}")
-                .setUri(Uri.fromFile(audioFile))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(verifiedCopy.title).build())
-                .build()
-            runCatching {
-                val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
-                    controller.getMediaItemAt(index).mediaId == item.mediaId
-                }
-                val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also {
-                    controller.addMediaItem(item)
-                }
-                controller.seekTo(targetIndex, 0L)
-                controller.prepare()
-                controller.play()
-            }.onSuccess {
-                offlinePlayingPath = verifiedCopy.localPath
-                requestStatus = "Reproduzindo a cópia offline: ${verifiedCopy.title}"
-            }.onFailure {
-                requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
-            }
+            val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also { controller.addMediaItem(item) }
+            controller.seekTo(targetIndex, 0L)
+            controller.prepare()
+            controller.play()
+        }.onSuccess {
+            offlinePlayingPath = verifiedCopy.localPath
+            requestStatus = "Reproduzindo a cópia offline: ${verifiedCopy.title}"
+        }.onFailure {
+            requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
         }
     }
 
-    fun removeOfflineCopy(copy: OfflineRequestCopy) {
-        scope.launch {
+    fun removeOfflineCopy(copy: OfflineRequestCopy) = scope.launch {
             val controller = audioController
             val mediaId = "offline:${copy.requestId}"
             val playingIndex = controller?.currentMediaItemIndex?.takeIf { index ->
@@ -612,90 +599,83 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    fun addRequestToQueue(item: SongRequest) {
+    fun addRequestToQueue(item: SongRequest) = scope.launch {
         if (extractVideoId(item.url).isBlank()) {
             requestStatus = "O link não é um vídeo do YouTube."
-            return
+            return@launch
         }
         if (address.isBlank() || pin.isBlank()) {
             requestStatus = "Conecte ao computador na aba Ao vivo para usar a fila remota."
-            return
+            return@launch
         }
-        scope.launch {
-            requestBusy = true
+        requestBusy = true
+        try {
             remote.command(address, pin, "qadd", "url|" + item.url)
                 .onSuccess { requestStatus = it }
                 .onFailure { requestStatus = "Falha ao adicionar à fila: " + (it.message ?: "") }
+        } finally {
             requestBusy = false
         }
     }
 
-    fun saveRequestOffline(item: SongRequest) {
+    fun saveRequestOffline(item: SongRequest) = scope.launch {
         if (item.url.isBlank()) {
             requestStatus = "Este pedido não possui um link direto para download. Associe um arquivo MP3/WAV local."
-            return
+            return@launch
         }
-        scope.launch {
-            offlineBusyId = item.id
-            try {
-                val (saved, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val result = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                    result to offlineRequestStore.allStrict()
-                }
-                offlineCopies = records
-                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                saved.onSuccess {
-                    requestStatus = "Cópia offline confirmada; o pedido original foi mantido."
-                }.onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
-            } catch (error: Throwable) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
-                requestStatus = "A gravação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
-            } finally {
-                offlineBusyId = ""
+        offlineBusyId = item.id
+        try {
+            val (saved, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val result = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                result to offlineRequestStore.allStrict()
             }
+            offlineCopies = records
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            saved.onSuccess { requestStatus = "Cópia offline confirmada; o pedido original foi mantido." }
+                .onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+            requestStatus = "A gravação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+        } finally {
+            offlineBusyId = ""
         }
     }
 
-    fun importRequestOffline(item: SongRequest, uri: Uri) {
-        scope.launch {
-            offlineBusyId = item.id
-            try {
-                val (imported, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val result = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
-                    result to offlineRequestStore.allStrict()
-                }
-                offlineCopies = records
-                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                imported.onSuccess {
-                    requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
-                }.onFailure { requestStatus = it.message ?: "Não foi possível importar o áudio." }
-            } catch (error: Throwable) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
-                requestStatus = "A importação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
-            } finally {
-                offlineBusyId = ""
+    fun importRequestOffline(item: SongRequest, uri: Uri) = scope.launch {
+        offlineBusyId = item.id
+        try {
+            val (imported, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val result = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
+                result to offlineRequestStore.allStrict()
             }
+            offlineCopies = records
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            imported.onSuccess { requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido." }
+                .onFailure { requestStatus = it.message ?: "Não foi possível importar o áudio." }
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+            requestStatus = "A importação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+        } finally {
+            offlineBusyId = ""
         }
     }
 
-    fun refreshOfflineLibrary() {
-        scope.launch {
-            try {
-                val (records, unavailable) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    offlineRequestStore.purgeExpired()
-                    val strictRecords = offlineRequestStore.allStrict()
-                    val missing = strictRecords.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
-                    strictRecords to missing
-                }
-                offlineCopies = records
-                offlineUnavailableIds = unavailable
-                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-            } catch (error: Throwable) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+    fun refreshOfflineLibrary() = scope.launch {
+        try {
+            val (records, unavailable) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                offlineRequestStore.purgeExpired()
+                val strictRecords = offlineRequestStore.allStrict()
+                val missing = strictRecords.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
+                strictRecords to missing
             }
+            offlineCopies = records
+            offlineUnavailableIds = unavailable
+            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
         }
     }
 

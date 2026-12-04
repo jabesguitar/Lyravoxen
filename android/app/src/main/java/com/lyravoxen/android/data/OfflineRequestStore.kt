@@ -186,8 +186,12 @@ class OfflineRequestStore(context: Context) {
     fun remove(requestId: String): Boolean = synchronized(lock) {
         val records = readRecords()
         val target = records.firstOrNull { it.requestId == requestId } ?: return@synchronized false
-        // Commit the index first. If persistence fails, never delete the only recoverable audio.
+        // Commit and read back the catalog before deleting audio. Any write/readback failure
+        // leaves the source bytes intact so the user can recover the copy.
         writeRecords(records.filterNot { it.requestId == requestId })
+        check(readRecords().none { it.requestId == requestId }) {
+            "A remoção não foi confirmada pela leitura do catálogo offline."
+        }
         managedFile(target.localPath)?.delete()
         true
     }

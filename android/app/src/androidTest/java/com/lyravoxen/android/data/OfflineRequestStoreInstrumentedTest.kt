@@ -161,6 +161,26 @@ class OfflineRequestStoreInstrumentedTest {
     }
 
     @Test
+    fun removeKeepsAudioWhenCatalogCommitFails() {
+        val bytes = validMp3()
+        val audio = File(root, "must-survive-index-failure.mp3").apply { writeBytes(bytes) }
+        val metadata = privateFile("metadata").apply {
+            writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+        }
+        // Force the atomic catalog temp-file creation to fail deterministically.
+        val blockedTempPath = File(root, "index.json.tmp")
+        assertTrue("Could not create a blocking directory", blockedTempPath.mkdir())
+
+        val result = runCatching { store.remove("request-1") }
+
+        assertTrue("Catalog commit should fail when its temp path is a directory", result.isFailure)
+        assertTrue("Audio must not be deleted before the index commit succeeds", audio.isFile)
+        assertEquals(bytes.toList(), audio.readBytes().toList())
+        assertTrue("The last valid index must remain available for recovery", metadata.isFile)
+        assertTrue(metadata.readText().contains("request-1"))
+    }
+
+    @Test
     fun reloadReconstructsCatalogAndRetainsAudioBytes() {
         val bytes = validMp3()
         val audio = File(root, "reloaded.mp3").apply { writeBytes(bytes) }

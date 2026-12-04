@@ -1,7 +1,7 @@
 package com.lyravoxen.android.data
 
-import android.view.Window
 import android.view.Choreographer
+import android.view.Window
 import androidx.metrics.performance.JankStats
 import java.util.concurrent.atomic.AtomicLong
 
@@ -59,7 +59,10 @@ class FrameHealthCounters {
     }
 }
 
-/** One tracker per Activity Window; tracking pauses when the phone Activity stops. */
+/**
+ * Tracks one Activity Window. JankStats is preferred; Choreographer provides a lightweight
+ * fallback for virtual/secondary-display windows where JankStats cannot attach.
+ */
 class FrameHealthMonitor(
     private val counters: FrameHealthCounters = FrameHealthCounters()
 ) {
@@ -67,6 +70,7 @@ class FrameHealthMonitor(
     private var choreographer: Choreographer? = null
     private var fallbackTracking = false
     private var previousFrameNanos = 0L
+
     private val fallbackCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!fallbackTracking) return
@@ -88,11 +92,13 @@ class FrameHealthMonitor(
                 }
             }.getOrNull()
         }
-        jankStats?.let {
-            it.isTrackingEnabled = true
+        jankStats?.let { tracker ->
+            tracker.isTrackingEnabled = true
             return true
         }
-        val scheduler = choreographer ?: runCatching { Choreographer.getInstance() }.getOrNull() ?: return false
+
+        val scheduler = choreographer ?: runCatching { Choreographer.getInstance() }.getOrNull()
+            ?: return false
         choreographer = scheduler
         if (!fallbackTracking) {
             fallbackTracking = true
@@ -116,23 +122,5 @@ class FrameHealthMonitor(
         stop()
         jankStats = null
         choreographer = null
-    }
-}}
-            }.getOrNull()
-        }
-        val tracker = jankStats ?: return false
-        tracker.isTrackingEnabled = true
-        return true
-    }
-
-    fun stop(): FrameHealthSnapshot? {
-        val tracker = jankStats ?: return null
-        tracker.isTrackingEnabled = false
-        return counters.snapshot()
-    }
-
-    fun close() {
-        jankStats?.isTrackingEnabled = false
-        jankStats = null
     }
 }
