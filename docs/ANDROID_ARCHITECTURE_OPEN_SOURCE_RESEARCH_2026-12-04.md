@@ -383,3 +383,12 @@ adb bugreport lyravoxen-bugreport.zip
 ```
 
 Não coletar ou compartilhar bugreports/logs sem revisar dados pessoais, nomes de redes, tokens, endereços IP e outros segredos. O APK release não deve imprimir tokens, URLs com chave ou conteúdo privado.
+
+
+### 5.5 Próximo hardening do reducer
+
+Após #316 verde:
+- usar `MutableStateFlow.update { }` no reducer para transições atômicas sob chamadas concorrentes;
+- calcular índice com `Long` antes de `coerceIn` para impedir overflow de `currentBlock + delta`;
+- adicionar testes de delta `Int.MAX_VALUE`/`Int.MIN_VALUE`, lista vazia e rajadas concorrentes de comandos;
+- impedir que atualização completa do snapshot sobrescreva transição mais recente com cópia obsoleta; centralizar merges no repository.
