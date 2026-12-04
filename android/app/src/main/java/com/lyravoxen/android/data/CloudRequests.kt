@@ -288,24 +288,32 @@ class CloudRequestStore(context: Context) {
         }
     }
 
-    private fun readAll(): List<SongRequest> = runCatching {
-        val array = JSONArray(prefs.getString("pending", "[]"))
-        (0 until array.length()).mapNotNull { index ->
-            val item = array.optJSONObject(index) ?: return@mapNotNull null
-            SongRequest(item.optString("id"), item.optString("cloudId"), item.optString("group"),
+    /** Corrupt inbox metadata must fail closed; never reinterpret it as an empty inbox. */
+    private fun readAll(): List<SongRequest> {
+        val array = JSONArray(prefs.getString("pending", "[]") ?: "[]")
+        return (0 until array.length()).map { index ->
+            val item = array.optJSONObject(index)
+                ?: throw IllegalStateException("O índice local de pedidos contém um registro inválido.")
+            val id = item.optString("id")
+            require(id.isNotBlank()) { "O índice local de pedidos contém um identificador vazio." }
+            SongRequest(id, item.optString("cloudId"), item.optString("group"),
                 item.optString("name"), item.optString("url"), item.optLong("receivedAt"), item.optString("rawText"))
         }.sortedBy { it.receivedAt }
-    }.getOrDefault(emptyList())
+    }
 
+    /** A corrupt deduplication index is also a storage failure, not an empty history. */
     private fun readSeenUrls(): MutableMap<String, Long> {
         val limit = System.currentTimeMillis() - 2L * 24L * 60L * 60L * 1000L
-        val array = runCatching { JSONArray(prefs.getString("seen_urls", "[]")) }.getOrDefault(JSONArray())
+        val array = JSONArray(prefs.getString("seen_urls", "[]") ?: "[]")
         return buildMap {
             for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
+                val item = array.optJSONObject(index)
+                    ?: throw IllegalStateException("O índice de links já recebidos contém um registro inválido.")
                 val url = item.optString("url")
-                val at = item.optLong("at")
-                if (url.isNotBlank() && at >= limit) put(url, at)
+                require(url.isNotBlank()) { "O índice de links já recebidos contém um link vazio." }
+                val at = item.optLong("at", Long.MIN_VALUE)
+                require(at > 0L) { "O índice de links já recebidos contém uma data inválida." }
+                if (at >= limit) put(url, at)
             }
         }.toMutableMap()
     }
