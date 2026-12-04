@@ -1,3 +1,16 @@
+## 04/12/2026 — Build #283 aprovada; protocolo permanente e progresso registrados
+
+- Build #283 / run 47247869781 / SHA a309404: SUCCESS. 59 testes unitários + 24 instrumentados = 83/83; zero falhas, erros ou ignorados. Teste Presentation confirmou início e encerramento do FrameHealthMonitor.
+- APK artifact 15798450042; APK interno SHA-256 b3537e371175a2174737b4943e0036567fbfb7b2fe8aec34cb117fefc05029d2. Relatórios artifact 15798560062. Builds #281–#283 aprovadas.
+- D8/R8 emitiu warnings Kotlin metadata nos logs, mas CI terminou SUCCESS; acompanhar compatibilidade, sem classificar como falha funcional.
+- Percentual de conclusão estimado: 40% ponderado (P0 50%, P1 45%, P2 23%, P3 0%). Método/pesos documentados em docs/ANDROID_COMPLETION_ROADMAP.md.
+- Criado docs/CONTINUITY_AND_QUALITY_PROTOCOL.md com regra obrigatória para toda nova conversa: ler registros, confirmar HEAD e Actions, inspecionar logs/artefatos, continuar do primeiro bloqueador, executar testes e atualizar memória/checkpoint.
+- Criado checkpoint docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD283_CONTINUITY.md.
+- P0-02 concluído. Próximo bloqueador: desktop externo independente da Activity host (Activity própria API26+, Presentation fallback API23–25). Ainda não implementado.
+- Nenhum aparelho físico homologado. Manter foco em APK Android leve, grátis, minSdk23, áudio, letras, Pedidos, offline e compatibilidade de entrada.
+
+---
+
 ## 04/12/2026 — Build #283 aprovada: monitor de frames da Presentation validado
 
 - Run #283 / 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295: SUCCESS.
