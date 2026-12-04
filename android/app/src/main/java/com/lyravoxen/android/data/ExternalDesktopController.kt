@@ -524,273 +524,291 @@ internal fun DesktopWorkspace(
     onRequestApps: () -> Unit = {}
 ) {
     var showInstalledApps by remember { mutableStateOf(false) }
+    var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
-    val navy = Color(0xFF07172E)
-    val panel = Color(0xFF102744)
-    val panelRaised = Color(0xFF163657)
-    val cyan = Color(0xFF20D5E8)
-    val white = Color(0xFFEAF4FF)
-    val muted = Color(0xFF9CB2C9)
+    val background = Color(0xFF071321)
+    val surface = Color(0xFF102338)
+    val raised = Color(0xFF18334D)
+    val accent = Color(0xFF55D9E8)
+    val primary = Color(0xFFF2F7FC)
+    val muted = Color(0xFFA5B8CA)
     val sections = listOf(
-        "Ao vivo" to "●",
-        "Letras" to "♫",
-        "Próxima" to "▶",
-        "Bíblia" to "✝",
-        "Pedidos" to "⌁",
-        "Ajuda" to "?"
+        Triple("Ao vivo", "◉", "Palco"),
+        Triple("Letras", "♫", "Letras"),
+        Triple("Próxima", "▷", "Músicas"),
+        Triple("Bíblia", "✧", "Bíblia"),
+        Triple("Pedidos", "⌁", "Pedidos"),
+        Triple("Ajuda", "?", "Ajuda")
     )
+    val content = when (snapshot.section) {
+        "Letras" -> snapshot.blocks.getOrNull(snapshot.currentBlock) ?: snapshot.lyrics.ifBlank { "Selecione uma letra no telefone para começar." }
+        "Bíblia" -> snapshot.bibleText.ifBlank { "Abra a Bíblia para preparar sua leitura." }
+        "Ao vivo" -> snapshot.lyrics.ifBlank { "Seu espaço está pronto. Selecione uma música para começar." }
+        "Próxima" -> snapshot.nextQuery.ifBlank { "Organize a próxima música da sua sequência." }
+        "Pedidos" -> snapshot.remoteStatus.ifBlank { "Os pedidos sincronizados aparecerão aqui." }
+        else -> snapshot.lyrics.ifBlank { "Escolha uma ferramenta no dock para começar." }
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(navy)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
         val compact = DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
-        Column(
-            Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
-        ) {
-        Row(
-            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("LYRAVOXEN", color = white, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Black)
-            Text("  DESKTOP", color = cyan, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Text("AMBIENTE ANDROID INDEPENDENTE", color = muted, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.padding(horizontal = 10.dp))
-            Text("●  ${snapshot.status}", color = cyan, fontSize = if (compact) 9.sp else 11.sp)
-        }
-
-        Row(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(
-                Modifier.width(if (compact) 148.dp else 190.dp).fillMaxHeight().background(panel, RoundedCornerShape(16.dp)).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("APLICATIVOS", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                if (showAppLauncher) {
-                    Surface(color = panelRaised, shape = RoundedCornerShape(11.dp)) {
-                        TextButton(
-                            onClick = {
-                                showInstalledApps = true
-                                onRequestApps()
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("▦", color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.width(12.dp))
-                                Text("Todos os apps", color = white, fontSize = if (compact) 12.sp else 14.sp)
-                            }
-                        }
+        val pad = if (compact) 8.dp else 20.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = if (compact) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 12.dp)) {
+            Row(Modifier.fillMaxWidth().background(surface, RoundedCornerShape(18.dp))
+                .padding(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = accent, shape = RoundedCornerShape(10.dp), modifier = Modifier.size(if (compact) 30.dp else 38.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("L", color = background, fontSize = 21.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                sections.forEach { (section, glyph) ->
-                    Surface(
-                        color = if (snapshot.section == section) cyan.copy(alpha = .16f) else Color.Transparent,
-                        shape = RoundedCornerShape(11.dp)
-                    ) {
-                        TextButton(onClick = { onSection(section) }, modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(glyph, color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text(section, color = white, fontSize = if (compact) 12.sp else 14.sp, fontWeight = if (snapshot.section == section) FontWeight.Bold else FontWeight.Medium)
-                            }
-                        }
-                    }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("LYRAVOXEN", color = primary, fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.Black)
+                    Text("DESKTOP SPACE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.weight(1f))
-                Text("Lyravoxen Android", color = white, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text("Controle local • sem PC", color = muted, fontSize = 10.sp)
+                Surface(color = raised, shape = RoundedCornerShape(50)) {
+                    Text("●  " + snapshot.status, color = accent, fontSize = 9.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), maxLines = 1)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("ANDROID", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
 
-            if (showInstalledApps) {
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("BIBLIOTECA DO DISPOSITIVO", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("Aplicativos instalados", color = white, fontSize = if (compact) 20.sp else 26.sp, fontWeight = FontWeight.Bold)
-                        }
-                        TextButton(onClick = { showInstalledApps = false }) {
-                            Text("Voltar", color = cyan)
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)) {
+                Column(Modifier.width(if (compact) 58.dp else 76.dp).fillMaxHeight()
+                    .background(surface, RoundedCornerShape(18.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
+                    DesktopRailItem("⌂", "Início", !showInstalledApps && snapshot.section == "Ao vivo", accent, primary, muted) {
+                        showInstalledApps = false
+                        showStartMenu = false
+                        onSection("Ao vivo")
+                    }
+                    if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
+                        showInstalledApps = true
+                        showStartMenu = false
+                        onRequestApps()
+                    }
+                    sections.forEach { (section, glyph, label) ->
+                        DesktopRailItem(glyph, label, !showInstalledApps && snapshot.section == section, accent, primary, muted) {
+                            showInstalledApps = false
+                            showStartMenu = false
+                            onSection(section)
                         }
                     }
-                    OutlinedTextField(
-                        value = appSearch,
-                        onValueChange = { appSearch = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Buscar aplicativo...") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = white,
-                            unfocusedTextColor = white,
-                            focusedBorderColor = cyan,
-                            unfocusedBorderColor = muted,
-                            cursorColor = cyan
-                        )
-                    )
-                    val filteredApps = remember(installedApps, appSearch) {
-                        installedApps.filter { it.label.contains(appSearch, ignoreCase = true) }
-                    }
-                    if (filteredApps.isEmpty()) {
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                when {
+                    Spacer(Modifier.weight(1f))
+                    Text("●", color = accent, fontSize = 11.sp)
+                    Text("LOCAL", color = muted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                }
+
+                if (showInstalledApps) {
+                    Column(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF0C1D30), RoundedCornerShape(20.dp))
+                        .padding(if (compact) 12.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("BIBLIOTECA DO DISPOSITIVO", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("Seus aplicativos", color = primary, fontSize = if (compact) 20.sp else 28.sp, fontWeight = FontWeight.Bold)
+                            }
+                            TextButton(onClick = { showInstalledApps = false }) { Text("Desktop", color = accent) }
+                        }
+                        OutlinedTextField(value = appSearch, onValueChange = { appSearch = it }, modifier = Modifier.fillMaxWidth(),
+                            singleLine = true, placeholder = { Text("Buscar aplicativo...") },
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = primary, unfocusedTextColor = primary,
+                                focusedBorderColor = accent, unfocusedBorderColor = muted, cursorColor = accent))
+                        val filteredApps = remember(installedApps, appSearch) {
+                            installedApps.filter { it.label.contains(appSearch, ignoreCase = true) }
+                        }
+                        if (filteredApps.isEmpty()) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(when {
                                     appsLoading -> "Carregando aplicativos..."
                                     installedApps.isEmpty() -> "Nenhum aplicativo inicializável foi encontrado."
                                     else -> "Nenhum resultado para essa busca."
-                                },
-                                color = muted
-                            )
-                        }
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = if (compact) 104.dp else 124.dp),
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(filteredApps, key = { it.componentName }) { app ->
-                                Surface(
-                                    color = panel,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.clickable { onLaunchApp(app) }
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxWidth().padding(12.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Image(
-                                            bitmap = remember(app.componentName) {
-                                                app.icon.toBitmap(96, 96).asImageBitmap()
-                                            },
-                                            contentDescription = app.label,
-                                            modifier = Modifier.size(44.dp),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                        Text(
-                                            app.label,
-                                            color = white,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                }, color = muted)
+                            }
+                        } else {
+                            LazyVerticalGrid(columns = GridCells.Adaptive(minSize = if (compact) 92.dp else 118.dp),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(filteredApps, key = { it.componentName }) { app ->
+                                    Surface(color = surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.clickable { onLaunchApp(app) }) {
+                                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Image(bitmap = remember(app.componentName) { app.icon.toBitmap(96, 96).asImageBitmap() },
+                                                contentDescription = app.label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                            Text(app.label, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
                                     }
                                 }
                             }
                         }
+                        if (launchStatus.isNotBlank()) Text(launchStatus, color = accent, fontSize = 10.sp, maxLines = 2)
                     }
-                    if (launchStatus.isNotBlank()) {
-                        Text(launchStatus, color = cyan, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            } else {
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(snapshot.section.uppercase(), color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text("Área de trabalho", color = white, fontSize = if (compact) 20.sp else 26.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Surface(color = panelRaised, shape = RoundedCornerShape(10.dp)) {
-                        Text("TELA EXTERNA", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                    }
-                }
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DesktopTile("MÚSICA", snapshot.title.ifBlank { "Nenhuma música selecionada" }, Modifier.weight(1f))
-                    DesktopTile("INTÉRPRETE", snapshot.artist.ifBlank { "—" }, Modifier.weight(1f))
-                    DesktopTile("AMBIENTE", "Lyravoxen Android", Modifier.weight(1f))
-                }
-
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(if (compact) 14.dp else 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        when (snapshot.section) {
-                            "Letras" -> "LETRA EM EXIBIÇÃO"
-                            "Bíblia" -> "LEITURA BÍBLICA"
-                            "Ao vivo" -> "CONTROLE AO VIVO"
-                            "Próxima" -> "PRÓXIMA MÚSICA"
-                            "Pedidos" -> "CENTRAL DE PEDIDOS"
-                            else -> "CONTEÚDO ATUAL"
-                        },
-                        color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold
-                    )
-                    if (snapshot.section == "Bíblia" && snapshot.bibleReference.isNotBlank()) {
-                        Text(
-                            "${snapshot.bibleReference} • ${snapshot.bibleVersion}",
-                            color = cyan, fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Text(
-                        when (snapshot.section) {
-                            "Letras" -> snapshot.blocks.getOrNull(snapshot.currentBlock)
-                                ?: snapshot.lyrics.ifBlank { "Cadastre ou selecione uma letra no celular." }
-                            "Bíblia" -> snapshot.bibleText.ifBlank { "Carregue um livro e capítulo na aba Bíblia do celular." }
-                            "Ao vivo" -> snapshot.lyrics.ifBlank { "Selecione uma letra ou um bloco na aba Letras para exibir o conteúdo ao vivo." }
-                            "Próxima" -> snapshot.nextQuery.ifBlank { "Pesquise ou cole o link de uma música na aba Próxima do celular." }
-                            "Pedidos" -> snapshot.remoteStatus.ifBlank { "Os pedidos sincronizados serão apresentados aqui." }
-                            else -> snapshot.lyrics.ifBlank { "Selecione uma área no menu para começar." }
-                        },
-                        color = white,
-                        fontSize = if (compact) 18.sp else 25.sp,
-                        lineHeight = if (compact) 26.sp else 36.sp,
-                        maxLines = if (snapshot.section == "Bíblia") 12 else 9,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (snapshot.section == "Ao vivo" && snapshot.remoteStatus.isNotBlank()) {
-                        Text(
-                            "Conexão com computador: ${snapshot.remoteStatus}",
-                            color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
-                        Spacer(Modifier.weight(1f))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) {
-                                Text("◀  Bloco anterior", color = white)
+                } else {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("SEU ESPAÇO DE TRABALHO", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (snapshot.section == "Ao vivo") "Bem-vindo ao Desktop" else snapshot.section,
+                                    color = primary, fontSize = if (compact) 21.sp else 30.sp, fontWeight = FontWeight.Bold)
+                                Text("Um ambiente para trabalhar, organizar e projetar.", color = muted, fontSize = if (compact) 9.sp else 11.sp)
                             }
-                            Text("${snapshot.currentBlock + 1} / ${snapshot.blocks.size}", color = cyan, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) {
-                                Text("Próximo bloco  ▶", color = white)
+                            Surface(color = raised, shape = RoundedCornerShape(12.dp)) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
+                                    Text("DISPLAY EXTERNO", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Text("Workspace ativo", color = primary, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            sections.take(4).forEach { (section, glyph, label) ->
+                                Surface(color = if (snapshot.section == section) Color(0xFF17445A) else surface,
+                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { onSection(section) }) {
+                                    Column(Modifier.padding(vertical = if (compact) 8.dp else 12.dp, horizontal = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(glyph, color = accent, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Bold)
+                                        Text(label, color = primary, fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1.7f).fillMaxHeight().background(Color(0xFF102A42), RoundedCornerShape(20.dp))
+                                .padding(if (compact) 14.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                                Text("LYRAVOXEN  /  " + snapshot.section.uppercase(), color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(when (snapshot.section) {
+                                    "Letras" -> snapshot.title.ifBlank { "Apresentação de letras" }
+                                    "Bíblia" -> snapshot.bibleReference.ifBlank { "Leitura bíblica" }
+                                    "Próxima" -> "Próxima música"
+                                    "Pedidos" -> "Pedidos recebidos"
+                                    else -> "Tudo pronto para começar"
+                                }, color = primary, fontSize = if (compact) 17.sp else 24.sp, fontWeight = FontWeight.Bold,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(content, color = primary, fontSize = if (compact) 14.sp else 19.sp,
+                                    lineHeight = if (compact) 20.sp else 29.sp, maxLines = if (compact) 5 else 8, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.weight(1f))
+                                if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) { Text("← Anterior", color = primary) }
+                                        Spacer(Modifier.weight(1f))
+                                        Text((snapshot.currentBlock + 1).toString() + " / " + snapshot.blocks.size, color = accent, fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = { onBlockStep(1) }, enabled = snapshot.currentBlock < snapshot.blocks.lastIndex) { Text("Próximo →", color = primary) }
+                                    }
+                                }
+                                if (snapshot.section == "Bíblia" && snapshot.bibleVersion.isNotBlank()) {
+                                    Text("Versão " + snapshot.bibleVersion, color = muted, fontSize = 9.sp)
+                                }
+                            }
+                            Column(Modifier.weight(1f).fillMaxHeight().background(surface, RoundedCornerShape(20.dp))
+                                .padding(if (compact) 12.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("AGORA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("Reprodução", color = primary, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
+                                Surface(color = raised, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Box(Modifier.fillMaxWidth().padding(vertical = if (compact) 16.dp else 26.dp), contentAlignment = Alignment.Center) {
+                                        Text("♫", color = accent, fontSize = if (compact) 30.sp else 42.sp)
+                                    }
+                                }
+                                Text(snapshot.audioTitle.ifBlank { snapshot.title.ifBlank { "Nenhuma faixa selecionada" } },
+                                    color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (snapshot.audioPlaying) "Em reprodução" else "Aguardando reprodução", color = muted, fontSize = 9.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = onAudioPrevious, enabled = snapshot.audioQueueCount > 1) { Text("|◀", color = primary) }
+                                    TextButton(onClick = onAudioToggle) { Text(if (snapshot.audioPlaying) "Ⅱ" else "▶", color = accent, fontSize = 20.sp) }
+                                    TextButton(onClick = onAudioNext, enabled = snapshot.audioQueueCount > 1) { Text("▶|", color = primary) }
+                                }
+                                Text(snapshot.audioQueueCount.toString() + " faixa(s) na fila", color = muted, fontSize = 8.sp)
                             }
                         }
                     }
                 }
             }
+
+            Row(Modifier.fillMaxWidth().background(Color(0xF0182C42), RoundedCornerShape(18.dp))
+                .padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 4.dp else 7.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Surface(color = if (showStartMenu) accent else raised, shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.clickable { showStartMenu = !showStartMenu }) {
+                    Text("✦", color = if (showStartMenu) background else accent, fontSize = 17.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+                sections.take(4).forEach { (section, glyph, _) ->
+                    Surface(color = if (snapshot.section == section && !showInstalledApps) Color(0xFF244A61) else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { showInstalledApps = false; onSection(section) }) {
+                        Text(glyph, color = if (snapshot.section == section) accent else muted, fontSize = 17.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
+                }
+                if (showAppLauncher) {
+                    Surface(color = if (showInstalledApps) Color(0xFF244A61) else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable {
+                            showInstalledApps = true
+                            showStartMenu = false
+                            onRequestApps()
+                        }) {
+                        Text("▦", color = accent, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                if (snapshot.audioTitle.isNotBlank()) Text(snapshot.audioTitle, color = muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("LYRAVOXEN", color = primary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text(snapshot.status, color = accent, fontSize = 8.sp, maxLines = 1)
+                }
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("✦  Início", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
-            Spacer(Modifier.weight(1f))
-            Text("F1–F5  •  PageUp/PageDown para navegar", color = muted, fontSize = 10.sp)
-            Spacer(Modifier.weight(1f))
-            if (snapshot.audioTitle.isNotBlank()) {
-                Text(snapshot.audioTitle, color = white, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = onAudioPrevious, enabled = snapshot.audioQueueCount > 1) { Text("Anterior", color = white, fontSize = 11.sp) }
-                TextButton(onClick = onAudioToggle) {
-                    Text(if (snapshot.audioPlaying) "Pausar áudio" else "Tocar áudio", color = cyan, fontSize = 11.sp)
+        if (showStartMenu) {
+            Surface(color = Color(0xF01A3048), shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .padding(start = pad + if (compact) 60.dp else 78.dp, bottom = if (compact) 54.dp else 66.dp)
+                    .width(if (compact) 230.dp else 310.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("LYRAVOXEN", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("Iniciar", color = primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = appSearch, onValueChange = { appSearch = it }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(), placeholder = { Text("Pesquisar") },
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = primary, unfocusedTextColor = primary,
+                            focusedBorderColor = accent, unfocusedBorderColor = muted, cursorColor = accent))
+                    sections.forEach { (section, glyph, label) ->
+                        TextButton(onClick = { showStartMenu = false; showInstalledApps = false; onSection(section) },
+                            modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(glyph, color = accent, fontSize = 18.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Text(label, color = primary)
+                            }
+                        }
+                    }
+                    if (showAppLauncher) TextButton(onClick = {
+                        showStartMenu = false
+                        showInstalledApps = true
+                        onRequestApps()
+                    }, modifier = Modifier.fillMaxWidth()) { Text("▦  Todos os aplicativos", color = accent) }
                 }
-                TextButton(onClick = onAudioNext, enabled = snapshot.audioQueueCount > 1) { Text("Próxima", color = white, fontSize = 11.sp) }
             }
-            Text("Mouse • Teclado • USB / HDMI", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp))
         }
+    }
+}
+
+@Composable
+private fun DesktopRailItem(
+    glyph: String,
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    primary: Color,
+    muted: Color,
+    onClick: () -> Unit
+) {
+    Surface(color = if (selected) Color(0xFF21465C) else Color.Transparent,
+        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(Modifier.padding(vertical = 7.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(glyph, color = if (selected) accent else muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = if (selected) primary else muted, fontSize = 8.sp, maxLines = 1)
         }
     }
 }
