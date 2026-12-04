@@ -1,3 +1,15 @@
+## 04/12/2026 — Build #285: política de lançamento em display secundário
+
+- Commit de implementação: `a41b6bff8b13fceeef2b69017f008fcbc74074bf`.
+- Commit de testes: `1ebc16dc364b73598bae701283ff720afce1d62b`.
+- Arquivos: `android/app/src/main/java/com/lyravoxen/android/data/ExternalDisplayLaunchPolicy.kt` e `android/app/src/test/java/com/lyravoxen/android/data/ExternalDisplayLaunchPolicyTest.kt`.
+- Cinco testes novos cobrem API 23/25, feature ausente, API 26–28, preflight API 29+ e fallback quando o lançamento é recusado.
+- Run #285: [47249677675](https://github.com/jabesguitar/Lyravoxen/actions/runs/47249677675), Android APK build, SHA `1ebc16dc364b73598bae701283ff720afce1d62b`. Status observado durante a atualização: `in_progress`; sem artefatos ainda. Resultado e contagem de testes aguardam fechamento.
+- Não considerar P0-03 concluído: política criada, mas ainda não integrada à seleção/lançamento do controller nem à nova Activity.
+- Último build verde anterior: #283 / run 47247869781, SHA `a309404e7e50a7ae0d32d99c4c20390ece1ac295`, 59 unitários + 24 instrumentados = 83/83. APK artifact 15798450042, reports 15798560062.
+
+---
+
 # ESTADO ATUAL — 04/12/2026 — BUILD #283 APROVADA
 
 **Protocolo obrigatório:** [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](docs/CONTINUITY_AND_QUALITY_PROTOCOL.md)  
