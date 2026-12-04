@@ -1,3 +1,12 @@
+# NOVOS RESULTADOS VERIFICADOS — BUILDS #268 E #269
+
+- #268 / run 47241857183 / commit `cff2b8b5`: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados. APK 15791519289; reports 15791329667.
+- #269 / run 47241884724 / commit `76f80d67`: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados. APK 15792686351; reports 15792376196. Valida serialização Mutex no RemoteControlPinVault até esse commit.
+- Correção de contagem: #259 contém 56 unitários + 17 instrumentados (73 no total), zero falhas/erros/ignorados; não 52 unitários como anotação provisória anterior.
+- #271 falhou na chamada async sem receiver (confirmado); correção está no SHA 66bb72e e #273 segue como validação desse SHA.
+
+---
+
 # BUILD #267 — PIN VAULT INTEGRADO, APK E TESTES VERDES
 
 - Run [47241853778](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241853778), commit `066d557965523dcbf2ca8f9c3e51b89b6fd55e3b`: SUCCESS.
@@ -9,7 +18,7 @@
 
 # CI ATUALIZADO — THERMAL/FRAME HEALTH VERDES; #271 FALHA CONFIRMADA
 
-- #259 / run 47241403491 / commit `194d9628`: SUCCESS. XMLs inspecionados: 52 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790724697; reports 15790999509. Valida a correção IntRange e o estado até esse commit.
+- #259 / run 47241403491 / commit `194d9628`: SUCCESS. XMLs inspecionados: 56 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790724697; reports 15790999509. Valida a correção IntRange e o estado até esse commit.
 - #260 / run 47241501149 / commit `bb7836c4`: SUCCESS. XMLs inspecionados: 59 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790639720; reports 15791729379. Inclui FrameHealthCountersTest (3 testes).
 - #271 / run 47241968430 / commit `82ec01c6`: FAILURE confirmada na linha 74 do teste RemoteControlPinVault: `Unresolved reference async` e chamada suspensa fora de coroutine devido à forma totalmente qualificada sem receiver.
 - Correção no commit `66bb72ee5a13b4e080110109e2d1c78926b24434`; novo build #273 / run 47242741694 para esse SHA estava `in_progress` na última consulta.
