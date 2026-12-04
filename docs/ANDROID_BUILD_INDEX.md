@@ -1252,3 +1252,10 @@ Kotlin/Compose compile SUCCESS; Android emulator instrumentation step SUCCESS; a
 
 Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como build verde.
 
+
+## 04/12/2026 — build #311 a #315
+
+- #311 / 47256417103 / SHA d999ede: failure; compilação Kotlin passou; 70 unit tests, 69 pass, 1 failure, 0 skipped; evento antigo no Channel buffered; instrumented/APK skipped. Relatórios artifact 15804995758, SHA256 28444ab8ede431fd0bc1777b3b0bed97c1bd4569b3cb1f00a44e454f76c5e099.
+- #312 / 47256799646, #313 / 47256804531, #314 / 47256809381: cancelled por commits sucessivos.
+- #315 / 47256821876 / SHA 18044ad9f3424f93a320228279cecc7e48b7aece: em andamento no checkpoint. É a validação relevante do código atual.
+- Não inferir APK gerado ou testes instrumentados para #311/#315 sem artefatos e conclusão.
