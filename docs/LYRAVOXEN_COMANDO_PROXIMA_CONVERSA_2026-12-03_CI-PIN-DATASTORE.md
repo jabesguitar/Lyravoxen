@@ -1,3 +1,13 @@
+## Avisos D8/R8 observados no build #273
+
+- #273 / commit 66bb72e chegou a dexBuilderDebug e registrou avisos repetidos sobre Kotlin metadata mais recente que a versão R8.
+- #269 também teve aproximadamente 2.449 avisos D8 e concluiu SUCCESS com APK. Portanto, warning não é falha fatal por si só.
+- Toolchain: AGP 9.1.1, Kotlin Compose 2.5.0, Gradle 9.3.1, R8 9.1.31.
+- A tabela Android consultada lista Kotlin até 2.4 (R8 mínimo 9.1.29 para 2.4); não lista 2.5.0. Não alterar toolchain só pelo aviso.
+- Auditoria: `docs/ANDROID_KOTLIN_D8_R8_COMPATIBILITY_AUDIT_2026-12-03.md`. Aguardar o resultado do #273 e distinguir warning de falha fatal.
+
+---
+
 ## Build #265 — mesma falha térmica pré-correção
 
 - Run 47241656472 / commit 4ababb95 falhou por `Const val has type IntRange` em DevicePowerPolicy.kt:79.
