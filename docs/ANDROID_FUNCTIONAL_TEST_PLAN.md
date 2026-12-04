@@ -266,3 +266,16 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Resultado #319
 
 104/104 testes aprovados: 79 unitários + 25 instrumentados. Teste instrumentado falha uma vez ao registrar receiver, verifica rollback e confirma que uma segunda chamada registra e publica estado. A inicialização transacional do monitor e retry do lease counter estão cobertos.
+
+
+## Lote #320 — app drawer / external app launch (CI pendente)
+
+- Policy API25: rejeitar launch em display secundário.
+- Feature ausente: informar incompatibilidade sem crash.
+- API26–28: permitir tentativa apenas com feature declarada.
+- API29+: exigir preflight isActivityStartAllowedOnDisplay=true.
+- Catálogo usa MAIN/LAUNCHER e manifest <queries> específico; nunca QUERY_ALL_PACKAGES.
+- Buscar por label, renderizar grade e tratar lista vazia.
+- App removido entre scan e click deve resultar em APP_NOT_FOUND, não crash.
+- Abrir app e retornar deve preservar DesktopWorkspace e a sessão Media3 única.
+- API23–25: não apresentar drawer de apps externos como funcional; Presentation fallback continua.
