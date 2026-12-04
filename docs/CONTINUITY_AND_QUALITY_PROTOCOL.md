@@ -74,3 +74,27 @@ Uma entrega só pode ser marcada como concluída quando código, testes, CI e va
 
 ## Comando padrão de retomada
 "Continue o projeto Lyravoxen Android seguindo integralmente o Protocolo Permanente de Continuidade e Qualidade. Leia os arquivos de retomada, memória cronológica, índice de builds, roadmap, paridade, plano de testes e checkpoint mais recente no GitHub. Confirme o HEAD real da branch feature/android-foundation e os Actions/artefatos mais recentes. Não reinicie o projeto, não repita etapas aprovadas, não altere main nem Windows. Continue do primeiro bloqueador pendente, implemente o próximo avanço tecnicamente correto, execute todos os testes necessários, corrija falhas e atualize os registros antes de encerrar."
+
+## Relatório visual de progresso — requisito permanente (03/12/2026)
+
+Em toda conclusão de etapa importante e em toda passagem de contexto antes do limite prático de uma conversa, apresentar um gráfico visual de progresso do aplicativo e registrar a mesma informação nos arquivos do projeto.
+
+Regras obrigatórias:
+- Mostrar percentual global concluído e percentual restante, além do progresso separado por P0, P1, P2 e P3.
+- Usar o peso e a fórmula documentados em `docs/ANDROID_COMPLETION_ROADMAP.md`; não somar percentuais de trilhas sem ponderação.
+- Distinguir estado implementado, testado em CI, validado em emulador e homologado fisicamente. Código criado sem CI verde não aumenta a conclusão validada.
+- Não inferir homologação física a partir de testes instrumentados ou de emulador.
+- Exibir um gráfico simples e legível (barra percentual ou gráfico de barras por trilha), com data, SHA/build de referência e indicação explícita de estimativa quando aplicável.
+- Atualizar `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_COMPLETION_ROADMAP.md` e criar checkpoint em `docs/` nos marcos relevantes.
+- Antes de uma nova conversa, deixar o gráfico no checkpoint e no estado atual para que a retomada apresente a evolução e a diferença em relação ao registro anterior.
+- Se os dados forem insuficientes, exibir "não recalculado" e explicar o que falta; nunca inventar porcentagem.
+
+Modelo mínimo:
+```text
+Progresso global: NN% concluído | NN% restante
+P0 Estabilidade: NN%  [█████-----]
+P1 Fluxos essenciais: NN%  [████------]
+P2 Paridade ampliada: NN%  [██--------]
+P3 Homologação física: NN%  [----------]
+Base: data + branch + SHA + run CI
+```
