@@ -1,3 +1,12 @@
+# BUILD #263 — FRAME HEALTH MONITOR INTEGRADO, CI VERDE
+
+- Run [47241634092](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241634092), commit `f2be3857`: SUCCESS.
+- XMLs baixados e inspecionados: 56 testes unitários + 17 instrumentados; zero falhas/erros/ignorados.
+- APK artifact 15791724204; reports artifact 15791528650.
+- Valida o FrameHealthMonitor integrado ao lifecycle da MainActivity com a classe JankStats. Não cobre ainda a janela do Presentation externo nem as alterações posteriores de teste/agregação do commit bb7836c (validado separadamente em #260).
+
+---
+
 # NOVOS RESULTADOS VERIFICADOS — BUILDS #268 E #269
 
 - #268 / run 47241857183 / commit `cff2b8b5`: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados. APK 15791519289; reports 15791329667.
