@@ -1109,3 +1109,7 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - APK: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317/artifacts/15790687453
 - Reports: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317/artifacts/15790527592
 - Esse build valida apenas o SHA `776d644`; não valida Thermal Guardian, JankStats ou RemoteControlPinVault que foram adicionados depois.
+
+## Plano de homologação funcional
+
+Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
