@@ -1,6 +1,7 @@
 package com.lyravoxen.android
 
 import android.os.Bundle
+import android.util.Log
 import android.os.StrictMode
 import android.content.pm.ApplicationInfo
 import android.content.ComponentName
@@ -45,6 +46,7 @@ import com.lyravoxen.android.data.ExternalDesktopController
 import com.lyravoxen.android.data.AndroidPowerMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerSnapshot
+import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
@@ -86,6 +88,7 @@ private val Muted = Color(0xFF9CB2C9)
 
 class MainActivity : ComponentActivity() {
     private val powerMonitor by lazy { AndroidPowerMonitor(applicationContext) }
+    private val frameHealthMonitor by lazy { FrameHealthMonitor() }
     private var powerSnapshot by mutableStateOf(DevicePowerSnapshot())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,14 +111,20 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         powerMonitor.start { powerSnapshot = it }
+        frameHealthMonitor.start(window)
     }
 
     override fun onStop() {
+        val frameHealth = frameHealthMonitor.stop()
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && frameHealth != null) {
+            Log.d("LyravoxenFrameHealth", frameHealth.toDebugSummary())
+        }
         powerMonitor.stop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        frameHealthMonitor.close()
         WebDesktopReceiverHolder.instance.stop()
         super.onDestroy()
     }
