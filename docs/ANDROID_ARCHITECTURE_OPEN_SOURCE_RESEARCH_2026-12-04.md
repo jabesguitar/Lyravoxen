@@ -260,3 +260,16 @@ A documentação oficial e o repositório foram revistos novamente:
 - Limitações físicas continuam: precisa de adaptador/dock com chip DisplayLink, USB Host e alimentação suficiente; a saída nativa DP Alt Mode continua dependendo do modelo exato do telefone. DisplayLink pode exigir hub alimentado e pode consumir bateria.
 
 **Decisão atual:** manter DisplayLink Direct como spike opcional de compatibilidade para dispositivos ARM64 e adaptadores DisplayLink específicos, nunca como requisito do APK. Não integrar agora. Primeiro solicitar à Synaptics confirmação por escrito de licença de incorporação/redistribuição em app gratuita, custo por instalação/dispositivo, suporte a produto final, versão SDK, ABI e matriz de adaptadores. Manter Presentation/API nativa e receptor Web como rotas independentes.
+
+
+### 12.1 Comparação prática das rotas físicas de vídeo
+
+| Rota | Compatibilidade/limite | Decisão |
+|---|---|---|
+| DisplayPort Alt Mode nativo por USB-C | Depende do SoC, porta e firmware do modelo; adaptador passivo não adiciona suporte ausente | Melhor rota quando o aparelho já suporta; testar modelo a modelo |
+| Android DisplayLink app oficial | Página do fabricante declara Android 5+, USB Host, um display até 1920×1080; EULA limita uso a produtos DisplayLink e o fabricante documenta restrições de carga/energia | Não embutir no APK; documentar como alternativa de hardware externa se o usuário tiver dock compatível |
+| DisplayLink Direct SDK | API 21+, somente ARM64, USB Host + integração JNI/NDK e chip DisplayLink; bibliotecas core proprietárias | Spike futuro opcional, após licença/termos escritos e prova em hardware |
+| Presentation / Activity em display Android reconhecido | Nativo Android; API 23–25 mantém Presentation fallback | Rota primária do Lyravoxen; sem custo de SDK, mas só funciona quando Android reconhece um display secundário |
+| Receptor Web local | Funciona por rede/Wi-Fi em navegador/TV Box compatível, não requer DP Alt Mode | Rota complementar para TVs sem USB-C DP; não é HDMI direto |
+
+Não afirmar que um aplicativo consegue ativar saída HDMI nativa em qualquer celular. Se o aparelho não expõe DP Alt Mode e não há dock DisplayLink compatível, o caminho realista é receptor Web pela rede ou trocar o hardware.
