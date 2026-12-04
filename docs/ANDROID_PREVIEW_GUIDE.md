@@ -39,3 +39,10 @@ Para cada preview, registrar: número/run, SHA do commit, SHA-256 do APK, data d
 
 ## Estado 04/12/2026
 CI #327 gerou APK debug no artifact `15810585950`; SHA-256 extraído `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`. Testes em API35 emulator, não hardware físico. Lote A ainda aguardava CI #331. Não apresentar este preview como desktop premium concluído ou compatibilidade física homologada.
+
+
+## Status do preview — atualização 04/12/2026
+#331 não gerou APK devido a erro de sintaxe no arquivo de teste. #332 valida a correção; não existe novo APK comprovado até o resultado final. Não distribuir o preview anterior como build do lote A.
+
+## Regra de lotes
+Atualizações de preview e UI devem ser agrupadas com funcionalidades relacionadas e testes, em vez de pequenas alterações isoladas. Um commit por lote e CI antes de considerar a entrega pronta.
