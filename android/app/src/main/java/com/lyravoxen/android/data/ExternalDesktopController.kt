@@ -19,7 +19,9 @@ import com.lyravoxen.android.ExternalDesktopActivity
 import android.view.Display
 import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -30,18 +32,27 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -56,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 
 private fun Context.findLifecycleOwner(): LifecycleOwner? {
     var current: Context? = this
@@ -503,8 +515,13 @@ internal fun DesktopWorkspace(
     onBlockStep: (Int) -> Unit,
     onAudioToggle: () -> Unit,
     onAudioPrevious: () -> Unit,
-    onAudioNext: () -> Unit
+    onAudioNext: () -> Unit,
+    installedApps: List<DesktopLaunchableApp> = emptyList(),
+    onLaunchApp: (DesktopLaunchableApp) -> Unit = {},
+    launchStatus: String = ""
 ) {
+    var showInstalledApps by remember { mutableStateOf(false) }
+    var appSearch by remember { mutableStateOf("") }
     val navy = Color(0xFF07172E)
     val panel = Color(0xFF102744)
     val panelRaised = Color(0xFF163657)
@@ -547,6 +564,15 @@ internal fun DesktopWorkspace(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("APLICATIVOS", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Surface(color = panelRaised, shape = RoundedCornerShape(11.dp)) {
+                    TextButton(onClick = { showInstalledApps = true }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("▦", color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(12.dp))
+                            Text("Todos os apps", color = white, fontSize = if (compact) 12.sp else 14.sp)
+                        }
+                    }
+                }
                 sections.forEach { (section, glyph) ->
                     Surface(
                         color = if (snapshot.section == section) cyan.copy(alpha = .16f) else Color.Transparent,
@@ -565,6 +591,93 @@ internal fun DesktopWorkspace(
                 Text("Controle local • sem PC", color = muted, fontSize = 10.sp)
             }
 
+            if (showInstalledApps) {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("BIBLIOTECA DO DISPOSITIVO", color = cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Aplicativos instalados", color = white, fontSize = if (compact) 20.sp else 26.sp, fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = { showInstalledApps = false }) {
+                            Text("Voltar", color = cyan)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = appSearch,
+                        onValueChange = { appSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("Buscar aplicativo...") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = white,
+                            unfocusedTextColor = white,
+                            focusedBorderColor = cyan,
+                            unfocusedBorderColor = muted,
+                            cursorColor = cyan
+                        )
+                    )
+                    val filteredApps = remember(installedApps, appSearch) {
+                        installedApps.filter { it.label.contains(appSearch, ignoreCase = true) }
+                    }
+                    if (filteredApps.isEmpty()) {
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().background(panel, RoundedCornerShape(16.dp)).padding(24.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                if (installedApps.isEmpty()) "Nenhum aplicativo inicializável foi encontrado."
+                                else "Nenhum resultado para essa busca.",
+                                color = muted
+                            )
+                        }
+                    } else {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = if (compact) 104.dp else 124.dp),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(filteredApps, key = { it.componentName }) { app ->
+                                Surface(
+                                    color = panel,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.clickable { onLaunchApp(app) }
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth().padding(12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Image(
+                                            bitmap = remember(app.componentName) {
+                                                app.icon.toBitmap(96, 96).asImageBitmap()
+                                            },
+                                            contentDescription = app.label,
+                                            modifier = Modifier.size(44.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                        Text(
+                                            app.label,
+                                            color = white,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (launchStatus.isNotBlank()) {
+                        Text(launchStatus, color = cyan, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else {
             Column(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -641,6 +754,7 @@ internal fun DesktopWorkspace(
                         }
                     }
                 }
+            }
             }
         }
 

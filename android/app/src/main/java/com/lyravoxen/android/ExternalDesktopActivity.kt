@@ -16,6 +16,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -29,6 +33,10 @@ import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.DevicePowerRepository
+import com.lyravoxen.android.data.DesktopLaunchableApp
+import com.lyravoxen.android.data.InstalledAppCatalog
+import com.lyravoxen.android.data.ExternalDisplayAppLauncher
+import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import java.io.Closeable
 
 /**
@@ -43,6 +51,9 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
+    private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
+    private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
+    private var appLaunchStatus by mutableStateOf("")
 
     @Suppress("DEPRECATION")
     private fun resolveActivityDisplayId(): Int {
@@ -94,6 +105,10 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             return
         }
         ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
+        lifecycleScope.launch {
+            val apps = withContext(Dispatchers.IO) { appCatalog.load() }
+            if (!isFinishing && !isDestroyed) installedApps = apps
+        }
         displayManager.registerDisplayListener(this, null)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -127,7 +142,21 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     onBlockStep = ::stepBlock,
                     onAudioToggle = ::toggleAudio,
                     onAudioPrevious = { externalAudioController?.seekToPreviousMediaItem() },
-                    onAudioNext = { externalAudioController?.seekToNextMediaItem() }
+                    onAudioNext = { externalAudioController?.seekToNextMediaItem() },
+                    installedApps = installedApps,
+                    launchStatus = appLaunchStatus,
+                    onLaunchApp = { app ->
+                        appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
+                            ExternalDisplayLaunchResult.LAUNCHED ->
+                                "Abrindo ${app.label}. O Android controla as janelas e a alternância entre aplicativos."
+                            ExternalDisplayLaunchResult.UNSUPPORTED ->
+                                "Este aparelho não oferece lançamento de aplicativos em tela externa. O modo de apresentação continua disponível."
+                            ExternalDisplayLaunchResult.BLOCKED ->
+                                "O Android bloqueou a abertura deste aplicativo neste monitor."
+                            ExternalDisplayLaunchResult.APP_NOT_FOUND ->
+                                "O aplicativo não está mais instalado ou não oferece uma tela inicial."
+                        }
+                    }
                 )
             }
         }
