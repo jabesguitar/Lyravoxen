@@ -87,3 +87,8 @@ Navegação de workspace e bloco de letra avançam para reducer + StateFlow; Mai
 ## Gate de validação #316
 
 A implementação parcial de workspace/bloco compartilhados passou 95/95 testes em #316. Próxima etapa não é declarar migração concluída: migrar o estado local duplicado do MainActivity para DesktopRepository, em seguida letras/workspace, Bíblia, Pedidos, Offline, Próxima e remoto. Homologação física continua 0%.
+
+
+## Gate #317
+
+O fluxo de workspace/bloco passou 98/98 testes. A próxima migração estrutural é consolidar DesktopRepository/DesktopUiState e, antes disso, garantir monitor de energia/thermal compartilhado quando MainActivity está STOPPED, a Activity externa está ativa ou o áudio segue em segundo plano. Homologação física continua pendente.
