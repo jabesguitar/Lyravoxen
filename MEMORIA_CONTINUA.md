@@ -1,3 +1,19 @@
+## 04/12/2026 — Build #321 e novo lote performance/launcher
+
+Build #321 / run 47262593493 / commit 944998786c89668adc3f099ef5b26072743ebf4c terminou SUCCESS. Todos os steps passaram: Kotlin/Compose compile + unit tests, emulador API35/instrumentação de display secundário, assembleDebug, upload do APK e relatórios. XMLs: 78 unitários +25 instrumentados =103/103; sem falhas, erros ou ignorados. APK interno 17.420.476 bytes; SHA-256 a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1. APK artifact 15806474323; reports 15807887847; expiram 18/12/2026.
+
+Após #321: c123d40 cria DesktopPerformanceProfile runtime LITE/BALANCED/PREMIUM; 93cadfb adiciona 3 testes unitários; 8718a06 revalida o pacote/activity antes de launch; 5beb173 ajusta critério Premium. #322/#323/#324 canceladas por concorrência de commits; #325/run47265793373 estava in_progress na última consulta no SHA 5beb173. Não contar como verde.
+
+O perfil é esqueleto: mesmo APK, ainda sem UI integration. Revisar memory class com RAM física MemoryInfo.totalMem; integrar perfil ao DesktopWorkspace/MainActivity, lazy icon load e limites de cache sem esconder aplicativos. O desktop externo ainda é DesktopWorkspace resumido e MainPanel não foi migrado.
+
+#321 app drawer: catálogo MAIN/LAUNCHER, query restrita, policy de display secundário validada em CI. Não houve teste físico de abrir app terceiro/retornar; Android/OEM controla freeform, focus e task windows. ExternalDesktopSessionStore ainda permite substituição de snapshot completo obsoleto; prioridade P0 DesktopRepository/DesktopUiState/reducers por domínio.
+
+Prévia browser: criado docs/ANDROID_PREVIEW_GUIDE.md. Appetize upload manual (https://appetize.io/upload), sem sessão/pipeline automática; Firebase Device Streaming é alternativa mais avançada via Android Studio, sujeita a cotas. Emulador web não homologa HDMI/DP Alt Mode nem multi-display físico.
+
+Preservar: feature/android-foundation; minSdk23; único LocalAudioService/MediaSession/ExoPlayer; não tocar main/Windows/merge; sem serviço pago, root/Shizuku obrigatório, nem janelas falsas. Global último reconciliado 42%; fases P0 57/P1 45/P2 23/P3 0 são dados históricos por fase não recalculados; não declarar 65%.
+
+Próximos: fechar #325; revisar tier com RAM física + policy testável; integrar UI; otimizar icon catalog; DesktopRepository/DesktopUiState; dock/start/favorites/clock/search/accessibility; migrar domínios; testar launch/return/áudio; CI por commit vertical; atualizar docs/checkpoint.
+
 ## 04/12/2026 — P0-03 iniciado: política segura de lançamento em display secundário
 
 - Código Android: `a41b6bff8b13fceeef2b69017f008fcbc74074bf` adiciona `ExternalDisplayLaunchPolicy.kt`.
