@@ -1143,3 +1143,13 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 - Verificar inclusão de `<queries>` para ACTION_MAIN/CATEGORY_LAUNCHER no manifest; evitar QUERY_ALL_PACKAGES.
 - Limite importante: app drawer + ActivityOptions não cria janelas livres. O OS/OEM precisa suportar múltiplas Activities no display e windowing nativo.
 - Último progresso global reconciliado: 42%; não atualizar até reconciliar pesos do roadmap.
+
+
+## Correção do launcher — lote #321 enviado
+
+- #320 falhou somente na compilação: política `ExternalDisplayLaunchPolicy` duplicada e chamada `canLaunch` inexistente, pois o repositório já possuía `resolve(ExternalDisplayLaunchCapabilities)`.
+- Corrigido sem remover cobertura: launcher agora usa a política existente; testes verificam os modos SECONDARY_ACTIVITY/PRESENTATION_FALLBACK.
+- Corrigida visibilidade de pacotes Android 11+ com `<queries>` MAIN/LAUNCHER, sem QUERY_ALL_PACKAGES.
+- Catálogo de apps agora carrega somente quando o menu Todos os apps é aberto; evita scan e leitura de ícones na inicialização.
+- O botão app drawer fica disponível apenas na Activity externa real, não na Presentation fallback.
+- Commit #321 `944998786c89668adc3f099ef5b26072743ebf4c`; run `47262593493` queued. Aguardar CI completa.
