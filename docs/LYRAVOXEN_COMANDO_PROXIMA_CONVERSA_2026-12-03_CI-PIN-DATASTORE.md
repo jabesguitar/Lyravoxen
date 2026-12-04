@@ -1,3 +1,12 @@
+## Build #262 — debounce do PIN aprovado
+
+- Run 47241631544 / commit 0c88c065: SUCCESS.
+- XMLs inspecionados: 59 unitários + 20 instrumentados; zero falhas/erros/ignorados.
+- APK artifact 15791483991; reports 15791734291.
+- Valida persistência com debounce; concorrência foi adicionada depois, corrigida em 66bb72e e aguarda #273.
+
+---
+
 ## Build #263 — integração FrameHealthMonitor validada
 
 - Run 47241634092 / commit f2be3857: SUCCESS.
