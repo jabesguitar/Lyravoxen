@@ -2204,3 +2204,7 @@ Criado docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Decisão proposta: she
 ## 04/12/2026 — correção do app drawer (#321)
 
 #320 falhou na compilação devido a duplicação de ExternalDisplayLaunchPolicy e chamada canLaunch incompatível com a policy existente resolve(). Corrigido no commit 944998786c89668adc3f099ef5b26072743ebf4c (#321/run 47262593493): launcher usa ExternalDisplayLaunchPolicy existente; testes verificam os modos existentes; manifest declara <queries> MAIN/LAUNCHER sem QUERY_ALL_PACKAGES; catálogo e ícones carregam sob demanda; botão app drawer oculto na Presentation fallback. CI #321 aguardando.
+
+
+## Compatibilidade de vídeo dos aparelhos citados
+A pesquisa identificou restrições cabeadas em Redmi Note 13 4G, Moto G9 Play e Moto G7 Play; Moto G32 permanece sem confirmação DP Alt Mode e Samsung 2018 depende do modelo exato. O produto precisa de backend wireless/presentation para parte dos dispositivos; não prometer saída HDMI por APK.
