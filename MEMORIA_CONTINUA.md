@@ -2677,3 +2677,15 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - ExternalDesktopSessionStore mantém snapshot via StateFlow; ação Requests/Offline usa Channel em outro fluxo. Próxima evolução arquitetural deve tornar operações externas seguras com Activity stopped/recreated, sem guardar Activity/View/Context visual em singleton e sem duplicar stores/player.
 - Progresso funcional começa e permanece 42%. Ganho válido nesta conversa: 0,00 p.p. Start, focus, Pedidos/Offline e cache adaptativo ainda não atingiram CI verde e critérios de aceite. **META MÍNIMA NÃO CUMPRIDA** nesta conversa. Ação para desbloquear: concluir a CI dos commits após #365, resolver as duas falhas observadas e validar integração end-to-end.
 - CI docs atualizadas em: #365 no Build Index (commit `65324d6968b2b15fc13e4960cf3bf89e278c1b91`); roadmap (commit `bfc5e11c32b080ac7ab15961a0b7c2bc074ea19f`); feature parity (commit `6b965037712d208e002bc4eaaac91447354ba545`); functional test plan (commit `00897ca2944538785d16aa9aa446050016b8b87e`).
+
+
+---
+
+## 04/12/2026 — CI #368 e correção #369
+
+- Run #368 `47382783994`, SHA `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`: FAILURE na compilação principal. Erro: `ExternalDesktopController.kt:1048:18 Unresolved reference 'focusable'`; faltava import de `androidx.compose.foundation.focusable`. Instrumentação e APK não começaram.
+- Correção feita em commit atômico `2b12bba9774b75588c94118430e30d70e99c3858`: import adicionado; os botões de preparar/fila e abrir/salvar offline foram distribuídos em duas linhas, cada ação com peso igual e tag semântica preservada.
+- CI #369 / run `47383372414` para esse commit: em andamento na instalação do emulador; compilação, instrumentação e APK ainda pendentes.
+- #366 e #367 canceladas pelos commits seguintes, não classificadas como falha de código.
+- Global segue 42%; ganho funcional desta conversa segue 0,00 p.p. O import e layout são correções preparatórias, não entrega aceita.
+- A fórmula oficial existente ainda não fornece pesos fixos para cada critério individual; ela mantém pesos de fase 40/35/15/10 e faixas estimadas por pacote. Não fabricar o cálculo. A próxima sessão deve retomar #369 e atualizar o estado a partir do relatório real.
