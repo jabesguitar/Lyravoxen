@@ -1324,3 +1324,13 @@ Run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: compilação Kotl
 - Não abrir Activity por cima de outro app quando Lyravoxen estiver em background. Auto-open é padrão apenas com app visível e display elegível; honrar fechamento manual durante a conexão atual.
 - minSdk 23, um APK, sem root/Shizuku/APIs ocultas/permissões privilegiadas necessárias, sem dependência da instalação Samsung DeX.
 - Manter mesmo design system premium; janela decide geometria, hardware/pressão decide orçamento. Nunca diminuir fontes/resolução indiscriminadamente.
+
+
+## NOVO COMANDO PERMANENTE — EXECUÇÃO EM LOTES (04/12/2026)
+O usuário exige que o desenvolvimento seja conduzido em lotes substanciais, coerentes e completos, reduzindo o ciclo fragmentado de pequenas alterações. Planejar antecipadamente dependências; agrupar funcionalidades relacionadas; implementar código + testes + documentação + validações no mesmo lote; revisar diff e compilar/testar antes do commit; um commit por lote; CI obrigatória após cada lote dependente; corrigir falhas comprovadas em lote corretivo; seguir para o próximo lote sem aguardar microaprovações quando as decisões já estiverem cobertas pelas regras permanentes. Não misturar escopos incompatíveis nem sacrificar qualidade. Não abrir novo lote dependente enquanto CI atual não fechar. Registrar sempre estado, erros, soluções, commits, resultados e comando de retomada.
+
+## CI #331 / #332
+- #331 run 47270874368, SHA 3f0f301320e5e767fc3f866090716ee6ac75f000: FAILURE em `:app:compileDebugUnitTestKotlin`, não na compilação principal. Erro exato no teste DesktopPerformanceProfileTest.kt linha 130: token corrompido `assertTrukkºw...`; APK/testes instrumentados não executados; sem artifact APK.
+- Corrigido teste por update UTF-8 exato, expandido para 13 casos; commit f86c1de98bd54247bc5a6c08bb902db8b9930ee6.
+- #332 run 47271611961 está IN_PROGRESS no SHA f86c1de; etapa de compilação Kotlin/Compose iniciou. Não declarar sucesso até fechar jobs, testes, APK e artifacts.
+- Inspeção arquitetural: AndroidPowerMonitor + DevicePowerRepository + ThermalGuardHysteresis já existem e são process-scoped por leases; não criar segundo monitor. Falta conectar o budget adaptativo LITE/BALANCED/PREMIUM ao snapshot térmico/memória e aos consumidores das telas sem prejudicar áudio, projeção, letras e controles.
