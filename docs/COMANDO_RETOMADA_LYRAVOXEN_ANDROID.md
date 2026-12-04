@@ -732,3 +732,42 @@ BASE DE PROGRESSO: consultar o último valor efetivamente reconciliado nos docum
 
 PRIMEIRA AÇÃO DESTA RETOMADA: verificar a última CI e o último commit de código registrados no checkpoint, resolver o gate pendente e prosseguir no lote funcional suficiente para alcançar +5,00 p.p. reais.
 ```
+
+
+---
+
+## RETOMADA CANÔNICA — ESTADO MAIS RECENTE APÓS CI #365 (04/12/2026)
+
+Copie o comando abaixo integralmente na próxima conversa:
+
+```text
+CONTINUE O LYRAVOXEN ANDROID EXATAMENTE DO ESTADO REGISTRADO NO GITHUB.
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: feature/android-foundation
+Progresso global funcional atual: 42%.
+Ganho funcional validado nesta conversa: 0,00 p.p.
+CI mais recente fechada: #365, run 47380333362, SHA f5cfdd91cf22fbf26309737476711079a8d82645 — FAILURE (35/37 instrumentados, duas falhas).
+Commits posteriores ainda aguardando CI conhecida: 2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1; 6e5798e598c9bb595913b0746a5283f5669d7691; 5d1cddba6a040897fabd3b1423fdb08d6302e7ff.
+
+REGRA OBRIGATÓRIA POR CONVERSA:
+META MÍNIMA OBRIGATÓRIA: +5,00 PONTOS PERCENTUAIS FUNCIONAIS GLOBAIS REAIS, LÍQUIDOS E VALIDADOS. Não é tentativa nem previsão. Trabalhe em lotes completos até os critérios aceitos totalizarem pelo menos +5,00 p.p. pela fórmula oficial. Documentação, pesquisa, commits, compilação isolada e correções de infraestrutura não contam. Não invente, arredonde ou conte duas vezes. Se bloqueio comprovado impedir a meta, declare META MÍNIMA NÃO CUMPRIDA, informe ganho real e ação de desbloqueio; não declare sucesso.
+
+PRIMEIRA AÇÃO:
+1. Consultar HEAD remoto atual de feature/android-foundation e Actions para commit 5d1cddba6a040897fabd3b1423fdb08d6302e7ff. A busca de runs por push pode retornar vazia: confirmar branch head e Actions list antes de concluir.
+2. Se a CI da correção de foco/barramento estiver em andamento, aguardar a execução completa. Não empilhar commits de Android nem cancelar CI.
+3. Corrigir as falhas reais:
+   - Foco do item Letras e ativação Enter, preservando assertions.
+   - SaveRequestOffline no desktop externo e consumidor process-scoped; provar callback, Channel e efeito real, com MainActivity STOPPED/recriada, sem remover pedido antes de ACK e sem perder arquivo.
+4. Entregar teste end-to-end de Pedidos + Biblioteca Offline com preservação de ACK e integridade HTTPS/MIME/SHA/TTL, e validar adaptação do cache por perfil runtime. Agrupar um lote atômico e só contabilizar critérios após CI verde.
+5. Depois, executar lote funcional P1/P0 adicional para alcançar >=+5 p.p. sem sobreposição; global fica em 42% até aceite.
+
+LEITURA OBRIGATÓRIA:
+RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md, docs/ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md e docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md.
+
+RESTRIÇÕES:
+Somente Android APK, minSdk 23, feature/android-foundation; não tocar main, não fazer merge, não desenvolver Windows/PC; sem APIs pagas, root ou Shizuku obrigatório; preservar único LocalAudioService/MediaSession/ExoPlayer, fila, letras, Bíblia, projeção, Pedidos/ACKs, Biblioteca Offline e controles; não remover testes/gates; não declarar homologação física HDMI/USB-C/DeX/OEM sem aparelho, SKU, cabo e monitor realmente testados.
+
+EXECUÇÃO E FECHAMENTO:
+Trabalhar em lotes verticais, evitar retrabalho e cancelar builds, corrigir logs reais, executar unit tests/instrumentação/CI completa e coletar APK/tamanho/SHA quando existir. Atualizar checkpoint, memória cronológica, roadmap, build index, parity, test plan e comando. Mostrar percentual global inicial/final, critérios aceitos, cálculo líquido, testes, run, APK, bloqueios e próximo lote. Só declarar meta cumprida com >=5,00 p.p. validados.
+```
