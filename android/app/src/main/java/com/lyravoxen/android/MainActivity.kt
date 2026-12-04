@@ -997,19 +997,16 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         externalDesktop.start()
         onDispose { externalDesktop.close() }
     }
-    LaunchedEffect(lyrics) {
-        ExternalDesktopActionBus.actions.collect { action ->
-            when (action) {
-                is ExternalDesktopAction.SelectWorkspace -> {
-                    selected = Workspace.values().firstOrNull { it.label == action.section }?.name ?: selected
-                }
-                is ExternalDesktopAction.StepLyricsBlock -> {
-                    val blocks = splitStanzas(lyrics)
-                    if (blocks.isNotEmpty()) {
-                        currentBlock = (currentBlock + action.delta).coerceIn(0, blocks.lastIndex)
-                        projectedText = blocks[currentBlock]
-                    }
-                }
+    // Both display surfaces observe the same process-scoped state. This collector is not
+    // required for command delivery: ExternalDesktopSessionStore applies every command itself.
+    LaunchedEffect(Unit) {
+        ExternalDesktopSessionStore.snapshot.collect { shared ->
+            selected = Workspace.values().firstOrNull { it.label == shared.section }?.name ?: selected
+            if (shared.blocks.isNotEmpty()) {
+                currentBlock = shared.currentBlock.coerceIn(0, shared.blocks.lastIndex)
+                projectedText = shared.blocks[currentBlock]
+            } else if (shared.lyrics.isNotBlank()) {
+                projectedText = shared.lyrics
             }
         }
     }
