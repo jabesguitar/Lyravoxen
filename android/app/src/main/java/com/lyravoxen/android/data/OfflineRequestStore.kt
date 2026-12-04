@@ -186,8 +186,9 @@ class OfflineRequestStore(context: Context) {
     fun remove(requestId: String): Boolean = synchronized(lock) {
         val records = readRecords()
         val target = records.firstOrNull { it.requestId == requestId } ?: return@synchronized false
-        managedFile(target.localPath)?.delete()
+        // Commit the index first. If persistence fails, never delete the only recoverable audio.
         writeRecords(records.filterNot { it.requestId == requestId })
+        managedFile(target.localPath)?.delete()
         true
     }
 

@@ -2,15 +2,14 @@ package com.lyravoxen.android.data
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import java.util.ArrayDeque
+import java.util.concurrent.atomic.AtomicLong
 
-/** Navigation and lyric-step actions continue to reduce the shared workspace snapshot. */
 sealed interface ExternalDesktopAction {
     data class SelectWorkspace(val section: String) : ExternalDesktopAction
     data class StepLyricsBlock(val delta: Int) : ExternalDesktopAction
 }
 
-/** Commands from the external desktop to the phone-owned Requests and Offline flows. */
 sealed interface ExternalDesktopCommand {
     data class OpenRequest(val requestId: String) : ExternalDesktopCommand
     data class PrepareRequestAsNext(val requestId: String) : ExternalDesktopCommand
@@ -21,42 +20,69 @@ sealed interface ExternalDesktopCommand {
     data object RefreshOfflineLibrary : ExternalDesktopCommand
 }
 
+data class ExternalDesktopCommandEnvelope internal constructor(val id: Long, val command: ExternalDesktopCommand)
+
 /**
- * Process-scoped command queue. Commands may be posted while MainActivity is STOPPED.
- * The queue is intentionally bounded only by process lifetime; an unlimited Channel avoids
- * dropping user actions under a short-lived collector restart. Consumers must collect once
- * from the Activity's composition and process each command without blocking the UI thread.
+ * Process-lifetime at-least-once delivery. Commands remain pending until complete(); Activity
+ * cancellation releases the claim for a recreated collector. Process death is not covered.
  */
 object ExternalDesktopActionBus {
-    private val channel = Channel<ExternalDesktopCommand>(Channel.UNLIMITED)
-    val commands = channel.receiveAsFlow()
+    private val lock = Any()
+    private val pending = ArrayDeque<ExternalDesktopCommandEnvelope>()
+    private val sequence = AtomicLong(1L)
+    private var claimedId: Long? = null
+    private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
     fun dispatch(action: ExternalDesktopAction): Boolean {
         ExternalDesktopSessionStore.reduce(action)
         return true
     }
 
-    fun dispatch(command: ExternalDesktopCommand): Boolean =
-        channel.trySend(command).isSuccess
+    fun dispatch(command: ExternalDesktopCommand): Boolean {
+        synchronized(lock) { pending.addLast(ExternalDesktopCommandEnvelope(sequence.getAndIncrement(), command)) }
+        wakeups.trySend(Unit)
+        return true
+    }
+
+    suspend fun receive(): ExternalDesktopCommandEnvelope {
+        while (true) {
+            val item = synchronized(lock) {
+                if (claimedId == null) pending.firstOrNull()?.also { claimedId = it.id } else null
+            }
+            if (item != null) return item
+            wakeups.receive()
+        }
+    }
+
+    fun complete(envelope: ExternalDesktopCommandEnvelope): Boolean {
+        val removed = synchronized(lock) {
+            if (claimedId != envelope.id || pending.firstOrNull()?.id != envelope.id) false
+            else {
+                pending.removeFirst()
+                claimedId = null
+                true
+            }
+        }
+        if (removed) wakeups.trySend(Unit)
+        return removed
+    }
+
+    fun release(envelope: ExternalDesktopCommandEnvelope): Boolean {
+        val released = synchronized(lock) {
+            if (claimedId == envelope.id) { claimedId = null; true } else false
+        }
+        if (released) wakeups.trySend(Unit)
+        return released
+    }
+
+    internal fun pendingCountForTest(): Int = synchronized(lock) { pending.size }
 }
 
-
-/**
- * Keeps process-queued commands behind the initial domain snapshot load.
- * Each Activity instance completes the gates after loading its local stores; commands remain
- * buffered in ExternalDesktopActionBus until the matching domain is ready.
- */
 class ExternalDesktopCommandReadiness {
     private val requestsReady = CompletableDeferred<Unit>()
     private val offlineReady = CompletableDeferred<Unit>()
-
-    fun markRequestsReady() {
-        requestsReady.complete(Unit)
-    }
-
-    fun markOfflineReady() {
-        offlineReady.complete(Unit)
-    }
+    fun markRequestsReady() { requestsReady.complete(Unit) }
+    fun markOfflineReady() { offlineReady.complete(Unit) }
 
     suspend fun await(command: ExternalDesktopCommand) {
         when (command) {
@@ -64,7 +90,6 @@ class ExternalDesktopCommandReadiness {
             is ExternalDesktopCommand.PrepareRequestAsNext,
             is ExternalDesktopCommand.AddRequestToQueue,
             is ExternalDesktopCommand.SaveRequestOffline -> requestsReady.await()
-
             is ExternalDesktopCommand.PlayOfflineCopy,
             is ExternalDesktopCommand.RemoveOfflineCopy,
             ExternalDesktopCommand.RefreshOfflineLibrary -> offlineReady.await()

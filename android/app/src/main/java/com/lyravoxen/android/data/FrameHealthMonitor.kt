@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import android.view.Window
+import android.view.Choreographer
 import androidx.metrics.performance.JankStats
 import java.util.concurrent.atomic.AtomicLong
 
@@ -63,14 +64,60 @@ class FrameHealthMonitor(
     private val counters: FrameHealthCounters = FrameHealthCounters()
 ) {
     private var jankStats: JankStats? = null
+    private var choreographer: Choreographer? = null
+    private var fallbackTracking = false
+    private var previousFrameNanos = 0L
+    private val fallbackCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!fallbackTracking) return
+            val previous = previousFrameNanos
+            if (previous > 0L) {
+                val duration = (frameTimeNanos - previous).coerceAtLeast(0L)
+                counters.recordFrame(duration > 32_000_000L, duration)
+            }
+            previousFrameNanos = frameTimeNanos
+            choreographer?.postFrameCallback(this)
+        }
+    }
 
     fun start(window: Window): Boolean {
-        if (jankStats == null) {
+        if (jankStats == null && choreographer == null) {
             jankStats = runCatching {
                 JankStats.createAndTrack(window) { frame ->
-                    // FrameData is reused by JankStats; read primitive fields and never retain it.
                     counters.recordFrame(frame.isJank, frame.frameDurationUiNanos)
                 }
+            }.getOrNull()
+        }
+        jankStats?.let {
+            it.isTrackingEnabled = true
+            return true
+        }
+        val scheduler = choreographer ?: runCatching { Choreographer.getInstance() }.getOrNull() ?: return false
+        choreographer = scheduler
+        if (!fallbackTracking) {
+            fallbackTracking = true
+            previousFrameNanos = 0L
+            scheduler.postFrameCallback(fallbackCallback)
+        }
+        return true
+    }
+
+    fun stop(): FrameHealthSnapshot? {
+        jankStats?.isTrackingEnabled = false
+        if (fallbackTracking) {
+            fallbackTracking = false
+            choreographer?.removeFrameCallback(fallbackCallback)
+            previousFrameNanos = 0L
+        }
+        return if (jankStats != null || choreographer != null) counters.snapshot() else null
+    }
+
+    fun close() {
+        stop()
+        jankStats = null
+        choreographer = null
+    }
+}}
             }.getOrNull()
         }
         val tracker = jankStats ?: return false

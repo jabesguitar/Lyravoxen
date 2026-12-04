@@ -584,33 +584,31 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 requestStatus = "Pause a reprodução antes de remover esta cópia offline."
                 return@launch
             }
-
             offlineBusyId = copy.requestId
-            val result = runCatching {
-                // Remove a paused Media3 reference first so the queue cannot point at a deleted file.
+            try {
+                val (removed, records, unavailable) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val didRemove = offlineRequestStore.remove(copy.requestId)
+                    val strictRecords = offlineRequestStore.allStrict()
+                    val missing = strictRecords.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
+                    Triple(didRemove, strictRecords, missing)
+                }
                 val playlistIndex = (0 until (controller?.mediaItemCount ?: 0)).firstOrNull { index ->
                     controller?.getMediaItemAt(index)?.mediaId == mediaId
                 }
-                if (playlistIndex != null) controller?.removeMediaItem(playlistIndex)
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val removed = offlineRequestStore.remove(copy.requestId)
-                    val records = offlineRequestStore.allStrict()
-                    val unavailable = records.filterNot { entry -> File(entry.localPath).isFile }
-                        .map { entry -> entry.requestId }.toSet()
-                    Triple(removed, records, unavailable)
-                }
-            }
-            result.onSuccess { (removed, records, unavailable) ->
+                if (removed && playlistIndex != null) controller?.removeMediaItem(playlistIndex)
                 offlineCopies = records
                 offlineUnavailableIds = unavailable
                 offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                if (offlinePlayingPath == copy.localPath) offlinePlayingPath = null
+                if (removed && offlinePlayingPath == copy.localPath) offlinePlayingPath = null
                 requestStatus = if (removed) "Cópia offline removida. O pedido remoto não foi alterado."
                     else "A cópia offline não foi encontrada."
-            }.onFailure {
-                requestStatus = it.message ?: "Não foi possível remover a cópia offline."
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+                requestStatus = "A remoção não pôde ser confirmada pela leitura estrita do catálogo. Verifique a biblioteca antes de repetir."
+            } finally {
+                offlineBusyId = ""
             }
-            offlineBusyId = ""
         }
     }
 
@@ -639,60 +637,101 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         scope.launch {
             offlineBusyId = item.id
-            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                saved to offlineRequestStore.allStrict()
-            }
-            result.first.onSuccess {
-                offlineCopies = result.second
+            try {
+                val (saved, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val result = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                    result to offlineRequestStore.allStrict()
+                }
+                offlineCopies = records
                 offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                requestStatus = "Cópia offline confirmada; o pedido original foi mantido."
-            }.onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
-            offlineBusyId = ""
+                saved.onSuccess {
+                    requestStatus = "Cópia offline confirmada; o pedido original foi mantido."
+                }.onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+                requestStatus = "A gravação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+            } finally {
+                offlineBusyId = ""
+            }
+        }
+    }
+
+    fun importRequestOffline(item: SongRequest, uri: Uri) {
+        scope.launch {
+            offlineBusyId = item.id
+            try {
+                val (imported, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val result = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
+                    result to offlineRequestStore.allStrict()
+                }
+                offlineCopies = records
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                imported.onSuccess {
+                    requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
+                }.onFailure { requestStatus = it.message ?: "Não foi possível importar o áudio." }
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+                requestStatus = "A importação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+            } finally {
+                offlineBusyId = ""
+            }
         }
     }
 
     fun refreshOfflineLibrary() {
         scope.launch {
-            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
+            try {
+                val (records, unavailable) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     offlineRequestStore.purgeExpired()
-                    val records = offlineRequestStore.allStrict()
-                    val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
-                    records to unavailable
+                    val strictRecords = offlineRequestStore.allStrict()
+                    val missing = strictRecords.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
+                    strictRecords to missing
                 }
-            }
-            result.onSuccess { (records, unavailable) ->
                 offlineCopies = records
                 offlineUnavailableIds = unavailable
                 offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-            }.onFailure { offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline." }
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+            }
         }
     }
 
     LaunchedEffect(Unit) {
-        ExternalDesktopActionBus.commands.collect { command ->
-            desktopCommandReadiness.await(command)
-            when (command) {
-                is ExternalDesktopCommand.OpenRequest ->
-                    requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
-                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
-                is ExternalDesktopCommand.PrepareRequestAsNext ->
-                    requests.firstOrNull { it.id == command.requestId }?.let(::prepareRequestAsNext)
-                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
-                is ExternalDesktopCommand.AddRequestToQueue ->
-                    requests.firstOrNull { it.id == command.requestId }?.let(::addRequestToQueue)
-                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
-                is ExternalDesktopCommand.SaveRequestOffline ->
-                    requests.firstOrNull { it.id == command.requestId }?.let(::saveRequestOffline)
-                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
-                is ExternalDesktopCommand.PlayOfflineCopy ->
-                    offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::playOfflineCopy)
-                        ?: run { requestStatus = "A cópia offline selecionada não está mais disponível." }
-                is ExternalDesktopCommand.RemoveOfflineCopy ->
-                    offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::removeOfflineCopy)
-                        ?: run { requestStatus = "A cópia offline selecionada não está mais disponível." }
-                ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary()
+        while (true) {
+            val envelope = ExternalDesktopActionBus.receive()
+            var acknowledged = false
+            try {
+                val command = envelope.command
+                desktopCommandReadiness.await(command)
+                val operation = when (command) {
+                    is ExternalDesktopCommand.OpenRequest ->
+                        requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
+                            ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
+                    is ExternalDesktopCommand.PrepareRequestAsNext ->
+                        requests.firstOrNull { it.id == command.requestId }?.let(::prepareRequestAsNext)
+                            ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
+                    is ExternalDesktopCommand.AddRequestToQueue ->
+                        requests.firstOrNull { it.id == command.requestId }?.let(::addRequestToQueue)
+                            ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
+                    is ExternalDesktopCommand.SaveRequestOffline ->
+                        requests.firstOrNull { it.id == command.requestId }?.let(::saveRequestOffline)
+                            ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
+                    is ExternalDesktopCommand.PlayOfflineCopy ->
+                        offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::playOfflineCopy)
+                            ?: run { requestStatus = "A cópia offline selecionada não está mais disponível."; null }
+                    is ExternalDesktopCommand.RemoveOfflineCopy ->
+                        offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::removeOfflineCopy)
+                            ?: run { requestStatus = "A cópia offline selecionada não está mais disponível."; null }
+                    ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary().let { it }
+                }
+                operation?.join()
+                ExternalDesktopActionBus.complete(envelope)
+                acknowledged = true
+            } finally {
+                if (!acknowledged) ExternalDesktopActionBus.release(envelope)
             }
         }
     }
@@ -912,100 +951,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         scope.launch { settingsRepository.updateOfflineRequestTtlDays(days) }
                                     }
                                 },
-                                onSaveOffline = { item ->
-                                    if (item.url.isBlank()) {
-                                        requestStatus = "Este pedido não possui um link direto para download. Associe um arquivo MP3/WAV local."
-                                    } else {
-                                        scope.launch {
-                                            offlineBusyId = item.id
-                                            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                                                saved to offlineRequestStore.allStrict()
-                                            }
-                                            result.first.onSuccess {
-                                                offlineCopies = result.second
-                                                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                                                requestStatus = "Cópia offline confirmada (${it.sizeBytes} bytes, SHA-256 validado). O pedido original foi mantido na fila."
-                                            }.onFailure {
-                                                requestStatus = it.message ?: "Não foi possível salvar o pedido offline."
-                                            }
-                                            offlineBusyId = ""
-                                        }
-                                    }
-                                },
+                                onSaveOffline = { item -> saveRequestOffline(item) },
                                 onPlayOffline = { playOfflineCopy(it) },
                                 onRemoveOffline = { removeOfflineCopy(it) },
-                                onRefreshOffline = {
-
-                                    scope.launch {
-
-                                        val refreshResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-
-
-                                            runCatching {
-
-
-                                                offlineRequestStore.purgeExpired()
-
-
-                                                val records = offlineRequestStore.allStrict()
-
-
-                                                val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
-
-
-                                                records
-
-
-                                                records to unavailable
-
-
-                                            }
-
-
-                                        }
-
-
-                                        refreshResult.onSuccess { (records, unavailable) ->
-
-
-                                            offlineCopies = records
-
-
-                                            offlineUnavailableIds = unavailable
-
-
-                                            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-
-
-                                        }.onFailure {
-
-
-                                            offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline."
-
-
-                                        }
-
-                                    }
-
-                                },
-                                onImportAudio = { item, uri ->
-                                    scope.launch {
-                                        offlineBusyId = item.id
-                                        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            val imported = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
-                                            imported to offlineRequestStore.allStrict()
-                                        }
-                                        result.first.onSuccess {
-                                            offlineCopies = result.second
-                                            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-                                            requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
-                                        }.onFailure {
-                                            requestStatus = it.message ?: "Não foi possível importar o áudio."
-                                        }
-                                        offlineBusyId = ""
-                                    }
-                                }
+                                onRefreshOffline = { refreshOfflineLibrary() },
+                                onImportAudio = { item, uri -> importRequestOffline(item, uri) }
                             ) }
 
                                 ,
