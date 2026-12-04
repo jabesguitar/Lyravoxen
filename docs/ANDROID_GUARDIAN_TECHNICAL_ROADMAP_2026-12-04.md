@@ -239,3 +239,10 @@ Referências adicionais:
 - Android Large Screen Codelabs (Apache-2.0): https://github.com/android/large-screen-codelabs — exemplos de suporte a telas grandes, teclado/mouse, resize e WindowManager.
 - AOSP ActivityOptions source: https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/java/android/app/ActivityOptions.java
 
+
+
+## 14. Segurança de controle remoto — achado adicional (04/12/2026)
+
+Auditoria do código confirmou que `pc_pin` ainda é armazenado em texto simples no SharedPreferences `lyravoxen_settings`, e `RemoteControlClient.command()` envia o PIN em query string GET (`/api?pin=...`) aceitando HTTP. O Manifest permite cleartext. Isso é uma exposição sensível classificada por CWE-598/RFC9110 §17.9; ver `docs/ANDROID_SECURITY_AUDIT_2026-12-04.md`.
+
+Plano imediato Android-only: criar RemoteControlPinVault AES/GCM + Android Keystore, migrar a chave legada em Dispatchers.IO e apagar plaintext só após commit verificado; manter campo e UX. A exposição durante transporte não pode ser corrigida completamente sem alterar o servidor Windows para POST/header e TLS/pairing. Como Windows está fora de escopo, não alterar protocolo nem alegar correção total; registrar como pendência de interoperabilidade.
