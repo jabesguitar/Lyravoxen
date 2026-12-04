@@ -112,3 +112,29 @@ A auditoria encontrou criação de diretório via `mkdirs()` no inicializador de
 ## 11. Correção de compilação — build #253 / #254
 
 O build #253 (run 47211676249, commit 944a2d5) falhou em compileDebugKotlin porque a substituição automatizada gravou os caracteres literais `\\n` no comentário da declaração `root`, comentando a propriedade e gerando erros derivados de referências File/root. Corrigido em `75d0ba7`: comentário e declaração agora estão em linhas separadas e a propriedade `root` foi verificada novamente no HEAD. Build #254 / run 47212056124 valida essa correção; estado pendente até CI completo.
+
+
+## Atualização — Build #254 aprovado e auditoria pós-CI (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47212056124 — build #254 — `completed / success`.
+- Commit de código validado: `75d0ba7be33f867f6f7857552d58c6bda1165b3f`; checkout do job confirmou a branch `feature/android-foundation` e exatamente esse SHA.
+- Job Build Android APK ID `144631745452`: compile Kotlin/layout, emulador secondary-display, instrumentação, assembleDebug e uploads concluídos.
+- XMLs inspecionados diretamente no artifact de relatórios: 50/50 unitários e 17/17 instrumentados; zero failures, errors ou skipped. Os 17 instrumentados incluem AsyncPersistenceInstrumentedTest (2), ExternalDesktopController (1), OfflineRequestCleanupWorker (1), OfflineRequestStore (10) e RequestTokenVault (3).
+- Testes novos de persistência confirmam concorrência de gravações, schema preservado, dedupe/cloudVersion; os testes offline cobrem integridade, recuperação de índice, confinamento de paths e TTL; Keystore cobre migração e ausência de plaintext.
+- APK artifact: `Lyravoxen-Android-APK-debug`, ID `15777249784`, ZIP 15.780.234 bytes. APK interno extraído: 16.411.414 bytes; SHA-256 `2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977`. Reports artifact: ID `15779835043`, ZIP 104.107 bytes. Ambos com retenção informada até 17/12/2026.
+- Aprovação válida para CI/emulador. Não equivale a release assinado, inspeção de instalação em aparelhos físicos ou homologação DeX real.
+- O log tem avisos não bloqueantes: setup-java@v4 deprecated e actions ainda direcionadas a Node 20 sendo executadas com Node 24. Registrar como manutenção futura do workflow Android; não alterar workflow nesta etapa.
+- Nenhuma alteração de código após `75d0ba7` foi feita nesta continuação; nenhuma alteração em main/Windows e nenhum merge.
+
+
+## 12. Auditoria residual no HEAD #254
+
+A refatoração assíncrona de AndroidLibraryStore, CloudRequestStore e RequestTokenVault foi validada por CI no #254. AsyncPersistenceInstrumentedTest passou 2/2; o conjunto completo instrumentado passou 17/17.
+
+Pontos ainda abertos observados no MainActivity.kt:
+- `getSharedPreferences("lyravoxen_settings", MODE_PRIVATE)` é criado durante composição; getters síncronos `getBoolean/getString/getInt` alimentam estados iniciais (tema, endereço, PIN, TTL, URL de pedidos, auto sync, URIs/nome da fila).
+- `prefs.edit().apply()` permanece em funções de salvar configurações e callbacks (por exemplo, seleção de áudio e persistência de URIs). apply() agenda escrita assíncrona, mas getters continuam síncronos e schema é legado.
+- O StrictMode atual é ativado em onCreate apenas para debuggable; deve ser mantido como detector, não como substituto de profiling release.
+- OfflineRequestStore permanece com construtor sem criação de diretório; criação ocorre em caminho de gravação IO. Não mover novamente mkdirs para composição.
+
+Plano: inventariar chaves e todos os call sites; preservar exatamente nomes/valores existentes; desenhar migração DataStore com leitura do legado, gravação confirmada, rollback/compatibilidade e testes de upgrade. Não adicionar DataStore nem mudar schema até esse inventário estar completo.
