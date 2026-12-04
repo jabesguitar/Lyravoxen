@@ -2227,3 +2227,12 @@ A pesquisa identificou restrições cabeadas em Redmi Note 13 4G, Moto G9 Play e
 
 
 Checkpoint 04/12/2026: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md consolida estado #319/#320/#321, pesquisa Desktop, hardware, commits e próxima ação.
+
+
+# MEMÓRIA CONTÍNUA — ADENDO 04/12/2026 — DESKTOP PREMIUM
+
+O usuário pediu explicitamente uma área de trabalho Android sofisticada, elegante, suave, minimalista, moderna, agradável e fácil de usar, com aparência de computador real e padrão de primeira linha. O usuário rejeitou a interface Android anterior como básica e parecida com um controle da versão Windows; a área de trabalho real ainda não estava implementada no teste Appetize. Tratar esse feedback como requisito permanente, não como preferência opcional. Evitar visual artificial, excesso de botões/cards, neon/glow e placeholders de ícones. Diferenciar proposta de design do assistente de decisão aprovada pelo usuário.
+
+Documento de referência obrigatório: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md. Pesquisa oficial: Android adaptive apps, Compose Material 3 Adaptive, mouse/keyboard, connected displays e AOSP desktop windowing. Android 16 QPR3 desktop connected display é limitado a hardware suportado; Android 17/OEM desktop windowing não é requisito universal. Manter API23 e Presentation fallback; nunca prometer vídeo externo se o aparelho não suporta.
+
+Estado: shell inicial commit 26c0b195... falhou CI #326 por import Box ausente. Fix commit 3969fa177...; #327 run 47268265723 estava queued. Consultar antes de seguir. #325 é última validação verde confirmada (106/106; APK SHA d4f5ab7a...). Progresso global congelado em 42% até validar critérios e CI. O usuário exige atualização do GitHub em toda etapa e comando de retomada completo ao final de cada conversa.
