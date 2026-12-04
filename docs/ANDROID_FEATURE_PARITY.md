@@ -1,3 +1,12 @@
+## 04/12/2026 — P0-03: política inicial criada, aguardando CI
+
+- Criados `ExternalDisplayLaunchPolicy.kt` e `ExternalDisplayLaunchPolicyTest.kt` nos SHAs `a41b6bf` e `1ebc16d`.
+- A política preserva Presentation em API <26, quando a feature do sistema não existe, quando o preflight API29+ não é positivo e em recusas explícitas.
+- API 26–28 permite tentativa protegida porque a API pública de preflight não está disponível nessa faixa.
+- Build #285 / run 47249677675 estava em andamento. A política ainda não está ligada ao controller nem substitui Presentation; paridade e independência externa permanecem pendentes.
+
+---
+
 ## 04/12/2026 — Build #283 aprovada: monitor de frames da Presentation validado
 
 - Run #283 / 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295: SUCCESS.
