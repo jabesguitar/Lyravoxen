@@ -1,6 +1,6 @@
 # Auditoria de preferências Android e plano seguro de DataStore
 
-**Data da auditoria:** 04/12/2026  
+**Data da auditoria:** 03/12/2026  
 **Branch consultada:** `feature/android-foundation`  
 **HEAD documental consultado:** `80633513a45e9f02b3a43aae00ce00e9c06448e4`  
 **Último commit de código identificado:** `82ec01c62de8381028100c0368403157d047d1ae`  
