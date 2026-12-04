@@ -483,3 +483,22 @@ Depois do gate verde, próximo lote P0-06: InputManager.InputDeviceListener API1
 Preservar minSdk23, APK Android único e adaptativo, sem Windows/Desktop PC; não alterar main, não fazer merge, não remover testes, não reduzir fontes/canvas/áudio essencial; manter áudio/MediaSession/letras/projeção/controles/fila/ACKs. Não inferir DP Alt Mode nem HDMI pela presença de USB-C ou por DisplayManager. Sem homologação física declarada.
 
 Atualizar os dez documentos, o roadmap e este comando em cada etapa importante. Um commit funcional por lote, CI verde antes de dependências. Progresso de referência: 42%; não aumentar sem critérios ponderados comprovados.
+
+
+## COMANDO DE RETOMADA — VERIFICAR HEARTBEAT DA CI #344
+
+CONTINUAR A PARTIR DO LOTE D, SEM RECOMEÇAR.
+
+Branch: feature/android-foundation
+Último commit funcional: d847356f0a4bd47118fec0fcf82f5d73415efaa6
+Último commit documental antes deste registro: 3ac990ea057978dff0dd474be6d752572f945987
+CI #344: https://github.com/jabesguitar/Lyravoxen/actions/runs/47357057877
+Job: 145124288744
+
+Primeira ação: consultar run e steps. Último estado visto: IN_PROGRESS; setup/SDK/emulador/Gradle SUCCESS; compile Kotlin IN_PROGRESS desde 14:44:36Z, sem atualização de run após 14:44:04Z, sem artifacts/logs disponíveis enquanto ativo. Se continuar sem heartbeat, o usuário deve cancelar e reexecutar #344 no GitHub Actions UI; a integração atual não expõe cancel nem workflow_dispatch. Não marcar verde nem falha por inferência.
+
+O lote D já está no SHA funcional acima: DesktopAppIconCache zero budget faz evictAll + resize(1), cache probes internal para instrumentação; testes instrumentados do ícone real, trim, recuperação e DevicePowerRepository; ExternalDisplayCapabilitiesReader com Display.Mode/flags/DeviceProductInfo API31+, integrado ao ExternalDesktopController; testes unitário e de overlay display.
+
+Depois da CI: analisar XMLs, contagem total, falhas/erros/ignorados, APK bytes e SHA-256. Se falhar, corrigir sem remover testes. Se verde, próximo lote P0-06: InputManager.InputDeviceListener API16+, InputDevice.supportsSource para teclado/mouse/trackpad, isExternal API29+ com fallback API23–28, foco visível, Tab/setas/Enter, hover, clique direito, scroll, testes hot-plug. Preservar atalhos DesktopKeyPolicy já existentes.
+
+Progresso global: 42% /58% até gate e reconciliação ponderada. Não inflar. Nenhuma homologação física.

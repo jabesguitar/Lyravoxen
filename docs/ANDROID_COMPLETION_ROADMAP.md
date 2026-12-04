@@ -321,3 +321,9 @@ A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão
 - O lote acrescenta teste instrumentado de cache real/trim/recovery e de eventos de memória, leitor de capabilities de display e filtro de displays privados. Não marcar concluído antes de instrumentação/APK/reports e hashes.
 - P0-04 e P0-05 tiveram implementação/testes adicionados, mas continuam parciais até CI verde e validação física. P0-06 segue pendente de detecção hot-plug de periféricos e navegação por foco.
 - Global permanece 42% até reconciliação ponderada após gate.
+
+
+## OBSERVAÇÃO CI #344 — JOB SEM HEARTBEAT OBSERVADO
+
+- Run 47357057877 / job 145124288744 / commit d847356f0a4bd47118fec0fcf82f5d73415efaa6. Última consulta: IN_PROGRESS, sem atualização desde 14:44:04Z; compilação Kotlin permanece IN_PROGRESS desde 14:44:36Z. Sem artifacts nem logs acessíveis durante execução.
+- Não classificar como sucesso/falha. A integração GitHub desta sessão não oferece cancelamento nem workflow_dispatch. Progresso permanece 42% até gate conclusivo.
