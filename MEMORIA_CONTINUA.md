@@ -1,3 +1,31 @@
+# MEMÓRIA EXECUTIVA — CONTINUIDADE LYRAVOXEN — 04/12/2026
+
+O usuário solicita execução autônoma e contínua: não parar por pequenas incertezas ou tarefas rotineiras; pesquisar e implementar tecnologias adequadas; continuar até o limite útil; só parar por fatos, segurança, risco de perda de dados, licença, decisão irreversível ou ação física/credencial do usuário. Atualizar Markdown no GitHub e entregar cópia local + comando para próxima conversa.
+
+## Ponto de situação
+- Branch autorizada: `feature/android-foundation`; minSdk23; sem root/Shizuku/serviços pagos; não alterar `main`, Windows ou workflows Windows; sem merge.
+- #254/run 47212056124 verde no commit 75d0ba7: 50/50 unitários, 17/17 instrumentados, APK artifact 15777249784, reports 15779835043.
+- #255/run 47239595317 para commit 776d644 (File.isFile em IO) estava in_progress sem artifacts na última consulta.
+- Thermal Guardian implementado na branch em commits 4ababb9, 90bf3e2, d048d39, 27d824c, 194d962. Ainda não validado por CI Android. Política pura passou harness local de 10 assertions com kotlinc 1.9.0; não confundir com build oficial.
+- Documento de pesquisa e arquitetura: `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md`.
+
+## Auditoria
+- SharedPreferences `lyravoxen_settings`: light, pc_address, pc_pin, offline_request_ttl_days, requests_url, requests_auto, local_audio_uris, local_audio_name. Reads sincronizados na composição e apply() em callbacks. Fazer inventário total; migrar pequenas preferências para DataStore estável com SharedPreferencesMigration idempotente, mas analisar PIN separadamente; token de Pedidos fica Android Keystore.
+- ExternalDesktopController ainda fecha Presentation em Activity.ON_STOP; requisito de telefone livre enquanto monitor continua não está implementado. Próximo desenho: ExternalDesktopActivity API26+ com feature detection/ActivityOptions, fallback Presentation API23–25, state compartilhado por repository/StateFlow e MediaController para o único MediaSession.
+- LocalAudioService é MediaSessionService e mantém ExoPlayer/MediaSession; não recriar em Activities.
+- AndroidPowerMonitor agora aplica histerese 30s ao sair de thermal status MODERATE+; cooldown único via Handler; monitor restart reprograma reavaliação. Ainda falta headroom/thresholds OEM API35+ e testes CI.
+
+## Próximas tarefas
+1. Fechar #255 e validar artifact/XML.
+2. CI do HEAD térmico e correções se necessário.
+3. DataStore migration com compatibilidade e testes de upgrade.
+4. Freeze Guardian com JankStats/FrameTimeline/Perfetto/Macrobenchmark.
+5. Memory Guardian via ComponentCallbacks2, apenas caches reconstruíveis.
+6. ExternalDesktopActivity independente e testes reais de lifecycle/hotplug.
+7. Media3 stress test, adaptive rendering, USB/rede/recovery, Baseline Profiles, homologação física.
+
+---
+
 # ESTADO VIGENTE — SOBRESCREVE ANOTAÇÕES PROVISÓRIAS ANTERIORES (03/12/2026)
 
 **HEAD documental atual:** `20be16a757b404314dec8a39ed203be68b14304b`  
