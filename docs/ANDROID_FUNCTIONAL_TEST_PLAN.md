@@ -200,3 +200,14 @@ Pendências de homologação física:
 | DEX-031 | Workspace reducer sem collector | Seleção é persistida no snapshot process-scoped sem MainActivity | Adicionado; CI pendente |
 | DEX-032 | Lyrics reducer sem collector | Navegação de bloco atualiza índice e texto sem MainActivity | Adicionado; CI pendente |
 
+
+## Novos testes exigidos — 04/12/2026
+
+- Coletor StateFlow iniciado depois do comando recebe estado mais recente.
+- Comando de workspace observado por coletor ativo.
+- StepLyricsBlock com lista vazia, limite inferior/superior, delta grande e troca da letra enquanto bloco selecionado.
+- MainActivity STOPPED/destruída enquanto ExternalDesktopActivity permanece ativa; estado recuperado ao retornar.
+- Activity externa e Presentation fallback sem estado divergente.
+- Concorrência: comandos rápidos de navegação e avanço de blocos não podem perder atualização.
+- Confirmar que não há Channel de eventos buffered como fonte de verdade.
+- Preservar todos os testes anteriores e instrumentados de display.
