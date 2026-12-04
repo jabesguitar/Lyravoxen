@@ -8,3 +8,17 @@ Copie para a próxima conversa:
 - #255: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317
 - #254: https://github.com/jabesguitar/Lyravoxen/actions/runs/47212056124
 - Branch: https://github.com/jabesguitar/Lyravoxen/tree/feature/android-foundation
+
+
+## Atualização de retomada — JankStats
+
+Após o Thermal Guardian foram adicionados:
+- androidx.metrics:metrics-performance:1.0.0;
+- FrameHealthMonitor + FrameHealthCounters integrados ao lifecycle da MainActivity;
+- métricas agregadas: total frames, jank, frozen >=700ms e max duration;
+- callback por frame sem I/O, logs ou retenção do FrameData;
+- testes JUnit para agregação, duração negativa e reset;
+- commits 0eddd7e, 74022ad, f2be385, bb7836c.
+Harness local com stubs/Kotlin 1.9.0 passou 6 assertions; Android CI ainda pendente. O callback pode ocorrer na main thread em API23, manter O(1). Monitor atual cobre apenas Window da MainActivity, não Presentation externa.
+
+Na próxima conversa, primeiro fechar #255 (run 47239595317 para 776d644) e depois obter CI para HEAD com Thermal Guardian + JankStats. #255 não valida os commits posteriores. Em seguida continuar DataStore audit/migration, thermal headroom OEM thresholds, Memory Guardian, ExternalDesktopActivity API26+ e Presentation fallback, Media3, Adaptive Rendering, USB/rede/recovery e profiling. Consulte docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md e docs/LYRAVOXEN_CHECKPOINT_2026-12-04_THERMAL_GUARD.md.
