@@ -62,6 +62,9 @@ import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1046,8 +1049,15 @@ private fun DesktopRailItem(
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
-                // Explicit focus target makes the rail deterministic for hardware keyboards
-                // and Compose semantics tests while clickable retains Enter activation.
+                // The explicit focus node receives RequestFocus. Handle Enter on key-up here:
+                // the separate focusable node is not the clickable node, so clickable alone
+                // cannot activate it when a hardware keyboard sends Enter.
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyUp && event.key == Key.Enter) {
+                        onClick()
+                        true
+                    } else false
+                }
                 .focusable()
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .onDesktopSecondaryClick { contextMenuOpen = true }
