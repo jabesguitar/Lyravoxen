@@ -175,3 +175,20 @@ Consulta GitHub API:
 - DroidOS: licença `NOASSERTION`, 437 stars, 14 forks, atualizado 02/12/2026, não arquivado.
 
 Stars e atividade são apenas sinais de comunidade/manutenção, não certificação de qualidade, segurança, compatibilidade ou adequação. A licença foi confirmada por metadados GitHub e/ou arquivo LICENSE; DroidOS continua sem licença verificável e não deve fornecer código para reutilização.
+
+
+## 12. Primeira verificação de aparelhos citados pelo usuário
+
+Consulta de fontes oficiais/tecnológicas em 04/12/2026; confirmar variante/SKU antes de fechar homologação:
+
+| Aparelho | Evidência encontrada | Conclusão para HDMI/desktop cabeado |
+|---|---|---|
+| Redmi Note 13 (4G global/Brasil) | FAQ oficial Xiaomi diz explicitamente que Type-C não suporta wired video output | Não contar com USB-C→HDMI passivo; considerar receiver sem fio. Variantes 5G devem ser verificadas separadamente |
+| Moto G9 Play | Especificação Motorola confirma Type-C USB 2.0; banco técnico independente lista A/V out = No | Não contar com DP Alt Mode/HDMI nativo |
+| Moto G7 Play | Banco técnico independente lista A/V out = No | Não contar com HDMI/MHL nativo |
+| Moto G32 | Motorola descreve USB-C para carga, transferência e tethering; não encontrei confirmação oficial de DP Alt Mode | Tratar como não confirmado; testar no aparelho e não prometer HDMI |
+| Samsung 2018 não identificado | Samsung confirma DeX por HDMI para Galaxy S8/S9 e Note8/Note9, entre outros modelos específicos | Só terá DeX cabeado se for um dos modelos compatíveis; modelo exato é indispensável |
+
+Fontes: Xiaomi Redmi Note 13 FAQ (wired video output: No) https://www.mi.com/uk/support/faq/details/KA-91513/ ; Motorola Moto G9 Play specs https://en-emea.support.motorola.com/app/answers/detail/a_id/153419/~/moto-g9-play---specifications ; Moto G32 hardware https://en-apac.support.motorola.com/app/answers/detail/a_id/166838/~/about-your-hardware---moto-g32 ; Samsung DeX compatibility https://www.samsung.com/us/support/answer/ANS10001972/ ; referência técnica Moto G7 Play https://phonedb.net/index.php?c=motorola_moto_g7_play_dual_sim_lte-a_latam_32gb_xt1952-2__motorola_channel&id=14826&m=Device .
+
+**Implicação de produto:** não devemos basear o desktop universal em HDMI USB-C. Para os modelos sem saída cabeada, a estratégia é: (1) manter Lyravoxen funcional no telefone; (2) oferecer receiver sem fio para a apresentação Lyravoxen quando possível; (3) explicar que abrir todos os apps Android em janelas no monitor depende de suporte do OS/OEM e não é possível ser habilitado por um APK comum em hardware sem capacidade de vídeo.
