@@ -479,7 +479,7 @@ class ExternalDesktopController(
 }
 
 @Composable
-private fun DesktopWorkspace(
+internal fun DesktopWorkspace(
     snapshot: DesktopSnapshot,
     onSection: (String) -> Unit,
     onBlockStep: (Int) -> Unit,
