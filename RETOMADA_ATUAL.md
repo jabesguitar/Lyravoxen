@@ -1,3 +1,11 @@
+# ATUALIZAÇÃO URGENTE — código após #254
+
+**Último build aprovado:** #254 / run 47212056124 / commit 75d0ba7.  
+**Novo commit de código ainda sem CI localizado:** 776d6443b4609d568e43059d9978a5885ad3affa (move File.isFile de playOfflineCopy para Dispatchers.IO).  
+**Próxima ação obrigatória:** validar esse commit no Android APK workflow; não avançar para outra mudança de código antes de confirmar compile, XMLs e APK.
+
+---
+
 # ESTADO VIGENTE — 03/12/2026 — BUILD #254 APROVADO
 
 **Branch:** `feature/android-foundation`  
