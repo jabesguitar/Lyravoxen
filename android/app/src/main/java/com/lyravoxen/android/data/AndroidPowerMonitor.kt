@@ -6,7 +6,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 
 /**
  * Lifecycle-bound observer for battery saver, charge state and Android thermal status.
@@ -15,10 +18,14 @@ import android.os.PowerManager
 class AndroidPowerMonitor(context: Context) {
     private val appContext = context.applicationContext
     private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val thermalHysteresis = ThermalGuardHysteresis()
+    private val thermalCooldownRunnable = Runnable { publish() }
     private var callback: ((DevicePowerSnapshot) -> Unit)? = null
     private var batteryPercent: Int? = null
     private var charging = false
     private var thermalStatus = 0
+    private var thermalGuardActive = false
     private var started = false
 
     private val receiver = object : BroadcastReceiver() {
@@ -33,6 +40,15 @@ class AndroidPowerMonitor(context: Context) {
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
         thermalStatus = status
+        thermalGuardActive = thermalHysteresis.update(status, SystemClock.elapsedRealtime())
+        mainHandler.removeCallbacks(thermalCooldownRunnable)
+        if (thermalGuardActive && status in ThermalGuardHysteresis.EXIT_STATUS_RANGE) {
+            // Re-evaluate once after the cooldown; no polling loop and no sub-second sensor reads.
+            mainHandler.postDelayed(
+                thermalCooldownRunnable,
+                ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
+            )
+        }
         publish()
     }
 
@@ -54,6 +70,10 @@ class AndroidPowerMonitor(context: Context) {
             }
             if (Build.VERSION.SDK_INT >= 29) {
                 thermalStatus = powerManager.currentThermalStatus
+                thermalGuardActive = thermalHysteresis.update(
+                    thermalStatus,
+                    SystemClock.elapsedRealtime()
+                )
                 powerManager.addThermalStatusListener(appContext.mainExecutor, thermalListener)
             }
         }
@@ -63,9 +83,11 @@ class AndroidPowerMonitor(context: Context) {
     fun stop() {
         if (!started) {
             callback = null
+            mainHandler.removeCallbacks(thermalCooldownRunnable)
             return
         }
         started = false
+        mainHandler.removeCallbacks(thermalCooldownRunnable)
         runCatching { appContext.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= 29) {
             runCatching { powerManager.removeThermalStatusListener(thermalListener) }
@@ -87,12 +109,17 @@ class AndroidPowerMonitor(context: Context) {
     }
 
     private fun publish() {
+        thermalGuardActive = thermalHysteresis.update(
+            thermalStatus,
+            SystemClock.elapsedRealtime()
+        )
         callback?.invoke(
             DevicePowerSnapshot(
                 batteryPercent = batteryPercent,
                 isCharging = charging,
                 systemBatterySaver = powerManager.isPowerSaveMode,
-                thermalStatus = thermalStatus
+                thermalStatus = thermalStatus,
+                thermalGuardActive = thermalGuardActive
             )
         )
     }
