@@ -239,3 +239,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Resultado #316
 
 95/95 testes aprovados: 71 unitários + 24 instrumentados. O fluxo de display secundário passou no emulador API 35, incluindo ciclo de vida host/external e medição de frames. Próximos testes: reducer concorrente/overflow e atualização parcial de áudio versus snapshot completo; depois power monitor ref-counted entre Activities.
+
+
+## Resultado #317
+
+98/98 testes aprovados: 74 unitários + 24 instrumentados. O reducer suporta comandos concorrentes sem perder incrementos, bloqueia overflow de índice e mantém snapshot quando lista de blocos vazia. Próximo conjunto: lease manager do monitor térmico/bateria, múltiplos consumidores sem duplicação e continuidade durante playback.
