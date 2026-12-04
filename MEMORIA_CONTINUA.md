@@ -2158,3 +2158,8 @@ O teste de observação ativa do StateFlow agora reseta o estado para "Ao vivo" 
 ## Registro de sucesso — Build Android #316 — 04/12/2026
 
 Build #316 (run 47257311688) validou SHA f6843a2f65c2bf53028d90c7184f54638129be67 com sucesso: 71 unitários + 24 instrumentados = 95/95, zero falhas/erros/ignorados. Compilação Kotlin/Compose, testes de display secundário, assembleDebug, upload APK e relatórios passaram. APK artifact 15804262713 (ZIP 16,690,540 bytes; SHA256 9bd4c1c933f4a5fd1020d53076803ca7b7940ed993058a400a3c17c90c6b1f1d); APK extraído 17,387,651 bytes, SHA256 3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2. Relatórios artifact 15805703366, SHA256 02d17efe15802bebb1e3e22a0716e3924588b643410d60087b5e2bfad8a463c3. Ambos expiram 18/12/2026. Build #315 cancelada antes de concluir. Próximo lote de código: reducer atômico/overflow-safe, teste concorrente e correção do texto DisplayLink; depois DesktopRepository e DevicePowerRepository. Progresso permanece 42% até recálculo por entregas funcionais.
+
+
+## 04/12/2026 — lote #317 enviado
+
+Commit `1a0bbde1b3283f79baa43b5cfe5fa98390044396`: reducer StateFlow agora usa update atômico, índice calculado com Long para impedir overflow, testes concorrentes (100 ações), extremos e blocos vazios. Texto de Ajuda corrigido para DisplayLink Direct v2.0.0 proprietário/ARM64-only, sem integração. Run #317 `47258413538` criada e em validação. Última build aprovada #316: 95/95.
