@@ -71,7 +71,7 @@ class RemoteControlPinVaultInstrumentedTest {
     @Test
     fun concurrentSavesDoNotCorruptEncryptedValue() = runBlocking {
         val first = async(Dispatchers.IO) { vault.save("2468") }
-        val second = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { vault.save("8642") }
+        val second = async(Dispatchers.IO) { vault.save("8642") }
 
         assertTrue(first.await())
         assertTrue(second.await())
