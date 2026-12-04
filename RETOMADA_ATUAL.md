@@ -1038,3 +1038,8 @@ JankStats está ligado separadamente às janelas do telefone, Activity externa e
 ## Pendência de correção de conteúdo no app
 
 Depois de fechar a build #316, corrigir o texto de Ajuda em `MainActivity.kt` que ainda chama o DisplayLink Direct de versão 2.1.0. A release pública observada no repositório é v2.0.0; SDK core proprietário/fechado, Android ARM64 only, API 21 baseline e integração non-rooted via UsbManager documentada. A decisão continua: não integrar sem confirmação escrita de licença/custo e prova em hardware; atualizar o texto para refletir limitações e alternativa Web.
+
+
+## Nova pendência P0 — concorrência entre snapshots
+
+Auditoria do MainActivity e ExternalDesktopActivity encontrou publicação de snapshot completo pela MainActivity e updates parciais de áudio pela Activity externa. Uma escrita completa atrasada pode sobrescrever campos de áudio/estado externo mais recentes. Próximo DesktopRepository deve expor intents/patches por domínio e reducer atômico; adicionar teste de concorrência áudio + letra + workspace antes de migrar todos os domínios. Detalhes no plano de testes e documento de arquitetura.
