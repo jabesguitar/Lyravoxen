@@ -1,3 +1,13 @@
+# OBSERVAÇÃO DE TOOLCHAIN — AVISOS D8/R8 EM METADADOS KOTLIN
+
+- Criado `docs/ANDROID_KOTLIN_D8_R8_COMPATIBILITY_AUDIT_2026-12-03.md`.
+- Workflow usa AGP 9.1.1, Kotlin Compose plugin 2.5.0 e Gradle 9.3.1; logs mostram R8 9.1.31.
+- #269 SUCCESS gerou APK mesmo com aproximadamente 2.449 avisos D8 sobre parsing/rewriting de Kotlin metadata. #273 também mostrou avisos semelhantes em dexBuilderDebug e ainda estava em andamento.
+- A tabela oficial Android consultada lista compatibilidade até Kotlin 2.4 (AGP 8.5.2+ / R8 9.1.29 para Kotlin 2.4); não lista Kotlin 2.5.0. Não afirmar compatibilidade oficial para 2.5.0 sem fonte atualizada.
+- Decisão provisória: não alterar toolchain nem desabilitar R8 por warning não fatal. Acompanhar resultado final do #273; investigar apenas se houver falha real de dex/APK ou efeito de runtime.
+
+---
+
 # BUILD #265 — FALHA ANTIGA DA POLÍTICA TÉRMICA CONFIRMADA
 
 - Run 47241656472 / commit 4ababb95: FAILURE em `DevicePowerPolicy.kt:79`, `Const val has type IntRange`.
