@@ -1007,21 +1007,21 @@ Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado
 - Branch Android: `feature/android-foundation`; código atual `18044ad9f3424f93a320228279cecc7e48b7aece`; documento de pesquisa `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
 - Build #311 falhou em teste unitário, não na compilação Kotlin: 70 testes, 69 aprovados, 1 falha, 0 ignorados. O teste recebeu evento residual de Channel buffered. Relatório artifact 15804995758.
 - Alteração atual substitui canal de eventos por reducer + StateFlow process-scoped; MainActivity observa o snapshot. Testes reescritos/ampliados para coletor tardio, estado, limites de bloco e ciclo de vida.
-- Build #315, run 47256821876, valida SHA 18044ad9...; status em andamento no checkpoint. Builds #312–314 canceladas por commits sucessivos.
+- Build #315, run 47256821876, foi cancelada antes da conclusão após correção adicional de teste. Build #316, run 47257311688, valida SHA f6843a2f65c2bf53028d90c7184f54638129be67; em andamento.
 - Não elevar o progresso global além do último validado de 42% até CI verde. Meta do usuário: avançar até pelo menos 65% real, sem reduzir testes.
-- Próximo: fechar #315, corrigir por XML se necessário, depois criar DesktopRepository/Application-scoped DesktopUiState e migrar fluxos verticais. Consultar o novo documento de arquitetura/open source.
+- Próximo: fechar #316, corrigir por XML se necessário, depois criar DesktopRepository/Application-scoped DesktopUiState e migrar fluxos verticais. Consultar o novo documento de arquitetura/open source.
 
 
 ## Estado confirmado ao fim da atualização — 04/12/2026
 
-- **HEAD documental atual:** `02cb494106469760952e1b0e8ba9e089bbc61799`.
-- **Código em validação:** `18044ad9f3424f93a320228279cecc7e48b7aece`.
-- **Build #315:** run `47256821876`; cancelada por nova revisão do teste antes de concluir. **Build #316:** run `47257311688`, SHA `f6843a2f65c2bf53028d90c7184f54638129be67`; em andamento na instalação do emulador/SDK, sem artifacts ainda.
+- **HEAD documental anterior:** `02cb494106469760952e1b0e8ba9e089bbc61799`; commits docs mais recentes registrados abaixo.
+- **Código em validação:** `f6843a2f65c2bf53028d90c7184f54638129be67` (ajuste determinístico de teste sobre o código `18044ad9...`).
+- **Build #315:** run `47256821876`; cancelada antes da conclusão pela revisão do teste. **Build #316:** run `47257311688`, SHA `f6843a2f65c2bf53028d90c7184f54638129be67`; em andamento na instalação do emulador/SDK, sem artifacts.
 - **Build #310 reanalisada:** 68 unitários + 24 instrumentados = 92/92 aprovados.
 - **Build #311 reanalisada:** 69/70 unitários; uma falha causada por evento residual do Channel buffered; Kotlin compilou; instrumentação/APK não executados.
 - **Pesquisa:** `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md` contém stack observada, links oficiais/open source, decisões de adoção/descarte, arquitetura alvo, comandos, roadmap, riscos e progresso.
-- **Progresso global:** último valor validado 42%. Mantido congelado até #315 verde e conclusão de fatias funcionais mensuráveis.
+- **Progresso global:** último valor validado 42%. Mantido congelado até #316 verde e conclusão de fatias funcionais mensuráveis.
 
 ## Ajuste de determinismo dos testes — 04/12/2026
 - Commit de teste: `f6843a2f65c2bf53028d90c7184f54638129be67`. O teste do coletor ativo agora define um estado inicial conhecido e usa timeout de 2s para evitar espera infinita caso o StateFlow não emita.
-- Build #316 / run `47257311688` valida esse SHA; estava pendente no momento do registro. #315 ainda aparecia em andamento na API, então não declarar conclusão da validação.
+- Build #316 / run `47257311688` valida esse SHA; em andamento no último poll. #315 foi cancelada antes da conclusão; não declarar sucesso até artifacts e conclusão de #316.
