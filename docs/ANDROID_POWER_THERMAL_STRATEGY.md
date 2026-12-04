@@ -1,3 +1,13 @@
+
+
+## 04/12/2026 — Memory Guardian process-scoped (commit 5869a1c)
+
+- DevicePowerRepository registra uma única instância de ComponentCallbacks2 no applicationContext; sem polling contínuo e sem Activity/View retida.
+- RUNNING_MODERATE/LOW/CRITICAL e níveis de background relevantes ativam pressão transitória. UI_HIDDEN é distinguido como sinal para liberar caches, não prova de pressão. onLowMemory ativa o guard.
+- Estado de memória é preservado quando AndroidPowerMonitor publica bateria/temperatura. A recuperação é verificada em aquisição de lease, com lowMemory=false e pelo menos 512 MiB disponíveis.
+- DevicePowerPolicy adiciona MEMORY_PRESSURE (poll de Pedidos 60s) e mantém THERMAL_GUARD prioritário (90s). Áudio, ACKs e dados não são cancelados.
+- DesktopPerformancePolicy/Profile aceitam o sinal de trim sem alterar o tier-base. Integração de cache/UI e teste instrumentado do callback permanecem pendentes; CI #335 valida a implementação atual.
+
 # Estratégia de energia, temperatura e desempenho — Lyravoxen Android / DeX
 
 Atualizado em 03/12/2026. Branch: feature/android-foundation. minSdk 23 preservado.

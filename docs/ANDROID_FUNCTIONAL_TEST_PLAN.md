@@ -1,3 +1,15 @@
+
+
+## Novos gates Memory Guardian — 04/12/2026
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| MEM-001 | Trim em execução | enviar RUNNING_MODERATE/LOW/CRITICAL ao ComponentCallbacks2 | estado process-scoped ativa pressão transitória | Unit policy criada; instrumentação pendente |
+| MEM-002 | UI oculta | enviar TRIM_MEMORY_UI_HIDDEN | solicitar liberação de cache sem classificar como pressão por si só | Policy unitária; cache hook pendente |
+| MEM-003 | Recuperação | voltar a Activity visível e consultar ActivityManager.MemoryInfo | limpar pressão apenas com lowMemory=false e >=512 MiB | Regra unitária; instrumentação pendente |
+| MEM-004 | Prioridade térmica | combinar memória e thermal status >= MODERATE | THERMAL_GUARD prevalece; áudio/ACKs continuam | Teste unitário adicionado; CI #335 pendente |
+| MEM-005 | Preservação do snapshot | bateria/temperatura atualiza snapshot enquanto memória está pressionada | memoryPressure não é sobrescrito | Implementado; teste instrumentado pendente |
+
 # NOVOS GATES — 04/12/2026
 
 | ID | Caso | Procedimento | Saída esperada | Estado |

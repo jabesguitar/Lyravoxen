@@ -1,3 +1,25 @@
+# RETOMADA ATUAL — 04/12/2026 — CI #334 VERDE / CI #335 EM EXECUÇÃO
+
+Branch: `feature/android-foundation`
+Último commit de código: `5869a1c2cbead9242a7e21d8fb12c617a76849d9`
+
+- CI #334 / run [47274210109](https://github.com/jabesguitar/Lyravoxen/actions/runs/47274210109) SUCCESS no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: 91 unitários +25 instrumentados =116/116, zero falhas/erros/ignorados. APK interno 17.453.242 bytes; SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`. Artifacts: APK 15812913035, reports 15812428012. ZIP APK SHA `61d4a56fe97cb6c26dc6e8b8a08d85370ef03b43d571d63e37eb16bece02b8e2`; ZIP reports SHA `c3ba12a7a47ac7ddcff6ceb3ab8f31db6b4168140197b73c33296aa34ba58cfc`. Expiram 18/12/2026.
+- CI #335 / run [47275187677](https://github.com/jabesguitar/Lyravoxen/actions/runs/47275187677), SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: em execução; valida Memory Guardian.
+- Commit 5869a1c registra ComponentCallbacks2 process-scoped, MemoryPressurePolicy, MEMORY_PRESSURE no DevicePowerPolicy e integração do sinal em DesktopPerformancePolicy/Profile. Testes novos: 5 MemoryPressurePolicy +1 DevicePowerPolicy +1 DesktopPerformanceProfile.
+- Auditoria B: ExternalDisplayLaunchPolicy já está integrada ao ExternalDesktopController; Activity secundária API26+ com preflight API29+ e fallback Presentation. DesktopLayoutProfile já é usado. ExternalDesktopActivity controla a MediaSession existente via MediaController; não há player duplicado. Não criar DesktopDisplayModePolicy redundante.
+- Pendências: validar #335; instrumentar callback real e recuperação; ligar liberação de caches e budget visual ao app drawer/Compose. Nenhum aparelho físico homologado.
+- Progresso global de referência: 42% concluído /58% restante, pendente reconciliação ponderada.
+
+```text
+Global 42% concluído | 58% restante
+P0 Estabilidade       57% [█████▋----]
+P1 Fluxos essenciais  45% [████▌-----]
+P2 Paridade ampliada  23% [██▎-------]
+P3 Homologação física  0% [----------]
+```
+
+**Próxima ação:** fechar #335 antes de qualquer novo commit Android; corrigir erros comprovados sem remover testes; então avançar na integração de caches e orçamento visual.
+
 # RETOMADA ATUAL — LOTE A1 CORRIGIDO / CI PENDENTE
 
 Branch feature/android-foundation

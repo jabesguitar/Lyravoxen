@@ -1,3 +1,11 @@
+# ATUALIZAÇÃO DO ROADMAP — 04/12/2026 — CI #334 / MEMORY GUARDIAN
+
+CI #334 fechada com SUCCESS: 116/116 testes no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`; APK interno 17.453.242 bytes e SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`. Artifact APK 15812913035; reports 15812428012.
+
+Lote A1 (tier-base separado de pressão transitória) está CI-validado. Auditoria B: ExternalDisplayLaunchPolicy integrada ao controller, preflight API29+, fallback Presentation, DesktopLayoutProfile e MediaController único; não criar DesktopDisplayModePolicy redundante. Lote C Memory Guardian começou no commit `5869a1c`; CI #335 run 47275187677 está em execução. A saída de C exige CI verde, teste instrumentado do callback, recuperação de pressão e integração efetiva de cache/orçamento visual.
+
+Progresso global permanece 42% /58% até reconciliação ponderada dos critérios; nenhuma homologação física.
+
 # ESTADO ATUAL — 04/12/2026 — BUILD #321 VALIDADA / NOVO LOTE #325 PENDENTE
 
 - Branch: `feature/android-foundation`; último HEAD de código verificado: `5beb17368b9f4b8303081eaa2b519331dd750f69`.

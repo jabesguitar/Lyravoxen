@@ -1,3 +1,11 @@
+
+
+## 04/12/2026 — Adaptação visual e orçamento por hardware
+
+- Geometria de janela continua independente do tier: DesktopLayoutProfile usa dp/medidas do display; não reduzir fontes/canvas por pressão transitória.
+- LITE/BALANCED/PREMIUM deve ajustar apenas cache de ícones, preload, concorrência visual, efeitos e tarefas não essenciais. Memória/temperatura transitórias apertam o budget sem rebaixar o tier-base.
+- A classe de perfil recebe o sinal de trim de memória, mas a aplicação efetiva no app drawer/ícones/caches ainda precisa ser integrada e testada. Não marcar a adaptação visual completa nesta etapa.
+
 # Lyravoxen Android — Desktop Visual Design Specification
 Updated: 2026-12-04
 Branch: feature/android-foundation

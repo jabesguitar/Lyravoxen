@@ -1,3 +1,10 @@
+
+
+## 04/12/2026 — Build #334 SUCCESS / #335 em execução
+
+- #334 / run 47274210109 / SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: SUCCESS integral. 91 unit +25 instrumented =116/116, zero falhas/erros/ignorados. APK interno 17.453.242 bytes, SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`. Artifacts APK 15812913035 e reports 15812428012; ZIP APK SHA `61d4a56fe97cb6c26dc6e8b8a08d85370ef03b43d571d63e37eb16bece02b8e2`, ZIP reports SHA `c3ba12a7a47ac7ddcff6ceb3ab8f31db6b4168140197b73c33296aa34ba58cfc`; expiram 18/12/2026.
+- #335 / run 47275187677 / SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: valida o Memory Guardian process-scoped; status in_progress na atualização.
+
 # REGISTRO ATUALIZADO — 04/12/2026 — BUILDS #321 E #325
 
 Última consulta da #325 (run 47265793373, SHA 5beb17368b9f4b8303081eaa2b519331dd750f69): compile Kotlin/Compose e setup KVM/TCG SUCCESS; instrumented secondary-display segue in_progress; ainda sem artifact APK/reports. Esta nota é estado observado, não conclusão.

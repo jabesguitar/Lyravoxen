@@ -1,3 +1,12 @@
+
+
+## 04/12/2026 — CI #334 fechada; lote #335 enviado
+
+- CI #334 SUCCESS: 116/116 testes; APK gerado e artifacts inspecionados. Detalhes e hashes em `docs/ANDROID_BUILD_INDEX.md`.
+- Auditoria do lote B confirmou `ExternalDisplayLaunchPolicy` integrada no controller, preflight API29+, fallback Presentation, DesktopLayoutProfile e MediaController único. Não duplicar políticas já existentes.
+- Lote C iniciou Memory Guardian via ComponentCallbacks2 process-scoped no commit `5869a1c`; CI #335 está em andamento. Próxima camada após o gate: instrumentação do callback, recuperação e consumo do budget no app drawer/Compose/caches.
+- Manter a regra: um commit Android por lote; aguardar CI antes de novo push por cancel-in-progress.
+
 # Estratégia de entrega acelerada — Lyravoxen Android
 
 **Vigência:** 03/12/2026 (horário local do usuário)

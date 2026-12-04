@@ -1,3 +1,11 @@
+# MEMÓRIA CONTÍNUA — 04/12/2026
+
+Atualização de continuidade: CI #334 fechada com SUCCESS (116/116) no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`; APK SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`; artifacts APK 15812913035 e reports 15812428012. CI #335 run 47275187677 testa o commit `5869a1c2cbead9242a7e21d8fb12c617a76849d9` e está em execução.
+
+Lote Memory Guardian inicial: ComponentCallbacks2 registrado uma vez em DevicePowerRepository com applicationContext; trim signals ativam pressão process-scoped; onLowMemory ativa guard; refresh em aquisição de lease libera pressão somente quando lowMemory=false e RAM disponível >=512 MiB. DevicePowerPolicy adiciona MEMORY_PRESSURE; DesktopPerformancePolicy/Profile recebem o sinal. Ainda faltam instrumentação do callback real e integração do orçamento/cache na UI.
+
+Decisões permanentes: Android APK apenas; branch feature/android-foundation; minSdk23; um APK com perfis runtime LITE/BALANCED/PREMIUM; não alterar main, não fazer merge, não tocar Windows/Desktop PC. Prioridade absoluta: áudio, fila, letras, projeção, controles, Pedidos/ACKs e integridade dos dados. Não afirmar homologação física.
+
 ## 04/12/2026 — Build #321 e novo lote performance/launcher
 
 Build #321 / run 47262593493 / commit 944998786c89668adc3f099ef5b26072743ebf4c terminou SUCCESS. Todos os steps passaram: Kotlin/Compose compile + unit tests, emulador API35/instrumentação de display secundário, assembleDebug, upload do APK e relatórios. XMLs: 78 unitários +25 instrumentados =103/103; sem falhas, erros ou ignorados. APK interno 17.420.476 bytes; SHA-256 a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1. APK artifact 15806474323; reports 15807887847; expiram 18/12/2026.

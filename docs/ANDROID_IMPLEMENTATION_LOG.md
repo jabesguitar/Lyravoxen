@@ -1,3 +1,12 @@
+
+
+## 04/12/2026 — CI #334 e lote Memory Guardian #335
+
+- #334 SUCCESS no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: 91 unit +25 instrumented =116/116, zero failures/errors/skipped. APK 17.453.242 bytes, SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`.
+- Commit `5869a1c`: ComponentCallbacks2 process-scoped em DevicePowerRepository; MemoryPressurePolicy mapeia trim signals e recovery; DevicePowerPolicy acrescenta MEMORY_PRESSURE; DesktopPerformancePolicy/Profile recebem sinal de trim; sete testes unitários adicionados.
+- CI #335 / run 47275187677 testa o SHA 5869a1c. Não marcar lote concluído antes de inspecionar XMLs e APK.
+- Pendências: teste instrumentado da integração callback real, liberação de caches em UI_HIDDEN e consumo do budget no app drawer/Compose.
+
 ## 04/12/2026 — Build #283 aprovada; protocolo permanente e progresso registrados
 
 - Build #283 / run 47247869781 / SHA a309404: SUCCESS. 59 testes unitários + 24 instrumentados = 83/83; zero falhas, erros ou ignorados. Teste Presentation confirmou início e encerramento do FrameHealthMonitor.

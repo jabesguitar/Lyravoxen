@@ -1,3 +1,12 @@
+
+
+## 04/12/2026 — Protocolo de lote e validação atual
+
+- CI #334 é o gate verde do código A1 no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: 116/116 testes e APK com hash registrado no Build Index.
+- Lote Memory Guardian #335 está em execução no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`; não empilhar commits Android enquanto a branch estiver sob `cancel-in-progress`.
+- Distinguir política criada, integração callback, consumo real da UI, testes unitários, instrumentação/emulador e homologação física. Não marcar Memory Guardian completo apenas por ComponentCallbacks2 registrado.
+- O launch mode já é coberto por ExternalDisplayLaunchPolicy integrada; evitar duplicar DesktopDisplayModePolicy. Preservar Presentation fallback e MediaSession única.
+
 # Protocolo permanente de continuidade e qualidade — Lyravoxen
 
 **Vigência:** 04/12/2026  
