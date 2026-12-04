@@ -1249,3 +1249,10 @@ Run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: compilação Kotl
 4. Integrar thermal budget por listener (não polling frequente) e reduzir apenas trabalho visual opcional, sem afetar áudio/controles.
 5. Garantir auto-open quando app visível; quando background, notificação/retomada respeitando políticas.
 6. Refinar UI premium e validar LITE no monitor grande sem diminuir legibilidade.
+
+
+## Decisão refinada do modo adaptativo
+- Auto-open é o padrão quando o app está visível e o Android disponibiliza um display externo lógico elegível; respeitar fechamento manual na conexão atual e restrições de Activity launch em background.
+- Não criar três layouts independentes: mesmo design system; janela decide geometria e perfil LITE/BALANCED/PREMIUM decide orçamento de efeitos/cache/preload/concorrência.
+- Bandas iniciais de RAM <=3GB / 3–6GB / >=6GB são apenas hipóteses para testes, nunca limiares definitivos. low-RAM/memória pressionada/thermal status podem forçar downgrade. largeMemoryClass não é RAM física; wide gamut não mede GPU.
+- CI #327 continua in_progress: compilação passou, instrumented tests ativos. Branch HEAD documental depois das atualizações: cc99c88eb9effaf793084a67f7b0a544208fd0ee.
