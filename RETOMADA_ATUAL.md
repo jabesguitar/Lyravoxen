@@ -1,3 +1,17 @@
+# ESTADO VIGENTE — 03/12/2026 — BUILD #254 APROVADO
+
+**Branch:** `feature/android-foundation`  
+**HEAD de código:** `75d0ba7be33f867f6f7857552d58c6bda1165b3f`  
+**Build #254 / run 47212056124:** completed / success.  
+**XML:** 50/50 unitários + 17/17 instrumentados; zero falhas, erros ou ignorados.  
+**APK artifact:** 15777249784; APK interno SHA-256 `2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977`.  
+**Reports artifact:** 15779835043.  
+**Próximo:** auditoria final de I/O/preferências; depois Freeze Guardian com medição de main-thread/jank, seguido da arquitetura Activity externa independente e continuidade Media3.
+
+> CI/emulador aprovados. Homologação física, APK release assinado e independência DeX em OEMs permanecem pendentes.
+
+---
+
 # ESTADO VIGENTE — 03/12/2026 (Build #243 fechado)
 
 **HEAD documental:** atualizado por commits sequenciais nesta atualização.  
