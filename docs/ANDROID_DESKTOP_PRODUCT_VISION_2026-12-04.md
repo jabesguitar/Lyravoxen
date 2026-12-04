@@ -213,3 +213,8 @@ The user clarified the desired quality: a modern, elegant, sophisticated, smooth
 
 ## 04/12/2026 — user requirement: DeX-inspired adaptive desktop
 The user wants plug-and-open behavior: with Lyravoxen visible, connect a compatible adapter/monitor, detect the external logical display and open the desktop automatically. The app should classify the phone as modest/intermediate/powerful and adapt its performance budget to avoid unnecessary heat and resource use. Product decision: preserve one premium visual identity across all tiers; adapt layout from the actual window/display size and independently adapt effects/cache/preload/concurrency using LITE/BALANCED/PREMIUM. A modest phone must still use a full, readable external workspace. Do not reduce fonts/resolution to save pixels. Current DisplayManager listener already provides the first automatic-detection path; profile classification requires improvement because largeMemoryClass is not physical RAM. Details: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md.
+
+
+## Checkpoint de implementação — 04/12/2026
+A CI #327 foi fechada com SUCCESS, 106/106 testes (81 unitários, 25 instrumentados) e APK real extraído SHA-256 `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`. Instrumentação foi em emulador API35 com display secundário, sem homologação física.
+A policy adaptativa foi extraída para classificação pura e orçamento separado da geometria do display. O adaptador lê RAM do kernel via MemoryInfo e aplica low-memory/thermal signals apenas à carga visual opcional. Faixas de RAM permanecem provisórias, pendentes de calibração em hardware. CI #331 (SHA `3f0f301320e5e767fc3f866090716ee6ac75f000`) aguardava compilação; não considerar lote A completo até resultado.
