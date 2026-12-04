@@ -178,3 +178,11 @@ Incluir em cada checkpoint:
 Último percentual global reconciliado é 42%, anterior ao lote #320. Não reutilizar percentuais antigos de documentos se houver divergência. Recalcular os pesos com o roadmap atual e marcar como concluído apenas o que tiver evidência. Mostrar um gráfico de progresso global e por fase. Meta urgente: chegar a 65% real até amanhã se o escopo e a evidência permitirem; nunca inflar números para cumprir prazo.
 
 **Comece imediatamente consultando o resultado real da build #320 (run 47262193465), confirme o HEAD e corrija/complete o app drawer e o lançamento de apps em display externo. Não reinicie trabalho já concluído e não encerre apenas com recomendações.**
+
+
+## Correção após falha #320
+
+- #320 run 47262193465 falhou em compile devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch inexistente.
+- Correção enviada #321: commit `944998786c89668adc3f099ef5b26072743ebf4c`, run `47262593493`, queued.
+- Launcher reutiliza ExternalDisplayLaunchPolicy.resolve; manifest queries MAIN/LAUNCHER sem QUERY_ALL_PACKAGES; catálogo carrega sob demanda; app drawer oculto em Presentation.
+- Consultar #321 antes de continuar.
