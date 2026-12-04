@@ -180,3 +180,16 @@ Pendências de homologação física:
 - DEX-022: Presentation fallback em aparelho API23–25 e display OEM privado.
 - DEX-023: métricas JankStats/FrameHealth em hardware real.
 - Fluxos Pedidos e Biblioteca Offline no desktop externo ainda requerem migração do MainPanel.
+
+## 04/12/2026 — Atualização #310
+
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| DEX-024 | Typed action buffer | Enviar SelectWorkspace/StepLyricsBlock e coletar evento sem reter Activity/Composable | entrega e sem referência a owner UI | CI #310 SUCCESS; revisar XML agregado |
+| DEX-025 | MainActivity STOPPED | Enviar ação externa com MainActivity parada/recriada | repository aplica ação; estado continua disponível ao desktop e telefone | Pendente |
+| DEX-026 | Uma autoridade de estado | Acionar bloco/área no desktop e observar telefone e vice-versa | update não duplica e snapshot fica consistente | Pendente |
+| DEX-027 | Bíblia no display externo | Selecionar versão/livro/capítulo no desktop | BibleRepository/cache atualiza DesktopUiState em IO e ambas UIs | Pendente |
+| DEX-028 | Pedidos externos | Atualizar/aceitar/rejeitar pedido pelo desktop | token, versão, ACK e persistência local preservados | Pendente |
+| DEX-029 | Biblioteca offline externa | Tocar/remover/atualizar cópia | path gerenciado, MIME, TTL e arquivo íntegro; sem alterar inbox | Pendente |
+| DEX-030 | Remote control externo | Conectar e enviar comando com erro reportado | ações autenticadas e resultado observável | Pendente |
+
