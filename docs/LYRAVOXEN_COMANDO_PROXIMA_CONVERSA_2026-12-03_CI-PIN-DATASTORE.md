@@ -1,3 +1,12 @@
+## Build #263 — integração FrameHealthMonitor validada
+
+- Run 47241634092 / commit f2be3857: SUCCESS.
+- XMLs inspecionados: 56 unitários + 17 instrumentados, zero falhas/erros/ignorados.
+- APK artifact 15791724204; reports 15791528650.
+- Valida monitor de frames integrado ao lifecycle da MainActivity. Monitor da janela externa Presentation continua pendente.
+
+---
+
 ## Atualização posterior — PIN vault serializado
 
 - #268/run 47241857183 / commit cff2b8b5: SUCCESS; 59 unitários + 20 instrumentados, zero falhas/erros/ignorados; APK 15791519289; reports 15791329667.
