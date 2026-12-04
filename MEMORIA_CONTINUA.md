@@ -2312,3 +2312,13 @@ Estado mais recente: #327 (run 47268265723) compila Kotlin/Compose com sucesso, 
 - Não abrir Activity por cima de outro app quando Lyravoxen estiver em background. Auto-open é padrão apenas com app visível e display elegível; honrar fechamento manual durante a conexão atual.
 - minSdk 23, um APK, sem root/Shizuku/APIs ocultas/permissões privilegiadas necessárias, sem dependência da instalação Samsung DeX.
 - Manter mesmo design system premium; janela decide geometria, hardware/pressão decide orçamento. Nunca diminuir fontes/resolução indiscriminadamente.
+
+
+## REGRA ADICIONADA PELO USUÁRIO — TRABALHAR EM LOTES
+A partir de 04/12/2026, trabalhar em lotes substanciais, coerentes e completos: planejar dependências, agrupar funcionalidades/testes/docs, revisar e validar o conjunto, um commit por lote e CI antes do lote dependente. Evitar entregas fragmentadas e microciclos; não pular gates, não remover testes, não sacrificar qualidade, nem agrupar mudanças incompatíveis. Manter este comando em todos os próximos comandos de retomada.
+
+## Atualização CI #331/#332
+#331 (47270874368; SHA 3f0f301) falhou apenas ao compilar o arquivo de teste, por corrupção de texto na linha 130 (`assertTrukk...`). Código de produção Kotlin compilou. Nenhum APK foi gerado. Teste refeito integralmente, UTF-8 conferido e ampliado para 13 casos no commit f86c1de98bd54247bc5a6c08bb902db8b9930ee6. #332 (47271611961) valida esse commit e estava IN_PROGRESS na compilação. Aguardar resultado final.
+
+## Arquitetura térmica já existente
+AndroidPowerMonitor, DevicePowerRepository, DevicePowerSnapshot e ThermalGuardHysteresis já existem; o repositório usa leases process-scoped compartilhados entre MainActivity e ExternalDesktopActivity. Próximo passo é integrar orçamento desktop a esse sistema existente, não duplicá-lo. Estado atual de performance ainda não está consumido pela interface externa.
