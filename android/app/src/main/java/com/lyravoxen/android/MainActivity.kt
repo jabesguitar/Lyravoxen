@@ -27,6 +27,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -284,6 +285,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var currentAudioTrack by rememberSaveable { mutableStateOf("") }
     var localAudioUris by rememberSaveable { mutableStateOf("") }
     var localAudioName by rememberSaveable { mutableStateOf("") }
+    var localAudioQueueTitles by remember { mutableStateOf<List<String>>(emptyList()) }
+    var localAudioCurrentUri by rememberSaveable { mutableStateOf("") }
+    var localAudioPositionMs by rememberSaveable { mutableStateOf(0L) }
+    var localAudioWasPlaying by rememberSaveable { mutableStateOf(false) }
+    var audioAutoAdvance by rememberSaveable { mutableStateOf(true) }
+    var audioRepeatMode by rememberSaveable { mutableStateOf(Player.REPEAT_MODE_OFF) }
+    var audioPlaybackStatus by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(persistedSettings) {
         val settings = persistedSettings ?: return@LaunchedEffect
         if (!settingsLoaded) {
@@ -294,6 +302,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             requestAuto = settings.requestsAuto
             localAudioUris = settings.localAudioUris
             localAudioName = settings.localAudioName
+            localAudioCurrentUri = settings.localAudioCurrentUri
+            localAudioPositionMs = settings.localAudioPositionMs
+            localAudioWasPlaying = settings.localAudioWasPlaying
+            audioAutoAdvance = settings.audioAutoAdvance
+            audioRepeatMode = settings.audioRepeatMode
             settingsLoaded = true
         }
     }
@@ -309,24 +322,93 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }, ContextCompat.getMainExecutor(context))
         onDispose { MediaController.releaseFuture(controllerFuture) }
     }
+    fun refreshLocalQueueTitles(controller: MediaController?) {
+        localAudioQueueTitles = if (controller == null) {
+            AudioQueueStore.decode(localAudioUris).mapIndexed { index, uri ->
+                Uri.parse(uri).lastPathSegment?.takeIf(String::isNotBlank) ?: "Faixa ${index + 1}"
+            }
+        } else {
+            (0 until controller.mediaItemCount).map { index ->
+                val item = controller.getMediaItemAt(index)
+                item.mediaMetadata.title?.toString()?.takeIf(String::isNotBlank)
+                    ?: item.localConfiguration?.uri?.lastPathSegment?.takeIf(String::isNotBlank)
+                    ?: "Faixa ${index + 1}"
+            }
+        }
+    }
     DisposableEffect(audioController) {
         val controller = audioController
         if (controller == null) {
+            refreshLocalQueueTitles(null)
             onDispose { }
         } else {
             val listener = object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) { audioPlaying = isPlaying }
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    audioPlaying = isPlaying
+                    if (!isPlaying) {
+                        val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+                        if (uri.isNotBlank()) {
+                            localAudioCurrentUri = uri
+                            localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
+                            localAudioWasPlaying = isPlaying
+                            scope.launch { settingsRepository.updateLocalAudioPosition(uri, localAudioPositionMs, isPlaying) }
+                        }
+                    }
+                }
+                override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                    refreshLocalQueueTitles(controller)
+                }
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     currentAudioTrack = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
+                    val uri = mediaItem?.localConfiguration?.uri?.toString().orEmpty()
+                    if (uri.isNotBlank()) {
+                        localAudioCurrentUri = uri
+                        localAudioPositionMs = 0L
+                        localAudioWasPlaying = audioPlaying
+                        scope.launch { settingsRepository.updateLocalAudioPosition(uri, 0L, audioPlaying) }
+                    }
+                    refreshLocalQueueTitles(controller)
                 }
             }
             controller.addListener(listener)
             audioPlaying = controller.isPlaying
             currentAudioTrack = controller.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
+            localAudioCurrentUri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+            refreshLocalQueueTitles(controller)
             onDispose { controller.removeListener(listener) }
         }
     }
-    LaunchedEffect(audioController, localAudioUris, settingsLoaded) {
+    LaunchedEffect(audioController, audioAutoAdvance, audioRepeatMode, settingsLoaded) {
+        val controller = audioController ?: return@LaunchedEffect
+        if (!settingsLoaded) return@LaunchedEffect
+        runCatching { controller.repeatMode = audioRepeatMode }
+        val future = controller.sendCustomCommand(
+            LocalAudioSessionCommands.setAutoAdvance,
+            Bundle().apply { putBoolean(LocalAudioSessionCommands.EXTRA_ENABLED, audioAutoAdvance) }
+        )
+        future.addListener({
+            val result = runCatching { future.get() }.getOrNull()
+            audioPlaybackStatus = if (result?.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) {
+                ""
+            } else {
+                "Não foi possível aplicar as opções de reprodução."
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+    LaunchedEffect(audioController, audioPlaying) {
+        val controller = audioController ?: return@LaunchedEffect
+        while (audioPlaying) {
+            delay(15_000)
+            val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+            if (uri.isNotBlank()) {
+                localAudioCurrentUri = uri
+                localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
+                localAudioWasPlaying = true
+                settingsRepository.updateLocalAudioPosition(uri, localAudioPositionMs, wasPlaying = true)
+            }
+        }
+    }
+    LaunchedEffect(audioController, localAudioUris, settingsLoaded, localAudioCurrentUri, localAudioPositionMs, localAudioWasPlaying) {
         if (!settingsLoaded) return@LaunchedEffect
         val controller = audioController
         val uris = AudioQueueStore.decode(localAudioUris)
@@ -338,11 +420,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         if (controller != null && uris.isEmpty() && controller.mediaItemCount > 0) {
             controller.pause()
             controller.clearMediaItems()
+            localAudioQueueTitles = emptyList()
         } else if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
-                controller.setMediaItems(uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
+                val savedIndex = uris.indexOf(localAudioCurrentUri)
+                val restoredIndex = savedIndex.takeIf { it >= 0 } ?: 0
+                val restoredPosition = if (savedIndex >= 0) localAudioPositionMs else 0L
+                controller.setMediaItems(
+                    uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) },
+                    restoredIndex,
+                    restoredPosition
+                )
                 controller.prepare()
+                if (localAudioWasPlaying && savedIndex >= 0) controller.play()
             }
+        } else if (controller == null) {
+            refreshLocalQueueTitles(null)
         }
     }
     DisposableEffect(audioController, lyrics, selected) {
@@ -374,6 +467,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             ExternalDesktopAudioBridge.onBlockStep = null
         }
     }
+    fun persistAudioQueue(uris: List<String>) {
+        localAudioUris = AudioQueueStore.encode(uris)
+        localAudioName = if (uris.isEmpty()) "" else "${uris.size} faixa(s) na fila local"
+        scope.launch { settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName) }
+        refreshLocalQueueTitles(audioController)
+    }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             uris.forEach { uri ->
@@ -381,17 +480,72 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
-            localAudioUris = AudioQueueStore.encode(uris.map { it.toString() })
-            localAudioName = "${uris.size} faixa(s) na fila local"
-            scope.launch { settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName) }
-            val mediaItems = uris.map { uri -> buildLocalAudioMediaItem(context, uri) }
+            val selectedUris = AudioQueueStore.decode(uris.map { it.toString() })
+            persistAudioQueue(selectedUris)
+            localAudioCurrentUri = selectedUris.firstOrNull().orEmpty()
+            localAudioPositionMs = 0L
+            localAudioWasPlaying = true
+            scope.launch { settingsRepository.updateLocalAudioPosition(localAudioCurrentUri, 0L, wasPlaying = true) }
+            val mediaItems = selectedUris.map { uri -> buildLocalAudioMediaItem(context, Uri.parse(uri)) }
             currentAudioTrack = mediaItems.firstOrNull()?.mediaMetadata?.title?.toString().orEmpty()
             audioController?.run {
-                setMediaItems(mediaItems)
+                setMediaItems(mediaItems, 0, 0L)
                 prepare()
                 play()
             }
         }
+    }
+    val audioAddPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri ->
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
+            val existing = AudioQueueStore.decode(localAudioUris)
+            val merged = AudioQueueStore.append(existing, uris.map { it.toString() })
+            val additions = merged.filterNot(existing.toSet()::contains)
+            persistAudioQueue(merged)
+            audioController?.addMediaItems(additions.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
+        }
+    }
+    fun removeLocalAudioAt(index: Int) {
+        val current = AudioQueueStore.decode(localAudioUris)
+        if (index !in current.indices) return
+        val updated = AudioQueueStore.removeAt(current, index)
+        val nextCurrent = if (localAudioCurrentUri in updated) localAudioCurrentUri
+            else updated.getOrNull(index.coerceAtMost(updated.lastIndex)).orEmpty()
+        persistAudioQueue(updated)
+        if (nextCurrent != localAudioCurrentUri) localAudioPositionMs = 0L
+        localAudioCurrentUri = nextCurrent
+        audioController?.let { controller ->
+            if (index in 0 until controller.mediaItemCount) controller.removeMediaItem(index)
+        }
+        if (updated.isEmpty()) localAudioWasPlaying = false
+        scope.launch { settingsRepository.updateLocalAudioPosition(nextCurrent, localAudioPositionMs, localAudioWasPlaying) }
+    }
+    fun moveLocalAudio(fromIndex: Int, toIndex: Int) {
+        val current = AudioQueueStore.decode(localAudioUris)
+        val updated = AudioQueueStore.move(current, fromIndex, toIndex)
+        if (updated == current) return
+        persistAudioQueue(updated)
+        audioController?.let { controller ->
+            if (fromIndex in 0 until controller.mediaItemCount && toIndex in 0 until controller.mediaItemCount) {
+                controller.moveMediaItem(fromIndex, toIndex)
+            }
+        }
+    }
+    fun toggleAudioAutoAdvance() {
+        audioAutoAdvance = !audioAutoAdvance
+        scope.launch { settingsRepository.updateLocalAudioPlaybackSettings(audioAutoAdvance, audioRepeatMode) }
+    }
+    fun cycleAudioRepeatMode() {
+        audioRepeatMode = when (audioRepeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+        scope.launch { settingsRepository.updateLocalAudioPlaybackSettings(audioAutoAdvance, audioRepeatMode) }
     }
     fun loadSavedSong(song: SavedSong) {
         title = song.title
@@ -402,16 +556,22 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         val savedUris = AudioQueueStore.decode(song.audioUris)
         localAudioUris = AudioQueueStore.encode(savedUris)
         localAudioName = if (savedUris.isEmpty()) "" else "${savedUris.size} faixa(s) vinculada(s) à música"
+        localAudioCurrentUri = savedUris.firstOrNull().orEmpty()
+        localAudioPositionMs = 0L
+        localAudioWasPlaying = false
         currentAudioTrack = ""
         currentBlock = 0
         projectedText = splitStanzas(song.lyrics).firstOrNull().orEmpty()
-        scope.launch { settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName) }
+        scope.launch {
+            settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName)
+            settingsRepository.updateLocalAudioPosition(localAudioCurrentUri, 0L, wasPlaying = false)
+        }
         audioController?.let { controller ->
             if (savedUris.isEmpty()) {
                 controller.pause()
                 controller.clearMediaItems()
             } else {
-                controller.setMediaItems(savedUris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) })
+                controller.setMediaItems(savedUris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) }, 0, 0L)
                 controller.prepare()
             }
         }
@@ -1010,6 +1170,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 { audioController?.seekToNextMediaItem() },
                                 localAudioName, currentAudioTrack, audioPlaying,
                                 AudioQueueStore.decode(localAudioUris).size,
+                                queueItems = localAudioQueueTitles,
+                                onAddAudio = { audioAddPicker.launch(arrayOf("audio/*")) },
+                                onRemoveAudio = { removeLocalAudioAt(it) },
+                                onMoveAudio = { from, to -> moveLocalAudio(from, to) },
+                                audioRepeatMode = audioRepeatMode,
+                                onCycleRepeatMode = { cycleAudioRepeatMode() },
+                                audioAutoAdvance = audioAutoAdvance,
+                                onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
+                                audioPlaybackStatus = audioPlaybackStatus,
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1258,6 +1427,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
                             localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size,
+                                queueItems = localAudioQueueTitles,
+                                onAddAudio = { audioAddPicker.launch(arrayOf("audio/*")) },
+                                onRemoveAudio = { removeLocalAudioAt(it) },
+                                onMoveAudio = { from, to -> moveLocalAudio(from, to) },
+                                audioRepeatMode = audioRepeatMode,
+                                onCycleRepeatMode = { cycleAudioRepeatMode() },
+                                audioAutoAdvance = audioAutoAdvance,
+                                onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
+                                audioPlaybackStatus = audioPlaybackStatus,
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1345,6 +1523,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                             { audioController?.seekToPreviousMediaItem() },
                             { audioController?.seekToNextMediaItem() },
                             localAudioName, currentAudioTrack, audioPlaying, AudioQueueStore.decode(localAudioUris).size,
+                                queueItems = localAudioQueueTitles,
+                                onAddAudio = { audioAddPicker.launch(arrayOf("audio/*")) },
+                                onRemoveAudio = { removeLocalAudioAt(it) },
+                                onMoveAudio = { from, to -> moveLocalAudio(from, to) },
+                                audioRepeatMode = audioRepeatMode,
+                                onCycleRepeatMode = { cycleAudioRepeatMode() },
+                                audioAutoAdvance = audioAutoAdvance,
+                                onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
+                                audioPlaybackStatus = audioPlaybackStatus,
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1423,12 +1610,18 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit, onOpenProjection: () -> Unit, projectionStatus: String,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
     localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int,
+    queueItems: List<String> = emptyList(), onAddAudio: () -> Unit = {},
+    onRemoveAudio: (Int) -> Unit = {}, onMoveAudio: (Int, Int) -> Unit = { _, _ -> },
+    audioRepeatMode: Int = Player.REPEAT_MODE_OFF, onCycleRepeatMode: () -> Unit = {},
+    audioAutoAdvance: Boolean = true, onToggleAudioAutoAdvance: () -> Unit = {},
+    audioPlaybackStatus: String = "",
     requestContent: (@Composable () -> Unit)? = null,
     offlineLibraryContent: (@Composable () -> Unit)? = null) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
-            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount)
+            onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
+            queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
@@ -1487,7 +1680,10 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
     currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
-    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int) {
+    localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int,
+    queueItems: List<String>, onAddAudio: () -> Unit, onRemoveAudio: (Int) -> Unit,
+    onMoveAudio: (Int, Int) -> Unit, audioRepeatMode: Int, onCycleRepeatMode: () -> Unit,
+    audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String) {
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1497,15 +1693,25 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             if (currentAudioTrack.isNotBlank()) {
                 Text("Tocando agora: $currentAudioTrack", color = accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = onPickAudio, modifier = Modifier.weight(1.2f)) { Text("Selecionar faixas") }
-                OutlinedButton(onClick = onPreviousAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Anterior") }
-                OutlinedButton(onClick = onToggleAudio, enabled = audioQueueCount > 0, modifier = Modifier.weight(.8f)) {
-                    Text(if (audioPlaying) "Pausar" else "Tocar")
-                }
-                OutlinedButton(onClick = onNextAudio, enabled = audioQueueCount > 1, modifier = Modifier.weight(.8f)) { Text("Próxima") }
-            }
-            Text("Fila local: $audioQueueCount faixa(s). Os arquivos continuam no local original; o Android guarda o acesso concedido pelo seletor. Ao salvar a música na biblioteca, esta fila fica vinculada a ela. A reprodução usa serviço de mídia em segundo plano.", color = Muted, fontSize = 10.sp)
+            LocalAudioQueueControls(
+                fg = fg,
+                accent = accent,
+                queueItems = queueItems,
+                audioQueueCount = audioQueueCount,
+                audioPlaying = audioPlaying,
+                audioRepeatMode = audioRepeatMode,
+                audioAutoAdvance = audioAutoAdvance,
+                audioPlaybackStatus = audioPlaybackStatus,
+                onPickAudio = onPickAudio,
+                onAddAudio = onAddAudio,
+                onPreviousAudio = onPreviousAudio,
+                onToggleAudio = onToggleAudio,
+                onNextAudio = onNextAudio,
+                onCycleRepeatMode = onCycleRepeatMode,
+                onToggleAudioAutoAdvance = onToggleAudioAutoAdvance,
+                onRemoveAudio = onRemoveAudio,
+                onMoveAudio = onMoveAudio
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)

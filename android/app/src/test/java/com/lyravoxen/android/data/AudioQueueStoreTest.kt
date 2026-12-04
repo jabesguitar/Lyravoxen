@@ -35,6 +35,23 @@ class AudioQueueStoreTest {
     }
 
     @Test
+    fun appendDeduplicatesNewTracksAndPreservesExistingOrder() {
+        assertEquals(listOf("a", "b", "c"), AudioQueueStore.append(listOf("a", "b"), listOf("b", "c", "a")))
+    }
+
+    @Test
+    fun removeAtIgnoresInvalidIndicesAndRemovesOnlyRequestedTrack() {
+        assertEquals(listOf("a", "c"), AudioQueueStore.removeAt(listOf("a", "b", "c"), 1))
+        assertEquals(listOf("a", "b"), AudioQueueStore.removeAt(listOf("a", "b"), 8))
+    }
+
+    @Test
+    fun moveReordersTracksWithoutLosingItems() {
+        assertEquals(listOf("b", "c", "a"), AudioQueueStore.move(listOf("a", "b", "c"), 0, 2))
+        assertEquals(listOf("a", "b", "c"), AudioQueueStore.move(listOf("a", "b", "c"), 8, 1))
+    }
+
+    @Test
     fun encodingIsStableAfterNormalization() {
         val raw = listOf(" content://media/a ", "", "content://media/b", "content://media/a")
         val normalized = AudioQueueStore.encode(raw)

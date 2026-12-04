@@ -15,4 +15,18 @@ object AudioQueueStore {
 
     fun matches(savedUris: List<String>, activeUris: List<String>): Boolean =
         savedUris == activeUris
+
+    fun append(currentUris: List<String>, additions: List<String>): List<String> =
+        decode(encode(currentUris + additions))
+
+    fun removeAt(uris: List<String>, index: Int): List<String> =
+        if (index !in uris.indices) uris else uris.filterIndexed { itemIndex, _ -> itemIndex != index }
+
+    fun move(uris: List<String>, fromIndex: Int, toIndex: Int): List<String> {
+        if (fromIndex !in uris.indices || toIndex !in uris.indices || fromIndex == toIndex) return uris
+        return uris.toMutableList().apply {
+            val item = removeAt(fromIndex)
+            add(toIndex, item)
+        }
+    }
 }

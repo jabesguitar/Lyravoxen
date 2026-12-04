@@ -25,7 +25,12 @@ internal val SETTINGS_KEYS_TO_MIGRATE = setOf(
     "requests_url",
     "requests_auto",
     "local_audio_uris",
-    "local_audio_name"
+    "local_audio_name",
+    "local_audio_current_uri",
+    "local_audio_position_ms",
+    "audio_auto_advance",
+    "audio_repeat_mode",
+    "local_audio_was_playing"
 )
 
 private const val SETTINGS_DATASTORE_NAME = "lyravoxen_user_settings"
@@ -38,6 +43,11 @@ private object SettingsPreferenceKeys {
     val requestsAuto = booleanPreferencesKey("requests_auto")
     val localAudioUris = stringPreferencesKey("local_audio_uris")
     val localAudioName = stringPreferencesKey("local_audio_name")
+    val localAudioCurrentUri = stringPreferencesKey("local_audio_current_uri")
+    val localAudioPositionMs = androidx.datastore.preferences.core.longPreferencesKey("local_audio_position_ms")
+    val audioAutoAdvance = booleanPreferencesKey("audio_auto_advance")
+    val audioRepeatMode = intPreferencesKey("audio_repeat_mode")
+    val localAudioWasPlaying = booleanPreferencesKey("local_audio_was_playing")
 }
 
 private val Context.lyravoxenSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -60,7 +70,12 @@ data class LyravoxenSettings(
     val requestsUrl: String = CloudRequestsClient.DEFAULT_BASE_URL,
     val requestsAuto: Boolean = true,
     val localAudioUris: String = "",
-    val localAudioName: String = ""
+    val localAudioName: String = "",
+    val localAudioCurrentUri: String = "",
+    val localAudioPositionMs: Long = 0L,
+    val audioAutoAdvance: Boolean = true,
+    val audioRepeatMode: Int = 0,
+    val localAudioWasPlaying: Boolean = false
 )
 
 /**
@@ -82,7 +97,12 @@ class AndroidSettingsRepository internal constructor(
                 ?: CloudRequestsClient.DEFAULT_BASE_URL,
             requestsAuto = preferences[SettingsPreferenceKeys.requestsAuto] ?: true,
             localAudioUris = preferences[SettingsPreferenceKeys.localAudioUris].orEmpty(),
-            localAudioName = preferences[SettingsPreferenceKeys.localAudioName].orEmpty()
+            localAudioName = preferences[SettingsPreferenceKeys.localAudioName].orEmpty(),
+            localAudioCurrentUri = preferences[SettingsPreferenceKeys.localAudioCurrentUri].orEmpty(),
+            localAudioPositionMs = (preferences[SettingsPreferenceKeys.localAudioPositionMs] ?: 0L).coerceAtLeast(0L),
+            audioAutoAdvance = preferences[SettingsPreferenceKeys.audioAutoAdvance] ?: true,
+            audioRepeatMode = (preferences[SettingsPreferenceKeys.audioRepeatMode] ?: 0).takeIf { it in 0..2 } ?: 0,
+            localAudioWasPlaying = preferences[SettingsPreferenceKeys.localAudioWasPlaying] ?: false
         )
     }
 
@@ -111,6 +131,29 @@ class AndroidSettingsRepository internal constructor(
         dataStore.edit { preferences ->
             preferences[SettingsPreferenceKeys.localAudioUris] = uris
             preferences[SettingsPreferenceKeys.localAudioName] = displayName
+            val availableUris = AudioQueueStore.decode(uris)
+            val currentUri = preferences[SettingsPreferenceKeys.localAudioCurrentUri].orEmpty()
+            if (currentUri !in availableUris) {
+                preferences[SettingsPreferenceKeys.localAudioCurrentUri] = availableUris.firstOrNull().orEmpty()
+                preferences[SettingsPreferenceKeys.localAudioPositionMs] = 0L
+            }
+            if (availableUris.isEmpty()) preferences[SettingsPreferenceKeys.localAudioWasPlaying] = false
+        }
+    }
+
+    suspend fun updateLocalAudioPosition(uri: String, positionMs: Long, wasPlaying: Boolean? = null) {
+        dataStore.edit { preferences ->
+            preferences[SettingsPreferenceKeys.localAudioCurrentUri] = uri
+            preferences[SettingsPreferenceKeys.localAudioPositionMs] = positionMs.coerceAtLeast(0L)
+            wasPlaying?.let { preferences[SettingsPreferenceKeys.localAudioWasPlaying] = it }
+        }
+    }
+
+    suspend fun updateLocalAudioPlaybackSettings(autoAdvance: Boolean, repeatMode: Int) {
+        require(repeatMode in 0..2) { "Repeat mode must be 0 (off), 1 (one) or 2 (all)." }
+        dataStore.edit { preferences ->
+            preferences[SettingsPreferenceKeys.audioAutoAdvance] = autoAdvance
+            preferences[SettingsPreferenceKeys.audioRepeatMode] = repeatMode
         }
     }
 

@@ -61,6 +61,11 @@ class AndroidSettingsRepositoryInstrumentedTest {
                 .putBoolean("requests_auto", false)
                 .putString("local_audio_uris", uris)
                 .putString("local_audio_name", "2 faixas locais")
+                .putString("local_audio_current_uri", "content://provider/audio-two")
+                .putLong("local_audio_position_ms", 12500L)
+                .putBoolean("audio_auto_advance", false)
+                .putInt("audio_repeat_mode", 2)
+                .putBoolean("local_audio_was_playing", true)
                 .putString("pc_pin", "1234")
                 .putString("pc_pin_enc_v1", "encrypted-pin")
                 .putString("requests_token", "legacy-admin-token")
@@ -77,6 +82,11 @@ class AndroidSettingsRepositoryInstrumentedTest {
         assertEquals(false, settings.requestsAuto)
         assertEquals(uris, settings.localAudioUris)
         assertEquals("2 faixas locais", settings.localAudioName)
+        assertEquals("content://provider/audio-two", settings.localAudioCurrentUri)
+        assertEquals(12500L, settings.localAudioPositionMs)
+        assertFalse(settings.audioAutoAdvance)
+        assertEquals(2, settings.audioRepeatMode)
+        assertTrue(settings.localAudioWasPlaying)
 
         assertFalse(preferences.contains("light"))
         assertFalse(preferences.contains("pc_address"))
@@ -85,6 +95,11 @@ class AndroidSettingsRepositoryInstrumentedTest {
         assertFalse(preferences.contains("requests_auto"))
         assertFalse(preferences.contains("local_audio_uris"))
         assertFalse(preferences.contains("local_audio_name"))
+        assertFalse(preferences.contains("local_audio_current_uri"))
+        assertFalse(preferences.contains("local_audio_position_ms"))
+        assertFalse(preferences.contains("audio_auto_advance"))
+        assertFalse(preferences.contains("audio_repeat_mode"))
+        assertFalse(preferences.contains("local_audio_was_playing"))
 
         assertEquals("1234", preferences.getString("pc_pin", null))
         assertEquals("encrypted-pin", preferences.getString("pc_pin_enc_v1", null))
@@ -105,6 +120,21 @@ class AndroidSettingsRepositoryInstrumentedTest {
         assertEquals(true, settings.requestsAuto)
         assertEquals("", settings.localAudioUris)
         assertEquals("", settings.localAudioName)
+        assertEquals("", settings.localAudioCurrentUri)
+        assertEquals(0L, settings.localAudioPositionMs)
+        assertTrue(settings.audioAutoAdvance)
+        assertEquals(0, settings.audioRepeatMode)
+        assertFalse(settings.localAudioWasPlaying)
+    }
+
+    @Test
+    fun removingCurrentAudioUriResetsPositionToFirstRemainingTrack() = runBlocking {
+        repository.updateLocalAudioQueue("content://one\ncontent://two", "2 faixas")
+        repository.updateLocalAudioPosition("content://two", 5000L)
+        repository.updateLocalAudioQueue("content://one", "1 faixa")
+        val settings = repository.settings.first()
+        assertEquals("content://one", settings.localAudioCurrentUri)
+        assertEquals(0L, settings.localAudioPositionMs)
     }
 
     @Test
@@ -115,6 +145,8 @@ class AndroidSettingsRepositoryInstrumentedTest {
         requests.await()
         repository.updateOfflineRequestTtlDays(7)
         repository.updateLocalAudioQueue("content://one\ncontent://two", "2 faixas")
+        repository.updateLocalAudioPosition("content://two", 34567L, wasPlaying = true)
+        repository.updateLocalAudioPlaybackSettings(autoAdvance = false, repeatMode = 1)
 
         val settings = repository.settings.first()
         assertEquals(true, settings.light)
@@ -124,9 +156,16 @@ class AndroidSettingsRepositoryInstrumentedTest {
         assertEquals(7, settings.offlineRequestTtlDays)
         assertEquals("content://one\ncontent://two", settings.localAudioUris)
         assertEquals("2 faixas", settings.localAudioName)
+        assertEquals("content://two", settings.localAudioCurrentUri)
+        assertEquals(34567L, settings.localAudioPositionMs)
+        assertFalse(settings.audioAutoAdvance)
+        assertEquals(1, settings.audioRepeatMode)
+        assertTrue(settings.localAudioWasPlaying)
 
         val invalidTtl = runCatching { repository.updateOfflineRequestTtlDays(8) }
         assertTrue(invalidTtl.isFailure)
         assertEquals(7, repository.settings.first().offlineRequestTtlDays)
+        assertTrue(runCatching { repository.updateLocalAudioPlaybackSettings(true, 3) }.isFailure)
+        assertEquals(1, repository.settings.first().audioRepeatMode)
     }
 }
