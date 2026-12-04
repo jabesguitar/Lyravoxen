@@ -42,6 +42,7 @@ class ExternalDesktopControllerInstrumentedTest {
             }
             assertTrue("Could not resolve the host ActivityManager task", hostTask != null)
             assertTrue("Lyravoxen Presentation did not open", awaitController(controller, instrumentation) { it != null })
+            assertTrue("External window frame monitoring did not start", controller?.isExternalFrameHealthTrackingForTest() == true)
 
             // Backgrounding the task exercises the real ON_STOP path without relying on
             // ActivityScenario's CREATED transition, which can destroy the host on API 35.
@@ -50,6 +51,8 @@ class ExternalDesktopControllerInstrumentedTest {
             }
             assertTrue("Presentation did not close when the host task went to background",
                 awaitController(controller, instrumentation) { it == null })
+            assertTrue("External frame counters were not finalized on dismissal", controller?.lastFrameHealthSnapshotForTest() != null)
+            assertTrue("External frame monitoring remained active after dismissal", controller?.isExternalFrameHealthTrackingForTest() == false)
 
             // Bring the same stopped task back to the foreground. ActivityScenario.moveToState
             // does not reliably foreground a task that was moved behind the launcher on API 35.
