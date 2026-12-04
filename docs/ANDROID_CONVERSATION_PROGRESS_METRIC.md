@@ -1,5 +1,7 @@
 # Métrica de progresso real por conversa — Lyravoxen Android
 
+> REGRA VIGENTE: mínimo obrigatório de +5,00 p.p. funcionais globais reais e validados em cada conversa. Ver seção final de regra não negociável.
+
 **Data:** 04/12/2026  
 **Branch:** `feature/android-foundation`  
 **Base de progresso:** 42% global, conforme a ponderação vigente do roadmap (P0 40%, P1 35%, P2 15%, P3 10%).
@@ -118,3 +120,23 @@ Esta regra substitui qualquer redação anterior que trate +2, +3 ou +4 p.p. com
 - Implementação Start em código: filtro de seções e apps, resultados acionáveis, estado sem resultados/carregando, catálogo solicitado ao abrir Start, teste instrumentado seção/app. Não creditar até CI completa.
 - Próximo lote dimensionado para buscar pelo menos +5 p.p.: Start/foco/entrada; contrato de estado compartilhado; Pedidos com ACK e biblioteca Offline com operações reais; perfil adaptativo/cache sob troca de tier. Potencial estimado combinado 5–9 p.p., sujeito a critérios não sobrepostos, implementação e gates.
 - Se #362 ou testes posteriores falharem, corrigir causa observada; não retirar gates nem declarar progresso antecipado.
+
+
+## REGRA OBRIGATÓRIA E NÃO NEGOCIÁVEL — META MÍNIMA POR CONVERSA (+5 P.P. REAIS)
+
+Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejada, previsão, intenção ou simples objetivo aspiracional:
+
+1. **Toda conversa de trabalho do Lyravoxen deve entregar no mínimo +5,00 pontos percentuais (p.p.) de progresso funcional global real, líquido, comprovado e aceito.** Não é uma tentativa, sugestão, expectativa, média, promessa vaga ou meta opcional. É o critério mínimo de conclusão da conversa.
+2. Os +5 p.p. precisam decorrer de critérios funcionais do roadmap concluídos e integrados ao aplicativo, com os testes exigidos aprovados e evidência rastreável (commit, CI/run, relatórios e, quando aplicável, APK/artefato). Código escrito, compilar, pesquisa, documentação, correção de CI, quantidade de commits ou testes adicionados **não** são progresso funcional por si só.
+3. Calcular o ganho líquido pela fórmula ponderada oficial e pelos critérios de aceite ainda pendentes. Não contar duas vezes critérios sobrepostos, não antecipar crédito de item parcial, não arredondar para atingir 5,00 e não alterar pesos para fabricar o resultado. O ganho mínimo é **5,00 p.p. exatos ou superior**, com percentual inicial e final explícitos.
+4. No início, identificar um conjunto de entregas verticais suficiente para produzir pelo menos +5 p.p. validados. Preferir lotes coesos e completos, resolver dependências em conjunto, reutilizar componentes existentes e eliminar retrabalho/revisões repetidas sem valor. Não encerrar após correções pequenas, commits documentais ou apenas uma etapa de compilação se ainda houver trabalho funcional seguro e executável.
+5. Não parar quando o código estiver apenas implementado ou compilado: executar unit tests, instrumentação, CI integral, inspecionar relatórios e artefatos, corrigir falhas observadas e continuar o lote até validar os critérios que somem pelo menos +5 p.p. Não cancelar CI com pushes concorrentes; agrupar alterações em commits atômicos.
+6. **Não é permitido declarar a meta cumprida com “tentamos”, “avançamos”, “está quase”, “potencial de +5”, “em validação” ou estimativas.** Só declarar cumprida quando o ganho funcional líquido confirmado for >=5,00 p.p.
+7. Se um bloqueio externo real impedir a validação (infraestrutura indisponível, falha de serviço, ausência de hardware ou limite técnico comprovado), informar claramente que a meta NÃO foi atingida; mostrar o ganho real menor, a evidência do bloqueio e a ação concreta para removê-lo. Não inventar percentual nem esconder o bloqueio. Continuar executando todo o trabalho funcional independente que ainda seja possível. Uma conversa bloqueada não recebe aprovação de meta; a pendência deve permanecer aberta no checkpoint.
+8. O fechamento obrigatório apresenta: percentual global inicial, critérios funcionais aceitos, evidências por critério, ganho líquido calculado, percentual final, testes/CI/APK, bloqueios e próximo lote. Se ganho <5,00 p.p., escrever expressamente **“META MÍNIMA DESTA CONVERSA NÃO CUMPRIDA”**; nunca apresentar o trabalho como concluído.
+9. Esta meta é por conversa de trabalho, não uma média entre conversas. Excedentes de uma conversa não compensam uma conversa anterior que ficou abaixo do mínimo, salvo se o usuário alterar expressamente a regra.
+10. Preservar todos os limites técnicos e de segurança já aprovados: branch Android exclusiva, sem main/merge/Windows, sem APIs pagas/root/Shizuku, sem remover gates, áudio/ACK/dados íntegros, e sem alegar homologação física não realizada.
+
+### Texto obrigatório a inserir nos próximos comandos de retomada
+
+“**META MÍNIMA OBRIGATÓRIA DE CADA CONVERSA: +5,00 PONTOS PERCENTUAIS FUNCIONAIS GLOBAIS REAIS, LÍQUIDOS E VALIDADOS.** Não é tentativa nem previsão. Planeje e execute lotes verticais suficientes para alcançar ou superar esse ganho. Continue implementando, testando, corrigindo e validando até os critérios funcionais aceitos somarem >=5,00 p.p. pela fórmula ponderada oficial. Não conte documentação, pesquisa, commits, compilação isolada ou correção de infraestrutura. Não fabrique, arredonde ou conte duas vezes. Se um bloqueio externo impedir a validação, declare a meta não cumprida e documente evidência e desbloqueio; não diga que foi alcançada. No encerramento, informe percentual inicial/final, critérios aceitos, evidências, cálculo líquido, CI/testes/APK e pendências.”
