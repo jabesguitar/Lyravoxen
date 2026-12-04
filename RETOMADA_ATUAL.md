@@ -915,3 +915,12 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 - Build #308 (SHA 57f57184fcd7f4ee98cd73b4f21df899608e3eb0): Emulator package instalado; Kotlin compile SUCCESS com Compose plugin 2.4.0 e stdlib 2.4.0; instrumentação ainda em andamento na última consulta.
 - Progresso global estimado 41% (P0 55%, P1 45%, P2 23%, P3 0%). MainPanel completo, pedidos interativos/offline em Activity externa e homologação física seguem pendentes.
 - HEAD documental atual: 0ad697e4fcf33ffd3cba4f4395253b149bbfee9f; branch feature/android-foundation.
+
+
+## 03/12/2026 — Estado de retomada antes da próxima conversa
+
+- HEAD remoto atual (inclui documentação/checkpoint): 8d2053d9c3352fea5a872527ff69c8088a167c12
+- Último SHA de código Android com CI completo verde: a867daa362c079843ad4513f8f53ba827f58974d (#305).
+- Run #308 / 47252950466 / SHA de código 57f57184fcd7f4ee98cd73b4f21df899608e3eb0: pacote Emulator instalado; Kotlin compile SUCCESS com Kotlin/Compose 2.4.0; instrumentação ainda in_progress na última consulta.
+- Último progresso: 41% global (P0 55%, P1 45%, P2 23%, P3 0%). Sem homologação física.
+- Próxima ação: fechar #308, analisar D8 warnings, testes XML e APK; depois migrar MainPanel para UI state-driven conforme docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md.
