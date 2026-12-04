@@ -110,7 +110,9 @@ class DesktopPerformanceProfileTest {
 
     @Test
     fun unsupportedThermalSignalsAreAValidFallback() {
-        val decision = DesktopPerformancePolicy.resolve(signals(8_192, api = 23, thermalStatus = null, headroom = null))
+        val decision = DesktopPerformancePolicy.resolve(
+            signals(8_192, api = 23, thermalStatus = null, headroom = null)
+        )
         assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
         assertFalse(decision.thermalPressure)
     }
@@ -127,4 +129,33 @@ class DesktopPerformanceProfileTest {
         assertEquals(96, budget.maxVisibleAppIcons)
         assertEquals(192, budget.iconCacheEntries)
         assertEquals(3, budget.maxConcurrentVisualTasks)
-        assertTrukkºwµç[Êjz
+        assertTrue(budget.preloadAppIcons)
+        assertFalse(budget.reduceVisualEffects)
+        assertFalse(budget.deferNonEssentialWork)
+    }
+
+    @Test
+    fun zeroOrInvalidRamNeverSelectsPremium() {
+        assertEquals(
+            DesktopPerformanceTier.LITE,
+            DesktopPerformancePolicy.resolve(signals(0)).tier
+        )
+        assertEquals(
+            DesktopPerformanceTier.LITE,
+            DesktopPerformancePolicy.resolve(signals(-1)).tier
+        )
+    }
+
+    @Test
+    fun memoryPressureOnLiteDoesNotIncreaseItsBudget() {
+        val baseline = DesktopPerformancePolicy.resolve(signals(2_048)).budget
+        val pressured = DesktopPerformancePolicy.resolve(
+            signals(2_048, availableMb = 128, lowMemory = true)
+        ).budget
+        assertEquals(1, pressured.maxConcurrentVisualTasks)
+        assertFalse(pressured.preloadAppIcons)
+        assertTrue(pressured.reduceVisualEffects)
+        assertTrue(pressured.deferNonEssentialWork)
+        assertTrue(pressured.iconCacheEntries <= baseline.iconCacheEntries)
+    }
+}
