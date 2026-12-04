@@ -407,3 +407,15 @@ Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 
 | START-005 | Loading | Digitar enquanto catálogo carrega e sem match | Estado “Carregando aplicativos...” | Implementado; cobertura instrumentada adicional pendente |
 
 #362: produção Kotlin/Compose e unit tests SUCCESS; instrumentação API35 em execução; APK ainda pendente.
+
+
+## 04/12/2026 — Resultado da CI #365 e reteste obrigatório
+
+| ID | Cenário | Resultado #365 | Ação |
+|---|---|---|---|
+| DEX-005 | Foco em rail + Enter | Falhou: `Focused=false` após RequestFocus | Alvo explícito `focusable`; repetir instrumentação e validar Enter |
+| DEX-028/029 | Pedidos e Biblioteca Offline no desktop | SaveRequestOffline ausente no callback observado | Testar callback UI e barramento com consumer ativo; testar MainActivity STOPPED |
+| DEX-030 | Operações externas e resultado observável | Não aprovado | Provar despacho e efeito real sem perder inbox/ACK |
+| DEX-032 | Entrega de comandos do desktop | Novo teste de barramento adicionado | Exigir CI integral verde, não somente compile |
+
+CI #365: 35/37 instrumentados aprovados; 2 falhas; APK ignorado. Relatórios: artifact `15863043502`, ZIP SHA-256 `5f4eab54f9955d1435e319b6f91eb337133b7ebdc7a1b88fff02a1893397cabc`.
