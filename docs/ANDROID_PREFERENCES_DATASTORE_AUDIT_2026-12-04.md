@@ -42,7 +42,7 @@ A migração DataStore deve usar `keysToMigrate` explícito contendo SOMENTE as 
 
 ## 4. Plano de migração recomendado
 
-1. Adicionar apenas a dependência Preferences DataStore compatível com o toolchain atual.
+1. Adicionar apenas `androidx.datastore:datastore-preferences:1.3.0`, atualmente indicada pela documentação AndroidX como versão estável mais recente consultada. Confirmar resolução com o toolchain/CI deste repositório antes de prosseguir.
 2. Criar um único DataStore por processo, via extensão de Context/repository, sem múltiplas instâncias para o mesmo arquivo.
 3. Configurar `SharedPreferencesMigration(context, "lyravoxen_settings", keysToMigrate = setOf(...))` com as sete chaves listadas. Não incluir as quatro chaves de credenciais.
 4. Aguardar a migração completar antes de emitir preferências à UI. DataStore executa migrações antes de `data` emitir e antes de `edit` gravar.
@@ -66,6 +66,7 @@ A migração DataStore deve usar `keysToMigrate` explícito contendo SOMENTE as 
 ## 6. Fontes oficiais consultadas
 
 - Preferences DataStore / codelab: https://developer.android.com/codelabs/android-preferences-datastore
+- Versões DataStore (1.3.0 estável, conforme documentação consultada): https://developer.android.com/jetpack/androidx/releases/datastore
 - SharedPreferencesMigration API: https://developer.android.com/reference/androidx/datastore/migrations/SharedPreferencesMigration
 - DataMigration API (idempotência e repetição segura): https://developer.android.com/reference/androidx/datastore/core/DataMigration
 - DataStore architecture e corrupção: https://developer.android.com/topic/libraries/architecture/datastore
