@@ -1,5 +1,6 @@
 package com.lyravoxen.android.data
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 
@@ -37,4 +38,36 @@ object ExternalDesktopActionBus {
 
     fun dispatch(command: ExternalDesktopCommand): Boolean =
         channel.trySend(command).isSuccess
+}
+
+
+/**
+ * Keeps process-queued commands behind the initial domain snapshot load.
+ * Each Activity instance completes the gates after loading its local stores; commands remain
+ * buffered in ExternalDesktopActionBus until the matching domain is ready.
+ */
+class ExternalDesktopCommandReadiness {
+    private val requestsReady = CompletableDeferred<Unit>()
+    private val offlineReady = CompletableDeferred<Unit>()
+
+    fun markRequestsReady() {
+        requestsReady.complete(Unit)
+    }
+
+    fun markOfflineReady() {
+        offlineReady.complete(Unit)
+    }
+
+    suspend fun await(command: ExternalDesktopCommand) {
+        when (command) {
+            is ExternalDesktopCommand.OpenRequest,
+            is ExternalDesktopCommand.PrepareRequestAsNext,
+            is ExternalDesktopCommand.AddRequestToQueue,
+            is ExternalDesktopCommand.SaveRequestOffline -> requestsReady.await()
+
+            is ExternalDesktopCommand.PlayOfflineCopy,
+            is ExternalDesktopCommand.RemoveOfflineCopy,
+            ExternalDesktopCommand.RefreshOfflineLibrary -> offlineReady.await()
+        }
+    }
 }

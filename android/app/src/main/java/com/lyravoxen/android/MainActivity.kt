@@ -51,6 +51,7 @@ import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopCommand
+import com.lyravoxen.android.data.ExternalDesktopCommandReadiness
 import com.lyravoxen.android.data.DesktopRequestItem
 import com.lyravoxen.android.data.DesktopOfflineItem
 import com.lyravoxen.android.data.DesktopSnapshot
@@ -187,6 +188,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var chapterNumber by remember { mutableIntStateOf(1) }
     val remote = remember { RemoteControlClient() }
     val requestStore = remember { CloudRequestStore(context) }
+    val desktopCommandReadiness = remember { ExternalDesktopCommandReadiness() }
     val offlineRequestStore = remember { OfflineRequestStore(context) }
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
@@ -219,7 +221,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
     LaunchedEffect(store, requestStore, requestTokenVault) {
         savedSongs = store.all()
-        requests = requestStore.all()
+        runCatching { requestStore.all() }
+            .onSuccess { requests = it }
+            .onFailure { requestStatus = "Não foi possível carregar os pedidos locais: ${it.message ?: "erro desconhecido"}" }
+        desktopCommandReadiness.markRequestsReady()
         requestToken = requestTokenVault.load()
         requestHasLegacyPlaintext = requestTokenVault.hasLegacyPlaintext()
         requestStatus = when {
@@ -641,6 +646,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     LaunchedEffect(Unit) {
         ExternalDesktopActionBus.commands.collect { command ->
+            desktopCommandReadiness.await(command)
             when (command) {
                 is ExternalDesktopCommand.OpenRequest ->
                     requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
@@ -679,6 +685,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }.onFailure {
             offlineStorageWarning = it.message ?: "Não foi possível verificar a biblioteca offline."
         }
+        desktopCommandReadiness.markOfflineReady()
     }
 
     LaunchedEffect(requestAuto, requestUrl, requestToken, workloadPolicy.requestPollIntervalMs) {
