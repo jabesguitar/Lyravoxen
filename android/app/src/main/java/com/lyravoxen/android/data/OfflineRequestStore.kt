@@ -72,8 +72,12 @@ class OfflineRequestStore(context: Context) {
     fun all(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
         try {
             val records = readRecords()
-            storageErrorMessage = null
-            records.filter { managedFile(it.localPath)?.isFile == true && !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
+            val verified = records.filter(::hasVerifiedAudio)
+            val invalidCount = records.size - verified.size
+            storageErrorMessage = invalidCount.takeIf { it > 0 }?.let {
+                "$it arquivo(s) offline falharam na verificação de integridade (tamanho/SHA-256). Os arquivos foram preservados para recuperação."
+            }
+            verified.filter { !OfflineRequestPolicy.isExpired(it.expiresAt, now) }
                 .sortedByDescending { it.savedAt }
         } catch (error: Exception) {
             storageErrorMessage = error.message ?: "O índice da biblioteca offline não pôde ser lido."
@@ -83,9 +87,22 @@ class OfflineRequestStore(context: Context) {
 
     fun find(requestId: String): OfflineRequestCopy? = all().firstOrNull { it.requestId == requestId }
 
-    /** Returns an already verified offline file when the same request was saved earlier. */
+    /** Returns an existing copy only after its stored size and SHA-256 have been revalidated. */
     fun findAny(requestId: String): OfflineRequestCopy? = synchronized(lock) {
-        readRecords().firstOrNull { it.requestId == requestId && managedFile(it.localPath)?.isFile == true }
+        try {
+            val records = readRecords()
+            val candidate = records.firstOrNull { it.requestId == requestId } ?: return@synchronized null
+            if (hasVerifiedAudio(candidate)) {
+                storageErrorMessage = null
+                candidate
+            } else {
+                storageErrorMessage = "A cópia offline de $requestId falhou na verificação de integridade (tamanho/SHA-256). O arquivo foi preservado."
+                null
+            }
+        } catch (error: Exception) {
+            storageErrorMessage = error.message ?: "O índice da biblioteca offline não pôde ser lido."
+            null
+        }
     }
 
     fun saveDirectAudio(requestId: String, title: String, sourceUrl: String, ttlDays: Int = OfflineRequestPolicy.DEFAULT_TTL_DAYS,
@@ -262,6 +279,35 @@ class OfflineRequestStore(context: Context) {
         val candidate = File(path).canonicalFile
         candidate.takeIf { it.path.startsWith(rootPath.path + File.separator) }
     }.getOrNull()
+
+    /**
+     * Revalidates metadata against the actual file using a fixed-size buffer.
+     * A failed check never deletes or rewrites the audio: callers simply do not expose it
+     * as a playable offline copy and retain the index for diagnosis/recovery.
+     */
+    private fun hasVerifiedAudio(record: OfflineRequestCopy): Boolean {
+        val file = managedFile(record.localPath) ?: return false
+        if (!file.isFile || record.sizeBytes <= 0L || file.length() != record.sizeBytes) return false
+        val expected = record.sha256.lowercase(Locale.ROOT)
+        if (!expected.matches(Regex("[0-9a-f]{64}"))) return false
+
+        val digest = MessageDigest.getInstance("SHA-256")
+        return runCatching {
+            file.inputStream().buffered(64 * 1024).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            MessageDigest.isEqual(
+                actual.toByteArray(Charsets.US_ASCII),
+                expected.toByteArray(Charsets.US_ASCII)
+            )
+        }.getOrDefault(false)
+    }
 
     private fun decodeRecords(file: File): List<OfflineRequestCopy> {
         val array = JSONArray(file.readText())

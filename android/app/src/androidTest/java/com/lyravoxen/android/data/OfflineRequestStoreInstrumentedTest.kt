@@ -199,6 +199,48 @@ class OfflineRequestStoreInstrumentedTest {
         assertTrue("A partial transfer must not be presented as a completed offline copy", partial.isFile)
     }
 
+    @Test
+    fun allRejectsTamperedAudioAndPreservesFileAndIndex() {
+        val audio = File(root, "tampered.mp3").apply { writeBytes(validMp3()) }
+        val index = privateFile("metadata").apply {
+            writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+        }
+        audio.appendBytes(byteArrayOf(0x01, 0x02, 0x03))
+
+        assertTrue("Tampered copy must not be exposed as playable", store.all().isEmpty())
+        assertNotNull("Integrity failure must be visible to the caller", store.storageWarning())
+        assertTrue("Tampered bytes must be preserved for diagnosis", audio.isFile)
+        assertTrue("Index must be preserved for recovery", index.isFile)
+    }
+
+    @Test
+    fun findAnyRejectsSameLengthTamperingAndPreservesAudio() {
+        val bytes = validMp3()
+        val audio = File(root, "same-size-tampered.mp3").apply { writeBytes(bytes) }
+        privateFile("metadata").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+        val changed = bytes.copyOf().apply { this[lastIndex] = (this[lastIndex].toInt() xor 0x01).toByte() }
+        audio.writeBytes(changed)
+
+        assertEquals(null, store.findAny("request-1"))
+        assertNotNull(store.storageWarning())
+        assertTrue(audio.isFile)
+    }
+
+    @Test
+    fun allAcceptsIntactAudioAfterIndexBackupRecovery() {
+        val bytes = validMp3()
+        val audio = File(root, "recovered-intact.mp3").apply { writeBytes(bytes) }
+        privateFile("metadata").writeText("{ invalid primary")
+        privateFile("indexBackup").writeText(indexJson(audio, expiresAt = System.currentTimeMillis() + DAY_MS))
+
+        val recovered = store.all()
+
+        assertEquals(1, recovered.size)
+        assertEquals(sha256(bytes), recovered.single().sha256)
+        assertEquals(null, store.storageWarning())
+        assertTrue(audio.isFile)
+    }
+
     private fun privateFile(fieldName: String): File {
         val field = OfflineRequestStore::class.java.getDeclaredField(fieldName)
         field.isAccessible = true
