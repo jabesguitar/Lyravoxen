@@ -74,7 +74,7 @@ Android 16 QPR3 connected-display desktop sessions are available only on support
 ## Current implementation status
 - Initial shell and launcher/dock/start menu were introduced in commit 26c0b195c8380cade18f9d574446b8290eb2039b.
 - That commit's CI #326 failed at compile due to missing Compose Box import (three unresolved Box references). No APK was generated and tests did not run.
-- Fix commit: 3969fa177d84337400d5bd28f8c227c3b41c0fd1 adds the missing import. CI #327 run 47268265723 is queued at the time of this document; not yet validated.
+- Fix commit: 3969fa177d84337400d5bd28f8c227c3b41c0fd1 adds the missing import. CI  #327 run 47268265723 is in progress; Kotlin/Compose compile active at the time of this document; not yet validated.
 - The shell is a foundation, not the final design. Unicode glyph placeholders, duplicated rail/dock navigation, hardcoded status and static cards require refinement before visual acceptance.
 - User's Appetize feedback remains binding: prior Android UI looked like a basic Windows remote-control panel; the real desktop design was missing and must be visibly elevated.
 
