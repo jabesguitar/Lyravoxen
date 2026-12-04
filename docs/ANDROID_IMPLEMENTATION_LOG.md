@@ -1,3 +1,15 @@
+## 04/12/2026 — Build #280 aprovada e Frame Health no monitor externo
+
+- #280 / run 47246454914 / SHA 80b282c: SUCCESS, 59 unitários + 24 instrumentados = 83/83; zero falhas, erros ou ignorados. APK artifact 15793573924; reports artifact 15794737890; APK SHA-256 f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658.
+- MainActivity/DataStore integration aprovada no #280. minSdk23 preservado.
+- Identificada lacuna: JankStats monitorava só Window da MainActivity. Agora ExternalDesktopController cria FrameHealthMonitor para Window da Presentation, finaliza no dismiss/ON_STOP, salva snapshot e registra resumo apenas em debug.
+- Commits: 7fa4354 (monitor externo), 89e920f (probe lifecycle), a309404 (teste instrumentado start/stop).
+- Runs #281/#282/#283 em andamento na última consulta; ainda sem aprovação para esta etapa.
+- Próximo: fechar CI; depois tratar independência real da Presentation em relação ao lifecycle do telefone via Activity externa API26+, Presentation fallback API23–25.
+- Checkpoint: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD280-EXTERNAL-FRAME-HEALTH.md.
+
+---
+
 # Registro de implementação Android/DeX
 
 ## 2026-12-02 — primeira implementação da área de trabalho adaptativa
