@@ -947,3 +947,48 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 - Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
 - Progresso global permanece 42% até CI #310 e integração maior.
 - HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.
+
+## 04/12/2026 — Build #310 aprovada e barramento tipado iniciado
+
+**Branch:** `feature/android-foundation`  
+**HEAD documental confirmado:** `22c35001389d6d9aa836aeccec5f1539291c2687`  
+**Último código Android validado:** `32c8e0c45338e24ca029ca967f940ae602349462`  
+**Build #310:** [run 47254342528](https://github.com/jabesguitar/Lyravoxen/actions/runs/47254342528) — SUCCESS. O SHA do run coincide com o código validado e é pai imediato do HEAD documental.
+
+### Evidências #310
+- Job único `Build Android APK`: completed / success.
+- Kotlin/Compose compile: step concluído; log completo aponta `BUILD SUCCESSFUL`.
+- Instrumentação: emulador secundário iniciou e concluiu 24 testes; step terminou success.
+- APK: `assembleDebug` SUCCESS; artifact `15803712644`, ZIP 16.690.916 bytes, SHA-256 `d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61`.
+- Relatórios: artifact `15803752648`, ZIP 101.945 bytes, SHA-256 `04678d659c95e05df7c8bf26313c93e79fa4c19341a328fe6912e504bcd30cc1`.
+- XMLs incluídos (83 arquivos); contagem total unitária ainda precisa ser extraída diretamente do XML. Não registrar 91/91 como #310 até essa inspeção.
+- Não há falha funcional reportada. Avisos de depreciação Node.js 20 nas actions são manutenção de CI e não falha APK.
+
+### Código presente e estado
+- `ExternalDesktopActionBus` usa Channel BUFFERED/receiveAsFlow sem referência UI, com `SelectWorkspace` e `StepLyricsBlock`.
+- Activity externa despacha essas ações, mas ainda muta o `ExternalDesktopSessionStore` diretamente e depende da MainActivity para propagar parte do estado; próxima correção deve eliminar a autoridade dupla.
+- `DesktopSnapshot` cobre dados básicos de Letras, Bíblia, Próxima, Pedidos e áudio; não há ainda `DesktopUiState` completo nem repository de aplicação unificado.
+- Repositórios reais localizados: `BibleRepository`, `CloudRequestsClient/CloudRequestStore`, `OfflineRequestStore`. Pedidos usam bearer token/ACKs; biblioteca offline impõe HTTPS, MIME, validação de arquivo e TTL 7/14/30 dias. Preservar todas essas políticas.
+- Áudio continua usando MediaController para a LocalAudioService existente; não criar segundo player ou sessão.
+
+### Próxima fatia obrigatória
+1. Inspecionar XML do artifact #310 para total unitário + 24 instrumentados, falhas/erros/ignorados.
+2. Refatorar o barramento em contrato de ações por domínio e separar reducer/dispatcher do repository; evitar comandos sem consumidor quando MainActivity está parada.
+3. Criar repository Application-scoped construído com applicationContext, StateFlow imutável e ações assíncronas em IO; não guardar Activity/lambda/contexto visual.
+4. Integrar primeiro Letras e seleção de workspace; depois Bíblia; depois Pedidos (preservar token/ACK/version/merge); depois Offline (SAF, TTL, MIME, path gerenciado); depois remote control.
+5. Migrar MainPanel para receber DesktopUiState + dispatcher sem duplicar efeitos colaterais. Manter MediaController ligado à sessão única.
+6. Incluir testes puros de reducers, validação de ações e lifecycle em lote, então CI completa.
+
+### Progresso
+O roadmap anterior dizia 42% com P0 57%, P1 45%, P2 23%, P3 0%. #310 confirma o barramento inicial e CI verde, mas não completa MainPanel, domínio completo ou hardware. Para manter honestidade, não recalculado até revisar as fórmulas/itens do roadmap e XML #310. Nenhum aparelho físico foi homologado.
+
+```text
+Global: último valor registrado 42% — não recalculado após #310
+P0 Estabilidade       57%  [█████▌----] (último registro)
+P1 Fluxos essenciais  45%  [████▌-----] (último registro)
+P2 Paridade ampliada  23%  [██▎-------] (último registro)
+P3 Homologação física  0%  [----------]
+Base: 04/12/2026, feature/android-foundation, code 32c8e0c, docs HEAD 22c3500, run 47254342528.
+```
+
+
