@@ -138,6 +138,7 @@ class ExternalDesktopController(
 
     /** Last external-window frame counters, exposed only to instrumentation tests. */
     internal fun lastFrameHealthSnapshotForTest(): FrameHealthSnapshot? = lastFrameHealthSnapshot
+    internal fun isExternalFrameHealthTrackingForTest(): Boolean = presentationFrameHealthMonitor != null
 
     private fun startPresentationFrameTracking(value: DesktopPresentation) {
         stopPresentationFrameTracking()
