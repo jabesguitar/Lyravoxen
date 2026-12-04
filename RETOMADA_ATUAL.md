@@ -1831,3 +1831,11 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 **Nova auditoria de risco P1-06 (não corrigida ainda):** em MainActivity, a coleta de `ExternalDesktopActionBus.commands` e a carga inicial de `requests = requestStore.all()`/biblioteca offline são LaunchedEffects independentes. Como o consumidor pode receber comando antes da conclusão da carga, a busca imediata por requestId pode retornar vazio e descartar uma ação válida. Corrigir com gate de readiness para Requests e Offline; aguardar o carregamento inicial antes de processar cada classe de comando. Em falha de leitura, liberar o gate com estado de erro explícito sem remover pedido/inbox. Criar teste unitário do gate e instrumentado de integração, preservando ACK.
 
 **Não fazer push de código enquanto #369 estiver ativa**, pois o workflow usa concurrency cancel-in-progress. A métrica permanece 42%, ganho funcional aceito nesta conversa 0,00 p.p.; meta +5,00 p.p. ainda não cumprida.
+
+
+## RESULTADO POSTERIOR — CI #369 / CORREÇÃO #370
+
+- #369: compile SUCCESS; instrumentação 37/38; falha única é Enter não ativar item já focado. Request SaveOffline callback e buffer de comando passaram.
+- Artifact reports `15866210821`, 241.293 bytes, digest `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`; APK SKIPPED.
+- Commit #370: `cfb1f030c1051d66c3be15117d14fc563f411704`, intercepta KeyUp Enter. Aguardar CI #370.
+- Progresso global permanece 42%; ganho funcional aceito ainda 0,00 p.p.; fluxo ainda precisa gate integral e integração Requests/Offline real.
