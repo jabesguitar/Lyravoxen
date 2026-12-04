@@ -1,0 +1,220 @@
+# Lyravoxen Android — Arquitetura, pesquisa open source e aceleração
+
+**Data:** 04/12/2026  
+**Branch:** `feature/android-foundation`  
+**Escopo:** Android APK, desktop externo independente, estabilidade, áudio e compatibilidade com aparelhos modestos.  
+**Regra:** não alterar `main`, não misturar Windows, não introduzir serviço pago sem aprovação e não reduzir testes para acelerar CI.
+
+## 1. Estado validado no início deste checkpoint
+
+- Build #310 — sucesso, código `32c8e0c45338e24ca029ca967f940ae602349462`.
+- APK #310 SHA-256: `d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61`.
+- Relatórios de testes #310 disponíveis; contagem total ainda não reextraída neste checkpoint.
+- Build #311 — falhou na etapa agregada de compilação/testes, mas a compilação Kotlin passou. O relatório foi baixado e analisado: 70 testes unitários, 69 aprovados, 1 falha, 0 erros e 0 ignorados. A falha foi `typedDesktopActionsAreDeliveredWithoutRetainingUiOwners`: o Channel recebeu `StepLyricsBlock(delta=1)` residual quando o teste esperava `SelectWorkspace("Bíblia")`. Isso demonstrou que o canal buffered podia preservar eventos entre consumidores/testes sem identidade de sessão.
+- Build #311 não chegou aos testes instrumentados nem à geração do APK.
+- Artefato de relatórios #311: ID `15804995758`, SHA-256 `28444ab8ede431fd0bc1777b3b0bed97c1bd4569b3cb1f00a44e454f76c5e099`, expira em 18/12/2026.
+
+## 2. Código alterado nesta etapa
+
+Commits na branch:
+- `d999ede31039b9a75b069b0c79de952f44b7babe` — reducer process-scoped para seleção de workspace e avanço de bloco.
+- `350e1e4375045d7dca3dfaa05a646a13d4eba721` — comandos tipados deixam de depender de Channel buffered; StateFlow é a via de entrega durável.
+- `5bc60bb0755a226147561dab2c067bc7a85d6d21` — MainActivity passa a observar o snapshot compartilhado.
+- `9aa5d372e1ea9206870fbd016176b82cb3367c34` — testes atualizados para estado compartilhado e limites.
+- `18044ad9f3424f93a320228279cecc7e48b7aece` — correção do import de ExternalDesktopSessionStore; HEAD de código conhecido neste checkpoint.
+
+### Comportamento implementado
+- `ExternalDesktopActionBus.dispatch()` encaminha comandos tipados diretamente ao reducer process-scoped.
+- `ExternalDesktopSessionStore.snapshot` (`StateFlow<DesktopSnapshot>`) passa a ser a fonte compartilhada observável.
+- MainActivity observa o estado compartilhado mesmo quando não há evento enfileirado; sincroniza workspace, bloco ativo e texto projetado.
+- ExternalDesktopActivity segue consumindo o snapshot e aplicando comandos pelo reducer.
+- Áudio continua fora desse estado: a única autoridade de reprodução permanece `LocalAudioService` / MediaSession / ExoPlayer.
+- Testes adicionados/reescritos: coletor tardio, emissão de estado, avanço de bloco sem MainActivity, limites de índice, ciclo de vida e fechamento manual.
+
+### Limites ainda existentes
+- Isto ainda NÃO é um DesktopRepository completo com estado imutável abrangente, operações assíncronas, busy/error e escopos de aplicação.
+- MainActivity ainda possui estado Compose local amplo e lógica de negócio concentrada em um arquivo grande.
+- ExternalDesktopController ainda possui callbacks e estado próprio para Presentation fallback.
+- A sincronização bidirecional integral de Bíblia, Pedidos, Offline, Próxima e controles remotos ainda não está migrada.
+- A mudança mais recente precisa de CI verde antes de ser considerada concluída.
+
+## 3. Build de validação atual
+
+- Build #315 — run `47256821876`, commit `18044ad9f3424f93a320228279cecc7e48b7aece`.
+- URL: https://github.com/jabesguitar/Lyravoxen/actions/runs/47256821876
+- Status no momento deste checkpoint: em andamento.
+- As builds #312, #313 e #314 foram canceladas porque commits sucessivos na mesma branch dispararam execuções substituídas; #315 é a execução relevante para o HEAD atual.
+- Não declarar aprovação, APK ou testes instrumentados antes do resultado final da #315.
+
+## 4. Pesquisa open source e decisões tecnológicas
+
+A pesquisa deve orientar implementação por evidência, não adição indiscriminada de dependências.
+
+### 4.1 Referências prioritárias
+1. **Android official performance samples** — https://github.com/android/performance-samples  
+   Exemplos de Macrobenchmark, Microbenchmark, JankStats, recomposition tracing, Perfetto e geração de Baseline Profiles. Licença Apache-2.0. Usar como padrão para medir cold start, navegação, rolagem, composição e jank.
+2. **Android adaptive apps samples** — https://github.com/android/adaptive-apps-samples  
+   Referência para layouts adaptáveis em telefone, tablet, desktop windowing e diferentes tamanhos de tela. Reaproveitar princípios de UI adaptativa, sem confundir WindowManager/foldables com API de monitor externo.
+3. **Android platform samples — WindowManager** — https://github.com/android/platform-samples/tree/main/samples/user-interface/windowmanager  
+   Referência de integração Jetpack WindowManager. Útil para postura/foldables e janelas; não substitui DisplayManager, Presentation ou ActivityOptions.setLaunchDisplayId.
+4. **Digi Secondary Display sample** — https://github.com/digi-embedded/android-sample-secondarydisplay  
+   Exemplo focado em controlar conteúdo em display secundário via APIs nativas. É antigo e voltado a hardware SBC específico; usar apenas como referência conceitual, nunca copiar sem revalidar APIs e licença.
+5. **ScreenMaster** — https://github.com/Inokinoki/ScreenMaster  
+   Referência comunitária de DisplayManager, ActivityOptions.setLaunchDisplayId e multi-display. Auditar licença, compatibilidade e comportamento real antes de aproveitar código.
+6. **AndroidX Media3** — https://github.com/androidx/media  
+   Fonte primária para MediaSessionService, MediaController e ExoPlayer. A documentação do Media3 recomenda normalmente um único serviço de sessão por app. Preservar a arquitetura de player único.
+7. **Microsoft Surface Duo samples** — https://github.com/microsoft/surface-duo-window-manager-samples  
+   Exemplos de dual-screen/foldable com WindowManager. Aplicar apenas conceitos de adaptação de layout, não assumir que cria HDMI ou desktop externo.
+
+### 4.2 Documentação oficial que orienta decisões
+- Android architecture recommendations: https://developer.android.com/topic/architecture/recommendations
+- WindowManager / Presentation: https://developer.android.com/reference/android/view/WindowManager
+- Macrobenchmark: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview
+- Baseline Profiles: https://developer.android.com/codelabs/android-baseline-profiles-improve
+- Media3 MediaSessionService: https://developer.android.com/reference/androidx/media3/session/MediaSessionService
+
+### 4.3 Estratégia de estabilidade e desempenho
+- Macrobenchmark em build próxima de release para startup, troca de abas, atualização de letra, scrolling e interação com monitor.
+- Baseline Profile só depois de journeys estáveis e medição comparativa; não alegar ganho sem benchmark.
+- JankStats e Perfetto para frame timing, frozen frames, main-thread stalls e recomposição.
+- StrictMode somente em debug; manter verificação de I/O/rede na main thread.
+- WorkManager para limpeza offline periódica e tarefas adiáveis; não usar para playback contínuo nem para polling em intervalos abaixo do mínimo do sistema.
+- LeakCanary apenas em debug/testes, nunca no APK release.
+- Testes de memória, lifecycle, hot-plug, display desligado, retorno de Activity, áudio durante troca de display e thermal throttling.
+- Não manter Activity, View, Context visual, callbacks de Composable ou Presentation em singletons/repositórios.
+- Operações de rede/arquivos em Dispatchers.IO; CPU pesada em Default; atualização de UI via StateFlow e coleta lifecycle-aware.
+- Não adicionar Firebase, serviços de analytics ou crash reporting pagos/externos sem autorização.
+
+## 5. Arquitetura alvo
+
+### 5.1 Estado compartilhado
+Criar `DesktopRepository` com escopo de processo/Application, contendo:
+- `StateFlow<DesktopUiState>` imutável;
+- reducer único de intents tipadas;
+- estado de navegação/workspace;
+- conteúdo de letra e índice de bloco;
+- referência e texto bíblico carregado;
+- fila/status de pedidos e biblioteca offline em metadados;
+- estado remoto e diagnóstico;
+- estado de operação `isBusy`, erro recuperável e timestamp de atualização;
+- comandos de áudio enviados ao MediaController/MediaSession, nunca criar player dentro do repositório.
+
+O repositório mantém apenas dados e dependências application-scoped. Activities/Presentation são consumidores e despachantes de intents; não são armazenadas.
+
+### 5.2 Ciclo de vida e displays
+- API 23–25: manter Presentation fallback.
+- API 26+: tentar Activity em display secundário quando a plataforma autorizar; fallback para Presentation.
+- Monitorar DisplayManager, estado, remoção, reconexão, densidade e modo.
+- Evitar duas superfícies externas simultâneas; preservar política de dismissal manual.
+- Não prometer saída de vídeo em telefone/adaptador que não exponha display ao Android.
+- DisplayLink Direct continua candidato sujeito a SDK, licença, suporte ARM64, custo e homologação; não integrar até autorização e confirmação de termos.
+- Receptor local Web permanece alternativa de rede e não equivale a HDMI/USB.
+
+### 5.3 Mídia
+- Uma única instância ExoPlayer dentro de LocalAudioService/MediaSession.
+- UI do telefone e desktop externo usam MediaController.
+- Cobrir áudio em background, perda/ganho de foco, headset, Bluetooth, fila, falha de fonte, retomada e encerramento do serviço.
+- Nunca criar um segundo player para o monitor externo.
+
+## 6. Plano de execução priorizado
+
+### P0 — integridade do estado compartilhado
+1. Fechar #315; corrigir todas as falhas sem remover testes.
+2. Cobrir concorrência e lifecycle do StateFlow/reducer; definir comportamento para blocos vazios, letras substituídas e comandos rápidos.
+3. Consolidar DesktopRepository e DesktopUiState Application-scoped.
+4. Remover callbacks de UI de singletons e evitar retenção de Activities.
+5. Garantir estado coerente com MainActivity STOPPED/destruída e ExternalDesktopActivity ativa.
+6. Criar testes de processo/lifecycle e instrumentados de comandos nos dois sentidos.
+
+### P1 — fluxos verticais
+1. Letras: seleção, edição, sincronização, bloco ativo e pré-carregamento.
+2. Bíblia: versão, livro, capítulo, texto e referência em ambas as telas.
+3. Pedidos: sincronização, ACK seguro, fila e estados de erro.
+4. Offline: download/importação, hash, TTL, expiração e reprodução.
+5. Próxima música e controle remoto.
+6. Estado de áudio refletido nas duas telas via MediaController.
+
+### P2 — estabilidade/performance
+1. Macrobenchmark de inicialização e jornadas essenciais.
+2. Baseline Profile com jornadas comprovadas.
+3. JankStats/Perfetto para frames e travamentos.
+4. Thermal guard e política adaptativa de carga em aparelhos modestos.
+5. Teste de memória/GC e ausência de leaks.
+6. Redução de APK e startup sem retirar funcionalidades essenciais.
+
+### P3 — homologação e distribuição
+1. Matriz física: Moto G7 Play, G9 Play, G32, Redmi Note 13 e Samsung antigo (modelo a identificar).
+2. Cabos/adaptadores USB-C DP Alt Mode, HDMI, hubs, mouse/teclado e energia.
+3. Hot-plug, tela apagada, rotação, densidade, áudio e uso prolongado.
+4. Receptor em TV/TV Box pela rede.
+5. Teste de instalação/atualização APK, ícone, permissões, backup e recuperação.
+6. Assinatura de release, política de privacidade e checklist de publicação.
+
+## 7. Comandos de execução e validação
+
+No GitHub Actions:
+- Workflow: https://github.com/jabesguitar/Lyravoxen/actions/workflows/android-build.yml
+- Branch: `feature/android-foundation`
+- Validar primeiro: `Build Android APK` para o SHA exato do commit.
+- Exigir compile, unit tests, instrumented tests de display secundário, assembleDebug e upload de relatórios/APK.
+
+Localmente, em ambiente Android configurado:
+```bash
+cd android
+./gradlew :app:clean :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:lintDebug
+```
+Para medições futuras, somente após adicionar/configurar o módulo benchmark:
+```bash
+./gradlew :macrobenchmark:connectedCheck
+```
+Perfetto e adb para diagnóstico físico:
+```bash
+adb shell dumpsys activity activities
+adb shell dumpsys display
+adb shell dumpsys media_session
+adb shell dumpsys meminfo com.lyravoxen.android
+adb shell dumpsys thermalservice
+adb shell perfetto -o /data/misc/perfetto-traces/lyravoxen.perfetto-trace -t 15s sched freq idle am wm gfx view binder_driver
+```
+Os comandos de benchmark/Perfetto acima são roteiro futuro; não declarar que foram executados até haver logs/artefatos.
+
+## 8. Progresso honesto
+
+**Último percentual global validado antes das alterações ainda não aprovadas: 42%.** Não elevar até #315 e os testes associados ficarem verdes e o roadmap ser recalculado.
+
+```text
+Global (último validado) 42%  ████████░░░░░░░░░░░░
+P0 Estabilidade           57%  ███████████░░░░░░░░░
+P1 Fluxos essenciais      45%  █████████░░░░░░░░░░
+P2 Paridade ampliada      23%  ████░░░░░░░░░░░░░░░
+P3 Homologação física      0%  ░░░░░░░░░░░░░░░░░░░░
+```
+
+A alteração de StateFlow está commitada, mas a porcentagem permanece congelada até validação. A meta de curto prazo registrada pelo usuário é superar 65% de conclusão real; isso exige fechar P0 e implementar fluxos verticais de P1, não apenas escrever documentação.
+
+## 9. Regras permanentes de continuidade e aceleração
+
+- Toda continuação começa lendo `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, este documento, roadmap, build index, arquitetura, migração, plano de testes e protocolo de qualidade.
+- Verificar o SHA atual da branch antes de editar; atualizar arquivos com SHA atual; conferir o novo HEAD após commit.
+- Executar trabalho real: investigar, implementar, testar, corrigir, repetir CI e registrar resultados.
+- Buscar referências open source e documentação oficial antes de adotar tecnologias; comparar licença, manutenção, minSdk, tamanho, consumo, segurança e compatibilidade.
+- Preferir tecnologias nativas Android/AndroidX e bibliotecas gratuitas/open source.
+- Não adotar dependência apenas por popularidade; justificar valor e custo de manutenção.
+- Nunca reduzir cobertura, desabilitar testes, marcar teste flaky como ignorado ou declarar sucesso sem evidência.
+- Separar concluído, em andamento, proposto e pendente. Ideias do ChatGPT não são aprovadas até confirmação do usuário quando envolverem custo, privacidade, SDK proprietário ou mudança de produto.
+- Atualizar progresso em percentual e gráfico apenas com critérios do roadmap e evidências.
+- Ao fim de cada etapa relevante, atualizar documentação GitHub e preparar checkpoint cronológico e compacto.
+- Ao se aproximar do limite de conversa, atualizar novamente todos os registros e fornecer comando de retomada integral.
+
+## 10. Próxima ação obrigatória
+
+1. Acompanhar a build #315 (`47256821876`) até conclusão.
+2. Se falhar, baixar artefato de relatórios, extrair XML e corrigir causa específica.
+3. Se passar, registrar testes unitários/instrumentados, artefatos, SHA-256 e expiração.
+4. Implementar o DesktopRepository real em pequenos lotes verificáveis, com testes antes de migrar telas.
+5. Migrar primeiro Letras/workspace; depois Bíblia, Pedidos, Offline, Próxima e controle remoto.
+6. Adicionar benchmark/performance somente quando houver módulo e baseline de medição.
+7. Atualizar todos os documentos de continuidade e progresso.
