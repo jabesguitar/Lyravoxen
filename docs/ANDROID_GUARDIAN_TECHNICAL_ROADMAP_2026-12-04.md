@@ -209,3 +209,33 @@ Há leitura síncrona na inicialização/composição e gravação `apply()` em 
 - Commits criados via integração GitHub nesta sessão não retornaram runs associados quando consultados; é necessário confirmar se o Actions foi disparado para os commits térmicos. Não usar o sucesso de #255 para validar código que foi commitado depois.
 - Não há acesso físico ao Moto G32, Note 13, Moto G9 Play, Moto G7 Play, Samsung antigo, dock HDMI/USB ou monitores; homologação fica pendente.
 - Nenhuma garantia de DeX independente em aparelhos que não exponham secondary-display Activity ou saída de vídeo compatível.
+
+
+## 13. Freeze Guardian — primeiro monitor de frames enviado (04/12/2026)
+
+Commits:
+- `0eddd7e`: adiciona androidx.metrics:metrics-performance 1.0.0.
+- `74022ad`: liga FrameHealthMonitor ao lifecycle de MainActivity.
+- `f2be385`: cria FrameHealthMonitor/FrameHealthCounters.
+- `bb7836c`: adiciona testes de agregação.
+
+Comportamento:
+- JankStats acompanha a Window da MainActivity quando ela está ativa.
+- Callback de frame executa apenas incrementos atômicos e comparação de máximo; não grava arquivo, não faz Log por frame, não aloca listas nem retém FrameData.
+- Agrega total de frames, jank frames, frames >=700ms e maior duração.
+- Ao parar a Activity, desativa tracking; em builds debuggable registra apenas um resumo agregado no Logcat.
+- Contadores são mantidos em memória e não contêm conteúdo pessoal.
+- A Window do Presentation/desktop externo ainda não é monitorada por esta implementação; integrar monitor próprio quando o desktop tiver Activity/task independente.
+
+Verificação auxiliar:
+- Stubs locais para Window/JankStats permitiram compilar FrameHealthMonitor e executar 6 assertions de FrameHealthCounters com kotlinc 1.9.0.
+- Testes JUnit foram adicionados, mas o Gradle/Android CI para estes commits ainda não foi confirmado.
+- A documentação oficial alerta que o callback ocorre por frame e, em API23, na main thread; por isso o callback precisa permanecer extremamente curto. Não mover I/O para o listener.
+
+Referências adicionais:
+- JankStats API: https://developer.android.com/reference/androidx/metrics/performance/JankStats
+- JankStats guide: https://developer.android.com/topic/performance/jankstats
+- Android Platform Samples (Apache-2.0): https://github.com/android/platform-samples — exemplos de APIs de plataforma; são demonstrações isoladas, não código pronto para produção.
+- Android Large Screen Codelabs (Apache-2.0): https://github.com/android/large-screen-codelabs — exemplos de suporte a telas grandes, teclado/mouse, resize e WindowManager.
+- AOSP ActivityOptions source: https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/java/android/app/ActivityOptions.java
+
