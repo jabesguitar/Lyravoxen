@@ -1068,3 +1068,15 @@ Auditoria do MainActivity e ExternalDesktopActivity encontrou publicação de sn
 
 ## Comando permanente de retomada
 Arquivo pronto para copiar na próxima conversa: `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`. Ele inclui protocolo de aceleração, regras de branch, leituras obrigatórias, status #316/#317, próximos lotes, tecnologias, comandos, restrições e metas de progresso.
+
+
+## Build #317 — concluída e aprovada — 04/12/2026
+
+- Run `47258413538`; URL https://github.com/jabesguitar/Lyravoxen/actions/runs/47258413538.
+- Código validado: `1a0bbde1b3283f79baa43b5cfe5fa98390044396`.
+- Resultado: 74 unitários + 24 instrumentados = **98/98 aprovados**, 0 falhas, 0 erros, 0 ignorados.
+- Kotlin/Compose, testes de display secundário, assembleDebug, upload APK e reports: SUCCESS.
+- APK artifact `15804568878`, ZIP 16,690,777 bytes, SHA256 `5ec327413d098b84059075ff1f4b1d014adeab87335845541b665bbc303fc843`, expira 18/12/2026.
+- APK extraído: 17,387,642 bytes, SHA256 `e899b3ffbf6c6c049fda5c1a9b9ab07493c5dc5e19488980ebc4e1d894a62d5a`.
+- Reports artifact `15804923929`, 113,180 bytes, SHA256 `d9ffaeb21add3f87f1ec5c1310dd1ba28cfb25e4a9b4d1f6f05fe57b30b7eaa9`, expira 18/12/2026.
+- Próximo lote P0/P2: DevicePowerRepository process-scoped com leases/ref-count, um AndroidPowerMonitor compartilhado por MainActivity, ExternalDesktopActivity e LocalAudioService enquanto toca; testes de referência; depois DesktopRepository/ DesktopUiState e updates por domínio.
