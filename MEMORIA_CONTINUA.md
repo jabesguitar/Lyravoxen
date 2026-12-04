@@ -7,6 +7,15 @@
 - Código Android anterior permanece no SHA #283 `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. O compare do branch a partir desse SHA identificou 45 commits documentais/continuidade antes desta fatia de código. Branch `feature/android-foundation`; não alterar `main`, Windows ou fazer merge.
 - Resultado global de conclusão permanece na última base confirmada: 40% estimado ponderado; não recalcular até a política passar no CI e haver novos critérios de saída satisfeitos.
 
+```text
+Progresso global: 40% concluído | 60% restante
+P0 Estabilidade       50%  [█████-----]
+P1 Fluxos essenciais  45%  [████▌-----]
+P2 Paridade ampliada  23%  [██▎-------]
+P3 Homologação física  0%  [----------]
+```
+
+
 ---
 
 ## 04/12/2026 — Build #283 aprovada; protocolo permanente e progresso registrados
