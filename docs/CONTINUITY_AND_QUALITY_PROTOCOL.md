@@ -118,3 +118,13 @@ A primeira Activity externa independente foi validada em #305 com 91/91 testes, 
 ## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
 
 Build #308 validou o desktop externo inicial com 91/91 testes, zero falhas e zero D8 Kotlin metadata warnings após alinhamento Kotlin/Compose 2.4.0. Progresso 42%. Próximo caminho crítico: extração do MainPanel para DesktopUiState + ações tipadas + repository Application-scoped; completar Pedidos/Offline; homologação física. Manter fallback Presentation API23–25 e não declarar paridade completa sem testes físicos.
+
+## 04/12/2026 — Build #310, confirmação e aceleração operacional
+
+- #310 / run 47254342528 / SHA de código 32c8e0c45338e24ca029ca967f940ae602349462 finalizou SUCCESS. O HEAD documental 22c35001389d6d9aa836aeccec5f1539291c2687 é o commit docs-only imediatamente acima dele.
+- Steps concluídos: Kotlin/Compose compile, instrumentação no emulador (24 testes), assembleDebug, publicação APK e relatórios.
+- Artifact APK 15803712644; reports 15803752648. XML detalhado precisa ser lido para registrar a contagem total unitária, sem inferir contagem apenas pelo número de arquivos XML.
+- Aceleração: preferir um commit de código por domínio vertical, com código+testes+docs no mesmo lote; usar caches e concorrência por ref já configurados; não criar commits sucessivos de um único arquivo se não houver necessidade. Após cada lote, executar CI completo no SHA exato.
+- Antes de novas ações, confirmar se MainActivity está ativa; o fluxo atual não pode depender dela como único consumidor de comandos. A fonte de verdade deve ser um repository process/Application-scoped, com reducers idempotentes e Estado observável por ambas as Activities.
+- Comandos de rede/arquivo devem ser suspensos/IO e manter os contratos de segurança existentes; não executar no Main thread.
+
