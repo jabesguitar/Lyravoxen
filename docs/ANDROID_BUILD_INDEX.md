@@ -1594,3 +1594,18 @@ Na revisão pós-diff foi detectada uma regressão potencial: total RAM desconhe
 | #362 | `118d4f3c49877d47084f19125877e5e1378c5f57` | Instrumentação em execução na última consulta | Produção Kotlin/Compose e unit tests passaram; KVM/TCG setup passou; API35 instrumented em andamento; APK e artifacts pendentes. [Run #362](https://github.com/jabesguitar/Lyravoxen/actions/runs/47377113719). |
 
 Não usar #359–#361 como evidência de APK. #362 só será aprovado após instrumentação, assembleDebug, upload APK/reports, contagens e hashes.
+
+
+## 04/12/2026 — CI #365 fechada: falhas instrumentadas em foco e ação offline
+
+- Run #365: `47380333362`, SHA `f5cfdd91cf22fbf26309737476711079a8d82645`, conclusão FAILURE.
+- Passaram: checkout, JDK17, Android SDK, emulator package, Gradle, Kotlin/Compose production compile e KVM/TCG setup.
+- Instrumentação executou 37 testes; 2 falharam e 0 foram ignorados:
+  - `DesktopWorkspaceInteractionInstrumentedTest.railItemSupportsKeyboardFocusAndEnterActivation`: falha `Focused = true`; semântica reportada `Focused = false`.
+  - `DesktopWorkspaceInteractionInstrumentedTest.requestsWorkspaceDispatchesExistingRequestCommands`: resultado esperado continha `SaveRequestOffline(request-1)`, mas callback observado recebeu apenas Prepare/Add/Open.
+- APK generation/upload foram SKIPPED devido à falha instrumentada. Não há APK #365.
+- Relatórios artifact ID `15863043502`, 235,492 bytes; ZIP SHA-256 `5f4eab54f9955d1435e319b6f91eb337133b7ebdc7a1b88fff02a1893397cabc`.
+- Diagnóstico: foco deve ter alvo explicitamente focável e manter ativação Enter; ação offline possui callback na UI e comando tipado em `ExternalDesktopActionBus`, mas ainda precisa prova de integração ponta a ponta. O teste de UI isolado não deve ser confundido com consumidor da Activity.
+- Correção inicial de foco commit `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1`: `DesktopRailItem` usa alvo explícito `.focusable()` antes de `.clickable()`; pendente CI.
+- Ajuste de contrato/teste commit `6e5798e598c9bb595913b0746a5283f5669d7691` e teste de entrega pendente commit `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`. Ainda não há run associada disponível no momento deste checkpoint; verificar HEAD e Actions.
+- Progresso funcional aceito permanece 42%; ganho desta conversa = 0 p.p. Até CI verde, não creditar Start, foco, Pedidos/Offline ou cache adaptativo.
