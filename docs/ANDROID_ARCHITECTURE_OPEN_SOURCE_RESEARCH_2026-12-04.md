@@ -40,7 +40,8 @@ Commits na branch:
 
 ## 3. Build de validação atual
 
-- Build #315 — run `47256821876`, commit `18044ad9f3424f93a320228279cecc7e48b7aece`.
+- Build #315 — run `47256821876`, commit `18044ad9f3424f93a320228279cecc7e48b7aece`, cancelada antes de concluir por correção adicional do teste.
+- Build #316 — run `47257311688`, commit `f6843a2f65c2bf53028d90c7184f54638129be67`, em andamento.
 - URL: https://github.com/jabesguitar/Lyravoxen/actions/runs/47256821876
 - Status no momento deste checkpoint: em andamento.
 - As builds #312, #313 e #314 foram canceladas porque commits sucessivos na mesma branch dispararam execuções substituídas; #315 é a execução relevante para o HEAD atual.
