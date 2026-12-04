@@ -67,3 +67,23 @@ O percentual global é a soma ponderada das fases. Registrar percentual inicial,
 - Faixa de busca: **+5 a +10 p.p.**
 - O próximo resultado funcional só será contabilizado após os critérios de aceite e validação correspondentes.
 - Próxima entrega de produto já preparada: busca real do menu Iniciar do desktop (filtrar seções e apps, permitir ações e testar estados de carregamento/sem resultados), preservando a busca independente do app drawer.
+
+
+## Estimativa de capacidade por tipo de lote (planejamento, não crédito automático)
+
+As faixas abaixo são estimativas de quanto cada pacote pode representar no total do roadmap quando estiver realmente concluído e aceito. Não devem ser somadas sem revisar dependências e pesos; servem para montar lotes que alcancem a meta sem inflar o painel.
+
+| Pacote de entrega | Faixa potencial no total |
+|---|---:|
+| Busca do Start com resultados reais de seções/apps, ações e estados vazios/carregando | +0,5 a +1,0 p.p. |
+| Navegação completa de teclado, mouse e trackpad, foco previsível e testes de interação | +0,5 a +1,5 p.p. |
+| Dock, favoritos, relógio/estado e persistência realmente funcionais | +1 a +2 p.p. |
+| Integração completa do DesktopRepository, patches de estado e ciclo de vida seguro entre telefone/desktop | +2 a +4 p.p. |
+| Um fluxo P1 completo (por exemplo, Pedidos/ACK/offline ou Letras/sincronização), ligado à UI real e testado ponta a ponta | +1,5 a +3 p.p. |
+| Um segundo fluxo P1 integrado no mesmo lote, compartilhando a arquitetura já pronta | +1,5 a +3 p.p. |
+| Camada de adaptação LITE/BALANCED/PREMIUM integrada a cache, carga visual e recuperação de memória/thermal | +1 a +2 p.p. |
+| Homologação física de uma matriz de dispositivos/monitores, apenas quando os aparelhos estiverem disponíveis | +0,5 a +2 p.p. |
+
+**Como alcançar a meta:** combinar um lote estrutural (por exemplo, DesktopRepository) com um ou dois fluxos completos pode produzir +5 a +7 p.p. reais. Para chegar a +8–10 p.p., será necessário concluir vários critérios de alto peso de P0/P1, integrar mais de um fluxo e passar os gates na mesma janela de trabalho. Somente Start search, ou somente ajustes visuais, não justificam +5 p.p.
+
+Essas faixas são estimativas iniciais. Na próxima reconciliação do roadmap, converter cada pacote em critérios numerados com peso fixo, para que o ganho possa ser calculado sem estimativa subjetiva. Até essa reconciliação, o painel global permanece 42%.
