@@ -93,3 +93,69 @@ Android 16 QPR3 connected-display desktop sessions are available only on support
 - Material 3 Adaptive is the official route for canonical adaptive panes and window-size classes. Evaluate it only after inspecting compatible versions/minSdk and actual benefit; do not blindly add dependencies while the shell/CI baseline is unstable. Existing Compose primitives can cover the initial desktop shell.
 - References: https://developer.android.com/develop/ui/compose/resources ; https://developer.android.com/jetpack/androidx/releases/compose-material3 ; https://developers.google.com/fonts/docs/material_symbols ; https://github.com/google/material-design-icons
 - This supports the user's preference for premium, consistent icons without importing a large icon pack or making the APK heavy.
+
+## DeX-inspired adaptive desktop mode — user requirement added 04/12/2026
+
+The user wants the Android app to recognize a compatible external display when an HDMI/USB-C adapter is connected, assess the phone's capability, and automatically open a desktop workspace. The desktop should remain beautiful, modern, elegant, sophisticated, minimal and easy to use on all supported devices, while reducing unnecessary workload on modest phones to limit heat and battery use.
+
+### Product decision: one identity, adaptive presentation
+Do NOT create three unrelated desktop designs. Keep one coherent design system, typography, icon family, interaction model and information architecture. Adapt layout to the actual available app window/display size, and adapt visual/performance budget independently:
+- LITE: same desktop identity; simpler background (static/low-cost), no blur/heavy shaders, minimal motion, smaller bounded icon cache, lazy app icon decoding, conservative preloading and limited concurrent expensive tasks. Preserve readability, shortcuts, dock, search and core workflow.
+- BALANCED: standard desktop composition, moderate transitions, bounded prefetch and normal multitasking budget.
+- PREMIUM: same design language, fuller desktop canvas, more optional workspace panes/animations only when measured performance and thermal headroom allow it.
+- Window-size class determines layout geometry (compact/medium/expanded/large/extra-large), not the device's marketing tier. A modest phone connected to a 1080p monitor can still use the full external desktop canvas, while using the LITE rendering budget. A powerful phone in a narrow window should not force a desktop layout.
+- Do not lower output resolution arbitrarily or shrink UI to "save pixels"; reduce expensive effects, overdraw, decode/preload work, animation and concurrency. Respect Android display density and monitor mode. Never make text tiny.
+
+### Automatic connection flow
+1. App is running visibly; DisplayManager listener is registered.
+2. Adapter/dock/display link makes Android expose a valid logical external display eligible for presentation.
+3. OnDisplayAdded / OnDisplayChanged re-queries DisplayManager and selects an eligible presentation display (never assume every added display is external).
+4. Detect device capability profile once at startup and refresh it when meaningful conditions change; compute the UI performance budget.
+5. Query live display bounds/density/mode; calculate window-size class independently from performance tier.
+6. Open the Lyravoxen-owned external desktop automatically on the eligible display. Prefer supported secondary-display Activity where the platform/OEM permits it; fall back to Presentation. Do not start a competing second audio engine.
+7. On display removal, close/recover gracefully, retain phone session and audio, and avoid stale display references.
+8. If app is backgrounded, do not force an Activity launch against Android background-start restrictions. Show a notification/entry point or wait until the user returns, depending on supported system behavior. If the app is visible, automatic opening can proceed.
+9. If a cable/adapter does not expose a logical display, do not claim HDMI desktop detection. Show a truthful explanation; USB-C connector presence alone is not proof of DP Alt Mode or video output.
+
+### Device capability assessment — no model-name guessing
+Use a conservative capability score/profile built from:
+- ActivityManager.isLowRamDevice()
+- ActivityManager.MemoryInfo.totalMem and availMem/lowMemory (API 16+, minSdk23 compatible)
+- ActivityManager.memoryClass; treat largeMemoryClass only as app heap budget, NOT physical RAM.
+- available CPU core count/ABI only as secondary hints, not as sole classifier
+- screen/display/window metrics, refresh rate and actual available display bounds
+- API capabilities and OEM/platform support for external Activity/windowing
+- live thermal state/headroom where available (PowerManager thermal APIs API29+/30+), with graceful fallback on older APIs
+- current memory pressure and battery saver state where relevant
+Do not rely on device marketing name or a hard-coded whitelist. Do not infer GPU power from wide-gamut support. Use stable conservative thresholds and tests; allow dynamic downgrade from PREMIUM to BALANCED/LITE when memory pressure or thermal conditions rise, with hysteresis/debounce to avoid tier flapping. Upgrading can wait until the device is cool/stable.
+
+### Current implementation evidence (inspect current branch before changing)
+- ExternalDesktopController already implements DisplayManager.DisplayListener, registers it in start(), re-queries presentation displays, handles onDisplayAdded/onDisplayChanged/onDisplayRemoved and calls openIfAvailable(). When the host lifecycle is STARTED, it automatically opens a supported secondary-display Activity or Presentation. This is the beginning of the requested plug-and-open flow, not yet a complete DeX product.
+- Current ExternalDesktopController dismisses Presentation on host ON_STOP; this is a known independence/lifecycle issue. A separate Activity path is attempted only on supported API/OEM combinations; keep Presentation fallback.
+- DesktopPerformanceProfile exists, but its current detect() uses lowRam + memoryClass and (API S + largeMemoryClass >= 256) for PREMIUM. This is not a robust physical-RAM/thermal-aware classification. Fix it using MemoryInfo.totalMem and conservative evidence, then add tests. Do not confuse largeMemoryClass with device RAM.
+- Do not implement the new profile algorithm while build #327 is running; close CI first.
+
+### Thermal-aware behavior
+- Use PowerManager.addThermalStatusListener from API29 and getThermalHeadroom only API30+; avoid frequent polling (headroom sensor is slow-moving and calls too often can return NaN).
+- When thermal state/headroom worsens: stop optional animation, defer icon preloads, reduce nonessential background work and concurrent decode, but never stop audio, break lyrics projection, or make essential controls disappear.
+- Avoid asserting this guarantees lower device temperature. It reduces app workload; actual heat depends on OEM, charging, screen brightness, radio and environment.
+- Keep UI smooth; do not continuously rebuild/reclassify on every sensor event.
+
+### Acceptance checklist additions
+- [ ] With app foregrounded, connect a supported video adapter: DisplayManager event is received and desktop opens automatically on eligible external display.
+- [ ] Unplug display: desktop closes/recover safely, phone UI remains usable, audio session remains intact.
+- [ ] Unsupported adapter/device: no false-positive, no crash, clear explanation/fallback.
+- [ ] Same design identity across LITE/BALANCED/PREMIUM; only capability-appropriate density of features/effects changes.
+- [ ] LITE connected to large monitor still uses full readable external workspace while limiting effects/memory/preload.
+- [ ] Window size class and performance tier are tested independently.
+- [ ] Thermal downgrade uses listener/headroom where supported and does not flap; fallback on API23–28.
+- [ ] Background connection obeys Android activity launch restrictions; no forced pop-up over another app.
+- [ ] Profile tests cover low-RAM flag, total RAM boundaries, memory pressure, API levels and thermal capability absence.
+- [ ] No claims of universal DP Alt Mode/HDMI or Samsung DeX integration. This is Lyravoxen's own DeX-inspired workspace.
+
+### Research references
+- DisplayManager / display events: https://developer.android.com/reference/android/hardware/display/DisplayManager and https://developer.android.com/reference/android/hardware/display/DisplayManager.DisplayListener
+- Physical RAM info: https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo
+- Thermal status/headroom: https://developer.android.com/reference/android/os/PowerManager and https://developer.android.com/games/optimize/adpf/thermal
+- Adaptive window sizing: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes and https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
+- Background activity launch restrictions: https://developer.android.com/guide/components/activities/secure-bal
