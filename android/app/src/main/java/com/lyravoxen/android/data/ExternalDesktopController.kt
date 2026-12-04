@@ -689,10 +689,9 @@ internal fun DesktopWorkspace(
                                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                                 if (event.type == PointerEventType.Scroll) {
                                                     val deltaY = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                                                    Log.d("LyravoxenWheel", "eventType=" + event.type + " changes=" + event.changes.size + " deltaY=" + deltaY)
+
                                                     if (deltaY != 0f) {
-                                                        val consumed = appGridState.dispatchRawDelta(deltaY)
-                                                        Log.d("LyravoxenWheel", "dispatchRawDelta requested=" + deltaY + " consumed=" + consumed)
+                                                        appGridState.dispatchRawDelta(deltaY)
                                                         event.changes.forEach { it.consume() }
                                                     }
                                                 }

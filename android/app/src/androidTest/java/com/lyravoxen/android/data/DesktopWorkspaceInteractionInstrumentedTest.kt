@@ -147,16 +147,11 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         // only if the platform reports the sign convention in reverse.
         grid.performMouseInput {
             moveTo(Offset(50f, 50f))
-            repeat(12) { scroll(delta = 120f) }
+            // 48 apps span more than twelve wheel steps on the compact emulator viewport.
+            // Keep scrolling in the confirmed forward direction instead of reversing progress.
+            repeat(32) { scroll(delta = 120f) }
         }
         composeRule.waitForIdle()
-        if (runCatching { lastApp.assertIsDisplayed() }.isFailure) {
-            grid.performMouseInput {
-                moveTo(Offset(50f, 50f))
-                repeat(24) { scroll(delta = -120f) }
-            }
-            composeRule.waitForIdle()
-        }
         lastApp.assertIsDisplayed()
     }
 
