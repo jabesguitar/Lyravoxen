@@ -2252,3 +2252,63 @@ Decisão refinada: auto-open default quando o app está visível e um display ex
 
 
 Estado mais recente: #327 (run 47268265723) compila Kotlin/Compose com sucesso, mas instrumented tests ainda estavam em andamento; nenhum artifact publicado. Código validado pela CI é SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1. HEAD documental conhecido: feb067915e5ca89cea96875718d02f82d6269379. Próxima implementação: corrigir a classificação do DesktopPerformanceProfile com RAM física/pressão/thermal e testes puros; os testes atuais não testam detect().
+
+
+## CHECKPOINT DE CONTINUIDADE — 04/12/2026 — CI #327 E PERFIL ADAPTATIVO (ATUALIZAÇÃO)
+
+### Branch e HEAD observados
+- Repositório: `jabesguitar/Lyravoxen`
+- Branch de trabalho: `feature/android-foundation`
+- Último HEAD desta atualização documental: `3f0f301320e5e767fc3f866090716ee6ac75f000`
+- Nunca alterar `main`, nunca fazer merge e nunca misturar com Windows/Desktop PC.
+- Progresso global permanece **42% concluído / 58% restante**. Não elevar até fechar gates e evidências do roadmap.
+
+### CI #327 — fechamento confirmado
+- Run #327: https://github.com/jabesguitar/Lyravoxen/actions/runs/47268265723
+- Commit testado: `3969fa177d84337400d5bd28f8c227c3b41c0fd1`
+- Conclusão: **SUCCESS**.
+- Contagem dos relatórios JUnit: **81 unitários + 25 instrumentados = 106/106**, zero falhas, erros ou ignorados.
+- Instrumentação em emulador API 35 / display secundário. Isto não é homologação física de USB-C, DP Alt Mode, HDMI, dock, monitor ou particularidade OEM.
+- Artifacts:
+  - APK debug ZIP: ID `15810585950`, ZIP 16.744.544 bytes.
+  - APK extraído: 17.436.856 bytes.
+  - SHA-256 do APK extraído: `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`.
+  - Relatórios: ID `15810671425`, ZIP 125.122 bytes.
+  - Expiração publicada: 18/12/2026 UTC.
+- Esta é uma build válida da base de shell inicial, não aprovação visual final do desktop premium.
+
+### Lote A — classificação adaptativa do hardware
+- Novo policy puro: `DesktopPerformancePolicy.kt`, inputs imutáveis e classificação isolada de Android Context.
+- `DesktopPerformanceProfile.detect()` agora lê `ActivityManager.MemoryInfo.totalMem`, `availMem` e `lowMemory`, além de `isLowRamDevice`; `memoryClass` é sinal auxiliar.
+- `largeMemoryClass` permanece apenas para diagnóstico; não participa da classificação. Wide-gamut permanece apenas metadado de tela e não é proxy de GPU.
+- Policy aplica orçamento separado da geometria da janela: LITE/BALANCED/PREMIUM e limites de cache, preloads, ícones simultâneos e tarefas visuais.
+- Pressão de memória/temperatura reduz imediatamente trabalho opcional (efeitos, preloads, cache e concorrência); não reduz canvas externo nem tipografia. Áudio, letras, projeção e controles críticos não são alvo dessa policy.
+- Thermal status é consultado apenas quando API >=29; headroom API >=30 em snapshot único, sem polling. Atualizações térmicas em runtime ainda precisam ser ligadas ao orçamento de recursos por meio do monitor process-scoped e política de histerese existente.
+- Bandas <=3 GiB, 3–6 GiB e >=6 GiB são limites experimentais/provisórios para calibração física, não verdade universal. RAM física é sinal principal; low-RAM prevalece e memoryClass atua como filtro auxiliar para PREMIUM.
+- Testes novos cobrem fronteiras 3071/3072 MiB e 6143/6144 MiB, low-RAM override, pressão via lowMemory/availMem, memoryClass, API térmica ausente, thermal status/headroom e NaN.
+- Verificação local isolada com Kotlin 1.9: **11/11 casos DesktopPerformanceProfileTest passaram**. Isso não substitui Gradle/Android CI.
+- Commits do lote:
+  - `8d505723b0c4d3e8000bb5af1257780581c1f901` — policy + perfil + testes.
+  - `02283704f3fe7bad0e41605addf0bd97c2fbbbf8` — correção parcial, depois substituída.
+  - `3f0f301320e5e767fc3f866090716ee6ac75f000` — adaptador UTF-8 regravado e leitura posterior conferida exatamente.
+- Atenção: as runs #328 (47270582909) e #329 (47270695396) foram canceladas antes da compilação terminar por novos pushes; não as considerar sucesso ou falha de código.
+- CI #331: https://github.com/jabesguitar/Lyravoxen/actions/runs/47270874368
+  - SHA executado: `3f0f301320e5e767fc3f866090716ee6ac75f000`.
+  - Estado na última verificação: **IN_PROGRESS**, preparando Gradle após Android SDK/emulator setup. Não declarar aprovado até conclusão, relatórios, APK e artifacts.
+- O arquivo do adaptador foi regravado via Contents API e conferido no GET, igualdade exata ao conteúdo UTF-8 enviado. Ainda assim, aguardar #331 para confirmar compilação Android real.
+
+### Próxima sequência obrigatória
+1. Fechar CI #331; obter jobs/logs, contagem unit/instrumented, artifacts, APK extraído, tamanho e SHA-256. Não confundir testes isolados locais com CI.
+2. Se #331 falhar, coletar log e corrigir só o erro comprovado, num commit isolado; aguardar nova CI.
+3. Somente após lote A verde, integrar/classificar runtime budget com o estado process-scoped DevicePowerRepository/AndroidPowerMonitor e histerese, garantindo que áudio/projeção/letras/comandos críticos nunca sejam adiados.
+4. Construir DesktopDisplayModePolicy para display elegível, foreground auto-open, dismiss manual por conexão, background launch restrictions e Activity secundária/Presentation fallback.
+5. Continuar D/E/F: desktop visual premium, favoritos/search/atalhos reais, estado process-scoped e snapshots, compatibilidade, acessibilidade, testes Appetize e hardware real.
+6. Fazer validação física em aparelhos, adaptadores, monitores, resoluções e temperatura separada de emulador.
+7. Depois de cada lote concluído, atualizar estes registros com commits, CI, artifacts, hashes, testes, erros/soluções, percentual calculado e comando de retomada.
+
+### Limites de compatibilidade permanentes
+- USB-C não garante DP Alt Mode; USB Host não cria saída de vídeo. Detectar somente display lógico oferecido pelo Android.
+- Não prometer HDMI universal; se Android não expuser display externo, não fingir detecção.
+- Não abrir Activity por cima de outro app quando Lyravoxen estiver em background. Auto-open é padrão apenas com app visível e display elegível; honrar fechamento manual durante a conexão atual.
+- minSdk 23, um APK, sem root/Shizuku/APIs ocultas/permissões privilegiadas necessárias, sem dependência da instalação Samsung DeX.
+- Manter mesmo design system premium; janela decide geometria, hardware/pressão decide orçamento. Nunca diminuir fontes/resolução indiscriminadamente.
