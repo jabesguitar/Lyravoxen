@@ -221,3 +221,8 @@ DevicePowerRepository observa e distribui estado térmico/energia; isso não red
 ## Gate #319 aprovado
 
 AndroidPowerMonitor.start() transacional passou 104/104 testes, incluindo falha simulada de registro de receiver seguida de retry no emulador. DevicePowerRepository com leases compartilhadas já foi validado. Próximo P0: DesktopRepository/DesktopUiState centralizados, updates por domínio e proteção contra snapshots obsoletos entre Activities.
+
+
+## 04/12/2026 — Escopo Lyravoxen Desktop ampliado
+
+Foi documentada a arquitetura premium em `docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md`. Shell/launcher/dock/workspaces são responsabilidade do app; Android WindowManager continua dono de janelas reais. #320 adiciona app drawer e tentativa de launch seguro no display secundário, aguardando CI. Pendências: manifest queries restrito, instrumentação de catálogo/launch, dock/favoritos, lifecycle ao alternar apps, capability matrix e hardware. Não marcar desktop multiwindow completo com base apenas no app drawer. O percentual global permanece último valor reconciliado (42%) até recalcular pesos.
