@@ -59,7 +59,11 @@ object DesktopPerformancePolicy {
         // Tier describes sustained device capability, not a transient system snapshot.
         // Memory and thermal pressure only tighten the temporary workload budget below.
         // Short memory spikes or thermal events must not misclassify capable hardware.
-        val tier = baseTier
+        val tier = if (signals.lowRamDevice || totalRam == 0) {
+            DesktopPerformanceTier.LITE
+        } else {
+            baseTier
+        }
         val baseBudget = when (tier) {
             DesktopPerformanceTier.LITE -> DesktopResourceBudget(
                 maxVisibleAppIcons = 24,
