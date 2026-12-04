@@ -1,3 +1,11 @@
+## Progresso parcial #273
+
+- SHA 66bb72e: compileDebugKotlin, testDebugUnitTest e compileDebugAndroidTestKotlin passaram; Gradle registrou BUILD SUCCESSFUL na fase de compile/unitários.
+- Dexing/testes instrumentados ainda em andamento na última consulta. D8 metadata warnings repetidos como no #269; mensagem adb daemon port 5037 apareceu inicialmente, mas workflow seguiu.
+- Ainda sem resultado final, XML de instrumentados ou APK. Aguardar conclusão antes de aprovar.
+
+---
+
 ## Avisos D8/R8 observados no build #273
 
 - #273 / commit 66bb72e chegou a dexBuilderDebug e registrou avisos repetidos sobre Kotlin metadata mais recente que a versão R8.
