@@ -1277,3 +1277,5 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 
 - #318 / 47259530600 / SHA `50e6576862e9e108e7f23b4267718ffef8d6ea27`: queued no primeiro poll; valida DevicePowerRepository/PowerMonitorLeaseCounter e integração com MainActivity, ExternalDesktopActivity e LocalAudioService; 4 testes novos.
+
+- #318 partial status: compile Kotlin/Compose + unit tests SUCCESS; KVM setup SUCCESS; instrumented secondary-display tests IN_PROGRESS. APK and artifact uploads pending.
