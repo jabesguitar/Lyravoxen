@@ -862,3 +862,12 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 | #254 | 47212056124 | 75d0ba7be33f867f6f7857552d58c6bda1165b3f | SUCCESS | 50/50 unitários; 17/17 instrumentados; zero falhas/erros/ignorados; APK artifact 15777249784; reports 15779835043; SHA-256 APK interno 2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977 |
 
 #254 confirma a correção do comentário/root em OfflineRequestStore e a sequência assíncrona de persistência. Não é homologação física nem release assinado.
+
+
+## Atualização incremental após #254 — correção I/O da reprodução offline (03/12/2026)
+
+- Auditoria do MainActivity.kt identificou `File(copy.localPath).isFile` em `playOfflineCopy()`, executado diretamente no callback de UI. Essa consulta ao filesystem foi movida para `withContext(Dispatchers.IO)`.
+- Commit de código: `776d6443b4609d568e43059d9978a5885ad3affa` — `fix(android): move offline file check off main thread`.
+- A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
+- Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
+- Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
