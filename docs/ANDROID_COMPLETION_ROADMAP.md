@@ -266,3 +266,10 @@ O usuário quer fluxo plug-and-open: abrir Lyravoxen, conectar adaptador/monitor
 
 ## Atualização 04/12/2026 — #327 e Lote A
 #327 SUCCESS: 106/106 (81 unit +25 instrumented), APK SHA-256 `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`; emulador API35, não homologação física. Lote A: policy pura de RAM/pressão/thermal criada; 11 testes isolados passam; aguarda CI #331 (run 47270874368, SHA 3f0f301...). Não marcar concluído até CI verde. Próximos gates: integração do orçamento com monitor térmico process-scoped/histerese; DesktopDisplayModePolicy; desktop visual/arquitetura; hardware físico. Global mantém 42% até reconciliar pesos e gates.
+
+
+## Execução em lotes (regra permanente do usuário)
+Entregar conjuntos de trabalho completos e coerentes, agrupando dependências, implementação, testes e documentação. Revisar e validar o conjunto, um commit por lote e CI antes do lote dependente. Evitar microcommits e ciclos de pequenas alterações; não misturar escopos incompatíveis nem contornar testes.
+
+## CI #331/#332 — 04/12/2026
+#331 falhou apenas na compilação do teste por corrupção de token na linha 130; código principal compilou. Sem APK. Correção e ampliação para 13 testes no commit f86c1de98bd54247bc5a6c08bb902db8b9930ee6. #332 (47271611961) valida o commit corretivo; aguardava fim da compilação. Próximo lote após gate: integrar budget ao monitor térmico existente.
