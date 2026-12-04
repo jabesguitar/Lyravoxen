@@ -58,23 +58,25 @@ class DesktopPerformanceProfileTest {
     }
 
     @Test
-    fun lowMemorySignalDowngradesTierAndDefersOptionalWork() {
+    fun lowMemoryPressureKeepsHardwareTierAndDefersOptionalWork() {
         val decision = DesktopPerformancePolicy.resolve(signals(12_288, lowMemory = true))
-        assertEquals(DesktopPerformanceTier.BALANCED, decision.tier)
+        assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
         assertTrue(decision.memoryPressure)
         assertTrue(decision.budget.deferNonEssentialWork)
         assertTrue(decision.budget.reduceVisualEffects)
         assertFalse(decision.budget.preloadAppIcons)
-        assertEquals(1, decision.budget.maxConcurrentVisualTasks)
-        assertEquals(48, decision.budget.iconCacheEntries)
+        assertEquals(2, decision.budget.maxConcurrentVisualTasks)
+        assertEquals(96, decision.budget.iconCacheEntries)
     }
 
     @Test
-    fun availableMemoryBoundaryDowngradesTier() {
+    fun availableMemoryPressureChangesBudgetButNotHardwareTier() {
         val pressured = DesktopPerformancePolicy.resolve(signals(8_192, availableMb = 511))
-        assertEquals(DesktopPerformanceTier.BALANCED, pressured.tier)
+        assertEquals(DesktopPerformanceTier.PREMIUM, pressured.tier)
         assertTrue(pressured.memoryPressure)
         assertTrue(pressured.budget.deferNonEssentialWork)
+        assertEquals(2, pressured.budget.maxConcurrentVisualTasks)
+        assertEquals(96, pressured.budget.iconCacheEntries)
         assertEquals(
             DesktopPerformanceTier.PREMIUM,
             DesktopPerformancePolicy.resolve(signals(8_192, availableMb = 512)).tier
@@ -94,17 +96,17 @@ class DesktopPerformanceProfileTest {
     }
 
     @Test
-    fun thermalStatusAndHeadroomDowngradeOnlyOptionalResourceBudget() {
+    fun thermalStatusAndHeadroomKeepHardwareTierAndReduceOptionalBudget() {
         val byStatus = DesktopPerformancePolicy.resolve(signals(8_192, thermalStatus = 2))
         val byHeadroom = DesktopPerformancePolicy.resolve(signals(8_192, thermalStatus = 0, headroom = 1.0f))
         listOf(byStatus, byHeadroom).forEach { decision ->
-            assertEquals(DesktopPerformanceTier.BALANCED, decision.tier)
+            assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
             assertTrue(decision.thermalPressure)
             assertTrue(decision.budget.reduceVisualEffects)
             assertTrue(decision.budget.deferNonEssentialWork)
             assertFalse(decision.budget.preloadAppIcons)
-            assertEquals(1, decision.budget.maxConcurrentVisualTasks)
-            assertEquals(48, decision.budget.iconCacheEntries)
+            assertEquals(2, decision.budget.maxConcurrentVisualTasks)
+            assertEquals(96, decision.budget.iconCacheEntries)
         }
     }
 
