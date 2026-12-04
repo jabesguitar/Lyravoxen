@@ -1132,3 +1132,14 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 - APK extraído: 17,387,645 bytes, SHA256 `dedd4d277b73ce33885ba86f210554f52e1073e0dfcd3e4ecc1bc518cb35ee91`.
 - Reports artifact `15806248855`, 105,371 bytes, SHA256 `cca169122028026c6ff9c2e87fd5b1e02cdb1666e8f6401c6e0f1d91e3b0410c`, expira 18/12/2026.
 - Próximo lote P0: DesktopRepository/DesktopUiState centralizados, patches por domínio e proteção contra snapshot obsoleto entre Activities; preservar compatibilidade e testar áudio/letra/workspace concorrentes.
+
+
+## Projeto Lyravoxen Desktop — direção de produto adicionada — 04/12/2026
+
+- Criado `docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md` com arquitetura de shell desktop premium, matriz por versão Android, hardware, licenças, referências open source, UX, testes e critérios de aceite.
+- Decisão: não criar WindowManager paralelo nem simular janelas de terceiros. Android WindowManager controla tasks/janelas; Lyravoxen Desktop fornece shell, launcher, dock, app drawer e workspaces.
+- Pesquisa: Taskbar Apache-2.0/minSdk 21 é melhor referência para launcher, mas libtaskbar adiciona permissões especiais e exige configuração do launcher/Developer Options. XDesk/Dextop/MagicDesk GPL-3.0 e com requisitos maiores; DroidOS sem LICENSE verificada.
+- Lote #320 implementa primeiro app drawer: InstalledAppCatalog, busca/grade, ExternalDisplayAppLauncher e testes de policy; run 47262193465, SHA 1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e, CI ainda em andamento.
+- Verificar inclusão de `<queries>` para ACTION_MAIN/CATEGORY_LAUNCHER no manifest; evitar QUERY_ALL_PACKAGES.
+- Limite importante: app drawer + ActivityOptions não cria janelas livres. O OS/OEM precisa suportar múltiplas Activities no display e windowing nativo.
+- Último progresso global reconciliado: 42%; não atualizar até reconciliar pesos do roadmap.
