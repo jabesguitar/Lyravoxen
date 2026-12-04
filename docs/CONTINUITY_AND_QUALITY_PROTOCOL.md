@@ -132,3 +132,11 @@ Build #308 validou o desktop externo inicial com 91/91 testes, zero falhas e zer
 ## Atualização 04/12/2026 — qualidade e CI
 
 Não confundir falha do step agregador de compilação/testes com falha Kotlin. Build #311 compilou Kotlin, mas teve 1 falha unitária entre 70 (69 passed, 0 skipped): evento residual no Channel. A substituição por StateFlow é a correção estrutural; #315 precisa validar. É proibido reduzir cobertura ou ocultar falha. Ver `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
+
+
+## 04/12/2026 — CI #332 / lote A1
+CI #332 (run 47271611961, SHA f86c1de98bd54247bc5a6c08bb902db8b9930ee6) SUCCESS: 91 unitários +25 instrumentados =116/116, zero failures/errors/skipped. APK interno 17.453.242 bytes, SHA-256 091cca0d579b98f39a769d31c80fa61e0f96b09a981b909e0df919ae7b13c176; artifacts 15811679208 e 15811890799.
+
+Lote A1 enviado no commit 22250d2160861b7eff8311643188f121da16a618: o tier representa capacidade-base e não deve mudar por memória livre ou pressão térmica transitória. A pressão reduz somente orçamento de cache/preload/concorrência e tarefas não essenciais. 13 testes adaptativos atualizados. CI A1 pendente de confirmação. Progresso global mantido em 42%.
+
+Regra: não reduzir fontes/canvas, não atrasar áudio, projeção, letras, comandos ou ACKs; preferir callbacks de pressão de memória em vez de polling.
