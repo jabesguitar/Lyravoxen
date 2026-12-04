@@ -1008,7 +1008,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     MaterialTheme(colorScheme = if (light) lightColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)
         else darkColorScheme(primary = accent, background = bg, surface = surface, onSurface = fg, onBackground = fg)) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
+        if (!settingsLoaded) {
+            Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(color = accent)
+                    Text("Carregando configurações…", color = fg)
+                }
+            }
+        } else {
+            BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
             val wide = !DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1301,6 +1309,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                             )
                 }
             }
+        }
         }
     }
 }
