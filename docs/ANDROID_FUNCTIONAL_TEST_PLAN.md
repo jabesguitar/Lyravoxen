@@ -261,3 +261,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Resultado #318
 
 102/102 testes aprovados: 78 unitários + 24 instrumentados. Lease manager compartilhado passou primeira/última lease, idempotência, 40 consumidores concorrentes e falha de start sem vazamento. Integração de lifecycle em MainActivity/ExternalDesktopActivity e áudio passou instrumentação. Próximo: teste de rollback e retry do AndroidPowerMonitor após falha parcial de registro.
+
+
+## Resultado #319
+
+104/104 testes aprovados: 79 unitários + 25 instrumentados. Teste instrumentado falha uma vez ao registrar receiver, verifica rollback e confirma que uma segunda chamada registra e publica estado. A inicialização transacional do monitor e retry do lease counter estão cobertos.
