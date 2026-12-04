@@ -1389,3 +1389,10 @@ O teste DesktopPerformanceProfileTest atual cobre apenas nomes de enum e objetos
 - Não abrir Activity por cima de outro app quando Lyravoxen estiver em background. Auto-open é padrão apenas com app visível e display elegível; honrar fechamento manual durante a conexão atual.
 - minSdk 23, um APK, sem root/Shizuku/APIs ocultas/permissões privilegiadas necessárias, sem dependência da instalação Samsung DeX.
 - Manter mesmo design system premium; janela decide geometria, hardware/pressão decide orçamento. Nunca diminuir fontes/resolução indiscriminadamente.
+
+
+## Registro de builds — atualização #331/#332
+- #331 / run 47270874368 / SHA 3f0f301320e5e767fc3f866090716ee6ac75f000: FAILURE em `:app:compileDebugUnitTestKotlin`, token corrompido no teste (linha 130); produção Kotlin compilou. Nenhum APK/artifact publicado.
+- Correção de teste UTF-8 exato + 2 casos adicionais, total 13: commit f86c1de98bd54247bc5a6c08bb902db8b9930ee6.
+- #332 / run 47271611961 / SHA f86c1de: IN_PROGRESS na última consulta, aguardando resultado de compilação, testes instrumentados e APK.
+- Regra permanente: trabalhar em lotes completos; um commit por lote; não avançar dependências sem CI verde; documentar artefatos e hashes.
