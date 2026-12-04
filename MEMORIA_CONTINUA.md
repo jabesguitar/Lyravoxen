@@ -1,3 +1,9 @@
+# RESULTADO ADICIONAL — BUILD #270 / TESTE DE CONCORRÊNCIA PIN
+
+Build #270 / run 47241926351 falhou em `:app:compileDebugAndroidTestKotlin` com `Unresolved reference 'async'`. O teste usava `kotlinx.coroutines.async(...)` sem receiver. Corrigido em commit `66bb72ee5a13b4e080110109e2d1c78926b24434` para `async(Dispatchers.IO)` nas duas coroutines. O padrão corrigido compilou em snippet Kotlin local; ainda falta CI oficial no commit 66bb72e. #271 testa 82ec01c, anterior à correção final.
+
+---
+
 # CHECKPOINT MAIS RECENTE — 03/12/2026
 
 - HEAD documental da branch após checkpoint/comando: `fafecdd416b46f9c859ba39c54669ae8782d03b3`.
