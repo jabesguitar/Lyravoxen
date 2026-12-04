@@ -451,3 +451,10 @@ Esses testes ainda não existem e não estão aprovados.
 - Pedidos: callback de Prepare/Add/Open/SaveOffline passou; teste do buffer `SaveRequestOffline` recebido após início do consumer também passou.
 - APK não foi gerado; relatório artifact `15866210821`, 241.293 bytes, ZIP SHA-256 `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`.
 - #370 testa interceptação KeyUp Enter no nó explicitamente focável; manter assertions existentes.
+
+
+## Atualização CI #370 / #371
+
+- #370 não executou instrumentação: compilação falhou por falta dos imports de extensões `KeyEvent.type` e `KeyEvent.key`.
+- #371 adiciona imports e gate de prontidão Requests/Offline, com testes unitários para comando pendente durante leitura inicial e independência dos domínios.
+- Gate obrigatório #371: produção compile + unit tests + instrumentação 38+ casos, incluindo foco/Enter e Requests/Offline. Nenhum teste pode ser removido.
