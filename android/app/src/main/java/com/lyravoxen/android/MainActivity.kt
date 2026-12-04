@@ -415,11 +415,18 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             val version = if (force) "" else requestStore.cloudVersion()
             requestClient.fetch(requestUrl, requestToken, version).fold(
                 onSuccess = { batch ->
-                    val added = requestStore.merge(batch)
-                    requestStore.setCloudVersion(batch.version)
-                    requests = requestStore.all()
-                    requestStatus = if (added > 0) "Conectado • " + added + " novo(s) pedido(s)." else "Conectado • lista atualizada."
-                    true
+                    runCatching {
+                        val added = requestStore.merge(batch)
+                        // Read back the committed inbox before advancing the cloud cursor.
+                        val updatedRequests = requestStore.all()
+                        requestStore.setCloudVersion(batch.version)
+                        requests = updatedRequests
+                        requestStatus = if (added > 0) "Conectado • " + added + " novo(s) pedido(s)." else "Conectado • lista atualizada."
+                        true
+                    }.getOrElse { storageError ->
+                        requestStatus = "O serviço respondeu, mas não foi possível confirmar o salvamento local. A versão recebida não foi confirmada; tente novamente. ${storageError.message ?: ""}"
+                        false
+                    }
                 },
                 onFailure = { error ->
                     requestStatus = "Sem conexão com o serviço. Pedidos já recebidos continuam salvos neste aparelho. " + (error.message ?: "")
@@ -461,9 +468,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     fun removeRequest(item: SongRequest) {
         // Removing an inbox entry is an explicit user action only. A saved offline copy is independent.
         scope.launch {
-            runCatching { requestStore.remove(item.id) }
-                .onSuccess { requests = requestStore.all() }
-                .onFailure { requestStatus = "Não foi possível remover o pedido: ${it.message}" }
+            runCatching {
+                requestStore.remove(item.id)
+                requestStore.all()
+            }.onSuccess { updatedRequests ->
+                requests = updatedRequests
+                requestStatus = "Pedido removido da caixa local."
+            }.onFailure { error ->
+                requestStatus = "Não foi possível confirmar a remoção local. O pedido foi preservado: ${error.message ?: "erro desconhecido"}"
+            }
         }
     }
 
