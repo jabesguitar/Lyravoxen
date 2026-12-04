@@ -1161,3 +1161,6 @@ Redmi Note 13 (4G consultado) não tem wired video output segundo FAQ Xiaomi; Mo
 
 ## CI #321 — validação parcial
 Compile Kotlin/Compose SUCCESS; KVM/TCG setup SUCCESS; testes instrumentados de display secundário em andamento; APK pendente. Não marcar o lote como aprovado até conclusão.
+
+
+Checkpoint consolidado: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md`.
