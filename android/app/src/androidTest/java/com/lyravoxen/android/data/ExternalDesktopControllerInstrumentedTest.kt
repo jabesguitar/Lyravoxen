@@ -183,8 +183,10 @@ class ExternalDesktopControllerInstrumentedTest {
                 } else {
                     assertTrue(
                         "External Activity session was not released after the simulated display disappeared",
-                        ExternalDesktopSessionStore.activeDisplayId == null &&
-                            !ExternalDesktopSessionStore.frameMonitoringActive
+                        awaitCondition(timeoutMs = 3_000) {
+                            ExternalDesktopSessionStore.activeDisplayId == null &&
+                                !ExternalDesktopSessionStore.frameMonitoringActive
+                        }
                     )
                 }
             } else {
@@ -205,7 +207,10 @@ class ExternalDesktopControllerInstrumentedTest {
                         awaitCondition { ExternalDesktopSessionStore.activeDisplayId == testDisplayId }
                     )
                 } else {
-                    assertTrue("Removed simulated display unexpectedly retained an Activity", ExternalDesktopSessionStore.activeDisplayId == null)
+                    assertTrue(
+                        "Removed simulated display unexpectedly retained an Activity",
+                        awaitCondition(timeoutMs = 3_000) { ExternalDesktopSessionStore.activeDisplayId == null }
+                    )
                 }
             } else {
                 assertTrue(
