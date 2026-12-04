@@ -1,3 +1,21 @@
+# NOVOS GATES — 04/12/2026
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| DEX-033 | App drawer baseline | CI #321 run 47262593493 | 78 unitários + 25 instrumentados aprovados | Aprovado |
+| DEX-034 | App removido após catálogo | listar Activity, remover/invalidar pacote e clicar | APP_NOT_FOUND, sem crash | Revalidação no código; teste dedicado pendente |
+| DEX-035 | App terceiro no monitor | abrir app elegível via ActivityOptions em display secundário e voltar | Desktop preserva estado; Android gerencia task | Pendente |
+| DEX-036 | Retorno e áudio | playback ativo, abrir app externo, regressar | mesma LocalAudioService/MediaSession; sem segundo player | Pendente em hardware |
+| PERF-001 | Perfil Lite | dispositivo low-RAM | reduzir efeitos/preload sem remover funções | Esqueleto enviado; CI #325 pendente |
+| PERF-002 | Perfil Premium | aparelho de alta memória/API compatível | orçamento visual maior | Esqueleto enviado; CI #325 pendente |
+| PERF-003 | Detecção adaptativa | comparar API/RAM/display e mudança de monitor | tier e layout respeitam capabilities distintas | Pendente |
+| PREVIEW-001 | Preview web Appetize | upload do APK do artifact | app abre no navegador e permite navegar | Guia criado; integração não configurada |
+| PERF-004 | Um único APK | instalar o mesmo arquivo em dispositivos Lite e Premium | escolha automática sem baixar variantes | Pendente |
+
+Não remover testes existentes. Emulador não substitui homologação física.
+
+---
+
 ## Atualização P0-03 — Activity própria em display secundário
 
 Casos adicionais para a próxima implementação (todos Pendentes até execução):
