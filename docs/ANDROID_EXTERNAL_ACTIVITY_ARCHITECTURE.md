@@ -113,3 +113,15 @@ Build #305 passou 91/91 (67 unitários + 24 instrumentados), incluindo o teste q
 - O MainPanel completo ainda não foi extraído para UI compartilhada; não declarar paridade completa.
 - #308 está validando Kotlin/Compose 2.4.0 e instalação resiliente do Emulator; instrumentação pendente.
 - Nenhum monitor físico foi testado nesta etapa.
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+## Validação #308
+- 91/91 testes passaram; 67 unitários + 24 instrumentados; zero falhas/erros/ignorados.
+- APK e relatórios publicados.
+- Toolchain Kotlin/Compose 2.4.0 eliminou os avisos D8 de metadata: zero warnings do tipo parsing/rewrite em #308, contra 1.269 em #305.
+- Retry de instalação do Emulator passou.
+
+## Próxima etapa
+Migrar o MainPanel avançado para arquitetura state-driven conforme docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md. Não reter lambda Compose da MainActivity. Depois completar Pedidos/Offline e homologar em aparelhos reais.

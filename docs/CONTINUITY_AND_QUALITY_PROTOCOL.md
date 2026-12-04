@@ -113,3 +113,8 @@ O usuário solicitou aceleração máxima com qualidade, pesquisa de tecnologia 
 ## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
 
 A primeira Activity externa independente foi validada em #305 com 91/91 testes, sem falhas. Continuar pelo caminho crítico: confirmar #308 (Kotlin 2.4.0, R8 e Emulator retry), depois migrar MainPanel avançado para estado compartilhado e preparar homologação física. Progresso estimado atualizado para 41%; não marcar paridade total nem hardware como concluídos. Antes da passagem, atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, Build Index e checkpoint.
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+Build #308 validou o desktop externo inicial com 91/91 testes, zero falhas e zero D8 Kotlin metadata warnings após alinhamento Kotlin/Compose 2.4.0. Progresso 42%. Próximo caminho crítico: extração do MainPanel para DesktopUiState + ações tipadas + repository Application-scoped; completar Pedidos/Offline; homologação física. Manter fallback Presentation API23–25 e não declarar paridade completa sem testes físicos.

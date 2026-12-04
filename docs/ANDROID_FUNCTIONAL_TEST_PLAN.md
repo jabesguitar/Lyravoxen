@@ -168,3 +168,15 @@ O teste instrumentado ExternalDesktopControllerInstrumentedTest foi atualizado p
 | DEX-021 | Activity em display secundário e MainActivity ON_STOP | Instrumentação #305 passou |
 | DEX-022 | Presentation fallback quando política nega Activity | Política e teste instrumentado #305 passaram no caminho elegível; teste OEM/API23–25 físico pendente |
 | DEX-023 | Monitor de frames lifecycle | Código presente e #305 verde; métricas em hardware pendentes |
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+**Resultado #308:** 91/91 testes, 67 unitários + 24 instrumentados, zero falhas/erros/ignorados. O teste ExternalDesktopControllerInstrumentedTest passou com seleção Activity/Presentation, lifecycle do host e hot-plug. Kotlin 2.4.0 removeu os avisos D8 de metadata.
+
+Pendências de homologação física:
+- DEX-020: playback prolongado e comandos MediaController em monitor real.
+- DEX-021: persistência da Activity com MainActivity em background em dispositivos OEM.
+- DEX-022: Presentation fallback em aparelho API23–25 e display OEM privado.
+- DEX-023: métricas JankStats/FrameHealth em hardware real.
+- Fluxos Pedidos e Biblioteca Offline no desktop externo ainda requerem migração do MainPanel.

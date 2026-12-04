@@ -292,3 +292,11 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Teste multi-display aceita ambos os caminhos e #305 concluiu 91/91.
 - DesktopWorkspace ainda é versão baseada em snapshot; migração integral do MainPanel e todos os fluxos avançados segue pendente.
 - Sem homologação em aparelho físico. #308 valida Kotlin 2.4 e Emulator retry; instrumentação pendente.
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+- Activity externa inicial validada em #308 com 91/91 testes; Presentation fallback, StateFlow, MediaController compartilhado, fechamento manual, taskAffinity, hot-plug e frame monitoring.
+- Kotlin 2.4.0 alinhado: zero avisos D8 metadata.
+- A UI externa continua DesktopWorkspace snapshot simplificado. Pedidos e Biblioteca Offline ainda não têm paridade interativa completa; MainPanel avançado precisa ser extraído.
+- Nenhum aparelho/monitor físico homologado.

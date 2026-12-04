@@ -108,3 +108,13 @@ Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A mat
 - Teste multi-display foi corrigido para aceitar Activity independente quando permitida e Presentation fallback quando negada. Controller cai para Presentation se Activity não for observada em 5s.
 - A UI externa atual usa DesktopWorkspace com snapshot. A migração completa do MainPanel segue como pendência P1; nenhuma homologação física.
 - Progresso atualizado para 41% global (P0 55%, P1 45%, P2 23%, P3 0%), após #305 91/91.
+
+
+## 03/12/2026 — Build #308 aprovada; toolchain e instrumentação verdes
+
+- #308 SUCCESS, 91/91 (67 unitários + 24 instrumentados), zero falhas/erros/ignorados.
+- Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0: compile SUCCESS; zero avisos D8 de Kotlin metadata. Corrigidos 1.269 avisos observados em #305 com Kotlin 2.5.0.
+- Emulator SDK retry step passou; instrumentação e geração/upload do APK passaram.
+- APK artifact 15801773150 (16.688.861 bytes; SHA-256 53d0fcccbc4e0598ac3680247725aa00f895f059baacdaf8ba4c9cc6c80830fe); reports 15803267713.
+- Progresso estimado 42% global (P0 57%, P1 45%, P2 23%, P3 0%).
+- Próximo caminho crítico: migrar MainPanel para DesktopUiState + ações tipadas + repository Application-scoped; completar Pedidos/Offline; depois homologar hardware físico. Não declarar paridade completa.
