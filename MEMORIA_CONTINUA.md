@@ -1,3 +1,13 @@
+# CONTINUIDADE — RESULTADOS DE CI E CORREÇÃO KOTLIN DO TESTE PIN
+
+- #257/run 47241345697 falhou no commit 27d824c: `DevicePowerPolicy.kt:79` usou `const val IntRange`, não permitido pelo Kotlin. Corrigido depois no commit 194d9628 para `val`; run #259 ainda em andamento na última consulta.
+- #261/run 47241588781 falhou no commit 74022ad porque MainActivity importava/instanciava FrameHealthMonitor antes de a classe existir. Classe adicionada no commit f2be3857; run #263 ainda em andamento.
+- Vários builds #259–#272 executavam em paralelo; consultar resultados finais por SHA, não considerar pendentes como aprovados.
+- Auditoria do teste concorrente revelou a chamada `kotlinx.coroutines.async(...)` sem receiver. Corrigida para `async(Dispatchers.IO)` no commit `66bb72ee5a13b4e080110109e2d1c78926b24434`. Compilação local isolada do padrão corrigido passou; ainda falta CI Android oficial para esse SHA.
+- Próximo: fechar resultados #259–#272; obter run para 66bb72e; somente depois começar Preferences DataStore. A auditoria de chaves e salvaguardas está em `docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md`. Versão estável consultada no AndroidX: 1.3.0.
+
+---
+
 # ATUALIZAÇÃO DE CONTINUIDADE — AUDITORIA SHARED PREFERENCES / DATASTORE
 
 A branch `feature/android-foundation` foi consultada diretamente. HEAD documental confirmado: `80633513a45e9f02b3a43aae00ce00e9c06448e4`; último commit de código identificado: `82ec01c62de8381028100c0368403157d047d1ae`.
