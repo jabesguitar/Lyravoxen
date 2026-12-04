@@ -1,3 +1,12 @@
+# BUILD #265 — FALHA ANTIGA DA POLÍTICA TÉRMICA CONFIRMADA
+
+- Run 47241656472 / commit 4ababb95: FAILURE em `DevicePowerPolicy.kt:79`, `Const val has type IntRange`.
+- É a mesma causa já registrada em #257. Correção enviada em `194d9628` e validada pelo #259 (SUCCESS, 56 unitários + 17 instrumentados).
+- #265 é uma execução do commit anterior à correção; não representa falha do estado corrigido.
+- Não repetir correção; aguardar/consultar #259 como prova da correção.
+
+---
+
 # BUILD #262 — PERSISTÊNCIA PIN COM DEBOUNCE VALIDADA
 
 - Run [47241631544](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241631544), commit `0c88c065`: SUCCESS.
