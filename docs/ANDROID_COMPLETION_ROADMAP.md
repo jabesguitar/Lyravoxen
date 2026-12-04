@@ -303,3 +303,13 @@ Entregar conjuntos de trabalho completos e coerentes, agrupando dependências, i
 
 ## Atualização de execução — Lote A1
 A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão transitória e aguarda CI própria. Não aumentar percentual até aprovação e revisão dos gates. Próxima evolução: ComponentCallbacks2.onTrimMemory, DesktopDisplayModePolicy e integração térmica, sem polling excessivo ou redução da área útil.
+
+
+## 04/12/2026 — CI #343 e atualização do P0-05
+
+- CI #343 / run 47354747949 / SHA `1a3c00f2e4ea5955b3f76ec016894e488e9d1ad5`: SUCCESS.
+- XMLs: 103 unitários +25 instrumentados =128/128; zero failures, errors ou skipped.
+- APK extraído 17.469.629 bytes; SHA-256 `de0b0314c2e8741f12cf37f6824c6af3fe0deaffd7d0d62b27943b4930894d18`.
+- P0-05 avançou: perfil runtime ligado ao lifecycle, thermal guard separado de memory pressure, LruCache.resize e recuperação, trim levels por faixas e memória reavaliada pelo monitor existente. Continua parcial até teste instrumentado direto do cache/trim/recovery e logs agregados.
+- P0-04 e P0-06 continuam com lacunas de capability matrix do display e navegação desktop avançada. Nenhuma homologação física.
+- Global permanece 42% até reconciliação ponderada de todas as fases, sem incremento por commits.
