@@ -835,3 +835,14 @@ Lotes grandes, atômicos; não cancelar CI com commits concorrentes. Continuar a
 - #371 corrige imports, adiciona readiness gate para comandos Requests/Offline e dois testes unitários. Aguardar CI integral.
 - Global continua 42%; ganho validado desta conversa 0,00 p.p.; meta +5,00 p.p. ainda pendente.
 - Próxima ação: acompanhar #371, corrigir logs reais, validar foco/Enter, readiness, Requests/Offline e APK; só depois selecionar próximo lote funcional P0/P1.
+
+
+## CHECKPOINT ANDROID — 04/12/2026 — SHA 8D8C5EC — CI #373
+
+- Implementação offline: `OfflineRequestStore` verifica tamanho e SHA-256 do arquivo real em streaming (64 KB) antes de listá-lo/reutilizá-lo. Falhas geram `storageWarning()` e preservam arquivo/índice. Três testes instrumentados adicionados (arquivo alterado de tamanho, adulteração same-size e backup íntegro).
+- Lifecycle externo: `ExternalDesktopActivity` cria o `FrameHealthMonitor` apenas após `onStart` e Window pronta; inicialização idempotente, callback cancelável, stop/retomada seguros e limpeza em `onDestroy`.
+- CI #373 / run 47389764407 / SHA `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`: setup de checkout/JDK17/SDK/emulator/Gradle concluído; compilação Kotlin/Compose em andamento na última consulta; instrumentação, APK e relatórios pendentes. CI #372 cancelada por push seguinte, não classificar como falha.
+- Gate anterior #371: 37/38 instrumentados; falha no início do monitor da Activity externa. #373 é a validação específica do fix.
+- Progresso global continua 42,00%; P0/P1/P2/P3 57/45/23/0; pesos 40/35/15/10. Ganho funcional aceito ainda 0,00 p.p. até validação integral e reconciliação de critérios. Sem mudança de pesos.
+- Próximos testes: compilar produção/unitários, instrumentar lifecycle e integridade, verificar XMLs, gerar APK e hash; depois testar preservação de arquivo adulterado durante purge/substituição e integração real de Pedidos/Offline/ACK.
+- Restrições permanentes: Android APK, branch feature/android-foundation, minSdk 23; não tocar main/Windows; sem APIs pagas/root/Shizuku; uma LocalAudioService/MediaSession/ExoPlayer; sem homologação física inventada.

@@ -1655,3 +1655,14 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - #371 / run `47385263059`, SHA `76a0ad206919149ca2ce4975dbef8e54917921c5`: corrige esses imports e integra o gate de readiness para comandos Requests/Offline + dois testes unitários. Run recém-iniciada; checkout em andamento, ainda sem compile/instrumentação.
 - Commit #371 também adiciona `ExternalDesktopCommandReadiness`: Open/Prepare/Add/Save aguardam inbox; Play/Remove/Refresh aguardam catálogo offline. A fila Channel continua preservando comandos enquanto a carga inicial conclui.
 - Nenhum APK gerado em #370; #371 ainda sem artefatos.
+
+
+## CHECKPOINT ANDROID — 04/12/2026 — SHA 8D8C5EC — CI #373
+
+- Implementação offline: `OfflineRequestStore` verifica tamanho e SHA-256 do arquivo real em streaming (64 KB) antes de listá-lo/reutilizá-lo. Falhas geram `storageWarning()` e preservam arquivo/índice. Três testes instrumentados adicionados (arquivo alterado de tamanho, adulteração same-size e backup íntegro).
+- Lifecycle externo: `ExternalDesktopActivity` cria o `FrameHealthMonitor` apenas após `onStart` e Window pronta; inicialização idempotente, callback cancelável, stop/retomada seguros e limpeza em `onDestroy`.
+- CI #373 / run 47389764407 / SHA `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`: setup de checkout/JDK17/SDK/emulator/Gradle concluído; compilação Kotlin/Compose em andamento na última consulta; instrumentação, APK e relatórios pendentes. CI #372 cancelada por push seguinte, não classificar como falha.
+- Gate anterior #371: 37/38 instrumentados; falha no início do monitor da Activity externa. #373 é a validação específica do fix.
+- Progresso global continua 42,00%; P0/P1/P2/P3 57/45/23/0; pesos 40/35/15/10. Ganho funcional aceito ainda 0,00 p.p. até validação integral e reconciliação de critérios. Sem mudança de pesos.
+- Próximos testes: compilar produção/unitários, instrumentar lifecycle e integridade, verificar XMLs, gerar APK e hash; depois testar preservação de arquivo adulterado durante purge/substituição e integração real de Pedidos/Offline/ACK.
+- Restrições permanentes: Android APK, branch feature/android-foundation, minSdk 23; não tocar main/Windows; sem APIs pagas/root/Shizuku; uma LocalAudioService/MediaSession/ExoPlayer; sem homologação física inventada.
