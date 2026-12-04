@@ -1,3 +1,5 @@
+> **HEAD remoto atualizado após documentação:** `b29cae9b8e479870479dbfccca499fcc97de793f` (docs-only). **Último commit de código Android:** `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. Builds #281–#283 continuam em andamento na última consulta.
+
 # ESTADO ATUAL — BUILD #280 APROVADA / MONITORAMENTO DO DESKTOP EXTERNO
 
 **Data da atualização:** 04/12/2026 UTC  
