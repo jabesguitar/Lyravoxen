@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -830,15 +831,17 @@ internal fun DesktopWorkspace(
                                                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                         Text(request.name, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                         Text(request.url, color = muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.PrepareRequestAsNext(request.id)) },
-                                                                enabled = !snapshot.requestBusy, modifier = Modifier.testTag("desktop-request-prepare-" + request.id)) { Text("Próxima", color = accent, fontSize = 9.sp) }
+                                                                enabled = !snapshot.requestBusy, modifier = Modifier.weight(1f).testTag("desktop-request-prepare-" + request.id)) { Text("Próxima", color = accent, fontSize = 9.sp, maxLines = 1) }
                                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.AddRequestToQueue(request.id)) },
-                                                                enabled = !snapshot.requestBusy, modifier = Modifier.testTag("desktop-request-queue-" + request.id)) { Text("Fila", color = primary, fontSize = 9.sp) }
+                                                                enabled = !snapshot.requestBusy, modifier = Modifier.weight(1f).testTag("desktop-request-queue-" + request.id)) { Text("Fila", color = primary, fontSize = 9.sp, maxLines = 1) }
+                                                        }
+                                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.OpenRequest(request.id)) },
-                                                                modifier = Modifier.testTag("desktop-request-open-" + request.id)) { Text("Abrir", color = primary, fontSize = 9.sp) }
+                                                                modifier = Modifier.weight(1f).testTag("desktop-request-open-" + request.id)) { Text("Abrir", color = primary, fontSize = 9.sp, maxLines = 1) }
                                                             TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.SaveRequestOffline(request.id)) },
-                                                                enabled = snapshot.offlineBusyId.isBlank(), modifier = Modifier.testTag("desktop-request-save-" + request.id)) { Text("Salvar", color = accent, fontSize = 9.sp) }
+                                                                enabled = snapshot.offlineBusyId.isBlank(), modifier = Modifier.weight(1f).testTag("desktop-request-save-" + request.id)) { Text("Salvar offline", color = accent, fontSize = 9.sp, maxLines = 1) }
                                                         }
                                                     }
                                                 }
