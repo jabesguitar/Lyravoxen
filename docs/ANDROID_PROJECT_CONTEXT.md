@@ -1,3 +1,28 @@
+# ATUALIZAÇÃO DE STATUS — 04/12/2026
+
+Este bloco é a fonte atual para corrigir estados antigos registrados mais abaixo. O restante do documento preserva a auditoria histórica e os requisitos originais; quando houver contradição de status, prevalecem os commits/CI mais recentes e este resumo.
+
+## Evidência mais recente
+- Build #280 / run 47246454914 / SHA 80b282c: SUCCESS.
+- 59 testes unitários + 24 instrumentados = 83/83, zero falhas, erros ou ignorados.
+- APK artifact 15793573924; reports artifact 15794737890; SHA-256 APK f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658.
+- DataStore 1.2.1 e migração das sete preferências simples na MainActivity foram validados no #280. PIN/token permanecem nos cofres Android Keystore; minSdk23.
+- Pedidos/offline já avançaram além dos estados antigos: existe OfflineRequestStore com download direto de áudio permitido, importação MP3/WAV pela SAF, TTL 7/14/30, limpeza automática e preservação da inbox em falhas. Ainda requer validação de jornadas reais e integração/associação com fila Media3.
+- RemoteControlPinVault e RequestTokenVault foram implementados para proteção local por Keystore; não confundir proteção em repouso com transporte seguro. O cliente remoto ainda usa o contrato do servidor Windows e há pendência de HTTP/GET com PIN, que não será corrigida alterando Windows nesta branch.
+- Presentation interativa com o MainPanel compartilhado existe e tem testes instrumentados em display overlay. Ainda fecha em Activity.ON_STOP; não é desktop independente do lifecycle do telefone.
+- JankStats monitora janela do telefone; monitor específico da Presentation foi adicionado nos commits 7fa4354/89e920f/a309404. Runs #281/#282/#283 estavam em andamento na última consulta.
+- Nenhum aparelho/cabo/dock/monitor foi homologado fisicamente.
+
+## Classificação atual de paridade
+- Implementado no código e validado em CI: várias partes de player/MediaSession, armazenamento offline, Pedidos, cofres Keystore, Presentation/lifecycle, DataStore, policies de layout/teclado e Guardian parcial. A validação vale apenas para os SHAs/runs respectivos.
+- Parcial: letras/sincronização temporal, fila nativa, Bíblia offline completa, Pedidos/ACKs/Worker e servidor LAN, integração Holyrics direta, diagnóstico/logs.
+- Pendente de portabilidade: importação WhatsApp, formulário HTML offline/QR, backup/restore, pastas/cues/timeline avançada, voz e reconhecimento local de música/letras.
+- Pendente de homologação: DP Alt Mode/HDMI/DP/VGA, teclado/mouse físico, áudio longo, PD, hot-plug, sleep/wake, temperatura e desempenho em aparelhos de entrada.
+
+Roteiro de conclusão com critérios P0–P3: [docs/ANDROID_COMPLETION_ROADMAP.md](ANDROID_COMPLETION_ROADMAP.md).
+
+---
+
 # Lyravoxen Android — contexto integral e plano de continuidade
 
 Atualizado em: 03/12/2026
