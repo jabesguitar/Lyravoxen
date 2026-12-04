@@ -825,3 +825,13 @@ Lotes grandes, atômicos; não cancelar CI com commits concorrentes. Continuar a
 - Não fazer push de código enquanto o run estiver ativo (workflow cancela execução anterior por concurrency).
 - Auditoria adicional identificou race no MainActivity: collector de comandos e carga inicial Requests/Offline são LaunchedEffects independentes. Comandos que chegam antes de requests/offline carregarem podem ser descartados como não encontrados. Próximo lote após #369 deve introduzir gate de prontidão para Requests e Offline, com testes de comando recebido durante load e recriação da Activity. Manter inbox/ACK e arquivo offline.
 - Global permanece 42%; ganho funcional aceito nesta conversa permanece 0,00 p.p. A meta +5,00 p.p. não está cumprida.
+
+
+## ADENDO MAIS RECENTE — 04/12/2026 — CI #371
+
+- Código: `76a0ad206919149ca2ce4975dbef8e54917921c5`.
+- Run #371: `47385263059`, recém-iniciada.
+- #369 passou 37/38 instrumentados; única falha foi Enter sem acionar seleção após foco. #370 falhou na compilação por falta dos imports `KeyEvent.type` e `KeyEvent.key`.
+- #371 corrige imports, adiciona readiness gate para comandos Requests/Offline e dois testes unitários. Aguardar CI integral.
+- Global continua 42%; ganho validado desta conversa 0,00 p.p.; meta +5,00 p.p. ainda pendente.
+- Próxima ação: acompanhar #371, corrigir logs reais, validar foco/Enter, readiness, Requests/Offline e APK; só depois selecionar próximo lote funcional P0/P1.
