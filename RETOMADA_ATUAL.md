@@ -825,3 +825,29 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 ## Evidência nova — toolchain D8/R8
 Logs completos consultados para #284 e #285: durante a compilação/dexing, D8/R8 9.1.31 emitiu avisos repetidos de falha ao interpretar/reescrever Kotlin metadata 2.5.0. Não foi encontrada linha BUILD FAILED no trecho consultado; os dois runs ainda estavam in_progress. Não classificar como falha fatal nem ignorar. Investigar após término; documentação oficial de compatibilidade ainda lista Kotlin até 2.4/R8 9.1.29. Não mudar versões durante os runs.
 Próxima ação adicional: confirmar conclusão #284/#285; inspecionar jobs, logs finais, XMLs e APK. Depois realizar teste controlado de alinhamento KGP/Compose/stdlib a versão suportada, se o warning persistir.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+**Branch:** feature/android-foundation
+**Último código HEAD:** 7b412a62ca3a43ae3ae26dfeb64186007cc838e3
+**Último run:** #302 / 47251895455 / mesmo SHA / in_progress na última consulta.
+
+### Resultados confirmados
+- #284 / 47249672957 / SHA a41b6bf: SUCCESS, 83/83 testes (59 unitários + 24 instrumentados), APK artifact 15800930347, reports 15800235399.
+- #285 / 47249677675 / SHA 1ebc16d: SUCCESS, 88/88 testes (64 unitários + 24 instrumentados), APK artifact 15799830562, reports 15799760928.
+- #300 / 47251386891 / SHA 8665cf: Kotlin compilation SUCCESS; instrumentação em andamento na última consulta.
+- #301 / 47251447586 / SHA bdcdbb5: in_progress.
+- #302 / 47251895455 / SHA 7b412a6: in_progress.
+
+### Estado técnico
+Activity externa inicial, session store StateFlow, conexão MediaController à LocalAudioService existente, política de display, Presentation fallback, lifecycle do monitor de frames, fechamento manual e taskAffinity exclusiva foram adicionados. A Activity usa DesktopWorkspace baseado em snapshot; migração do MainPanel completo continua pendente. Não há homologação física.
+
+### Próxima ação
+1. Fechar #302 e inspecionar logs/relatórios/APK do SHA exato.
+2. Corrigir qualquer falha real sem reduzir cobertura.
+3. Validar DEX-019/020/021/023 e fallback DEX-022.
+4. Migrar o MainPanel avançado para UI compartilhada orientada a estado.
+5. Atualizar percentual somente após CI e critérios de saída.
+
+**Progresso:** manter 40% concluído / 60% restante até CI verde do HEAD #302. Nenhum aparelho físico homologado.

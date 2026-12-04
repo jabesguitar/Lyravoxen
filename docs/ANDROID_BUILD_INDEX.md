@@ -1177,3 +1177,16 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Última base verde: #283 / run 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295, 83/83 testes, APK artifact 15798450042 e reports 15798560062.
 - Evitar corrida de builds: fechar #284/#285 antes de alteração adicional no controller; validar causa de falha por logs.
 - Regime acelerado: agrupar alterações Android coesas, executar testes focados e depois CI completa; não reduzir cobertura. Ver docs/ANDROID_ACCELERATED_DELIVERY.md.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+| Build | SHA | Resultado | Testes | APK / Reports |
+|---|---|---|---|---|
+| #284 | a41b6bff8b13fceeef2b69017f008fcbc74074bf | SUCCESS | 83/83, 0 falhas | APK 15800930347 (16.696.774 bytes; SHA-256 4cac4dfdf1db24368269d6678db7d236b368346d532abb88804eb491ac05c8c1); reports 15800235399 |
+| #285 | 1ebc16dc364b73598bae701283ff720afce1d62b | SUCCESS | 88/88, 0 falhas | APK 15799830562 (16.696.768 bytes; SHA-256 cfd17dd0146d146530b4505059aa94cfef4a75d968952a0545db7e07feda5232); reports 15799760928 |
+| #300 | 8665cf876aee331c275c10d46b1c4703938191e3 | IN_PROGRESS | Kotlin compile SUCCESS; instrumentação pendente | sem artefato final confirmado |
+| #301 | bdcdbb5b4eb03c89ef0de0118751fc7be7b87225 | IN_PROGRESS | aguardando | sem artefato |
+| #302 | 7b412a62ca3a43ae3ae26dfeb64186007cc838e3 | IN_PROGRESS | aguardando | sem artefato |
+
+Os artefatos #284/#285 expiram em 18/12/2026. Runs intermediários #286–#299 foram executados em SHAs parciais; conferir sempre o SHA antes de interpretar falhas. Não declarar build final até #302 ou run mais recente equivalente concluir SUCCESS.

@@ -134,3 +134,8 @@ Seguir obrigatoriamente [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](CONTINUITY_AND
 ## 03/12/2026 — Regime de entrega acelerada
 
 Atraso de prazo reportado pelo usuário: acelerar a entrega. Executar pelo caminho crítico: fechar P0-03 e bloqueadores de estabilidade antes de ampliar P2. Reutilizar AndroidX/AOSP e open source licenciado, reduzir dependências e ciclos de CI por lotes coesos, mantendo cobertura e validação no SHA final. Definir primeira versão candidata com P0 crítico e fluxos P1 essenciais; pendências não críticas ficam explícitas, não marcadas como concluídas. Percentual não muda sem critérios de saída. Plano em docs/ANDROID_ACCELERATED_DELIVERY.md.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+**P0-03 — estado atualizado:** ExternalDesktopActivity não exportada e resizeable registrada no Manifest; ActivityOptions.setLaunchDisplayId com verificação FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e preflight API29+; Presentation fallback preservada; ExternalDesktopSessionStore process-scoped com StateFlow e fechamento por display; Activity externa conecta MediaController à LocalAudioService existente (sem segundo ExoPlayer/MediaSession); DisplayListener encerra ao remover/invalidar monitor; JankStats/FrameHealthMonitor acompanha janela externa; atalhos e ações de áudio; fechamento manual não reabre automaticamente; tarefa externa com taskAffinity própria. CI #302 ainda pendente e nenhuma homologação física. O painel externo avançado usa snapshot workspace; extração completa do MainPanel permanece pendente.

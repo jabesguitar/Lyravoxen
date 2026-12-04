@@ -2037,3 +2037,14 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Configuração observada: AGP 9.1.1 e Kotlin Compose plugin 2.5.0; androidTest também declara kotlin-stdlib 2.5.0. A documentação oficial atual de compatibilidade lista suporte explícito até Kotlin 2.4/R8 9.1.29; Kotlin 2.5.0 é novo e a tabela ainda não o lista. Isso exige investigação, mas não prova incompatibilidade fatal.
 - Não alterar versões durante runs em andamento. Depois dos resultados, testar uma matriz controlada com KGP/Compose e stdlib alinhados a versão oficialmente suportada pelo R8 incluído, sem degradar dependências nem reduzir cobertura. Referências: https://developer.android.com/build/kotlin-support e https://kotlinlang.org/docs/gradle-configure-project.html.
 - D8/R8 warning é risco de toolchain a investigar, não falha confirmada. Registrar a conclusão dos runs #284/#285 separadamente.
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+- #284 SUCCESS: 83/83 (59 unitários + 24 instrumentados), zero falhas/erros/ignorados; APK artifact 15800930347; reports 15800235399.
+- #285 SUCCESS: 88/88 (64 unitários + 24 instrumentados), zero falhas/erros/ignorados; APK artifact 15799830562; reports 15799760928. Cinco testes de ExternalDisplayLaunchPolicy incluídos.
+- Activity externa inicial criada, Manifest atualizado, ExternalDesktopSessionStore com StateFlow, MediaController conecta à mesma LocalAudioService, JankStats, DisplayListener, teclas, fechamento manual e taskAffinity própria.
+- Commits de implementação: 32da50c, 21b5d6a, 53ff6e4, 0e8c055, d86b626, 8a67a95, 299df52, cdfe8ff, 7df4def, ea7446e, dd491ba, 37c2b72, 3d85520, 8665cf8, bdcdbb5 e 7b412a6.
+- #300 SHA 8665cf: Kotlin compilation SUCCESS; instrumentação em andamento. #301 SHA bdcdbb5 e #302 SHA 7b412a6 em andamento na última consulta.
+- Falhas de SHAs intermediários (#287–#299) vieram da sequência parcial de commits e da chamada incorreta estática de isActivityStartAllowedOnDisplay; corrigida para ActivityManager instance. Aguardar resultado do HEAD #302.
+- UI externa atual usa DesktopWorkspace snapshot; migração integral do MainPanel ainda pendente. Não afirmar DeX completo nem teste físico.
+- Progresso permanece 40% até CI verde do HEAD #302.
