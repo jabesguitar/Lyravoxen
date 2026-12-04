@@ -878,3 +878,10 @@ O usuário aprovou todas as camadas preventivas e anti-travamento. Documento mes
 - Depois do #255 foram enviados commits na branch: `4ababb9` (ThermalGuardHysteresis/DevicePowerPolicy), `90bf3e2` (testes), `d048d39` (AndroidPowerMonitor), `27d824c` (cooldown após restart), `194d962` (corrige IntRange como val, não const). Nenhum run Actions foi retornado para esses SHAs na última consulta; não marcar como CI verde.
 - Harness local com kotlinc 1.9.0: política pura compilou e passou 10 assertions; isso não substitui Gradle/CI oficial.
 - Nova pesquisa/roadmap: `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md`.
+
+
+## 04/12/2026 — Freeze Guardian / JankStats (CI pendente)
+- Commits: `0eddd7e` adiciona androidx.metrics:metrics-performance:1.0.0; `74022ad` liga monitor ao lifecycle MainActivity; `f2be385` cria FrameHealthMonitor e counters; `bb7836c` cria testes JUnit.
+- Agrega total frames, jank, frames >=700ms e duração máxima; callback sem I/O/Log/alocações por frame; logging agregado apenas em debuggable ao parar Activity.
+- Harness auxiliar com stubs/Kotlin 1.9.0 passou 6 assertions. CI Android/Gradle ainda não localizado. Não marcar aprovado até build com este HEAD.
+- JankStats monitora apenas a Window da MainActivity; Presentation externa não é coberta ainda.
