@@ -211,3 +211,6 @@ Pendências de homologação física:
 - Concorrência: comandos rápidos de navegação e avanço de blocos não podem perder atualização.
 - Confirmar que não há Channel de eventos buffered como fonte de verdade.
 - Preservar todos os testes anteriores e instrumentados de display.
+
+## Determinismo e timeout — 04/12/2026
+O teste de StateFlow deve preparar um snapshot conhecido antes de registrar coletor e aguardar a próxima emissão. Sempre aplicar timeout curto a testes de Flow que poderiam aguardar indefinidamente; falhar com diagnóstico, não travar a suíte. Commit de implementação do teste: `f6843a2f65c2bf53028d90c7184f54638129be67`.
