@@ -2707,3 +2707,11 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - Auditoria do MainActivity identificou uma condição de corrida real: collector de ExternalDesktopActionBus inicia em LaunchedEffect independente do LaunchedEffect que carrega a inbox de Requests e do LaunchedEffect que carrega OfflineRequestStore. Um comando recebido antes de requests/offline estarem prontos pode ser resolvido como “não disponível” e descartado. Próximo lote deve adicionar readiness gate por domínio (requests/offline), aguardando carga inicial antes de consumir o comando, mantendo fila e sem remover inbox antes de ACK. Adicionar testes unitário + instrumentado para comando recebido durante carregamento e falha de carregamento.
 - Nenhum patch dessa corrida foi enviado ainda; documentação e diagnóstico não contam como progresso funcional.
 - Progresso continua 42%; ganho aceito 0,00 p.p.; CI #369 ainda não integralmente verde e +5 p.p. não cumpridos.
+
+
+## 04/12/2026 — CI #370, causa de compilação e lote #371
+
+- #370 / run `47384761587` falhou em `:app:compileDebugKotlin`: `KeyEvent.type` e `KeyEvent.key` sem imports de extensão. Nenhum teste instrumentado ou APK.
+- #371 commit `76a0ad206919149ca2ce4975dbef8e54917921c5` adiciona imports e integra `ExternalDesktopCommandReadiness` para aguardar carga inicial da inbox ou biblioteca offline antes de processar comandos externos. Inclui dois testes unitários de gates independentes.
+- #371 / run `47385263059` recém-iniciada; checkout em andamento.
+- Global permanece 42%; ganho funcional validado nesta conversa ainda 0,00 p.p. Gate #369 mostrou 37/38 instrumentados, com foco correto mas Enter sem ativação; #370 não compilou. #371 precisa provar handler e readiness.
