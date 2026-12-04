@@ -1,3 +1,12 @@
+## 04/12/2026 — consolidação do roteiro de conclusão
+
+- Criado `docs/ANDROID_COMPLETION_ROADMAP.md` com trilhas P0 (estabilidade/versão candidata), P1 (fluxos essenciais), P2 (paridade ampliada) e P3 (homologação física), critérios de saída e limites externos.
+- Atualizados `docs/ANDROID_FEATURE_PARITY.md` e `docs/ANDROID_PROJECT_CONTEXT.md` com bloco de status atual que corrige afirmações antigas já superadas, preservando o histórico original.
+- HEAD remoto depois da atualização documental: `b29cae9b8e479870479dbfccca499fcc97de793f`; último commit de código Android permanece `a309404e7e50a7ae0d32d99c4c20390ece1ac295`.
+- Builds #281/#282/#283 ainda estavam in_progress na última consulta. Não há aprovação ainda para o FrameHealth da Presentation.
+
+---
+
 ## 04/12/2026 — Build #280 aprovada e monitoramento da janela externa
 
 - Run #280 / 47246454914 / SHA 80b282c: SUCCESS. Relatórios inspecionados: 59 unitários + 24 instrumentados, 83/83, zero falhas/erros/ignorados. APK artifact 15793573924; APK interno 17.387.644 bytes; SHA-256 f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658. Reports artifact 15794737890, digest a9f15924e0f382b06ec30fa00ea782a3721aa56c9d74b118909c83880569da59.
