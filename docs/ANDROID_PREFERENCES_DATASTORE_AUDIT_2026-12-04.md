@@ -4,7 +4,7 @@
 **Branch consultada:** `feature/android-foundation`  
 **HEAD documental consultado:** `80633513a45e9f02b3a43aae00ce00e9c06448e4`  
 **Último commit de código identificado:** `82ec01c62de8381028100c0368403157d047d1ae`  
-**Estado:** auditoria concluída; fase 1 implementada (repository + migração allow-list + testes instrumentados); integração da UI MainActivity ainda pendente de CI.
+**Estado:** auditoria concluída; fase 1 implementada (repository + migração allow-list + testes instrumentados); versão 1.3.0 rejeitada pelo minSdk 24; dependência corrigida para 1.2.1, CI pendente; integração MainActivity ainda pendente.
 
 ## 1. Inventário confirmado em MainActivity
 
@@ -42,7 +42,7 @@ A migração DataStore deve usar `keysToMigrate` explícito contendo SOMENTE as 
 
 ## 4. Plano de migração recomendado
 
-1. Adicionar apenas `androidx.datastore:datastore-preferences:1.3.0`, atualmente indicada pela documentação AndroidX como versão estável mais recente consultada. Confirmar resolução com o toolchain/CI deste repositório antes de prosseguir.
+1. Usar `androidx.datastore:datastore-preferences:1.2.1`, versão estável indicada na documentação oficial. A tentativa com 1.3.0 falhou porque `datastore-core-android:1.3.0` declara minSdk 24. Não elevar minSdk 23 e não usar `tools:overrideLibrary`.
 2. Criar um único DataStore por processo, via extensão de Context/repository, sem múltiplas instâncias para o mesmo arquivo.
 3. Configurar `SharedPreferencesMigration(context, "lyravoxen_settings", keysToMigrate = setOf(...))` com as sete chaves listadas. Não incluir as quatro chaves de credenciais.
 4. Aguardar a migração completar antes de emitir preferências à UI. DataStore executa migrações antes de `data` emitir e antes de `edit` gravar.
@@ -66,12 +66,12 @@ A migração DataStore deve usar `keysToMigrate` explícito contendo SOMENTE as 
 ## 6. Fontes oficiais consultadas
 
 - Preferences DataStore / codelab: https://developer.android.com/codelabs/android-preferences-datastore
-- Versões DataStore (1.3.0 estável, conforme documentação consultada): https://developer.android.com/jetpack/androidx/releases/datastore
+- Versões DataStore (1.2.1 estável; 1.3.0-rc01 como release candidate na consulta): https://developer.android.com/jetpack/androidx/releases/datastore
 - SharedPreferencesMigration API: https://developer.android.com/reference/androidx/datastore/migrations/SharedPreferencesMigration
 - DataMigration API (idempotência e repetição segura): https://developer.android.com/reference/androidx/datastore/core/DataMigration
 - DataStore architecture e corrupção: https://developer.android.com/topic/libraries/architecture/datastore
 
-A documentação oficial especifica que migrações podem ser chamadas mais de uma vez e devem ser idempotentes; a migração de SharedPreferences aceita somente tipos básicos e permite restringir explicitamente as chaves. O codelab alerta para I/O/fsync de SharedPreferences na main thread.
+A documentação oficial indica 1.2.1 como versão estável e 1.3.0-rc01 como release candidate. O build #275 confirmou que a linha 1.3.0 eleva minSdk do core Android para 24. A documentação especifica que migrações podem ser chamadas mais de uma vez e devem ser idempotentes; SharedPreferencesMigration permite restringir explicitamente as chaves. O codelab alerta para I/O/fsync de SharedPreferences na main thread.
 
 ## 7. Próxima ação
 

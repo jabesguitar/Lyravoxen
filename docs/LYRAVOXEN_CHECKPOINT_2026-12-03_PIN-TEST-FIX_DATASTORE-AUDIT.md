@@ -1,3 +1,14 @@
+# CORREÇÃO DE VERSÃO DATASTORE — API 23 PRESERVADA
+
+- Builds #274 / run 47244282326 (SHA a674758f) e #275 / run 47244309186 (SHA b8d9c1de) falharam em `:app:processDebugMainManifest`.
+- Erro: `androidx.datastore:datastore-core-android:1.3.0` declara `minSdkVersion 24`, incompatível com minSdk 23 do Lyravoxen.
+- Não usar `tools:overrideLibrary` e não elevar minSdk. A documentação oficial mostra DataStore 1.2.1 como estável e 1.3.0-rc01 como release candidate; 1.2.1 é a versão a testar.
+- Dependência alterada de `datastore-preferences:1.3.0` para `datastore-preferences:1.2.1`.
+- Repository e testes da fase 1 permanecem; próximo CI deve validar manifest, compile, migração instrumentada, testes e APK em API 23.
+- Fonte oficial: https://developer.android.com/jetpack/androidx/releases/datastore
+
+---
+
 ## Build #273 — resultado final
 
 - Run 47242741694 / SHA 66bb72e: SUCCESS.

@@ -1,3 +1,14 @@
+# CORREÇÃO DE VERSÃO DATASTORE — API 23 PRESERVADA
+
+- Builds #274 / run 47244282326 (SHA a674758f) e #275 / run 47244309186 (SHA b8d9c1de) falharam em `:app:processDebugMainManifest`.
+- Erro: `androidx.datastore:datastore-core-android:1.3.0` declara `minSdkVersion 24`, incompatível com minSdk 23 do Lyravoxen.
+- Não usar `tools:overrideLibrary` e não elevar minSdk. A documentação oficial mostra DataStore 1.2.1 como estável e 1.3.0-rc01 como release candidate; 1.2.1 é a versão a testar.
+- Dependência alterada de `datastore-preferences:1.3.0` para `datastore-preferences:1.2.1`.
+- Repository e testes da fase 1 permanecem; próximo CI deve validar manifest, compile, migração instrumentada, testes e APK em API 23.
+- Fonte oficial: https://developer.android.com/jetpack/androidx/releases/datastore
+
+---
+
 # BUILD #273 — CORREÇÃO PIN APROVADA E DATASTORE FASE 1 INICIADA
 
 ## Resultado final #273
@@ -13,7 +24,7 @@
 - Commit corretivo `b8d9c1dec6c738afe210f9f07bc41f0ce51330a2`: adicionou import `kotlinx.coroutines.flow.first`.
 - Run #274 / 47244282326 testa o commit intermediário a674758f e não representa o SHA corretivo atual.
 - Run #275 / 47244309186 testa b8d9c1de; estava in_progress na última consulta.
-- MainActivity ainda NÃO foi migrada para o repository; aguardar CI verde da fase 1 antes da integração.
+- MainActivity ainda NÃO foi migrada para o repository; aguardar CI verde da fase 1 com DataStore 1.2.1 antes da integração.
 
 ---
 
