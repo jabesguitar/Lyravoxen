@@ -76,7 +76,7 @@ class ThermalGuardHysteresis(
 
     companion object {
         const val ENTER_STATUS = 2
-        const val EXIT_STATUS_RANGE = 0..1
+        val EXIT_STATUS_RANGE = 0..1
         const val DEFAULT_COOLDOWN_MS = 30_000L
     }
 }
