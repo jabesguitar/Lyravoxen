@@ -2189,3 +2189,8 @@ Run 47259530600, SHA 50e6576862e9e108e7f23b4267718ffef8d6ea27, SUCCESS; 78 unit�
 ## 04/12/2026 — hardening transacional do monitor (#319)
 
 Commit 1dc91b409f69e9cc308e509fb30edd4d4191cd48 torna AndroidPowerMonitor.start() transacional, faz rollback de receiver/thermal listener e limpa callback em falha; inclui teste instrumentado de falha única de registro seguida de retry e teste unitário do retry do lease counter. Build #319 / run 47260568004 em andamento.
+
+
+## Build #319 aprovada — start transacional do monitor
+
+Run 47260568004, SHA 1dc91b409f69e9cc308e509fb30edd4d4191cd48, SUCCESS; 79 unitários + 25 instrumentados = 104/104, zero falhas/erros/ignorados. AndroidPowerMonitor.start() agora faz rollback de receiver/thermal listener e permite retry. Teste instrumentado provocou falha única no registro e confirmou retry real. APK artifact 15807610162; APK extraído 17,387,645 bytes, SHA256 dedd4d277b73ce33885ba86f210554f52e1073e0dfcd3e4ecc1bc518cb35ee91. Reports artifact 15806248855. Expiração 18/12/2026. Próximo: DesktopRepository/DesktopUiState com updates por domínio e testes contra snapshots obsoletos.
