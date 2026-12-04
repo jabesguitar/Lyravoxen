@@ -1,3 +1,13 @@
+## Atualização de CI — após análise dos XMLs
+
+- #259 / run 47241403491 / `194d9628`: SUCCESS, 52 unitários + 17 instrumentados; zero falhas/erros/ignorados. APK 15790724697; reports 15790999509.
+- #260 / run 47241501149 / `bb7836c4`: SUCCESS, 59 unitários + 17 instrumentados; zero falhas/erros/ignorados. Inclui 3 testes FrameHealthCounters. APK 15790639720; reports 15791729379.
+- #271 / run 47241968430 / `82ec01c6`: FAILURE, chamada `async` sem receiver na linha 74 de RemoteControlPinVaultInstrumentedTest.
+- Correção final em `66bb72ee5a13b4e080110109e2d1c78926b24434`.
+- #273 / run 47242741694 testa exatamente `66bb72e` e estava `in_progress` na última consulta. Esse é o gate principal da próxima sessão.
+
+---
+
 ## Atualização posterior do CI
 
 - #264/run 47241643230 (commit 0eddd7e) SUCCESS: JankStats dependency build; APK 15792130957; reports 15792300592. Valida apenas a dependência.
