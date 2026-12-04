@@ -413,3 +413,8 @@ adb shell getprop ro.build.version.sdk
 ```
 
 A presença de `arm64-v8a` é necessária para avaliar DisplayLink Direct; não prova compatibilidade do dock. DP Alt Mode não deve ser inferido apenas pelo formato USB-C ou por `usb.host`: confirmar especificação oficial do modelo e testar com cabo/adaptador conhecido. Guardar resultado por modelo exato e versão de firmware.
+
+
+## 14.1 Atualização após #316 e código #317
+
+#316 validou 95/95 testes e gerou APK. O commit #317 endurece o reducer com `MutableStateFlow.update`, aritmética Long para evitar overflow e testes concorrentes/extremos/lista vazia. O Help in-app agora informa corretamente DisplayLink Direct v2.0.0, proprietário/fechado e ARM64-only, sem sugerir que é open source ou que a integração foi aprovada. Build #317 precisa ficar verde antes de continuar.
