@@ -151,6 +151,35 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         lastApp.assertIsDisplayed()
     }
 
+
+    @Test
+    fun escapeClosesAppDrawerAndKeepsDesktopRailAvailable() {
+        val app = DesktopLaunchableApp(
+            packageName = "example.escape",
+            activityName = "MainActivity",
+            componentName = "example.escape/MainActivity",
+            label = "App para fechar"
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(), onSection = {}, onBlockStep = {},
+                    onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    installedApps = listOf(app), onLaunchApp = {}, showAppLauncher = true,
+                    onRequestApps = {}, appIconLoader = { null }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-rail-Apps").performClick()
+        val search = composeRule.onNodeWithText("Buscar aplicativo...")
+        search.assertIsDisplayed()
+        search.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus -> requestFocus() }
+        search.performKeyInput { pressKey(Key.Escape) }
+        composeRule.waitForIdle()
+        search.assertDoesNotExist()
+        composeRule.onNodeWithTag("desktop-rail-Apps").assertIsDisplayed()
+    }
+
     @Test
     fun railItemSupportsKeyboardFocusAndEnterActivation() {
         var selectedSection = ""
