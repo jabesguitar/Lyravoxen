@@ -182,3 +182,11 @@ The external display layout itself is selected independently by current availabl
 
 ### Initial classification policy — provisional, must be calibrated
 Use physical RAM from MemoryInfo.totalMem as a primary coarse signal, combined with isLowRamDevice, current memory pressure, app memoryClass, supported APIs and thermal budget. Initial bands may be tested around <=3 GB (LITE), 3–6 GB (BALANCED), and >=6 GB (candidate PREMIUM), but these are not final universal thresholds. Validate against representative low/mid/high devices and revise using measured frame stability, memory pressure and thermal behavior. A low-RAM flag or sustained pressure overrides an otherwise high RAM band. largeMemoryClass is an app heap allowance, not device RAM. Wide-gamut support is a display color capability, not GPU performance. CPU core count/ABI are weak secondary hints only.
+
+### Audit of current performance-tier tests (04/12/2026)
+The current DesktopPerformanceProfileTest only checks enum names and manually constructed profile values; it does not exercise detect() or prove that physical RAM, memory pressure or thermal changes choose the correct tier. Replace/extend it with a pure policy that can be tested without Android Context:
+- input signals: total physical RAM MB, low-RAM flag, memoryClass, available RAM/lowMemory, API level, optional thermal status/headroom;
+- output: LITE/BALANCED/PREMIUM plus resource budget;
+- test boundary values, low-RAM override, pressure downgrade, unsupported thermal APIs and stable hysteresis;
+- Context/ActivityManager adapter only collects signals; pure policy classifies.
+Do not use wide gamut as a GPU benchmark. The current supportsWideGamut field may remain display metadata but must not drive performance tier.
