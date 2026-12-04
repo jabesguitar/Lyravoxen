@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
@@ -22,7 +23,7 @@ class ExternalDesktopControllerInstrumentedTest {
     fun iconCacheAppliesRealTrimBudgetAndRestoresCapacity() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val cache = DesktopAppIconCache(context, maxEntries = 8, maxConcurrentTasks = 1)
-        val activities = context.packageManager.getPackageInfo(context.packageName, 0).activities
+        val activities = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_ACTIVITIES).activities
         val activityName = activities?.firstOrNull()?.name
         assertNotNull("The app must expose an Activity to load a real package icon", activityName)
         val app = DesktopLaunchableApp(
