@@ -32,11 +32,13 @@ Continue o projeto **Lyravoxen Android** no repositório https://github.com/jabe
 10. Ao final, entregue um comando completo para a conversa seguinte.
 
 ## Ponto de partida registrado em 04/12/2026
-- Última build aprovada: #316, run `47257311688`, SHA `f6843a2f65c2bf53028d90c7184f54638129be67`.
+- Últimas builds aprovadas: #316 (95/95) e #317 (98/98). #317 run `47258413538`, SHA `1a0bbde1b3283f79baa43b5cfe5fa98390044396`.
 - Resultado #316: 71 testes unitários + 24 instrumentados = 95/95 aprovados; APK debug gerado; artefatos expiram em 18/12/2026.
 - APK extraído SHA-256: `3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2`.
-- Próximo código commit: `1a0bbde1b3283f79baa43b5cfe5fa98390044396`.
-- Build #317: run `47258413538`, validando reducer atômico, overflow-safe, testes concorrentes/extremos/lista vazia e correção do texto DisplayLink Direct. O status final deve ser consultado antes de prosseguir.
+- Último lote de código validado: `1a0bbde1b3283f79baa43b5cfe5fa98390044396`.
+- Build #317: run `47258413538`, SUCCESS; 74 unitários + 24 instrumentados = 98/98. APK debug extraído SHA-256 `e899b3ffbf6c6c049fda5c1a9b9ab07493c5dc5e19488980ebc4e1d894a62d5a`.
+- Próximo código commit: `50e6576862e9e108e7f23b4267718ffef8d6ea27`.
+- Build #318: run `47259530600`, em andamento; DevicePowerRepository e PowerMonitorLeaseCounter compartilham um único monitor entre MainActivity, ExternalDesktopActivity e LocalAudioService durante playback.
 - HEAD documental nesta atualização: verificar a branch antes de editar; não assumir que este SHA permanece atual.
 
 ## Próximas ações técnicas
