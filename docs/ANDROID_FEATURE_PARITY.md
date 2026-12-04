@@ -321,3 +321,8 @@ A seleção de workspace e avanço de bloco via reducer + StateFlow estão compi
 ## Validação #317
 
 A navegação de workspace/bloco por reducer atômico + StateFlow passou 74 unitários e 24 instrumentados. A integridade de índice em deltas extremos e concorrência está coberta. Paridade completa dos domínios Bíblia, Pedidos, Offline, Próxima e remoto ainda pendente.
+
+
+## 04/12/2026 — Paridade Desktop / apps de terceiros
+
+#320 introduz catálogo de Activities com intent MAIN/LAUNCHER, busca/grade no DesktopWorkspace e tentativa de launch no display externo com ActivityOptions, condicionada a API 26+, feature de Activities em displays secundários e preflight Android API29+. Isso não implementa taskbar de processos abertos, freeform, minimizar/maximizar ou janelas livres por conta própria. Esses recursos dependem de Android/OEM; em API23–25 permanece Presentation. Paridade completa de shell, app switcher e multitarefa nativa segue pendente e só pode ser marcada após CI e teste físico.
