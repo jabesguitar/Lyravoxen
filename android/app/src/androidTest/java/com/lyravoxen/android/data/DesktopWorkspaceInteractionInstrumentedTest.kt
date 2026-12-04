@@ -7,9 +7,8 @@ import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.junit4.setContent
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -80,7 +79,7 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         composeRule.onNodeWithText("Abrir aplicativo").assertIsDisplayed()
     }
 
-    private fun ComposeTestRule.setDesktop(onSection: (String) -> Unit = {}) {
+    private fun ComposeContentTestRule.setDesktop(onSection: (String) -> Unit = {}) {
         setContent {
             MaterialTheme {
                 DesktopWorkspace(
