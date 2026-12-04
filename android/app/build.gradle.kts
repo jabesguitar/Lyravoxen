@@ -50,6 +50,8 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     // androidTest is a separate APK/process: include Kotlin runtime for test-only providers.
     androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
     androidTestImplementation("androidx.work:work-testing:2.11.2")

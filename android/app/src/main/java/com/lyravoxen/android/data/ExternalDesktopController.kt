@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleRegistry
@@ -700,6 +701,7 @@ internal fun DesktopWorkspace(
                                             color = if (appHovered) raised else surface,
                                             shape = RoundedCornerShape(16.dp),
                                             modifier = Modifier
+                                                .testTag("desktop-app-${app.componentName}")
                                                 .onFocusChanged { appFocused = it.isFocused }
                                                 .then(if (appFocused) Modifier.border(2.dp, accent, RoundedCornerShape(16.dp)) else Modifier)
                                                 .hoverable(appInteraction)
@@ -903,6 +905,7 @@ private fun DesktopRailItem(
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
+                .testTag("desktop-rail-$label")
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
