@@ -49,6 +49,20 @@ class OfflineRequestStoreInstrumentedTest {
         assertEquals(null, store.storageWarning())
     }
 
+
+    @Test
+    fun strictCatalogReadPropagatesCorruptIndexWhileSafeSnapshotReportsWarning() {
+        val audio = File(root, "strict-read-preserved.mp3").apply { writeBytes(validMp3()) }
+        val primary = privateFile("metadata").apply { writeText("{ invalid strict catalog") }
+
+        assertTrue("Legacy UI snapshot remains non-throwing", store.all().isEmpty())
+        assertNotNull("Safe snapshot must expose the catalog warning", store.storageWarning())
+        assertTrue("Strict read must fail instead of releasing readiness on an empty snapshot",
+            runCatching { store.allStrict() }.isFailure)
+        assertTrue("Corrupt metadata must remain available for recovery", primary.isFile)
+        assertTrue("Audio must remain untouched after failed strict read", audio.isFile)
+    }
+
     @Test
     fun corruptedPrimaryIndexRecoversLastGoodBackupAndPreservesAudioFile() {
         val audio = File(root, "saved-track.mp3").apply { writeBytes(validMp3()) }
