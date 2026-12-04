@@ -314,3 +314,14 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - Verify LITE tier does not decode all icons at once, does not retain unbounded bitmaps and remains readable.
 - Verify a single MediaSession/ExoPlayer continues audio during module navigation and app launch/return.
 - Preview/Appetize is not physical HDMI/DP Alt Mode or OEM desktop certification. Record physical model/OS/cable/monitor details separately.
+
+## Desktop adaptativo / fluxo plug-and-open — testes adicionais (04/12/2026)
+- App visível + display lógico compatível adicionado: abrir desktop automaticamente em uma única superfície.
+- Display removido: fechar/recover sem janela fantasma, preservar sessão telefônica e áudio.
+- Display adicionado não elegível (virtual/host/estado off): não abrir incorretamente.
+- App em background: respeitar BAL; não forçar Activity sobre outro app; oferecer retomada apropriada.
+- Classificação do dispositivo deve usar totalMem/lowRam/memoryClass e sinais auxiliares; largeMemoryClass nunca representa RAM física.
+- Testar aparelhos LITE/BALANCED/PREMIUM sem usar nome comercial como fonte primária.
+- Testar LITE em monitor grande: área de trabalho externa completa e legível, sem efeitos caros e sem reduzir fontes.
+- Testar degradação térmica API29/30+ e fallback API23–28; não interromper áudio, projeção ou controles essenciais.
+- Layout window-size class e performance tier são variáveis independentes; cobrir compact/medium/expanded/large/extra-large para cada tier relevante.
