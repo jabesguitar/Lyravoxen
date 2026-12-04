@@ -88,3 +88,11 @@ Read and update together:
 - CI run #311: `47256417103`, currently in progress at Gradle setup; emulator SDK installation completed successfully. Compile/instrumentation/APK not yet reported.
 - This is a partial reducer milestone, not full DesktopRepository/Application-scoped migration. Do not increase weighted project completion until CI passes and roadmap items are scored.
 
+
+## Registro final complementar — 04/12/2026
+
+A causa da #311 foi confirmada pelo relatório XML: o teste `typedDesktopActionsAreDeliveredWithoutRetainingUiOwners` recebeu um evento anterior `StepLyricsBlock(delta=1)` em vez do esperado `SelectWorkspace("Bíblia")`. Total da suíte unitária: 70 testes, 69 aprovados, 1 falha, 0 erros e 0 ignorados. A compilação Kotlin passou; o step agregado falhou devido ao teste, e instrumentação/APK foram pulados.
+
+A correção subsequente removeu o Channel buffered e tornou o StateFlow compartilhado o mecanismo de observação; MainActivity agora coleta o snapshot process-scoped. Novos testes cobrem coletor tardio, observação ativa, limites de índice e navegação. Código HEAD conhecido: `18044ad9f3424f93a320228279cecc7e48b7aece`. Build #315, run `47256821876`, está em andamento.
+
+Pesquisa de tecnologias open source, arquitetura alvo, plano de execução, comandos e progresso está em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`. O último progresso global validado continua 42%, congelado até CI verde.
