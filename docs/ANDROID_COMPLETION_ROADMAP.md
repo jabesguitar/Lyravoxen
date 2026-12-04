@@ -465,3 +465,15 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
 - #371 integra imports e gate de prontidão por domínio. A alteração está em validação; não marcar P0-06 nem P1-06 concluídos.
 - O gate impede o collector de processar comando antes da leitura inicial da inbox ou da biblioteca offline. Comandos permanecem na fila até o domínio ficar pronto; testes unitários verificam isolamento dos gates.
 - Global segue 42%; nenhum critério recebeu crédito.
+
+
+## CHECKPOINT DE CONTINUIDADE — 04/12/2026 — COMMITS 9326226 / 8D8C5EC — CI #373
+
+- Branch exclusiva: `feature/android-foundation`. HEAD de referência deste checkpoint: `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`. Não tocar `main`, não fazer merge, somente Android APK, minSdk 23.
+- Commit `9326226b23e7284eeeb207fdf8df6a5c08f08382`: `OfflineRequestStore` agora revalida tamanho e SHA-256 real em streaming com buffer fixo de 64 KB em `all()` e `findAny()`. Arquivos inválidos não são expostos como cópias utilizáveis; o aviso de armazenamento é preenchido e bytes/índice são preservados. Três testes instrumentados adicionados: adulteração com tamanho alterado, adulteração com mesmo tamanho e recuperação de backup íntegro.
+- Commit `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`: lifecycle do `FrameHealthMonitor` da `ExternalDesktopActivity` corrigido para iniciar somente com Activity ativa e Window pronta, evitar monitores duplicados, cancelar callbacks pendentes em stop/destroy, pausar em `onStop` e retomar em `onStart`.
+- CI #372 / run `47389348952` cancelada pelo push subsequente; não contar como falha. CI #373 / run `47389764407`, SHA `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`, em execução. Na última consulta: checkout/JDK17/SDK/emulator/Gradle SUCCESS; compilação Kotlin/Compose em andamento; instrumentação, APK e relatórios ainda pendentes. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47389764407.
+- CI #371 permanece referência de falha anterior: 37/38 instrumentados; falha em `ExternalDesktopControllerInstrumentedTest.externalDesktopFollowsSecondaryDisplayAndHostLifecycle` — monitor de frames não iniciou. O novo lifecycle fix está aguardando validação #373.
+- Progresso global validado permanece **42,00%**; fases P0/P1/P2/P3 = **57%/45%/23%/0%**, pesos globais **40%/35%/15%/10%**. Ganho funcional aceito nesta etapa: **0,00 p.p.** até CI #373 e reconciliação de critérios. Não mudar pesos nem creditar código/documentação/commit/compilação isolada.
+- Próxima ação: aguardar #373 terminar; se falhar, ler o erro exato e corrigir em um único lote sem remover gates. Se verde, inspecionar XMLs, contagem integral, teste de lifecycle, três testes de hash, APK e SHA-256. Depois corrigir a proteção de arquivos adulterados no purge/substituição e avançar para teste ponta a ponta dos comandos Pedidos/Offline/ACK.
+- Restrições: manter uma única LocalAudioService/MediaSession/ExoPlayer; sem APIs pagas, root ou Shizuku; sem alegar HDMI/DP Alt Mode/DeX homologado sem aparelho físico; não remover nem enfraquecer testes.
