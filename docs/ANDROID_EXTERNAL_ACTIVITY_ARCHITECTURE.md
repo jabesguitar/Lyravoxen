@@ -125,3 +125,14 @@ Build #305 passou 91/91 (67 unitários + 24 instrumentados), incluindo o teste q
 
 ## Próxima etapa
 Migrar o MainPanel avançado para arquitetura state-driven conforme docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md. Não reter lambda Compose da MainActivity. Depois completar Pedidos/Offline e homologar em aparelhos reais.
+
+
+## 03/12/2026 — Barramento tipado de ações iniciado
+
+- Novo ExternalDesktopActionBus baseado em Channel BUFFERED/receiveAsFlow; não guarda Activity, Context ou lambda Compose.
+- Ações já implementadas: SelectWorkspace e StepLyricsBlock. ExternalDesktopActivity despacha eventos; MainActivity coleta e atualiza o estado Compose quando está ativa.
+- Teste unitário typedDesktopActionsAreDeliveredWithoutRetainingUiOwners adicionado.
+- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462 está em andamento na compilação Kotlin; ainda sem resultado final.
+- Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
+- Progresso global permanece 42% até CI #310 e integração maior.
+- HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.

@@ -59,3 +59,14 @@ Usar três camadas:
 - `Biblioteca Offline` e ações avançadas ainda precisam ser conectadas ao contrato de estado/ações.
 - MainPanel e telas completas ainda não foram extraídos.
 - Não declarar paridade DeX completa até fechar as fases A–E.
+
+
+## 03/12/2026 — Barramento tipado de ações iniciado
+
+- Novo ExternalDesktopActionBus baseado em Channel BUFFERED/receiveAsFlow; não guarda Activity, Context ou lambda Compose.
+- Ações já implementadas: SelectWorkspace e StepLyricsBlock. ExternalDesktopActivity despacha eventos; MainActivity coleta e atualiza o estado Compose quando está ativa.
+- Teste unitário typedDesktopActionsAreDeliveredWithoutRetainingUiOwners adicionado.
+- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462 está em andamento na compilação Kotlin; ainda sem resultado final.
+- Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
+- Progresso global permanece 42% até CI #310 e integração maior.
+- HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.

@@ -936,3 +936,14 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 - Logs #308: zero avisos D8 de parsing/rewrite de Kotlin metadata; a mudança para Kotlin 2.4.0 resolveu os 1.269 avisos observados em #305 com Kotlin 2.5.0.
 - #305 também SUCCESS 91/91; #308 é a validação mais recente e autoritativa.
 - Progresso estimado atualizado para 42% global: P0 57%, P1 45%, P2 23%, P3 0%. A Activity inicial está validada em emulador, mas MainPanel completo e hardware físico continuam pendentes.
+
+
+## 03/12/2026 — Barramento tipado de ações iniciado
+
+- Novo ExternalDesktopActionBus baseado em Channel BUFFERED/receiveAsFlow; não guarda Activity, Context ou lambda Compose.
+- Ações já implementadas: SelectWorkspace e StepLyricsBlock. ExternalDesktopActivity despacha eventos; MainActivity coleta e atualiza o estado Compose quando está ativa.
+- Teste unitário typedDesktopActionsAreDeliveredWithoutRetainingUiOwners adicionado.
+- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462 está em andamento na compilação Kotlin; ainda sem resultado final.
+- Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
+- Progresso global permanece 42% até CI #310 e integração maior.
+- HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.
