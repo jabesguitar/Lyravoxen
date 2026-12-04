@@ -2659,3 +2659,21 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 ### Texto obrigatório a inserir nos próximos comandos de retomada
 
 “**META MÍNIMA OBRIGATÓRIA DE CADA CONVERSA: +5,00 PONTOS PERCENTUAIS FUNCIONAIS GLOBAIS REAIS, LÍQUIDOS E VALIDADOS.** Não é tentativa nem previsão. Planeje e execute lotes verticais suficientes para alcançar ou superar esse ganho. Continue implementando, testando, corrigindo e validando até os critérios funcionais aceitos somarem >=5,00 p.p. pela fórmula ponderada oficial. Não conte documentação, pesquisa, commits, compilação isolada ou correção de infraestrutura. Não fabrique, arredonde ou conte duas vezes. Se um bloqueio externo impedir a validação, declare a meta não cumprida e documente evidência e desbloqueio; não diga que foi alcançada. No encerramento, informe percentual inicial/final, critérios aceitos, evidências, cálculo líquido, CI/testes/APK e pendências.”
+
+
+---
+
+## 04/12/2026 — CI #365, diagnóstico, correções de foco e barramento
+
+- O usuário abriu esta conversa com o comando permanente: mínimo obrigatório de +5,00 pontos percentuais globais funcionais reais, líquidos e validados por conversa; sem progresso fictício, com cálculo oficial, CI completa, evidências e comando de retomada.
+- Repositório consultado: `jabesguitar/Lyravoxen`; branch exclusiva `feature/android-foundation`; permissão push disponível. README default/main ainda descreve a versão Windows, mas o trabalho desta retomada permaneceu na branch Android.
+- O arquivo `RETOMADA_ATUAL.md` apontava CI #365 / run `47380333362` no SHA `f5cfdd91cf22fbf26309737476711079a8d82645`.
+- CI #365 concluiu FAILURE. Compile Kotlin/Compose de produção passou; instrumentação iniciou 37 testes, 35 passaram, 2 falharam, nenhum ignorado. As falhas:
+  1. `DesktopWorkspaceInteractionInstrumentedTest.railItemSupportsKeyboardFocusAndEnterActivation`: nó `desktop-rail-Letras` sem foco (`Focused=false`) depois de RequestFocus.
+  2. `requestsWorkspaceDispatchesExistingRequestCommands`: esperava quatro comandos incluindo SaveRequestOffline, recebeu apenas três (Prepare/Add/Open).
+- APK generation/upload foi SKIPPED, sem APK ou SHA de APK para #365. Test report artifact `15863043502`, size 235,492 bytes, ZIP digest SHA-256 `5f4eab54f9955d1435e319b6f91eb337133b7ebdc7a1b88fff02a1893397cabc`.
+- Código enviado após a run: `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1` adiciona explicit `.focusable()` ao DesktopRailItem; `6e5798e598c9bb595913b0746a5283f5669d7691` atualiza comentários/documentação do contrato do ActionBus; `5d1cddba6a040897fabd3b1423fdb08d6302e7ff` adiciona teste de envio do SaveRequestOffline ao Channel enquanto o consumidor inicia depois. Não há CI verde conhecida para esses commits até o checkpoint.
+- Auditoria adicional: MainActivity coleta `ExternalDesktopActionBus.commands` e encaminha Open/Prepare/Add/Save/Play/Remove/Refresh para funções existentes. O callback do Workspace no teste instrumentado é injetado diretamente; portanto separar teste do callback da UI, teste do barramento e teste end-to-end do consumidor/efeito real. Não assumir que comentários no contrato do Channel resolvem falha observada.
+- ExternalDesktopSessionStore mantém snapshot via StateFlow; ação Requests/Offline usa Channel em outro fluxo. Próxima evolução arquitetural deve tornar operações externas seguras com Activity stopped/recreated, sem guardar Activity/View/Context visual em singleton e sem duplicar stores/player.
+- Progresso funcional começa e permanece 42%. Ganho válido nesta conversa: 0,00 p.p. Start, focus, Pedidos/Offline e cache adaptativo ainda não atingiram CI verde e critérios de aceite. **META MÍNIMA NÃO CUMPRIDA** nesta conversa. Ação para desbloquear: concluir a CI dos commits após #365, resolver as duas falhas observadas e validar integração end-to-end.
+- CI docs atualizadas em: #365 no Build Index (commit `65324d6968b2b15fc13e4960cf3bf89e278c1b91`); roadmap (commit `bfc5e11c32b080ac7ab15961a0b7c2bc074ea19f`); feature parity (commit `6b965037712d208e002bc4eaaac91447354ba545`); functional test plan (commit `00897ca2944538785d16aa9aa446050016b8b87e`).
