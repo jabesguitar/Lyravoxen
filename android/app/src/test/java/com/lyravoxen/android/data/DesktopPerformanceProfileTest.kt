@@ -14,7 +14,8 @@ class DesktopPerformanceProfileTest {
         lowMemory: Boolean = false,
         api: Int = 23,
         thermalStatus: Int? = 0,
-        headroom: Float? = null
+        headroom: Float? = null,
+        memoryTrimPressure: Boolean = false
     ) = DesktopHardwareSignals(
         totalRamMb = ramMb,
         lowRamDevice = lowRam,
@@ -23,7 +24,8 @@ class DesktopPerformanceProfileTest {
         lowMemory = lowMemory,
         apiLevel = api,
         thermalStatus = thermalStatus,
-        thermalHeadroom = headroom
+        thermalHeadroom = headroom,
+        memoryTrimPressure = memoryTrimPressure
     )
 
     @Test
@@ -108,6 +110,19 @@ class DesktopPerformanceProfileTest {
             assertEquals(2, decision.budget.maxConcurrentVisualTasks)
             assertEquals(96, decision.budget.iconCacheEntries)
         }
+    }
+
+    @Test
+    fun trimMemorySignalTightensBudgetWithoutChangingHardwareTier() {
+        val decision = DesktopPerformancePolicy.resolve(
+            signals(8_192, memoryTrimPressure = true)
+        )
+        assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
+        assertTrue(decision.memoryPressure)
+        assertTrue(decision.budget.deferNonEssentialWork)
+        assertTrue(decision.budget.reduceVisualEffects)
+        assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(2, decision.budget.maxConcurrentVisualTasks)
     }
 
     @Test

@@ -11,7 +11,9 @@ data class DesktopHardwareSignals(
     /** Android PowerManager thermal status: NONE=0, LIGHT=1, MODERATE=2, SEVERE=3, CRITICAL=4+. */
     val thermalStatus: Int? = null,
     /** Optional API 30+ thermal headroom; values >= 1.0 indicate severe throttling territory. */
-    val thermalHeadroom: Float? = null
+    val thermalHeadroom: Float? = null,
+    /** Memory pressure signalled by ComponentCallbacks2 since the last recovery check. */
+    val memoryTrimPressure: Boolean = false
 )
 
 data class DesktopResourceBudget(
@@ -43,7 +45,7 @@ object DesktopPerformancePolicy {
     fun resolve(signals: DesktopHardwareSignals): DesktopPerformanceDecision {
         val totalRam = signals.totalRamMb.coerceAtLeast(0)
         val effectiveApiLevel = signals.apiLevel.coerceAtLeast(0)
-        val memoryPressure = signals.lowMemory ||
+        val memoryPressure = signals.memoryTrimPressure || signals.lowMemory ||
             signals.availableRamMb < MIN_AVAILABLE_RAM_FOR_NORMAL_MB
         val thermalPressure = (signals.thermalStatus ?: 0) >= 2 ||
             (signals.thermalHeadroom?.isFinite() == true && signals.thermalHeadroom >= 1.0f)

@@ -31,10 +31,11 @@ data class DesktopPerformanceProfile(
     val iconCacheEntries: Int,
     val maxConcurrentVisualTasks: Int,
     val deferNonEssentialWork: Boolean,
-    val thermalPressure: Boolean
+    val thermalPressure: Boolean,
+    val memoryPressure: Boolean
 ) {
     companion object {
-        fun detect(context: Context): DesktopPerformanceProfile {
+        fun detect(context: Context, memoryTrimPressure: Boolean = false): DesktopPerformanceProfile {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val memoryInfo = ActivityManager.MemoryInfo()
@@ -53,7 +54,8 @@ data class DesktopPerformanceProfile(
                 lowMemory = memoryInfo.lowMemory,
                 apiLevel = apiLevel,
                 thermalStatus = readThermalStatus(appContext, apiLevel),
-                thermalHeadroom = readThermalHeadroom(appContext, apiLevel)
+                thermalHeadroom = readThermalHeadroom(appContext, apiLevel),
+                memoryTrimPressure = memoryTrimPressure
             )
             val decision = DesktopPerformancePolicy.resolve(signals)
 
@@ -74,7 +76,8 @@ data class DesktopPerformanceProfile(
                 iconCacheEntries = decision.budget.iconCacheEntries,
                 maxConcurrentVisualTasks = decision.budget.maxConcurrentVisualTasks,
                 deferNonEssentialWork = decision.budget.deferNonEssentialWork,
-                thermalPressure = decision.thermalPressure
+                thermalPressure = decision.thermalPressure,
+                memoryPressure = decision.memoryPressure
             )
         }
 

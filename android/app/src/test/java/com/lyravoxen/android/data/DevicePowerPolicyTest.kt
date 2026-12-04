@@ -60,6 +60,20 @@ class DevicePowerPolicyTest {
     }
 
     @Test
+    fun memoryPressureDefersOptionalWorkWithoutOverridingThermalPriority() {
+        val memory = DevicePowerPolicy.resolve(DevicePowerSnapshot(memoryPressure = true))
+        val thermal = DevicePowerPolicy.resolve(
+            DevicePowerSnapshot(memoryPressure = true, thermalStatus = 2)
+        )
+
+        assertEquals(DeviceWorkloadMode.MEMORY_PRESSURE, memory.mode)
+        assertEquals(DevicePowerPolicy.MEMORY_PRESSURE_POLL_INTERVAL_MS, memory.requestPollIntervalMs)
+        assertTrue(memory.reduceVisualEffects)
+        assertTrue(memory.deferNonEssentialWork)
+        assertEquals(DeviceWorkloadMode.THERMAL_GUARD, thermal.mode)
+    }
+
+    @Test
     fun unknownBatteryLevelDoesNotAssumeLowBattery() {
         val policy = DevicePowerPolicy.resolve(DevicePowerSnapshot(batteryPercent = null))
         assertEquals(DeviceWorkloadMode.NORMAL, policy.mode)

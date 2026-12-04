@@ -14,10 +14,12 @@ data class DevicePowerSnapshot(
      * When supplied by AndroidPowerMonitor this is the hysteresis-filtered state.
      * Null preserves the direct status interpretation for pure callers and older tests.
      */
-    val thermalGuardActive: Boolean? = null
+    val thermalGuardActive: Boolean? = null,
+    /** Process-wide memory-pressure signal from ComponentCallbacks2; cleared after recovery. */
+    val memoryPressure: Boolean = false
 )
 
-enum class DeviceWorkloadMode { NORMAL, BATTERY_SAVER, THERMAL_GUARD }
+enum class DeviceWorkloadMode { NORMAL, BATTERY_SAVER, MEMORY_PRESSURE, THERMAL_GUARD }
 
 data class DeviceWorkloadPolicy(
     val mode: DeviceWorkloadMode,
@@ -85,6 +87,7 @@ object DevicePowerPolicy {
     const val LOW_BATTERY_THRESHOLD_PERCENT = 20
     const val NORMAL_POLL_INTERVAL_MS = 20_000L
     const val BATTERY_SAVER_POLL_INTERVAL_MS = 60_000L
+    const val MEMORY_PRESSURE_POLL_INTERVAL_MS = 60_000L
     const val THERMAL_GUARD_POLL_INTERVAL_MS = 90_000L
 
     fun resolve(snapshot: DevicePowerSnapshot): DeviceWorkloadPolicy {
@@ -98,6 +101,12 @@ object DevicePowerPolicy {
             thermalGuard -> DeviceWorkloadPolicy(
                 mode = DeviceWorkloadMode.THERMAL_GUARD,
                 requestPollIntervalMs = THERMAL_GUARD_POLL_INTERVAL_MS,
+                reduceVisualEffects = true,
+                deferNonEssentialWork = true
+            )
+            snapshot.memoryPressure -> DeviceWorkloadPolicy(
+                mode = DeviceWorkloadMode.MEMORY_PRESSURE,
+                requestPollIntervalMs = MEMORY_PRESSURE_POLL_INTERVAL_MS,
                 reduceVisualEffects = true,
                 deferNonEssentialWork = true
             )

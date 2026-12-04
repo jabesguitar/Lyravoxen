@@ -1,24 +1,37 @@
 package com.lyravoxen.android.data
 
+import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.io.Closeable
 
 /**
  * One process-scoped observer shared by visible Activities and active audio playback.
  * It retains only application context and never stores an Activity, View or UI callback.
  */
-class DevicePowerRepository private constructor(context: Context) {
+class DevicePowerRepository private constructor(context: Context) : ComponentCallbacks2 {
     private val appContext = context.applicationContext
     private val monitor = AndroidPowerMonitor(appContext)
+    private val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     private val mutableSnapshot = MutableStateFlow(DevicePowerSnapshot())
     val snapshot: StateFlow<DevicePowerSnapshot> = mutableSnapshot.asStateFlow()
 
+    init {
+        // One process-scoped callback registration; no polling loop and no Activity reference.
+        appContext.registerComponentCallbacks(this)
+    }
+
     private val leases = PowerMonitorLeaseCounter(
         onFirstLease = {
-            monitor.start { value -> mutableSnapshot.value = value }
+            monitor.start { value ->
+                // Battery/thermal updates must not erase the independent memory-pressure signal.
+                mutableSnapshot.update { current -> value.copy(memoryPressure = current.memoryPressure) }
+            }
         },
         onLastLeaseReleased = {
             monitor.stop()
@@ -26,7 +39,38 @@ class DevicePowerRepository private constructor(context: Context) {
     )
 
     /** Acquire while a screen is visible or playback is active; close when that owner stops. */
-    fun acquire(): Closeable = leases.acquire()
+    fun acquire(): Closeable {
+        // A lifecycle transition is a safe, low-frequency point to verify memory recovery.
+        refreshMemoryPressure()
+        return leases.acquire()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        if (MemoryPressurePolicy.shouldReduceOptionalWork(level)) {
+            mutableSnapshot.update { it.copy(memoryPressure = true) }
+        }
+    }
+
+    override fun onLowMemory() {
+        mutableSnapshot.update { it.copy(memoryPressure = true) }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+    private fun refreshMemoryPressure() {
+        runCatching {
+            ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+        }.onSuccess { info ->
+            val availableMb = (info.availMem / (1024L * 1024L))
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            when {
+                MemoryPressurePolicy.hasRecovered(info.lowMemory, availableMb) ->
+                    mutableSnapshot.update { it.copy(memoryPressure = false) }
+                info.lowMemory || availableMb < MemoryPressurePolicy.RECOVERY_THRESHOLD_MB ->
+                    mutableSnapshot.update { it.copy(memoryPressure = true) }
+            }
+        }
+    }
 
     companion object {
         @Volatile
