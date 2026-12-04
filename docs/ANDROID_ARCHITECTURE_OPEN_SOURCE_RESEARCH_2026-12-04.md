@@ -332,3 +332,27 @@ A auditoria também observou `LaunchedEffect(Unit)` coletando o StateFlow da ses
 - manter o estado de domínio no repositório process-scoped, sem depender de collector ativo;
 - não cancelar playback, comandos de áudio, ACK ou processamento que precisam sobreviver ao lifecycle;
 - evitar adicionar dependência Compose lifecycle se o `repeatOnLifecycle` já resolver com as libs atuais; comparar custo e tamanho.
+
+
+### 5.4 Diagrama da arquitetura alvo
+
+```mermaid
+flowchart LR
+    Phone[MainActivity / Compose] --> Repo[DesktopRepository<br/>Application scoped]
+    External[ExternalDesktopActivity] --> Repo
+    Fallback[Presentation fallback] --> Repo
+    Repo --> State[StateFlow DesktopUiState]
+    State --> Phone
+    State --> External
+    State --> Fallback
+    Phone --> Power[DevicePowerRepository]
+    External --> Power
+    Fallback --> Power
+    Power --> Thermal[AndroidPowerMonitor<br/>one process instance]
+    Phone --> Audio[MediaController]
+    External --> Audio
+    Audio --> Service[LocalAudioService<br/>one MediaSession + ExoPlayer]
+    Service --> Output[Audio output]
+```
+
+Este é o destino arquitetural, não uma declaração de que todas as setas já estão implementadas. Hoje há reducer/StateFlow parcial para workspace e bloco de letra; DesktopRepository completo e DevicePowerRepository seguem pendentes.
