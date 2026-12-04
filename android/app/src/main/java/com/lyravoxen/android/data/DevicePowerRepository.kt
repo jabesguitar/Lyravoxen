@@ -34,7 +34,9 @@ class DevicePowerRepository private constructor(context: Context) : ComponentCal
     private val leases = PowerMonitorLeaseCounter(
         onFirstLease = {
             monitor.start { value ->
-                // Battery/thermal updates must not erase the independent memory-pressure signal.
+                // Reuse the existing low-frequency power sample to detect memory recovery.
+                // No second polling loop is introduced, and the pressure signal is preserved.
+                refreshMemoryPressure()
                 mutableSnapshot.update { current -> value.copy(memoryPressure = current.memoryPressure) }
             }
         },

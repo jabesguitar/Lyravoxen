@@ -17,23 +17,29 @@ internal object MemoryPressurePolicy {
 
     const val RECOVERY_THRESHOLD_MB = 512
 
-    fun severityForTrimLevel(trimLevel: Int): MemoryPressureSeverity = when (trimLevel) {
-        TRIM_MEMORY_RUNNING_MODERATE, TRIM_MEMORY_BACKGROUND -> MemoryPressureSeverity.MODERATE
-        TRIM_MEMORY_RUNNING_LOW, TRIM_MEMORY_RUNNING_CRITICAL,
-        TRIM_MEMORY_MODERATE, TRIM_MEMORY_COMPLETE -> MemoryPressureSeverity.CRITICAL
-        else -> MemoryPressureSeverity.NONE
+    /**
+     * Trim levels form an ordered severity scale. Interpret intermediate values conservatively.
+     * UI_HIDDEN (20) is a cache-release hint, not process-wide memory pressure.
+     */
+    fun severityForTrimLevel(trimLevel: Int): MemoryPressureSeverity = when {
+        trimLevel <= 0 || trimLevel == TRIM_MEMORY_UI_HIDDEN -> MemoryPressureSeverity.NONE
+        trimLevel in 1..9 -> MemoryPressureSeverity.MODERATE
+        trimLevel in 10..19 -> MemoryPressureSeverity.CRITICAL
+        trimLevel in 21..59 -> MemoryPressureSeverity.MODERATE
+        else -> MemoryPressureSeverity.CRITICAL
     }
 
     fun shouldReduceOptionalWork(trimLevel: Int): Boolean =
         severityForTrimLevel(trimLevel) != MemoryPressureSeverity.NONE
 
-    /** UI_HIDDEN requests cache release, but is not itself proof of system memory pressure. */
-    fun shouldReleaseUiCaches(trimLevel: Int): Boolean = trimLevel == TRIM_MEMORY_UI_HIDDEN
+    /** UI_HIDDEN and critical-or-higher signals release reconstructible UI caches. */
+    fun shouldReleaseUiCaches(trimLevel: Int): Boolean =
+        trimLevel == TRIM_MEMORY_UI_HIDDEN || trimLevel >= TRIM_MEMORY_MODERATE
 
     fun targetIconCacheEntries(trimLevel: Int, maxEntries: Int): Int {
         val safeMax = maxEntries.coerceAtLeast(0)
         return when {
-            shouldReleaseUiCaches(trimLevel) || trimLevel == TRIM_MEMORY_COMPLETE -> 0
+            shouldReleaseUiCaches(trimLevel) -> 0
             severityForTrimLevel(trimLevel) == MemoryPressureSeverity.MODERATE -> safeMax / 2
             severityForTrimLevel(trimLevel) == MemoryPressureSeverity.CRITICAL -> safeMax / 4
             else -> safeMax

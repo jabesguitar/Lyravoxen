@@ -19,8 +19,11 @@ class DesktopAppIconCache(
     maxConcurrentTasks: Int
 ) {
     private val packageManager = context.applicationContext.packageManager
-    private val cache = LruCache<String, Drawable>(maxEntries.coerceAtLeast(1))
+    private var configuredMaxEntries = maxEntries.coerceAtLeast(1)
+    private var lastTrimLevel: Int? = null
+    private val cache = LruCache<String, Drawable>(configuredMaxEntries)
     private val semaphore = Semaphore(maxConcurrentTasks.coerceAtLeast(1))
+    // Hardware tier is stable for this cache instance. Pressure disables optional icon work.
 
     suspend fun load(app: DesktopLaunchableApp): Drawable? = withContext(Dispatchers.IO) {
         cache.get(app.componentName) ?: semaphore.withPermit {
@@ -36,8 +39,39 @@ class DesktopAppIconCache(
         apps.forEach { load(it) }
     }
 
+    /** Restore the tier capacity after pressure; resize() changes the actual LruCache ceiling. */
+    @Synchronized
+    fun updateBudget(baseMaxEntries: Int, effectiveMaxEntries: Int, constrained: Boolean) {
+        configuredMaxEntries = baseMaxEntries.coerceAtLeast(1)
+        if (!constrained) lastTrimLevel = null
+        val trimTarget = lastTrimLevel?.let {
+            MemoryPressurePolicy.targetIconCacheEntries(it, configuredMaxEntries)
+        } ?: configuredMaxEntries
+        val target = if (constrained) {
+            minOf(trimTarget, effectiveMaxEntries.coerceAtLeast(0))
+        } else {
+            trimTarget
+        }
+        resizeTo(target)
+    }
+
+    @Synchronized
     fun onTrimMemory(level: Int) {
-        cache.trimToSize(MemoryPressurePolicy.targetIconCacheEntries(level, cache.maxSize()))
+        if (!MemoryPressurePolicy.shouldReduceOptionalWork(level) &&
+            !MemoryPressurePolicy.shouldReleaseUiCaches(level)
+        ) return
+        lastTrimLevel = level
+        resizeTo(MemoryPressurePolicy.targetIconCacheEntries(level, configuredMaxEntries))
+    }
+
+    @Synchronized
+    fun onMemoryRecovered() {
+        lastTrimLevel = null
+        resizeTo(configuredMaxEntries)
+    }
+
+    private fun resizeTo(entries: Int) {
+        if (entries <= 0) cache.evictAll() else cache.resize(entries.coerceAtLeast(1))
     }
 
     fun clear() {

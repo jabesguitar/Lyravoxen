@@ -15,7 +15,8 @@ class DesktopPerformanceProfileTest {
         api: Int = 23,
         thermalStatus: Int? = 0,
         headroom: Float? = null,
-        memoryTrimPressure: Boolean = false
+        memoryTrimPressure: Boolean = false,
+        thermalGuardActive: Boolean = false
     ) = DesktopHardwareSignals(
         totalRamMb = ramMb,
         lowRamDevice = lowRam,
@@ -25,7 +26,8 @@ class DesktopPerformanceProfileTest {
         apiLevel = api,
         thermalStatus = thermalStatus,
         thermalHeadroom = headroom,
-        memoryTrimPressure = memoryTrimPressure
+        memoryTrimPressure = memoryTrimPressure,
+        thermalGuardActive = thermalGuardActive
     )
 
     @Test
@@ -110,6 +112,19 @@ class DesktopPerformanceProfileTest {
             assertEquals(2, decision.budget.maxConcurrentVisualTasks)
             assertEquals(96, decision.budget.iconCacheEntries)
         }
+    }
+
+    @Test
+    fun filteredThermalGuardTightensOnlyTheOptionalBudget() {
+        val decision = DesktopPerformancePolicy.resolve(
+            signals(8_192, thermalGuardActive = true)
+        )
+        assertEquals(DesktopPerformanceTier.PREMIUM, decision.tier)
+        assertFalse(decision.memoryPressure)
+        assertTrue(decision.thermalPressure)
+        assertTrue(decision.budget.deferNonEssentialWork)
+        assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(2, decision.budget.maxConcurrentVisualTasks)
     }
 
     @Test

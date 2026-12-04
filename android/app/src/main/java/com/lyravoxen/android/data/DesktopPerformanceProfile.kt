@@ -35,7 +35,11 @@ data class DesktopPerformanceProfile(
     val memoryPressure: Boolean
 ) {
     companion object {
-        fun detect(context: Context, memoryTrimPressure: Boolean = false): DesktopPerformanceProfile {
+        fun detect(
+            context: Context,
+            memoryTrimPressure: Boolean = false,
+            thermalGuardActive: Boolean = false
+        ): DesktopPerformanceProfile {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val memoryInfo = ActivityManager.MemoryInfo()
@@ -55,7 +59,8 @@ data class DesktopPerformanceProfile(
                 apiLevel = apiLevel,
                 thermalStatus = readThermalStatus(appContext, apiLevel),
                 thermalHeadroom = readThermalHeadroom(appContext, apiLevel),
-                memoryTrimPressure = memoryTrimPressure
+                memoryTrimPressure = memoryTrimPressure,
+                thermalGuardActive = thermalGuardActive
             )
             val decision = DesktopPerformancePolicy.resolve(signals)
 

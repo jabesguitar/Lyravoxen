@@ -55,14 +55,25 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
-    private val performanceProfile by lazy {
-        DesktopPerformanceProfile.detect(applicationContext, powerRepository.snapshot.value.memoryPressure)
-    }
-    private val appIconCache by lazy {
-        DesktopAppIconCache(applicationContext, performanceProfile.iconCacheEntries, performanceProfile.maxConcurrentVisualTasks)
-    }
+    private var appIconCache: DesktopAppIconCache? = null
+    private var runtimeProfile by mutableStateOf<DesktopPerformanceProfile?>(null)
+    private var isActivityStarted by mutableStateOf(false)
     private var trimEventsJob: Job? = null
     private var iconPreloadJob: Job? = null
+
+    private fun baseIconCacheEntries(profile: DesktopPerformanceProfile): Int = when (profile.tier) {
+        com.lyravoxen.android.data.DesktopPerformanceTier.LITE -> 32
+        com.lyravoxen.android.data.DesktopPerformanceTier.BALANCED -> 96
+        com.lyravoxen.android.data.DesktopPerformanceTier.PREMIUM -> 192
+    }
+
+    private fun iconCache(profile: DesktopPerformanceProfile): DesktopAppIconCache {
+        return appIconCache ?: DesktopAppIconCache(
+            applicationContext,
+            baseIconCacheEntries(profile),
+            profile.maxConcurrentVisualTasks
+        ).also { appIconCache = it }
+    }
     private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
     private var appsLoading by mutableStateOf(false)
     private var appsLoaded = false
@@ -106,14 +117,6 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 appsLoading = false
                 if (result.isFailure) {
                     appLaunchStatus = "Não foi possível carregar os aplicativos deste dispositivo."
-                } else if (performanceProfile.preloadAppIcons &&
-                    !performanceProfile.deferNonEssentialWork &&
-                    !powerRepository.snapshot.value.memoryPressure
-                ) {
-                    iconPreloadJob?.cancel()
-                    iconPreloadJob = lifecycleScope.launch(Dispatchers.Default) {
-                        appIconCache.preload(apps.take(performanceProfile.maxVisibleAppIcons))
-                    }
                 }
             }
         }
@@ -165,6 +168,40 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         setContent {
             val snapshot by ExternalDesktopSessionStore.snapshot.collectAsState()
             val powerSnapshot by powerRepository.snapshot.collectAsState()
+            LaunchedEffect(
+                powerSnapshot.memoryPressure,
+                powerSnapshot.thermalStatus,
+                powerSnapshot.thermalGuardActive
+            ) {
+                runtimeProfile = withContext(Dispatchers.IO) {
+                    DesktopPerformanceProfile.detect(
+                        applicationContext,
+                        powerSnapshot.memoryPressure,
+                        powerSnapshot.thermalGuardActive == true
+                    )
+                }
+            }
+            LaunchedEffect(runtimeProfile, installedApps, appsLoaded, isActivityStarted) {
+                val profile = runtimeProfile ?: return@LaunchedEffect
+                val constrained = !isActivityStarted || profile.memoryPressure || profile.thermalPressure
+                val effectiveEntries = if (isActivityStarted) profile.iconCacheEntries else 0
+                appIconCache?.updateBudget(
+                    baseIconCacheEntries(profile),
+                    effectiveEntries,
+                    constrained
+                )
+                iconPreloadJob?.cancel()
+                iconPreloadJob = null
+                if (isActivityStarted && !constrained && profile.preloadAppIcons &&
+                    appsLoaded && installedApps.isNotEmpty()
+                ) {
+                    val candidates = installedApps.take(profile.maxVisibleAppIcons)
+                    val cache = iconCache(profile)
+                    iconPreloadJob = lifecycleScope.launch(Dispatchers.Default) {
+                        cache.preload(candidates)
+                    }
+                }
+            }
             LaunchedEffect(Unit) {
                 ExternalDesktopSessionStore.closeRequests.collect { requestedDisplayId ->
                     if (requestedDisplayId == externalDisplayId) finish()
@@ -183,8 +220,16 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     showAppLauncher = true,
                     appsLoading = appsLoading,
                     onRequestApps = ::loadInstalledAppsIfNeeded,
-                    appIconLoader = appIconCache::load,
-                    iconLoadingEnabled = !powerSnapshot.memoryPressure,
+                    appIconLoader = { app ->
+                        val profile = runtimeProfile
+                        if (profile == null || !isActivityStarted ||
+                            profile.memoryPressure || profile.thermalPressure
+                        ) null else iconCache(profile).load(app)
+                    },
+                    // LITE/BALANCED still load visible icons lazily; their tier only disables preload.
+                    iconLoadingEnabled = isActivityStarted && runtimeProfile?.let { profile ->
+                        !profile.memoryPressure && !profile.thermalPressure
+                    } == true,
                     onLaunchApp = { app ->
                         appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
                             ExternalDisplayLaunchResult.LAUNCHED ->
@@ -215,6 +260,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onStart() {
         super.onStart()
+        isActivityStarted = true
         if (powerLease == null) powerLease = powerRepository.acquire()
         trimEventsJob?.cancel()
         trimEventsJob = lifecycleScope.launch {
@@ -222,7 +268,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 // Icon decoding is optional; stop it immediately under memory pressure.
                 iconPreloadJob?.cancel()
                 iconPreloadJob = null
-                appIconCache.onTrimMemory(level)
+                appIconCache?.onTrimMemory(level)
             }
         }
         frameHealthMonitor?.let { monitor ->
@@ -231,6 +277,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onStop() {
+        isActivityStarted = false
         iconPreloadJob?.cancel()
         iconPreloadJob = null
         trimEventsJob?.cancel()
@@ -280,8 +327,11 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onDestroy() {
+        isActivityStarted = false
         iconPreloadJob?.cancel()
         iconPreloadJob = null
+        trimEventsJob?.cancel()
+        trimEventsJob = null
         powerLease?.close()
         powerLease = null
         runCatching { displayManager.unregisterDisplayListener(this) }
@@ -295,7 +345,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         externalAudioController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
-        appIconCache.clear()
+        appIconCache?.clear()
+        appIconCache = null
         if (externalDisplayId != Display.INVALID_DISPLAY) {
             ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
         }

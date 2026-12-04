@@ -28,10 +28,22 @@ class MemoryPressurePolicyTest {
     }
 
     @Test
-    fun unknownTrimLevelsDoNotInventPressure() {
+    fun zeroAndNegativeTrimLevelsDoNotInventPressure() {
         assertFalse(MemoryPressurePolicy.shouldReduceOptionalWork(0))
         assertFalse(MemoryPressurePolicy.shouldReduceOptionalWork(-1))
-        assertFalse(MemoryPressurePolicy.shouldReleaseUiCaches(99))
+        assertFalse(MemoryPressurePolicy.shouldReleaseUiCaches(0))
+    }
+
+    @Test
+    fun intermediateTrimLevelsFollowOrderedSeverityRanges() {
+        assertEquals(MemoryPressureSeverity.MODERATE, MemoryPressurePolicy.severityForTrimLevel(7))
+        assertEquals(MemoryPressureSeverity.CRITICAL, MemoryPressurePolicy.severityForTrimLevel(12))
+        assertEquals(MemoryPressureSeverity.MODERATE, MemoryPressurePolicy.severityForTrimLevel(25))
+        assertEquals(MemoryPressureSeverity.MODERATE, MemoryPressurePolicy.severityForTrimLevel(45))
+        assertEquals(MemoryPressureSeverity.CRITICAL, MemoryPressurePolicy.severityForTrimLevel(65))
+        assertEquals(MemoryPressureSeverity.CRITICAL, MemoryPressurePolicy.severityForTrimLevel(99))
+        assertTrue(MemoryPressurePolicy.shouldReleaseUiCaches(65))
+        assertTrue(MemoryPressurePolicy.shouldReleaseUiCaches(99))
     }
 
     @Test
@@ -41,6 +53,10 @@ class MemoryPressurePolicyTest {
         assertEquals(0, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_UI_HIDDEN, 128))
         assertEquals(0, MemoryPressurePolicy.targetIconCacheEntries(MemoryPressurePolicy.TRIM_MEMORY_COMPLETE, 128))
         assertEquals(128, MemoryPressurePolicy.targetIconCacheEntries(0, 128))
+        assertEquals(64, MemoryPressurePolicy.targetIconCacheEntries(7, 128))
+        assertEquals(32, MemoryPressurePolicy.targetIconCacheEntries(12, 128))
+        assertEquals(64, MemoryPressurePolicy.targetIconCacheEntries(25, 128))
+        assertEquals(0, MemoryPressurePolicy.targetIconCacheEntries(65, 128))
     }
 
     @Test

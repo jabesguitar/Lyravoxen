@@ -13,7 +13,9 @@ data class DesktopHardwareSignals(
     /** Optional API 30+ thermal headroom; values >= 1.0 indicate severe throttling territory. */
     val thermalHeadroom: Float? = null,
     /** Memory pressure signalled by ComponentCallbacks2 since the last recovery check. */
-    val memoryTrimPressure: Boolean = false
+    val memoryTrimPressure: Boolean = false,
+    /** Hysteresis-filtered process thermal guard from the shared power monitor. */
+    val thermalGuardActive: Boolean = false
 )
 
 data class DesktopResourceBudget(
@@ -47,7 +49,8 @@ object DesktopPerformancePolicy {
         val effectiveApiLevel = signals.apiLevel.coerceAtLeast(0)
         val memoryPressure = signals.memoryTrimPressure || signals.lowMemory ||
             signals.availableRamMb < MIN_AVAILABLE_RAM_FOR_NORMAL_MB
-        val thermalPressure = (signals.thermalStatus ?: 0) >= 2 ||
+        val thermalPressure = signals.thermalGuardActive ||
+            (signals.thermalStatus ?: 0) >= 2 ||
             (signals.thermalHeadroom?.isFinite() == true && signals.thermalHeadroom >= 1.0f)
 
         val baseTier = when {
