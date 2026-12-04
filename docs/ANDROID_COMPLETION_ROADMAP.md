@@ -211,3 +211,8 @@ Implementado e aguardando CI #318: um monitor de energia/thermal process-scoped 
 ## Gate #318 aprovado
 
 DevicePowerRepository process-scoped com lease/ref-count passou 102/102 testes. O monitor único é compartilhado por MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. Próxima correção: AndroidPowerMonitor.start() precisa ser transacional, desfazer registros parciais em falha e permitir retry seguro; depois DesktopRepository.
+
+
+### Limite atual da camada de energia
+
+DevicePowerRepository observa e distribui estado térmico/energia; isso não reduz, por si só, CPU, animações ou trabalho de rede. Hoje a política altera polling de pedidos na MainActivity; `reduceVisualEffects` e `deferNonEssentialWork` ainda precisam ser conectados a trabalho realmente não essencial. Próximo lote deve aplicar essas flags de forma explícita e testada, sem atrasar áudio, sincronização crítica, comandos ao vivo ou ACK.
