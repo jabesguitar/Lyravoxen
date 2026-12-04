@@ -710,3 +710,7 @@ HEAD documental observado antes da atualização: f9ea387ee27cd7ce66875d7d2d5760
 
 
 Checkpoint consolidado #255 e estado completo do HEAD: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD-255_FINAL.md`. Comando de próxima conversa: `docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-04_FINAL.md`.
+
+## Plano de homologação funcional
+
+Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
