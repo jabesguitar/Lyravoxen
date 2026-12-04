@@ -218,3 +218,10 @@ The user wants plug-and-open behavior: with Lyravoxen visible, connect a compati
 ## Checkpoint de implementação — 04/12/2026
 A CI #327 foi fechada com SUCCESS, 106/106 testes (81 unitários, 25 instrumentados) e APK real extraído SHA-256 `6a444653eb17872cb19d295c34da9032575e367e3abb2742e305c6f333130c1f`. Instrumentação foi em emulador API35 com display secundário, sem homologação física.
 A policy adaptativa foi extraída para classificação pura e orçamento separado da geometria do display. O adaptador lê RAM do kernel via MemoryInfo e aplica low-memory/thermal signals apenas à carga visual opcional. Faixas de RAM permanecem provisórias, pendentes de calibração em hardware. CI #331 (SHA `3f0f301320e5e767fc3f866090716ee6ac75f000`) aguardava compilação; não considerar lote A completo até resultado.
+
+
+## Diretriz permanente de produtividade de desenvolvimento
+O usuário determinou execução em lotes substanciais e completos para reduzir o tempo total: agrupar arquitetura, funcionalidades relacionadas, testes, validação e documentação; um commit por lote; CI obrigatória; evitar trabalho fragmentado e microaprovações. Não reduzir qualidade, não misturar escopos e preservar todos os comandos anteriores nas retomadas.
+
+## Estado de CI — 04/12/2026
+#331 falhou por token corrompido em teste, não na compilação de produção. Teste foi refeito com 13 casos no commit f86c1de; #332 em andamento na última consulta. Ainda sem APK deste lote.
