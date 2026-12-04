@@ -1,3 +1,14 @@
+# NOVO RESULTADO DE CI — BUILD #270
+
+- #270 / run [47241926351](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241926351) terminou **failure** no commit `1e5a3768170c629fba9e4fe22c06fe0edec2f3d9`.
+- Falha específica: `compileDebugAndroidTestKotlin` → `Unresolved reference 'async'` na chamada concorrente do RemoteControlPinVaultInstrumentedTest.
+- Causa: a extensão `async` foi chamada com nome de pacote totalmente qualificado, sem receiver de CoroutineScope. Reproduzido localmente.
+- Correção já enviada em `66bb72ee5a13b4e080110109e2d1c78926b24434`: ambas as chamadas agora usam `async(Dispatchers.IO)` dentro do receiver `runBlocking`.
+- #271 (SHA 82ec01c) ainda estava em andamento na última consulta e contém a versão anterior à correção final. O commit 66bb72e ainda não tem run Actions associado.
+- #259/#263 e demais runs devem ser consultados novamente; não inferir resultado.
+
+---
+
 # CHECKPOINT MAIS RECENTE — 03/12/2026
 
 - HEAD documental da branch após checkpoint/comando: `fafecdd416b46f9c859ba39c54669ae8782d03b3`.
