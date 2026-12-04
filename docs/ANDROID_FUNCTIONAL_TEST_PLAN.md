@@ -469,3 +469,15 @@ Esses testes ainda não existem e não estão aprovados.
 - Progresso global continua 42,00%; P0/P1/P2/P3 57/45/23/0; pesos 40/35/15/10. Ganho funcional aceito ainda 0,00 p.p. até validação integral e reconciliação de critérios. Sem mudança de pesos.
 - Próximos testes: compilar produção/unitários, instrumentar lifecycle e integridade, verificar XMLs, gerar APK e hash; depois testar preservação de arquivo adulterado durante purge/substituição e integração real de Pedidos/Offline/ACK.
 - Restrições permanentes: Android APK, branch feature/android-foundation, minSdk 23; não tocar main/Windows; sem APIs pagas/root/Shizuku; uma LocalAudioService/MediaSession/ExoPlayer; sem homologação física inventada.
+
+
+## CHECKPOINT DE VALIDAÇÃO — 04/12/2026 — CI #373 SUCCESS / #374 PENDENTE
+
+- #373 run `47389764407`, SHA `8d8c5ecb80b88625f7001a271ec6764a6800cd5c`: compilação + unit tests + instrumentação secondary-display + APK + relatórios, tudo SUCCESS. XMLs inspecionados: **111 unit tests + 41 instrumented = 152/152**, zero failures/errors/skipped. Os instrumentados passaram no emulador secondary-display.
+- Cobertura relevante aprovada: ciclo de vida do FrameHealthMonitor na ExternalDesktopActivity; integridade do OfflineRequestStore por tamanho/SHA-256 (adulteração com tamanho alterado, adulteração same-size e recuperação íntegra via backup).
+- APK debug artifact ID `15870835886`, ZIP 16.826.351 bytes, SHA-256 `1eed02f14d6442d26a48192f0a13e9f1b37105190cdc8bbb7fc14b5cf29fda50`; APK interno 17.519.048 bytes, SHA-256 `4e3cd49e5a5c732be57d08e918a5d084a504ec7e8a88b595b7d0835b3b89554f`. É build do SHA #373 e **não contém** o fix #374.
+- Reports artifact ID `15871040575`, 255.071 bytes, SHA-256 `ffa59583c5d9bcac9165a6d94718a30bd99002af45bd7357ba8370b375cd0963`.
+- #374 commit `f5d21d0b25d631c4c48084007f54fae1137c6d2a`: preserva arquivo offline expirado adulterado e seu registro durante purge; preserva cópia anterior adulterada ao substituir por nova cópia; acrescenta 2 testes instrumentados. Run `47391488587` estava QUEUED na última consulta; sem aceitação até concluir CI e inspecionar relatórios.
+- Acrescentar à matriz de testes: OFFLINE-INTEGRITY-04 purge não elimina bytes/índice de cópia expirada adulterada; OFFLINE-INTEGRITY-05 substituição preserva bytes antigos adulterados e aceita nova cópia íntegra com SHA correto.
+- Global permanece 42,00%; ganho líquido aceito 0,00 p.p. nesta sessão até reconciliar critérios com pesos fixos não sobrepostos e validar fluxos P1 completos. Meta por conversa +5,00 p.p. reais, líquidos e comprovados permanece obrigatória e aberta; CI/APK isolados não contam como incremento.
+- Próxima prioridade após #374: fluxo Pedidos/Offline/ACK real da UI externa até MainActivity, aguardar readiness, ACK positivo exato antes de remover inbox, arquivo salvo validado por tamanho/SHA/TTL, persistência após STOPPED/recriação sem duplicar comandos. Não alterar arquitetura única de áudio.
