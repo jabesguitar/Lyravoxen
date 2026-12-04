@@ -1,3 +1,37 @@
+# ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — ENTREGA ACELERADA
+
+**Branch:** feature/android-foundation
+**HEAD documental confirmado antes desta atualização:** b9a725b09fdf509f6288c77b61ba04281f92e812
+**Último SHA de código Android:** 1ebc16dc364b73598bae701283ff720afce1d62b
+**Builds abertas:** #284 / run 47249672957 / SHA a41b6bff8b13fceeef2b69017f008fcbc74074bf; #285 / run 47249677675 / SHA 1ebc16dc364b73598bae701283ff720afce1d62b. Ambas in_progress na consulta. Sem logs/artefatos publicados; não declarar sucesso.
+
+## Nova ordem permanente do usuário
+O usuário informou atraso em relação ao prazo e solicitou aceleração máxima com qualidade, pesquisa das melhores tecnologias e ideias open source e continuidade até próximo do limite prático de cada conversa. Preservar segurança, estabilidade, compatibilidade e testes. Antes da passagem, atualizar memória, checkpoint, build index, roadmap, gráfico e comando de retomada.
+
+## Evidência recente
+- #283 / run 47247869781 / SHA a309404e7e50a7ae0d32d99c4c20390ece1ac295: SUCCESS; 83/83 testes, APK e relatórios publicados.
+- #284 e #285 continuam pendentes. Jobs em andamento sem logs/steps disponíveis no momento.
+- P0-03: ExternalDisplayLaunchPolicy e cinco testes unitários criados; ainda não integrados ao controller. Activity independente não implementada.
+- Última estimativa validada permanece 40% concluído / 60% restante. Não aumentar por código aguardando CI.
+- Pesquisa inicial: AOSP CTS multi-display; ActivityOptions API26+ e preflight API29+; Android Performance Samples para JankStats/Macrobenchmark/Perfetto; Media3 MediaSessionService como dono único do áudio. android-desk/scrcpy e MagicDesk são referências, não dependências adequadas ao APK comum.
+
+## Próxima ação exata
+Fechar #284/#285; revisar logs e XML; corrigir falha se houver. Em seguida integrar política, criar sessão process-scoped StateFlow/eventos, implementar Activity externa API26+ e manter Presentation fallback. Ver docs/ANDROID_ACCELERATED_DELIVERY.md.
+
+## Gráfico
+Última base validada: 40% concluído / 60% restante (P0 50%, P1 45%, P2 23%, P3 0%). Pesos do roadmap: 40/35/15/10. Percentual permanece inalterado até CI e critérios de saída.
+
+```text
+Global 40% concluído | 60% restante
+P0 Estabilidade       50%  [█████-----]
+P1 Fluxos essenciais  45%  [████▌-----]
+P2 Paridade ampliada  23%  [██▎-------]
+P3 Homologação física  0%  [----------]
+```
+
+**Base:** 03/12/2026 local; branch feature/android-foundation; último código 1ebc16d; última CI verde #283. Nenhum aparelho físico homologado.
+
+---
 # RETOMADA ATUAL — 04/12/2026 — P0-03 / BUILD #285 PENDENTE
 
 **Branch:** `feature/android-foundation`  
