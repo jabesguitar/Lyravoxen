@@ -1090,3 +1090,8 @@ Arquivo pronto para copiar na próxima conversa: `docs/COMANDO_RETOMADA_LYRAVOXE
 - Testes novos: primeira/última lease, close idempotente, 40 consumidores concorrentes e falha de start sem vazamento.
 - Build #318 / run `47259530600`, SHA acima, status inicial queued. Aguardar CI completa.
 - Últimas builds aprovadas: #316 95/95 e #317 98/98.
+
+
+## Hardening pendente do monitor de energia
+
+A auditoria identificou que `AndroidPowerMonitor.start()` marca `started=true` antes de concluir registros de receiver/thermal listener. Se o registro lançar, o lease counter não incrementa, mas o monitor pode ficar parcialmente registrado/marcado como ativo. Após #318 verde, tornar start transacional com rollback/unregister e teste de retry após falha simulada. Não declarar DevicePowerRepository concluído até esse hardening.
