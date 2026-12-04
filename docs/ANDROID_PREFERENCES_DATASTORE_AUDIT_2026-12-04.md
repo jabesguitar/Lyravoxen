@@ -4,7 +4,7 @@
 **Branch consultada:** `feature/android-foundation`  
 **HEAD documental consultado:** `80633513a45e9f02b3a43aae00ce00e9c06448e4`  
 **Último commit de código identificado:** `82ec01c62de8381028100c0368403157d047d1ae`  
-**Estado:** auditoria de leitura concluída; migração ainda NÃO implementada.
+**Estado:** auditoria concluída; fase 1 implementada (repository + migração allow-list + testes instrumentados); integração da UI MainActivity ainda pendente de CI.
 
 ## 1. Inventário confirmado em MainActivity
 
