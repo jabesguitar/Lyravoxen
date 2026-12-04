@@ -951,8 +951,8 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 ## 04/12/2026 — Build #310 aprovada e barramento tipado iniciado
 
 **Branch:** `feature/android-foundation`  
-**HEAD documental confirmado:** `22c35001389d6d9aa836aeccec5f1539291c2687`  
-**Último código Android validado:** `32c8e0c45338e24ca029ca967f940ae602349462`  
+**HEAD documental anterior à atualização:** `22c35001389d6d9aa836aeccec5f1539291c2687` (ver commits posteriores no final deste arquivo).  
+**Último código Android validado por CI verde:** `32c8e0c45338e24ca029ca967f940ae602349462` (#310). Código mais recente em validação: `18044ad9f3424f93a320228279cecc7e48b7aece`.  
 **Build #310:** [run 47254342528](https://github.com/jabesguitar/Lyravoxen/actions/runs/47254342528) — SUCCESS. O SHA do run coincide com o código validado e é pai imediato do HEAD documental.
 
 ### Evidências #310
@@ -961,19 +961,19 @@ ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalA
 - Instrumentação: emulador secundário iniciou e concluiu 24 testes; step terminou success.
 - APK: `assembleDebug` SUCCESS; artifact `15803712644`, ZIP 16.690.916 bytes, SHA-256 `d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61`.
 - Relatórios: artifact `15803752648`, ZIP 101.945 bytes, SHA-256 `04678d659c95e05df7c8bf26313c93e79fa4c19341a328fe6912e504bcd30cc1`.
-- XMLs incluídos (83 arquivos); contagem total unitária ainda precisa ser extraída diretamente do XML. Não registrar 91/91 como #310 até essa inspeção.
+- XMLs reextraídos: 68 testes unitários + 24 instrumentados = 92, todos aprovados (0 falhas, 0 erros, 0 ignorados).
 - Não há falha funcional reportada. Avisos de depreciação Node.js 20 nas actions são manutenção de CI e não falha APK.
 
 ### Código presente e estado
-- `ExternalDesktopActionBus` usa Channel BUFFERED/receiveAsFlow sem referência UI, com `SelectWorkspace` e `StepLyricsBlock`.
-- Activity externa despacha essas ações, mas ainda muta o `ExternalDesktopSessionStore` diretamente e depende da MainActivity para propagar parte do estado; próxima correção deve eliminar a autoridade dupla.
+- `ExternalDesktopActionBus` não usa mais Channel buffered; comandos tipados são aplicados por reducer e observados via StateFlow.
+- Activity externa despacha ações ao reducer; MainActivity observa o snapshot compartilhado. A migração completa para DesktopRepository ainda está pendente.
 - `DesktopSnapshot` cobre dados básicos de Letras, Bíblia, Próxima, Pedidos e áudio; não há ainda `DesktopUiState` completo nem repository de aplicação unificado.
 - Repositórios reais localizados: `BibleRepository`, `CloudRequestsClient/CloudRequestStore`, `OfflineRequestStore`. Pedidos usam bearer token/ACKs; biblioteca offline impõe HTTPS, MIME, validação de arquivo e TTL 7/14/30 dias. Preservar todas essas políticas.
 - Áudio continua usando MediaController para a LocalAudioService existente; não criar segundo player ou sessão.
 
 ### Próxima fatia obrigatória
-1. Inspecionar XML do artifact #310 para total unitário + 24 instrumentados, falhas/erros/ignorados.
-2. Refatorar o barramento em contrato de ações por domínio e separar reducer/dispatcher do repository; evitar comandos sem consumidor quando MainActivity está parada.
+1. Acompanhar build #315 e extrair relatórios unitários/instrumentados; corrigir qualquer falha.
+2. Extrair DesktopRepository/Application-scoped DesktopUiState e mover operações de domínio para interfaces/repos sem retenção de UI.
 3. Criar repository Application-scoped construído com applicationContext, StateFlow imutável e ações assíncronas em IO; não guardar Activity/lambda/contexto visual.
 4. Integrar primeiro Letras e seleção de workspace; depois Bíblia; depois Pedidos (preservar token/ACK/version/merge); depois Offline (SAF, TTL, MIME, path gerenciado); depois remote control.
 5. Migrar MainPanel para receber DesktopUiState + dispatcher sem duplicar efeitos colaterais. Manter MediaController ligado à sessão única.
@@ -988,7 +988,7 @@ P0 Estabilidade       57%  [█████▌----] (último registro)
 P1 Fluxos essenciais  45%  [████▌-----] (último registro)
 P2 Paridade ampliada  23%  [██▎-------] (último registro)
 P3 Homologação física  0%  [----------]
-Base: 04/12/2026, feature/android-foundation, code 32c8e0c, docs HEAD 22c3500, run 47254342528.
+Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado atualizado nos aditivos abaixo.
 ```
 
 ## 04/12/2026 — Reducer de ações externas implementado
