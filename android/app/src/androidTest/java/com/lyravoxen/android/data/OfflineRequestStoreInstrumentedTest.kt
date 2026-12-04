@@ -266,7 +266,7 @@ class OfflineRequestStoreInstrumentedTest {
         val preservedBytes = oldAudio.readBytes()
 
         val providerContext = InstrumentationRegistry.getInstrumentation().context
-        val sourceUri = Uri.parse("content://${providerContext.packageName}.offline-test-audio/replacement-preserve.mp3")
+        val sourceUri = Uri.parse("content://${providerContext.packageName}.offline-test-audio/replacement.mp3")
         val fixtureResult = providerContext.contentResolver.call(
             sourceUri,
             OfflineTestAudioProvider.METHOD_SET_FIXTURE,
