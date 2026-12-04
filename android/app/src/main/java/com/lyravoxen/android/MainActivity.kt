@@ -52,6 +52,8 @@ import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopCommand
 import com.lyravoxen.android.data.ExternalDesktopCommandReadiness
+import com.lyravoxen.android.data.ExternalDesktopCommandConsumer
+import com.lyravoxen.android.data.OfflinePlaybackQueuePolicy
 import com.lyravoxen.android.data.DesktopRequestItem
 import com.lyravoxen.android.data.DesktopOfflineItem
 import com.lyravoxen.android.data.DesktopSnapshot
@@ -190,6 +192,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val remote = remember { RemoteControlClient() }
     val requestStore = remember { CloudRequestStore(context) }
     val desktopCommandReadiness = remember { ExternalDesktopCommandReadiness() }
+    val desktopCommandConsumer = remember { ExternalDesktopCommandConsumer(desktopCommandReadiness) }
     val offlineRequestStore = remember { OfflineRequestStore(context) }
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
@@ -540,15 +543,18 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         val audioFile = File(verifiedCopy.localPath)
         val item = MediaItem.Builder()
-            .setMediaId("offline:${verifiedCopy.requestId}")
+            .setMediaId(OfflinePlaybackQueuePolicy.mediaId(verifiedCopy.requestId))
             .setUri(Uri.fromFile(audioFile))
             .setMediaMetadata(MediaMetadata.Builder().setTitle(verifiedCopy.title).build())
             .build()
         runCatching {
-            val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
-                controller.getMediaItemAt(index).mediaId == item.mediaId
+            val mediaIds = (0 until controller.mediaItemCount).map { index ->
+                controller.getMediaItemAt(index).mediaId
             }
-            val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also { controller.addMediaItem(item) }
+            val targetIndex = OfflinePlaybackQueuePolicy.targetIndex(mediaIds, verifiedCopy.requestId)
+            if (OfflinePlaybackQueuePolicy.existingIndex(mediaIds, verifiedCopy.requestId) == null) {
+                controller.addMediaItem(item)
+            }
             controller.seekTo(targetIndex, 0L)
             controller.prepare()
             controller.play()
@@ -562,7 +568,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     fun removeOfflineCopy(copy: OfflineRequestCopy) = scope.launch {
         val controller = audioController
-        val mediaId = "offline:${copy.requestId}"
+        val mediaId = OfflinePlaybackQueuePolicy.mediaId(copy.requestId)
         val playingIndex = controller?.currentMediaItemIndex?.takeIf { index ->
             index in 0 until controller.mediaItemCount &&
                 controller.getMediaItemAt(index).mediaId == mediaId
@@ -680,12 +686,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     LaunchedEffect(Unit) {
         while (true) {
-            val envelope = ExternalDesktopActionBus.receive()
-            var acknowledged = false
-            try {
-                val command = envelope.command
-                desktopCommandReadiness.await(command)
-                val operation = when (command) {
+            val completed = desktopCommandConsumer.consumeNext { command ->
+                when (command) {
                     is ExternalDesktopCommand.OpenRequest ->
                         requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
                             ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
@@ -704,12 +706,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     is ExternalDesktopCommand.RemoveOfflineCopy ->
                         offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::removeOfflineCopy)
                             ?: run { requestStatus = "A cópia offline selecionada não está mais disponível."; null }
-                    ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary().let { it }
+                    ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary()
                 }
-                acknowledged = ExternalDesktopActionBus.acknowledgeAfter(envelope, operation)
-            } finally {
-                if (!acknowledged) ExternalDesktopActionBus.release(envelope)
             }
+            if (!completed) delay(500L)
         }
     }
 

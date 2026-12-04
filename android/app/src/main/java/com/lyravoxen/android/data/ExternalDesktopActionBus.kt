@@ -78,10 +78,27 @@ object ExternalDesktopActionBus {
 
     suspend fun acknowledgeAfter(envelope: ExternalDesktopCommandEnvelope, operation: Job?): Boolean {
         operation?.join()
+        // Job.join() waits but does not rethrow handler failure. Never ACK a cancelled/failed Job.
+        if (operation?.isCancelled == true) return false
         return complete(envelope)
     }
 
     internal fun pendingCountForTest(): Int = synchronized(lock) { pending.size }
+
+    suspend fun consumeNext(
+        readiness: ExternalDesktopCommandReadiness,
+        handler: (ExternalDesktopCommand) -> Job?
+    ): Boolean {
+        val envelope = receive()
+        var acknowledged = false
+        try {
+            readiness.await(envelope.command)
+            acknowledged = acknowledgeAfter(envelope, handler(envelope.command))
+            return acknowledged
+        } finally {
+            if (!acknowledged) release(envelope)
+        }
+    }
 }
 
 class ExternalDesktopCommandReadiness {
@@ -101,4 +118,12 @@ class ExternalDesktopCommandReadiness {
             ExternalDesktopCommand.RefreshOfflineLibrary -> offlineReady.await()
         }
     }
+}
+
+
+class ExternalDesktopCommandConsumer(
+    private val readiness: ExternalDesktopCommandReadiness
+) {
+    suspend fun consumeNext(handler: (ExternalDesktopCommand) -> Job?): Boolean =
+        ExternalDesktopActionBus.consumeNext(readiness, handler)
 }
