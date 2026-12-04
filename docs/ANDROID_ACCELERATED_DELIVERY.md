@@ -149,3 +149,8 @@ O workflow usa `concurrency.cancel-in-progress: true` por branch. Os commits de 
 ## Build #316 — ciclo validado
 
 A correção de teste determinístico foi validada em uma única execução completa: #316 SUCCESS, 95/95 testes. Próximo ciclo deve agrupar reducer atômico, teste concorrente e Help text em um commit vertical único, aguardar CI completa, depois iniciar DesktopRepository. Não fazer push de código em série que cancele builds; docs-only depois do SHA validado.
+
+
+## Lote #317
+
+Commit único `1a0bbde1b3283f79baa43b5cfe5fa98390044396` agrupa código e testes: reducer atômico, overflow-safe, concorrência, lista vazia e correção de Help. Build #317 / run 47258413538 valida o conjunto. Não iniciar outro commit de código até fechar essa execução.
