@@ -419,3 +419,16 @@ Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 
 | DEX-032 | Entrega de comandos do desktop | Novo teste de barramento adicionado | Exigir CI integral verde, não somente compile |
 
 CI #365: 35/37 instrumentados aprovados; 2 falhas; APK ignorado. Relatórios: artifact `15863043502`, ZIP SHA-256 `5f4eab54f9955d1435e319b6f91eb337133b7ebdc7a1b88fff02a1893397cabc`.
+
+
+## 04/12/2026 — CI #368 e reteste #369
+
+| ID | Teste | Resultado | Ação |
+|---|---|---|---|
+| DEX-005 | Foco por RequestFocus e Enter | #368 nem compilou: import `focusable` ausente | #369 compila o import; repetir RequestFocus e Enter |
+| DEX-028 | Ações de pedidos externas | #365 não recebeu SaveRequestOffline no callback | #369 reorganiza layout para tornar ação acessível; validar teste UI completo |
+| DEX-029 | Biblioteca Offline | Sem aceite nesta run | Validar callback, ActionBus, consumer e operação real |
+| DEX-032 | Buffer de comandos | Teste adicional presente em #368, mas não executado devido erro de compilação | Executar após compilação e verificar coleta posterior |
+
+#368: run `47382783994`, failure em `ExternalDesktopController.kt:1048`; sem instrumentação/APK.  
+#369: run `47383372414`, SHA `2b12bba9774b75588c94118430e30d70e99c3858`, ainda em andamento na instalação do emulador, sem resultado funcional.
