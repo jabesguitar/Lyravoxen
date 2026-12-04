@@ -178,3 +178,7 @@ Pesquisa Desktop registrada em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md
 
 ## CI #321 — andamento parcial
 #320 falhou por duplicação de policy e foi corrigido. #321 (run 47262593493, SHA 944998786c89668adc3f099ef5b26072743ebf4c) passou compile Kotlin/Compose e setup KVM; testes instrumentados em display secundário seguem em andamento. APK pendente.
+
+
+## 04/12/2026 — Aceleração com gates verificáveis
+CI #332 fechada: 116/116 testes, APK interno 17.453.242 bytes, SHA-256 091cca0d579b98f39a769d31c80fa61e0f96b09a981b909e0df919ae7b13c176. Commit A1 22250d2160861b7eff8311643188f121da16a618 separa classificação-base de pressão transitória e atualiza os 13 testes de perfil. A1 depende da CI própria antes de avançar. Pesquisa oficial orienta usar ComponentCallbacks2.onTrimMemory em vez de polling frequente e preflight isActivityStartAllowedOnDisplay em API29+, mantendo fallback e SecurityException. Global permanece 42% até critérios objetivos.
