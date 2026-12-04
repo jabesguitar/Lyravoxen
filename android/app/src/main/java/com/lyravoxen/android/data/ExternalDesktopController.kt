@@ -175,7 +175,7 @@ class ExternalDesktopController(
     private var started = false
     private var manuallyHidden = false
     private val secondaryActivityRejectedDisplayIds = mutableSetOf<Int>()
-    private var snapshot = DesktopSnapshot()
+    private val snapshot: DesktopSnapshot get() = DesktopRepository.state.value
 
     fun start() {
         if (started) return
@@ -187,49 +187,20 @@ class ExternalDesktopController(
     }
 
     fun update(value: DesktopSnapshot) {
-        snapshot = value
-        ExternalDesktopSessionStore.update(value)
-        mainHandler.post { presentation?.update(value) }
+        DesktopRepository.replace(value)
+        mainHandler.post { presentation?.update(DesktopRepository.state.value) }
     }
 
-    /** Workspace patch keeps audio state owned by MediaController updates. */
+    /** Workspace patch updates the shared repository without replacing audio state. */
     fun updateWorkspace(value: DesktopSnapshot) {
-        snapshot = snapshot.copy(
-            section = value.section,
-            title = value.title,
-            artist = value.artist,
-            author = value.author,
-            lyrics = value.lyrics,
-            status = value.status,
-            blocks = value.blocks.toList(),
-            currentBlock = if (value.blocks.isEmpty()) 0 else value.currentBlock.coerceIn(0, value.blocks.lastIndex),
-            bibleReference = value.bibleReference,
-            bibleVersion = value.bibleVersion,
-            bibleText = value.bibleText,
-            nextQuery = value.nextQuery,
-            remoteStatus = value.remoteStatus,
-            requests = value.requests.toList(),
-            offlineCopies = value.offlineCopies.toList(),
-            requestStatus = value.requestStatus,
-            offlineWarning = value.offlineWarning,
-            offlineTtlDays = value.offlineTtlDays,
-            requestBusy = value.requestBusy,
-            offlineBusyId = value.offlineBusyId,
-            offlineUnavailableIds = value.offlineUnavailableIds.toSet()
-        )
-        ExternalDesktopSessionStore.update(snapshot)
-        mainHandler.post { presentation?.update(snapshot) }
+        DesktopRepository.updateWorkspace(value)
+        mainHandler.post { presentation?.update(DesktopRepository.state.value) }
     }
 
-    /** Audio patch is independent of workspace and is safe during cross-display updates. */
+    /** Audio patch updates the same repository without replacing workspace state. */
     fun updateAudioState(title: String? = null, playing: Boolean? = null, queueCount: Int? = null) {
-        snapshot = snapshot.copy(
-            audioTitle = title ?: snapshot.audioTitle,
-            audioPlaying = playing ?: snapshot.audioPlaying,
-            audioQueueCount = queueCount ?: snapshot.audioQueueCount
-        )
-        ExternalDesktopSessionStore.updateAudioState(title, playing, queueCount)
-        mainHandler.post { presentation?.update(snapshot) }
+        DesktopRepository.updateAudioState(title, playing, queueCount)
+        mainHandler.post { presentation?.update(DesktopRepository.state.value) }
     }
 
     /** Internal state probe used by Android instrumentation tests. */

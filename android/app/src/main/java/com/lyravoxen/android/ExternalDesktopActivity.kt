@@ -37,6 +37,7 @@ import com.lyravoxen.android.data.DesktopWorkspace
 import com.lyravoxen.android.data.ExternalDesktopAction
 import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
+import com.lyravoxen.android.data.DesktopRepository
 import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DesktopAppIconCache
@@ -225,7 +226,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         window.setBackgroundDrawableResource(android.R.color.black)
 
         setContent {
-            val snapshot by ExternalDesktopSessionStore.snapshot.collectAsState()
+            val snapshot by DesktopRepository.state.collectAsState()
             val powerSnapshot by powerRepository.snapshot.collectAsState()
             LaunchedEffect(
                 powerSnapshot.memoryPressure,
@@ -352,7 +353,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed, ExternalDesktopSessionStore.snapshot.value.section)) {
+        return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed, DesktopRepository.state.value.section)) {
             DesktopKeyAction.PREVIOUS_BLOCK -> { stepBlock(-1); true }
             DesktopKeyAction.NEXT_BLOCK -> { stepBlock(1); true }
             DesktopKeyAction.LIVE -> { selectSection("Ao vivo"); true }
