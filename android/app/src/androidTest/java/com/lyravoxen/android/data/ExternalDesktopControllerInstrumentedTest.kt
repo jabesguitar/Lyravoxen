@@ -50,7 +50,10 @@ class ExternalDesktopControllerInstrumentedTest {
 
             val activityPath = ExternalDesktopSessionStore.activeDisplayId != null
             if (activityPath) {
-                assertTrue("External Activity did not start frame monitoring", ExternalDesktopSessionStore.frameMonitoringActive)
+                assertTrue(
+                    "External Activity did not start frame monitoring",
+                    awaitCondition { ExternalDesktopSessionStore.frameMonitoringActive }
+                )
             } else {
                 assertTrue("Presentation frame monitoring did not start", controller?.isExternalFrameHealthTrackingForTest() == true)
             }
