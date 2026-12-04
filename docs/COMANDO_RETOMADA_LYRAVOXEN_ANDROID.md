@@ -306,3 +306,67 @@ Já existem AndroidPowerMonitor, DevicePowerRepository, DevicePowerSnapshot e Th
 - Pesquisa oficial confirma que `ComponentCallbacks2.onTrimMemory` deve liberar alocações reconstruíveis e UI_HIDDEN é oportunidade para liberar bitmaps/UI; níveis são ordenados, valores intermediários podem surgir e COMPLETE/MODERATE/RUNNING_* foram depreciados no API 35 e não são notificados desde API 34. Ajustar a policy para comparações por faixas/ordem sem depender de igualdade exata. Fonte: https://developer.android.com/reference/android/content/ComponentCallbacks2.html
 - Pesquisa oficial confirma `ActivityOptions.setLaunchDisplayId` desde API 26, mas exige display permitido/FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e tratamento de exceções; não prova suporte físico a DP Alt Mode. Fonte: https://developer.android.com/reference/android/app/ActivityOptions
 - Progresso global de referência permanece **42% concluído / 58% restante**; não recalcular sem roadmap objetivo e critérios de aceite completos. Nenhuma homologação física declarada.
+
+
+## COMANDO COMPLETO PARA A PRÓXIMA CONVERSA — RETOMAR DO HEAD DOCUMENTAL ATUAL
+
+CONTINUAR LYRAVOXEN ANDROID — EXECUÇÃO EM LOTES, SEM RECOMEÇAR
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch obrigatória: feature/android-foundation
+Último commit de código desta etapa: 6d6d61f0ea8e618a3c12d5ea36cf9ad70151253d
+Último HEAD documental: f383023344c349bd7c83536a657adcde574a8f72
+Base validada: CI #337 / run 47277611001 / SHA 9bc6691ff2d530da10607d64a972dd9921a6ab42.
+
+PRIMEIRA AÇÃO OBRIGATÓRIA:
+1. Localizar/acionar a CI Android para o commit 6d6d61f0ea8e618a3c12d5ea36cf9ad70151253d na branch feature/android-foundation. A consulta de runs por commit ainda não retornou execução; se não existir run automático, iniciar pelo GitHub Actions UI e acompanhar até terminar.
+2. Não iniciar lote dependente antes de CI verde. Se falhar, coletar logs do job, corrigir a causa real, preservar todos os testes e gerar nova CI.
+3. A CI #337 já está fechada SUCCESS: 101 unitários +25 instrumentados =126/126, zero falhas/erros/ignorados. APK extraído 17.469.628 bytes, SHA-256 a0e27dbba20f0f238505317ea4bbd11abe0157a07cdc8babe2cd2b73507818a7; APK ZIP SHA-256 8fcefb696ab35fa5fcf1358bbf619f4cc5c8f575391e467298d3b5102c8a0f5f; relatórios ZIP SHA-256 097df66f2b292137a876b86b32c688fd8c69d4f22fdb4a686b9f09534c49a149. Artifacts APK 15813933129 e reports 15813943198. Expiração 18/12/2026.
+
+LOTE FUNCIONAL JÁ ENVIADO:
+- Commit 6d6d61f: ExternalDesktopActivity agora publica a lista de apps imediatamente após appCatalog.load(), antes de iniciar o preload Premium em job separado. O preload é cancelado em trim-memory, onStop e onDestroy.
+- O lote não está aprovado até CI correspondente verde.
+- Revisão pendente: as tarefas produceState dos ícones visíveis ainda precisam ser explicitamente desabilitadas/canceladas quando Activity sai de STARTED ou chega pressão de memória; não confundir cancelamento do preload com cancelamento de todo trabalho visual.
+
+PRÓXIMO LOTE, APÓS CI VERDE:
+A. Corrigir DesktopAppIconCache:
+- LruCache.trimToSize() sozinho não altera maxSize e permite crescimento novamente; usar resize() para limite real, manter orçamento configurado e orçamento temporário por trim.
+- UI_HIDDEN/pressão crítica deve liberar cache reconstruível; recuperação deve restaurar capacidade sem perder catálogo/metadados.
+- Tornar concorrência visual ajustável com cancelamento das tarefas antigas antes de trocar Semaphore.
+- Criar testes de policy para severidades, recuperação, limites zero e eventos repetidos; instrumentar integração de cache/trim se possível.
+B. Lifecycle e pressão:
+- Controlar carregamento lazy de ícones por Activity STARTED e snapshot de memória/thermal; cancelar jobs em ON_STOP e quando pressão sobe.
+- Reativar tarefas opcionais somente quando pressão/thermal recuperarem e a Activity estiver STARTED.
+- Garantir que preload nunca bloqueie a apresentação da lista.
+C. Perfil adaptativo runtime:
+- Integrar DesktopPerformanceProfile ao DevicePowerRepository/DevicePowerSnapshot/ThermalGuardHysteresis existente; não criar segundo monitor nem polling de headroom.
+- Um APK, tiers LITE/BALANCED/PREMIUM. Separar geometria da janela do orçamento de recursos. Não reduzir fontes, canvas, áudio, projeção, letras, controles, fila ou ACKs.
+D. Política Android trim:
+- Android documenta que onTrimMemory usa níveis ordenados; comparar por faixas, não igualdade exata, pois podem surgir níveis intermediários.
+- API 35 deprecia RUNNING_*, MODERATE e COMPLETE; desde API 34 alguns não são enviados. Preservar fallback seguro para UI_HIDDEN e BACKGROUND.
+- Fonte oficial: https://developer.android.com/reference/android/content/ComponentCallbacks2.html.
+E. DeX:
+- Revisar ExternalDesktopController/DisplayManager, display externo real, ActivityOptions.setLaunchDisplayId e preflight ActivityManager.isActivityStartAllowedOnDisplay API29+.
+- Respeitar feature ACTIVITIES_ON_SECONDARY_DISPLAYS, SecurityException, restrições de background e dismiss manual.
+- Presentation fallback para API23+, sem prometer HDMI/DP Alt Mode por mera presença USB-C.
+- Pesquisar repositórios/licenças/manutenção antes de nova dependência; não adicionar bibliotecas grandes sem benefício medido.
+F. Preservar áudio contínuo, única MediaSession/Media3, letras, projeção, controles, fila, pedidos e ACKs.
+
+DOCUMENTOS DE CONTINUIDADE:
+Os dez documentos foram atualizados com o checkpoint CI #337 e commit 6d6d61f:
+RETOMADA_ATUAL.md; MEMORIA_CONTINUA.md; docs/ANDROID_BUILD_INDEX.md; docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md; docs/ANDROID_POWER_THERMAL_STRATEGY.md; docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md; docs/ANDROID_ARCHITECTURE.md; docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md; docs/ANDROID_EXTERNAL_DISPLAY_COMPATIBILITY.md; docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md.
+Manter histórico cronológico, estado atual, erros/soluções, commits, CI, testes, tamanho e hashes. Um commit por lote funcional; commits documentais podem atualizar os registros. Nunca declarar uma sugestão como aprovada sem confirmação.
+
+REGRAS PERMANENTES:
+- Não alterar main; não fazer merge.
+- Android APK apenas; não misturar Windows/Desktop PC.
+- minSdk 23; um APK adaptativo; compatibilidade ampla e leve.
+- Não remover testes para obter CI verde.
+- Não considerar emulador como homologação física.
+- Não reduzir fontes, canvas, áudio ou funções essenciais para economizar memória.
+- Trabalhar em lotes substanciais; analisar dependências; implementar, testar, revisar diff integral e documentar; aguardar CI verde antes de dependências.
+- Atualizar GitHub e fornecer próximo comando de retomada em toda etapa importante.
+- Progresso global de referência: 42% concluído /58% restante. Não recalcular sem critérios objetivos.
+
+RESULTADO ESPERADO DA PRÓXIMA CONVERSA:
+Fechar a CI do commit 6d6d61f; então executar o lote completo de cache/lifecycle/runtime budget e DeX, sem repetir A1/C1/E; atualizar os dez documentos e deixar o próximo comando completo.
