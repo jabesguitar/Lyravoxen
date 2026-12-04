@@ -1,3 +1,16 @@
+# ESTADO CORRENTE — DATASTORE 1.2.1 / BUILD #276
+
+- HEAD remoto da branch no momento do registro: `df2d97fa797840f8db41db303228238377b2ccc6`.
+- Último commit de código: `df2d97fa` (dependência DataStore 1.2.1 + documentação da correção de minSdk).
+- #274 e #275 falharam por DataStore 1.3.0 exigir minSdk24. Essa versão foi removida; projeto continua minSdk23, sem override.
+- Dependência atual: `androidx.datastore:datastore-preferences:1.2.1` (versão estável indicada pelo AndroidX).
+- #276 / run [47244688745](https://github.com/jabesguitar/Lyravoxen/actions/runs/47244688745) testa SHA df2d97fa com 1.2.1; estava in_progress na última consulta. O job tinha runner atribuído, mas ainda não expunha steps/logs.
+- Repository, migration allow-list e testes instrumentados continuam no código. MainActivity ainda não foi migrada.
+- Próxima ação: fechar #276. Se verde, integrar MainActivity com carregamento assíncrono/hidratação antes de liberar UI, salvar com repository em coroutines e remover SharedPreferences de settings simples. Se falhar, corrigir apenas a falha exata.
+- Nunca elevar minSdk para 24; nunca usar tools:overrideLibrary para forçar DataStore 1.3.0.
+
+---
+
 # CORREÇÃO DE VERSÃO DATASTORE — API 23 PRESERVADA
 
 - Builds #274 / run 47244282326 (SHA a674758f) e #275 / run 47244309186 (SHA b8d9c1de) falharam em `:app:processDebugMainManifest`.
