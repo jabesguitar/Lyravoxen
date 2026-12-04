@@ -1,3 +1,14 @@
+# BUILD #255 — RESULTADO FINAL — 04/12/2026
+
+- Run 47239595317 concluído SUCCESS no commit 776d6443b4609d568e43059d9978a5885ad3affa.
+- Unitários 50/50; instrumentados 17/17; zero falhas/erros/ignorados; exit code 0.
+- APK artifact 15790687453, APK extraído 16.411.410 bytes, SHA-256 5c1e2c290de83cc915189ec3c22d02038dea2466f37537c2c635c5e0654b3acb.
+- Reports artifact 15790527592.
+- HEAD documental da branch depois dos commits: 306d9b366fa10047a04f6cd8ebd602a194f75f18.
+- #255 não valida Thermal Guardian, JankStats/FrameHealthMonitor ou RemoteControlPinVault; esses commits são posteriores. Necessário CI no HEAD atual antes de marcar aprovado.
+
+---
+
 # ATUALIZAÇÃO — PIN REMOTO PROTEGIDO — 04/12/2026
 
 - RemoteControlPinVault AES/GCM + Android Keystore, migração legacy `pc_pin` → `pc_pin_enc_v1`, remove texto somente após commit, Mutex e IO. MainActivity lê async e persiste via debounce 600ms; não grava mais PIN em SharedPreferences plaintext. Testes instrumentados incluem concorrência.
