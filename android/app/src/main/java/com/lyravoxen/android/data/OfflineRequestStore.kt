@@ -149,6 +149,12 @@ class OfflineRequestStore(context: Context) {
 
     /** Deletes expired copies only; it never removes inbox requests. */
     fun purgeExpired(now: Long = System.currentTimeMillis()): Int = synchronized(lock) {
+        // A fresh install has no catalog to clean. Do not try to create index.json
+        // inside a directory that does not exist just to persist an empty snapshot.
+        if (!root.exists()) {
+            storageErrorMessage = null
+            return@synchronized 0
+        }
         val records = readRecords()
         var removed = 0
         val kept = records.filter { record ->
