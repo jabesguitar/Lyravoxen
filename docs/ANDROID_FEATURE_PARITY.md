@@ -316,3 +316,8 @@ Comando tipado de workspace/bloco agora é aplicado ao snapshot process-scoped v
 ## Estado confirmado por #316 — 04/12/2026
 
 A seleção de workspace e avanço de bloco via reducer + StateFlow estão compilados e passaram nos 71 testes unitários e 24 instrumentados de display secundário. Ainda não declarar paridade completa de Bíblia, Pedidos, Offline, Próxima, biblioteca e controles remotos: os campos já existem no snapshot, mas fluxo de dados e ações entre Activities ainda não foram migrados integralmente.
+
+
+## Validação #317
+
+A navegação de workspace/bloco por reducer atômico + StateFlow passou 74 unitários e 24 instrumentados. A integridade de índice em deltas extremos e concorrência está coberta. Paridade completa dos domínios Bíblia, Pedidos, Offline, Próxima e remoto ainda pendente.
