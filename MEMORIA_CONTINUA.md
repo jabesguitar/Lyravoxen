@@ -2115,3 +2115,15 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
 - Progresso global permanece 42% até CI #310 e integração maior.
 - HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.
+
+## 04/12/2026 — Build #310 aprovada e barramento tipado iniciado
+
+- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462: SUCCESS; HEAD documental 22c35001389d6d9aa836aeccec5f1539291c2687 é docs-only pai imediato do código.
+- Compile SUCCESS, instrumented step SUCCESS com 24 testes executados no emulador secundário, APK assemble/upload SUCCESS. APK artifact 15803712644 (16.690.916 bytes; ZIP SHA-256 d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61); Reports artifact 15803752648 (101.945 bytes; SHA-256 04678d659c95e05df7c8bf26313c93e79fa4c19341a328fe6912e504bcd30cc1). XML total unitário pendente de extração.
+- ExternalDesktopActionBus atual: Channel BUFFERED; SelectWorkspace e StepLyricsBlock. Activity também atualiza store diretamente; refatorar para uma única autoridade/reducer.
+- Repositórios reais: BibleRepository, CloudRequestsClient/CloudRequestStore, OfflineRequestStore; manter cache bíblico, bearer token e protocolo ACK dos pedidos; download offline HTTPS, MIME, integridade, TTL 7/14/30, SAF e managed paths.
+- Não duplicar MediaSession/ExoPlayer; MediaController deve continuar na LocalAudioService.
+- MainPanel completo e DesktopUiState/repository Application-scoped continuam pendentes. Nenhum teste físico.
+- Regime permanente: aceleração máxima responsável, agrupar código/tests/docs em lotes coesos, validar SHA exato, manter minSdk 23, não reduzir cobertura, não tocar main/Windows/merge/API paga.
+- Progresso: último valor documentado 42% (P0 57%, P1 45%, P2 23%, P3 0%); ainda não recalculado após #310 por falta de contagem XML integral e fechamento dos itens de roadmap.
+
