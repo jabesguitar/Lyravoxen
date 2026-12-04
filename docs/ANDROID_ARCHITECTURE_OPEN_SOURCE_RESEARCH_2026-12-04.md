@@ -218,3 +218,13 @@ A alteração de StateFlow está commitada, mas a porcentagem permanece congelad
 5. Migrar primeiro Letras/workspace; depois Bíblia, Pedidos, Offline, Próxima e controle remoto.
 6. Adicionar benchmark/performance somente quando houver módulo e baseline de medição.
 7. Atualizar todos os documentos de continuidade e progresso.
+
+
+### 4.4 Pesquisa adicional — limites e descarte de alternativas
+
+- **AOSP multi-display test environment** — https://source.android.com/docs/core/display/multi_display/testing-dev-environment: usar display simulado do sistema e Developer Option Force desktop mode para validar Activity launch e janelas em CI/lab; confirmar depois em hardware real. Display virtual de app comum não é equivalente a display confiável do sistema.
+- **FranCastLauncher** — https://github.com/wochgn/FranCastLauncher: usa Shizuku e privilégios para certas ações cross-display, com Android 12+ recomendado. Não adotar como dependência central: foge do alvo API 23 e acrescenta setup/permissões elevadas; apenas estudar conceitos se surgir requisito de controle privilegiado aprovado.
+- **DisplayMaster** — https://github.com/Tidesx3/DisplayMaster e **DDisplay** — https://github.com/VedantJJA/DDisplay: projetos de segunda tela para PC Windows (driver/host Windows + cliente Android), não criam desktop Android autônomo nem habilitam HDMI no telefone. Não são solução direta para o objetivo do Lyravoxen; podem servir apenas como referência de protocolo de transporte em um projeto futuro separado.
+- **ScreenMaster** — https://github.com/Inokinoki/ScreenMaster: API mínima documentada no README é API 26, enquanto Lyravoxen mantém API 23 com Presentation fallback. Usar como referência de implementação para dispositivos modernos, sem importar dependência ou permissões desnecessárias.
+- **Digi Secondary Display** é útil como demonstração histórica da API, mas hardware e época são específicos; manter como leitura e não copiar código sem revisão de licença, compatibilidade e comportamento atual.
+- **WindowManager/adaptive samples** ajudam layout adaptável, posture e desktop windowing; não substituem DisplayManager/Presentation e não garantem saída HDMI.
