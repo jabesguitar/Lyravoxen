@@ -151,3 +151,8 @@ O commit `d999ede31039b9a75b069b0c79de952f44b7babe` adiciona `ExternalDesktopSes
 ## Atualização arquitetural 04/12/2026
 
 O canal buffered foi removido como transporte principal após falha reproduzível por evento residual entre consumidores. `ExternalDesktopActionBus` agora aplica comandos tipados diretamente no reducer de `ExternalDesktopSessionStore`; `snapshot` StateFlow é observável por MainActivity e ExternalDesktopActivity. Não armazena Activity/Context visual. Ainda é uma etapa intermediária: o próximo passo é extrair `DesktopRepository` e `DesktopUiState` abrangente Application-scoped, centralizar operações e remover estado duplicado. A única autoridade de áudio segue LocalAudioService/MediaSession/ExoPlayer.
+
+
+## Auditoria de energia e frame health — 04/12/2026
+
+JankStats é monitorado por Window em MainActivity, ExternalDesktopActivity e Presentation fallback. AndroidPowerMonitor, porém, está ligado à MainActivity; se ela para enquanto a Activity externa permanece ativa, o monitor térmico/bateria pode desligar. Criar DevicePowerRepository process-scoped com um único AndroidPowerMonitor, StateFlow e consumidores lifecycle-aware/ref-counted. A Activity externa deve continuar recebendo estado térmico sem duplicar listeners. DevicePowerPolicy atualmente só altera polling de pedidos; ainda não aplica redução visual nem adiamento de tarefas não essenciais. Preservar áudio e comandos ao vivo.
