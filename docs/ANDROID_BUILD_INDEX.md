@@ -1,3 +1,13 @@
+# ESTADO MAIS RECENTE — #280 APROVADA / #281–#283 EM VALIDAÇÃO
+
+- Branch HEAD confirmado: a309404e7e50a7ae0d32d99c4c20390ece1ac295.
+- #280 / run [47246454914](https://github.com/jabesguitar/Lyravoxen/actions/runs/47246454914) SUCCESS no SHA 80b282c. 59 unit + 24 instrumented = 83/83; zero falhas/erros/ignorados. APK artifact 15793573924; reports 15794737890; APK SHA-256 f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658.
+- Nova etapa: FrameHealthMonitor também acompanha Presentation externa. Commits 7fa4354, 89e920f, a309404. Runs #281 (47247848170), #282 (47247860034), #283 (47247869781) estavam in_progress; verificar todos.
+- Próxima arquitetura: Activity externa API26+ para reduzir dependência do lifecycle da Activity do telefone; Presentation fallback API23–25. Não homologado fisicamente.
+- Checkpoint: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD280-EXTERNAL-FRAME-HEALTH.md.
+
+---
+
 # ESTADO MAIS RECENTE — BUILD #280 / DATASTORE UI
 
 - Último commit de código: `80b282c2c404c7b668fa6401dd3c67a40d2cf30a`.
