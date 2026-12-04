@@ -462,3 +462,24 @@ PRÓXIMO LOTE FUNCIONAL (liberado após #343):
 7. Atualizar os dez documentos e recalcular o percentual somente com critérios do roadmap. P0-05 segue parcial até teste instrumentado direto e logs agregados. P0-04 capability matrix e P0-06 navegação desktop avançada continuam pendentes.
 
 Progresso global de referência: 42% /58% até reconciliação ponderada de P0 40%, P1 35%, P2 15%, P3 10%. Não inflar. Nenhuma homologação física.
+
+
+## COMANDO PARA PRÓXIMA CONVERSA — CI #344 / LOTE D
+
+CONTINUAR LYRAVOXEN ANDROID SEM RECOMEÇAR.
+
+Repo: https://github.com/jabesguitar/Lyravoxen
+Branch: feature/android-foundation
+Último commit funcional: d847356f0a4bd47118fec0fcf82f5d73415efaa6
+Último HEAD documental antes do registro deste checkpoint: consultar HEAD real da branch.
+CI obrigatória: #344 / run 47357057877 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47357057877
+
+Primeira ação: conferir status e steps de #344. Se falhar, baixar logs, corrigir causa real sem remover testes, criar novo commit funcional e aguardar nova CI. Se verde, baixar XMLs/artefatos, contabilizar unitários/instrumentados/failures/errors/skipped, extrair APK, registrar bytes e SHA-256. Não presumir os 128 testes do #343: recalcular pelo XML do #344.
+
+Lote D já enviado no commit d847356: LruCache zero-budget agora evictAll + resize(1) (LruCache exige maxSize positivo), probes internal para testes, instrumentação com ícone real, testes onTrimMemory/onLowMemory e snapshot de memória; ExternalDisplayCapabilitiesReader lê estado/flags/modos/DeviceProductInfo API31+ e integra com ExternalDesktopController; teste unitário de elegibilidade e instrumentação com overlay display.
+
+Depois do gate verde, próximo lote P0-06: InputManager.InputDeviceListener API16+ para hot-plug; InputDevice.supportsSource para teclado/mouse/trackpad; InputDevice.isExternal API29+ com fallback desconhecido em API23–28. Integrar foco visual, Tab/setas/Enter, hover, clique direito, scroll e preservar atalhos F1–F6/Ctrl+1–6 e mídia existentes. Testar conexão/desconexão e mudança de configuração. Não duplicar DesktopKeyPolicy.
+
+Preservar minSdk23, APK Android único e adaptativo, sem Windows/Desktop PC; não alterar main, não fazer merge, não remover testes, não reduzir fontes/canvas/áudio essencial; manter áudio/MediaSession/letras/projeção/controles/fila/ACKs. Não inferir DP Alt Mode nem HDMI pela presença de USB-C ou por DisplayManager. Sem homologação física declarada.
+
+Atualizar os dez documentos, o roadmap e este comando em cada etapa importante. Um commit funcional por lote, CI verde antes de dependências. Progresso de referência: 42%; não aumentar sem critérios ponderados comprovados.

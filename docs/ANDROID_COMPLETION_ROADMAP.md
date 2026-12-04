@@ -101,9 +101,9 @@ CI não é teste físico. "Código implementado" não equivale a "funcionalidade
 | P0-01 | DataStore / migração de settings | CI #280 aprovado (83/83) | preservar dados e SAF após reinício/upgrade em aparelhos |
 | P0-02 | Frame Health na Presentation externa | concluído em #283; 83/83 testes, lifecycle start/stop verificado | acompanhar métricas em uso real e validar sem leak em hardware |
 | P0-03 | Desktop externo independente do lifecycle do telefone | pendente; Presentation fecha em Activity.ON_STOP | Activity própria API26+; Presentation fallback API23–25; display simulado passa |
-| P0-04 | Recuperação de display | parte implementada/testada em Presentation | hot-plug, mudança de modo/densidade, sleep/wake sem janela fantasma |
-| P0-05 | Freeze/ANR/Memory/Thermal Guardian | base parcial | callbacks/I/O auditados, caches limitados, headroom API30+/thresholds API35+ com fallback, logs agregados debug |
-| P0-06 | Navegação desktop com teclado/mouse | atalhos F1–F6 e algumas políticas presentes | Tab/setas/Enter/foco, clique direito, hover, scroll, edição e trackpad |
+| P0-04 | Recuperação de display | reader de capabilities integrado ao controller; CI #344 pendente | hot-plug, mudança de modo/densidade, sleep/wake, elegibilidade pública/privada e homologação física |
+| P0-05 | Freeze/ANR/Memory/Thermal Guardian | parcial; teste instrumentado direto de cache/trim/recovery adicionado, CI #344 pendente | validar XMLs, logs agregados de transição, headroom API30+/fallback e homologação física |
+| P0-06 | Navegação desktop com teclado/mouse | atalhos F1–F6 e políticas existentes; pesquisa de InputManager/Compose concluída | detecção hot-plug, Tab/setas/Enter/foco visível, clique direito, hover, scroll, edição e trackpad |
 | P0-07 | Áudio e sessão | Media3/MediaSession presente | playback longo, background, interrupções, reconexão, troca de display e estado da fila |
 | P0-08 | Release candidate instalável | APK debug atual; assinatura/release ainda não homologada | pacote versionado, assinatura definida, instalação/upgrade/backup verificados |
 
@@ -313,3 +313,11 @@ A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão
 - P0-05 avançou: perfil runtime ligado ao lifecycle, thermal guard separado de memory pressure, LruCache.resize e recuperação, trim levels por faixas e memória reavaliada pelo monitor existente. Continua parcial até teste instrumentado direto do cache/trim/recovery e logs agregados.
 - P0-04 e P0-06 continuam com lacunas de capability matrix do display e navegação desktop avançada. Nenhuma homologação física.
 - Global permanece 42% até reconciliação ponderada de todas as fases, sem incremento por commits.
+
+
+## LOTE D — CI #344 PENDENTE
+
+- Commit funcional `d847356f0a4bd47118fec0fcf82f5d73415efaa6`; CI #344 run `47357057877` em execução na última consulta. Checkout/JDK/SDK/emulador/Gradle SUCCESS; compilação Kotlin IN_PROGRESS.
+- O lote acrescenta teste instrumentado de cache real/trim/recovery e de eventos de memória, leitor de capabilities de display e filtro de displays privados. Não marcar concluído antes de instrumentação/APK/reports e hashes.
+- P0-04 e P0-05 tiveram implementação/testes adicionados, mas continuam parciais até CI verde e validação física. P0-06 segue pendente de detecção hot-plug de periféricos e navegação por foco.
+- Global permanece 42% até reconciliação ponderada após gate.
