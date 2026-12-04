@@ -1,3 +1,12 @@
+# BUILD #262 — PERSISTÊNCIA PIN COM DEBOUNCE VALIDADA
+
+- Run [47241631544](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241631544), commit `0c88c065`: SUCCESS.
+- XMLs inspecionados: 59 unitários + 20 instrumentados; zero falhas/erros/ignorados.
+- APK artifact 15791483991; reports artifact 15791734291.
+- Valida o debounce da persistência do PIN no Android Keystore até esse commit. Teste concorrente foi adicionado depois e corrigido em 66bb72e; build #273 ainda é o gate desse ajuste.
+
+---
+
 # BUILD #263 — FRAME HEALTH MONITOR INTEGRADO, CI VERDE
 
 - Run [47241634092](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241634092), commit `f2be3857`: SUCCESS.
