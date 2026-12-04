@@ -92,3 +92,31 @@ O AOSP documenta desktop windowing como comportamento do sistema/OEM, condiciona
 **Não prometer:** desktop windowing de sistema, vídeo USB-C ou multi-resume em aparelhos sem suporte de firmware/hardware.  
 **Não copiar diretamente:** XDesk/DroidDesk/MagicDesk/Dextop antes de revisar licença, runtime e dependências.
 
+
+
+## Atualização — Build #254 aprovado e auditoria pós-CI (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47212056124 — build #254 — `completed / success`.
+- Commit de código validado: `75d0ba7be33f867f6f7857552d58c6bda1165b3f`; checkout do job confirmou a branch `feature/android-foundation` e exatamente esse SHA.
+- Job Build Android APK ID `144631745452`: compile Kotlin/layout, emulador secondary-display, instrumentação, assembleDebug e uploads concluídos.
+- XMLs inspecionados diretamente no artifact de relatórios: 50/50 unitários e 17/17 instrumentados; zero failures, errors ou skipped. Os 17 instrumentados incluem AsyncPersistenceInstrumentedTest (2), ExternalDesktopController (1), OfflineRequestCleanupWorker (1), OfflineRequestStore (10) e RequestTokenVault (3).
+- Testes novos de persistência confirmam concorrência de gravações, schema preservado, dedupe/cloudVersion; os testes offline cobrem integridade, recuperação de índice, confinamento de paths e TTL; Keystore cobre migração e ausência de plaintext.
+- APK artifact: `Lyravoxen-Android-APK-debug`, ID `15777249784`, ZIP 15.780.234 bytes. APK interno extraído: 16.411.414 bytes; SHA-256 `2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977`. Reports artifact: ID `15779835043`, ZIP 104.107 bytes. Ambos com retenção informada até 17/12/2026.
+- Aprovação válida para CI/emulador. Não equivale a release assinado, inspeção de instalação em aparelhos físicos ou homologação DeX real.
+- O log tem avisos não bloqueantes: setup-java@v4 deprecated e actions ainda direcionadas a Node 20 sendo executadas com Node 24. Registrar como manutenção futura do workflow Android; não alterar workflow nesta etapa.
+- Nenhuma alteração de código após `75d0ba7` foi feita nesta continuação; nenhuma alteração em main/Windows e nenhum merge.
+
+
+## 7. Estado confirmado após build #254 e lacuna de implementação
+
+O HEAD validado ainda declara somente MainActivity e LocalAudioService no AndroidManifest.xml. ExternalDesktopController é Presentation baseada em ComposeView, observa lifecycle da Activity hospedeira e fecha a apresentação em ON_STOP. Isso continua sendo o bloqueio arquitetural principal para o requisito de manter o monitor ativo enquanto o usuário usa outros apps no telefone.
+
+Próximo desenho de implementação, sem código privilegiado:
+- ExternalDesktopActivity própria, exported=false, resizeableActivity=true e launchMode cuidadosamente definido para evitar instâncias duplicadas.
+- API26+: verificar PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS, displayId válido/ativo e ActivityOptions.setLaunchDisplayId; tratar SecurityException/ActivityNotFoundException e OEMs que não permitam launch.
+- API23–25 ou dispositivos sem capacidade: Presentation atual como fallback, com status honesto de limitação de lifecycle.
+- Estado compartilhado por repository/StateFlow ou ViewModel apropriado; nunca compartilhar ComposeView/View/Window entre displays.
+- Player continua exclusivamente no LocalAudioService MediaSessionService; ambas Activities usam MediaController. Hot-plug deve ser idempotente e não reiniciar a fila.
+- Instrumentação: ActivityScenario separado, display secundário, host phone ON_STOP enquanto desktop Activity permanece, retorno do telefone, remoção/reconexão, sem duplicar Activity/MediaSession. Emulador é gate inicial; OEM real obrigatório.
+
+Não implementar o launch antes de inventariar estado/callbacks hoje acoplados à MainActivity; mover apenas a fonte de estado, sem reescrever a interface nem quebrar funcionalidades.
