@@ -1,3 +1,27 @@
+# RETOMADA ATUAL — 04/12/2026 — CI #335 VERDE / PRÓXIMO LOTE: ESTADO COMPARTILHADO
+
+Branch: `feature/android-foundation`
+Último commit de código: `5869a1c2cbead9242a7e21d8fb12c617a76849d9`
+Último HEAD documental anterior: `ab73cd6a1f7b18e198a381adee71d95cbadcaf27`
+
+- CI #334 SUCCESS: 91 unitários +25 instrumentados =116/116. APK SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`; artifact APK 15812913035, reports 15812428012.
+- CI #335 / run [47275187677](https://github.com/jabesguitar/Lyravoxen/actions/runs/47275187677) SUCCESS no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: 98 unitários +25 instrumentados = **123/123**, zero falhas/erros/ignorados. APK interno 17.453.242 bytes; SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifacts APK 15813745425 e reports 15813616777. ZIP APK SHA `cfbff9df5a08a7670ca592add4c546c01f9ed10ea9d133e307fe52dd36e11963`; ZIP reports SHA `67575034a721ca2262a885deeff229f679489d52695f37730efeea4ca65563eb`. Expiram 18/12/2026.
+- Commit 5869a1c: ComponentCallbacks2 process-scoped, MemoryPressurePolicy, MEMORY_PRESSURE e sinal no orçamento/perfil; 7 novos testes unitários. CI #335 verde.
+- Auditoria B: ExternalDisplayLaunchPolicy já integrada; API26+ Activity secundária, preflight API29+, Presentation fallback; DesktopLayoutProfile em uso; MediaController reaproveita MediaSession única. Não criar DesktopDisplayModePolicy duplicada.
+- Nova auditoria E: ExternalDesktopSessionStore recebe snapshots completos de fontes diferentes. Não há perda reproduzida, mas há risco de sobrescrita entre dados de workspace e áudio. Próximo lote: patches atômicos por domínio, preservando áudio/letras/estado da Bíblia/queue.
+- Pendências Memory Guardian: instrumentação direta do callback, liberação efetiva de caches em UI_HIDDEN e consumo real do orçamento visual no app drawer/Compose. Nenhum aparelho físico homologado.
+- Progresso global de referência: 42% concluído /58% restante, até reconciliação ponderada.
+
+```text
+Global 42% concluído | 58% restante
+P0 Estabilidade       57% [█████▋----]
+P1 Fluxos essenciais  45% [████▌-----]
+P2 Paridade ampliada  23% [██▎-------]
+P3 Homologação física  0% [----------]
+```
+
+**Próxima ação:** lote E de patches por domínio e testes; depois integração de caches/orçamento visual do Memory Guardian. Um commit Android por lote, CI obrigatória.
+
 # RETOMADA ATUAL — 04/12/2026 — CI #334 VERDE / CI #335 EM EXECUÇÃO
 
 Branch: `feature/android-foundation`

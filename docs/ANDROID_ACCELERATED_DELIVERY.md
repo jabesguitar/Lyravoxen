@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — CI #335 concluída; lote E priorizado
+
+- CI #335 SUCCESS (123/123) e APK validado. Memory Guardian inicial está aprovado.
+- Próximo lote vertical: corrigir risco de snapshot completo com patches workspace/audio atômicos, testes de preservação cruzada e integração no controller, MainActivity e ExternalDesktopActivity.
+- Depois: conectar trim events à LRU cache de ícones, carregamento sob demanda no app drawer e orçamento LITE/BALANCED/PREMIUM. Não reduzir fontes, canvas, áudio, letras, ACKs ou controles.
+- Manter um commit Android por lote e CI completa antes do seguinte.
+
+
+
 ## 04/12/2026 — CI #334 fechada; lote #335 enviado
 
 - CI #334 SUCCESS: 116/116 testes; APK gerado e artifacts inspecionados. Detalhes e hashes em `docs/ANDROID_BUILD_INDEX.md`.

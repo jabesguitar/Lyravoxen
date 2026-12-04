@@ -1,5 +1,13 @@
 
 
+## 04/12/2026 — CI #335 e auditoria de estado compartilhado
+
+- #335 SUCCESS no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: 98 unit +25 instrumented =123/123; zero failures/errors/skipped. APK 17.453.242 bytes; SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`.
+- Memory Guardian inicial validado por CI. ComponentCallbacks2 é process-scoped; a política atual afeta polling e orçamento lógico, mas o cache eviction e consumo visual ainda não estão integrados.
+- Auditoria E: ExternalDesktopSessionStore.update(value) substitui o snapshot completo; MainActivity e ExternalDesktopActivity escrevem dados de domínios diferentes. Não há falha reproduzida, mas o desenho permite sobrescrita. Próxima implementação: patches atômicos workspace/audio, mantendo MediaSession única; adicionar testes de preservação cruzada.
+
+
+
 ## 04/12/2026 — CI #334 e lote Memory Guardian #335
 
 - #334 SUCCESS no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: 91 unit +25 instrumented =116/116, zero failures/errors/skipped. APK 17.453.242 bytes, SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`.

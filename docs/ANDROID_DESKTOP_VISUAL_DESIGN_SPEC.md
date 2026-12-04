@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Integridade do estado e adaptação por hardware
+
+- DesktopSnapshot é process-scoped. Atualizações de workspace (letras, seção, Bíblia, busca) e áudio (título, playback, fila) devem ser patches atômicos independentes; não substituir o objeto inteiro por uma superfície.
+- O áudio continua pertencendo ao MediaSession/LocalAudioService único. Activity externa apenas observa/controla via MediaController.
+- O tier LITE/BALANCED/PREMIUM e a geometria do display são independentes. Pressão transitória não pode reduzir fontes/canvas nem cortar conteúdo essencial.
+- A integração real do orçamento de ícones/cache/concorrência continua pendente após CI #335.
+
+
+
 ## 04/12/2026 — Adaptação visual e orçamento por hardware
 
 - Geometria de janela continua independente do tier: DesktopLayoutProfile usa dp/medidas do display; não reduzir fontes/canvas por pressão transitória.

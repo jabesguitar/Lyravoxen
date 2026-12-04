@@ -1,3 +1,13 @@
+# MEMÓRIA CONTÍNUA — 04/12/2026 — CI #335 VERDE
+
+CI #335 / run 47275187677 / SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: SUCCESS; 98 testes unitários +25 instrumentados =123/123, zero falhas/erros/ignorados. APK interno 17.453.242 bytes, SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifact APK 15813745425, reports 15813616777; ZIP hashes cfbff9df5a08a7670ca592add4c546c01f9ed10ea9d133e307fe52dd36e11963 e 67575034a721ca2262a885deeff229f679489d52695f37730efeea4ca65563eb.
+
+Memory Guardian inicial está CI-validado: ComponentCallbacks2 em DevicePowerRepository, pressão de memória process-scoped, recuperação em aquisição de lease, DevicePowerPolicy MEMORY_PRESSURE e sinal aceito por DesktopPerformancePolicy/Profile. Ainda não concluído: cache eviction em UI_HIDDEN, integração visual real e instrumentação direta do callback.
+
+Auditoria de continuidade encontrou risco de snapshots completos sobrescreverem domínios diferentes. Próximo lote autorizado: updates atômicos por domínio para workspace e áudio, testes de preservação cruzada.
+
+Manter: Android APK apenas, branch feature/android-foundation, minSdk23, um APK runtime LITE/BALANCED/PREMIUM; não alterar main, não fazer merge, não tocar Windows/Desktop PC. Áudio, fila, letras, projeção, controles, pedidos/ACKs e dados persistentes têm prioridade sobre trabalho visual adiável.
+
 # MEMÓRIA CONTÍNUA — 04/12/2026
 
 Atualização de continuidade: CI #334 fechada com SUCCESS (116/116) no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`; APK SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`; artifacts APK 15812913035 e reports 15812428012. CI #335 run 47275187677 testa o commit `5869a1c2cbead9242a7e21d8fb12c617a76849d9` e está em execução.

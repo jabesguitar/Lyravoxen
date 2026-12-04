@@ -1,5 +1,15 @@
 
 
+## 04/12/2026 — CI #335 aprovada / Memory Guardian inicial
+
+- ComponentCallbacks2 process-scoped está implementado em DevicePowerRepository e validado pela CI #335 (98 unit +25 instrumented).
+- RUNNING_MODERATE/LOW/CRITICAL e níveis de background relevantes ativam pressão transitória. UI_HIDDEN é diferenciado como sinal de liberação de caches, mas a liberação efetiva ainda não está conectada.
+- Recuperação é verificada ao adquirir lease com lowMemory=false e >=512 MiB. O estado é preservado em updates de bateria/temperatura.
+- DevicePowerPolicy MEMORY_PRESSURE ajusta polling de Pedidos para 60s; THERMAL_GUARD mantém prioridade com 90s.
+- DesktopPerformancePolicy/Profile aceitam o sinal, porém o app drawer/Compose ainda precisa consumir cache/concorrência/preload na prática.
+
+
+
 ## 04/12/2026 — Memory Guardian process-scoped (commit 5869a1c)
 
 - DevicePowerRepository registra uma única instância de ComponentCallbacks2 no applicationContext; sem polling contínuo e sem Activity/View retida.

@@ -1,5 +1,16 @@
 
 
+## 04/12/2026 — Gates adicionais após CI #335
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| MEM-006 | Callback no processo | invocar/receber ComponentCallbacks2.RUNNING_LOW | snapshot process-scoped ativa memória pressionada | Unit policy CI #335; instrumentação direta pendente |
+| MEM-007 | Recuperação no retorno | voltar ao app após trim e consultar ActivityManager.MemoryInfo | estado limpa só com lowMemory=false e >=512 MiB | Regra implementada; instrumentação pendente |
+| MEM-008 | Cache UI_HIDDEN | enviar TRIM_MEMORY_UI_HIDDEN com app fora de foco | caches reconstruíveis são liberados; sem perder dados essenciais | Classificação testada; cache integration pendente |
+| DEX-037 | Patches de domínio | atualizar áudio e workspace em ordens alternadas | nenhum domínio sobrescreve o outro | Próximo lote E |
+
+
+
 ## Novos gates Memory Guardian — 04/12/2026
 
 | ID | Caso | Procedimento | Saída esperada | Estado |

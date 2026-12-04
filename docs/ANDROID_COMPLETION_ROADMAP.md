@@ -1,3 +1,13 @@
+# ATUALIZAÇÃO DO ROADMAP — 04/12/2026 — CI #335 VERDE
+
+CI #335 SUCCESS no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: 98 unitários +25 instrumentados =123/123; APK SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifact APK 15813745425; reports 15813616777.
+
+Lote C inicial está aprovado: ComponentCallbacks2 process-scoped e política de pressão de memória; 7 novos testes unitários. P0-05 permanece parcial até callback instrumentado, cache eviction e budget visual efetivamente ligado ao app drawer/Compose.
+
+Auditoria B: launch policy integrada, Activity secundária/fallback Presentation, layout responsivo e MediaSession única. Auditoria E identificou risco preventivo de replace completo do DesktopSnapshot; próximo lote implementa patches atômicos por domínio e testes que comprovam preservação cruzada.
+
+Progresso global de referência permanece 42%/58%, sem homologação física.
+
 # ATUALIZAÇÃO DO ROADMAP — 04/12/2026 — CI #334 / MEMORY GUARDIAN
 
 CI #334 fechada com SUCCESS: 116/116 testes no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`; APK interno 17.453.242 bytes e SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`. Artifact APK 15812913035; reports 15812428012.

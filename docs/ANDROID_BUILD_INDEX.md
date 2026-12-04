@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Build #335 SUCCESS / Memory Guardian inicial validado
+
+- #335 / run 47275187677 / SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: SUCCESS. XMLs: 98 unitários +25 instrumentados =123/123; zero falhas/erros/ignorados.
+- APK interno: 17.453.242 bytes; SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifact APK 15813745425; reports 15813616777. ZIP APK SHA `cfbff9df5a08a7670ca592add4c546c01f9ed10ea9d133e307fe52dd36e11963`; ZIP reports SHA `67575034a721ca2262a885deeff229f679489d52695f37730efeea4ca65563eb`. Expiram 18/12/2026.
+- #334 permanece referência verde anterior: 116/116.
+- Commit `5869a1c` introduz ComponentCallbacks2 process-scoped, MemoryPressurePolicy e sinal de memória no orçamento. CI #335 aprova o código atual, não a integração visual/caches ainda pendente.
+
+
+
 ## 04/12/2026 — Build #334 SUCCESS / #335 em execução
 
 - #334 / run 47274210109 / SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: SUCCESS integral. 91 unit +25 instrumented =116/116, zero falhas/erros/ignorados. APK interno 17.453.242 bytes, SHA-256 `7ad5da1ae10261022bcc3e5d13daccc2158bedcf83aec99dff671fa003529fb9`. Artifacts APK 15812913035 e reports 15812428012; ZIP APK SHA `61d4a56fe97cb6c26dc6e8b8a08d85370ef03b43d571d63e37eb16bece02b8e2`, ZIP reports SHA `c3ba12a7a47ac7ddcff6ceb3ab8f31db6b4168140197b73c33296aa34ba58cfc`; expiram 18/12/2026.

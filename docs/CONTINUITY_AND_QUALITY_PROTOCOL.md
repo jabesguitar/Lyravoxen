@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — CI #335 verde e próximo lote
+
+- CI #335 / SHA `5869a1c`: 123/123 testes aprovados e APK hash verificado. Não enviar commits Android paralelos enquanto CI da branch estiver em execução.
+- Memory Guardian inicial foi aprovado, mas callback instrumentado, cache eviction e budget visual aplicado ainda são critérios pendentes.
+- Auditoria E identificou replace integral de DesktopSnapshot por fontes distintas. Próximo lote usa patches atômicos workspace/audio; não criar novo player/MediaSession.
+- Progresso global permanece 42% até reconciliação objetiva do roadmap; sem homologação física.
+
+
+
 ## 04/12/2026 — Protocolo de lote e validação atual
 
 - CI #334 é o gate verde do código A1 no SHA `2e9a32db62d3c0885f487e34c806da89a44a9a05`: 116/116 testes e APK com hash registrado no Build Index.
