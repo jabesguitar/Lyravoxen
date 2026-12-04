@@ -1025,3 +1025,8 @@ Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado
 ## Ajuste de determinismo dos testes — 04/12/2026
 - Commit de teste: `f6843a2f65c2bf53028d90c7184f54638129be67`. O teste do coletor ativo agora define um estado inicial conhecido e usa timeout de 2s para evitar espera infinita caso o StateFlow não emita.
 - Build #316 / run `47257311688` valida esse SHA; em andamento no último poll. #315 foi cancelada antes da conclusão; não declarar sucesso até artifacts e conclusão de #316.
+
+
+## Auditoria de travamentos/thermal — 04/12/2026
+
+JankStats está ligado separadamente às janelas do telefone, Activity externa e Presentation fallback. A auditoria encontrou uma lacuna: AndroidPowerMonitor é lifecycle-bound à MainActivity e pode desligar quando a tela do telefone para, mesmo com desktop externo ativo. Além disso, DevicePowerPolicy só altera o intervalo de pedidos; redução visual e adiamento de tarefas não essenciais ainda não são aplicados. Próximo P0/P2: DevicePowerRepository process-scoped com um monitor e StateFlow, assinaturas ref-counted das Activities, aplicar policy sem atrasar áudio/comandos/ACK e adicionar testes de lifecycle. Ver documento de pesquisa seção 13.
