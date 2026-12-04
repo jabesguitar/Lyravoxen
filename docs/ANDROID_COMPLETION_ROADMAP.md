@@ -182,3 +182,7 @@ P0-03 passou por validação automatizada em #305: Activity independente/Present
 - Run #311 / 47256417103 está em andamento; emulator SDK setup passou, Gradle setup iniciou. Aguardar compile/testes/APK.
 - A conclusão permanece no último percentual validado; não somar percentual por código ainda sem CI.
 
+
+## Atualização 04/12/2026
+
+A mudança do reducer/StateFlow está implementada, porém ainda não aprovada pela CI. Progresso permanece 42% (P0 57%, P1 45%, P2 23%, P3 0%) até build #315 e cálculo do roadmap. P0 seguinte: DesktopRepository Application-scoped + DesktopUiState StateFlow abrangente, reducer central e testes de lifecycle/concorrência. Depois migrar Letras, Bíblia, Pedidos, Offline, Próxima e remoto. Não declarar meta 65% atingida sem critérios concluídos.
