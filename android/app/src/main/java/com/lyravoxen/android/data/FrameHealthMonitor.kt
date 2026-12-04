@@ -1,13 +1,17 @@
 package com.lyravoxen.android.data
 
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.Choreographer
+import android.view.FrameMetrics
 import android.view.Window
 import androidx.metrics.performance.JankStats
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Low-overhead, in-memory frame counters. The per-frame callback performs only atomic updates:
- * no logging, file I/O, allocations, network work, or retention of JankStats FrameData.
+ * Low-overhead, in-memory frame counters. The callback performs only primitive reads and atomic
+ * updates; it never retains FrameMetrics/JankStats objects or performs I/O/network work.
  */
 data class FrameHealthSnapshot(
     val totalFrames: Long,
@@ -60,16 +64,24 @@ class FrameHealthCounters {
 }
 
 /**
- * Tracks one Activity Window. JankStats is preferred; Choreographer provides a lightweight
- * fallback for virtual/secondary-display windows where JankStats cannot attach.
+ * One monitor per visible Window. Prefer JankStats; use Window FrameMetrics on API24+ when
+ * JankStats cannot attach. Choreographer is reserved for API23 so modern phones do not wake the
+ * UI thread on every vsync merely to collect fallback metrics.
  */
 class FrameHealthMonitor(
     private val counters: FrameHealthCounters = FrameHealthCounters()
 ) {
     private var jankStats: JankStats? = null
+    private var frameMetricsWindow: Window? = null
+    private val frameMetricsHandler = Handler(Looper.getMainLooper())
     private var choreographer: Choreographer? = null
     private var fallbackTracking = false
     private var previousFrameNanos = 0L
+
+    private val frameMetricsListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+        val duration = metrics.getMetric(FrameMetrics.TOTAL_DURATION).coerceAtLeast(0L)
+        if (duration > 0L) counters.recordFrame(duration > 32_000_000L, duration)
+    }
 
     private val fallbackCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -85,7 +97,7 @@ class FrameHealthMonitor(
     }
 
     fun start(window: Window): Boolean {
-        if (jankStats == null && choreographer == null) {
+        if (jankStats == null && frameMetricsWindow == null && choreographer == null) {
             jankStats = runCatching {
                 JankStats.createAndTrack(window) { frame ->
                     counters.recordFrame(frame.isJank, frame.frameDurationUiNanos)
@@ -95,6 +107,16 @@ class FrameHealthMonitor(
         jankStats?.let { tracker ->
             tracker.isTrackingEnabled = true
             return true
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (frameMetricsWindow === window) return true
+            runCatching {
+                frameMetricsWindow?.removeOnFrameMetricsAvailableListener(frameMetricsListener)
+                frameMetricsWindow = null
+                window.addOnFrameMetricsAvailableListener(frameMetricsListener, frameMetricsHandler)
+                frameMetricsWindow = window
+            }.onSuccess { return true }
         }
 
         val scheduler = choreographer ?: runCatching { Choreographer.getInstance() }.getOrNull()
@@ -109,13 +131,16 @@ class FrameHealthMonitor(
     }
 
     fun stop(): FrameHealthSnapshot? {
+        val wasActive = jankStats != null || frameMetricsWindow != null || choreographer != null
         jankStats?.isTrackingEnabled = false
+        frameMetricsWindow?.removeOnFrameMetricsAvailableListener(frameMetricsListener)
+        frameMetricsWindow = null
         if (fallbackTracking) {
             fallbackTracking = false
             choreographer?.removeFrameCallback(fallbackCallback)
             previousFrameNanos = 0L
         }
-        return if (jankStats != null || choreographer != null) counters.snapshot() else null
+        return if (wasActive) counters.snapshot() else null
     }
 
     fun close() {
