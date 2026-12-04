@@ -699,6 +699,7 @@ internal fun DesktopWorkspace(
                                                 .testTag("desktop-app-${app.componentName}")
                                                 .onFocusChanged { appFocused = it.isFocused }
                                                 .then(if (appFocused) Modifier.border(2.dp, accent, RoundedCornerShape(16.dp)) else Modifier)
+                                                .focusable()
                                                 .hoverable(appInteraction)
                                                 .clickable(interactionSource = appInteraction, indication = null) { onLaunchApp(app) }
                                                 .onDesktopSecondaryClick { appContextMenu = true }
