@@ -124,6 +124,7 @@ class ExternalDesktopController(
     private var lastFrameHealthSnapshot: FrameHealthSnapshot? = null
     private var started = false
     private var manuallyHidden = false
+    private val secondaryActivityRejectedDisplayIds = mutableSetOf<Int>()
     private var snapshot = DesktopSnapshot()
 
     fun start() {
@@ -267,6 +268,7 @@ class ExternalDesktopController(
 
     private fun launchSecondaryActivityIfSupported(display: Display): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        if (display.displayId in secondaryActivityRejectedDisplayIds) return false
         if (ExternalDesktopSessionStore.activeDisplayId == display.displayId ||
             ExternalDesktopSessionStore.pendingDisplayId == display.displayId
         ) return true
@@ -295,10 +297,17 @@ class ExternalDesktopController(
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId)
             ExternalDesktopSessionStore.markLaunchRequested(display.displayId)
             appContext.startActivity(intent, options.toBundle())
-            mainHandler.postDelayed({ ExternalDesktopSessionStore.clearPendingLaunch(display.displayId) }, 5_000)
+            mainHandler.postDelayed({
+                if (ExternalDesktopSessionStore.activeDisplayId != display.displayId) {
+                    ExternalDesktopSessionStore.clearPendingLaunch(display.displayId)
+                    secondaryActivityRejectedDisplayIds.add(display.displayId)
+                    openIfAvailable()
+                }
+            }, 5_000)
             true
         }.onFailure {
             ExternalDesktopSessionStore.clearPendingLaunch(display.displayId)
+            secondaryActivityRejectedDisplayIds.add(display.displayId)
             Log.w("LyravoxenExternalDesktop", "Secondary Activity launch rejected; keeping Presentation fallback", it)
         }.getOrDefault(false)
     }
@@ -341,13 +350,17 @@ class ExternalDesktopController(
     }
 
     override fun onDisplayAdded(displayId: Int) {
-        mainHandler.post { openIfAvailable() }
+        mainHandler.post {
+            secondaryActivityRejectedDisplayIds.remove(displayId)
+            openIfAvailable()
+        }
     }
 
     override fun onDisplayRemoved(displayId: Int) {
         mainHandler.post {
             if (ExternalDesktopSessionStore.activeDisplayId == displayId) ExternalDesktopSessionStore.requestClose()
             ExternalDesktopSessionStore.clearPendingLaunch(displayId)
+            secondaryActivityRejectedDisplayIds.remove(displayId)
             if (presentation?.display?.displayId == displayId) dismissPresentation()
             // A dock may expose another eligible screen after one panel disappears.
             openIfAvailable()
