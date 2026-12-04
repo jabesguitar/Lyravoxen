@@ -49,3 +49,14 @@ Aguardar o resultado final do #273. Separar warnings D8 de erros fatais. Não in
 - Isso não foi classificado como falha fatal nesta consulta: #280, com mesma toolchain, concluiu SUCCESS e gerou APK. Contudo, a etapa de dexing ainda não havia encerrado nos logs disponíveis de #281/#282; runs permaneciam in_progress e sem artefatos. #283 ainda não tinha logs disponíveis.
 - Próximo: aguardar resultado completo; comparar APK/artifacts e instrumentados. Manter issue de compatibilidade aberta até obter build limpa/versões oficiais alinhadas. Não trocar Kotlin/AGP/R8 isoladamente sem matriz oficial e CI comparativo.
 
+
+
+## Atualização de pesquisa oficial — Kotlin 2.5.0 / AGP 9.1.1
+
+- Kotlin 2.5.0 foi publicado em 02/12/2026. Release notes: https://kotlinlang.org/docs/whatsnew25.html.
+- A tabela oficial Android de compatibilidade D8/R8, consultada em 04/12/2026, lista Kotlin 2.4 com AGP 8.5.2+ e R8 9.1.29, mas ainda não lista Kotlin 2.5.0: https://developer.android.com/build/kotlin-support.
+- O projeto usa AGP 9.1.1, plugin Compose/KGP 2.5.0 e stdlib 2.5.0; o D8 do runner identifica-se como R8_9.1.31. A versão R8 é superior ao mínimo oficial de Kotlin 2.4, mas não existe nesta tabela uma declaração de compatibilidade Kotlin 2.5.0.
+- Kotlin 2.5.0 recomenda migrar para o Kotlin embutido do AGP 9.0+ em vez de aplicar o plugin legado `kotlin-android`; o projeto já não aplica `org.jetbrains.kotlin.android`, apenas o Compose compiler plugin.
+- Decisão provisória: não fazer downgrade ou upgrade de toolchain sem teste comparativo. Primeiro fechar #283. Depois criar um branch/commit experimental Android-only com Kotlin 2.4.21 + Compose plugin + stdlib alinhados, mantendo AGP/Gradle atuais, comparar warnings D8, testes e APK. Se warnings desaparecerem sem regressão, avaliar adoção; se não, reverter. Não tocar main/Windows.
+- Alternativa futura: AGP 9.3 exige Gradle 9.5.0; essa combinação também é mudança maior e só deve ser testada em etapa isolada. Release notes: https://developer.android.com/build/releases/agp-9-3-0-release-notes.
+
