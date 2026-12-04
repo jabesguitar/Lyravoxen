@@ -129,3 +129,8 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 ## Continuidade permanente
 
 Seguir obrigatoriamente [docs/CONTINUITY_AND_QUALITY_PROTOCOL.md](CONTINUITY_AND_QUALITY_PROTOCOL.md) em toda conversa e etapa. O comando de retomada deve ler os registros, confirmar HEAD/Actions e continuar do primeiro bloqueador pendente.
+
+
+## 03/12/2026 — Regime de entrega acelerada
+
+Atraso de prazo reportado pelo usuário: acelerar a entrega. Executar pelo caminho crítico: fechar P0-03 e bloqueadores de estabilidade antes de ampliar P2. Reutilizar AndroidX/AOSP e open source licenciado, reduzir dependências e ciclos de CI por lotes coesos, mantendo cobertura e validação no SHA final. Definir primeira versão candidata com P0 crítico e fluxos P1 essenciais; pendências não críticas ficam explícitas, não marcadas como concluídas. Percentual não muda sem critérios de saída. Plano em docs/ANDROID_ACCELERATED_DELIVERY.md.
