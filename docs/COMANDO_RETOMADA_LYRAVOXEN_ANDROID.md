@@ -199,3 +199,5 @@ A pesquisa de 04/12 indica Redmi Note 13 (variante 4G consultada) sem saída de 
 
 ## CI #321 — status parcial
 Compile Kotlin/Compose e setup do emulador passaram; testes instrumentados de display secundário estão em andamento; APK ainda não gerado. Aguardar status final.
+
+- `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md` — checkpoint consolidado do lote Desktop/app drawer e CI #321.
