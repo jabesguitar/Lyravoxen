@@ -13,7 +13,7 @@ import org.junit.Test
 class RemoteControlPolicyTest {
     @Test
     fun mapsExplicitRemoteControlAllowlist() {
-        assertEquals(RemoteControlPayload("state"), RemoteControlPolicy.resolve(RemoteControlAction.RefreshState).getOrThrow())
+        assertEquals(RemoteControlPayload("livejson"), RemoteControlPolicy.resolve(RemoteControlAction.RefreshState).getOrThrow())
         assertEquals(RemoteControlPayload("toggle"), RemoteControlPolicy.resolve(RemoteControlAction.ToggleLive).getOrThrow())
         assertEquals(RemoteControlPayload("cueprev"), RemoteControlPolicy.resolve(RemoteControlAction.PreviousLivePhrase).getOrThrow())
         assertEquals(RemoteControlPayload("cuenext"), RemoteControlPolicy.resolve(RemoteControlAction.NextLivePhrase).getOrThrow())

@@ -100,6 +100,38 @@ class DesktopRepositoryTest {
     }
 
     @Test
+    fun remoteLiveStatePatchIsDefensiveAndSurvivesWorkspaceUpdates() {
+        val preview = mutableListOf("Verso", "Refrão")
+        DesktopRepository.updateRemoteLiveState(
+            RemoteLiveState(
+                title = "Louvor",
+                playbackState = "tocando",
+                line = "Linha atual",
+                nextLine = "Próxima frase",
+                manual = true,
+                nextTitle = "Próxima música",
+                nextVideoId = "abc123",
+                nextPreview = preview,
+                autoAdvance = true,
+                requestCount = 2
+            )
+        )
+        preview.clear()
+        DesktopRepository.updateWorkspace(DesktopUiState(section = "Ao vivo", title = "Workspace local"))
+        val state = DesktopRepository.state.value
+        assertEquals("Workspace local", state.title)
+        assertEquals("Louvor", state.remoteLiveTitle)
+        assertEquals("tocando", state.remoteLiveState)
+        assertEquals("Linha atual", state.remoteProjectionLine)
+        assertEquals("Próxima frase", state.remoteNextLine)
+        assertEquals("Próxima música", state.remoteNextTitle)
+        assertEquals("abc123", state.remoteNextVideoId)
+        assertEquals(listOf("Verso", "Refrão"), state.remoteNextPreview)
+        assertEquals(true, state.remoteAutoAdvance)
+        assertEquals(2, state.remoteRequestCount)
+    }
+
+    @Test
     fun concurrentWorkspaceAndAudioPatchesDoNotOverwriteEachOther() = runBlocking {
         DesktopRepository.replace(DesktopUiState())
         coroutineScope {
