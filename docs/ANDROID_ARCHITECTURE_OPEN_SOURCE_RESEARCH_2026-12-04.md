@@ -244,3 +244,19 @@ Valores lidos diretamente dos arquivos atuais em `android/app/build.gradle.kts` 
 - Testes: JUnit 4.13.2; AndroidX Test Core 1.7.0, ext JUnit 1.3.0 e Runner 1.7.0.
 
 **Decisão:** não atualizar bibliotecas em massa nesta etapa. A stack é recente; a prioridade é estabilidade e regressão zero em API 23–25. Toda atualização futura deve verificar minSdk transitivo, tamanho DEX/APK, consumo, compatibilidade AGP/Kotlin/Compose/Media3 e passar CI. Macrobenchmark é módulo separado e ainda não está instalado no projeto.
+
+
+## 12. Reavaliação atual do DisplayLink Direct (04/12/2026)
+
+A documentação oficial e o repositório foram revistos novamente:
+- Repositório: https://github.com/DisplayLink/displaylink-direct
+- Release pública observada: v2.0.0 (02/10/2026), não 2.1.0.
+- Android: ABI `arm64-v8a`, API level 21 como baseline de SDK.
+- Documentação Android atual descreve integração non-rooted via `UsbManager`: pedir permissão USB, abrir `UsbDeviceConnection`, manter file descriptor aberto enquanto conectado, anexar/destacar via JNI e aguardar evento hot-plug. O documento antigo/indexado que dizia que modo non-rooted não era suportado está desatualizado em relação à página atual.
+- O Android Video Wall sample exige Android 16/API 36, USB Host, ARM64 e hub alimentado; isso é requisito daquele sample, não necessariamente o min API geral do SDK.
+- **Licença:** o README do SDK afirma explicitamente que as bibliotecas core são proprietárias/fechadas e distribuídas como binários de release. Não classificar DisplayLink Direct como open source integral só porque documentação e exemplos estão no GitHub.
+- A página do software DisplayLink Android 4.2.0 inclui EULA que limita o uso a produtos com tecnologia DisplayLink e restringe modificação/redistribuição. Não incorporar APK/SDK proprietário ao Lyravoxen sem autorização escrita e confirmação dos termos comerciais.
+- Limitação crítica para o público: SDK Android é apenas ARM64. Aparelhos Android 32-bit/ABI armeabi-v7a ficam fora, mesmo que tenham USB Host. A compatibilidade API 23–25 da app não resolve a falta de ABI.
+- Limitações físicas continuam: precisa de adaptador/dock com chip DisplayLink, USB Host e alimentação suficiente; a saída nativa DP Alt Mode continua dependendo do modelo exato do telefone. DisplayLink pode exigir hub alimentado e pode consumir bateria.
+
+**Decisão atual:** manter DisplayLink Direct como spike opcional de compatibilidade para dispositivos ARM64 e adaptadores DisplayLink específicos, nunca como requisito do APK. Não integrar agora. Primeiro solicitar à Synaptics confirmação por escrito de licença de incorporação/redistribuição em app gratuita, custo por instalação/dispositivo, suporte a produto final, versão SDK, ABI e matriz de adaptadores. Manter Presentation/API nativa e receptor Web como rotas independentes.
