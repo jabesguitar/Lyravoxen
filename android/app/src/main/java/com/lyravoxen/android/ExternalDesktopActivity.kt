@@ -6,6 +6,9 @@ import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -309,7 +312,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed)) {
+        return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed, ExternalDesktopSessionStore.snapshot.value.section)) {
             DesktopKeyAction.PREVIOUS_BLOCK -> { stepBlock(-1); true }
             DesktopKeyAction.NEXT_BLOCK -> { stepBlock(1); true }
             DesktopKeyAction.LIVE -> { selectSection("Ao vivo"); true }
@@ -322,6 +325,31 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             DesktopKeyAction.AUDIO_PREVIOUS -> { externalAudioController?.seekToPreviousMediaItem(); true }
             DesktopKeyAction.AUDIO_NEXT -> { externalAudioController?.seekToNextMediaItem(); true }
             null -> super.onKeyDown(keyCode, event)
+        }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            super.onProvideKeyboardShortcuts(data, menu, deviceId)
+            data?.add(
+                KeyboardShortcutGroup(
+                    "Lyravoxen",
+                    listOf(
+                        KeyboardShortcutInfo("Ao vivo", KeyEvent.KEYCODE_F1, 0),
+                        KeyboardShortcutInfo("Letras", KeyEvent.KEYCODE_F2, 0),
+                        KeyboardShortcutInfo("Próxima música", KeyEvent.KEYCODE_F3, 0),
+                        KeyboardShortcutInfo("Bíblia", KeyEvent.KEYCODE_F4, 0),
+                        KeyboardShortcutInfo("Ajuda", KeyEvent.KEYCODE_F5, 0),
+                        KeyboardShortcutInfo("Pedidos", KeyEvent.KEYCODE_F6, 0),
+                        KeyboardShortcutInfo("Bloco anterior", KeyEvent.KEYCODE_PAGE_UP, 0),
+                        KeyboardShortcutInfo("Próximo bloco", KeyEvent.KEYCODE_PAGE_DOWN, 0)
+                    )
+                )
+            )
         }
     }
 

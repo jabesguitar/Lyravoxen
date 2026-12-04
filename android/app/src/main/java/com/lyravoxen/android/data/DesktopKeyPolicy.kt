@@ -18,9 +18,9 @@ internal enum class DesktopKeyAction {
 
 /** Pure mapping so desktop keyboard shortcuts can be regression-tested without a display. */
 internal object DesktopKeyPolicy {
-    fun resolve(keyCode: Int, ctrlPressed: Boolean): DesktopKeyAction? = when (keyCode) {
-        KeyEvent.KEYCODE_PAGE_UP -> DesktopKeyAction.PREVIOUS_BLOCK
-        KeyEvent.KEYCODE_PAGE_DOWN -> DesktopKeyAction.NEXT_BLOCK
+    fun resolve(keyCode: Int, ctrlPressed: Boolean, section: String? = null): DesktopKeyAction? = when (keyCode) {
+        KeyEvent.KEYCODE_PAGE_UP -> if (section == null || section == "Letras") DesktopKeyAction.PREVIOUS_BLOCK else null
+        KeyEvent.KEYCODE_PAGE_DOWN -> if (section == null || section == "Letras") DesktopKeyAction.NEXT_BLOCK else null
         KeyEvent.KEYCODE_DPAD_LEFT -> if (ctrlPressed) DesktopKeyAction.PREVIOUS_BLOCK else null
         KeyEvent.KEYCODE_DPAD_RIGHT -> if (ctrlPressed) DesktopKeyAction.NEXT_BLOCK else null
         KeyEvent.KEYCODE_1 -> if (ctrlPressed) DesktopKeyAction.LIVE else null

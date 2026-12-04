@@ -40,6 +40,24 @@ class DesktopKeyPolicyTest {
     }
 
     @Test
+    fun pageNavigationShortcutsAreScopedToLyricsSoOtherWorkspacesCanScroll() {
+        assertEquals(DesktopKeyAction.PREVIOUS_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_UP, false, "Letras"))
+        assertEquals(DesktopKeyAction.NEXT_BLOCK, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_DOWN, false, "Letras"))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_UP, false, "Ao vivo"))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_PAGE_DOWN, false, "Bíblia"))
+    }
+
+    @Test
+    fun leavesComposeFocusTraversalAndActivationKeysAlone() {
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_TAB, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_ENTER, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_UP, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_DOWN, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_LEFT, false))
+        assertNull(DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_DPAD_RIGHT, false))
+    }
+
+    @Test
     fun mapsMediaKeysAndLeavesOtherKeysAlone() {
         assertEquals(DesktopKeyAction.AUDIO_TOGGLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, false))
         assertEquals(DesktopKeyAction.AUDIO_PREVIOUS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PREVIOUS, false))

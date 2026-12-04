@@ -22,6 +22,10 @@ import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +43,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -52,6 +58,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -679,21 +688,42 @@ internal fun DesktopWorkspace(
                                     ) {
                                         value = if (iconLoadingEnabled) appIconLoader(app) else null
                                     }
-                                    Surface(color = surface, shape = RoundedCornerShape(16.dp), modifier = Modifier.clickable { onLaunchApp(app) }) {
-                                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            if (appIcon != null) {
-                                                Image(bitmap = remember(app.componentName, appIcon) { appIcon!!.toBitmap(96, 96).asImageBitmap() },
-                                                    contentDescription = app.label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
-                                            } else {
-                                                Surface(color = raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Text(app.label.take(1).uppercase(), color = accent, fontWeight = FontWeight.Bold)
+                                    val appInteraction = remember(app.componentName) { MutableInteractionSource() }
+                                    val appHovered by appInteraction.collectIsHoveredAsState()
+                                    var appFocused by remember(app.componentName) { mutableStateOf(false) }
+                                    var appContextMenu by remember(app.componentName) { mutableStateOf(false) }
+                                    Box {
+                                        Surface(
+                                            color = if (appHovered) raised else surface,
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier
+                                                .onFocusChanged { appFocused = it.isFocused }
+                                                .then(if (appFocused) Modifier.border(2.dp, accent, RoundedCornerShape(16.dp)) else Modifier)
+                                                .hoverable(appInteraction)
+                                                .clickable(interactionSource = appInteraction, indication = null) { onLaunchApp(app) }
+                                                .onDesktopSecondaryClick { appContextMenu = true }
+                                        ) {
+                                            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (appIcon != null) {
+                                                    Image(bitmap = remember(app.componentName, appIcon) { appIcon!!.toBitmap(96, 96).asImageBitmap() },
+                                                        contentDescription = app.label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                                } else {
+                                                    Surface(color = raised, shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Text(app.label.take(1).uppercase(), color = accent, fontWeight = FontWeight.Bold)
+                                                        }
                                                     }
                                                 }
+                                                Text(app.label, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
-                                            Text(app.label, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        DropdownMenu(expanded = appContextMenu, onDismissRequest = { appContextMenu = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text("Abrir aplicativo") },
+                                                onClick = { appContextMenu = false; onLaunchApp(app) }
+                                            )
                                         }
                                     }
                                 }
@@ -857,15 +887,52 @@ private fun DesktopRailItem(
     muted: Color,
     onClick: () -> Unit
 ) {
-    Surface(color = if (selected) Color(0xFF21465C) else Color.Transparent,
-        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(vertical = 7.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(glyph, color = if (selected) accent else muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = if (selected) primary else muted, fontSize = 8.sp, maxLines = 1)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    var contextMenuOpen by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            color = when {
+                selected -> Color(0xFF21465C)
+                hovered -> Color(0xFF18334D)
+                else -> Color.Transparent
+            },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused }
+                .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
+                .hoverable(interactionSource)
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+                .onDesktopSecondaryClick { contextMenuOpen = true }
+        ) {
+            Column(Modifier.padding(vertical = 7.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(glyph, color = if (selected) accent else muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = if (selected) primary else muted, fontSize = 8.sp, maxLines = 1)
+            }
+        }
+        DropdownMenu(expanded = contextMenuOpen, onDismissRequest = { contextMenuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("Abrir seção: $label") },
+                onClick = { contextMenuOpen = false; onClick() }
+            )
         }
     }
 }
+
+private fun Modifier.onDesktopSecondaryClick(onSecondaryClick: () -> Unit): Modifier =
+    pointerInput(onSecondaryClick) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    onSecondaryClick()
+                    event.changes.forEach { it.consume() }
+                }
+            }
+        }
+    }
 
 @Composable
 private fun DesktopTile(label: String, value: String, modifier: Modifier = Modifier) {
