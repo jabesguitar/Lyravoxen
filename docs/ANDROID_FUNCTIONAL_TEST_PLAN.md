@@ -193,3 +193,10 @@ Pendências de homologação física:
 | DEX-029 | Biblioteca offline externa | Tocar/remover/atualizar cópia | path gerenciado, MIME, TTL e arquivo íntegro; sem alterar inbox | Pendente |
 | DEX-030 | Remote control externo | Conectar e enviar comando com erro reportado | ações autenticadas e resultado observável | Pendente |
 
+## 04/12/2026 — Testes do reducer compartilhado (aguardando CI)
+
+| ID | Teste | Resultado esperado | Status |
+|---|---|---|---|
+| DEX-031 | Workspace reducer sem collector | Seleção é persistida no snapshot process-scoped sem MainActivity | Adicionado; CI pendente |
+| DEX-032 | Lyrics reducer sem collector | Navegação de bloco atualiza índice e texto sem MainActivity | Adicionado; CI pendente |
+

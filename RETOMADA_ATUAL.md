@@ -991,4 +991,13 @@ P3 Homologação física  0%  [----------]
 Base: 04/12/2026, feature/android-foundation, code 32c8e0c, docs HEAD 22c3500, run 47254342528.
 ```
 
+## 04/12/2026 — Reducer de ações externas implementado
+
+- Código: `d999ede31039b9a75b069b0c79de952f44b7babe` (aguardando CI).
+- `ExternalDesktopActionBus.dispatch` agora aplica imediatamente a transição no estado process-scoped antes de notificar o collector da MainActivity.
+- `ExternalDesktopSessionStore.reduce` reduz SelectWorkspace e StepLyricsBlock no snapshot compartilhado.
+- ExternalDesktopActivity deixou de mutar o snapshot diretamente nesses dois comandos; ela envia somente ação tipada. Isso permite que o monitor externo reflita seleção e avanço de bloco mesmo quando o collector Compose da MainActivity está parado.
+- MainActivity continua espelhando os comandos no estado completo da UI quando ativa. A migração integral para DesktopRepository/DesktopUiState ainda não está concluída; snapshot ainda pode ser atualizado por MainActivity.
+- Dois testes unitários adicionados: reducer mantém workspace sem collector e avança bloco sem collector. Executar CI e confirmar compilação/testes antes de considerar validado.
+- Não marcar os demais domínios como implementados; Bíblia, Pedidos, Offline e remote continuam pendentes.
 

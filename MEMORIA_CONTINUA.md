@@ -2127,3 +2127,9 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Regime permanente: aceleração máxima responsável, agrupar código/tests/docs em lotes coesos, validar SHA exato, manter minSdk 23, não reduzir cobertura, não tocar main/Windows/merge/API paga.
 - Progresso: último valor documentado 42% (P0 57%, P1 45%, P2 23%, P3 0%); ainda não recalculado após #310 por falta de contagem XML integral e fechamento dos itens de roadmap.
 
+## 04/12/2026 — Reducer compartilhado, primeira correção funcional
+
+- Commit de código `d999ede31039b9a75b069b0c79de952f44b7babe`: reducer process-scoped para SelectWorkspace/StepLyricsBlock; Activity externa agora despacha ação sem mutação duplicada direta; dois testes novos para comportamento sem collector da MainActivity.
+- Estado atual: correção parcial do problema de comandos que dependiam do collector da MainActivity. A MainActivity ainda mantém estado Compose local; repository Application-scoped completo e DesktopUiState ainda pendentes.
+- Aguardar CI no SHA exato antes de contabilizar avanço validado.
+

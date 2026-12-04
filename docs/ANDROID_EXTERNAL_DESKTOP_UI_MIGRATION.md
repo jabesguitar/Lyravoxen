@@ -70,3 +70,11 @@ Usar três camadas:
 - Manter contratos existentes: BibleRepository cache/versões; CloudRequestStore bearer token/version/ACK; OfflineRequestStore HTTPS/MIME/integridade/TTL 7/14/30/managed path/SAF; áudio em única LocalAudioService/MediaSession.
 - Contagem de testes unitários #310 ainda pendente de inspeção XML. Não declarar total agregado.
 - Último progresso: 42%, não recalculado após #310; nenhum hardware homologado.
+
+## 04/12/2026 — Primeira fatia de estado compartilhado
+
+- Implementado reducer process-scoped para SelectWorkspace e StepLyricsBlock.
+- Dispatch agora reduz o estado antes de publicar ao collector da MainActivity.
+- ExternalDesktopActivity despacha ações sem escrever snapshot em paralelo.
+- Próximo: migrar fonte de verdade da MainActivity para DesktopUiState e repository; não declarar Application-scoped completo ainda.
+
