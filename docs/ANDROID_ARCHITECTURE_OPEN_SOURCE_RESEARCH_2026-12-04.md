@@ -392,3 +392,24 @@ Após #316 verde:
 - calcular índice com `Long` antes de `coerceIn` para impedir overflow de `currentBlock + delta`;
 - adicionar testes de delta `Int.MAX_VALUE`/`Int.MIN_VALUE`, lista vazia e rajadas concorrentes de comandos;
 - impedir que atualização completa do snapshot sobrescreva transição mais recente com cópia obsoleta; centralizar merges no repository.
+
+
+### 7.3 Verificação de hardware antes da homologação
+
+```bash
+# Arquiteturas suportadas pelo Android instalado
+adb shell getprop ro.product.cpu.abi
+adb shell getprop ro.product.cpu.abilist
+
+# USB Host / dispositivos USB conectados
+adb shell pm list features | grep -E 'usb.host|usb.accessory'
+adb shell dumpsys usb
+
+# Modelo, fabricante e versão Android
+adb shell getprop ro.product.manufacturer
+adb shell getprop ro.product.model
+adb shell getprop ro.build.version.release
+adb shell getprop ro.build.version.sdk
+```
+
+A presença de `arm64-v8a` é necessária para avaliar DisplayLink Direct; não prova compatibilidade do dock. DP Alt Mode não deve ser inferido apenas pelo formato USB-C ou por `usb.host`: confirmar especificação oficial do modelo e testar com cabo/adaptador conhecido. Guardar resultado por modelo exato e versão de firmware.
