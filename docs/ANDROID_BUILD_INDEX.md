@@ -1,5 +1,7 @@
 # REGISTRO ATUALIZADO — 04/12/2026 — BUILDS #321 E #325
 
+Última consulta da #325 (run 47265793373, SHA 5beb17368b9f4b8303081eaa2b519331dd750f69): compile Kotlin/Compose e setup KVM/TCG SUCCESS; instrumented secondary-display segue in_progress; ainda sem artifact APK/reports. Esta nota é estado observado, não conclusão.
+
 ## Build #321 — aprovada e auditada
 - Run: `47262593493`; commit: `944998786c89668adc3f099ef5b26072743ebf4c`; branch: `feature/android-foundation`.
 - Status: SUCCESS em todos os steps, incluindo Kotlin/Compose compile + unit tests, Emulator API35, instrumentação secondary-display, assembleDebug e uploads.
