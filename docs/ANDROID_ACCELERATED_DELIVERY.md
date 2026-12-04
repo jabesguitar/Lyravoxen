@@ -169,3 +169,8 @@ Um commit vertical adicionou DevicePowerRepository, leases ref-counted, integra�
 ## Build #318 — ciclo completo
 
 #318 SUCCESS, 102/102 testes, APK gerado. Monitor process-scoped com leases/ref-count e integração tela externa/serviço de áudio validados. Próximo ciclo único: AndroidPowerMonitor.start() transacional, rollback de receiver/thermal listener e teste de retry. Depois migrar DesktopRepository.
+
+
+## Aceleração para o prazo de 05/12 — lote #320
+
+Pesquisa Desktop registrada em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Lote vertical #320 cria app catalog, busca/grade no shell e launch de app no display apenas quando API/feature/security permitirem; quatro testes de policy. CI 47262193465 pendente. Próximo: validar CI, corrigir manifest queries, instrumentar launch/return e completar dock/favoritos sem dependências pesadas.
