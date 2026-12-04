@@ -214,3 +214,15 @@ Pendências de homologação física:
 
 ## Determinismo e timeout — 04/12/2026
 O teste de StateFlow deve preparar um snapshot conhecido antes de registrar coletor e aguardar a próxima emissão. Sempre aplicar timeout curto a testes de Flow que poderiam aguardar indefinidamente; falhar com diagnóstico, não travar a suíte. Commit de implementação do teste: `f6843a2f65c2bf53028d90c7184f54638129be67`.
+
+
+## Testes térmicos multi-janela — novos critérios
+
+- MainActivity STOPPED e ExternalDesktopActivity STARTED: thermal/battery monitor permanece ativo.
+- Duas Activities ativas não registram listeners duplicados.
+- Último consumidor lifecycle-bound sai: receiver e listener são removidos.
+- Presentation fallback consome o mesmo estado sem reter Activity.
+- Thermal guard entra em MODERATE+, só sai após cooldown completo em NONE/LIGHT.
+- Battery Saver/low battery altera apenas tarefas não essenciais e polling.
+- Áudio via LocalAudioService/MediaSession não é pausado ou atrasado por workload policy.
+- JankStats continua medindo cada Window separadamente, sem duplicar o monitor de energia.
