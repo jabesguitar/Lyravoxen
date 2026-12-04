@@ -1120,3 +1120,15 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 - AndroidPowerMonitor.start() agora só marca `started=true` após registros concluídos; rollback remove callbacks/listeners/receiver, limpa callback e repropaga a falha.
 - Adicionado teste instrumentado com ContextWrapper que falha uma vez no registro do receiver e confirma retry real; teste unitário confirma retry do lease counter após falha.
 - Run #319 / `47260568004` em andamento; aguardar compile, unitários, instrumentados e APK.
+
+
+## Build #319 — concluída e aprovada — 04/12/2026
+
+- Run `47260568004`, URL https://github.com/jabesguitar/Lyravoxen/actions/runs/47260568004.
+- SHA validado: `1dc91b409f69e9cc308e509fb30edd4d4191cd48`.
+- Resultado: 79 unitários + 25 instrumentados = **104/104 aprovados**, 0 falhas, 0 erros, 0 ignorados.
+- Compile Kotlin/Compose, teste de falha controlada + retry, display secundário, assembleDebug e uploads: SUCCESS.
+- APK artifact `15807610162`, ZIP 16,696,492 bytes, SHA256 `f8287e5a3e2837ff81fb306c39b9b47394e0cbec38501130e415dc00a3dcfb02`, expira 18/12/2026.
+- APK extraído: 17,387,645 bytes, SHA256 `dedd4d277b73ce33885ba86f210554f52e1073e0dfcd3e4ecc1bc518cb35ee91`.
+- Reports artifact `15806248855`, 105,371 bytes, SHA256 `cca169122028026c6ff9c2e87fd5b1e02cdb1666e8f6401c6e0f1d91e3b0410c`, expira 18/12/2026.
+- Próximo lote P0: DesktopRepository/DesktopUiState centralizados, patches por domínio e proteção contra snapshot obsoleto entre Activities; preservar compatibilidade e testar áudio/letra/workspace concorrentes.
