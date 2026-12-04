@@ -166,3 +166,7 @@ Fontes oficiais: https://support.google.com/pixelphone/answer/2865484?hl=pt-BR �
 ### Estado de validação — 04/12/2026
 
 CI #344 foi executada em emulador API 35: 131/132 testes passaram; falha única de teste corrigida em 4470d19; CI #345 pendente. Não converter resultado de emulador em homologação dos Moto G32/G9/G7, Xiaomi Note 13 ou Samsung antigo. Próximo ensaio físico deve identificar modelo/Android e periféricos, e classificar suporte de saída de vídeo somente quando Android enumerar display real.
+
+### APK #345 e entrada física — 04/12/2026
+
+APK #345 passou CI e inclui quatro ABIs. MinSdk23 configurado. Testes do emulador API35: 132/132. Não equivalem a ensaio em Moto G32/G9/G7, Xiaomi Note 13 ou Samsung antigo. O monitor usa SOURCE_TOUCHPAD em API23+ e só informa externalidade em API29+; em versões anteriores o campo é desconhecido, não false.

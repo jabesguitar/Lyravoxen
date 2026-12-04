@@ -382,3 +382,7 @@ Os 13 testes DesktopPerformanceProfileTest agora devem provar: RAM/memoryClass e
 ### Resultado CI #344 e reteste
 
 Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 falhou), total 131/132; zero errors e skipped. Causa: teste do cache consultava PackageInfo sem GET_ACTIVITIES; correção em 4470d19. CI #345 deve confirmar 132/132 e gerar APK, reports, tamanho e SHA-256. Não retirar o teste de trim/recovery nem afrouxar asserts.
+
+### Resultado #345 / novos casos de periféricos
+
+#345: 104 unitários + 28 instrumentados =132/132, zero falhas/erros/skipped. APK gerado e verificado. Novos testes unitários no commit 6bb3164 cobrem teclado/mouse/trackpad, externalidade desconhecida em API28 e resumo deduplicado. Commit 2d3f470 remove limitação artificial de detecção de touchpad abaixo API26. #347 aguardando validação. Adicionar instrumentação de lifecycle do monitor e testes de foco/secondary click no próximo lote.

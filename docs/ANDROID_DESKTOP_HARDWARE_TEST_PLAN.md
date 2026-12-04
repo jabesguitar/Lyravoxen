@@ -119,3 +119,7 @@ Fonte: https://developer.android.com/guide/topics/large-screens/tier-1-overview
 ### Testes de periféricos — lote seguinte
 
 Após CI #345 verde, validar InputManager hot-plug com teclado USB/Bluetooth, mouse USB/Bluetooth e trackpad (quando enumerado). Cobrir conectar/desconectar sem reiniciar, mudança de sources, foco visual, Tab/Shift+Tab, setas, Enter, hover, botão direito/contexto, scroll vertical/horizontal e retomada após reconexão. Separar emulador de ensaio físico; registrar modelo do aparelho, versão Android, adaptador, display enumerado e resultado. Nenhuma homologação física declarada em 04/12/2026.
+
+### Entrada física — implementação inicial
+
+Commit 6bb3164 adiciona InputManager.InputDeviceListener com registro em onStart e unregister em onStop, inventário inicial e atualização em add/remove/change. Commit 2d3f470 corrige detecção SOURCE_TOUCHPAD para API23–25 (constante existe desde API9); isExternal segue nullable antes API29. Testes unitários de policy adicionados. CI #347 deve validar compile/testes. Teste físico futuro: teclado USB/Bluetooth, mouse, trackpad, hot-plug e reconexão em cada aparelho; registrar modelos/OS/adaptadores. Ainda não homologado.

@@ -460,3 +460,7 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 ### Continuidade Android — 04/12/2026
 
 Escopo permanece Android APK único, minSdk23, sem desktop Windows/PC, sem alterar main ou fazer merge. CI #344 demonstrou compilação Kotlin e setup SDK/Gradle/KVM aprovados; instrumentação falhou por bug no teste PackageInfo GET_ACTIVITIES, corrigido em 4470d19. CI #345 em execução; 42% permanece referência até validação completa. Próximo lote: detecção de teclado/mouse/trackpad e UX de foco/hover/clique/scroll, preservando DesktopKeyPolicy, áudio, MediaSession, letras, projeção, fila e ACKs.
+
+### Estado de código — 04/12/2026
+
+#345 aprovado integralmente: 132/132 e APK único debug (17.469.631 bytes, SHA 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63). Commit 6bb3164 implementa monitor de periféricos InputManager ligado ao lifecycle da ExternalDesktopActivity; commit 2d3f470 corrige compatibilidade SOURCE_TOUCHPAD API23+. #347 pendente. Escopo Android-only, minSdk23, sem main/merge/Windows. Progresso global ainda 42%, aguarda gates funcionais e revisão ponderada.
