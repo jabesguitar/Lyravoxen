@@ -234,3 +234,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - Verificar que uma atualização de letra/workspace não sobrescreve estado de áudio mais recente e vice-versa.
 - Verificar comandos rápidos simultâneos de bloco, seleção de seção e eventos de MediaController.
 - Solução alvo: ações de domínio/patches no reducer central, evitando substituir o estado inteiro com uma cópia potencialmente obsoleta.
+
+
+## Resultado #316
+
+95/95 testes aprovados: 71 unitários + 24 instrumentados. O fluxo de display secundário passou no emulador API 35, incluindo ciclo de vida host/external e medição de frames. Próximos testes: reducer concorrente/overflow e atualização parcial de áudio versus snapshot completo; depois power monitor ref-counted entre Activities.
