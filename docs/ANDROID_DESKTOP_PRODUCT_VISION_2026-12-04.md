@@ -1,0 +1,160 @@
+# Lyravoxen Desktop — visão de produto e decisão arquitetural
+Data: 04/12/2026
+Branch de trabalho: `feature/android-foundation`
+Status: decisão técnica proposta; app drawer básico enviado no lote #320, aguardando CI.
+
+## 1. Objetivo do produto
+
+Construir um ambiente desktop Android premium para monitor/TV/projetor, independente de Windows e sem depender de Holyrics/Rollerix. A experiência deve permitir:
+
+- Desktop visual elegante, suave e responsivo, com papel de parede, dock/barra de tarefas, menu de aplicativos, busca, favoritos, relógio/estado e alternância de áreas de trabalho.
+- Executar Lyravoxen e outros aplicativos Android instalados no aparelho.
+- Minimizar, maximizar, restaurar, redimensionar e alternar aplicativos quando o Android/OEM fornecer gerenciamento nativo de janelas.
+- Manter a tela do telefone utilizável de forma independente.
+- Operar com baixo consumo, sem animações caras, serviços pagos, root obrigatório ou dependência de computador.
+- Degradar de forma explícita e honesta em aparelhos sem saída de vídeo ou sem suporte a múltiplas Activities em display secundário.
+
+## 2. Decisão arquitetural principal
+
+**Não construir um WindowManager paralelo e não simular janelas de outros apps com overlays.** Android WindowManager deve continuar dono de tasks, foco, input, lifecycle, minimizar/maximizar e superfícies de outras aplicações. O projeto implementa o shell visual, o launcher e a experiência de workspace; o sistema operacional administra as janelas reais.
+
+Camadas:
+
+1. **Desktop Shell (Compose/Material 3):** desktop home, app drawer, busca, dock, favoritos, relógio, status, workspaces e configurações.
+2. **Display Host:** `ExternalDesktopActivity` API 26+ e `Presentation` fallback para API 23–25/recusas OEM.
+3. **Windowing Backend:** preferir o desktop nativo do fabricante/AOSP; usar `ActivityOptions.setLaunchDisplayId()` somente quando o recurso público de Activities em displays secundários estiver presente e a política Android permitir.
+4. **App Catalog:** `PackageManager` com intent `ACTION_MAIN + CATEGORY_LAUNCHER` e `<queries>` específico. Não solicitar `QUERY_ALL_PACKAGES`.
+5. **Capability & Diagnostics:** detectar display, API, feature flags, RAM baixa, ABI e resultado real de launch; registrar fallback sem dados pessoais.
+6. **State/Services:** estado process-scoped, áudio único MediaSession/ExoPlayer, monitor térmico compartilhado e trabalho de rede/arquivos fora da Main Thread.
+
+## 3. Matriz de capacidade por versão
+
+| Ambiente | Estratégia | O que podemos prometer |
+|---|---|---|
+| Android 16 QPR3+ em hardware/OEM compatível | Desktop windowing nativo conectado | O sistema fornece janelas livres, taskbar e alternância; Lyravoxen fornece integração visual e launcher |
+| Android 26+ com `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS` e display público permitido | `ExternalDesktopActivity` + ActivityOptions para iniciar app no display | Abrir Activity de app no monitor quando a política permitir; não garantir freeform se o sistema não o oferecer |
+| Android 23–25 ou aparelho sem feature secundária | `Presentation` | Exibir a interface Lyravoxen no monitor; apps de terceiros permanecem sob controle do display principal/launcher do aparelho |
+| Sem saída de vídeo USB-C/HDMI | Receptor Wi-Fi opcional ou adaptador USB DisplayLink compatível | Não prometer HDMI nativo; testar receiver/latência/compatibilidade por dispositivo |
+
+Android 16 QPR3 connected displays tornou a experiência desktop disponível em aparelhos Pixel e Samsung compatíveis, mas suporte continua dependente de modelo, firmware e hardware. O AOSP documenta a evolução de desktop windowing por display no Android 17. Isso não transforma todo Android 16/17 em DeX universal.
+
+## 4. Fontes oficiais e APIs
+
+- Android connected displays, anúncio GA Android 16 QPR3 (03/03/2026): https://android-developers.googleblog.com/2026/03/android-devices-extend-seamlessly-to.html
+- AOSP Desktop Windowing: https://source.android.com/docs/core/display/desktop-windowing
+- AOSP Multi-window / freeform: https://source.android.com/docs/core/display/multi-window
+- ActivityOptions.setLaunchDisplayId (API 26): https://developer.android.com/reference/android/app/ActivityOptions#setLaunchDisplayId(int)
+- AOSP Activity launch policy / display security: https://source.android.com/docs/core/display/multi_display/activity-launch
+- Package visibility Android 11+: https://developer.android.com/training/package-visibility/declaring
+- Android connected display user guidance: https://support.google.com/android/answer/16928875
+
+`setLaunchDisplayId` não ignora segurança. O recurso é ignorado em aparelhos sem `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS`; display privado/inválido ou não permitido pode resultar em rejeição. API 29+ permite preflight via `ActivityManager.isActivityStartAllowedOnDisplay`.
+
+## 5. Pesquisa de repositórios open source
+
+Pesquisa realizada em 04/12/2026. Os projetos abaixo são referências de arquitetura/UX, não autorização para copiar código.
+
+### 5.1 Taskbar — melhor referência de launcher leve
+- Repo: https://github.com/farmerbb/Taskbar
+- License: Apache-2.0.
+- README descreve Android 10 Desktop Mode, app drawer, start menu, recent apps, favoritos e uso com teclado/mouse.
+- Build declara minSdk 21; próximo da nossa faixa de compatibilidade.
+- `libtaskbar` README declara pacote abaixo de 0,5 MB, mas também adiciona permissões `SYSTEM_ALERT_WINDOW` e `PACKAGE_USAGE_STATS`, requer launcher padrão e configurações Developer Options de freeform/force desktop.
+- Decisão: estudar padrões de app catalog, dock, taskbar e configuração; não integrar libtaskbar sem auditoria de permissões, comportamento em Compose, conflitos de dependências e testes nos aparelhos alvo.
+- Referências: https://github.com/farmerbb/libtaskbar
+
+### 5.2 XDesk — melhor referência de experiência multi-display
+- Repo: https://github.com/n2ray/xdesk
+- License: GPL-3.0.
+- Android 11+ para app principal; receiver indicado para Android 5+.
+- Usa wireless debugging/Shizuku e permissões de overlay em alguns fluxos; tem Launchpad, Dock, phone-as-touchpad e receiver Wi-Fi.
+- Decisão: usar como referência conceitual para controle remoto/receiver e fluxo de monitor; não importar código GPL-3.0 para o app sem decisão jurídica/licença explícita.
+
+### 5.3 Dextop — referência avançada, não baseline
+- Repo: https://github.com/NarYuki/Dextop
+- License: GPL-3.0.
+- README informa Android 14+; runtime privilegiado integrado; suporte mais completo em Samsung DeX One UI 8+, Pixel incompleto, Xiaomi/HyperOS desabilitado e demais aparelhos experimentais.
+- Decisão: estudar diagnóstico de compatibilidade, restauração de configurações e layouts; não adotar runtime privilegiado nem prometer compatibilidade universal.
+
+### 5.4 MagicDesk — referência de workstation multi-backend
+- Repo: https://github.com/mekhontsev/magicdesk
+- License: GPL-3.0.
+- README informa ARM64 Android 14+; Managed Desktop Android 15+ e Shizuku/provedor compatível/root para controle privilegiado.
+- Decisão: estudar separação entre Android tasks, displays, workspaces e diagnóstico; não incorporar código GPL-3.0 ou requisitos ARM64/privileged ao baseline minSdk 23.
+
+### 5.5 DroidOS — referência de dock/tiling/input
+- Repo: https://github.com/Katsuyamaki/DroidOS
+- README descreve launcher flutuante, queue-based tiling, trackpad/keyboard e Shizuku/accessibility.
+- Não foi encontrado LICENSE na raiz consultada; não reutilizar código até confirmar licença válida.
+- Decisão: apenas inspiração de UX/arquitetura, não dependência.
+
+## 6. Direção visual premium
+
+Identidade alinhada ao Lyravoxen (azul profundo + ciano), sem excesso de neon:
+
+- Fundo: azul-marinho/grafite com gradiente discreto e wallpaper configurável.
+- Superfícies: painéis translúcidos simulados com cores sólidas em hardware fraco; blur real opcional apenas em hardware capaz.
+- Dock inferior: ícones favoritos, apps abertos quando o sistema expuser informação, botão Início/launcher, busca e relógio/status.
+- Menu Iniciar: busca instantânea, grade de apps, favoritos e recentes; categorias simples.
+- Janelas: usar controles e molduras do Android WindowManager; não desenhar janela falsa em torno de outra Activity.
+- Interação: mouse, teclado, toque e atalhos; hit targets generosos.
+- Movimento: animações curtas e discretas, desativáveis por modo econômico; evitar blur, parallax, sombras pesadas e recomposição constante em aparelhos modestos.
+- Responsividade: layout por largura/altura real, orientação e density; suporte a 16:9, 16:10, 4:3 e resoluções inferiores.
+- Workspaces: salvar favoritos e layout próprio; posicionamento de tasks de terceiros só quando o OS expuser API pública/permitida.
+
+## 7. Restrições de hardware e promessa honesta
+
+- USB-C para HDMI só funciona se o aparelho/porta suportar saída de vídeo (ex.: DisplayPort Alt Mode) ou se houver solução USB gráfica compatível. Cabo/adaptador passivo não cria saída de vídeo ausente.
+- VGA normalmente exige conversor ativo a partir de uma saída de vídeo funcional; VGA não é uma capacidade gerada pelo app.
+- Ethernet fornece rede, não vídeo.
+- DisplayLink é uma rota proprietária que exige adaptador/driver compatível; já foi identificado como ARM64-only/fechado no contexto do projeto e permanece fora do baseline até licença, custo, compatibilidade e impacto de CPU confirmados.
+- Wi-Fi receiver pode ampliar compatibilidade, mas exige outro endpoint/receiver e tem latência/consumo maiores que vídeo cabeado.
+- A matriz Moto G7 Play, Moto G9 Play, Moto G32, Redmi Note 13 e Samsung 2018 precisa ser preenchida por SKU exato, firmware, ABI, feature flags e teste real de cabo. Não inferir suporte só pelo nome comercial.
+
+## 8. Plano de implementação por lotes
+
+### Lote imediato #320
+- Catálogo de aplicativos por intent MAIN/LAUNCHER.
+- Busca/grade no DesktopWorkspace.
+- Tentativa de launch no display externo somente com API 26+, feature secundária e preflight de segurança API 29+.
+- Fallback explícito e mensagens; Android WindowManager continua dono das janelas.
+- Manifest `<queries>` limitado ao intent launcher; sem QUERY_ALL_PACKAGES.
+- Testes de policy para API 23–25, API 26–28, feature ausente e bloqueio do sistema.
+- Aguardar CI #320 completa antes de mais código.
+
+### Lote #321 — acabamento premium e UX
+- Dock/Start/clock/status e menu de aplicativos.
+- Favoritos persistentes via DataStore já presente no projeto, sem novo backend.
+- Ações de teclado/mouse e acessibilidade; foco/teclas de sistema respeitados.
+- Layout adaptativo e perfil de desempenho para low-RAM.
+- Não desenhar lista de tasks ativas se não houver API pública confiável.
+
+### Lote #322 — backend/capability e testes
+- Diagnóstico de display/feature/ABI/RAM/API e relatório local.
+- Testes de reconexão, Activity launch denied, app removido entre scan e launch, lifecycle STOPPED/RESUMED e áudio em segundo plano.
+- Testes físicos com cabo/monitor e matriz de OEM; registrar evidência por modelo.
+- Avaliar modo receiver Wi-Fi separadamente; não bloquear o APK principal.
+
+### Depois do prazo imediato
+- Workspaces persistentes, restauração de sessão e layout multi-janela nativo.
+- Baseline Profile/Macrobenchmark em jornadas estáveis, Perfetto e FrameMetrics/JankStats.
+- Integração opcional com Taskbar/libtaskbar somente após auditoria e aprovação.
+- Integração privilegiada (Shizuku/root) apenas como modo avançado opcional, nunca requisito da versão universal.
+
+## 9. Critérios de aceite
+
+- Não solicitar `QUERY_ALL_PACKAGES`, root, Shizuku ou ADB para o modo normal.
+- Catálogo mostra apenas apps com launcher activity, ordenados, pesquisáveis e sem crash se app for removido.
+- Tentativa de launch verifica feature e política do display; não promete freeform em aparelhos que não o oferecem.
+- API 23–25 mantém Presentation e não tenta chamar API 26 sem guard.
+- Áudio segue em uma única LocalAudioService/MediaSession/ExoPlayer mesmo ao alternar apps.
+- UI do desktop não prende Activity em singleton/repository.
+- CI unitária + instrumentada completa verde; hardware físico ainda é gate separado.
+- Nenhum aumento de percentual global sem critérios ponderados do roadmap atualizados e evidência.
+
+## 10. Estado em 04/12/2026
+
+- Última build verde antes do lote do launcher: #319 / run 47260568004 / SHA `1dc91b409f69e9cc308e509fb30edd4d4191cd48`, 79 unitários + 25 instrumentados = 104/104.
+- Lote #320 submetido em SHA `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`, run `47262193465`, aguardando CI no momento do registro.
+- Código #320 contém InstalledAppCatalog, grid/busca de apps no DesktopWorkspace, ExternalDisplayAppLauncher e testes de policy. Verificar manifest query e acabamento após CI.
+- Progresso global oficial ainda 42% (último percentual reconciliado antes destes lotes); não declarar 65% sem recalcular roadmap e validar fluxos completos.
