@@ -165,3 +165,12 @@ P0-03 passou por validação automatizada em #305: Activity independente/Present
 - Logs #308: zero avisos D8 de parsing/rewrite de Kotlin metadata; a mudança para Kotlin 2.4.0 resolveu os 1.269 avisos observados em #305 com Kotlin 2.5.0.
 - #305 também SUCCESS 91/91; #308 é a validação mais recente e autoritativa.
 - Progresso estimado atualizado para 42% global: P0 57%, P1 45%, P2 23%, P3 0%. A Activity inicial está validada em emulador, mas MainPanel completo e hardware físico continuam pendentes.
+
+## 04/12/2026 — Atualização após #310
+
+- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462: SUCCESS. 24 instrumentados executados no emulador; compilação Kotlin, assembleDebug e artefatos aprovados. O relatório XML tem 83 arquivos; extrair XML para contagem exata da suíte unitária antes de atualizar as métricas de cobertura.
+- Barramento tipado inicial (SelectWorkspace, StepLyricsBlock) está em código e CI-validado.
+- Ainda pendente: repository Application-scoped, DesktopUiState completo, reducer único, MainPanel compartilhado, ações reais para Bíblia/Pedidos/Offline/remote e teste de operação com MainActivity parada.
+- Sem homologação física; versão candidata não declarada.
+- Progresso global: conservar último dado 42% até reconciliar fórmulas e itens ponderados do roadmap com o #310; não computar incremento automático por CI verde.
+
