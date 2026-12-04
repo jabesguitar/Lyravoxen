@@ -385,3 +385,6 @@ HEAD documental observado antes da atualização: f9ea387ee27cd7ce66875d7d2d5760
 - Commit `75d0ba7be33f867f6f7857552d58c6bda1165b3f` corrigiu a quebra de linha e restaurou a declaração `root` em linha separada; o conteúdo foi relido no GitHub.
 - Build #254 / run 47212056124 / commit `75d0ba7` é a validação ativa da correção. Até a última consulta, setup concluído e compilação Kotlin/layout em andamento; instrumentação e APK ainda não aprovados.
 - Não declarar APK novo nem testes instrumentados verdes até run #254 concluir, relatórios XML serem verificados e artifact APK existir.
+
+
+Checkpoint consolidado #255 e estado completo do HEAD: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD-255_FINAL.md`. Comando de próxima conversa: `docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-04_FINAL.md`.
