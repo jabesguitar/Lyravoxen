@@ -1016,7 +1016,7 @@ Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado
 
 - **HEAD documental atual:** `02cb494106469760952e1b0e8ba9e089bbc61799`.
 - **Código em validação:** `18044ad9f3424f93a320228279cecc7e48b7aece`.
-- **Build #315:** run `47256821876`; API GitHub ainda retorna `in_progress`, step 7 (compile + unit tests) em andamento. Sem artifacts ainda. Não declarar sucesso.
+- **Build #315:** run `47256821876`; cancelada por nova revisão do teste antes de concluir. **Build #316:** run `47257311688`, SHA `f6843a2f65c2bf53028d90c7184f54638129be67`; em andamento na instalação do emulador/SDK, sem artifacts ainda.
 - **Build #310 reanalisada:** 68 unitários + 24 instrumentados = 92/92 aprovados.
 - **Build #311 reanalisada:** 69/70 unitários; uma falha causada por evento residual do Channel buffered; Kotlin compilou; instrumentação/APK não executados.
 - **Pesquisa:** `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md` contém stack observada, links oficiais/open source, decisões de adoção/descarte, arquitetura alvo, comandos, roadmap, riscos e progresso.
