@@ -120,3 +120,17 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX A PARTIR DO HEAD REAL DE feat
 - Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c.
 - CI ainda pendente. O run #255 não valida esses commits.
 - Transporte ainda envia PIN em GET query e aceita HTTP; correção completa requer mudança do servidor Windows (fora do escopo atual). Ver docs/ANDROID_SECURITY_AUDIT_2026-12-04.md.
+
+
+## Fechamento Build #255 — 04/12/2026
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317
+- Commit testado: `776d6443b4609d568e43059d9978a5885ad3affa` na branch `feature/android-foundation`.
+- Estado final consultado: `completed / success`; job Build Android APK ID `144727453447`, conclusão success.
+- XML unitários: 50 testes, 0 failures, 0 errors, 0 skipped.
+- XML instrumentados: 17 testes, 0 failures, 0 errors, 0 skipped; exit code 0.
+- APK artifact ID `15790687453`; ZIP 15.780.599 bytes; APK extraído 16.411.410 bytes; SHA-256 `5c1e2c290de83cc915189ec3c22d02038dea2466f37537c2c635c5e0654b3acb`.
+- Reports artifact ID `15790527592`; ZIP 81.953 bytes.
+- Artifacts com expiração informada em 18/12/2026.
+- APK: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317/artifacts/15790687453
+- Reports: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317/artifacts/15790527592
+- Esse build valida apenas o SHA `776d644`; não valida Thermal Guardian, JankStats ou RemoteControlPinVault que foram adicionados depois.
