@@ -86,3 +86,10 @@ Android 16 QPR3 connected-display desktop sessions are available only on support
 5. Implement workspace/module windows only for Lyravoxen-owned modules and actual Android-supported app windows.
 6. Fix stale snapshot risk with domain-specific content/audio patches and unit tests.
 7. Validate on emulator and physical device separately; no physical pass until tested on real hardware.
+
+
+## Additional research decision — icons and adaptive Compose (04/12/2026)
+- Android Developers now recommends Material Symbols Vector Drawable XML assets instead of adding the full legacy Material Icons library. The extended icon dependency is large and can increase APK size/build time; do not add it wholesale to this low-end-device APK. Select only the required Material Symbols SVG/XML assets, keep one visual style/weight, and preserve attribution/license notes (Apache 2.0).
+- Material 3 Adaptive is the official route for canonical adaptive panes and window-size classes. Evaluate it only after inspecting compatible versions/minSdk and actual benefit; do not blindly add dependencies while the shell/CI baseline is unstable. Existing Compose primitives can cover the initial desktop shell.
+- References: https://developer.android.com/develop/ui/compose/resources ; https://developer.android.com/jetpack/androidx/releases/compose-material3 ; https://developers.google.com/fonts/docs/material_symbols ; https://github.com/google/material-design-icons
+- This supports the user's preference for premium, consistent icons without importing a large icon pack or making the APK heavy.
