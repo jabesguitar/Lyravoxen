@@ -2074,3 +2074,12 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Teste instrumentado agora aceita Activity independente quando permitido ou Presentation fallback quando negado; valida ciclo de vida e remoção do display.
 - Workflow usa concorrência por ref cancel-in-progress=true e retry de instalação do pacote Emulator.
 - Progresso estimado atualizado conservadoramente para 41% global; P0 55%, P1 45%, P2 23%, P3 0%. Não há homologação física.
+
+
+## 03/12/2026 — Plano de migração da UI externa registrado
+
+- Documento novo: docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md. Define migração do MainPanel para UI orientada a DesktopUiState + ações tipadas + repository Application-scoped. Não guardar lambda Compose capturando MainActivity.
+- Build #305 segue como validação integral mais recente: 91/91, zero falhas, APK artifact 15801602313.
+- Build #308 (SHA 57f57184fcd7f4ee98cd73b4f21df899608e3eb0): Emulator package instalado; Kotlin compile SUCCESS com Compose plugin 2.4.0 e stdlib 2.4.0; instrumentação ainda em andamento na última consulta.
+- Progresso global estimado 41% (P0 55%, P1 45%, P2 23%, P3 0%). MainPanel completo, pedidos interativos/offline em Activity externa e homologação física seguem pendentes.
+- HEAD documental atual: 0ad697e4fcf33ffd3cba4f4395253b149bbfee9f; branch feature/android-foundation.
