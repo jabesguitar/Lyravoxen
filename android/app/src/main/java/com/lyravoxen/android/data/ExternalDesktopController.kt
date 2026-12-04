@@ -278,7 +278,8 @@ class ExternalDesktopController(
         )
         val preflight = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching {
-                ActivityManager.isActivityStartAllowedOnDisplay(appContext, display.displayId, intent)
+                ((appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+                    .isActivityStartAllowedOnDisplay(appContext, display.displayId, intent))
             }.getOrDefault(false)
         } else null
         val mode = ExternalDisplayLaunchPolicy.resolve(
