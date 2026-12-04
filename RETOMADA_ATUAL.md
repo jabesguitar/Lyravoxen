@@ -1065,3 +1065,6 @@ Auditoria do MainActivity e ExternalDesktopActivity encontrou publicação de sn
 - Alterações: reducer com `MutableStateFlow.update`, cálculo de índice com Long e clamp seguro, testes de delta extremo/lista vazia/100 comandos concorrentes; Ajuda corrigida para DisplayLink Direct v2.0.0 e restrições proprietárias ARM64.
 - Build #317 / run `47258413538`: criada e em execução/queued no primeiro poll. Aguardar CI completa antes de considerar aprovada.
 - Último código aprovado continua #316 SHA `f6843a2f65c2bf53028d90c7184f54638129be67`.
+
+## Comando permanente de retomada
+Arquivo pronto para copiar na próxima conversa: `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`. Ele inclui protocolo de aceleração, regras de branch, leituras obrigatórias, status #316/#317, próximos lotes, tecnologias, comandos, restrições e metas de progresso.
