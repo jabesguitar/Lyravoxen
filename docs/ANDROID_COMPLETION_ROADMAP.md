@@ -1,0 +1,92 @@
+# Roteiro de conclusão — Lyravoxen Android / Desktop DeX
+
+**Atualizado:** 04/12/2026  
+**Branch:** `feature/android-foundation`  
+**Objetivo:** entregar uma versão candidata completa para testes funcionais do usuário, sem alterar Windows/PC, `main` ou fazer merge.
+
+## Como medir conclusão
+
+Uma função só muda para **Concluída** quando:
+1. implementação está presente;
+2. testes automatizados apropriados passam;
+3. CI verde valida o SHA exato;
+4. fluxo foi testado no app instalado, quando depende de hardware/serviço real;
+5. limitações conhecidas estão registradas.
+
+CI não é teste físico. "Código implementado" não equivale a "funcionalidade homologada".
+
+## Situação executiva
+
+- APK Android já compila; build #280 passou com 59 testes unitários + 24 instrumentados (83/83), zero falhas/erros/ignorados.
+- minSdk 23 mantido; DataStore 1.2.1 integrado; sete preferências simples migradas; PIN/token mantidos no Android Keystore.
+- Media3/ExoPlayer + MediaSession, biblioteca de músicas/letras, Bíblia/cache, Pedidos, cópias offline e Presentation multi-display estão presentes em diferentes níveis de implementação e cobertura automatizada.
+- JankStats mede a janela principal; monitor dedicado da Presentation foi adicionado e aguarda CI #281–#283.
+- **Não é correto declarar o projeto concluído agora.** Desktop externo ainda depende do lifecycle da MainActivity; a paridade com o Windows ainda tem módulos incompletos; não há aparelho físico homologado nesta matriz.
+
+## Trilhas de entrega
+
+### P0 — Estabilidade e versão candidata (bloqueadores)
+| ID | Entrega | Estado em 04/12 | Critério de saída |
+|---|---|---|---|
+| P0-01 | DataStore / migração de settings | CI #280 aprovado (83/83) | preservar dados e SAF após reinício/upgrade em aparelhos |
+| P0-02 | Frame Health na Presentation externa | código enviado; #281–#283 pendentes | CI verde, tracker inicia/encerra sem leak |
+| P0-03 | Desktop externo independente do lifecycle do telefone | pendente; Presentation fecha em Activity.ON_STOP | Activity própria API26+; Presentation fallback API23–25; display simulado passa |
+| P0-04 | Recuperação de display | parte implementada/testada em Presentation | hot-plug, mudança de modo/densidade, sleep/wake sem janela fantasma |
+| P0-05 | Freeze/ANR/Memory/Thermal Guardian | base parcial | callbacks/I/O auditados, caches limitados, headroom API30+/thresholds API35+ com fallback, logs agregados debug |
+| P0-06 | Navegação desktop com teclado/mouse | atalhos F1–F6 e algumas políticas presentes | Tab/setas/Enter/foco, clique direito, hover, scroll, edição e trackpad |
+| P0-07 | Áudio e sessão | Media3/MediaSession presente | playback longo, background, interrupções, reconexão, troca de display e estado da fila |
+| P0-08 | Release candidate instalável | APK debug atual; assinatura/release ainda não homologada | pacote versionado, assinatura definida, instalação/upgrade/backup verificados |
+
+### P1 — Fluxos essenciais de uso no evento
+| ID | Entrega | Estado conhecido | Critério de saída |
+|---|---|---|---|
+| P1-01 | Ao Vivo / projeção local | UI e Presentation existentes; dependência lifecycle a resolver | letras e comandos funcionam sem PC e sincronizam telefone/monitor |
+| P1-02 | Biblioteca de letras | AndroidLibraryStore presente | criar/editar/excluir, busca, pastas/playlists e backup |
+| P1-03 | Cadastro e sincronização de letras | editor/blocos presentes; fontes e sync temporal avançado parciais | versos/refrão, edição manual, antecipação e sincronização testados com áudio real |
+| P1-04 | Player e fila nativos Android | Media3 local presente; fila avançada/auto-advance parcial | adicionar/remover/reordenar, próximo/anterior, repetir/auto-advance e retomar após processo |
+| P1-05 | Próxima Música / pesquisa | WebView/área de pesquisa presente; integração local parcial | links, busca, preparar próxima e fila sem depender de Windows quando esperado |
+| P1-06 | Pedidos + biblioteca offline | Cloud inbox, ACK de comandos, cópia direta/importação, TTL 7/14/30 e limpeza implementados em código; verificar cada CI/fluxo | download/importação, falhas, offline, vencimento, restore e associação com player testados |
+| P1-07 | Bíblia | repository/cache e UI presentes | busca/navegação, referências, operação offline e direitos/licença das traduções |
+| P1-08 | Metadados | preservar título/intérprete/autor informados pelo usuário | teste garante que título do YouTube não sobrescreve campos manuais |
+
+### P2 — Paridade ampliada com o Lyravoxen Windows
+| ID | Entrega | Estado conhecido | Critério de saída |
+|---|---|---|---|
+| P2-01 | Importar conversas WhatsApp | pendente na matriz de paridade | importar TXT, separar remetente/mensagem e deduplicar |
+| P2-02 | Formulário de pedidos offline | pendente | gerar/exportar HTML, fallback sem JavaScript, QR/link |
+| P2-03 | Servidor de pedidos LAN Android | pendente | endpoint local seguro, rate limit, autenticação e lifecycle |
+| P2-04 | ACK / retenção no Worker | parcial; servidor/Worker Windows fora do escopo | contrato documentado; alteração de Worker só se autorizada e separada |
+| P2-05 | Backup/restore Android | pendente | exportar/importar biblioteca, settings não sensíveis, letras e referências de mídia com validação |
+| P2-06 | Pastas, cues e timeline | pendente/parcial | organização e estrutura de versos/refrão persistentes |
+| P2-07 | Fontes de letras / captura / limpeza | parcial | fontes legais/estáveis, parser e cache; não depender de scraping frágil |
+| P2-08 | Reconhecimento local gratuito | pesquisa/viabilidade pendente | prova de conceito local, consumo CPU/RAM/armazenamento aceitável em aparelhos modestos |
+| P2-09 | Voz e comandos falados | não portado integralmente | arquitetura Android própria, permissões e teste offline quando exigido |
+| P2-10 | Integração Holyrics | parcial/remota pelo PC; integração Android direta pendente | protocolo e fluxo testados sem regressão do Windows |
+| P2-11 | Logs/diagnóstico exportável | diagnóstico de display existe; centralização parcial | pacote local exportável sem segredos ou conteúdo privado |
+
+### P3 — Homologação física por aparelho
+- Matriz por modelo/SKU/firmware, não por marca.
+- Testar pelo menos um aparelho com DP Alt Mode confirmado e monitor 1080p.
+- Testar dock com PD, teclado/mouse, 720p/1080p, 4:3/ultrawide, hot-plug, sleep/wake, background/foreground.
+- Testar áudio prolongado e temperatura 30–60 min.
+- Testar aparelhos de entrada/antigos sem DP Alt Mode para verificar experiência telefone e fallback disponível.
+- Nenhum modelo deve ser marcado como homologado sem relatório real do Lyravoxen e evidência do setup.
+
+## Bloqueios externos conhecidos
+1. DP Alt Mode depende do modelo/variante e do caminho USB-C/dock; USB Host não cria vídeo.
+2. DisplayLink Direct permanece bloqueado até confirmação escrita da Synaptics sobre runtime, redistribuição e custos. Não inserir binários proprietários sem autorização.
+3. Voz/reconhecimento local pode exigir compromisso de tamanho/CPU/RAM; manter avaliação em aparelho de entrada.
+4. Alterações ao protocolo/Worker Windows podem exigir trabalho fora da branch Android; não tocar sem autorização.
+
+## Estratégia de entrega ao usuário
+1. Fechar P0 e os fluxos essenciais P1 antes de chamar o APK de versão candidata.
+2. Entregar APK candidato e roteiro de teste com funções, pré-condições e resultado esperado.
+3. Receber resultados dos aparelhos e corrigir regressões com CI por etapa.
+4. Completar P2 em lotes sem bloquear a estabilização do núcleo; registrar explicitamente o que é paridade avançada ainda pendente.
+5. Só declarar conclusão final após critérios P0/P1, paridade que o usuário definiu como obrigatória e homologação dos aparelhos-alvo.
+
+## Estimativa honesta
+Não fixar prazo em dias antes de fechar P0-03 e revisar cada P1. Há trabalho de várias etapas de implementação e validação; não é apenas uma compilação restante. O núcleo Android e vários serviços já existem, então não é reconstrução do zero. O maior risco de escopo é paridade completa com o Windows (voz, reconhecimento local, fontes de letras, servidor LAN, backup e integração direta), além da compatibilidade física de vídeo externo.
+
+## Comando de retomada
+Na nova conversa, executar o protocolo de leitura de `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_BUILD_INDEX.md`, este roteiro e o checkpoint mais recente; confirmar HEAD real e Actions antes de alterar código. Continuar do primeiro P0/P1 pendente, nunca do início.
