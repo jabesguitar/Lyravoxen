@@ -103,3 +103,8 @@ Base: data + branch + SHA + run CI
 ## 03/12/2026 — Regime de entrega acelerada
 
 O usuário informou atraso de prazo e solicitou execução acelerada. Pesquisar primeiro tecnologias e repositórios open source maduros, verificar licença e compatibilidade, reutilizar componentes já presentes e reduzir retrabalho/ciclos CI. Trabalhar pelo caminho crítico P0, agrupar mudanças coesas e validar no SHA exato. Não reduzir testes, ocultar falhas, duplicar MediaSession/ExoPlayer, introduzir APIs pagas ou comprometer minSdk/segurança. Continuar até próximo do limite prático da conversa; antes da passagem, atualizar registros, gráfico percentual e comando de retomada. Detalhes: docs/ANDROID_ACCELERATED_DELIVERY.md.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+O usuário solicitou aceleração máxima com qualidade, pesquisa de tecnologia e repositórios open source e continuidade até próximo do limite prático da conversa. Priorizar o caminho crítico, verificar licenças, reutilizar componentes maduros e agrupar arquivos coesos em um commit Git Tree para evitar execuções CI por arquivo. Não reduzir testes, ocultar falhas, duplicar MediaSession/ExoPlayer nem alterar main/Windows. Registrar SHA, build, testes, artefatos, riscos e próxima ação. Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md e checkpoint antes da passagem de conversa.

@@ -85,3 +85,17 @@ A Activity externa observa o StateFlow e emite eventos; MainActivity continua se
 ## Decisão e status
 
 Esta é a arquitetura recomendada para satisfazer o requisito de independência. Não foi implementada ainda. A próxima alteração de código deve começar pela política pura/testável e o repository de sessão; só depois adicionar Activity/Manifest e integrar controller. Não migrar tudo de uma vez e não remover Presentation até a Activity externa ter CI e teste de fallback verde.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+## Implementação inicial adicionada (ainda aguardando CI #302)
+
+- ExternalDesktopActivity registrada como não exportada, resizeable, singleTop e com taskAffinity exclusiva.
+- ExternalDisplayLaunchPolicy decide entre Activity secundária e Presentation. O controller consulta FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS; API29+ usa ActivityManager instance method isActivityStartAllowedOnDisplay; qualquer recusa/erro volta para Presentation.
+- A Activity identifica o display com API30+ Activity.display e fallback WindowManager.defaultDisplay em API26–29.
+- ExternalDesktopSessionStore guarda DesktopSnapshot em StateFlow, display ativo/pendente, close request e fechamento manual.
+- ExternalDesktopActivity conecta MediaController à LocalAudioService já existente; não instancia ExoPlayer nem MediaSession.
+- DisplayListener encerra Activity ao remover ou desligar o display; JankStats/FrameHealthMonitor segue onStart/onStop.
+- A primeira UI independente é DesktopWorkspace baseada em snapshot. Ainda é necessário extrair/migrar o MainPanel completo para UI compartilhada orientada ao estado, sem reter lambda Compose capturando MainActivity.
+- CI #300: Kotlin compile SUCCESS; instrumentação ainda pendente na consulta. #301 e #302 ainda pendentes. Sem validação física.

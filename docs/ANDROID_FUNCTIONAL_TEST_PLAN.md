@@ -137,3 +137,15 @@ Preencher uma linha por modelo/variante/firmware. Incluir os aparelhos já indic
 - **Teste físico aprovado:** o fluxo foi executado no SKU/cabo/monitor informados.
 - **Versão candidata:** P0 e fluxos P1 críticos concluídos, APK versionado, instalação/upgrade e roteiro preenchido.
 - **Projeto concluído:** requisitos obrigatórios do usuário e paridade acordada concluídos, regressões corrigidas e aparelhos-alvo homologados.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| DEX-018 | Activity externa não exportada | Inspecionar Manifest e tentar launch externo não autorizado | Activity não pode ser iniciada por terceiros | Código presente; CI #302 pendente |
+| DEX-019 | Fechamento manual persistente | Abrir desktop, pressionar Back e alternar telefone/monitor | não reabre até novo comando explícito do usuário | Código/teste unitário adicionados; CI #302 pendente |
+| DEX-020 | Sessão de áudio única | Usar player no telefone e controles da Activity externa | ambas as UIs controlam a mesma MediaSession/ExoPlayer | conexão MediaController presente; teste físico pendente |
+| DEX-021 | Activity no display secundário | Em dispositivo com FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e preflight positivo, abrir e verificar displayId | Activity permanece quando MainActivity recebe ON_STOP | CI/hardware pendente |
+| DEX-022 | Fallback de display privado/OEM | Usar display com preflight negativo ou feature ausente | Presentation fallback sem crash | cobertura automatizada existente; #302 pendente |
+| DEX-023 | Monitor de frames lifecycle | Background/foreground da Activity externa | JankStats pausa/retoma e fecha sem leak | código presente; CI #302 pendente |

@@ -273,3 +273,12 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - #167 aprovou 38 testes unitários + 1 instrumentado.
 - #168 aprovou 42 testes unitários (42/42 XML, inclui 4 OfflineRequestPolicyTest) + 1 instrumentado.
 - A UI integrada ainda depende de validação por #173: #169–#171 falharam no escopo da variável `savedOffline`.
+
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+- Activity independente API26+ implementada em código na branch Android; Presentation continua fallback para API23–25 e recusas OEM.
+- Estado externo compartilhado via StateFlow; Activity se conecta à MediaSession existente por MediaController, sem criar player paralelo.
+- Atalhos, seção Pedidos, seleção de blocos e comandos de áudio foram conectados ao snapshot/bridge.
+- A UI independente atual usa DesktopWorkspace baseado em snapshot. A migração integral do MainPanel e dos fluxos avançados ainda não foi concluída.
+- CI #300 compilou Kotlin com sucesso; instrumentação ainda em execução na última consulta. CI #301 e #302 pendentes. Não marcar como homologado.

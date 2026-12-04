@@ -66,3 +66,15 @@ As fontes são referências, não autorização automática para copiar código.
 - Configuração observada: AGP 9.1.1 e Kotlin Compose plugin 2.5.0; androidTest também declara kotlin-stdlib 2.5.0. A documentação oficial atual de compatibilidade lista suporte explícito até Kotlin 2.4/R8 9.1.29; Kotlin 2.5.0 é novo e a tabela ainda não o lista. Isso exige investigação, mas não prova incompatibilidade fatal.
 - Não alterar versões durante runs em andamento. Depois dos resultados, testar uma matriz controlada com KGP/Compose e stdlib alinhados a versão oficialmente suportada pelo R8 incluído, sem degradar dependências nem reduzir cobertura. Referências: https://developer.android.com/build/kotlin-support e https://kotlinlang.org/docs/gradle-configure-project.html.
 - D8/R8 warning é risco de toolchain a investigar, não falha confirmada. Registrar a conclusão dos runs #284/#285 separadamente.
+
+## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
+
+- Builds #284 e #285 concluídas SUCCESS. Relatórios baixados e inspecionados: #284 = 83 testes (59 unitários + 24 instrumentados), zero falhas/erros/ignorados; #285 = 88 testes (64 unitários + 24 instrumentados), zero falhas/erros/ignorados. #285 validou os cinco testes da ExternalDisplayLaunchPolicy.
+- #300 / SHA 8665cf876aee331c275c10d46b1c4703938191e3: compilação Kotlin concluída SUCCESS; instrumentação em execução na última consulta.
+- #301 / SHA bdcdbb5b4eb03c89ef0de0118751fc7be7b87225: em andamento; inclui identificação do display compatível com API 26–35.
+- #302 / SHA 7b412a62ca3a43ae3ae26dfeb64186007cc838e3: em andamento; inclui ciclo de vida, fechamento manual, afinidade de task, navegação Pedidos e teste adicional.
+- Runs #286–#299 incluem commits incrementais intermediários. Falhas de compilação encontradas nos SHAs parciais: Activity referenciada antes de ser adicionada e chamada estática incorreta de isActivityStartAllowedOnDisplay. Causas corrigidas em commits seguintes; não classificar como falha do HEAD atual sem consultar #302.
+- Activity independente, store de sessão e MediaController para a sessão existente estão em código. Activity usa DesktopWorkspace alimentado por DesktopSnapshot; migração completa do MainPanel avançado ainda é pendência.
+- Processo CI: evitar commits arquivo-a-arquivo. Agrupar arquivos relacionados com Git Tree + Commit para gerar uma única execução por fatia, reduzindo fila e tempo.
+
+**Regra de progresso:** manter 40% global até CI verde do HEAD #302; não declarar homologação física.
