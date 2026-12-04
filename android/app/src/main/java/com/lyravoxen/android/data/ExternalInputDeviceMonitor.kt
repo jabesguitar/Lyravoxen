@@ -1,0 +1,107 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.InputDevice
+import java.io.Closeable
+
+/**
+ * Lifecycle-bound hardware input inventory for the Android external desktop.
+ *
+ * This reports platform-observed device capabilities only. On API 23-28 externality is unknown;
+ * callers must not infer USB/Bluetooth transport from the device name or source flags.
+ */
+data class ExternalInputDevice(
+    val id: Int,
+    val name: String,
+    val hasKeyboard: Boolean,
+    val hasMouse: Boolean,
+    val hasTrackpad: Boolean,
+    val isVirtual: Boolean,
+    val isExternal: Boolean?
+) {
+    val shortLabel: String
+        get() = buildList {
+            if (hasKeyboard) add("Teclado")
+            if (hasTrackpad) add("Trackpad")
+            else if (hasMouse) add("Mouse")
+        }.joinToString(" + ").ifBlank { name }
+}
+
+internal object ExternalInputDevicePolicy {
+    fun hasDesktopInput(device: ExternalInputDevice): Boolean =
+        device.hasKeyboard || device.hasMouse || device.hasTrackpad
+
+    fun describe(devices: List<ExternalInputDevice>): String =
+        devices.filter(::hasDesktopInput)
+            .distinctBy { it.id }
+            .joinToString(" · ") { it.shortLabel }
+            .ifBlank { "Sem periféricos detectados" }
+}
+
+/** Observes hot-plug without polling and unregisters its listener when the owner stops. */
+class ExternalInputDeviceMonitor(
+    context: Context,
+    private val onDevicesChanged: (List<ExternalInputDevice>) -> Unit
+) : InputManager.InputDeviceListener, Closeable {
+    private val inputManager =
+        context.applicationContext.getSystemService(Context.INPUT_SERVICE) as InputManager
+    private val handler = Handler(Looper.getMainLooper())
+    private var registered = false
+
+    @Synchronized
+    fun start() {
+        if (registered) return
+        inputManager.registerInputDeviceListener(this, handler)
+        registered = true
+        publishSnapshot()
+    }
+
+    @Synchronized
+    fun stop() {
+        if (!registered) return
+        inputManager.unregisterInputDeviceListener(this)
+        registered = false
+    }
+
+    override fun onInputDeviceAdded(deviceId: Int) = publishSnapshot()
+
+    override fun onInputDeviceRemoved(deviceId: Int) = publishSnapshot()
+
+    override fun onInputDeviceChanged(deviceId: Int) = publishSnapshot()
+
+    private fun publishSnapshot() {
+        val devices = InputDevice.getDeviceIds()
+            .mapNotNull(InputDevice::getDevice)
+            .asSequence()
+            .filterNot { it.isVirtual }
+            .map(::readDevice)
+            .filter(ExternalInputDevicePolicy::hasDesktopInput)
+            .sortedBy { it.name.lowercase() }
+            .toList()
+        onDevicesChanged(devices)
+    }
+
+    @Suppress("NewApi")
+    private fun readDevice(device: InputDevice): ExternalInputDevice {
+        val trackpad = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            device.supportsSource(InputDevice.SOURCE_TOUCHPAD)
+        val external = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            device.isExternal
+        } else null
+        return ExternalInputDevice(
+            id = device.id,
+            name = device.name,
+            hasKeyboard = device.supportsSource(InputDevice.SOURCE_KEYBOARD),
+            hasMouse = device.supportsSource(InputDevice.SOURCE_MOUSE),
+            hasTrackpad = trackpad,
+            isVirtual = device.isVirtual,
+            isExternal = external
+        )
+    }
+
+    override fun close() = stop()
+}

@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.content.ComponentName
 import android.hardware.display.DisplayManager
+import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
@@ -28,6 +29,8 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.lyravoxen.android.data.DesktopKeyAction
 import com.lyravoxen.android.data.DesktopKeyPolicy
+import com.lyravoxen.android.data.ExternalInputDevice
+import com.lyravoxen.android.data.ExternalInputDeviceMonitor
 import com.lyravoxen.android.data.DesktopWorkspace
 import com.lyravoxen.android.data.ExternalDesktopAction
 import com.lyravoxen.android.data.ExternalDesktopActionBus
@@ -51,6 +54,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         getSystemService(DISPLAY_SERVICE) as DisplayManager
     }
     private var frameHealthMonitor: FrameHealthMonitor? = null
+    private var inputDeviceMonitor: ExternalInputDeviceMonitor? = null
+    private var connectedInputDevices by mutableStateOf<List<ExternalInputDevice>>(emptyList())
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
@@ -147,6 +152,9 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         }
         ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
         displayManager.registerDisplayListener(this, null)
+        inputDeviceMonitor = ExternalInputDeviceMonitor(applicationContext) { devices ->
+            connectedInputDevices = devices
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 ExternalDesktopSessionStore.markUserDismissed()
@@ -209,7 +217,11 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             }
             MaterialTheme {
                 DesktopWorkspace(
-                    snapshot = snapshot,
+                    snapshot = snapshot.copy(
+                        status = connectedInputDevices.takeIf { it.isNotEmpty() }
+                            ?.joinToString(separator = " · ") { it.shortLabel }
+                            ?: snapshot.status
+                    ),
                     onSection = ::selectSection,
                     onBlockStep = ::stepBlock,
                     onAudioToggle = ::toggleAudio,
@@ -260,6 +272,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onStart() {
         super.onStart()
+        inputDeviceMonitor?.start()
         isActivityStarted = true
         if (powerLease == null) powerLease = powerRepository.acquire()
         trimEventsJob?.cancel()
@@ -277,6 +290,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onStop() {
+        inputDeviceMonitor?.stop()
         isActivityStarted = false
         iconPreloadJob?.cancel()
         iconPreloadJob = null
@@ -335,6 +349,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         powerLease?.close()
         powerLease = null
         runCatching { displayManager.unregisterDisplayListener(this) }
+        inputDeviceMonitor?.close()
+        inputDeviceMonitor = null
         frameHealthMonitor?.let { monitor ->
             monitor.stop()
             monitor.close()
