@@ -161,3 +161,8 @@ JankStats é monitorado por Window em MainActivity, ExternalDesktopActivity e Pr
 ## Validação #316 — 04/12/2026
 
 A arquitetura parcial de ações tipadas + StateFlow passou em build completa: 71 unitários e 24 instrumentados, inclusive teste de display secundário. Ainda falta consolidar DesktopRepository/ DesktopUiState, impedir sobrescrita por snapshots obsoletos e compartilhar monitor térmico/bateria entre MainActivity e ExternalDesktopActivity.
+
+
+## Validação #317
+
+Build #317 passou 98/98 testes, incluindo display secundário. Reducer é atômico e overflow-safe. A próxima lacuna é compartilhar AndroidPowerMonitor entre MainActivity, ExternalDesktopActivity e LocalAudioService com um único listener e ref-count; a consolidação de DesktopRepository ainda está pendente.
