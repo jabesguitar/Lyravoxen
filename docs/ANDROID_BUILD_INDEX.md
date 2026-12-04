@@ -1265,3 +1265,6 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 - #316 / 47257311688 / SHA f6843a2f65c2bf53028d90c7184f54638129be67: in_progress; teste do StateFlow agora inicia de estado conhecido e usa timeout de 2s.
 
 - #316 / 47257311688: compile Kotlin/Compose + unit tests SUCCESS; KVM setup SUCCESS; instrumented secondary-display tests IN_PROGRESS; APK ainda pendente.
+
+
+- #316 / 47257311688 / SHA `f6843a2f65c2bf53028d90c7184f54638129be67`: **SUCCESS**; 71 unitários + 24 instrumentados = 95/95, 0 falhas/erros/ignorados; Kotlin/Compose, display secondary emulator, assembleDebug e uploads SUCCESS. APK artifact 15804262713 (ZIP SHA256 `9bd4c1c933f4a5fd1020d53076803ca7b7940ed993058a400a3c17c90c6b1f1d`); extracted APK SHA256 `3924c41bbea395f061da12e0737cce46cb46c0c77db8f691f3b766dff733c6f2`; reports artifact 15805703366 (SHA256 `02d17efe15802bebb1e3e22a0716e3924588b643410d60087b5e2bfad8a463c3`). Expires 18/12/2026.
