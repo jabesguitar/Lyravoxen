@@ -1723,3 +1723,6 @@ Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumen
 - A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
 - Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
 - Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
+
+
+Registro consolidado mais recente: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_BUILD-255_FINAL.md`. Comando de retomada: `docs/LYRAVOXEN_COMANDO_PROXIMA_CONVERSA_2026-12-04_FINAL.md`.
