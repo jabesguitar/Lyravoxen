@@ -64,4 +64,69 @@ class DevicePowerPolicyTest {
         val policy = DevicePowerPolicy.resolve(DevicePowerSnapshot(batteryPercent = null))
         assertEquals(DeviceWorkloadMode.NORMAL, policy.mode)
     }
+
+    @Test
+    fun explicitHysteresisStateOverridesRawStatusForPolicy() {
+        val cooling = DevicePowerPolicy.resolve(
+            DevicePowerSnapshot(thermalStatus = 1, thermalGuardActive = true)
+        )
+        val recovered = DevicePowerPolicy.resolve(
+            DevicePowerSnapshot(thermalStatus = 2, thermalGuardActive = false)
+        )
+
+        assertEquals(DeviceWorkloadMode.THERMAL_GUARD, cooling.mode)
+        assertEquals(DeviceWorkloadMode.NORMAL, recovered.mode)
+    }
+}
+
+class ThermalGuardHysteresisTest {
+    @Test
+    fun entersImmediatelyAndExitsOnlyAfterFullCooldown() {
+        val guard = ThermalGuardHysteresis()
+
+        assertTrue(guard.update(2, 1_000L))
+        assertTrue(guard.update(1, 1_001L))
+        assertTrue(guard.update(1, 30_999L))
+        assertFalse(guard.update(1, 31_001L))
+    }
+
+    @Test
+    fun renewedHeatRestartsCooldown() {
+        val guard = ThermalGuardHysteresis()
+
+        assertTrue(guard.update(3, 0L))
+        assertTrue(guard.update(1, 1_000L))
+        assertTrue(guard.update(2, 20_000L))
+        assertTrue(guard.update(1, 20_001L))
+        assertTrue(guard.update(1, 49_999L))
+        assertFalse(guard.update(1, 50_001L))
+    }
+
+    @Test
+    fun unknownThermalStatusNeverClearsAnActiveGuard() {
+        val guard = ThermalGuardHysteresis()
+
+        assertTrue(guard.update(2, 0L))
+        assertTrue(guard.update(-1, 40_000L))
+        assertTrue(guard.isActive())
+    }
+
+    @Test
+    fun zeroCooldownCanExitOnFirstCoolObservation() {
+        val guard = ThermalGuardHysteresis(cooldownMs = 0L)
+
+        assertTrue(guard.update(2, 0L))
+        assertFalse(guard.update(1, 1L))
+    }
+
+    @Test
+    fun nonMonotonicClockRestartsCooldownInsteadOfShorteningIt() {
+        val guard = ThermalGuardHysteresis()
+
+        assertTrue(guard.update(2, 10_000L))
+        assertTrue(guard.update(1, 11_000L))
+        assertTrue(guard.update(1, 5_000L))
+        assertTrue(guard.update(1, 34_999L))
+        assertFalse(guard.update(1, 35_000L))
+    }
 }
