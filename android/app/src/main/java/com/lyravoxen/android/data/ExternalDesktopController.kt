@@ -70,6 +70,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
@@ -685,14 +686,13 @@ internal fun DesktopWorkspace(
                                     .pointerInput(appGridState) {
                                         awaitPointerEventScope {
                                             while (true) {
-                                                val event = awaitPointerEvent()
+                                                val event = awaitPointerEvent(PointerEventPass.Initial)
                                                 if (event.type == PointerEventType.Scroll) {
                                                     val deltaY = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                                                    Log.d("LyravoxenWheel", "scroll event changes=" + event.changes.size + " deltaY=" + deltaY)
                                                     if (deltaY != 0f) {
-                                                        // Compose's LazyGrid does not consistently receive wheel events
-                                                        // from external-display mouse/trackpad devices. Forward the
-                                                        // scroll delta into the same LazyGridState used for touch.
-                                                        appGridState.dispatchRawDelta(deltaY)
+                                                        val consumed = appGridState.dispatchRawDelta(deltaY)
+                                                        Log.d("LyravoxenWheel", "dispatchRawDelta requested=" + deltaY + " consumed=" + consumed)
                                                         event.changes.forEach { it.consume() }
                                                     }
                                                 }
