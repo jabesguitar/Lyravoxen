@@ -1806,3 +1806,19 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - Nenhum APK nesta conversa; nenhum tamanho/SHA de APK.
 
 **Próxima ação exata:** consultar run #369; depois, se verde, testar todos os instrumentados e artefatos. Se falhar, ler logs do job e corrigir somente a causa nova. Não empilhar outro commit durante essa run. Após o gate, retestar foco/Enter, SaveRequestOffline callback, ActionBus e consumer lifecycle; provar ACK e persistência do arquivo.
+
+ 
+## FECHAMENTO DE CONVERSA — 04/12/2026 — META +5 P.P. NÃO CUMPRIDA
+
+- Percentual inicial: 42%.
+- Percentual final validado: 42%.
+- Ganho funcional líquido aceito: 0,00 p.p.
+- Meta obrigatória: +5,00 p.p.; **NÃO CUMPRIDA**.
+- Último HEAD remoto visto da branch `feature/android-foundation`: `3722f6864406db5e9c5704748586be9d1a68102b` (documentação).
+- Commit de código alvo do último gate: `2b12bba9774b75588c94118430e30d70e99c3858`.
+- CI #369: run `47383372414`, status `in_progress`, etapa `:app:compileDebugKotlin` em execução; SDK/emulator/Gradle concluídos; instrumentação e APK ainda pendentes.
+- CI #368 falhou antes dos testes por import `focusable` não resolvido. Correção de import e layout está em #369.
+- CI #365 falhou em 2/37 instrumentados: foco do rail e SaveRequestOffline no callback. A run #369 precisa provar os retestes.
+- Nenhum APK gerado ou disponibilizado nesta conversa; sem tamanho e SHA de APK.
+- Nenhuma homologação física HDMI/USB-C/DeX/OEM.
+- Ação inicial obrigatória da próxima conversa: consultar run #369; não fazer novo push enquanto estiver ativa; depois seguir logs/resultado e corrigir a causa real.
