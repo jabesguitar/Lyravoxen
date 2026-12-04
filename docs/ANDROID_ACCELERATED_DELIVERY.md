@@ -209,3 +209,12 @@ Pesquisa Desktop registrada em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md
 
 ## 04/12/2026 — Aceleração com gates verificáveis
 CI #332 fechada: 116/116 testes, APK interno 17.453.242 bytes, SHA-256 091cca0d579b98f39a769d31c80fa61e0f96b09a981b909e0df919ae7b13c176. Commit A1 22250d2160861b7eff8311643188f121da16a618 separa classificação-base de pressão transitória e atualiza os 13 testes de perfil. A1 depende da CI própria antes de avançar. Pesquisa oficial orienta usar ComponentCallbacks2.onTrimMemory em vez de polling frequente e preflight isActivityStartAllowedOnDisplay em API29+, mantendo fallback e SecurityException. Global permanece 42% até critérios objetivos.
+
+
+## 04/12/2026 — Meta real de progresso por conversa e diagnóstico #357
+
+- Nova regra: meta principal +5 p.p. reais por conversa; buscar +5–10 quando o lote permitir. +6–8 forte; +9–10 excepcional. A métrica e os critérios estão em `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`.
+- Reduzir burocracia: execução autônoma de decisões reversíveis aprovadas; lotes verticais maiores; evitar auditorias e testes verdes repetidos. Manter validação e gates necessários.
+- CI #357 falhou em `:app:mergeDebugAndroidTestAssets` porque `androidx.compose.ui:ui-test-junit4:` ficou sem versão no classpath AndroidTest. A compilação de produção passou e os 109 unitários passaram; instrumentação e etapa final de APK foram interrompidas. A causa é ausência do Compose BOM no escopo AndroidTest, não um teste instrumentado com assert falhando.
+- Correção no commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: acrescentar `androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))`. Aguardar CI deste commit.
+- Depois do gate, próximo lote funcional: Start search real, resultados de seções e aplicativos acionáveis, estados de carregamento/vazio e testes instrumentados. Progresso global permanece 42% até critérios de produto aceitos.
