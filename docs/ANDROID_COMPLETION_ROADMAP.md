@@ -216,3 +216,8 @@ DevicePowerRepository process-scoped com lease/ref-count passou 102/102 testes. 
 ### Limite atual da camada de energia
 
 DevicePowerRepository observa e distribui estado térmico/energia; isso não reduz, por si só, CPU, animações ou trabalho de rede. Hoje a política altera polling de pedidos na MainActivity; `reduceVisualEffects` e `deferNonEssentialWork` ainda precisam ser conectados a trabalho realmente não essencial. Próximo lote deve aplicar essas flags de forma explícita e testada, sem atrasar áudio, sincronização crítica, comandos ao vivo ou ACK.
+
+
+## Gate #319 aprovado
+
+AndroidPowerMonitor.start() transacional passou 104/104 testes, incluindo falha simulada de registro de receiver seguida de retry no emulador. DevicePowerRepository com leases compartilhadas já foi validado. Próximo P0: DesktopRepository/DesktopUiState centralizados, updates por domínio e proteção contra snapshots obsoletos entre Activities.
