@@ -1,3 +1,14 @@
+## 04/12/2026 — P0-03 iniciado: política segura de lançamento em display secundário
+
+- Código Android: `a41b6bff8b13fceeef2b69017f008fcbc74074bf` adiciona `ExternalDisplayLaunchPolicy.kt`.
+- Testes: `1ebc16dc364b73598bae701283ff720afce1d62b` adiciona 5 testes unitários cobrindo API 23/25, ausência de feature, API 26–28 sem preflight, API 29+ exigindo preflight positivo e fallback em recusa.
+- Build #285 / run 47249677675 foi disparada para o SHA de teste; na atualização deste registro ainda estava `in_progress`, sem artefatos expostos. Não marcar a política como validada antes do CI final e da inspeção dos relatórios.
+- A política ainda não está conectada ao `ExternalDesktopController` nem lança Activity; é a primeira fatia testável da P0-03, não a conclusão da independência do DeX.
+- Código Android anterior permanece no SHA #283 `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. O compare do branch a partir desse SHA identificou 45 commits documentais/continuidade antes desta fatia de código. Branch `feature/android-foundation`; não alterar `main`, Windows ou fazer merge.
+- Resultado global de conclusão permanece na última base confirmada: 40% estimado ponderado; não recalcular até a política passar no CI e haver novos critérios de saída satisfeitos.
+
+---
+
 ## 04/12/2026 — Build #283 aprovada; protocolo permanente e progresso registrados
 
 - Build #283 / run 47247869781 / SHA a309404: SUCCESS. 59 testes unitários + 24 instrumentados = 83/83; zero falhas, erros ou ignorados. Teste Presentation confirmou início e encerramento do FrameHealthMonitor.
