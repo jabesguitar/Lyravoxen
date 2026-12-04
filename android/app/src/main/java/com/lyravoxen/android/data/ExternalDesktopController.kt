@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.type
@@ -584,7 +585,17 @@ internal fun DesktopWorkspace(
         else -> snapshot.lyrics.ifBlank { "Escolha uma ferramenta no dock para começar." }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(background).onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
+                when {
+                    showStartMenu -> { showStartMenu = false; appSearch = ""; true }
+                    showInstalledApps -> { showInstalledApps = false; appSearch = ""; true }
+                    else -> false
+                }
+            } else false
+        }
+    ) {
         val compact = DesktopLayoutProfile.isCompact(maxWidth.value, maxHeight.value)
         val pad = if (compact) 8.dp else 20.dp
         Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = if (compact) 6.dp else 12.dp),
@@ -613,6 +624,7 @@ internal fun DesktopWorkspace(
 
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)) {
                 Column(Modifier.width(if (compact) 58.dp else 76.dp).fillMaxHeight()
+                    .focusGroup()
                     .background(surface, RoundedCornerShape(18.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
@@ -665,7 +677,7 @@ internal fun DesktopWorkspace(
                             }
                         } else {
                             LazyVerticalGrid(columns = GridCells.Adaptive(minSize = if (compact) 92.dp else 118.dp),
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier.weight(1f).fillMaxWidth().focusGroup().testTag("desktop-app-grid"),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(filteredApps, key = { it.componentName }) { app ->
                                     val appIcon by produceState<Drawable?>(

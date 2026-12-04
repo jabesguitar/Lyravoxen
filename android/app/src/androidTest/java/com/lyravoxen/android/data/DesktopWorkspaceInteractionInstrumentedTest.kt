@@ -1,9 +1,14 @@
 package com.lyravoxen.android.data
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -32,6 +37,119 @@ class DesktopWorkspaceInteractionInstrumentedTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+
+
+    @Test
+    fun phoneAndExternalDesktopObserversReceiveTheSameRepositoryState() {
+        DesktopRepository.replace(DesktopUiState(section = "Ao vivo", audioTitle = "Faixa inicial"))
+        composeRule.setContent {
+            val phoneState by DesktopRepository.state.collectAsState()
+            val externalState by DesktopRepository.state.collectAsState()
+            MaterialTheme {
+                Column {
+                    Text("PHONE ${phoneState.section} · ${phoneState.bibleReference}")
+                    Text("EXTERNAL ${externalState.section} · ${externalState.audioTitle}")
+                }
+            }
+        }
+        DesktopRepository.updateWorkspace(
+            DesktopUiState(section = "Bíblia", bibleReference = "João 3:16", bibleText = "Texto compartilhado")
+        )
+        DesktopRepository.updateAudioState(title = "Louvor em reprodução", playing = true, queueCount = 3)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("PHONE Bíblia · João 3:16").assertIsDisplayed()
+        composeRule.onNodeWithText("EXTERNAL Bíblia · Louvor em reprodução").assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(true, DesktopRepository.state.value.audioPlaying)
+            assertEquals(3, DesktopRepository.state.value.audioQueueCount)
+        }
+    }
+
+    @Test
+    fun tabTraversalKeepsRailOrderAndEscapeClosesStartAndAppSurfaces() {
+        composeRule.setDesktop()
+        val home = composeRule.onNodeWithTag("desktop-rail-Início")
+        home.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus -> requestFocus() }
+        home.assertIsFocused()
+        home.performKeyInput { pressKey(Key.Tab) }
+        val stage = composeRule.onNodeWithTag("desktop-rail-Palco")
+        stage.assertIsFocused()
+        stage.performKeyInput {
+            keyDown(Key.ShiftLeft)
+            pressKey(Key.Tab)
+            keyUp(Key.ShiftLeft)
+        }
+        home.assertIsFocused()
+        home.performKeyInput { pressKey(Key.DirectionDown) }
+        stage.assertIsFocused()
+
+        composeRule.onNodeWithText("✦").performClick()
+        val search = composeRule.onNodeWithTag("desktop-start-search")
+        search.assertIsDisplayed()
+        search.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus -> requestFocus() }
+        search.performKeyInput { pressKey(Key.Escape) }
+        composeRule.waitForIdle()
+        search.assertDoesNotExist()
+    }
+
+    @Test
+    fun tabTraversalMovesFromAppSearchToFocusableAppCard() {
+        val app = DesktopLaunchableApp(
+            packageName = "example.focus",
+            activityName = "FocusActivity",
+            componentName = "example.focus/FocusActivity",
+            label = "Aplicativo focável"
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(), onSection = {}, onBlockStep = {},
+                    onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    installedApps = listOf(app), onLaunchApp = {}, showAppLauncher = true,
+                    onRequestApps = {}, appIconLoader = { null }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-rail-Apps").performClick()
+        val search = composeRule.onNodeWithText("Buscar aplicativo...")
+        search.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus -> requestFocus() }
+        search.performKeyInput { pressKey(Key.Tab) }
+        composeRule.onNodeWithTag("desktop-app-${app.componentName}").assertIsFocused()
+    }
+
+
+    @Test
+    fun mouseWheelScrollsTheInstalledAppGrid() {
+        val apps = (0 until 48).map { index ->
+            DesktopLaunchableApp(
+                packageName = "example.scroll$index",
+                activityName = "MainActivity",
+                componentName = "example.scroll$index/MainActivity",
+                label = if (index == 47) "ZZZ Último aplicativo" else "Aplicativo $index"
+            )
+        }
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(), onSection = {}, onBlockStep = {},
+                    onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    installedApps = apps, onLaunchApp = {}, showAppLauncher = true,
+                    onRequestApps = {}, appIconLoader = { null }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-rail-Apps").performClick()
+        val grid = composeRule.onNodeWithTag("desktop-app-grid")
+        val lastApp = composeRule.onNodeWithTag("desktop-app-${apps.last().componentName}")
+        grid.performMouseInput { scroll(delta = 40f) }
+        composeRule.waitForIdle()
+        if (runCatching { lastApp.assertIsDisplayed() }.isFailure) {
+            grid.performMouseInput { scroll(delta = -40f) }
+            composeRule.waitForIdle()
+        }
+        lastApp.assertIsDisplayed()
+    }
 
     @Test
     fun railItemSupportsKeyboardFocusAndEnterActivation() {
