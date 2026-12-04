@@ -174,3 +174,11 @@ P0-03 passou por validação automatizada em #305: Activity independente/Present
 - Sem homologação física; versão candidata não declarada.
 - Progresso global: conservar último dado 42% até reconciliar fórmulas e itens ponderados do roadmap com o #310; não computar incremento automático por CI verde.
 
+## 04/12/2026 — Incremento funcional submetido à CI #311
+
+- Reducer process-scoped para duas ações implementado em `d999ede31039b9a75b069b0c79de952f44b7babe`.
+- Activity externa agora despacha somente eventos para workspace e navegação de blocos; estado compartilhado é reduzido antes de notificar MainActivity.
+- Dois testes unitários novos cobrem transições sem collector da MainActivity.
+- Run #311 / 47256417103 está em andamento; emulator SDK setup passou, Gradle setup iniciou. Aguardar compile/testes/APK.
+- A conclusão permanece no último percentual validado; não somar percentual por código ainda sem CI.
+

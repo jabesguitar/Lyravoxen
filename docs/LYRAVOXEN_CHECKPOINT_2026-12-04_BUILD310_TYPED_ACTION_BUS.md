@@ -78,3 +78,13 @@ Read and update together:
 - `docs/ANDROID_EXTERNAL_DESKTOP_UI_MIGRATION.md`
 
 **Next command:** Continue Lyravoxen Android from verified HEAD of `feature/android-foundation`. First parse #310 reports artifact 15803752648 for exact test totals. Then implement the Application-scoped DesktopRepository + DesktopUiState + reducer/dispatcher in one cohesive code-and-test batch. Fix the dual-authority state issue; make desktop commands work while MainActivity is STOPPED. Port lyrics/workspace first, then Bible, Requests, Offline, remote control. Keep one MediaSession/ExoPlayer, keep Presentation fallback, preserve all security/data policies, minSdk 23, no paid services, no main/Windows/merge. Run full CI on exact code SHA. Update all continuity files and a new checkpoint after the milestone; confirm remote HEAD and show honest weighted completion graph. Continue execution, do not stop at planning.
+
+## Follow-up code batch — run #311 pending
+
+- Code commit: `d999ede31039b9a75b069b0c79de952f44b7babe`.
+- Change: ExternalDesktopActionBus.dispatch now applies the action to ExternalDesktopSessionStore.reduce before notifying the MainActivity collector. ExternalDesktopActivity no longer mutates snapshot directly for SelectWorkspace/StepLyricsBlock.
+- Reducer persists workspace selection and lyric block navigation in process-scoped StateFlow even when MainActivity collector is stopped.
+- Added two unit tests for reducer behavior without MainActivity collector.
+- CI run #311: `47256417103`, currently in progress at Gradle setup; emulator SDK installation completed successfully. Compile/instrumentation/APK not yet reported.
+- This is a partial reducer milestone, not full DesktopRepository/Application-scoped migration. Do not increase weighted project completion until CI passes and roadmap items are scored.
+

@@ -1244,3 +1244,11 @@ Novo workflow cancelará execuções antigas da mesma ref; próximo run é a val
 
 Kotlin/Compose compile SUCCESS; Android emulator instrumentation step SUCCESS; assembleDebug SUCCESS; APK e relatórios publicados. Total de testes unitários/falhas/ignorados deve ser extraído dos XMLs do artifact antes de declarar contagem agregada. Artifacts expiram 18/12/2026. Código foi validado no SHA exato do run; HEAD docs-only atual: 22c35001389d6d9aa836aeccec5f1539291c2687.
 
+## 04/12/2026 — Run #311 iniciado
+
+| Run | SHA | Estado | Nota |
+|---|---|---|---|
+| #311 / 47256417103 | d999ede31039b9a75b069b0c79de952f44b7babe | in_progress | Reducer process-scoped para SelectWorkspace/StepLyricsBlock; dois testes novos. Emulator SDK setup SUCCESS; Gradle setup em andamento. |
+
+Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como build verde.
+

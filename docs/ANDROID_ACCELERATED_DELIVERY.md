@@ -129,3 +129,7 @@ Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A mat
 - Manter uma única LocalAudioService/MediaSession/ExoPlayer; as Activities só se conectam por MediaController.
 - Agrupar cada vertical (código + testes + docs) com Git Tree/Commit e um CI; preferir zero dependência nova quando APIs Kotlin/Coroutines existentes bastarem. Nenhuma cópia de código externo sem revisar licença.
 
+## 04/12/2026 — Execução acelerada #311
+
+O primeiro lote de código após #310 foi agrupado em quatro arquivos (barramento, store, Activity externa e testes) e submetido em um único commit de código. Run #311 acionado automaticamente. A etapa de instalação do Android Emulator concluiu SUCCESS e Gradle setup está em andamento. Próximo checkpoint de aceitação é compile + unit tests + 24 instrumentados + APK. Não disparar CI adicional enquanto #311 não concluir.
+
