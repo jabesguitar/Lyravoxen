@@ -71,8 +71,17 @@ class DesktopAppIconCache(
     }
 
     private fun resizeTo(entries: Int) {
-        if (entries <= 0) cache.evictAll() else cache.resize(entries.coerceAtLeast(1))
+        if (entries <= 0) {
+            cache.evictAll()
+            // LruCache requires a positive maxSize; 1 is the smallest enforceable ceiling.
+            cache.resize(1)
+        } else {
+            cache.resize(entries)
+        }
     }
+
+    internal fun maxSizeForTest(): Int = cache.maxSize()
+    internal fun entryCountForTest(): Int = cache.size()
 
     fun clear() {
         cache.evictAll()

@@ -231,11 +231,14 @@ class ExternalDesktopController(
         val hostDisplayId = currentHostDisplayId()
         val preferredId = PresentationDisplayPolicy.selectPreferred(
             available.map { display ->
+                val capabilities = ExternalDisplayCapabilitiesReader.read(display)
                 PresentationDisplayCandidate(
-                    displayId = display.displayId,
-                    isValid = display.isValid,
-                    isOn = display.state == Display.STATE_ON,
-                    isHostDisplay = display.displayId == hostDisplayId
+                    displayId = capabilities.displayId,
+                    isValid = capabilities.isValid,
+                    isOn = capabilities.isOn,
+                    isHostDisplay = capabilities.displayId == hostDisplayId,
+                    isPresentation = capabilities.isPresentation,
+                    isPrivate = capabilities.isPrivate
                 )
             }
         ) ?: return null

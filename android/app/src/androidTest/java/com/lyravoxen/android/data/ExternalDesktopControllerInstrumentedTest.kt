@@ -8,12 +8,111 @@ import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ExternalDesktopControllerInstrumentedTest {
+    @Test
+    fun iconCacheAppliesRealTrimBudgetAndRestoresCapacity() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val cache = DesktopAppIconCache(context, maxEntries = 8, maxConcurrentTasks = 1)
+        val activities = context.packageManager.getPackageInfo(context.packageName, 0).activities
+        val activityName = activities?.firstOrNull()?.name
+        assertNotNull("The app must expose an Activity to load a real package icon", activityName)
+        val app = DesktopLaunchableApp(
+            packageName = context.packageName,
+            activityName = activityName!!,
+            componentName = "${context.packageName}/$activityName",
+            label = "Lyravoxen test"
+        )
+
+        assertNotNull(cache.load(app))
+        assertEquals(8, cache.maxSizeForTest())
+        assertEquals(1, cache.entryCountForTest())
+
+        cache.onTrimMemory(MemoryPressurePolicy.TRIM_MEMORY_RUNNING_MODERATE)
+        assertEquals(4, cache.maxSizeForTest())
+        assertEquals(1, cache.entryCountForTest())
+
+        cache.onTrimMemory(MemoryPressurePolicy.TRIM_MEMORY_UI_HIDDEN)
+        assertEquals(1, cache.maxSizeForTest())
+        assertEquals(0, cache.entryCountForTest())
+
+        cache.updateBudget(baseMaxEntries = 8, effectiveMaxEntries = 8, constrained = true)
+        assertEquals(1, cache.maxSizeForTest())
+        cache.onMemoryRecovered()
+        assertEquals(8, cache.maxSizeForTest())
+        assertEquals(0, cache.entryCountForTest())
+
+        assertNotNull(cache.load(app))
+        assertEquals(1, cache.entryCountForTest())
+        cache.clear()
+    }
+
+    @Test
+    fun devicePowerRepositoryPublishesTrimAndLowMemorySignals() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = DevicePowerRepository.get(context)
+
+        repository.onTrimMemory(MemoryPressurePolicy.TRIM_MEMORY_RUNNING_LOW)
+        assertEquals(
+            MemoryPressurePolicy.TRIM_MEMORY_RUNNING_LOW,
+            repository.trimMemoryEvents.first()
+        )
+        assertTrue(repository.snapshot.value.memoryPressure)
+
+        repository.onLowMemory()
+        assertEquals(
+            MemoryPressurePolicy.TRIM_MEMORY_COMPLETE,
+            repository.trimMemoryEvents.first()
+        )
+        assertTrue(repository.snapshot.value.memoryPressure)
+    }
+
+    @Test
+    fun presentationDisplayReaderReportsModesAndFiltersPrivateDisplays() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val manager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val previous = shellOutput(instrumentation, "settings get global overlay_display_devices")
+            .trim().takeUnless { it.isBlank() || it == "null" }
+
+        try {
+            shell(instrumentation, "settings put global overlay_display_devices 1280x720/160")
+            assertTrue("Simulated presentation display was not created", awaitCondition {
+                manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+                    .any { it.isValid && it.state == android.view.Display.STATE_ON }
+            })
+            val display = manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+                .first { it.isValid && it.state == android.view.Display.STATE_ON }
+            val capabilities = ExternalDisplayCapabilitiesReader.read(display)
+            assertTrue(capabilities.isValid)
+            assertTrue(capabilities.isOn)
+            assertTrue(capabilities.isPresentation)
+            assertTrue(capabilities.widthPx > 0)
+            assertTrue(capabilities.heightPx > 0)
+            assertTrue(capabilities.supportedModeCount >= 1)
+            assertTrue(ExternalDisplayCapabilityPolicy.isEligible(capabilities))
+            assertTrue(
+                "Private displays must never be selected by the public presentation policy",
+                !ExternalDisplayCapabilityPolicy.isEligible(capabilities.copy(isPrivate = true))
+            )
+        } finally {
+            if (previous == null) {
+                shell(instrumentation, "settings delete global overlay_display_devices")
+            } else {
+                val escaped = previous.replace("\"", "\\\"")
+                shell(instrumentation, "settings put global overlay_display_devices \"$escaped\"")
+            }
+        }
+    }
+
     @Test
     fun externalDesktopFollowsSecondaryDisplayAndHostLifecycle() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

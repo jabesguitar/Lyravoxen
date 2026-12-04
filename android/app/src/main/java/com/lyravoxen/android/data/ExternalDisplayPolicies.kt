@@ -5,13 +5,17 @@ internal data class PresentationDisplayCandidate(
     val displayId: Int,
     val isValid: Boolean,
     val isOn: Boolean,
-    val isHostDisplay: Boolean = false
+    val isHostDisplay: Boolean = false,
+    val isPresentation: Boolean = true,
+    val isPrivate: Boolean = false
 )
 
 /** Pure policy: preserve Android's preferred order and skip unusable displays. */
 internal object PresentationDisplayPolicy {
     fun selectPreferred(candidates: List<PresentationDisplayCandidate>): Int? =
-        candidates.firstOrNull { it.isValid && it.isOn && !it.isHostDisplay }?.displayId
+        candidates.firstOrNull {
+            it.isValid && it.isOn && !it.isHostDisplay && it.isPresentation && !it.isPrivate
+        }?.displayId
 }
 
 /** Pure lifecycle policy used when Android stops a Presentation without user intent. */
