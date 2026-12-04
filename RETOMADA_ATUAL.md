@@ -1,3 +1,13 @@
+# ATUALIZAÇÃO — REMOTE PIN VAULT — 04/12/2026
+
+- Implementado `RemoteControlPinVault`: AES/GCM com chave Android Keystore dedicada, ciphertext `pc_pin_enc_v1`, migração de `pc_pin` legado, remoção do plaintext somente após commit confirmado, Mutex e Dispatchers.IO.
+- MainActivity removeu leitura síncrona e gravação plaintext de `pc_pin`; carrega async e salva após debounce 600ms; todas as três callbacks de edição marcam PIN alterado.
+- Testes instrumentados: round-trip sem plaintext, migração, clear e concorrência de saves.
+- Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c.
+- CI Android ainda pendente; #255 testa só 776d644 e não valida Keystore/JankStats/Thermal. O transporte do PIN ainda usa GET query string e HTTP permitido; correção completa depende de servidor Windows, fora do escopo atual.
+
+---
+
 # ATUALIZAÇÃO EXECUTIVA — FREEZE GUARDIAN / JANKSTATS — 04/12/2026
 
 - Código térmico e Freeze Guardian inicial foram adicionados depois do #255; não estão validados pelo #255.
