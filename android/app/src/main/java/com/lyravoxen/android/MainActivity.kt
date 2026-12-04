@@ -421,36 +421,46 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun playOfflineCopy(copy: OfflineRequestCopy) {
-        val controller = audioController
-        if (controller == null) {
+        if (audioController == null) {
             requestStatus = "O player local ainda está conectando. Tente novamente."
             return
         }
-        val audioFile = File(copy.localPath)
-        if (!audioFile.isFile) {
-            requestStatus = "O arquivo desta cópia offline não foi encontrado. Atualize a biblioteca."
-            return
-        }
-        val item = MediaItem.Builder()
-            .setMediaId("offline:${copy.requestId}")
-            .setUri(Uri.fromFile(audioFile))
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
-            .build()
-        runCatching {
-            val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
-                controller.getMediaItemAt(index).mediaId == item.mediaId
+        scope.launch {
+            // File metadata checks can touch storage; keep them off the UI thread.
+            val fileExists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                File(copy.localPath).isFile
             }
-            val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also {
-                controller.addMediaItem(item)
+            if (!fileExists) {
+                requestStatus = "O arquivo desta cópia offline não foi encontrado. Atualize a biblioteca."
+                return@launch
             }
-            controller.seekTo(targetIndex, 0L)
-            controller.prepare()
-            controller.play()
-        }.onSuccess {
-            offlinePlayingPath = copy.localPath
-            requestStatus = "Reproduzindo a cópia offline: ${copy.title}"
-        }.onFailure {
-            requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
+            val controller = audioController
+            if (controller == null) {
+                requestStatus = "O player local ainda está conectando. Tente novamente."
+                return@launch
+            }
+            val audioFile = File(copy.localPath)
+            val item = MediaItem.Builder()
+                .setMediaId("offline:${copy.requestId}")
+                .setUri(Uri.fromFile(audioFile))
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(copy.title).build())
+                .build()
+            runCatching {
+                val activeOfflineIndex = (0 until controller.mediaItemCount).firstOrNull { index ->
+                    controller.getMediaItemAt(index).mediaId == item.mediaId
+                }
+                val targetIndex = activeOfflineIndex ?: controller.mediaItemCount.also {
+                    controller.addMediaItem(item)
+                }
+                controller.seekTo(targetIndex, 0L)
+                controller.prepare()
+                controller.play()
+            }.onSuccess {
+                offlinePlayingPath = copy.localPath
+                requestStatus = "Reproduzindo a cópia offline: ${copy.title}"
+            }.onFailure {
+                requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
+            }
         }
     }
 
