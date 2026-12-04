@@ -52,6 +52,7 @@ import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
 import com.lyravoxen.android.data.WebDesktopReceiverHolder
 import com.lyravoxen.android.data.AndroidLibraryStore
+import com.lyravoxen.android.data.AndroidSettingsRepository
 import com.lyravoxen.android.data.BibleBookItem
 import com.lyravoxen.android.data.BibleChapterData
 import com.lyravoxen.android.data.BibleRepository
@@ -136,12 +137,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val context = androidx.compose.ui.platform.LocalContext.current
     val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-    val prefs = remember { context.getSharedPreferences("lyravoxen_settings", android.content.Context.MODE_PRIVATE) }
+    val settingsRepository = remember(context) { AndroidSettingsRepository(context) }
+    val persistedSettings by settingsRepository.settings.collectAsState(initial = null)
+    var settingsLoaded by remember { mutableStateOf(false) }
     val requestTokenVault = remember { RequestTokenVault(context) }
     val remotePinVault = remember { RemoteControlPinVault(context) }
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
-    var light by remember { mutableStateOf(prefs.getBoolean("light", false)) }
-    var address by remember { mutableStateOf(prefs.getString("pc_address", "") ?: "") }
+    var light by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var pinLoaded by remember { mutableStateOf(false) }
     var pinEdited by remember { mutableStateOf(false) }
@@ -168,19 +171,32 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
     var offlineUnavailableIds by remember { mutableStateOf(emptySet<String>()) }
-    var offlineTtlDays by remember { mutableIntStateOf(prefs.getInt("offline_request_ttl_days", 14).let { if (it in setOf(7, 14, 30)) it else 14 }) }
+    var offlineTtlDays by remember { mutableIntStateOf(14) }
     var offlineBusyId by remember { mutableStateOf("") }
     var offlinePlayingPath by rememberSaveable { mutableStateOf<String?>(null) }
     val requestClient = remember { CloudRequestsClient() }
     val requestSyncMutex = remember { Mutex() }
-    var requestUrl by rememberSaveable { mutableStateOf(prefs.getString("requests_url", CloudRequestsClient.DEFAULT_BASE_URL) ?: CloudRequestsClient.DEFAULT_BASE_URL) }
+    var requestUrl by rememberSaveable { mutableStateOf(CloudRequestsClient.DEFAULT_BASE_URL) }
     var requestToken by remember { mutableStateOf("") }
     var requestHasLegacyPlaintext by remember { mutableStateOf(false) }
-    var requestAuto by remember { mutableStateOf(prefs.getBoolean("requests_auto", true)) }
+    var requestAuto by remember { mutableStateOf(true) }
     var requests by remember { mutableStateOf(emptyList<SongRequest>()) }
     var requestStatus by remember { mutableStateOf("Carregando configuração segura de pedidos…") }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
+    LaunchedEffect(persistedSettings) {
+        val settings = persistedSettings ?: return@LaunchedEffect
+        if (!settingsLoaded) {
+            light = settings.light
+            address = settings.pcAddress
+            offlineTtlDays = settings.offlineRequestTtlDays
+            requestUrl = settings.requestsUrl
+            requestAuto = settings.requestsAuto
+            localAudioUris = settings.localAudioUris
+            localAudioName = settings.localAudioName
+            settingsLoaded = true
+        }
+    }
     LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         WebDesktopReceiverHolder.instance.update(
@@ -224,8 +240,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var audioController by remember { mutableStateOf<MediaController?>(null) }
     var audioPlaying by remember { mutableStateOf(false) }
     var currentAudioTrack by rememberSaveable { mutableStateOf("") }
-    var localAudioUris by rememberSaveable { mutableStateOf(prefs.getString("local_audio_uris", "") ?: "") }
-    var localAudioName by rememberSaveable { mutableStateOf(prefs.getString("local_audio_name", "") ?: "") }
+    var localAudioUris by rememberSaveable { mutableStateOf("") }
+    var localAudioName by rememberSaveable { mutableStateOf("") }
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, LocalAudioService::class.java))
     }
@@ -255,7 +271,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             onDispose { controller.removeListener(listener) }
         }
     }
-    LaunchedEffect(audioController, localAudioUris) {
+    LaunchedEffect(audioController, localAudioUris, settingsLoaded) {
+        if (!settingsLoaded) return@LaunchedEffect
         val controller = audioController
         val uris = AudioQueueStore.decode(localAudioUris)
         val activeUris = if (controller == null) emptyList() else
@@ -299,7 +316,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             }
             localAudioUris = AudioQueueStore.encode(uris.map { it.toString() })
             localAudioName = "${uris.size} faixa(s) na fila local"
-            prefs.edit().putString("local_audio_uris", localAudioUris).putString("local_audio_name", localAudioName).apply()
+            scope.launch { settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName) }
             val mediaItems = uris.map { uri -> buildLocalAudioMediaItem(context, uri) }
             currentAudioTrack = mediaItems.firstOrNull()?.mediaMetadata?.title?.toString().orEmpty()
             audioController?.run {
@@ -320,10 +337,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         currentAudioTrack = ""
         currentBlock = 0
         projectedText = splitStanzas(song.lyrics).firstOrNull().orEmpty()
-        prefs.edit()
-            .putString("local_audio_uris", localAudioUris)
-            .putString("local_audio_name", localAudioName)
-            .apply()
+        scope.launch { settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName) }
         audioController?.let { controller ->
             if (savedUris.isEmpty()) {
                 controller.pause()
@@ -341,7 +355,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val accent = if (light) Color(0xFF087F9D) else Cyan
 
     fun saveSettings() {
-        prefs.edit().putBoolean("light", light).putString("pc_address", address).apply()
+        scope.launch { settingsRepository.updateRemoteSettings(light, address) }
     }
     fun send(command: String, argument: String = "", done: (String) -> Unit = { remoteStatus = it }) {
         if (busy) return
@@ -399,8 +413,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             requestUrl = normalized
             requestToken = safeToken
             requestHasLegacyPlaintext = false
-            prefs.edit().putString("requests_url", requestUrl)
-                .putBoolean("requests_auto", requestAuto).apply()
+            settingsRepository.updateRequestSettings(requestUrl, requestAuto)
             if (requestToken.isBlank()) requestStatus = "Configure a senha do serviço de pedidos."
             else requestStatus = "Configuração de pedidos salva com proteção local."
         }
@@ -757,7 +770,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onOfflineTtlDays = { days ->
                                     if (days in setOf(7, 14, 30)) {
                                         offlineTtlDays = days
-                                        prefs.edit().putInt("offline_request_ttl_days", days).apply()
+                                        scope.launch { settingsRepository.updateOfflineRequestTtlDays(days) }
                                     }
                                 },
                                 onSaveOffline = { item ->
@@ -1070,7 +1083,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onOfflineTtlDays = { days ->
                                     if (days in setOf(7, 14, 30)) {
                                         offlineTtlDays = days
-                                        prefs.edit().putInt("offline_request_ttl_days", days).apply()
+                                        scope.launch { settingsRepository.updateOfflineRequestTtlDays(days) }
                                     }
                                 },
                                 onSaveOffline = { item ->
