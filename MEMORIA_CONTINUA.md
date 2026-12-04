@@ -2199,3 +2199,8 @@ Run 47260568004, SHA 1dc91b409f69e9cc308e509fb30edd4d4191cd48, SUCCESS; 79 unit�
 ## 04/12/2026 — Lyravoxen Desktop: visão de produto e pesquisa
 
 Criado docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Decisão proposta: shell premium próprio em Compose/Material 3, Android WindowManager controla tasks/janelas reais; não simular janela nem usar API oculta. Matriz de backend: Android 16 QPR3+ em aparelhos compatíveis usa desktop nativo; API26+ com FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS permite tentar launch por ActivityOptions.setLaunchDisplayId e preflight API29+; API23–25 mantém Presentation; sem vídeo físico, receiver Wi-Fi opcional. Pesquisa: Taskbar Apache-2.0 minSdk21 (referência app drawer/dock, porém libtaskbar adiciona SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS e exige configuração especial); XDesk/Dextop/MagicDesk GPL-3.0; DroidOS sem LICENSE verificada. Lote #320 envia app catalog, busca/grade e launch em display, CI run 47262193465 em andamento. Último progresso global reconciliado segue 42%.
+
+
+## 04/12/2026 — correção do app drawer (#321)
+
+#320 falhou na compilação devido a duplicação de ExternalDisplayLaunchPolicy e chamada canLaunch incompatível com a policy existente resolve(). Corrigido no commit 944998786c89668adc3f099ef5b26072743ebf4c (#321/run 47262593493): launcher usa ExternalDisplayLaunchPolicy existente; testes verificam os modos existentes; manifest declara <queries> MAIN/LAUNCHER sem QUERY_ALL_PACKAGES; catálogo e ícones carregam sob demanda; botão app drawer oculto na Presentation fallback. CI #321 aguardando.
