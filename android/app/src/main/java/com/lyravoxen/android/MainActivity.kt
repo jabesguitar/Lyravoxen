@@ -75,6 +75,7 @@ import com.lyravoxen.android.data.SongRequest
 import com.lyravoxen.android.data.OfflineRequestStore
 import com.lyravoxen.android.data.OfflineRequestCleanupScheduler
 import com.lyravoxen.android.data.OfflineRequestCopy
+import com.lyravoxen.android.data.OfflineRequestPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -221,10 +222,21 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
     LaunchedEffect(store, requestStore, requestTokenVault) {
         savedSongs = store.all()
-        runCatching { requestStore.all() }
-            .onSuccess { requests = it }
-            .onFailure { requestStatus = "Não foi possível carregar os pedidos locais: ${it.message ?: "erro desconhecido"}" }
-        desktopCommandReadiness.markRequestsReady()
+        var failures = 0
+        var requestsLoaded = false
+        while (!requestsLoaded) {
+            runCatching { requestStore.all() }
+                .onSuccess { loadedRequests ->
+                    requests = loadedRequests
+                    desktopCommandReadiness.markRequestsReady()
+                    requestsLoaded = true
+                }
+                .onFailure { error ->
+                    failures += 1
+                    requestStatus = "A caixa local de pedidos ainda não pôde ser lida. Os comandos externos permanecem aguardando; nova tentativa automática. ${error.message ?: "erro desconhecido"}"
+                    delay(RequestSyncPolicy.retryDelayMillis(failures))
+                }
+        }
         requestToken = requestTokenVault.load()
         requestHasLegacyPlaintext = requestTokenVault.hasLegacyPlaintext()
         requestStatus = when {
@@ -686,20 +698,28 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     LaunchedEffect(Unit) {
-        val loadResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                offlineRequestStore.purgeExpired()
-                offlineRequestStore.all()
+        var failures = 0
+        var offlineLoaded = false
+        while (!offlineLoaded) {
+            val loadResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    // A failed catalog read must not release queued playback/removal commands.
+                    offlineRequestStore.purgeExpired()
+                    offlineRequestStore.all()
+                }
+            }
+            loadResult.onSuccess { loadedCopies ->
+                offlineCopies = loadedCopies
+                offlineUnavailableIds = emptySet()
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                desktopCommandReadiness.markOfflineReady()
+                offlineLoaded = true
+            }.onFailure { error ->
+                failures += 1
+                offlineStorageWarning = "A biblioteca offline ainda não pôde ser lida. Os comandos externos permanecem aguardando; nova tentativa automática. ${error.message ?: "erro desconhecido"}"
+                delay(RequestSyncPolicy.retryDelayMillis(failures))
             }
         }
-        loadResult.onSuccess {
-            offlineCopies = it
-            offlineUnavailableIds = emptySet()
-            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-        }.onFailure {
-            offlineStorageWarning = it.message ?: "Não foi possível verificar a biblioteca offline."
-        }
-        desktopCommandReadiness.markOfflineReady()
     }
 
     LaunchedEffect(requestAuto, requestUrl, requestToken, workloadPolicy.requestPollIntervalMs) {
