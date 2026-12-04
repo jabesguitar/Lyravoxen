@@ -218,3 +218,22 @@ CI #332 fechada: 116/116 testes, APK interno 17.453.242 bytes, SHA-256 091cca0d5
 - CI #357 falhou em `:app:mergeDebugAndroidTestAssets` porque `androidx.compose.ui:ui-test-junit4:` ficou sem versão no classpath AndroidTest. A compilação de produção passou e os 109 unitários passaram; instrumentação e etapa final de APK foram interrompidas. A causa é ausência do Compose BOM no escopo AndroidTest, não um teste instrumentado com assert falhando.
 - Correção no commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: acrescentar `androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))`. Aguardar CI deste commit.
 - Depois do gate, próximo lote funcional: Start search real, resultados de seções e aplicativos acionáveis, estados de carregamento/vazio e testes instrumentados. Progresso global permanece 42% até critérios de produto aceitos.
+
+
+## REVISÃO OBRIGATÓRIA DA META — 04/12/2026 — PISO DE +5 P.P.
+
+Esta regra substitui qualquer redação anterior que trate +2, +3 ou +4 p.p. como resultado aceitável da meta da conversa.
+
+- **Piso obrigatório de busca: +5 pontos percentuais reais por conversa.**
+- **Meta operacional de execução: +7 a +10 p.p. reais**, quando os critérios pendentes, dependências e validações permitirem.
+- Acima de +10: continuar aproveitando a capacidade disponível se houver critérios seguros e relevantes que possam ser concluídos.
+- Não encerrar deliberadamente após uma entrega pequena enquanto houver outras tarefas coesas, seguras e executáveis no escopo aprovado.
+- Planejar cada conversa como um lote amplo: selecionar de antemão critérios suficientes para representar pelo menos +5 p.p. no roadmap, priorizando caminho crítico P0/P1 e dependências que destravam vários fluxos.
+- O valor é uma meta mínima de busca e planejamento, não licença para falsificar resultado. Se fatores externos inevitáveis impedirem +5, registrar o bloqueio com evidência, o que foi concluído, a estimativa real final e a ação concreta para remover o bloqueio. Nunca rotular +2–4 como meta atingida.
+- A cada encerramento, consolidar as informações relevantes de todas as conversas ainda necessárias à continuidade: requisitos do usuário, ideias propostas e seu estado de aprovação, tecnologias pesquisadas/selecionadas/descartadas, arquitetura, comandos permanentes, commits, diffs, testes, CI, artifacts e hashes, falhas e soluções, percentual global e por fase, itens concluídos, pendências e próximo lote.
+- Manter histórico cronológico em `MEMORIA_CONTINUA.md` e estado compacto/autoridade de retomada em `RETOMADA_ATUAL.md`; sincronizar comando canônico, roadmap, build index, feature parity e test plan conforme os dados mudarem. Não apagar checkpoints históricos; corrigir divergências com adendo datado e indicar qual registro é o atual.
+- Ao final de **toda conversa de trabalho**, atualizar GitHub e fornecer um comando completo de próxima conversa, que carregue todas as regras e mande consultar os registros atuais, branch/HEAD/CI e continuar do último ponto sem reiniciar. O comando deve incluir percentual real de referência e primeira ação exata.
+- Distinguir explicitamente: concluído, implementado ainda não validado, CI validada, emulador validado, teste físico pendente. Progresso só sobe com critérios funcionais aceitos e evidências; documentos, commits e correções de CI não somam progresso de produto.
+- Eliminar burocracia evitável: decisões técnicas reversíveis dentro do escopo aprovado são tomadas autonomamente; perguntar apenas por dados essenciais ausentes, mudança de escopo, risco relevante, custo, ação externa/irreversível ou necessidade de hardware do usuário.
+- Continuar em lotes grandes, coerentes, com código + testes relevantes + CI + documentação; não empilhar pushes que cancelem a CI; não repetir gates verdes sem mudança/risco.
+- Preservar todas as restrições do projeto: somente Android APK, branch `feature/android-foundation`, minSdk 23; não tocar `main`, não fazer merge, não desenvolver Windows/PC; sem serviços pagos, root ou Shizuku; uma única LocalAudioService/MediaSession/ExoPlayer; proteger áudio, fila, letras, Bíblia, pedidos/ACKs, biblioteca offline e controles; não alegar compatibilidade física sem testar os dispositivos.
