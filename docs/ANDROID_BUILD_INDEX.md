@@ -1263,3 +1263,5 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 - #315 / 47256821876 / SHA 18044ad9f3424f93a320228279cecc7e48b7aece: cancelled antes da conclusão após novo commit de teste.
 - #316 / 47257311688 / SHA f6843a2f65c2bf53028d90c7184f54638129be67: in_progress; teste do StateFlow agora inicia de estado conhecido e usa timeout de 2s.
+
+- #316 / 47257311688: compile Kotlin/Compose + unit tests SUCCESS; KVM setup SUCCESS; instrumented secondary-display tests IN_PROGRESS; APK ainda pendente.
