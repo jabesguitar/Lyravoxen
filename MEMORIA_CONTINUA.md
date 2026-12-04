@@ -2592,3 +2592,23 @@ A métrica oficial agora está detalhada em `docs/ANDROID_CONVERSATION_PROGRESS_
 - Run #358 / ID `47373890280`: **IN_PROGRESS** na última consulta. Validar unit tests, instrumentação, geração do APK e artifacts antes de considerar o bloqueador encerrado.
 - A alteração adiciona o Compose BOM ao escopo `androidTestImplementation`, corrigindo a dependência sem versão observada em #357.
 - Não iniciar outro commit de código enquanto #358 estiver em execução. Documentação pode ser atualizada sem tocar em `android/**`.
+
+
+## CHECKPOINT DE CONTINUIDADE — 04/12/2026 — PISO +5 P.P. / CI #358
+
+### Ordem do usuário — prevalece sobre metas anteriores
+- O usuário corrigiu explicitamente a regra anterior: **não quer meta de +2, +3 ou +4 pontos percentuais**. O piso de busca/planejamento por conversa passa a ser **+5 p.p. reais**.
+- Meta operacional para forçar a capacidade: **+7 a +10 p.p. reais por conversa**, e continuar acima disso quando houver critérios relevantes, seguros e executáveis. Não encerrar após pequenas entregas se ainda houver trabalho coeso disponível.
+- O piso é uma exigência de planejamento e esforço, não autorização para fabricar números. Se bloqueio externo impedir +5, registrar a evidência e a ação para removê-lo; não declarar meta cumprida.
+- Em cada encerramento, reunir todas as informações relevantes das conversas: requisitos/ideias e autoria, estado de aprovação, tecnologias, arquitetura, comandos, decisões, testes, commits, CI/artifacts/hashes, erros/soluções, progresso por fase, concluído, pendências e próxima ação.
+- Manter `MEMORIA_CONTINUA.md` cronológica e `RETOMADA_ATUAL.md` compacta/atual; sincronizar comando canônico, roadmap, build index, feature parity e test plan. Preservar checkpoints anteriores e resolver divergências com adendos datados.
+- Sempre terminar conversa de trabalho com comando completo para nova conversa, contendo o progresso real atual e a instrução de retomar exatamente do ponto parado. Não pedir aprovações redundantes para decisões técnicas reversíveis já cobertas pelo escopo aprovado.
+- Não repetir tarefas/gates verdes sem mudança ou risco; agrupar código, testes e integração em lotes verticais; manter CI e critérios de segurança.
+- Restrições inalteradas: Android APK apenas, `feature/android-foundation`, minSdk 23, sem main/merge/Windows/PC/serviços pagos/root/Shizuku; preservar serviço único de áudio, MediaSession, fila, letras, Bíblia, pedidos/ACKs, offline e controles; sem alegar teste físico inexistente.
+
+### Estado verificado nesta retomada
+- Progresso global de referência permanece **42% concluído / 58% restante**. P0 57%, P1 45%, P2 23%, P3 0%, ponderação 40/35/15/10. Nenhum aumento por documentação ou correção de build.
+- CI #357 falhou por ausência de versão resolvida de `androidx.compose.ui:ui-test-junit4` no runtime AndroidTest. Compilação de produção e 109 unit tests passaram; instrumentação não chegou a executar.
+- Fix no commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: Compose BOM também declarado em `androidTestImplementation`.
+- CI #358 / run [47373890280](https://github.com/jabesguitar/Lyravoxen/actions/runs/47373890280), SHA `19b852f90ca2da2f1d0c67160cdb70020811147c`: checkout, JDK17, Android SDK, emulator package, Gradle, produção Kotlin/Compose e KVM setup SUCCESS; instrumentação em execução na última consulta. APK e reports pendentes. Não iniciar novo commit Android até encerrar #358.
+- Próximo lote de produto após #358: busca funcional do menu Iniciar; planejar pacote amplo com navegação por teclado/ponteiro e/ou DesktopRepository conforme dependências reais, e depois pelo menos um fluxo P1 vertical (Letras, Bíblia, Pedidos/ACK/offline). Meta de planejamento: escolher critérios pendentes cujo peso conjunto alcance pelo menos +5 p.p.; meta de execução +7–10 se houver capacidade, sem crédito antecipado.
