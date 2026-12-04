@@ -1650,3 +1650,10 @@ CONTINUE O LYRAVOXEN ANDROID DO ÚLTIMO ESTADO CONFIRMADO, SEM RECOMEÇAR. Antes
 - Correção aplicada em `android/app/build.gradle.kts`, commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: declarar também `androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))`, fornecendo constraints de versão ao runtime do APK de teste. CI subsequente deve validar.
 - #357 não gerou artefato APK final; apenas relatório, artifact ID `15860796698`, ZIP SHA-256 `7ff6658b2117cdb963dd660f7ca38eddeb40c930e7b36ffa89b120107bb2c43f`, expira 18/12/2026.
 - Próxima ação: fechar CI do commit `19b852f`; se verde, implementar em lote a busca funcional do menu Iniciar, com filtros reais de seções/apps, ações de navegação/launch, loading/empty state e testes instrumentados. Não repetir os 109 unitários verdes sem alteração que justifique.
+
+
+### CI #358 — 04/12/2026 — BOM AndroidTest corrigido
+- Commit de código: `19b852f90ca2da2f1d0c67160cdb70020811147c`.
+- Run #358 / ID `47373890280`: **IN_PROGRESS** na última consulta. Validar unit tests, instrumentação, geração do APK e artifacts antes de considerar o bloqueador encerrado.
+- A alteração adiciona o Compose BOM ao escopo `androidTestImplementation`, corrigindo a dependência sem versão observada em #357.
+- Não iniciar outro commit de código enquanto #358 estiver em execução. Documentação pode ser atualizada sem tocar em `android/**`.
