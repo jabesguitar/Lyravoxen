@@ -56,9 +56,9 @@ O relatório Desktop Product Vision contém a matriz de capacidade, a decisão a
 - Artefatos #319 expiram em 18/12/2026.
 
 ### Último lote enviado
-- Commit de código #320: `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`.
-- Run #320: `47262193465`.
-- Consultar imediatamente status e jobs. Não assumir sucesso até a conclusão.
+- #320 / run `47262193465` / SHA `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`: falhou na compilação por política de launch duplicada; corrigido em #321.
+- Commit de código #321: `944998786c89668adc3f099ef5b26072743ebf4c`.
+- Run #321: `47262593493`, consultar status e jobs imediatamente; não assumir sucesso até conclusão.
 - Alterações #320:
   - `InstalledAppCatalog` consulta apps com ACTION_MAIN/CATEGORY_LAUNCHER.
   - `DesktopWorkspace` ganhou busca/grade de aplicativos e botão Todos os apps.
@@ -70,8 +70,8 @@ O relatório Desktop Product Vision contém a matriz de capacidade, a decisão a
 
 ## 4. Prioridade imediata — prazo até amanhã
 
-1. Consultar a build #320 e resolver erros exatos, se houver.
-2. Corrigir/confirmar `<queries><intent><action MAIN/><category LAUNCHER/></intent></queries>` no manifest, sem `QUERY_ALL_PACKAGES`.
+1. Consultar build #321 (run 47262593493) e corrigir erros exatos, se houver.
+2. Confirmar compilação, unit tests e instrumentação do app drawer e do display secundário.
 3. Completar teste instrumentado do catálogo de apps e do fluxo de launch em display secundário, com fallback quando o sistema bloquear.
 4. Não permitir que uma Activity removida/desinstalada entre o scan e o clique cause crash.
 5. Validar lifecycle: abrir app de terceiros, voltar ao desktop, preservar estado e áudio em reprodução.
@@ -177,7 +177,7 @@ Incluir em cada checkpoint:
 
 Último percentual global reconciliado é 42%, anterior ao lote #320. Não reutilizar percentuais antigos de documentos se houver divergência. Recalcular os pesos com o roadmap atual e marcar como concluído apenas o que tiver evidência. Mostrar um gráfico de progresso global e por fase. Meta urgente: chegar a 65% real até amanhã se o escopo e a evidência permitirem; nunca inflar números para cumprir prazo.
 
-**Comece imediatamente consultando o resultado real da build #320 (run 47262193465), confirme o HEAD e corrija/complete o app drawer e o lançamento de apps em display externo. Não reinicie trabalho já concluído e não encerre apenas com recomendações.**
+**Comece imediatamente consultando o resultado real da build #321 (run 47262593493), confirme o HEAD e corrija/complete o app drawer e o lançamento de apps em display externo. Não reinicie trabalho já concluído e não encerre apenas com recomendações.**
 
 
 ## Correção após falha #320
@@ -186,3 +186,8 @@ Incluir em cada checkpoint:
 - Correção enviada #321: commit `944998786c89668adc3f099ef5b26072743ebf4c`, run `47262593493`, queued.
 - Launcher reutiliza ExternalDisplayLaunchPolicy.resolve; manifest queries MAIN/LAUNCHER sem QUERY_ALL_PACKAGES; catálogo carrega sob demanda; app drawer oculto em Presentation.
 - Consultar #321 antes de continuar.
+
+
+## Correção após #320 — 04/12/2026
+
+#320 run 47262193465 falhou na compilação devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch incompatível. #321 commit 944998786c89668adc3f099ef5b26072743ebf4c unificou com resolve(), adicionou manifest queries MAIN/LAUNCHER, adiou catálogo até abrir drawer e ocultou app drawer na Presentation fallback. Run #321 47262593493 ainda precisa de validação integral.
