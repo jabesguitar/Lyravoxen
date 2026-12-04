@@ -137,3 +137,10 @@ O primeiro lote de código após #310 foi agrupado em quatro arquivos (barrament
 ## Aceleração — 04/12/2026
 
 Acelerar significa reduzir retrabalho com commits menores, CI rastreável, diagnóstico de XML, implementação vertical e reutilização de tecnologias nativas/open source; não significa empilhar pushes que cancelam builds. #311: 69/70 unit tests; falha de evento residual no Channel. #312–314 foram canceladas por pushes sucessivos. #315 valida SHA 18044ad9...; aguardar. Pesquisa e sequência de execução em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
+
+
+## Controle de CI para acelerar sem desperdiçar execuções — 04/12/2026
+
+O workflow usa `concurrency.cancel-in-progress: true` por branch. Os commits de código em sequência 350e1e4, 5bc60bb, 9aa5d37 e 18044ad cancelaram as runs #312–314 e deixaram apenas #315 para validação; a correção adicional de teste f6843a2 cancelou #315 e iniciou #316. Isso é esperado pelo contrato do workflow, mas consome tempo e torna a observação confusa.
+
+**Novo procedimento:** agrupar alterações coerentes de código + testes em um único commit vertical; deixar documentação em commits docs-only depois do commit de código, sem editar `android/**` enquanto a CI estiver validando; só iniciar novo lote de código após concluir a run atual, salvo falha crítica que exija cancelamento. Assim a última run cobre exatamente o código final e não há múltiplos builds cancelados.
