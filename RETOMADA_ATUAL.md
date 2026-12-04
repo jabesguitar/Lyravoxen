@@ -1057,3 +1057,11 @@ Auditoria do MainActivity e ExternalDesktopActivity encontrou publicação de sn
 - Build #315 foi cancelada pela chegada da correção determinística de teste; #316 é a validação completa aprovada.
 - Próximo lote: reducer StateFlow atômico + proteção contra overflow + teste concorrente + corrigir texto Help que cita DisplayLink Direct 2.1.0 (release pública observada é v2.0.0, SDK proprietário/ARM64 only). Depois DevicePowerRepository e DesktopRepository.
 - Progresso global continua no último valor validado 42%; não elevar apenas por uma correção de infraestrutura. Recalcular quando roadmap funcional P0/P1 for efetivamente entregue.
+
+
+## Código atual em validação — #317
+
+- Commit: `1a0bbde1b3283f79baa43b5cfe5fa98390044396`.
+- Alterações: reducer com `MutableStateFlow.update`, cálculo de índice com Long e clamp seguro, testes de delta extremo/lista vazia/100 comandos concorrentes; Ajuda corrigida para DisplayLink Direct v2.0.0 e restrições proprietárias ARM64.
+- Build #317 / run `47258413538`: criada e em execução/queued no primeiro poll. Aguardar CI completa antes de considerar aprovada.
+- Último código aprovado continua #316 SHA `f6843a2f65c2bf53028d90c7184f54638129be67`.
