@@ -1,10 +1,27 @@
 package com.lyravoxen.android.data
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import com.lyravoxen.android.data.ExternalDesktopAction
+import com.lyravoxen.android.data.ExternalDesktopActionBus
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ExternalDesktopSessionStoreTest {
+    @Test
+    fun typedDesktopActionsAreDeliveredWithoutRetainingUiOwners() = runBlocking {
+        val expected = ExternalDesktopAction.SelectWorkspace("Bíblia")
+        val received = async(start = CoroutineStart.UNDISPATCHED) {
+            ExternalDesktopActionBus.actions.first()
+        }
+
+        assertEquals(true, ExternalDesktopActionBus.dispatch(expected))
+        assertEquals(expected, received.await())
+    }
+
     @Test
     fun manualDismissalPreventsAutomaticReopenUntilUserTogglesAgain() {
         ExternalDesktopSessionStore.markUserDismissed()

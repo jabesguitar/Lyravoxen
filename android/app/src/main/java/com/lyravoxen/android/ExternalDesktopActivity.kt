@@ -24,6 +24,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.lyravoxen.android.data.DesktopKeyAction
 import com.lyravoxen.android.data.DesktopKeyPolicy
 import com.lyravoxen.android.data.DesktopWorkspace
+import com.lyravoxen.android.data.ExternalDesktopAction
+import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.FrameHealthMonitor
@@ -72,13 +74,13 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         ExternalDesktopSessionStore.update(
             current.copy(currentBlock = index, lyrics = current.blocks[index])
         )
-        ExternalDesktopAudioBridge.onBlockStep?.invoke(delta)
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(delta))
     }
 
     private fun selectSection(section: String) {
         val current = ExternalDesktopSessionStore.snapshot.value
         ExternalDesktopSessionStore.update(current.copy(section = section))
-        ExternalDesktopAudioBridge.onSectionSelected?.invoke(section)
+        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace(section))
     }
 
     private fun toggleAudio() {

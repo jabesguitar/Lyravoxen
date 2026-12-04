@@ -47,6 +47,8 @@ import com.lyravoxen.android.data.AndroidPowerMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.FrameHealthMonitor
+import com.lyravoxen.android.data.ExternalDesktopAction
+import com.lyravoxen.android.data.ExternalDesktopActionBus
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
@@ -995,6 +997,23 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         externalDesktop.start()
         onDispose { externalDesktop.close() }
     }
+    LaunchedEffect(Unit) {
+        ExternalDesktopActionBus.actions.collect { action ->
+            when (action) {
+                is ExternalDesktopAction.SelectWorkspace -> {
+                    selected = Workspace.values().firstOrNull { it.label == action.section }?.name ?: selected
+                }
+                is ExternalDesktopAction.StepLyricsBlock -> {
+                    val blocks = splitStanzas(lyrics)
+                    if (blocks.isNotEmpty()) {
+                        currentBlock = (currentBlock + action.delta).coerceIn(0, blocks.lastIndex)
+                        projectedText = blocks[currentBlock]
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, localAudioUris, selected, title, artist, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         externalDesktop.update(
