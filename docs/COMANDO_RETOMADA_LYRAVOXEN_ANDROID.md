@@ -195,3 +195,7 @@ Incluir em cada checkpoint:
 
 ## Hardware — evidências adicionais
 A pesquisa de 04/12 indica Redmi Note 13 (variante 4G consultada) sem saída de vídeo cabeada; Moto G9 Play USB-C 2.0 e sem A/V out; Moto G7 Play sem A/V out; Moto G32 permanece não confirmado; Samsung 2018 só terá DeX se for modelo compatível como S8/S9/Note8/Note9. Ver fontes e ressalvas em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Não prometer HDMI universal.
+
+
+## CI #321 — status parcial
+Compile Kotlin/Compose e setup do emulador passaram; testes instrumentados de display secundário estão em andamento; APK ainda não gerado. Aguardar status final.
