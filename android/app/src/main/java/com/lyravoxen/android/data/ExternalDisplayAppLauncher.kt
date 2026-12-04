@@ -3,8 +3,9 @@ package com.lyravoxen.android.data
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ActivityOptions
-import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -29,6 +30,11 @@ object ExternalDisplayAppLauncher {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setComponent(ComponentName(app.packageName, app.activityName))
+
+        // Check the component at launch time: catalog results may become stale after uninstall/update.
+        if (!isLaunchableNow(activity, app, intent)) {
+            return ExternalDisplayLaunchResult.APP_NOT_FOUND
+        }
 
         val hasFeature = activity.packageManager.hasSystemFeature(
             PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS
@@ -61,12 +67,34 @@ object ExternalDisplayAppLauncher {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
             activity.startActivity(intent, options.toBundle())
             ExternalDisplayLaunchResult.LAUNCHED
-        } catch (_: android.content.ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             ExternalDisplayLaunchResult.APP_NOT_FOUND
         } catch (_: SecurityException) {
             ExternalDisplayLaunchResult.BLOCKED
         } catch (_: IllegalArgumentException) {
             ExternalDisplayLaunchResult.BLOCKED
         }
+    }
+
+    private fun isLaunchableNow(
+        activity: Activity,
+        app: DesktopLaunchableApp,
+        launchIntent: Intent
+    ): Boolean {
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activity.packageManager.getActivityInfo(
+                    ComponentName(app.packageName, app.activityName),
+                    PackageManager.ComponentInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                activity.packageManager.getActivityInfo(
+                    ComponentName(app.packageName, app.activityName),
+                    0
+                )
+            }
+            activity.packageManager.resolveActivity(launchIntent, 0) != null
+        }.getOrDefault(false)
     }
 }
