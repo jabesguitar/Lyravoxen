@@ -154,7 +154,16 @@ class OfflineRequestStore(context: Context) {
         val kept = records.filter { record ->
             val expired = OfflineRequestPolicy.isExpired(record.expiresAt, now)
             val localFile = managedFile(record.localPath)
-            if (expired) { localFile?.delete(); removed++; false } else localFile?.isFile == true
+            if (expired) {
+                if (localFile?.isFile == true && !hasVerifiedAudio(record)) {
+                    storageErrorMessage = "Uma cópia offline expirada falhou na verificação de integridade e foi preservada para recuperação."
+                    true
+                } else {
+                    localFile?.delete()
+                    removed++
+                    false
+                }
+            } else localFile?.isFile == true
         }
         writeRecords(kept)
         removed
@@ -202,7 +211,14 @@ class OfflineRequestStore(context: Context) {
                 val records = readRecords()
                 val old = records.firstOrNull { it.requestId == requestId }
                 writeRecords(records.filterNot { it.requestId == requestId } + record)
-                old?.let { managedFile(it.localPath)?.delete() }
+                old?.let { previous ->
+                    val previousFile = managedFile(previous.localPath)
+                    if (previousFile?.isFile == true && !hasVerifiedAudio(previous)) {
+                        storageErrorMessage = "A cópia offline anterior de $requestId falhou na verificação de integridade e foi preservada para recuperação."
+                    } else {
+                        previousFile?.delete()
+                    }
+                }
             }
             return record
         } catch (error: Throwable) {

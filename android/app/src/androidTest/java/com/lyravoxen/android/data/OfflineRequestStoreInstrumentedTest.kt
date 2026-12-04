@@ -241,6 +241,61 @@ class OfflineRequestStoreInstrumentedTest {
         assertTrue(audio.isFile)
     }
 
+    @Test
+    fun purgePreservesExpiredTamperedAudioAndItsIndexForRecovery() {
+        val audio = File(root, "expired-tampered.mp3").apply { writeBytes(validMp3()) }
+        val index = privateFile("metadata").apply {
+            writeText(indexJson(audio, expiresAt = 1L))
+        }
+        audio.appendBytes(byteArrayOf(0x11, 0x22))
+
+        assertEquals("An expired but corrupted file must not be silently deleted", 0, store.purgeExpired(now = 2L))
+        assertTrue("Tampered audio must remain available for recovery", audio.isFile)
+        assertTrue("Its index record must remain available for diagnosis", index.readText().contains("request-1"))
+        assertTrue("Integrity failure must be visible", store.storageWarning() != null)
+        assertTrue("Corrupted/expired audio must not be exposed as playable", store.all(now = 2L).isEmpty())
+        assertTrue(audio.isFile)
+    }
+
+    @Test
+    fun replacingTamperedCopyPreservesPreviousBytesAndAcceptsNewVerifiedCopy() {
+        val oldBytes = validMp3()
+        val oldAudio = File(root, "old-tampered.mp3").apply { writeBytes(oldBytes) }
+        privateFile("metadata").writeText(indexJson(oldAudio, expiresAt = System.currentTimeMillis() + DAY_MS))
+        oldAudio.appendBytes(byteArrayOf(0x33, 0x44))
+        val preservedBytes = oldAudio.readBytes()
+
+        val providerContext = InstrumentationRegistry.getInstrumentation().context
+        val sourceUri = Uri.parse("content://${providerContext.packageName}.offline-test-audio/replacement-preserve.mp3")
+        val fixtureResult = providerContext.contentResolver.call(
+            sourceUri,
+            OfflineTestAudioProvider.METHOD_SET_FIXTURE,
+            null,
+            Bundle().apply { putByteArray(OfflineTestAudioProvider.KEY_FIXTURE_BYTES, validMp3()) }
+        )
+        assertTrue("Test provider did not accept audio fixture",
+            fixtureResult?.getBoolean(OfflineTestAudioProvider.KEY_OK) == true)
+
+        try {
+            val result = store.importAudio(
+                requestId = "request-1",
+                title = "Nova cópia íntegra",
+                uri = sourceUri,
+                ttlDays = 14
+            )
+
+            assertTrue("Replacement import should succeed: ${result.exceptionOrNull()?.message}", result.isSuccess)
+            assertTrue("The previous tampered file must be preserved", oldAudio.isFile)
+            assertTrue("The previous tampered bytes must remain unchanged", oldAudio.readBytes().contentEquals(preservedBytes))
+            assertTrue("The replacement must point to a different file", result.getOrThrow().localPath != oldAudio.absolutePath)
+            assertEquals(sha256(validMp3()), result.getOrThrow().sha256)
+            assertEquals(1, store.all().size)
+            assertTrue("New verified copy must be playable", File(result.getOrThrow().localPath).isFile)
+        } finally {
+            providerContext.contentResolver.call(sourceUri, OfflineTestAudioProvider.METHOD_CLEAR_FIXTURE, null, null)
+        }
+    }
+
     private fun privateFile(fieldName: String): File {
         val field = OfflineRequestStore::class.java.getDeclaredField(fieldName)
         field.isAccessible = true
