@@ -27,7 +27,7 @@ data class DesktopPerformanceProfile(
     val supportsWideGamut: Boolean,
     val reduceVisualEffects: Boolean,
     val preloadAppIcons: Boolean,
-    val maxVisibleAppIcons:Int,
+    val maxVisibleAppIcons: Int,
     val iconCacheEntries: Int,
     val maxConcurrentVisualTasks: Int,
     val deferNonEssentialWork: Boolean,
@@ -37,25 +37,64 @@ data class DesktopPerformanceProfile(
         fun detect(context: Context): DesktopPerformanceProfile {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            val memoryInfo = ActivityManager.MemoryInfo().also(manager::`z”öäÚ"wË)
+            val memoryInfo = ActityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
             val lowRam = manager.isLowRamDevice
             val memoryClass = manager.memoryClass
             val largeMemoryClass = manager.largeMemoryClass
-            val apiLevel = Build.VERSION.SDK_INTàò[⁄Y€ò[»H\⁄›‹\ôÿ\ôT⁄Y€ò[ à›[ò[SXàHY[[‹ûR[ôõÀù›[Y[Kù”YXöXû]\ 
-Kà›‘ò[Q]öXŸHH›‘ò[KàY[[‹ûP€\‹”XàHY[[‹ûP€\‹Àà]òZ[XõTò[SXàHY[[‹ûR[ôõÀò]òZ[Y[Kù”YXöXû]\ 
-Kà›”Y[[‹ûHHY[[‹ûR[ôõÀõ›”Y[[‹ûKà\S]ô[H\S]ô[à\õX[›]\»HôXY\õX[›]\ \€€ù^\S]ô[
-Kà\õX[XYõ€€HHôXY\õX[XYõ€€J\€€ù^\S]ô[
-Bà
-Bàò[X⁄\⁄[€àH\⁄›‹\ôõ‹õX[òŸT€XﬁKúô\€€ôJ⁄Y€ò[ Bàô]\õà\⁄›‹\ôõ‹õX[òŸTõŸö[JàY\àHX⁄\⁄[€ãùY\ãà›‘ò[Q]öXŸHH›‘ò[Kà›[ò[SXàH⁄Y€ò[Àù›[ò[SXãà]òZ[XõTò[SXàH⁄Y€ò[Àò]òZ[XõTò[SXãà›”Y[[‹ûHHY[[‹ûR[ôõÀõ›”Y[[‹ûKàY[[‹ûP€\‹”XàHY[[‹ûP€\‹Àà\ôŸSY[[‹ûP€\‹”XàH\ôŸSY[[‹ûP€\‹Àà\S]ô[H\S]ô[à›\‹ù’⁄YQÿ[]]H\S]ô[èHùZ[ïëTî“S”ó–”—TÀì»	âÇà\€€ù^úô\€›\òŸ\Àò€€ôöY›\ò][€ãö\‘ÿ‹ôY[ï⁄YP€€‹ëÿ[]]àôYXŸUö\›X[YôôX›»HX⁄\⁄[€ãòùYŸ]úôYXŸUö\›X[YôôX›Ààô[ÿY\X€€ú»HX⁄\⁄[€ãòùYŸ]úô[ÿY\X€€úÀàX^ö\⁄XõP\X€€ú»HX⁄\⁄[€ãòùYŸ]õX^ö\⁄XõP\X€€úÀàX€€êÿX⁄Q[ùöY\»HX⁄\⁄[€ãòùYŸ]öX€€êÿX⁄Q[ùöY\ÀàX^€€ò›\úô[ùö\›X[\⁄‹»HX⁄\⁄[€ãòùYŸ]õX^€€ò›\úô[ùö\›X[\⁄‹ÀàYô\ìõ€ë\‹Ÿ[ùX[€‹ö»HX⁄\⁄[€ãòùYŸ]ôYô\ìõ€ë\‹Ÿ[ùX[€‹öÀà\õX[ô\‹›\ôHHX⁄\⁄[€ãù\õX[ô\‹›\ôBà
-BàBÇàö]ò]Hù[à€ôÀù”YXöXû]\ 
-Nà[ùBà
-\Àò€Ÿ\òŸP]X\›
-
-H»QPíPñUJKò€Ÿ\òŸP][‹›
-[ùìPV’êSQKù”€ô 
-JKù“[ù
+            val apiLevel = Build.VERSION.SDK_INT
+            val signals = DesktopHardwareSignals(
+                totalRamMb = memoryInfo.totalMem.toMebibytes(),
+                lowRamDevice = lowRam,
+                memoryClassMb = memoryClass,
+                availableRamMb = memoryInfo.availMem.toMebibytes(),
+                lowMemory = memoryInfo.lowMemory,
+                apiLevel = apiLevel,
+                thermalStatus = readThermalStatus(appContext, apiLevel),
+                thermalHeadroom = readThermalHeadroom(appContext, apiLevel)
+            )
+            val decision = DesktopPerformancePolicy.resolve(signals)
+            return DesktopPerformanceProfile(
+                tier = decision.tier,
+                lowRamDevice = lowRam,
+                totalRamMb = signals.totalRamMb,
+                availableRamMb = signals.availableRamMb,
+                lowMemory = memoryInfo.lowMemory,
+                memoryClassMb = memoryClass,
+                largeMemoryClassMb = largeMemoryClass,
+                apiLevel = apiLevel,
+                supportsWideGamut = apiLevel >= Build.VERSION_CODES.O &&
+                    appContext.resources.configuration.isScreenWideColorGamut,
+                reduceVisualEffects = decision.budget.reduceVisualEffects,
+                preloadAppIcons = decision.budget.preloadAppIcons,
+                maxVisibleAppIcons = decision.budget.maxVisibleAppIcons,
+                iconCacheEntries = decision.budget.iconCacheEntries,
+                maxConcurrentVisualTasks = decision.budget.maxConcurrentVisualTasks,
+                deferNonEssentialWork = decision.budget.deferNonEssentialWork,
+                thermalPressure = decision.thermalPressure
+            )
+        }
 
-BÇàö]ò]Hù[àôXY\õX[›]\ €€ù^à€€ù^\S]ô[à[ù
-Nà[ù»¬àYà
-\S]ô[ùZ[ïëTî“S”ó–”—TÀîJHô]\õàù[àô]\õàù[êÿ]⁄[ô»¬à
-€€ù^ôŸ]
+        private fun Long.toMebibytes(): Int =
+            (this.coerceAtLeast(0L) / MEBIBYTE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+        private fun readThermalStatus(context: Context, apiLevel: Int): Int? {
+            if (apiLevel < Build.VERSION_CODES.Q) return null
+            return runCatching {
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
+            }.getOrNull()
+        }
+
+        private fun readThermalHeadroom(context: Context, apiLevel: Int): Float? {
+            if (apiLevel < Build.VERSION_CODES.R) return null
+            return runCatching {
+                // One detection-time snapshot only. Runtime thermal updates come from the
+                // process-scoped PowerManager status listener; never poll headroom in a loop.
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .getThermalHeadroom(0)
+                    .takeIf { it.isFinite() && it >= 0f }
+            }.getOrNull()
+        }
+
+        private const val MEBIBYTE - 1024L, 1024L
+    }
+}
