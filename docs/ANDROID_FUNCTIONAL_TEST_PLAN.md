@@ -588,3 +588,13 @@ Esses testes ainda não existem e não estão aprovados.
 - Não declarar ideia como aprovada sem confirmação do usuário.
 - Meta de +5,00 p.p. funcional líquido/validado por conversa permanece obrigatória; não inventar. Global oficial permanece 42,00% até reconciliação dos pesos individuais e aceite funcional. Ganho funcional aceito nesta conversa até agora: 0,00 p.p. (CI #382 aprovada, novos lotes aguardam CI #388).
 
+
+
+## ACHADO PARA O PRÓXIMO LOTE — revisar exceções dos fluxos de gravação/importação
+
+A revisão estática após introduzir `allStrict()` identificou que alguns fluxos UI de save/import fazem `withContext(IO) { save/import Result + allStrict() }` sem envolver o bloco externo inteiro em `runCatching`/tratamento equivalente e sem `finally` para zerar `offlineBusyId`. Como `allStrict()` agora propaga falhas de índice (intencionalmente), uma falha no readback pode escapar da coroutine e deixar o estado ocupado preso. A CI #388 deve validar compilação/testes; mesmo se passar, isso é um problema de tratamento de erro a corrigir no lote seguinte.
+- Centralizar save/import/remove/refresh em helpers suspendentes com resultado explícito (operação de mídia + catálogo relido estritamente).
+- Sempre limpar `offlineBusyId` em `finally`.
+- Atualizar `offlineCopies` somente após leitura estrita confirmada.
+- Se arquivo foi gravado mas o readback falhar, informar que a gravação não pôde ser confirmada e preservar dados; não declarar falha como se o arquivo tivesse sido removido.
+- Adicionar testes para readback falho após save/import/remove e estado de loading sempre liberado.
