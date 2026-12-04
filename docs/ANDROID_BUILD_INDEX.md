@@ -1609,3 +1609,13 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - Correção inicial de foco commit `2bdd7a5e618f5830e6b71bc5206d2d35af64b7e1`: `DesktopRailItem` usa alvo explícito `.focusable()` antes de `.clickable()`; pendente CI.
 - Ajuste de contrato/teste commit `6e5798e598c9bb595913b0746a5283f5669d7691` e teste de entrega pendente commit `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`. Ainda não há run associada disponível no momento deste checkpoint; verificar HEAD e Actions.
 - Progresso funcional aceito permanece 42%; ganho desta conversa = 0 p.p. Até CI verde, não creditar Start, foco, Pedidos/Offline ou cache adaptativo.
+
+
+## 04/12/2026 — CI #368 e correção atômica #369
+
+- #368 / run `47382783994`, SHA `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`: FAILURE na compilação de produção, antes dos testes.
+- Erro exato: `ExternalDesktopController.kt:1048:18 Unresolved reference 'focusable'`. Motivo: extensão `Modifier.focusable` foi adicionada sem import `androidx.compose.foundation.focusable`.
+- APK e testes instrumentados foram SKIPPED; artifact de relatório não foi gerado nesta run.
+- Correção consolidada no commit `2b12bba9774b75588c94118430e30d70e99c3858`: import correto incluído e ações de Pedidos reorganizadas em duas linhas com largura ponderada, deixando `Salvar offline` acessível sem disputar espaço com as outras ações.
+- CI #369 / run `47383372414` para SHA `2b12bba9774b75588c94118430e30d70e99c3858`: em andamento na última consulta; SDK instalado; pacote de emulador ainda em instalação. Compilação, instrumentação e APK ainda não começaram.
+- Progresso funcional permanece 42%, ganho validado da conversa 0,00 p.p.; nenhuma feature recebeu gate verde nesta etapa.
