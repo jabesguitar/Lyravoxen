@@ -1,3 +1,55 @@
+# Checkpoint atualizado — 04/12/2026 — #321 validada / #325 pendente
+
+## Branch e restrições
+- Repository jabesguitar/Lyravoxen; branch feature/android-foundation.
+- HEAD de código conhecido: 5beb17368b9f4b8303081eaa2b519331dd750f69.
+- Não alterar main, Windows/PC ou merge.
+
+## #321 fechada
+- Run 47262593493 / SHA 944998786c89668adc3f099ef5b26072743ebf4c: SUCCESS.
+- 78 unit +25 instrumented =103/103; zero failures/errors/skipped.
+- APK artifact 15806474323; ZIP 16.721.914 bytes; ZIP SHA fc2cf20a34256bded1732c278eee8cd99a378705fc2ed17d5817c7b20adebeb9.
+- APK interno 17.420.476 bytes; SHA256 a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1.
+- Reports artifact 15807887847; ZIP 111.889 bytes; SHA d76fef18af645e471cb8aad8cb125811394122983aa50d0ac282965aaca9bc96.
+- Artifacts expiram em 18/12/2026. Emulador API35; nenhum hardware físico validado.
+
+## Lote posterior #321
+- c123d40: DesktopPerformanceProfile LITE/BALANCED/PREMIUM.
+- 93cadfb: 3 testes.
+- 8718a06: revalidação PackageManager antes de launch.
+- 5beb173: ajuste de critério Premium.
+- #322–324 canceladas; #325/run47265793373 estava in_progress em compile/unit na última consulta.
+- O perfil ainda não está integrado à UI; largeMemoryClass deve ser refinado contra RAM física.
+
+## Estado e pendências
+- Drawer/catalogue CI aprovado, porém app-third-party launch/return e áudio na troca pendentes.
+- DesktopWorkspace externo é resumido; MainPanel não migrado.
+- StateFlow/reducer cobre workspace/bloco; updates completos obsoletos ainda podem sobrescrever campos de áudio.
+- P0: DesktopRepository/DesktopUiState com ações e patches por domínio; preservar única LocalAudioService/MediaSession/ExoPlayer.
+- Dock/Start/favorites/clock/status/accessibility incompletos.
+- Otimizar catálogo com ícones lazy e cache limitado.
+- Compatibilidade DP Alt Mode/USB-C por modelo/SKU, não presumir em todo aparelho.
+
+## Preview
+- Guia docs/ANDROID_PREVIEW_GUIDE.md.
+- Appetize upload manual https://appetize.io/upload. Não há sessão automática.
+- Web emulator não valida HDMI/DP Alt Mode nem Activity real em display secundário; Firebase Device Streaming é alternativa via Android Studio/cotas.
+
+## Progresso
+- Global 42% concluído /58% restante, último valor reconciliado.
+- Fases últimas registradas P0 57%, P1 45%, P2 23%, P3 0%, não recalculadas.
+- P3 hardware físico 0%; não declarar 65%.
+
+## Próxima ordem
+1. Fechar #325, extrair logs/relatórios/APK/hash.
+2. Revisar tier com RAM física e policy pura/testável.
+3. Integrar perfil à UI e lazy icons.
+4. Implementar DesktopRepository/DesktopUiState e evitar snapshot overwrite.
+5. Dock/Start/favorites/clock/status/busca/accessibility.
+6. Teste real app launch/return e áudio único.
+7. Migrar MainPanel/domínios ao desktop externo.
+8. CI vertical e atualizar registros.
+
 # Checkpoint — Lyravoxen Android + Desktop — 04/12/2026
 
 ## Estado do repositório
