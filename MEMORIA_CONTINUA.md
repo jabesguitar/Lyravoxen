@@ -1636,3 +1636,25 @@ Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumen
 - Commit `75d0ba7be33f867f6f7857552d58c6bda1165b3f` corrigiu a quebra de linha e restaurou a declaração `root` em linha separada; o conteúdo foi relido no GitHub.
 - Build #254 / run 47212056124 / commit `75d0ba7` é a validação ativa da correção. Até a última consulta, setup concluído e compilação Kotlin/layout em andamento; instrumentação e APK ainda não aprovados.
 - Não declarar APK novo nem testes instrumentados verdes até run #254 concluir, relatórios XML serem verificados e artifact APK existir.
+
+
+## Atualização — Build #254 aprovado e auditoria pós-CI (03/12/2026)
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47212056124 — build #254 — `completed / success`.
+- Commit de código validado: `75d0ba7be33f867f6f7857552d58c6bda1165b3f`; checkout do job confirmou a branch `feature/android-foundation` e exatamente esse SHA.
+- Job Build Android APK ID `144631745452`: compile Kotlin/layout, emulador secondary-display, instrumentação, assembleDebug e uploads concluídos.
+- XMLs inspecionados diretamente no artifact de relatórios: 50/50 unitários e 17/17 instrumentados; zero failures, errors ou skipped. Os 17 instrumentados incluem AsyncPersistenceInstrumentedTest (2), ExternalDesktopController (1), OfflineRequestCleanupWorker (1), OfflineRequestStore (10) e RequestTokenVault (3).
+- Testes novos de persistência confirmam concorrência de gravações, schema preservado, dedupe/cloudVersion; os testes offline cobrem integridade, recuperação de índice, confinamento de paths e TTL; Keystore cobre migração e ausência de plaintext.
+- APK artifact: `Lyravoxen-Android-APK-debug`, ID `15777249784`, ZIP 15.780.234 bytes. APK interno extraído: 16.411.414 bytes; SHA-256 `2643c704260df56a70e1417e56ed1da82719216ee9e45a6bee00dfa6be662977`. Reports artifact: ID `15779835043`, ZIP 104.107 bytes. Ambos com retenção informada até 17/12/2026.
+- Aprovação válida para CI/emulador. Não equivale a release assinado, inspeção de instalação em aparelhos físicos ou homologação DeX real.
+- O log tem avisos não bloqueantes: setup-java@v4 deprecated e actions ainda direcionadas a Node 20 sendo executadas com Node 24. Registrar como manutenção futura do workflow Android; não alterar workflow nesta etapa.
+- Nenhuma alteração de código após `75d0ba7` foi feita nesta continuação; nenhuma alteração em main/Windows e nenhum merge.
+
+
+### Estado técnico encontrado após #254
+- MainActivity mantém StrictMode apenas em builds debuggable, detectando disk reads/writes e network na main thread com penaltyLog.
+- Ainda há SharedPreferences síncrono em composição/inicialização e apply() em callbacks de UI (tema, endereço/PIN, flags, TTL, fila/URIs); mapear todos os call sites antes de migrar. Não mudar schema nem fazer migração destrutiva.
+- AndroidPowerMonitor usa BroadcastReceiver e listener térmico; DevicePowerPolicy ainda classifica diretamente thermalStatus >= MODERATE e bateria <=20%, sem histerese nem thermal headroom. Isso é primeira camada, não Thermal Guardian completo.
+- ExternalDesktopController permanece Presentation vinculada ao lifecycle da Activity hospedeira e chama dismissPresentation em ON_STOP. O requisito de telefone livre enquanto desktop externo permanece ativo ainda não está cumprido.
+- LocalAudioService já mantém ExoPlayer + MediaSession em MediaSessionService; preservar esse isolamento. Não recriar player em rotação/troca de display.
+- Manifest ainda declara MainActivity e LocalAudioService; não existe ExternalDesktopActivity declarada no HEAD validado.
