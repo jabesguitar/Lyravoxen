@@ -94,3 +94,7 @@ Na nova conversa, executar o protocolo de leitura de `RETOMADA_ATUAL.md`, `MEMOR
 ## Documento técnico da próxima etapa P0-03
 
 A arquitetura da Activity externa API26+ e fallback Presentation API23–25 foi detalhada em [ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md](ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md). O documento registra API/feature checks, segurança de lançamento em display, StateFlow/event bridge, MediaController único, lifecycle, fallback e testes. Ainda não implementado; não remover Presentation antes de CI e testes verdes.
+
+## Plano de homologação funcional
+
+Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
