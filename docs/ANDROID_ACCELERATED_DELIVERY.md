@@ -133,3 +133,7 @@ Os logs D8/R8 9.1.31 repetiam falhas ao reescrever metadados Kotlin 2.5.0. A mat
 
 O primeiro lote de código após #310 foi agrupado em quatro arquivos (barramento, store, Activity externa e testes) e submetido em um único commit de código. Run #311 acionado automaticamente. A etapa de instalação do Android Emulator concluiu SUCCESS e Gradle setup está em andamento. Próximo checkpoint de aceitação é compile + unit tests + 24 instrumentados + APK. Não disparar CI adicional enquanto #311 não concluir.
 
+
+## Aceleração — 04/12/2026
+
+Acelerar significa reduzir retrabalho com commits menores, CI rastreável, diagnóstico de XML, implementação vertical e reutilização de tecnologias nativas/open source; não significa empilhar pushes que cancelam builds. #311: 69/70 unit tests; falha de evento residual no Channel. #312–314 foram canceladas por pushes sucessivos. #315 valida SHA 18044ad9...; aguardar. Pesquisa e sequência de execução em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
