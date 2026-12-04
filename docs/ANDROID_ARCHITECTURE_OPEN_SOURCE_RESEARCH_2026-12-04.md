@@ -418,3 +418,8 @@ A presença de `arm64-v8a` é necessária para avaliar DisplayLink Direct; não 
 ## 14.1 Atualização após #316 e código #317
 
 #316 validou 95/95 testes e gerou APK. O commit #317 endurece o reducer com `MutableStateFlow.update`, aritmética Long para evitar overflow e testes concorrentes/extremos/lista vazia. O Help in-app agora informa corretamente DisplayLink Direct v2.0.0, proprietário/fechado e ARM64-only, sem sugerir que é open source ou que a integração foi aprovada. Build #317 precisa ficar verde antes de continuar.
+
+
+### 13.2 Monitor durante áudio em segundo plano
+
+Para cumprir o requisito de estabilidade quando o áudio continua tocando com as telas pausadas, o futuro `DevicePowerRepository` deve permitir que `LocalAudioService` mantenha uma lease enquanto o player estiver efetivamente reproduzindo (e libere ao pausar/parar/destruir o serviço). O contador ref-counted deve unificar MainActivity, ExternalDesktopActivity, Presentation host e LocalAudioService em um único AndroidPowerMonitor, sem criar receivers duplicados. O monitor não pode interromper playback nem segurar o serviço de áudio acordado por conta própria; apenas observa estado térmico/energia enquanto outro componente já mantém a aplicação ativa.
