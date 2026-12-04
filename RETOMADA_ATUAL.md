@@ -1010,3 +1010,14 @@ Base histórica: 04/12/2026, code validado #310 32c8e0c, run 47254342528. Estado
 - Build #315, run 47256821876, valida SHA 18044ad9...; status em andamento no checkpoint. Builds #312–314 canceladas por commits sucessivos.
 - Não elevar o progresso global além do último validado de 42% até CI verde. Meta do usuário: avançar até pelo menos 65% real, sem reduzir testes.
 - Próximo: fechar #315, corrigir por XML se necessário, depois criar DesktopRepository/Application-scoped DesktopUiState e migrar fluxos verticais. Consultar o novo documento de arquitetura/open source.
+
+
+## Estado confirmado ao fim da atualização — 04/12/2026
+
+- **HEAD documental atual:** `02cb494106469760952e1b0e8ba9e089bbc61799`.
+- **Código em validação:** `18044ad9f3424f93a320228279cecc7e48b7aece`.
+- **Build #315:** run `47256821876`; API GitHub ainda retorna `in_progress`, step 7 (compile + unit tests) em andamento. Sem artifacts ainda. Não declarar sucesso.
+- **Build #310 reanalisada:** 68 unitários + 24 instrumentados = 92/92 aprovados.
+- **Build #311 reanalisada:** 69/70 unitários; uma falha causada por evento residual do Channel buffered; Kotlin compilou; instrumentação/APK não executados.
+- **Pesquisa:** `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md` contém stack observada, links oficiais/open source, decisões de adoção/descarte, arquitetura alvo, comandos, roadmap, riscos e progresso.
+- **Progresso global:** último valor validado 42%. Mantido congelado até #315 verde e conclusão de fatias funcionais mensuráveis.
