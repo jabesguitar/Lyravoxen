@@ -330,3 +330,10 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Resultado e casos acrescentados — 04/12/2026
 #327: 81 testes unitários + 25 instrumentados =106/106, zero falhas/erros/ignorados; API35 emulator secondary display. Não substitui ensaio físico de USB-C/DP Alt Mode/HDMI/adaptador/monitor/OEM.
 Lote A inclui 11 testes puros: limites provisórios 3071/3072 e 6143/6144 MiB, low-RAM override, lowMemory, availableRam boundary 511/512 MiB, memoryClass auxiliar, thermal status/headroom, API sem thermal e NaN. 11/11 executados localmente; aguardando CI #331 para confirmação Gradle.
+
+
+## CI #331 e correção #332
+#331 falhou em compilação de teste por token corrompido na linha 130 de DesktopPerformanceProfileTest.kt; produção Kotlin compilou. A correção reescreveu o teste integralmente em UTF-8 e adicionou verificações de RAM zero/negativa e pressão no perfil LITE, totalizando 13 testes. #332 valida o commit f86c1de e deve confirmar unit tests, instrumentação e APK antes de aprovar o lote A.
+
+## Regra de lote
+Agrupar casos de teste por funcionalidade e risco; validar o conjunto completo em uma CI por lote; não apagar testes existentes para obter verde.
