@@ -1,0 +1,80 @@
+# LYRAVOXEN ANDROID / DESKTOP DeX — CHECKPOINT 04/12/2026
+
+## Ponto exato
+- Repositório: https://github.com/jabesguitar/Lyravoxen
+- Branch: `feature/android-foundation`
+- Não alterar `main`, Windows ou workflows Windows; não fazer merge.
+- minSdk 23; sem root, Shizuku ou serviços pagos.
+- Último build verde comprovado: #254 / run 47212056124 / código `75d0ba7be33f867f6f7857552d58c6bda1165b3f`.
+- #254: 50/50 testes unitários + 17/17 instrumentados; 0 failures, 0 errors, 0 skipped; APK artifact 15777249784; reports artifact 15779835043.
+
+## Build #255 — pendente na última consulta
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47239595317
+- Commit: `776d6443b4609d568e43059d9978a5885ad3affa`
+- Mudança: em `playOfflineCopy()`, `File(copy.localPath).isFile` foi movido para `withContext(Dispatchers.IO)`; o MediaController continua sendo usado na coroutine de UI depois da verificação.
+- Última resposta Actions: status `in_progress`, sem artifacts publicados.
+- Próximo gate: conferir jobs/steps, XMLs unitários e instrumentados, APK artifact, instalar/inspecionar APK se possível. Não declarar build verde antes do fim.
+
+## Código novo enviado nesta continuação — Thermal Guardian
+- `4ababb954d582be555e0cab8c27cda8f7eaf261d`: DevicePowerPolicy + ThermalGuardHysteresis.
+- `90bf3e244746404068976d9e40f1b3b084861ba8`: testes JUnit para política e histerese.
+- `d048d39955e1c4efa18d63b9faab0699d2bd3200`: integração com AndroidPowerMonitor.
+- `27d824c43afbd4555abcbbb5859f4a6b478a22c8`: retomar reavaliação de cooldown após restart do monitor.
+- `194d96289fb5a1a397fd9b143063c83d32855748`: corrigir EXIT_STATUS_RANGE para val, porque IntRange não pode ser const val.
+- Comportamento: entra imediatamente em status térmico >= MODERATE; só sai após 30 segundos contínuos em NONE/LIGHT; reaquecimento reinicia cooldown; estado desconhecido não remove proteção. Um único Handler delayed, sem polling contínuo.
+- Testes escritos: entrada, cooldown, reaquecimento, unknown, relógio não monotônico, cooldown zero e policy explicit state.
+- Verificação auxiliar local: kotlinc 1.9.0 compilou política pura e harness manual passou 10 assertions. Isso NÃO substitui Gradle, Kotlin 2.5, JUnit ou Android CI.
+- CI específico desses commits ainda não apareceu no endpoint de runs. #255 valida apenas 776d644, não os commits térmicos. Exigir CI no HEAD com 194d962 antes de considerar a camada validada.
+
+## Achados de auditoria
+### SharedPreferences em MainActivity
+Arquivo: `android/app/src/main/java/com/lyravoxen/android/MainActivity.kt`.
+Preferências identificadas:
+- `light` boolean
+- `pc_address` string
+- `pc_pin` string — sensível; threat review antes de migrar
+- `offline_request_ttl_days` int (7/14/30)
+- `requests_url` string
+- `requests_auto` boolean
+- `local_audio_uris` string
+- `local_audio_name` string
+
+Reads são síncronos na inicialização/composição; gravações usam apply() em callbacks. Token de Pedidos continua no Android Keystore/RequestTokenVault, separado das preferências. Antes de DataStore, buscar call sites no módulo inteiro, preservar grants SAF e criar testes de migração/upgrade/rollback.
+
+### Desktop externo
+- ExternalDesktopController ainda é Presentation vinculada ao lifecycle da MainActivity e fecha em Activity.ON_STOP.
+- Manifest ainda não declara ExternalDesktopActivity.
+- API26+: usar feature detection FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e ActivityOptions.setLaunchDisplayId; capturar rejeição do sistema/OEM.
+- API23–25: Presentation como fallback, sem prometer independência total do lifecycle.
+- Separar estado via repository/StateFlow; nunca compartilhar View/ComposeView/Window/LifecycleOwner entre Activities.
+- Único ExoPlayer/MediaSession continua em LocalAudioService/MediaSessionService; cada Activity conecta via MediaController.
+
+### Áudio
+- LocalAudioService mantém ExoPlayer e MediaSession em MediaSessionService. Preservar esse desenho e testar alternância telefone/desktop sem recriar player.
+- Documentação oficial: https://developer.android.com/media/media3/session/background-playback
+
+## Pesquisa técnica registrada
+Documento: [ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md](ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md)
+- android/performance-samples (Apache-2.0): JankStats, Macrobenchmark, Microbenchmark, Baseline Profiles, Compose recomposition tracing.
+- androidx/media: código-fonte oficial Media3.
+- Preferences DataStore 1.2.1 estável e SharedPreferencesMigration.
+- ActivityOptions.setLaunchDisplayId API26; multi-window/desktop windowing depende do sistema/OEM.
+- Thermal headroom API30; getThermalHeadroomThresholds API35, preferir thresholds OEM; NaN = unsupported.
+- ComponentCallbacks2 para liberar somente caches reconstruíveis.
+
+## Próximas etapas em sequência
+1. Fechar #255 e verificar XML + APK.
+2. Disparar/obter CI do HEAD térmico e corrigir falhas concretas.
+3. Completar Thermal Guardian: headroom API30+ e thresholds OEM API35, sampling conservador (não exceder uma chamada por 10s em implementações antigas; NaN como unsupported).
+4. Freeze Guardian: StrictMode já existe; adicionar observabilidade JankStats/FrameTimeline e diagnóstico Perfetto; Macrobenchmark para startup e fluxos principais.
+5. Preferences DataStore migration com testes de compatibilidade, preservando PIN e URIs SAF.
+6. Memory Guardian: ComponentCallbacks2 e limites de cache, sem tocar player nem arquivos persistidos.
+7. ExternalDesktopActivity API26+ com fallback Presentation API23–25 e teste de lifecycle/hotplug.
+8. Media3 stress test 30–120 min, Adaptive Rendering, USB/rede/recovery, ApplicationExitInfo e Baseline Profiles.
+9. Homologação física em Moto G32, Redmi Note 13, Moto G9 Play, Moto G7 Play e Samsung antigo quando disponíveis; HDMI/dock/USB real.
+
+## Critério de autonomia
+Não parar por pequenas incertezas ou etapas rotineiras. Tomar decisões técnicas reversíveis e documentar. Pausar só por risco de perda de dados, segurança/privacidade, licença, decisão irreversível, ou dependência real de hardware/credencial/ação do usuário.
+
+## Comando para próxima conversa
+CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX A PARTIR DO HEAD REAL DE feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md, docs/ANDROID_IO_MAIN_THREAD_AUDIT_2026-12-03.md, docs/ANDROID_BUILD_INDEX.md e docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md e este checkpoint. Primeiro feche build #255/run 47239595317 para 776d6443b4609d568e43059d9978a5885ad3affa: verificar conclusão, XMLs e APK artifact. Depois obter CI para commits Thermal Guardian até 194d96289fb5a1a397fd9b143063c83d32855748 (o #255 não valida esses commits). ThermalGuardHysteresis foi implementado com entrada imediata >=MODERATE, saída após 30s NONE/LIGHT, reaquecimento reinicia cooldown, unknown mantém proteção; harness local Kotlin 1.9.0 passou 10 assertions, mas CI Android/JUnit ainda pendente. Em seguida continuar DataStore audit/migration, Freeze Guardian com JankStats/Perfetto/Macrobenchmark, Memory Guardian, ExternalDesktopActivity API26+ com Presentation fallback API23–25, Media3 continuidade, Adaptive Rendering, USB/rede/recovery e profiling. Preservar minSdk23, áudio/MediaSession, fila, letras/sync, Bíblia, Pedidos/ACKs, Biblioteca Offline. Não tocar main/Windows, não fazer merge, sem root/Shizuku/serviços pagos. Não reconstruir; avançar com autonomia e atualizar MDs a cada etapa; parar só por risco factual, destrutivo ou decisão irreversível.
