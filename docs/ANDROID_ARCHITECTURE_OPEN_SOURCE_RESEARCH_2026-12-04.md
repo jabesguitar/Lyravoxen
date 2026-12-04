@@ -356,3 +356,30 @@ flowchart LR
 ```
 
 Este é o destino arquitetural, não uma declaração de que todas as setas já estão implementadas. Hoje há reducer/StateFlow parcial para workspace e bloco de letra; DesktopRepository completo e DevicePowerRepository seguem pendentes.
+
+
+### 7.2 Comandos de diagnóstico de travamento e display
+
+```bash
+# Capturar ANR, crashes, frames e eventos do monitor externo
+adb logcat -c
+adb logcat -v threadtime AndroidRuntime:E ActivityManager:E InputDispatcher:W LyravoxenFrameHealth:D LyravoxenExternalFrameHealth:D '*:S'
+
+# Estado de displays, janelas, input e memória
+adb shell dumpsys display
+adb shell dumpsys window displays
+adb shell dumpsys input
+adb shell dumpsys activity activities
+adb shell dumpsys meminfo com.lyravoxen.android
+
+# Estado de sessão de áudio e energia
+adb shell dumpsys media_session
+adb shell dumpsys power
+adb shell dumpsys thermalservice
+adb shell dumpsys batterystats --charged
+
+# Bugreport completo para falha que não aparece no logcat
+adb bugreport lyravoxen-bugreport.zip
+```
+
+Não coletar ou compartilhar bugreports/logs sem revisar dados pessoais, nomes de redes, tokens, endereços IP e outros segredos. O APK release não deve imprimir tokens, URLs com chave ou conteúdo privado.
