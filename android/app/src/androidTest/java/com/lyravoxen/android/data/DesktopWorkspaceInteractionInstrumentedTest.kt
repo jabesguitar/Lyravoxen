@@ -76,7 +76,7 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         composeRule.onNodeWithTag("desktop-rail-Apps").performClick()
         val appNode = composeRule.onNodeWithTag("desktop-app-${app.componentName}")
         appNode.assertIsDisplayed()
-        appNode.performMouseInput { click(MouseButton.Secondary) }
+        appNode.performMouseInput { click(button = MouseButton.Secondary) }
         composeRule.onNodeWithText("Abrir aplicativo").assertIsDisplayed()
     }
 
