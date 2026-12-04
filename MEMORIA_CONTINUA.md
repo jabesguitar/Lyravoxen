@@ -2163,3 +2163,6 @@ Build #316 (run 47257311688) validou SHA f6843a2f65c2bf53028d90c7184f54638129be6
 ## 04/12/2026 — lote #317 enviado
 
 Commit `1a0bbde1b3283f79baa43b5cfe5fa98390044396`: reducer StateFlow agora usa update atômico, índice calculado com Long para impedir overflow, testes concorrentes (100 ações), extremos e blocos vazios. Texto de Ajuda corrigido para DisplayLink Direct v2.0.0 proprietário/ARM64-only, sem integração. Run #317 `47258413538` criada e em validação. Última build aprovada #316: 95/95.
+
+## Continuidade
+O comando integral para a próxima conversa foi gravado em `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`; manter esse arquivo atualizado ao concluir novas etapas.
