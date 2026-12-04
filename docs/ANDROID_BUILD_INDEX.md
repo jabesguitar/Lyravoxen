@@ -1647,3 +1647,11 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - APK build/upload SKIPPED por causa do único teste falho.
 - Test report artifact `15866210821`, 241.293 bytes, ZIP SHA-256 `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`.
 - Correção enviada no commit `cfb1f030c1051d66c3be15117d14fc563f411704`: `DesktopRailItem` intercepta KeyUp Enter no focus node explícito e chama a ação, mantendo foco e clique. CI #370 foi disparada para esse commit; aguardar resultado.
+
+
+## CI #370 e lote #371
+
+- #370 / run `47384761587`, SHA `cfb1f030c1051d66c3be15117d14fc563f411704`: falha de compilação antes de testes. Erros: `ExternalDesktopController.kt:1056:31 Unresolved reference 'type'` e `1056:67 Unresolved reference 'key'`. As propriedades de KeyEvent são extensões e exigem imports `androidx.compose.ui.input.key.type` e `androidx.compose.ui.input.key.key`.
+- #371 / run `47385263059`, SHA `76a0ad206919149ca2ce4975dbef8e54917921c5`: corrige esses imports e integra o gate de readiness para comandos Requests/Offline + dois testes unitários. Run recém-iniciada; checkout em andamento, ainda sem compile/instrumentação.
+- Commit #371 também adiciona `ExternalDesktopCommandReadiness`: Open/Prepare/Add/Save aguardam inbox; Play/Remove/Refresh aguardam catálogo offline. A fila Channel continua preservando comandos enquanto a carga inicial conclui.
+- Nenhum APK gerado em #370; #371 ainda sem artefatos.
