@@ -820,3 +820,8 @@ Checkpoint consolidado #255 e estado completo do HEAD: `docs/LYRAVOXEN_CHECKPOIN
 ## Plano de homologação funcional
 
 Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade, UI, letras, player/fila, Pedidos/rede, biblioteca offline, Bíblia, DeX, teclado/mouse, memória/ANR/thermal e matriz de aparelhos. Todos começam como Pendente; CI verde não os marca automaticamente como aprovados.
+
+
+## Evidência nova — toolchain D8/R8
+Logs completos consultados para #284 e #285: durante a compilação/dexing, D8/R8 9.1.31 emitiu avisos repetidos de falha ao interpretar/reescrever Kotlin metadata 2.5.0. Não foi encontrada linha BUILD FAILED no trecho consultado; os dois runs ainda estavam in_progress. Não classificar como falha fatal nem ignorar. Investigar após término; documentação oficial de compatibilidade ainda lista Kotlin até 2.4/R8 9.1.29. Não mudar versões durante os runs.
+Próxima ação adicional: confirmar conclusão #284/#285; inspecionar jobs, logs finais, XMLs e APK. Depois realizar teste controlado de alinhamento KGP/Compose/stdlib a versão suportada, se o warning persistir.
