@@ -594,7 +594,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 if (playlistIndex != null) controller?.removeMediaItem(playlistIndex)
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val removed = offlineRequestStore.remove(copy.requestId)
-                    val records = offlineRequestStore.all()
+                    val records = offlineRequestStore.allStrict()
                     val unavailable = records.filterNot { entry -> File(entry.localPath).isFile }
                         .map { entry -> entry.requestId }.toSet()
                     Triple(removed, records, unavailable)
@@ -641,7 +641,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             offlineBusyId = item.id
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                saved to offlineRequestStore.all()
+                saved to offlineRequestStore.allStrict()
             }
             result.first.onSuccess {
                 offlineCopies = result.second
@@ -657,7 +657,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
                     offlineRequestStore.purgeExpired()
-                    val records = offlineRequestStore.all()
+                    val records = offlineRequestStore.allStrict()
                     val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
                     records to unavailable
                 }
@@ -705,7 +705,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 runCatching {
                     // A failed catalog read must not release queued playback/removal commands.
                     offlineRequestStore.purgeExpired()
-                    offlineRequestStore.all()
+                    offlineRequestStore.allStrict()
                 }
             }
             loadResult.onSuccess { loadedCopies ->
@@ -920,7 +920,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                             offlineBusyId = item.id
                                             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                 val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                                                saved to offlineRequestStore.all()
+                                                saved to offlineRequestStore.allStrict()
                                             }
                                             result.first.onSuccess {
                                                 offlineCopies = result.second
@@ -948,7 +948,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                                 offlineRequestStore.purgeExpired()
 
 
-                                                val records = offlineRequestStore.all()
+                                                val records = offlineRequestStore.allStrict()
 
 
                                                 val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
@@ -994,7 +994,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         offlineBusyId = item.id
                                         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             val imported = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
-                                            imported to offlineRequestStore.all()
+                                            imported to offlineRequestStore.allStrict()
                                         }
                                         result.first.onSuccess {
                                             offlineCopies = result.second
@@ -1022,7 +1022,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                     runCatching {
                                                         offlineRequestStore.purgeExpired()
-                                                        val records = offlineRequestStore.all()
+                                                        val records = offlineRequestStore.allStrict()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
                                                         records to unavailable
@@ -1267,7 +1267,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         offlineBusyId = item.id
                                         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                                            saved to offlineRequestStore.all()
+                                            saved to offlineRequestStore.allStrict()
                                         }
                                         result.first.onSuccess {
                                             offlineCopies = result.second
@@ -1292,7 +1292,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                                 offlineRequestStore.purgeExpired()
 
 
-                                                val records = offlineRequestStore.all()
+                                                val records = offlineRequestStore.allStrict()
 
 
                                                 val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
@@ -1338,7 +1338,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         offlineBusyId = item.id
                                         val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             val imported = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
-                                            imported to offlineRequestStore.all()
+                                            imported to offlineRequestStore.allStrict()
                                         }
                                         result.first.onSuccess {
                                             offlineCopies = result.second
@@ -1364,7 +1364,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                     runCatching {
                                                         offlineRequestStore.purgeExpired()
-                                                        val records = offlineRequestStore.all()
+                                                        val records = offlineRequestStore.allStrict()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
                                                         records to unavailable
@@ -1454,7 +1454,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                     runCatching {
                                                         offlineRequestStore.purgeExpired()
-                                                        val records = offlineRequestStore.all()
+                                                        val records = offlineRequestStore.allStrict()
                                                         val unavailable = records.filterNot { copy -> File(copy.localPath).isFile }
                                                             .map { copy -> copy.requestId }.toSet()
                                                         records to unavailable
