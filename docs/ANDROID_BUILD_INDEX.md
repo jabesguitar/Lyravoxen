@@ -1282,3 +1282,6 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 
 - #318 / 47259530600 / SHA `50e6576862e9e108e7f23b4267718ffef8d6ea27`: **SUCCESS**; 78 unitários + 24 instrumentados = 102/102; 0 falhas/erros/ignorados; APK artifact 15805034554 (ZIP SHA256 `9337b826e5bea26ac0b8a15f33891fe252bf22721a4558ae2fe7e7e1e2270dce`); APK extraído SHA256 `14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f`; reports artifact 15805164377 (SHA256 `3d8f583adba4febe7d7a82b5a2004e043018dae797a793785058211243e62955`). Expires 18/12/2026.
+
+
+- #319 / 47260568004 / SHA `1dc91b409f69e9cc308e509fb30edd4d4191cd48`: IN_PROGRESS; valida start transacional do AndroidPowerMonitor, rollback e retry real do registro, além de teste unitário de retry do lease manager.
