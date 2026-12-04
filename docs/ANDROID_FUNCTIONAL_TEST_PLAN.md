@@ -386,3 +386,11 @@ Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 
 ### Resultado #345 / novos casos de periféricos
 
 #345: 104 unitários + 28 instrumentados =132/132, zero falhas/erros/skipped. APK gerado e verificado. Novos testes unitários no commit 6bb3164 cobrem teclado/mouse/trackpad, externalidade desconhecida em API28 e resumo deduplicado. Commit 2d3f470 remove limitação artificial de detecção de touchpad abaixo API26. #347 aguardando validação. Adicionar instrumentação de lifecycle do monitor e testes de foco/secondary click no próximo lote.
+
+## 04/12/2026 — Regra de meta mínima por conversa e CI #358
+
+- Regra do usuário: piso de busca/planejamento **+5 pontos percentuais reais por conversa**; meta de execução **+7 a +10 p.p.**, continuando além se houver trabalho seguro/coeso. +2–4 não é meta aceitável. Não fabricar números: bloqueios externos devem ser demonstrados e registrados.
+- O fechamento de cada conversa deve consolidar requisitos, autoria/aprovação das ideias, tecnologias, decisões, commits, testes, CI/artifacts/hashes, falhas/soluções, percentuais, concluído, pendências e próximo lote; atualizar os registros GitHub e deixar comando completo de retomada.
+- Progresso global continua 42% (P0 57%, P1 45%, P2 23%, P3 0%; pesos 40/35/15/10). Documentação e correção de build não contam como progresso funcional.
+- CI #357 falhou por falta de versão do Compose UI test no runtime AndroidTest. 109 unitários e compilação de produção passaram; instrumentação não iniciou. Fix 19b852f90ca2da2f1d0c67160cdb70020811147c: Compose BOM adicionado ao escopo AndroidTest.
+- CI #358 / run 47373890280 valida o fix; última consulta: compilação Kotlin/Compose e KVM passaram; instrumentação estava em execução, APK pendente. Aguardar resultado antes de outro commit Android.
