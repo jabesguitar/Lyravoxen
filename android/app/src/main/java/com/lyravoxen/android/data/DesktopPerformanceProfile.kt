@@ -35,7 +35,7 @@ data class DesktopPerformanceProfile(
             val tier = when {
                 lowRam || memoryClass < 128 -> DesktopPerformanceTier.LITE
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    !lowRam && memoryClass >= 256 -> DesktopPerformanceTier.PREMIUM
+                    !lowRam && largeMemoryClass >= 256 -> DesktopPerformanceTier.PREMIUM
                 else -> DesktopPerformanceTier.BALANCED
             }
             return DesktopPerformanceProfile(
