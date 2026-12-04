@@ -228,3 +228,19 @@ A alteração de StateFlow está commitada, mas a porcentagem permanece congelad
 - **ScreenMaster** — https://github.com/Inokinoki/ScreenMaster: API mínima documentada no README é API 26, enquanto Lyravoxen mantém API 23 com Presentation fallback. Usar como referência de implementação para dispositivos modernos, sem importar dependência ou permissões desnecessárias.
 - **Digi Secondary Display** é útil como demonstração histórica da API, mas hardware e época são específicos; manter como leitura e não copiar código sem revisão de licença, compatibilidade e comportamento atual.
 - **WindowManager/adaptive samples** ajudam layout adaptável, posture e desktop windowing; não substituem DisplayManager/Presentation e não garantem saída HDMI.
+
+
+## 11. Stack Android observada no repositório
+
+Valores lidos diretamente dos arquivos atuais em `android/app/build.gradle.kts` e `android/build.gradle.kts`:
+- `minSdk 23`, `targetSdk 35`, `compileSdk 37`.
+- JDK/JVM target 17.
+- Android Gradle Plugin 9.1.1; Kotlin Compose plugin 2.4.0; Gradle CI 9.3.1.
+- Compose BOM 2026.09.00; Activity Compose 1.10.0; Navigation Compose 2.8.5.
+- Lifecycle Runtime KTX 2.8.7; DataStore Preferences 1.2.1.
+- Media3 ExoPlayer e Session 1.11.1.
+- Coroutines Android 1.9.0; WorkManager 2.11.2.
+- AndroidX Metrics Performance 1.0.0 (JankStats).
+- Testes: JUnit 4.13.2; AndroidX Test Core 1.7.0, ext JUnit 1.3.0 e Runner 1.7.0.
+
+**Decisão:** não atualizar bibliotecas em massa nesta etapa. A stack é recente; a prioridade é estabilidade e regressão zero em API 23–25. Toda atualização futura deve verificar minSdk transitivo, tamanho DEX/APK, consumo, compatibilidade AGP/Kotlin/Compose/Media3 e passar CI. Macrobenchmark é módulo separado e ainda não está instalado no projeto.
