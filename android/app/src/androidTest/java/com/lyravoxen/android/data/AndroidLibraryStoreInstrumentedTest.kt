@@ -1,0 +1,66 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AndroidLibraryStoreInstrumentedTest {
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        assertTrue(context.getSharedPreferences("lyravoxen_library", Context.MODE_PRIVATE)
+            .edit().clear().commit())
+    }
+
+    @After
+    fun tearDown() {
+        context.getSharedPreferences("lyravoxen_library", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
+
+    @Test
+    fun saveAndReloadPreservesManualTitleAuthorInterpreterAndYoutubeUrlExactly() = runBlocking {
+        val original = SavedSong(
+            id = "manual-metadata",
+            title = "  Título escolhido manualmente  ",
+            artist = "Intérprete original",
+            url = "https://www.youtube.com/watch?v=AbCdEf12345",
+            lyrics = "Primeira estrofe",
+            updatedAt = 1L,
+            author = "Autor e compositor original"
+        )
+
+        val store = AndroidLibraryStore(context)
+        store.save(original)
+        val restored = store.all().single()
+
+        assertEquals(original.title, restored.title)
+        assertEquals(original.artist, restored.artist)
+        assertEquals(original.author, restored.author)
+        assertEquals(original.url, restored.url)
+        assertEquals(original.lyrics, restored.lyrics)
+    }
+
+    @Test
+    fun readsLegacyLibraryRecordsWithoutAuthorAsEmpty() = runBlocking {
+        val legacyJson = """[{"id":"legacy","title":"Canção antiga","artist":"Intérprete","url":"https://example.com","lyrics":"Letra","updatedAt":1}]"""
+        assertTrue(context.getSharedPreferences("lyravoxen_library", Context.MODE_PRIVATE)
+            .edit().putString("songs", legacyJson).commit())
+
+        val restored = AndroidLibraryStore(context).all().single()
+
+        assertEquals("Canção antiga", restored.title)
+        assertEquals("Intérprete", restored.artist)
+        assertEquals("", restored.author)
+    }
+}

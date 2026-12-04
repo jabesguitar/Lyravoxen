@@ -63,6 +63,7 @@ object ExternalDesktopSessionStore {
                 section = value.section,
                 title = value.title,
                 artist = value.artist,
+                author = value.author,
                 lyrics = value.lyrics,
                 status = value.status,
                 blocks = safeBlocks,

@@ -15,7 +15,8 @@ data class SavedSong(
     val url: String,
     val lyrics: String,
     val updatedAt: Long,
-    val audioUris: String = ""
+    val audioUris: String = "",
+    val author: String = ""
 )
 
 /**
@@ -52,7 +53,7 @@ class AndroidLibraryStore(context: Context) {
         (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             SavedSong(item.optString("id"), item.optString("title"), item.optString("artist"),
-                item.optString("url"), item.optString("lyrics"), item.optLong("updatedAt"), item.optString("audioUris"))
+                item.optString("url"), item.optString("lyrics"), item.optLong("updatedAt"), item.optString("audioUris"), item.optString("author"))
         }.sortedByDescending { it.updatedAt }
     }.getOrDefault(emptyList())
 
@@ -61,7 +62,7 @@ class AndroidLibraryStore(context: Context) {
         songs.forEach { song ->
             array.put(JSONObject().put("id", song.id).put("title", song.title).put("artist", song.artist)
                 .put("url", song.url).put("lyrics", song.lyrics).put("updatedAt", song.updatedAt)
-                .put("audioUris", song.audioUris))
+                .put("audioUris", song.audioUris).put("author", song.author))
         }
         // commit() is intentional here: the IO dispatcher and mutex make completion observable
         // before the next read-modify-write operation. This avoids apply() write races.

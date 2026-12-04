@@ -166,6 +166,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var remoteStatus by remember { mutableStateOf("Configure o endereço e o PIN do Lyravoxen no computador.") }
     var title by rememberSaveable { mutableStateOf("") }
     var artist by rememberSaveable { mutableStateOf("") }
+    var author by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var lyrics by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
@@ -199,13 +200,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var requestStatus by remember { mutableStateOf("Carregando configuração segura de pedidos…") }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
-    LaunchedEffect(selected, title, artist, lyrics, projectedText, remoteStatus) {
+    LaunchedEffect(selected, title, artist, author, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         WebDesktopReceiverHolder.instance.update(
             DesktopSnapshot(
                 section = section,
                 title = title,
                 artist = artist,
+                author = author,
                 lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
                 status = "Receptor local Lyravoxen"
             )
@@ -356,6 +358,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     fun loadSavedSong(song: SavedSong) {
         title = song.title
         artist = song.artist
+        author = song.author
         url = song.url
         lyrics = song.lyrics
         val savedUris = AudioQueueStore.decode(song.audioUris)
@@ -663,7 +666,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     fun saveSong(audioUris: String) {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
         scope.launch {
-            runCatching { store.save(SavedSong(id, title.trim(), artist.trim(), url.trim(), lyrics, System.currentTimeMillis(), audioUris)) }
+            runCatching { store.save(SavedSong(id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author)) }
                 .onSuccess { savedSongs = store.all(); remoteStatus = "Música salva na biblioteca local." }
                 .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
         }
@@ -728,7 +731,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 pin, { pin = it; pinEdited = true; saveSettings() },
                                 remoteStatus, busy, { send("state") }, { send("live") },
                                 { command, arg -> send(command, arg) },
-                                title, { title = it }, artist, { artist = it },
+                                title, { title = it }, artist, { artist = it }, author, { author = it },
                                 url, { url = it }, lyrics, { lyrics = it },
                                 { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                                 savedSongs, { song -> loadSavedSong(song) },
@@ -1022,13 +1025,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(externalDesktop, selected, title, artist, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
+    LaunchedEffect(externalDesktop, selected, title, artist, author, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         externalDesktop.updateWorkspace(
             DesktopSnapshot(
                 section = section,
                 title = title,
                 artist = artist,
+                author = author,
                 lyrics = projectedText.takeIf { it.isNotBlank() && it != "A prévia local aparecerá aqui" } ?: lyrics,
                 status = "Modo Android independente",
                 blocks = splitStanzas(lyrics),
@@ -1377,7 +1381,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     status: String, busy: Boolean, onConnect: () -> Unit, onRefresh: () -> Unit,
     onCommand: (String, String) -> Unit,
     title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
-    url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
+    author: String, onAuthor: (String) -> Unit, url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
     search: String, onSearch: (String) -> Unit, currentBlock: Int, onSelectBlock: (Int, String) -> Unit,
     preview: String, bibleBooks: List<BibleBookItem>, bibleVersion: String, onVersion: (String) -> Unit,
@@ -1390,7 +1394,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     offlineLibraryContent: (@Composable () -> Unit)? = null) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
-        Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, url, onUrl, lyrics, onLyrics,
+        Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
@@ -1446,7 +1450,7 @@ private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
 @Composable
 private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     title: String, onTitle: (String) -> Unit, artist: String, onArtist: (String) -> Unit,
-    url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
+    author: String, onAuthor: (String) -> Unit, url: String, onUrl: (String) -> Unit, lyrics: String, onLyrics: (String) -> Unit, onSave: () -> Unit,
     songs: List<SavedSong>, onLoadSong: (SavedSong) -> Unit, onDeleteSong: (SavedSong) -> Unit,
     currentBlock: Int, onSelectBlock: (Int, String) -> Unit, preview: String, onCommand: (String, String) -> Unit,
     onPickAudio: () -> Unit, onToggleAudio: () -> Unit, onPreviousAudio: () -> Unit, onNextAudio: () -> Unit,
@@ -1474,6 +1478,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
             OutlinedTextField(artist, onArtist, modifier = Modifier.weight(1f), label = { Text("Intérprete") }, singleLine = true)
         }
+        OutlinedTextField(author, onAuthor, modifier = Modifier.fillMaxWidth(), label = { Text("Autor / compositor") }, singleLine = true)
         OutlinedTextField(url, onUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Link do YouTube (opcional)") }, singleLine = true)
         OutlinedTextField(lyrics, onLyrics, modifier = Modifier.fillMaxWidth().height(if (wide) 105.dp else 130.dp), label = { Text("Letra completa") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1514,6 +1519,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
                     Column(Modifier.weight(1f)) {
                         Text(song.title.ifBlank { "Sem título" }, color = fg, fontWeight = FontWeight.SemiBold)
                         Text(song.artist, color = Muted, fontSize = 11.sp)
+                        if (song.author.isNotBlank()) Text("Autor: ${song.author}", color = Muted, fontSize = 10.sp)
                         val linkedAudioCount = AudioQueueStore.decode(song.audioUris).size
                         if (linkedAudioCount > 0) {
                             Text("$linkedAudioCount faixa(s) de áudio vinculadas", color = accent, fontSize = 10.sp)
