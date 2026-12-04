@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.content.ComponentName
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Bundle
 import android.view.Display
 import android.view.KeyEvent
@@ -36,6 +37,16 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
     private var frameHealthMonitor: FrameHealthMonitor? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
+
+    @Suppress("DEPRECATION")
+    private fun resolveActivityDisplayId(): Int {
+        val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            windowManager.defaultDisplay
+        }
+        return currentDisplay?.displayId ?: Display.INVALID_DISPLAY
+    }
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var externalAudioController by mutableStateOf<MediaController?>(null)
 
@@ -79,7 +90,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        externalDisplayId = display?.displayId ?: Display.INVALID_DISPLAY
+        externalDisplayId = resolveActivityDisplayId()
         if (externalDisplayId == Display.INVALID_DISPLAY || externalDisplayId == Display.DEFAULT_DISPLAY) {
             finish()
             return
