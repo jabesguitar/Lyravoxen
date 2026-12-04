@@ -27,8 +27,16 @@ object ExternalDesktopSessionStore {
     var userDismissed: Boolean = false
         private set
 
+    @Volatile
+    var frameMonitoringActive: Boolean = false
+        private set
+
     fun update(value: DesktopSnapshot) {
         mutableSnapshot.value = value
+    }
+
+    fun setFrameMonitoringActive(active: Boolean) {
+        frameMonitoringActive = active
     }
 
     fun markUserDismissed() {

@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ExternalDesktopControllerInstrumentedTest {
     @Test
-    fun presentationFollowsSecondaryDisplayAndHostLifecycle() {
+    fun externalDesktopFollowsSecondaryDisplayAndHostLifecycle() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -26,9 +26,11 @@ class ExternalDesktopControllerInstrumentedTest {
         var hostTask: ActivityManager.AppTask? = null
 
         try {
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
             shell(instrumentation, "appops set " + context.packageName + " android:system_alert_window allow")
             shell(instrumentation, "settings put global overlay_display_devices 1280x720/160")
-            assertTrue("Simulated presentation display was not created", awaitCondition {
+            assertTrue("Simulated secondary display was not created", awaitCondition {
                 displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
                     .any { it.isValid && it.state == android.view.Display.STATE_ON }
             })
@@ -41,29 +43,64 @@ class ExternalDesktopControllerInstrumentedTest {
                 controller?.start()
             }
             assertTrue("Could not resolve the host ActivityManager task", hostTask != null)
-            assertTrue("Lyravoxen Presentation did not open", awaitController(controller, instrumentation) { it != null })
-            assertTrue("External window frame monitoring did not start", controller?.isExternalFrameHealthTrackingForTest() == true)
+            assertTrue(
+                "No external surface opened (neither secondary Activity nor Presentation)",
+                awaitExternalSurface(controller, instrumentation) { opened -> opened }
+            )
 
-            // Backgrounding the task exercises the real ON_STOP path without relying on
-            // ActivityScenario's CREATED transition, which can destroy the host on API 35.
+            val activityPath = ExternalDesktopSessionStore.activeDisplayId != null
+            if (activityPath) {
+                assertTrue("External Activity did not start frame monitoring", ExternalDesktopSessionStore.frameMonitoringActive)
+            } else {
+                assertTrue("Presentation frame monitoring did not start", controller?.isExternalFrameHealthTrackingForTest() == true)
+            }
+
+            // Backgrounding the host must not destroy an independent Activity on the external display.
             scenario.onActivity { activity ->
                 assertTrue("Host task could not be moved to the background", activity.moveTaskToBack(true))
             }
-            assertTrue("Presentation did not close when the host task went to background",
-                awaitController(controller, instrumentation) { it == null })
-            assertTrue("External frame counters were not finalized on dismissal", controller?.lastFrameHealthSnapshotForTest() != null)
-            assertTrue("External frame monitoring remained active after dismissal", controller?.isExternalFrameHealthTrackingForTest() == false)
+            if (activityPath) {
+                assertTrue(
+                    "Independent external Activity was closed with the phone Activity",
+                    awaitCondition { ExternalDesktopSessionStore.activeDisplayId != null }
+                )
+            } else {
+                assertTrue(
+                    "Presentation did not close when the host task went to background",
+                    awaitController(controller, instrumentation) { it == null }
+                )
+                assertTrue("External frame counters were not finalized on dismissal", controller?.lastFrameHealthSnapshotForTest() != null)
+                assertTrue("External frame monitoring remained active after dismissal", controller?.isExternalFrameHealthTrackingForTest() == false)
+            }
 
-            // Bring the same stopped task back to the foreground. ActivityScenario.moveToState
-            // does not reliably foreground a task that was moved behind the launcher on API 35.
             hostTask?.moveToFront()
-            assertTrue("Presentation did not recover when the host task resumed",
-                awaitController(controller, instrumentation) { it != null })
+            if (activityPath) {
+                assertTrue(
+                    "External Activity did not remain attached after the host resumed",
+                    awaitCondition { ExternalDesktopSessionStore.activeDisplayId != null }
+                )
+            } else {
+                assertTrue(
+                    "Presentation did not recover when the host task resumed",
+                    awaitController(controller, instrumentation) { it != null }
+                )
+            }
 
             shell(instrumentation, "settings delete global overlay_display_devices")
-            assertTrue("Presentation did not close after display removal",
-                awaitController(controller, instrumentation) { it == null })
+            if (activityPath) {
+                assertTrue(
+                    "External Activity did not close after display removal",
+                    awaitCondition { ExternalDesktopSessionStore.activeDisplayId == null }
+                )
+                assertTrue("External frame monitoring remained active after Activity removal", !ExternalDesktopSessionStore.frameMonitoringActive)
+            } else {
+                assertTrue(
+                    "Presentation did not close after display removal",
+                    awaitController(controller, instrumentation) { it == null }
+                )
+            }
         } finally {
+            ExternalDesktopSessionStore.requestClose()
             scenario?.onActivity { controller?.close() }
             scenario?.close()
             if (previous == null) {
@@ -72,7 +109,18 @@ class ExternalDesktopControllerInstrumentedTest {
                 val escaped = previous.replace("\"", "\\\"")
                 shell(instrumentation, "settings put global overlay_display_devices \"$escaped\"")
             }
+            ExternalDesktopSessionStore.clearUserDismissed()
         }
+    }
+
+    private fun awaitExternalSurface(
+        controller: ExternalDesktopController?,
+        instrumentation: android.app.Instrumentation,
+        expected: (Boolean) -> Boolean
+    ): Boolean = awaitCondition {
+        var presentationId: Int? = null
+        instrumentation.runOnMainSync { presentationId = controller?.activePresentationDisplayIdForTest() }
+        expected(presentationId != null || ExternalDesktopSessionStore.activeDisplayId != null)
     }
 
     private fun awaitController(

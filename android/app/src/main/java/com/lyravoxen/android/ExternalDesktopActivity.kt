@@ -137,17 +137,26 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         window.decorView.post {
             if (isFinishing || isDestroyed) return@post
             val monitor = FrameHealthMonitor()
-            if (monitor.start(window)) frameHealthMonitor = monitor else monitor.close()
+            if (monitor.start(window)) {
+                frameHealthMonitor = monitor
+                ExternalDesktopSessionStore.setFrameMonitoringActive(true)
+            } else {
+                ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+                monitor.close()
+            }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        frameHealthMonitor?.start(window)
+        frameHealthMonitor?.let { monitor ->
+            ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
+        }
     }
 
     override fun onStop() {
         frameHealthMonitor?.stop()
+        ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         super.onStop()
     }
 
@@ -195,6 +204,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             monitor.close()
         }
         frameHealthMonitor = null
+        ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         externalAudioController?.removeListener(audioListener)
         externalAudioController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
