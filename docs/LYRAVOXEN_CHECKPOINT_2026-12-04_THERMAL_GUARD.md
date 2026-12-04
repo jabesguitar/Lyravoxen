@@ -109,3 +109,14 @@ CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX A PARTIR DO HEAD REAL DE feat
 1. Fechar #255.
 2. Obter CI para o HEAD contendo Thermal Guardian + JankStats; corrigir falhas reais.
 3. Depois seguir DataStore migration, Thermal Headroom/OEM thresholds, Memory Guardian e ExternalDesktopActivity.
+
+
+## Atualização posterior — RemoteControlPinVault (04/12/2026)
+
+- `RemoteControlPinVault` AES/GCM + Android Keystore, chave dedicada; migra `pc_pin` legado para `pc_pin_enc_v1` e só remove plaintext após commit confirmado.
+- Todas as operações do vault são serializadas com Mutex e executadas em Dispatchers.IO.
+- MainActivity removeu leitura síncrona e escrita plaintext; carrega via LaunchedEffect e salva com debounce 600ms, preservando edição do usuário durante a migração.
+- Testes instrumentados cobrem round-trip sem plaintext, migração, clear e concorrência.
+- Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c.
+- CI ainda pendente. O run #255 não valida esses commits.
+- Transporte ainda envia PIN em GET query e aceita HTTP; correção completa requer mudança do servidor Windows (fora do escopo atual). Ver docs/ANDROID_SECURITY_AUDIT_2026-12-04.md.
