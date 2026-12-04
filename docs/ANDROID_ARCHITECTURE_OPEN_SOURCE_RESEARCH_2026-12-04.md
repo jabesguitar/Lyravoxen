@@ -296,3 +296,30 @@ gh run download 47257311688 -R jabesguitar/Lyravoxen --name Lyravoxen-Android-Te
 ```
 
 Substituir o ID da run pelos valores mais recentes confirmados. Não usar `git push origin main`, não fazer merge e não promover APK sem aprovação/homologação.
+
+
+## 13. Auditoria de estabilidade real — telefone, display externo e áudio
+
+Leitura direta de `MainActivity.kt`, `ExternalDesktopActivity.kt`, `ExternalDesktopController.kt`, `FrameHealthMonitor.kt`, `AndroidPowerMonitor.kt` e `DevicePowerPolicy.kt` revelou:
+
+### Já implementado
+- JankStats por Window via `FrameHealthMonitor`: MainActivity liga/desliga o monitor no próprio lifecycle; ExternalDesktopActivity também monitora sua Window; Presentation fallback tem monitor separado.
+- O callback por frame usa contadores atômicos e não faz I/O/log/alocação pesada; limite de frame congelado é 700 ms.
+- AndroidPowerMonitor coleta bateria, Battery Saver e thermal status API 29+ com histerese de 30 s.
+- DevicePowerPolicy adapta o intervalo de sincronização de pedidos em condições de bateria/thermal.
+- LocalAudioService mantém player/session fora das Activities; a tela externa usa MediaController.
+
+### Lacunas encontradas
+- AndroidPowerMonitor está conectado ao lifecycle da MainActivity. Se MainActivity entra em STOPPED enquanto ExternalDesktopActivity está ativa, o monitor de bateria/thermal é desligado. A Activity externa ainda mede JankStats, mas não mantém o estado térmico.
+- `DeviceWorkloadPolicy.reduceVisualEffects` e `deferNonEssentialWork` não aparecem consumidos no MainActivity; somente `requestPollIntervalMs` é utilizado. Portanto a política ainda não reduz, de fato, efeitos visuais nem adia tarefas não essenciais.
+- O estado térmico não é centralizado entre telefone, Activity externa e Presentation.
+
+### Próxima implementação P0/P2
+1. Criar `DevicePowerRepository` process-scoped: uma única instância de AndroidPowerMonitor, StateFlow de DevicePowerSnapshot e assinaturas lifecycle-aware/ref-counted para MainActivity e ExternalDesktopActivity.
+2. Não duplicar BroadcastReceiver/thermal listener quando as duas Activities estiverem ativas; remover monitor apenas quando o último consumidor sair.
+3. Manter Presentation fallback ligada ao mesmo estado compartilhado, sem reter Activity.
+4. Aplicar `reduceVisualEffects` a animações/efeitos não essenciais e `deferNonEssentialWork` a sync/refresh/scan que não sejam críticos; nunca atrasar controles de áudio, atualizações de playback, comandos de letra ao vivo ou ACK de segurança.
+5. Registrar telemetria local mínima: thermal status, modo de carga, frames jank/frozen e transições; logs detalhados somente em debug, sem enviar dados a terceiros.
+6. Testes: MainActivity STOPPED + ExternalDesktopActivity STARTED mantém monitor; ambos STOPPED encerra monitor; duas assinaturas não duplicam listener; thermal guard entra/sai por histerese; áudio segue tocando durante transições de estado térmico.
+
+Não alterar o monitor atual sem teste de referência; fazer essa migração em lote vertical após build #316 verde.
