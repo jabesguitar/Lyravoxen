@@ -2029,3 +2029,11 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Pesquisa inicial: AOSP CTS MultiDisplayActivityLaunchTests e ActivityOptions API26+/preflight API29+; Android Performance Samples (JankStats/Macrobenchmark/Perfetto); Media3 MediaSessionService para sessão única. android-desk/scrcpy e MagicDesk são referências, não dependências adequadas ao APK comum/minSdk 23.
 - #284 (run 47249672957) e #285 (run 47249677675) estavam em andamento; última CI verde #283, 83/83. Último código SHA 1ebc16d. Progresso permanece 40%/60% sem aumento enquanto CI estiver pendente.
 - Documento: docs/ANDROID_ACCELERATED_DELIVERY.md.
+
+
+## 03/12/2026 — Evidência D8/R8 durante builds #284/#285
+
+- Logs completos dos jobs #284 e #285 foram consultados. Ambos ainda estavam em andamento; a etapa de compilação/dexing emitia avisos D8: parsing/rewriting de Kotlin metadata falhou internamente (R8 9.1.31, classe Kotlin 2.5.0), sem linha de falha fatal/BUILD FAILED no trecho disponível.
+- Configuração observada: AGP 9.1.1 e Kotlin Compose plugin 2.5.0; androidTest também declara kotlin-stdlib 2.5.0. A documentação oficial atual de compatibilidade lista suporte explícito até Kotlin 2.4/R8 9.1.29; Kotlin 2.5.0 é novo e a tabela ainda não o lista. Isso exige investigação, mas não prova incompatibilidade fatal.
+- Não alterar versões durante runs em andamento. Depois dos resultados, testar uma matriz controlada com KGP/Compose e stdlib alinhados a versão oficialmente suportada pelo R8 incluído, sem degradar dependências nem reduzir cobertura. Referências: https://developer.android.com/build/kotlin-support e https://kotlinlang.org/docs/gradle-configure-project.html.
+- D8/R8 warning é risco de toolchain a investigar, não falha confirmada. Registrar a conclusão dos runs #284/#285 separadamente.
