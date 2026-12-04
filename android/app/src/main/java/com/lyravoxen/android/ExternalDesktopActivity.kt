@@ -2,7 +2,6 @@ package com.lyravoxen.android
 
 import android.content.ComponentName
 import android.hardware.display.DisplayManager
-import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
