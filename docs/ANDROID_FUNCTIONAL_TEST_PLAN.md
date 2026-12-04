@@ -279,3 +279,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - App removido entre scan e click deve resultar em APP_NOT_FOUND, não crash.
 - Abrir app e retornar deve preservar DesktopWorkspace e a sessão Media3 única.
 - API23–25: não apresentar drawer de apps externos como funcional; Presentation fallback continua.
+
+
+## Correções após #320
+
+#320 falhou na compilação e não produziu evidência de teste. #321 atualiza os testes para a API real `ExternalDisplayLaunchPolicy.resolve(ExternalDisplayLaunchCapabilities)`. O resultado permanece pendente até a CI #321.
