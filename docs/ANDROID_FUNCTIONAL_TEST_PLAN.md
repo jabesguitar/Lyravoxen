@@ -1,0 +1,124 @@
+# Plano de testes funcionais — Lyravoxen Android / Desktop DeX
+
+**Status:** roteiro preparado; os testes abaixo ainda não foram executados no aparelho do usuário.  
+**Objetivo:** homologar a versão candidata em fluxos reais, além dos testes unitários/instrumentados do CI.
+
+## Regras
+- Registrar aparelho exato, código SKU/variante, Android/patch, build APK, data, cabo/dock, monitor e resultado.
+- Não marcar "Passou" sem executar o procedimento.
+- Separar falha de app, limitação de hardware/OEM, indisponibilidade de rede/serviço e problema de configuração.
+- Repetir teste de regressão após correção.
+- Não inserir senha/PIN/token, conteúdo privado ou dados pessoais nos logs enviados.
+
+## A. Instalação e atualização
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| INS-001 | Instalação limpa | Instalar APK em aparelho sem dados anteriores | abre, ícone correto, sem crash | Pendente |
+| INS-002 | Upgrade | Instalar sobre versão anterior com músicas/configurações | app atualiza sem perder dados | Pendente |
+| INS-003 | Primeira abertura offline | Desligar internet antes de abrir | telas locais abrem e informam o que depende de rede | Pendente |
+| INS-004 | Reinício | Reiniciar aparelho e abrir app | settings, fila e permissões SAF recuperam | Pendente |
+| INS-005 | Espaço baixo | Simular armazenamento quase cheio | erro claro; dados existentes não são apagados | Pendente |
+
+## B. Interface telefone
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| UI-001 | Layout compacto | Abrir cada aba em telefone | sem cortes, fonte legível, controles acessíveis | Pendente |
+| UI-002 | Sem rolagem indevida | Verificar tela inicial/jogos/áreas principais | rolagem apenas onde conteúdo exige | Pendente |
+| UI-003 | Tema | Alternar claro/escuro, fechar e reabrir | tema persiste | Pendente |
+| UI-004 | Rotação | Alternar retrato/paisagem | estado e texto não se perdem | Pendente |
+| UI-005 | Acessibilidade | Aumentar fonte/tamanho de exibição | conteúdo continua utilizável | Pendente |
+
+## C. Letras e biblioteca
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| LYR-001 | Cadastrar música | Informar título, autor/intérprete, link e letra | dados são salvos sem alteração automática | Pendente |
+| LYR-002 | Metadados manuais | Usar título manual diferente do título YouTube | campos manuais permanecem intactos | Pendente |
+| LYR-003 | Versos/refrão | Colar letra com estrofes e refrão | blocos reconhecidos/editáveis sem mesclar indevidamente | Pendente |
+| LYR-004 | Editar/excluir | Editar e excluir música salva | alteração persiste e confirmação é clara | Pendente |
+| LYR-005 | Busca | Pesquisar por título/intérprete/letra | resultados corretos e sem travar | Pendente |
+| LYR-006 | Persistência | Fechar/reabrir app | biblioteca permanece | Pendente |
+| LYR-007 | Pastas/playlists | Criar, renomear, mover e reordenar | estrutura persiste (se disponível na build candidata) | Pendente |
+
+## D. Player e fila
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| AUD-001 | Importar áudio | Selecionar MP3/WAV pela SAF | nome e URI aparecem corretamente | Pendente |
+| AUD-002 | Permissão persistente | Reiniciar app após importação | áudio continua acessível | Pendente |
+| AUD-003 | Playback local | Play/pause/anterior/próxima | sem travamentos e estado sincronizado | Pendente |
+| AUD-004 | Background | Tocar áudio e sair da tela | áudio continua conforme política MediaSession | Pendente |
+| AUD-005 | Interrupção | Receber chamada/notificação/áudio de outro app | foco de áudio é tratado e playback recupera | Pendente |
+| AUD-006 | Fila | Adicionar/remover/reordenar/reiniciar | ordem e estado persistem | Pendente |
+| AUD-007 | Long run | Tocar 60 minutos com display externo ativo | sem crash, vazamento aparente ou perda da sessão | Pendente |
+| AUD-008 | Bluetooth/HDMI | Trocar saída de áudio | rota e estado se comportam corretamente | Pendente |
+
+## E. Pedidos e rede
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| REQ-001 | Configuração | Salvar endpoint e token válidos | credencial protegida e status correto | Pendente |
+| REQ-002 | Ping | Testar conexão | sucesso/falha real exibidos | Pendente |
+| REQ-003 | Receber pedido | Enviar pedido pelo formulário cloud | aparece uma única vez | Pendente |
+| REQ-004 | Duplicidade | Sincronizar várias vezes | pedido não duplica | Pendente |
+| REQ-005 | Offline | Receber pedido e desligar internet | pedido já recebido permanece disponível | Pendente |
+| REQ-006 | Retorno de rede | Reativar internet | sincronização retoma sem duplicar | Pendente |
+| REQ-007 | Preparar próxima | Enviar pedido válido para fila/desktop | só confirmar remoção quando ACK específico for positivo | Pendente |
+| REQ-008 | Falha de autenticação | Usar token inválido | erro claro; estado anterior não é apagado | Pendente |
+
+## F. Biblioteca offline
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| OFF-001 | Download direto | Salvar URL direta de áudio permitida | cópia local íntegra e tocável | Pendente |
+| OFF-002 | Importação SAF | Importar MP3/WAV local para pedido | arquivo é copiado sem apagar inbox | Pendente |
+| OFF-003 | URL não áudio | Tentar URL HTML/YouTube/streaming | app não finge download; informa alternativa | Pendente |
+| OFF-004 | TTL | Selecionar 7/14/30 dias | vencimento exibido e persistido | Pendente |
+| OFF-005 | Expiração | Testar worker/clock controlado | só cópias vencidas são removidas | Pendente |
+| OFF-006 | Interrupção | Interromper download | temporário não aparece como cópia concluída | Pendente |
+| OFF-007 | Arquivo corrompido | Alterar/remover cópia e atualizar biblioteca | alerta sem apagar outras cópias | Pendente |
+| OFF-008 | Reboot/offline | Reiniciar sem internet e tocar cópia | áudio funciona até expirar | Pendente |
+
+## G. Bíblia
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| BIB-001 | Carregar livros | Abrir lista de livros | lista consistente | Pendente |
+| BIB-002 | Capítulo | Abrir referência e navegar | texto/versos corretos | Pendente |
+| BIB-003 | Cache offline | Carregar capítulo online e reabrir sem internet | capítulo em cache permanece | Pendente |
+| BIB-004 | Referência inválida | Informar referência incorreta | mensagem útil, sem crash | Pendente |
+| BIB-005 | Licença | Confirmar licença da tradução empacotada/servida | distribuição autorizada | Pendente |
+
+## H. Desktop externo
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| DEX-001 | Detectar display | Conectar monitor compatível e atualizar diagnóstico | displayId, estado e métricas corretos | Pendente |
+| DEX-002 | Abrir workspace | Abrir desktop Lyravoxen | layout adaptativo, módulos e dados corretos | Pendente |
+| DEX-003 | Telefone ativo | Navegar no telefone enquanto monitor permanece ligado | estado compartilhado e independente | Pendente |
+| DEX-004 | Host background | Colocar MainActivity em background | Activity externa API26+ continua ativa; fallback documentado API23–25 | Pendente |
+| DEX-005 | Teclado | F1–F6, Ctrl+1–6, Tab, setas, Enter, PageUp/Down | foco e atalhos corretos | Pendente |
+| DEX-006 | Mouse/trackpad | clique primário/secundário, hover, scroll, arrasto | interação desktop completa | Pendente |
+| DEX-007 | Resolução | 720p/1080p/4:3/ultrawide | sem corte ou fonte ilegível | Pendente |
+| DEX-008 | Hot-plug | desconectar/reconectar monitor | fecha/reabre sem janela fantasma | Pendente |
+| DEX-009 | Sleep/wake | apagar tela e reativar | recupera estado e sessão | Pendente |
+| DEX-010 | Frame health | executar workspace e consultar snapshot debug | jank/frozen frames agregados sem I/O por frame | Pendente |
+| DEX-011 | HDMI áudio | testar áudio no monitor e no telefone | saída escolhida/fallback informados | Pendente |
+
+## I. Estabilidade, segurança e recursos
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| SYS-001 | Thermal | 30–60 min de áudio + desktop | sem throttling severo inesperado; estado térmico não causa loop | Pendente |
+| SYS-002 | Memória | alternar abas/WebView/monitor repetidamente | sem crescimento contínuo anormal | Pendente |
+| SYS-003 | Freeze/ANR | uso prolongado com logs debug | sem bloqueio persistente; investigar slow/frozen frames | Pendente |
+| SYS-004 | Bateria | comparar 30 min com/sem display externo | consumo registrado, sem alegação universal | Pendente |
+| SYS-005 | Segurança | revisar logs/backup/export | sem PIN/token em claro ou logs | Pendente |
+| SYS-006 | Rede insegura | testar HTTP/HTTPS e comportamento do servidor legado | riscos conhecidos documentados; não enviar credenciais a endpoint não confiável | Pendente |
+
+## J. Aparelhos e ambientes
+Preencher uma linha por modelo/variante/firmware. Candidatos para testes de baixa/média capacidade e compatibilidade devem incluir os modelos já indicados pelo usuário e pelo menos um aparelho com DP Alt Mode documentado.
+
+| Fabricante/modelo/SKU | Android/firmware | RAM/armazenamento | Transporte de vídeo | Monitor/dock | Testes executados | Resultado |
+|---|---|---|---|---|---|---|
+| A preencher | A preencher | A preencher | A preencher | A preencher | A preencher | Pendente |
+
+## Regra final de aprovação
+- **CI aprovado:** código/automação passaram no SHA exato.
+- **Emulador aprovado:** cenário simulado passou; não prova hardware.
+- **Teste físico aprovado:** o fluxo foi executado no SKU/cabo/monitor informados.
+- **Versão candidata:** P0 e fluxos P1 críticos concluídos, APK versionado, instalação/upgrade e roteiro preenchido.
+- **Projeto concluído:** requisitos obrigatórios do usuário e paridade acordada concluídos, regressões corrigidas e aparelhos-alvo homologados.
