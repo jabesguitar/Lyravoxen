@@ -292,7 +292,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             }
         }
     }
-    DisposableEffect(audioController) {
+    DisposableEffect(audioController, lyrics, selected) {
         ExternalDesktopAudioBridge.onToggle = {
             val controller = audioController
             if (controller?.isPlaying == true) controller.pause()
@@ -995,7 +995,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         externalDesktop.start()
         onDispose { externalDesktop.close() }
     }
-    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, selected, title, artist, lyrics, projectedText, currentBlock) {
+    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, localAudioUris, selected, title, artist, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         externalDesktop.update(
             DesktopSnapshot(
