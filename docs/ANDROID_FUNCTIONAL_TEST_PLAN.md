@@ -325,3 +325,8 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 - Testar LITE em monitor grande: área de trabalho externa completa e legível, sem efeitos caros e sem reduzir fontes.
 - Testar degradação térmica API29/30+ e fallback API23–28; não interromper áudio, projeção ou controles essenciais.
 - Layout window-size class e performance tier são variáveis independentes; cobrir compact/medium/expanded/large/extra-large para cada tier relevante.
+
+
+## Resultado e casos acrescentados — 04/12/2026
+#327: 81 testes unitários + 25 instrumentados =106/106, zero falhas/erros/ignorados; API35 emulator secondary display. Não substitui ensaio físico de USB-C/DP Alt Mode/HDMI/adaptador/monitor/OEM.
+Lote A inclui 11 testes puros: limites provisórios 3071/3072 e 6143/6144 MiB, low-RAM override, lowMemory, availableRam boundary 511/512 MiB, memoryClass auxiliar, thermal status/headroom, API sem thermal e NaN. 11/11 executados localmente; aguardando CI #331 para confirmação Gradle.
