@@ -101,8 +101,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         setContent {
             val snapshot by ExternalDesktopSessionStore.snapshot.collectAsState()
             LaunchedEffect(Unit) {
-                ExternalDesktopSessionStore.closeRequests.collect {
-                    finish()
+                ExternalDesktopSessionStore.closeRequests.collect { requestedDisplayId ->
+                    if (requestedDisplayId == externalDisplayId) finish()
                 }
             }
             MaterialTheme {
