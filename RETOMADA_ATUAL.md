@@ -1100,3 +1100,15 @@ A auditoria identificou que `AndroidPowerMonitor.start()` marca `started=true` a
 ## CI #318 — validação parcial
 
 Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instrumentados de display secundário estão em andamento. O step agregado de compile/test inclui os quatro novos testes de PowerMonitorLeaseCounter. Ainda não declarar APK ou build completa como aprovada.
+
+
+## Build #318 — concluída e aprovada — 04/12/2026
+
+- Run `47259530600`, URL https://github.com/jabesguitar/Lyravoxen/actions/runs/47259530600.
+- SHA validado: `50e6576862e9e108e7f23b4267718ffef8d6ea27`.
+- Resultado: 78 unitários + 24 instrumentados = **102/102 aprovados**, 0 falhas, 0 erros, 0 ignorados.
+- Compile Kotlin/Compose, emulador secundário, assembleDebug, uploads APK/reports: SUCCESS.
+- APK artifact `15805034554`, ZIP 16,696,113 bytes, SHA256 `9337b826e5bea26ac0b8a15f33891fe252bf22721a4558ae2fe7e7e1e2270dce`, expira 18/12/2026.
+- APK extraído: 17,387,649 bytes, SHA256 `14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f`.
+- Reports artifact `15805164377`, 102,934 bytes, SHA256 `3d8f583adba4febe7d7a82b5a2004e043018dae797a793785058211243e62955`, expira 18/12/2026.
+- Próximo: tornar AndroidPowerMonitor.start() transacional com rollback e retry testado; depois consolidar DesktopRepository/DesktopUiState e eliminar snapshot obsoleto.
