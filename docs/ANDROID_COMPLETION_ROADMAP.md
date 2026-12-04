@@ -191,3 +191,8 @@ A mudança do reducer/StateFlow está implementada, porém ainda não aprovada p
 ## Auditoria térmica multi-janela — 04/12/2026
 
 A auditoria confirmou JankStats nas janelas da MainActivity, ExternalDesktopActivity e Presentation fallback. Lacuna: AndroidPowerMonitor é lifecycle-bound à MainActivity e deixa de monitorar thermal/bateria se ela fica STOPPED enquanto a Activity externa continua. DevicePowerPolicy só consome `requestPollIntervalMs`; `reduceVisualEffects` e `deferNonEssentialWork` ainda não são aplicados. Adicionar DevicePowerRepository process-scoped com um monitor e StateFlow compartilhado, assinaturas lifecycle-aware/ref-counted, aplicar os dois flags apenas a trabalho não essencial e preservar áudio/ACK/comandos ao vivo. Detalhes em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
+
+
+## Validação confirmada — Build #316
+
+O estado compartilhado reducer + StateFlow e a correção determinística do teste foram validados por 95/95 testes (#316): 71 unitários + 24 instrumentados. A UI externa sobrevive ao ciclo de vida da Activity host no emulador de display secundário. Ainda não significa que DesktopRepository abrangente, sincronização de todos os domínios ou homologação física estejam concluídos. Próximo código: atomicidade/overflow do reducer; depois migração DesktopRepository e DevicePowerRepository.
