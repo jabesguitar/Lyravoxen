@@ -1,3 +1,13 @@
+# CI ATUALIZADO — THERMAL/FRAME HEALTH VERDES; #271 FALHA CONFIRMADA
+
+- #259 / run 47241403491 / commit `194d9628`: SUCCESS. XMLs inspecionados: 52 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790724697; reports 15790999509. Valida a correção IntRange e o estado até esse commit.
+- #260 / run 47241501149 / commit `bb7836c4`: SUCCESS. XMLs inspecionados: 59 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790639720; reports 15791729379. Inclui FrameHealthCountersTest (3 testes).
+- #271 / run 47241968430 / commit `82ec01c6`: FAILURE confirmada na linha 74 do teste RemoteControlPinVault: `Unresolved reference async` e chamada suspensa fora de coroutine devido à forma totalmente qualificada sem receiver.
+- Correção no commit `66bb72ee5a13b4e080110109e2d1c78926b24434`; novo build #273 / run 47242741694 para esse SHA estava `in_progress` na última consulta.
+- #270 também falhou pelo mesmo problema em commit anterior. #273 é a validação oficial da correção final.
+
+---
+
 # ATUALIZAÇÃO DE RUNS — #264/#266 VERDES, #270 FALHA
 
 - #264 / run 47241643230 / commit 0eddd7e: SUCCESS; dependency JankStats compilou. APK artifact 15792130957; reports 15792300592. Isso valida apenas a inclusão da dependência naquele commit.
