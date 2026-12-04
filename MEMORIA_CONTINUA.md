@@ -2166,3 +2166,8 @@ Commit `1a0bbde1b3283f79baa43b5cfe5fa98390044396`: reducer StateFlow agora usa u
 
 ## Continuidade
 O comando integral para a próxima conversa foi gravado em `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`; manter esse arquivo atualizado ao concluir novas etapas.
+
+
+## Sucesso Build #317 — 04/12/2026
+
+Run 47258413538, SHA 1a0bbde1b3283f79baa43b5cfe5fa98390044396, SUCCESS. 74 testes unitários + 24 instrumentados = 98/98, zero falhas/erros/ignorados. Reducer StateFlow atômico, cálculo Long overflow-safe, testes concorrentes/extremos/lista vazia e Help DisplayLink Direct v2.0.0 passaram. APK artifact 15804568878; ZIP SHA256 5ec327413d098b84059075ff1f4b1d014adeab87335845541b665bbc303fc843; APK extraído 17,387,642 bytes, SHA256 e899b3ffbf6c6c049fda5c1a9b9ab07493c5dc5e19488980ebc4e1d894a62d5a. Reports artifact 15804923929, SHA256 d9ffaeb21add3f87f1ec5c1310dd1ba28cfb25e4a9b4d1f6f05fe57b30b7eaa9. Expiração 18/12/2026.
