@@ -523,7 +523,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         scope.launch {
             // Re-read the canonical catalog entry on IO and verify both size and SHA-256 before playback.
             val verifiedCopy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                offlineRequestStore.findAny(verifiedCopy.requestId)
+                offlineRequestStore.findAny(copy.requestId)
             }?.takeIf { !OfflineRequestPolicy.isExpired(it.expiresAt, System.currentTimeMillis()) }
             if (verifiedCopy == null) {
                 requestStatus = offlineRequestStore.storageWarning()
@@ -537,7 +537,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             }
             val audioFile = File(verifiedCopy.localPath)
             val item = MediaItem.Builder()
-                .setMediaId("offline:${copy.requestId}")
+                .setMediaId("offline:${verifiedCopy.requestId}")
                 .setUri(Uri.fromFile(audioFile))
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(verifiedCopy.title).build())
                 .build()
@@ -552,8 +552,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 controller.prepare()
                 controller.play()
             }.onSuccess {
-                offlinePlayingPath = copy.localPath
-                requestStatus = "Reproduzindo a cópia offline: ${copy.title}"
+                offlinePlayingPath = verifiedCopy.localPath
+                requestStatus = "Reproduzindo a cópia offline: ${verifiedCopy.title}"
             }.onFailure {
                 requestStatus = "Não foi possível reproduzir a cópia offline: ${it.message ?: "erro desconhecido"}"
             }
