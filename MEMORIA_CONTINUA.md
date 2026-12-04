@@ -1,3 +1,12 @@
+# ATUALIZAÇÃO — FREEZE GUARDIAN / JANKSTATS — 04/12/2026
+
+- Adicionado JankStats 1.0.0, FrameHealthMonitor e FrameHealthCounters; ligado ao lifecycle da MainActivity. Métricas agregadas: totalFrames, jankFrames, frozenFrames >=700ms, maxFrameDurationNanos. Sem gravação ou Log por frame; resumo agregado somente em debug ao parar Activity.
+- Commits: 0eddd7e, 74022ad, f2be385, bb7836c.
+- JUnit adicionados; harness auxiliar com stubs/Kotlin 1.9.0 passou 6 assertions; Android Gradle CI pendente. O callback JankStats pode rodar na main thread em API23; manter O(1), sem I/O/alocações/logs. Desktop Presentation ainda não tem monitor separado.
+- Pesquisa extra: https://github.com/android/platform-samples (Apache-2.0, amostras de APIs OS) e https://github.com/android/large-screen-codelabs (Apache-2.0, large screen, keyboard/mouse, resize). Usar como referência, não importar projetos inteiros.
+
+---
+
 # MEMÓRIA EXECUTIVA — CONTINUIDADE LYRAVOXEN — 04/12/2026
 
 O usuário solicita execução autônoma e contínua: não parar por pequenas incertezas ou tarefas rotineiras; pesquisar e implementar tecnologias adequadas; continuar até o limite útil; só parar por fatos, segurança, risco de perda de dados, licença, decisão irreversível ou ação física/credencial do usuário. Atualizar Markdown no GitHub e entregar cópia local + comando para próxima conversa.
