@@ -1,3 +1,14 @@
+# ATUALIZAÇÃO DE RUNS — #264/#266 VERDES, #270 FALHA
+
+- #264 / run 47241643230 / commit 0eddd7e: SUCCESS; dependency JankStats compilou. APK artifact 15792130957; reports 15792300592. Isso valida apenas a inclusão da dependência naquele commit.
+- #266 / run 47241704092 / commit a3432a8: SUCCESS; base do RemoteControlPinVault/Keystore compilou e gerou APK artifact 15791423854; reports 15791528703. Não valida integrações e testes concorrentes posteriores.
+- #270 / run 47241926351 / commit 1e5a376: FAILURE em `:app:compileDebugAndroidTestKotlin`, `Unresolved reference async`. Reports artifact 15791768973; sem APK.
+- Correção enviada em `66bb72e` e já registrada nos documentos. #271 (82ec01c) ainda estava in_progress; #272 (d60498b) também.
+- #257 e #261 permanecem falhas históricas com causas corrigidas posteriormente (#259/#263 pendentes na última consulta).
+- Não há ainda CI para o commit corretivo 66bb72e.
+
+---
+
 # NOVO RESULTADO DE CI — BUILD #270
 
 - #270 / run [47241926351](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241926351) terminou **failure** no commit `1e5a3768170c629fba9e4fe22c06fe0edec2f3d9`.
