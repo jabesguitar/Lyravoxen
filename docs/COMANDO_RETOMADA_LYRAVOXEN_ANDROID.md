@@ -283,3 +283,11 @@ CI #328 e #329 foram canceladas durante pushes e não contam como gate. CI #331 
 Não marcar lote A aprovado antes da CI verde. Atualizar o checkpoint e todos os documentos quando concluir.
 Depois: integrar orçamento ao monitor térmico process-scoped/histerese (sem atrasar áudio/controle crítico), implementar DesktopDisplayModePolicy, auto-open foreground/dismiss manual/background restrictions, Activity externa e Presentation fallback; evoluir desktop premium e testes físicos.
 Global fica 42% até recalcular formalmente por critérios. Não tocar main, não fazer merge, não mexer no Windows/Desktop PC.
+
+## COMANDO PERMANENTE ADICIONAL — TRABALHAR EM LOTES
+O usuário determinou desenvolvimento em lotes substanciais, não em pedacinhos. Planejar o lote inteiro; agrupar mudanças relacionadas de arquitetura/código/testes/documentação; analisar conflitos e dependências antes de editar; revisar diff e executar validações locais; um commit por lote; CI completa antes de avançar para lote dependente; corrigir causas comprovadas sem remover testes; registrar evidências e atualizar todos os documentos. Evitar microaprovações para decisões já autorizadas pelas regras permanentes. Nunca juntar escopos incompatíveis ou declarar sucesso antecipadamente. Esta regra deve ser repetida em todos os comandos futuros de retomada.
+
+## Atualização 04/12/2026 — CI #331/#332
+#331 run 47270874368 no SHA 3f0f301 falhou em `:app:compileDebugUnitTestKotlin`, por token corrompido `assertTrukk...` no teste DesktopPerformanceProfileTest.kt linha 130. Código de produção compilou; sem APK/artifact. Arquivo de testes corrigido e expandido para 13 casos, commit `f86c1de98bd54247bc5a6c08bb902db8b9930ee6`. #332 run 47271611961 valida esse SHA e estava em andamento na compilação Kotlin/Compose. Fechar #332 antes de novos commits Android.
+
+Já existem AndroidPowerMonitor, DevicePowerRepository, DevicePowerSnapshot e ThermalGuardHysteresis. Próximo lote deve integrar o orçamento adaptativo a essa arquitetura process-scoped, sem criar monitor duplicado e preservando áudio/projeção/letras/controles.
