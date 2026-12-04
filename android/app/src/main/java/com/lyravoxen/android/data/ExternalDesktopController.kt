@@ -518,7 +518,10 @@ internal fun DesktopWorkspace(
     onAudioNext: () -> Unit,
     installedApps: List<DesktopLaunchableApp> = emptyList(),
     onLaunchApp: (DesktopLaunchableApp) -> Unit = {},
-    launchStatus: String = ""
+    launchStatus: String = "",
+    showAppLauncher: Boolean = false,
+    appsLoading: Boolean = false,
+    onRequestApps: () -> Unit = {}
 ) {
     var showInstalledApps by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
@@ -564,12 +567,20 @@ internal fun DesktopWorkspace(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("APLICATIVOS", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Surface(color = panelRaised, shape = RoundedCornerShape(11.dp)) {
-                    TextButton(onClick = { showInstalledApps = true }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("▦", color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(12.dp))
-                            Text("Todos os apps", color = white, fontSize = if (compact) 12.sp else 14.sp)
+                if (showAppLauncher) {
+                    Surface(color = panelRaised, shape = RoundedCornerShape(11.dp)) {
+                        TextButton(
+                            onClick = {
+                                showInstalledApps = true
+                                onRequestApps()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("▦", color = cyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(12.dp))
+                                Text("Todos os apps", color = white, fontSize = if (compact) 12.sp else 14.sp)
+                            }
                         }
                     }
                 }
@@ -629,8 +640,11 @@ internal fun DesktopWorkspace(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                if (installedApps.isEmpty()) "Nenhum aplicativo inicializável foi encontrado."
-                                else "Nenhum resultado para essa busca.",
+                                when {
+                                    appsLoading -> "Carregando aplicativos..."
+                                    installedApps.isEmpty() -> "Nenhum aplicativo inicializável foi encontrado."
+                                    else -> "Nenhum resultado para essa busca."
+                                },
                                 color = muted
                             )
                         }

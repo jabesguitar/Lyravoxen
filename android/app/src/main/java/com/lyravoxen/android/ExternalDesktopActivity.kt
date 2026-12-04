@@ -53,6 +53,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
     private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
+    private var appsLoading by mutableStateOf(false)
+    private var appsLoaded = false
     private var appLaunchStatus by mutableStateOf("")
 
     @Suppress("DEPRECATION")
@@ -81,6 +83,22 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         }
     }
 
+    private fun loadInstalledAppsIfNeeded() {
+        if (appsLoading || appsLoaded) return
+        appsLoading = true
+        lifecycleScope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) { appCatalog.load() } }
+            if (!isFinishing && !isDestroyed) {
+                installedApps = result.getOrDefault(emptyList())
+                appsLoaded = result.isSuccess
+                appsLoading = false
+                if (result.isFailure) {
+                    appLaunchStatus = "Não foi possível carregar os aplicativos deste dispositivo."
+                }
+            }
+        }
+    }
+
     private fun stepBlock(delta: Int) {
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(delta))
     }
@@ -105,10 +123,6 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             return
         }
         ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
-        lifecycleScope.launch {
-            val apps = withContext(Dispatchers.IO) { appCatalog.load() }
-            if (!isFinishing && !isDestroyed) installedApps = apps
-        }
         displayManager.registerDisplayListener(this, null)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -145,6 +159,9 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     onAudioNext = { externalAudioController?.seekToNextMediaItem() },
                     installedApps = installedApps,
                     launchStatus = appLaunchStatus,
+                    showAppLauncher = true,
+                    appsLoading = appsLoading,
+                    onRequestApps = ::loadInstalledAppsIfNeeded,
                     onLaunchApp = { app ->
                         appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
                             ExternalDisplayLaunchResult.LAUNCHED ->

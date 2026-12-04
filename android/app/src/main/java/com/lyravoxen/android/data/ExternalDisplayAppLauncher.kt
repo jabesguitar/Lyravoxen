@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ActivityOptions
+import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,18 +14,6 @@ enum class ExternalDisplayLaunchResult {
     UNSUPPORTED,
     BLOCKED,
     APP_NOT_FOUND
-}
-
-/** Pure capability gate, independently testable without a device or Android framework. */
-internal object ExternalDisplayLaunchPolicy {
-    fun canLaunch(
-        apiLevel: Int,
-        hasSecondaryDisplayFeature: Boolean,
-        platformAllows: Boolean?
-    ): Boolean {
-        if (apiLevel < Build.VERSION_CODES.O || !hasSecondaryDisplayFeature) return false
-        return apiLevel < Build.VERSION_CODES.Q || platformAllows == true
-    }
 }
 
 /**
@@ -45,7 +34,7 @@ object ExternalDisplayAppLauncher {
             PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS
         )
         val platformAllows = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val manager = activity.getSystemService(Activity.ACTIVITY_SERVICE) as ActivityManager
+            val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             runCatching {
                 manager.isActivityStartAllowedOnDisplay(activity, displayId, intent)
             }.getOrDefault(false)
@@ -53,12 +42,14 @@ object ExternalDisplayAppLauncher {
             null
         }
 
-        if (!ExternalDisplayLaunchPolicy.canLaunch(
-                Build.VERSION.SDK_INT,
-                hasFeature,
-                platformAllows
+        val launchMode = ExternalDisplayLaunchPolicy.resolve(
+            ExternalDisplayLaunchCapabilities(
+                apiLevel = Build.VERSION.SDK_INT,
+                supportsActivitiesOnSecondaryDisplays = hasFeature,
+                activityLaunchAllowed = platformAllows
             )
-        ) {
+        )
+        if (launchMode != ExternalDisplayLaunchMode.SECONDARY_ACTIVITY) {
             return if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !hasFeature) {
                 ExternalDisplayLaunchResult.UNSUPPORTED
             } else {
