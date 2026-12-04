@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
@@ -109,7 +111,22 @@ data class DesktopSnapshot(
     val bibleVersion: String = "",
     val bibleText: String = "",
     val nextQuery: String = "",
-    val remoteStatus: String = ""
+    val remoteStatus: String = "",
+    val requests: List<DesktopRequestItem> = emptyList(),
+    val offlineCopies: List<DesktopOfflineItem> = emptyList(),
+    val requestStatus: String = "",
+    val offlineWarning: String = "",
+    val offlineTtlDays: Int = 14,
+    val requestBusy: Boolean = false,
+    val offlineBusyId: String = "",
+    val offlineUnavailableIds: Set<String> = emptySet()
+)
+
+data class DesktopRequestItem(val id: String, val name: String, val url: String, val receivedAt: Long)
+
+data class DesktopOfflineItem(
+    val requestId: String, val title: String, val localPath: String, val sizeBytes: Long,
+    val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
 )
 
 /**
@@ -184,9 +201,17 @@ class ExternalDesktopController(
             bibleVersion = value.bibleVersion,
             bibleText = value.bibleText,
             nextQuery = value.nextQuery,
-            remoteStatus = value.remoteStatus
+            remoteStatus = value.remoteStatus,
+            requests = value.requests.toList(),
+            offlineCopies = value.offlineCopies.toList(),
+            requestStatus = value.requestStatus,
+            offlineWarning = value.offlineWarning,
+            offlineTtlDays = value.offlineTtlDays,
+            requestBusy = value.requestBusy,
+            offlineBusyId = value.offlineBusyId,
+            offlineUnavailableIds = value.offlineUnavailableIds.toSet()
         )
-        ExternalDesktopSessionStore.updateWorkspace(value)
+        ExternalDesktopSessionStore.update(snapshot)
         mainHandler.post { presentation?.update(snapshot) }
     }
 
@@ -573,7 +598,8 @@ internal fun DesktopWorkspace(
     appsLoading: Boolean = false,
     onRequestApps: () -> Unit = {},
     appIconLoader: suspend (DesktopLaunchableApp) -> Drawable? = { null },
-    iconLoadingEnabled: Boolean = true
+    iconLoadingEnabled: Boolean = true,
+    onDesktopAction: (ExternalDesktopCommand) -> Unit = { ExternalDesktopActionBus.dispatch(it) }
 ) {
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
@@ -590,6 +616,7 @@ internal fun DesktopWorkspace(
         Triple("Próxima", "▷", "Músicas"),
         Triple("Bíblia", "✧", "Bíblia"),
         Triple("Pedidos", "⌁", "Pedidos"),
+        Triple("Biblioteca Offline", "▤", "Offline"),
         Triple("Ajuda", "?", "Ajuda")
     )
     val normalizedStartQuery = appSearch.trim()
@@ -610,7 +637,8 @@ internal fun DesktopWorkspace(
         "Bíblia" -> snapshot.bibleText.ifBlank { "Abra a Bíblia para preparar sua leitura." }
         "Ao vivo" -> snapshot.lyrics.ifBlank { "Seu espaço está pronto. Selecione uma música para começar." }
         "Próxima" -> snapshot.nextQuery.ifBlank { "Organize a próxima música da sua sequência." }
-        "Pedidos" -> snapshot.remoteStatus.ifBlank { "Os pedidos sincronizados aparecerão aqui." }
+        "Pedidos" -> snapshot.requestStatus.ifBlank { "Os pedidos sincronizados aparecerão aqui." }
+        "Biblioteca Offline" -> snapshot.offlineWarning.ifBlank { "Suas cópias locais e importadas aparecerão aqui." }
         else -> snapshot.lyrics.ifBlank { "Escolha uma ferramenta no dock para começar." }
     }
 
@@ -789,9 +817,67 @@ internal fun DesktopWorkspace(
                                     else -> "Tudo pronto para começar"
                                 }, color = primary, fontSize = if (compact) 17.sp else 24.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(content, color = primary, fontSize = if (compact) 14.sp else 19.sp,
-                                    lineHeight = if (compact) 20.sp else 29.sp, maxLines = if (compact) 5 else 8, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.weight(1f))
+                                when (snapshot.section) {
+                                    "Pedidos" -> {
+                                        Text(snapshot.requestStatus.ifBlank { content }, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        if (snapshot.requests.isEmpty()) {
+                                            Text("Nenhum pedido recebido neste aparelho.", color = muted, fontSize = 12.sp)
+                                            Spacer(Modifier.weight(1f))
+                                        } else {
+                                            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                items(snapshot.requests, key = { it.id }) { request ->
+                                                    Column(Modifier.fillMaxWidth().background(surface, RoundedCornerShape(12.dp)).padding(9.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                        Text(request.name, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text(request.url, color = muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.PrepareRequestAsNext(request.id)) },
+                                                                enabled = !snapshot.requestBusy, modifier = Modifier.testTag("desktop-request-prepare-" + request.id)) { Text("Próxima", color = accent, fontSize = 9.sp) }
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.AddRequestToQueue(request.id)) },
+                                                                enabled = !snapshot.requestBusy, modifier = Modifier.testTag("desktop-request-queue-" + request.id)) { Text("Fila", color = primary, fontSize = 9.sp) }
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.OpenRequest(request.id)) },
+                                                                modifier = Modifier.testTag("desktop-request-open-" + request.id)) { Text("Abrir", color = primary, fontSize = 9.sp) }
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.SaveRequestOffline(request.id)) },
+                                                                enabled = snapshot.offlineBusyId.isBlank(), modifier = Modifier.testTag("desktop-request-save-" + request.id)) { Text("Salvar", color = accent, fontSize = 9.sp) }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    "Biblioteca Offline" -> {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(snapshot.offlineWarning.ifBlank { "Validade padrão: " + snapshot.offlineTtlDays + " dias" },
+                                                color = muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RefreshOfflineLibrary) }) { Text("Atualizar", color = accent, fontSize = 9.sp) }
+                                        }
+                                        if (snapshot.offlineCopies.isEmpty()) {
+                                            Text("Nenhuma cópia offline disponível.", color = muted, fontSize = 12.sp)
+                                            Spacer(Modifier.weight(1f))
+                                        } else {
+                                            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                items(snapshot.offlineCopies, key = { it.requestId }) { copy ->
+                                                    Column(Modifier.fillMaxWidth().background(surface, RoundedCornerShape(12.dp)).padding(9.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                        Text(copy.title, color = primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        Text((copy.sizeBytes / 1024L).coerceAtLeast(1L).toString() + " KB • " + copy.ttlDays + " dias • " + if (copy.imported) "Importado" else "Download", color = muted, fontSize = 9.sp)
+                                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.PlayOfflineCopy(copy.requestId)) },
+                                                                enabled = copy.requestId !in snapshot.offlineUnavailableIds, modifier = Modifier.testTag("desktop-offline-play-" + copy.requestId)) { Text("Reproduzir", color = accent, fontSize = 9.sp) }
+                                                            TextButton(onClick = { onDesktopAction(ExternalDesktopCommand.RemoveOfflineCopy(copy.requestId)) },
+                                                                enabled = snapshot.offlineBusyId != copy.requestId, modifier = Modifier.testTag("desktop-offline-remove-" + copy.requestId)) { Text("Remover", color = primary, fontSize = 9.sp) }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    else -> {
+                                        Text(content, color = primary, fontSize = if (compact) 14.sp else 19.sp,
+                                            lineHeight = if (compact) 20.sp else 29.sp, maxLines = if (compact) 5 else 8, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
                                 if (snapshot.section == "Letras" && snapshot.blocks.isNotEmpty()) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         TextButton(onClick = { onBlockStep(-1) }, enabled = snapshot.currentBlock > 0) { Text("← Anterior", color = primary) }

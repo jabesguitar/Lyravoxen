@@ -49,6 +49,10 @@ import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
+import com.lyravoxen.android.data.ExternalDesktopActionBus
+import com.lyravoxen.android.data.ExternalDesktopCommand
+import com.lyravoxen.android.data.DesktopRequestItem
+import com.lyravoxen.android.data.DesktopOfflineItem
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
 import com.lyravoxen.android.data.WebDesktopReceiverHolder
@@ -597,6 +601,70 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
+    fun saveRequestOffline(item: SongRequest) {
+        if (item.url.isBlank()) {
+            requestStatus = "Este pedido não possui um link direto para download. Associe um arquivo MP3/WAV local."
+            return
+        }
+        scope.launch {
+            offlineBusyId = item.id
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val saved = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
+                saved to offlineRequestStore.all()
+            }
+            result.first.onSuccess {
+                offlineCopies = result.second
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+                requestStatus = "Cópia offline confirmada; o pedido original foi mantido."
+            }.onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
+            offlineBusyId = ""
+        }
+    }
+
+    fun refreshOfflineLibrary() {
+        scope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    offlineRequestStore.purgeExpired()
+                    val records = offlineRequestStore.all()
+                    val unavailable = records.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
+                    records to unavailable
+                }
+            }
+            result.onSuccess { (records, unavailable) ->
+                offlineCopies = records
+                offlineUnavailableIds = unavailable
+                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            }.onFailure { offlineStorageWarning = it.message ?: "Não foi possível atualizar a biblioteca offline." }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        ExternalDesktopActionBus.commands.collect { command ->
+            when (command) {
+                is ExternalDesktopCommand.OpenRequest ->
+                    requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
+                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
+                is ExternalDesktopCommand.PrepareRequestAsNext ->
+                    requests.firstOrNull { it.id == command.requestId }?.let(::prepareRequestAsNext)
+                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
+                is ExternalDesktopCommand.AddRequestToQueue ->
+                    requests.firstOrNull { it.id == command.requestId }?.let(::addRequestToQueue)
+                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
+                is ExternalDesktopCommand.SaveRequestOffline ->
+                    requests.firstOrNull { it.id == command.requestId }?.let(::saveRequestOffline)
+                        ?: run { requestStatus = "O pedido selecionado não está mais disponível." }
+                is ExternalDesktopCommand.PlayOfflineCopy ->
+                    offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::playOfflineCopy)
+                        ?: run { requestStatus = "A cópia offline selecionada não está mais disponível." }
+                is ExternalDesktopCommand.RemoveOfflineCopy ->
+                    offlineCopies.firstOrNull { it.requestId == command.requestId }?.let(::removeOfflineCopy)
+                        ?: run { requestStatus = "A cópia offline selecionada não está mais disponível." }
+                ExternalDesktopCommand.RefreshOfflineLibrary -> refreshOfflineLibrary()
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         val loadResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
@@ -1025,7 +1093,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(externalDesktop, selected, title, artist, author, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
+    LaunchedEffect(externalDesktop, selected, title, artist, author, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus, requests, offlineCopies, requestStatus, offlineStorageWarning, offlineTtlDays, requestBusy, offlineBusyId, offlineUnavailableIds) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         externalDesktop.updateWorkspace(
             DesktopSnapshot(
@@ -1041,7 +1109,15 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 bibleVersion = bibleChapter?.version ?: bibleVersion,
                 bibleText = bibleChapter?.verses?.mapIndexed { index, verse -> "${index + 1}. $verse" }?.joinToString("\n").orEmpty(),
                 nextQuery = search,
-                remoteStatus = remoteStatus
+                remoteStatus = remoteStatus,
+                requests = requests.map { DesktopRequestItem(it.id, it.name, it.url, it.receivedAt) },
+                offlineCopies = offlineCopies.map { DesktopOfflineItem(it.requestId, it.title, it.localPath, it.sizeBytes, it.expiresAt, it.ttlDays, it.imported) },
+                requestStatus = requestStatus,
+                offlineWarning = offlineStorageWarning,
+                offlineTtlDays = offlineTtlDays,
+                requestBusy = requestBusy,
+                offlineBusyId = offlineBusyId,
+                offlineUnavailableIds = offlineUnavailableIds
             )
         )
     }

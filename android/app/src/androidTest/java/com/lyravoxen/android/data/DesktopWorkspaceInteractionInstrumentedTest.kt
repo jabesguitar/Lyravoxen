@@ -122,6 +122,58 @@ class DesktopWorkspaceInteractionInstrumentedTest {
         composeRule.onNodeWithText("Abrir aplicativo").assertIsDisplayed()
     }
 
+    @Test
+    fun requestsWorkspaceDispatchesExistingRequestCommands() {
+        val request = DesktopRequestItem("request-1", "Canção solicitada", "https://youtu.be/example", 1L)
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(section = "Pedidos", requests = listOf(request)),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-request-prepare-request-1").performClick()
+        composeRule.onNodeWithTag("desktop-request-queue-request-1").performClick()
+        composeRule.onNodeWithTag("desktop-request-open-request-1").performClick()
+        composeRule.onNodeWithTag("desktop-request-save-request-1").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(
+                ExternalDesktopCommand.PrepareRequestAsNext("request-1"),
+                ExternalDesktopCommand.AddRequestToQueue("request-1"),
+                ExternalDesktopCommand.OpenRequest("request-1"),
+                ExternalDesktopCommand.SaveRequestOffline("request-1")
+            ), dispatched)
+        }
+    }
+
+    @Test
+    fun offlineWorkspaceDispatchesPlaybackRemovalAndRefreshCommands() {
+        val copy = DesktopOfflineItem("offline-1", "Cópia local", "/private/offline.mp3", 4096L, 999999L, 14, true)
+        val dispatched = mutableListOf<ExternalDesktopCommand>()
+        composeRule.setContent {
+            MaterialTheme {
+                DesktopWorkspace(
+                    snapshot = DesktopSnapshot(section = "Biblioteca Offline", offlineCopies = listOf(copy)),
+                    onSection = {}, onBlockStep = {}, onAudioToggle = {}, onAudioPrevious = {}, onAudioNext = {},
+                    onDesktopAction = { dispatched += it }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("desktop-offline-play-offline-1").performClick()
+        composeRule.onNodeWithTag("desktop-offline-remove-offline-1").performClick()
+        composeRule.onNodeWithText("Atualizar").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(
+                ExternalDesktopCommand.PlayOfflineCopy("offline-1"),
+                ExternalDesktopCommand.RemoveOfflineCopy("offline-1"),
+                ExternalDesktopCommand.RefreshOfflineLibrary
+            ), dispatched)
+        }
+    }
+
     private fun ComposeContentTestRule.setDesktop(onSection: (String) -> Unit = {}) {
         setContent {
             MaterialTheme {

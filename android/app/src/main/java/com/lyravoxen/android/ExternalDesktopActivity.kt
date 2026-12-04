@@ -63,6 +63,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
     private var appIconCache: DesktopAppIconCache? = null
+    private var appIconCacheTier: DesktopPerformanceTier? = null
+    private var appIconCacheConcurrency: Int = -1
     private var runtimeProfile by mutableStateOf<DesktopPerformanceProfile?>(null)
     private var isActivityStarted by mutableStateOf(false)
     private var trimEventsJob: Job? = null
@@ -75,11 +77,21 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     private fun iconCache(profile: DesktopPerformanceProfile): DesktopAppIconCache {
-        return appIconCache ?: DesktopAppIconCache(
+        val current = appIconCache
+        if (current != null && appIconCacheTier == profile.tier &&
+            appIconCacheConcurrency == profile.maxConcurrentVisualTasks
+        ) return current
+        // Semaphore concurrency is immutable: replace the cache when the runtime budget changes.
+        current?.clear()
+        return DesktopAppIconCache(
             applicationContext,
             baseIconCacheEntries(profile),
             profile.maxConcurrentVisualTasks
-        ).also { appIconCache = it }
+        ).also {
+            appIconCache = it
+            appIconCacheTier = profile.tier
+            appIconCacheConcurrency = profile.maxConcurrentVisualTasks
+        }
     }
     private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
     private var appsLoading by mutableStateOf(false)
@@ -241,6 +253,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                         ) null else iconCache(profile).load(app)
                     },
                     // LITE/BALANCED still load visible icons lazily; their tier only disables preload.
+                    onDesktopAction = { command -> ExternalDesktopActionBus.dispatch(command) },
                     iconLoadingEnabled = isActivityStarted && runtimeProfile?.let { profile ->
                         !profile.memoryPressure && !profile.thermalPressure
                     } == true,
@@ -390,6 +403,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         controllerFuture = null
         appIconCache?.clear()
         appIconCache = null
+        appIconCacheTier = null
+        appIconCacheConcurrency = -1
         if (externalDisplayId != Display.INVALID_DISPLAY) {
             ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
         }
