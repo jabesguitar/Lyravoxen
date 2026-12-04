@@ -851,3 +851,20 @@ Activity externa inicial, session store StateFlow, conexão MediaController à L
 5. Atualizar percentual somente após CI e critérios de saída.
 
 **Progresso:** manter 40% concluído / 60% restante até CI verde do HEAD #302. Nenhum aparelho físico homologado.
+
+
+## 03/12/2026 — CI por ref e teste multi-display corrigido
+
+**Branch:** feature/android-foundation
+**Último código antes do ajuste de CI:** a867daa362c079843ad4513f8f53ba827f58974d
+**Ajuste de CI:** workflow Android agora usa concorrência por ref e cancel-in-progress=true; builds antigas da mesma branch serão canceladas quando uma nova alteração chegar. main e PR refs permanecem isoladas. Isso reduz fila e garante validação prioritária do HEAD atual.
+
+### Evidência dos testes
+- #300 e #301: compilação Kotlin SUCCESS; instrumentação falhou apenas porque o teste antigo exigia Presentation, embora o novo caminho possa abrir ExternalDesktopActivity. Falha confirmada em ExternalDesktopControllerInstrumentedTest: "Lyravoxen Presentation did not open".
+- Correção: teste agora aceita Activity independente quando activeDisplayId está ativo ou Presentation quando o preflight exige fallback; monitora frame tracking da Activity.
+- #302 pode ainda terminar com a versão antiga do teste. #303/#304/#305 são runs intermediários do teste adaptado/fallback; a alteração de concorrência tornará o próximo run o autoritativo.
+- #284 e #285 continuam os últimos SUCCESS completos: 83/83 e 88/88 respectivamente.
+
+### Próxima ação
+Aguardar o novo run acionado pelo workflow atualizado; validar unit tests, instrumentação Activity/Presentation, APK e relatórios. Corrigir qualquer falha real sem desabilitar teste. Migração completa do MainPanel para Activity independente continua pendente.
+**Progresso global:** 40% até CI verde no HEAD atual; sem homologação física.

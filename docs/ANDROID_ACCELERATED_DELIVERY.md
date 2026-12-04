@@ -78,3 +78,10 @@ As fontes são referências, não autorização automática para copiar código.
 - Processo CI: evitar commits arquivo-a-arquivo. Agrupar arquivos relacionados com Git Tree + Commit para gerar uma única execução por fatia, reduzindo fila e tempo.
 
 **Regra de progresso:** manter 40% global até CI verde do HEAD #302; não declarar homologação física.
+
+
+## 03/12/2026 — CI por ref e teste multi-display corrigido
+
+A instrumentação deve aceitar o resultado da política: Activity secundária quando permitida, Presentation fallback quando negada. Não testar somente uma implementação fixa. O controller agora deve cair para Presentation se a Activity não aparecer em até 5s; displays rejeitados são lembrados até desconectar/reconectar.
+
+O workflow Android usa concorrência por ref com cancel-in-progress=true para cancelar validações obsoletas e executar o HEAD mais recente. Isso é mais eficiente durante a fase de correção; manter as refs main, feature e PR isoladas.

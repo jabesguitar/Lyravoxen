@@ -1190,3 +1190,17 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 | #302 | 7b412a62ca3a43ae3ae26dfeb64186007cc838e3 | IN_PROGRESS | aguardando | sem artefato |
 
 Os artefatos #284/#285 expiram em 18/12/2026. Runs intermediários #286–#299 foram executados em SHAs parciais; conferir sempre o SHA antes de interpretar falhas. Não declarar build final até #302 ou run mais recente equivalente concluir SUCCESS.
+
+
+## 03/12/2026 — CI por ref e teste multi-display corrigido
+
+| Build | SHA | Resultado | Evidência |
+|---|---|---|---|
+| #300 | 8665cf876aee331c275c10d46b1c4703938191e3 | FAILURE na instrumentação | Kotlin compile SUCCESS; teste antigo exigia Presentation; Activity secundária podia abrir |
+| #301 | bdcdbb5b4eb03c89ef0de0118751fc7be7b87225 | FAILURE na instrumentação | mesma expectativa antiga do teste |
+| #302 | 7b412a62ca3a43ae3ae26dfeb64186007cc838e3 | pendente na consulta | SHA com manual close e lifecycle |
+| #303 | b707856bd99a201feb62f013fc5b599441334aea | em andamento | teste aceita Activity ou Presentation; primeira versão do monitor de frames |
+| #304 | 40d9184bf23df7781a480c9a34a5d46c5e139be5 | em andamento | aguarda frame tracking com timeout |
+| #305 | a867daa362c079843ad4513f8f53ba827f58974d | em andamento | fallback automático após timeout de Activity |
+
+Novo workflow cancelará execuções antigas da mesma ref; próximo run é a validação autoritativa. #284/#285 seguem os últimos SUCCESS completos (83/83 e 88/88).

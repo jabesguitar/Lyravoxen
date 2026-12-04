@@ -2048,3 +2048,11 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Falhas de SHAs intermediários (#287–#299) vieram da sequência parcial de commits e da chamada incorreta estática de isActivityStartAllowedOnDisplay; corrigida para ActivityManager instance. Aguardar resultado do HEAD #302.
 - UI externa atual usa DesktopWorkspace snapshot; migração integral do MainPanel ainda pendente. Não afirmar DeX completo nem teste físico.
 - Progresso permanece 40% até CI verde do HEAD #302.
+
+
+## 03/12/2026 — CI por ref e teste multi-display corrigido
+
+- #300/#301 compilação Kotlin passou, mas instrumentação falhou porque o teste exigia Presentation mesmo quando Activity secundária era elegível. Corrigido no teste: aceitar Activity quando ativa ou Presentation no fallback; monitorar FrameHealth.
+- Controller ganhou fallback após timeout de Activity secundária que não chega a iniciar: após 5s sem activeDisplayId, rejeita aquele display para Activity e chama Presentation. Limpa rejeição ao desconectar/reconectar.
+- Workflow Android alterado para concorrência por ref com cancel-in-progress=true, mantendo main/feature/PR isolados; objetivo é cancelar builds obsoletas e priorizar HEAD mais recente.
+- Aguardar novo run do HEAD para validar a versão atual. Não desativar instrumentação.

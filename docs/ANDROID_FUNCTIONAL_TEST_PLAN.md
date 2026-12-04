@@ -149,3 +149,8 @@ Preencher uma linha por modelo/variante/firmware. Incluir os aparelhos já indic
 | DEX-021 | Activity no display secundário | Em dispositivo com FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e preflight positivo, abrir e verificar displayId | Activity permanece quando MainActivity recebe ON_STOP | CI/hardware pendente |
 | DEX-022 | Fallback de display privado/OEM | Usar display com preflight negativo ou feature ausente | Presentation fallback sem crash | cobertura automatizada existente; #302 pendente |
 | DEX-023 | Monitor de frames lifecycle | Background/foreground da Activity externa | JankStats pausa/retoma e fecha sem leak | código presente; CI #302 pendente |
+
+
+## 03/12/2026 — CI por ref e teste multi-display corrigido
+
+O teste instrumentado ExternalDesktopControllerInstrumentedTest foi atualizado para validar ambos os caminhos da política: Activity independente ou Presentation fallback. Também valida que a Activity externa permanece quando o host do telefone vai para background, que o monitor de frames acompanha o ciclo de vida e que a remoção do display encerra a superfície. CI ainda pendente para a versão mais recente.
