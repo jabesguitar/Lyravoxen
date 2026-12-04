@@ -399,3 +399,11 @@ Já existem AndroidPowerMonitor, DevicePowerRepository e ThermalGuardHysteresis 
 - Foco por teclado permanece pendente até comprovar RequestFocus + Enter após correção no rail.
 - Cache de ícones tem LRU, limites por tier, lazy loading e cancelamento no lifecycle; adaptação dinâmica e comportamento com pressure precisam gate positivo.
 - Nenhum aparelho, cabo, monitor, OEM ou DeX foi homologado fisicamente nesta etapa.
+
+
+## 04/12/2026 — Gate de foco e ações Requests/Offline (#368/#369)
+
+- #368 impediu validar o foco porque a compilação falhou por falta do import `androidx.compose.foundation.focusable`.
+- Commit #369 corrigiu o import e dividiu ações em duas linhas, com espaço explícito para “Salvar offline”.
+- A integração UI -> ActionBus -> operações da MainActivity ainda não foi aprovada end-to-end. Preservar pedido/inbox até o ACK necessário; não considerar a reorganização visual como conclusão funcional.
+- CI #369 em andamento, sem resultados de instrumentação ou APK até o checkpoint.
