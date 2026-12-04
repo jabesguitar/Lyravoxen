@@ -1206,7 +1206,7 @@ A experiência Android testada no Appetize pareceu básica e semelhante a um con
 - #325 run 47265793373, SHA 5beb17368b9f4b8303081eaa2b519331dd750f69: SUCCESS; 81 unit +25 instrumented =106/106; APK SHA-256 d4f5ab7a6ed8f471274254d4183f68e9da29443709b330c6ef065480d077be12.
 - #326 run 47267566797, SHA 26c0b195c8380cade18f9d574446b8290eb2039b: FAILURE na compilação Kotlin; Box sem import em três pontos. Não gerou APK e não executou testes.
 - Correção importada no commit 3969fa177d84337400d5bd28f8c227c3b41c0fd1.
-- #327 run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: QUEUED no momento deste registro. Checar status/logs/artifacts antes de qualquer outra alteração Android.
+- #327 run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: IN_PROGRESS na última consulta; compilação Kotlin/Compose em andamento. Checar status/logs/artifacts antes de qualquer outra alteração Android.
 - Documento novo: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md (requisitos, proposta visual, engenharia, pesquisa e critérios de aceitação).
 
 ## Pesquisa técnica confirmada
