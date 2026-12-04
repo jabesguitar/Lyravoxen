@@ -1,3 +1,15 @@
+# ATUALIZAÇÃO DO ÍNDICE — CI PENDENTE APÓS BUILD #255
+
+- Branch: `feature/android-foundation`
+- HEAD documental consultado: `80633513a45e9f02b3a43aae00ce00e9c06448e4`
+- Último commit de código: `82ec01c62de8381028100c0368403157d047d1ae`
+- Último build verde comprovado: #255 / run 47239595317 / SHA `776d6443b4609d568e43059d9978a5885ad3affa`; 50/50 unitários + 17/17 instrumentados; APK artifact 15790687453.
+- #269 / run [47241884724](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241884724) foi observado `in_progress`, testando SHA `76f80d67ce0210f107960acee82a15a48a8f6243`. Não valida os commits posteriores, incluindo o teste de concorrência do PIN em `82ec01c`.
+- Não foi localizado run de push para `82ec01c`. Obter CI para esse SHA antes de marcar o código mais recente como aprovado.
+- Nova auditoria de preferências: [ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md](ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md). DataStore ainda não implementado.
+
+---
+
 # Índice de builds Android — Lyravoxen
 
 Atualizado: 03/12/2026  
