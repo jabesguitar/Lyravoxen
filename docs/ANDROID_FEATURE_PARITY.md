@@ -300,3 +300,10 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 - Kotlin 2.4.0 alinhado: zero avisos D8 metadata.
 - A UI externa continua DesktopWorkspace snapshot simplificado. Pedidos e Biblioteca Offline ainda não têm paridade interativa completa; MainPanel avançado precisa ser extraído.
 - Nenhum aparelho/monitor físico homologado.
+
+## 04/12/2026 — Status do contrato tipado
+
+- Build #310 validou os tipos iniciais `SelectWorkspace` e `StepLyricsBlock` e o canal buffered.
+- Paridade funcional ainda não implementada para ações externas de Bíblia, Pedidos, Offline Library e controle remoto. Não contar presença de tela/snapshot como paridade de ações.
+- Ação futura só pode ser marcada implementada quando tem consumidor independente do MainActivity, operação real/repository, erro/estado refletido e testes.
+
