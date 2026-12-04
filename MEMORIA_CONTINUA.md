@@ -2133,3 +2133,11 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - Estado atual: correção parcial do problema de comandos que dependiam do collector da MainActivity. A MainActivity ainda mantém estado Compose local; repository Application-scoped completo e DesktopUiState ainda pendentes.
 - Aguardar CI no SHA exato antes de contabilizar avanço validado.
 
+
+## Registro cronológico — 04/12/2026
+
+A build #311 (run 47256417103, SHA d999ede...) concluiu com falha no teste unitário `typedDesktopActionsAreDeliveredWithoutRetainingUiOwners`. Relatório: 70 testes, 69 aprovados, 1 falha, 0 erros/ignorados. Causa: Channel buffered entregou evento antigo `StepLyricsBlock(1)` ao teste que esperava `SelectWorkspace("Bíblia")`. A compilação Kotlin passou; instrumentação e APK foram pulados.
+
+Implementado em commits 350e1e4, 5bc60bb, 9aa5d37 e 18044ad: remoção do Channel, reducer síncrono e StateFlow como estado/entrega compartilhada; MainActivity observa snapshot; testes cobrem coletor tardio, mudanças de estado, limites de bloco. Não é ainda DesktopRepository completo; Activities ainda mantêm estado Compose local e Presentation callbacks.
+
+Build #315 (run 47256821876, SHA 18044ad9...) está em andamento. Builds #312–314 canceladas por push sequencial. Pesquisa e decisões open source foram registradas em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`. Progresso global continua no último valor validado de 42%; congelado até #315 verde.
