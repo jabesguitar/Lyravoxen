@@ -445,3 +445,8 @@ A revisão do `AndroidPowerMonitor.start()` mostra que `started` é marcado ante
 ## 14.4 Evidência de validação #318
 
 Build #318 (47259530600) passou 102/102 testes: 78 unitários + 24 instrumentados. DevicePowerRepository/PowerMonitorLeaseCounter estão integrados a MainActivity, ExternalDesktopActivity e LocalAudioService durante playback. APK e reports enviados. Resta hardening de start/rollback do monitor Android antes de declarar a camada térmica completa.
+
+
+## 14.5 Hardening #319 em validação
+
+AndroidPowerMonitor.start() agora marca started somente depois de registrar receiver e thermal listener; em falha, desfaz callbacks e listeners, limpa callback e permite nova tentativa. Teste instrumentado usa ContextWrapper que falha uma vez no registerReceiver e confirma retry. Run #319 precisa concluir para validar.
