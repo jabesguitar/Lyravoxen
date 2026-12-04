@@ -435,3 +435,8 @@ Para cumprir o requisito de estabilidade quando o áudio continua tocando com as
 ## 14.3 DevicePowerRepository enviado para validação
 
 Commit 50e6576862e9e108e7f23b4267718ffef8d6ea27 cria um único AndroidPowerMonitor process-scoped com leases/ref-count para Activities e LocalAudioService durante playback. MainActivity usa repeatOnLifecycle(STARTED); ExternalDesktopActivity e serviço de áudio mantêm monitor ativo conforme lifecycle/estado de reprodução. Build #318 precisa passar antes de declarar a lacuna térmica corrigida.
+
+
+### 13.3 Hardening de falha parcial ao registrar o monitor
+
+A revisão do `AndroidPowerMonitor.start()` mostra que `started` é marcado antes de concluir o registro de receiver e thermal listener. Se um registro lançar exceção, o lease counter não incrementa (corretamente), mas o monitor pode ficar marcado como iniciado sem ter todos os listeners. Próxima correção: tornar `start()` transacional, registrar flags locais de receiver/thermal, rollback/unregister em catch, limpar callback e só marcar `started=true` após todos os registros concluírem. Testar retry depois de falha simulada. Não considerar DevicePowerRepository completo até esse hardening.
