@@ -62,6 +62,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         DesktopAppIconCache(applicationContext, performanceProfile.iconCacheEntries, performanceProfile.maxConcurrentVisualTasks)
     }
     private var trimEventsJob: Job? = null
+    private var iconPreloadJob: Job? = null
     private var installedApps by mutableStateOf<List<DesktopLaunchableApp>>(emptyList())
     private var appsLoading by mutableStateOf(false)
     private var appsLoaded = false
@@ -95,22 +96,24 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         if (appsLoading || appsLoaded) return
         appsLoading = true
         lifecycleScope.launch {
-            val result = runCatching {
-                val apps = withContext(Dispatchers.IO) { appCatalog.load() }
-                if (performanceProfile.preloadAppIcons &&
-                    !performanceProfile.deferNonEssentialWork &&
-                    !powerRepository.snapshot.value.memoryPressure
-                ) {
-                    appIconCache.preload(apps.take(performanceProfile.maxVisibleAppIcons))
-                }
-                apps
-            }
+            val result = runCatching { withContext(Dispatchers.IO) { appCatalog.load() } }
             if (!isFinishing && !isDestroyed) {
-                installedApps = result.getOrDefault(emptyList())
+                val apps = result.getOrDefault(emptyList())
+                // Publish the catalog before any icon decoding: the app list must never wait
+                // for PREMIUM preloading to finish before it becomes visible and interactive.
+                installedApps = apps
                 appsLoaded = result.isSuccess
                 appsLoading = false
                 if (result.isFailure) {
                     appLaunchStatus = "Não foi possível carregar os aplicativos deste dispositivo."
+                } else if (performanceProfile.preloadAppIcons &&
+                    !performanceProfile.deferNonEssentialWork &&
+                    !powerRepository.snapshot.value.memoryPressure
+                ) {
+                    iconPreloadJob?.cancel()
+                    iconPreloadJob = lifecycleScope.launch(Dispatchers.Default) {
+                        appIconCache.preload(apps.take(performanceProfile.maxVisibleAppIcons))
+                    }
                 }
             }
         }
@@ -215,7 +218,12 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         if (powerLease == null) powerLease = powerRepository.acquire()
         trimEventsJob?.cancel()
         trimEventsJob = lifecycleScope.launch {
-            powerRepository.trimMemoryEvents.collect { level -> appIconCache.onTrimMemory(level) }
+            powerRepository.trimMemoryEvents.collect { level ->
+                // Icon decoding is optional; stop it immediately under memory pressure.
+                iconPreloadJob?.cancel()
+                iconPreloadJob = null
+                appIconCache.onTrimMemory(level)
+            }
         }
         frameHealthMonitor?.let { monitor ->
             ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
@@ -223,6 +231,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onStop() {
+        iconPreloadJob?.cancel()
+        iconPreloadJob = null
         trimEventsJob?.cancel()
         trimEventsJob = null
         frameHealthMonitor?.stop()
@@ -270,6 +280,8 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onDestroy() {
+        iconPreloadJob?.cancel()
+        iconPreloadJob = null
         powerLease?.close()
         powerLease = null
         runCatching { displayManager.unregisterDisplayListener(this) }
