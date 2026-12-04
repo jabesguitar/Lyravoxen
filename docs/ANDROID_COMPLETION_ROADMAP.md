@@ -457,3 +457,11 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
 - Requests/Offline: teste UI confirmou Prepare/Add/Open/SaveOffline; teste de entrega do barramento também passou. Ainda não há integração end-to-end lifecycle-safe nem ACK/offline real pela Activity externa.
 - Correção de Enter enviada em #370 (`cfb1f030c1051d66c3be15117d14fc563f411704`), aguardando CI.
 - Não aumentar 42%: o gate integral não passou e o fluxo de pedidos ainda tem race de inicialização identificada.
+
+
+## 04/12/2026 — Lote de ativação por teclado e prontidão Requests/Offline
+
+- #370 falhou antes dos testes por imports ausentes das extensões `KeyEvent.type` e `KeyEvent.key`; não é falha funcional do handler ainda.
+- #371 integra imports e gate de prontidão por domínio. A alteração está em validação; não marcar P0-06 nem P1-06 concluídos.
+- O gate impede o collector de processar comando antes da leitura inicial da inbox ou da biblioteca offline. Comandos permanecem na fila até o domínio ficar pronto; testes unitários verificam isolamento dos gates.
+- Global segue 42%; nenhum critério recebeu crédito.
