@@ -174,3 +174,7 @@ Um commit vertical adicionou DevicePowerRepository, leases ref-counted, integra�
 ## Aceleração para o prazo de 05/12 — lote #320
 
 Pesquisa Desktop registrada em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Lote vertical #320 cria app catalog, busca/grade no shell e launch de app no display apenas quando API/feature/security permitirem; quatro testes de policy. CI 47262193465 pendente. Próximo: validar CI, corrigir manifest queries, instrumentar launch/return e completar dock/favoritos sem dependências pesadas.
+
+
+## CI #321 — andamento parcial
+#320 falhou por duplicação de policy e foi corrigido. #321 (run 47262593493, SHA 944998786c89668adc3f099ef5b26072743ebf4c) passou compile Kotlin/Compose e setup KVM; testes instrumentados em display secundário seguem em andamento. APK pendente.
