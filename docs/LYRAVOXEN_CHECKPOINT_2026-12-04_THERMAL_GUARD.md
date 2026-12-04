@@ -78,3 +78,34 @@ Não parar por pequenas incertezas ou etapas rotineiras. Tomar decisões técnic
 
 ## Comando para próxima conversa
 CONTINUE O PROJETO LYRAVOXEN ANDROID / DESKTOP DeX A PARTIR DO HEAD REAL DE feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md, docs/ANDROID_IO_MAIN_THREAD_AUDIT_2026-12-03.md, docs/ANDROID_BUILD_INDEX.md e docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md e este checkpoint. Primeiro feche build #255/run 47239595317 para 776d6443b4609d568e43059d9978a5885ad3affa: verificar conclusão, XMLs e APK artifact. Depois obter CI para commits Thermal Guardian até 194d96289fb5a1a397fd9b143063c83d32855748 (o #255 não valida esses commits). ThermalGuardHysteresis foi implementado com entrada imediata >=MODERATE, saída após 30s NONE/LIGHT, reaquecimento reinicia cooldown, unknown mantém proteção; harness local Kotlin 1.9.0 passou 10 assertions, mas CI Android/JUnit ainda pendente. Em seguida continuar DataStore audit/migration, Freeze Guardian com JankStats/Perfetto/Macrobenchmark, Memory Guardian, ExternalDesktopActivity API26+ com Presentation fallback API23–25, Media3 continuidade, Adaptive Rendering, USB/rede/recovery e profiling. Preservar minSdk23, áudio/MediaSession, fila, letras/sync, Bíblia, Pedidos/ACKs, Biblioteca Offline. Não tocar main/Windows, não fazer merge, sem root/Shizuku/serviços pagos. Não reconstruir; avançar com autonomia e atualizar MDs a cada etapa; parar só por risco factual, destrutivo ou decisão irreversível.
+
+
+## Atualização posterior — Freeze Guardian / JankStats (04/12/2026)
+
+### Implementado na branch
+- Dependency: `androidx.metrics:metrics-performance:1.0.0`.
+- `FrameHealthMonitor` acompanha a Window da MainActivity entre onStart/onStop; fecha referência em onDestroy.
+- `FrameHealthCounters` agrega totalFrames, jankFrames, frozenFrames >=700ms e maxFrameDurationNanos com AtomicLong.
+- Callback não faz I/O, rede, log por frame, alocação de listas ou retenção do FrameData.
+- Ao parar Activity, resumo agregado vai para Logcat somente em builds debuggable.
+- Testes JUnit: agregação, duração negativa e reset.
+- Commits: 0eddd7e, 74022ad, f2be385, bb7836c.
+- Harness auxiliar local com stubs/Kotlin 1.9.0 passou 6 assertions. Não substitui Gradle/Android CI.
+- JankStats monitora só a Window do telefone; a Presentation externa ainda não é medida. Criar tracker por Window quando Activity externa independente estiver implementada.
+
+### Pesquisa ampliada
+- android/platform-samples: https://github.com/android/platform-samples (Apache-2.0; amostras isoladas de APIs OS, não código pronto para produção).
+- android/large-screen-codelabs: https://github.com/android/large-screen-codelabs (Apache-2.0; teclado/mouse, resize, WindowManager e telas grandes).
+- JankStats API: https://developer.android.com/reference/androidx/metrics/performance/JankStats
+- JankStats guide: https://developer.android.com/topic/performance/jankstats
+- AOSP ActivityOptions: https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/java/android/app/ActivityOptions.java
+
+### CI e bloqueios
+- Build #255/run 47239595317 para commit 776d644 estava `in_progress`, sem artifacts na última consulta.
+- Não foi localizado run associado aos commits térmicos e JankStats nesta sessão. Nenhum desses commits deve ser chamado de CI aprovado.
+- Próximo gate: validar o HEAD atual com Gradle, JUnit, instrumentação, XML e APK artifact. Se o Actions não iniciar automaticamente por commit criado via integração, usar a ação de execução disponível no GitHub UI ou aguardar o próximo push autorizado; não declarar sucesso sem evidência.
+
+### Próxima ação
+1. Fechar #255.
+2. Obter CI para o HEAD contendo Thermal Guardian + JankStats; corrigir falhas reais.
+3. Depois seguir DataStore migration, Thermal Headroom/OEM thresholds, Memory Guardian e ExternalDesktopActivity.
