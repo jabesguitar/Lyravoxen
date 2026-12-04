@@ -1,3 +1,13 @@
+# BUILD #255 FECHADO — 04/12/2026
+
+<badge>SUCCESS</badge> Run `47239595317`, commit testado `776d6443b4609d568e43059d9978a5885ad3affa`; 50/50 unitários + 17/17 instrumentados, zero failures/errors/skipped; APK artifact 15790687453; reports 15790527592; APK SHA-256 `5c1e2c290de83cc915189ec3c22d02038dea2466f37537c2c635c5e0654b3acb`.
+
+**HEAD atual da branch no último commit documental:** `306d9b366fa10047a04f6cd8ebd602a194f75f18`. Este HEAD contém Thermal Guardian, JankStats/FrameHealthMonitor e RemoteControlPinVault posteriores ao #255. Essas mudanças ainda exigem CI próprio; não confundir aprovação #255 com aprovação do HEAD atual.
+
+Próxima ação: obter CI do HEAD `306d9b3` (workflow `.github/workflows/android-build.yml` aceita workflow_dispatch; o conector não disponibilizou ação de dispatch nesta sessão). Depois corrigir falhas e só então prosseguir DataStore, Memory Guardian e ExternalDesktopActivity.
+
+---
+
 # ATUALIZAÇÃO — REMOTE PIN VAULT — 04/12/2026
 
 - Implementado `RemoteControlPinVault`: AES/GCM com chave Android Keystore dedicada, ciphertext `pc_pin_enc_v1`, migração de `pc_pin` legado, remoção do plaintext somente após commit confirmado, Mutex e Dispatchers.IO.
