@@ -2140,7 +2140,7 @@ A build #311 (run 47256417103, SHA d999ede...) concluiu com falha no teste unit�
 
 Implementado em commits 350e1e4, 5bc60bb, 9aa5d37 e 18044ad: remoção do Channel, reducer síncrono e StateFlow como estado/entrega compartilhada; MainActivity observa snapshot; testes cobrem coletor tardio, mudanças de estado, limites de bloco. Não é ainda DesktopRepository completo; Activities ainda mantêm estado Compose local e Presentation callbacks.
 
-Build #315 (run 47256821876, SHA 18044ad9...) está em andamento. Builds #312–314 canceladas por push sequencial. Pesquisa e decisões open source foram registradas em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`. Progresso global continua no último valor validado de 42%; congelado até #315 verde.
+Build #315 (run 47256821876, SHA 18044ad9...) foi cancelada antes de concluir pela chegada da correção do teste; build #316 (run 47257311688, SHA f6843a2f...) está em andamento. Builds #312–314 canceladas por push sequencial. Pesquisa e decisões open source foram registradas em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`. Progresso global continua no último valor validado de 42%; congelado até #315 verde.
 
 ## 04/12/2026 — correção adicional de teste
 O teste de observação ativa do StateFlow agora reseta o estado para "Ao vivo" antes de coletar e usa `withTimeout(2_000)`; isso elimina dependência da ordem de execução e evita hang. Commit `f6843a2f65c2bf53028d90c7184f54638129be67`; build #316 em fila.
