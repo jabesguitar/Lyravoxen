@@ -1195,3 +1195,29 @@ Compile Kotlin/Compose SUCCESS; KVM/TCG setup SUCCESS; testes instrumentados de 
 
 
 Checkpoint consolidado: `docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DESKTOP_APP_DRAWER.md`.
+
+
+# CONTINUIDADE 04/12/2026 — DESKTOP PREMIUM / BUILD #327
+
+## Feedback vinculante do usuário
+A experiência Android testada no Appetize pareceu básica e semelhante a um controle da versão Windows. O usuário determinou que a área de trabalho deve ser um desktop Android de verdade: moderna, elegante, sofisticada, suave, minimalista, bonita, agradável para trabalhar, fácil de usar e com padrão de produto de primeira linha. Evitar visual artificial, excesso de botões, cartões, brilho, neon e elementos decorativos sem função. Esta orientação deve acompanhar todas as conversas futuras.
+
+## CI e commits
+- #325 run 47265793373, SHA 5beb17368b9f4b8303081eaa2b519331dd750f69: SUCCESS; 81 unit +25 instrumented =106/106; APK SHA-256 d4f5ab7a6ed8f471274254d4183f68e9da29443709b330c6ef065480d077be12.
+- #326 run 47267566797, SHA 26c0b195c8380cade18f9d574446b8290eb2039b: FAILURE na compilação Kotlin; Box sem import em três pontos. Não gerou APK e não executou testes.
+- Correção importada no commit 3969fa177d84337400d5bd28f8c227c3b41c0fd1.
+- #327 run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: QUEUED no momento deste registro. Checar status/logs/artifacts antes de qualquer outra alteração Android.
+- Documento novo: docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md (requisitos, proposta visual, engenharia, pesquisa e critérios de aceitação).
+
+## Pesquisa técnica confirmada
+Android Developers recomenda layout adaptativo por window size classes, dp/sp, reconsulta de Display/densidade, suporte a mouse/teclado e panes; Android 16 QPR3 connected-display desktop windowing está disponível apenas em dispositivos Pixel/Samsung compatíveis, não universal. Android 17 per-display windowing/OEM eligibility não pode ser baseline API23. Usar Presentation fallback no hardware suportado, sem prometer vídeo HDMI/USB-C em aparelhos sem suporte físico. Referências e links no documento de design.
+
+## Próxima ação exata
+1. Concluir #327 e registrar resultado real (test counts, APK, SHA-256, artifact IDs).
+2. Se verde, iniciar lote de polimento visual: remover navegação duplicada, substituir glyphs Unicode por ícones vetoriais consistentes, wallpaper discreto, atalhos funcionais, dock compacto e estados reais.
+3. Depois tornar Start search funcional, relógio/estado de conexão reais e persistência de favoritos com testes.
+4. Em lote P0 separado, corrigir snapshot stale com patches por domínio para conteúdo/áudio e testes de regressão.
+5. Atualizar build index, roadmap, feature parity, test plan e comando de retomada após evidência de CI.
+
+## Progresso
+Global permanece 42% concluído / 58% restante; não elevar por shell ainda não validado. Desktop visual é fundação inicial, não aprovado nem concluído. Homologação física permanece 0%.
