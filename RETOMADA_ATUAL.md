@@ -1,3 +1,34 @@
+# RETOMADA ATUAL — 04/12/2026 — BUILDS #321 / #325
+
+## Base confirmada
+- Repositório: `jabesguitar/Lyravoxen`
+- Branch: `feature/android-foundation`
+- Último HEAD de código consultado: `5beb17368b9f4b8303081eaa2b519331dd750f69`.
+- #321 run `47262593493`, SHA `944998786c89668adc3f099ef5b26072743ebf4c`: SUCCESS integral; 78 unit +25 instrumented = 103/103. APK artifact 15806474323, reports 15807887847, APK SHA256 `a9ad4ed3079f8c337531a82542adc01d39d6934a24dc9d9f2b97aba0732056a1`.
+- #325 run `47265793373`, SHA `5beb17368b9f4b8303081eaa2b519331dd750f69`: estava in_progress na última consulta; checar antes de qualquer código. #322–#324 canceladas por sequência de commits.
+- Sem homologação física; artifacts #321 expiram 18/12/2026.
+
+## Código após #321
+- DesktopPerformanceProfile LITE/BALANCED/PREMIUM, mesmo APK; ainda sem integração visual.
+- Três testes de estrutura/perfis.
+- Launcher revalida PackageManager no momento do clique e trata APP_NOT_FOUND.
+- Commits c123d40, 93cadfb, 8718a06, 5beb173.
+- LargeMemoryClass é orçamento de heap estendido, não substitui RAM física; revisar tier com ActivityManager.MemoryInfo.totalMem.
+
+## Próxima ação
+1. Concluir #325, obter logs/XML/APK/hash.
+2. Refatorar política de tier com RAM total real/low-RAM/memoryClass e testes.
+3. Integrar tiers ao DesktopWorkspace/MainActivity e carregamento lazy dos ícones sem esconder apps.
+4. DesktopRepository/DesktopUiState + reducer/patches por domínio, remover sobrescrita de snapshot.
+5. Migrar MainPanel e fluxos Letras, Bíblia, Pedidos, Offline, Próxima/remoto.
+6. Dock, Start, favoritos DataStore, relógio/status, busca, foco/TalkBack/teclado/mouse.
+7. App launch/return + áudio MediaSession única, pacote removido, MainActivity STOPPED e hotplug.
+8. Preview browser Appetize manual pelo guia; automação requer conta/credenciais autorizadas.
+9. CI completa após cada lote vertical (um commit) e atualizar registros.
+
+## Progresso
+Global 42% / 58%. Última trilha anotada P0 57%, P1 45%, P2 23%, P3 0%, não recalculada após expansão do desktop. Não dizer 65%. Hardware 0%.
+
 # ATUALIZAÇÃO DE CONTINUIDADE — 03/12/2026 — ENTREGA ACELERADA
 
 **Branch:** feature/android-foundation
