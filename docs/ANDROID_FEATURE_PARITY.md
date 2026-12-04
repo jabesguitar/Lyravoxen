@@ -1,3 +1,25 @@
+# ATUALIZAÇÃO DE PARIDADE — 04/12/2026
+
+## Desktop externo / app launcher
+- #321 validou 103/103 testes no SHA `944998786c89668adc3f099ef5b26072743ebf4c`.
+- Catálogo consulta MAIN/LAUNCHER e Manifest <queries> restrito; sem QUERY_ALL_PACKAGES.
+- Drawer/busca/grade existem na Activity externa independente; Presentation fallback não oferece launcher de apps terceiros.
+- Launch no secondary display depende de API >=26, FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e autorização do sistema (preflight API29+). Não implica freeform, minimizar/maximizar ou multitarefa universal.
+- Pendente: teste dedicado para pacote removido após catálogo; abrir app de terceiros/retornar mantendo estado; áudio único MediaSession durante app switch físico.
+
+## Perfil de desempenho automático
+- Esqueleto enviado: um APK, tiers LITE/BALANCED/PREMIUM escolhidos via ActivityManager low-RAM/memory class e API.
+- Pendente: policy com RAM física + testes de limites; integrar tiers à UI do DesktopWorkspace/MainActivity; lazy icon loading/paginação; reduzir efeitos/background apenas para trabalho não essencial; teste em hardware Lite e Premium.
+- Não produzir APKs separados Lite/Pro; o mesmo pacote escolhe comportamento em runtime.
+
+## Shell e sincronização
+- Dock/Start/favoritos/relógio/status ainda sem paridade completa.
+- Acessibilidade/teclado/mouse parcial; faltam foco, TalkBack, Tab/Enter, mouse hover e context menu.
+- DesktopWorkspace externo é snapshot simplificado; MainPanel completo e fluxos Bíblia/Pedidos/Offline/Próxima/remoto ainda não migrados integralmente.
+- ExternalDesktopSessionStore tem reducer para workspace/bloco, mas substituição total de snapshots pode sobrescrever campos mais recentes. DesktopRepository/DesktopUiState e patches por domínio permanecem P0.
+
+---
+
 ## 04/12/2026 — P0-03: política inicial criada, aguardando CI
 
 - Criados `ExternalDisplayLaunchPolicy.kt` e `ExternalDisplayLaunchPolicyTest.kt` nos SHAs `a41b6bf` e `1ebc16d`.
