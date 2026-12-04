@@ -59,7 +59,7 @@ import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusable
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -579,6 +579,19 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
+    val normalizedStartQuery = appSearch.trim()
+    val matchingStartSections = remember(sections, normalizedStartQuery) {
+        if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
+            section.contains(normalizedStartQuery, ignoreCase = true) ||
+                label.contains(normalizedStartQuery, ignoreCase = true)
+        }
+    }
+    val matchingStartApps = remember(installedApps, normalizedStartQuery) {
+        if (normalizedStartQuery.isBlank()) emptyList() else installedApps.filter { app ->
+            app.label.contains(normalizedStartQuery, ignoreCase = true) ||
+                app.packageName.contains(normalizedStartQuery, ignoreCase = true)
+        }.take(8)
+    }
     val background = Color(0xFF071321)
     val surface = Color(0xFF102338)
     val raised = Color(0xFF18334D)
@@ -820,7 +833,10 @@ internal fun DesktopWorkspace(
                 .padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 4.dp else 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Surface(color = if (showStartMenu) accent else raised, shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.clickable { showStartMenu = !showStartMenu }) {
+                    modifier = Modifier.clickable {
+                        showStartMenu = !showStartMenu
+                        if (!showStartMenu && showAppLauncher) onRequestApps()
+                    }) {
                     Text("✦", color = if (showStartMenu) background else accent, fontSize = 17.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                 }
@@ -858,19 +874,50 @@ internal fun DesktopWorkspace(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("LYRAVOXEN", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text("Iniciar", color = primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(value = appSearch, onValueChange = { appSearch = it }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth(), placeholder = { Text("Pesquisar") },
+                    OutlinedTextField(value = appSearch, onValueChange = {
+                        appSearch = it
+                        if (it.isNotBlank() && showAppLauncher) onRequestApps()
+                    }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("desktop-start-search"), placeholder = { Text("Pesquisar") },
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = primary, unfocusedTextColor = primary,
                             focusedBorderColor = accent, unfocusedBorderColor = muted, cursorColor = accent))
-                    sections.forEach { (section, glyph, label) ->
-                        TextButton(onClick = { showStartMenu = false; showInstalledApps = false; onSection(section) },
-                            modifier = Modifier.fillMaxWidth()) {
+                    matchingStartSections.forEach { (section, glyph, label) ->
+                        TextButton(onClick = {
+                            showStartMenu = false
+                            showInstalledApps = false
+                            appSearch = ""
+                            onSection(section)
+                        }, modifier = Modifier.fillMaxWidth().testTag("desktop-start-section-$section")) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(glyph, color = accent, fontSize = 18.sp)
                                 Spacer(Modifier.width(12.dp))
                                 Text(label, color = primary)
                             }
                         }
+                    }
+                    matchingStartApps.forEach { app ->
+                        TextButton(onClick = {
+                            showStartMenu = false
+                            appSearch = ""
+                            onLaunchApp(app)
+                        }, modifier = Modifier.fillMaxWidth().testTag("desktop-start-app-${app.componentName}")) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("▦", color = accent, fontSize = 16.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(app.label, color = primary, maxLines = 1)
+                                    Text(app.packageName, color = muted, fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                    if (normalizedStartQuery.isNotBlank() && matchingStartSections.isEmpty() && matchingStartApps.isEmpty()) {
+                        Text(
+                            if (showAppLauncher && appsLoading) "Carregando aplicativos..."
+                            else "Nenhum resultado encontrado.",
+                            color = muted,
+                            modifier = Modifier.fillMaxWidth().testTag("desktop-start-empty")
+                        )
                     }
                     if (showAppLauncher) TextButton(onClick = {
                         showStartMenu = false
