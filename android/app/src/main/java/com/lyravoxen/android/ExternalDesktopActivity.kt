@@ -41,6 +41,7 @@ import com.lyravoxen.android.data.FrameHealthMonitor
 import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DesktopAppIconCache
 import com.lyravoxen.android.data.DesktopPerformanceProfile
+import com.lyravoxen.android.data.DesktopPerformanceTier
 import com.lyravoxen.android.data.DesktopLaunchableApp
 import com.lyravoxen.android.data.InstalledAppCatalog
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
