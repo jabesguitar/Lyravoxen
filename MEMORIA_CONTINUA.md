@@ -2699,3 +2699,11 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - Último HEAD remoto: `3722f6864406db5e9c5704748586be9d1a68102b` (docs). SHA de código da CI: `2b12bba9774b75588c94118430e30d70e99c3858`. Run #369: `47383372414`.
 - Não há APK nem hash de APK; instrumentação ainda não iniciou na #369; sem homologação física.
 - Meta não pode ser reportada como cumprida. Próximo passo é concluir CI #369 e resolver erros reais restantes, depois entregar fluxos Requests/Offline e mais critérios P1/P0 suficientes para +5 p.p. efetivos, com pesos fixos e não sobrepostos.
+
+
+## 04/12/2026 — Continuação após compilação #369
+
+- Consulta nova da run #369: produção Kotlin/Compose SUCCESS, KVM/TCG SUCCESS, instrumentação secondary-display IN_PROGRESS; APK e upload pendentes. Run `47383372414`, commit de código `2b12bba9774b75588c94118430e30d70e99c3858`.
+- Auditoria do MainActivity identificou uma condição de corrida real: collector de ExternalDesktopActionBus inicia em LaunchedEffect independente do LaunchedEffect que carrega a inbox de Requests e do LaunchedEffect que carrega OfflineRequestStore. Um comando recebido antes de requests/offline estarem prontos pode ser resolvido como “não disponível” e descartado. Próximo lote deve adicionar readiness gate por domínio (requests/offline), aguardando carga inicial antes de consumir o comando, mantendo fila e sem remover inbox antes de ACK. Adicionar testes unitário + instrumentado para comando recebido durante carregamento e falha de carregamento.
+- Nenhum patch dessa corrida foi enviado ainda; documentação e diagnóstico não contam como progresso funcional.
+- Progresso continua 42%; ganho aceito 0,00 p.p.; CI #369 ainda não integralmente verde e +5 p.p. não cumpridos.
