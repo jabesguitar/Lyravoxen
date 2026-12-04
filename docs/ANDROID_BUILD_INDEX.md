@@ -14,7 +14,7 @@
 - `93cadfb71e32f4b2c21d36e7e19a7affd5900ed3`: adiciona 3 testes unitários.
 - `8718a066154651826d1f7d81de4a91538819ae4b`: revalida Activity instalada antes de launch.
 - `5beb17368b9f4b8303081eaa2b519331dd750f69`: ajusta critério Premium para largeMemoryClass.
-- #322/#323/#324 canceladas antes do gate final por commits concorrentes. #325 run `47265793373` no SHA `5beb173...` estava `in_progress` na última consulta. Não declarar testes/APK até finalizar.
+- #322/#323/#324 canceladas antes do gate final por commits concorrentes. #325 run `47265793373`, SHA `5beb17368b9f4b8303081eaa2b519331dd750f69`: compile Kotlin/Compose SUCCESS, setup KVM/TCG SUCCESS e instrumentação secondary-display em andamento na última consulta; APK e uploads aguardam conclusão. Não declarar testes/APK até finalizar.
 
 ---
 
