@@ -2514,3 +2514,29 @@ CONTINUE O LYRAVOXEN ANDROID DO ÚLTIMO ESTADO CONFIRMADO, SEM RECOMEÇAR. Antes
 - Próxima ação após #354: obter logs e XMLs; corrigir somente falhas reais. Se verde, estender validação de Tab/Shift+Tab/setas, hover e scroll de mouse/trackpad; preservar TextField, DesktopKeyPolicy, áudio, projeção, fila e ACKs. Depois migrar MainPanel/fluxos e avançar no roadmap de Desktop.
 - Progresso global permanece **42%** pela fórmula ponderada P0 40% × 57% + P1 35% × 45% + P2 15% × 23% + P3 10% × 0%. Não somar percentual por commits, documentação ou testes de UI isolados. Sem homologação física de HDMI/DP Alt Mode ou aparelhos.
 - Comandos permanentes: somente `feature/android-foundation`; minSdk23; JDK17; um APK Android adaptativo; sem main, merge, Windows/PC, serviços pagos, root ou Shizuku; preservar uma única LocalAudioService/MediaSession/ExoPlayer. Trabalhar em lotes grandes, um commit funcional consolidado por lote, CI integral antes do próximo lote de código.
+
+
+## CHECKPOINT — 04/12/2026 — MÉTODO DE ENTREGA EM LOTES / CI #354 CORRIGIDA EM #356
+
+### Método permanente atualizado pelo usuário
+- Objetivo operacional: buscar pelo menos **10 pontos percentuais de avanço real por conversa**, medidos pelo roadmap e critérios de aceite. É uma meta de entrega, não um acréscimo automático nem promessa de que toda etapa externa terminará dentro da conversa.
+- Não repetir auditorias, revisões, testes ou etapas já concluídas sem mudança de código, risco concreto ou evidência de regressão. Reaproveitar resultados e artefatos ainda válidos.
+- Trabalhar em lotes grandes e coesos: implementar várias pendências relacionadas, executar apenas validações relevantes para o lote, corrigir causas comprovadas e registrar uma passagem clara.
+- Não remover gates essenciais, não falsificar resultados e não marcar hardware como validado sem teste físico. Reduzir desperdício de chamadas e ciclos; limites externos de GitHub Actions/emulador/ferramentas não podem ser desligados pelo assistente.
+- Toda conversa deve continuar do último commit/pendência e terminar com atualização GitHub e comando para retomada.
+
+### CI #354 — causa identificada
+- Run #354 / ID 47369299894 / commit funcional 612e8032fbdf99004bbf902616a518e5a1af5847: compilação principal Kotlin/Compose SUCCESS; falha somente em `compileDebugAndroidTestKotlin`.
+- Erros precisos no teste `DesktopWorkspaceInteractionInstrumentedTest.kt`: import/API `assertExists` indisponível; `click(MouseButton.Secondary)` passou MouseButton como Offset posicional; extensão `setContent` não importada; as falhas de setContent causaram também o erro derivado de chamada @Composable fora do contexto.
+- A produção compilou; APK foi pulado porque a compilação do teste instrumentado falhou. Não classificar como regressão do app nem repetir a suíte antiga.
+- Correção enviada em commits `815eed6c0189cd4c972c8e810b42c08ca005952c` e `a56b694df2bc9f29e1576fef92f8869be74d3bed`: assertions trocadas por `assertIsDisplayed`, import `androidx.compose.ui.test.junit4.setContent` adicionado, clique secundário usa argumento nomeado `button = MouseButton.Secondary`.
+- Run #355 / ID 47370722066 foi cancelada pela atualização subsequente, não contar como falha de teste. Run #356 / ID 47370736134 está em execução para o SHA `a56b694df2bc9f29e1576fef92f8869be74d3bed`. Aguardar apenas este gate para validar o fix; não iniciar outra alteração Android enquanto estiver em execução.
+- Não há APK #354: step de geração foi pulado. O relatório de testes foi carregado (artifact ID 15857753462) e registra a falha de compilação acima.
+
+### Próximo lote após #356
+1. Se #356 verde, aproveitar esse gate e avançar diretamente para o próximo conjunto de foco/entrada do desktop: navegação previsível por Tab/Shift+Tab e setas, hover e scroll mouse/trackpad, sem duplicar testes já existentes.
+2. Se #356 falhar, ler apenas o erro novo e corrigir a causa real.
+3. Depois avançar para funcionalidades visíveis do desktop premium (Start/search funcional, dock/estado/relógio e persistência), e então migração real dos fluxos Letras/Bíblia/Pedidos/Offline/Próxima/remoto para estado compartilhado; agrupar o máximo que as dependências permitirem.
+4. Preservar minSdk 23, um APK Android adaptativo, LITE/BALANCED/PREMIUM separado de window size class, áudio/MediaSession/queue/projeção/ACKs, sem Windows, main, merge, APIs pagas, root ou Shizuku.
+5. Progresso global continua **42%** até reconciliação ponderada de critérios funcionais; não aumentar por commit de teste ou documentação. A meta de 10 pontos é o alvo por conversa, não licença para inflar métrica.
+
