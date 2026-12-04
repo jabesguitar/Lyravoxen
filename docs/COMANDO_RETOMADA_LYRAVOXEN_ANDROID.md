@@ -267,3 +267,7 @@ Leia docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md, seção “DeX-inspired adaptiv
 
 ## Detalhe obrigatório para implementação do DeX adaptativo
 Auto-open deve ser o padrão com o Lyravoxen visível e display externo elegível, mas respeitar fechamento manual durante a conexão e Android Background Activity Launch quando app estiver oculto. Manter o mesmo design system; window size class define geometria; LITE/BALANCED/PREMIUM define o orçamento visual/recursos. Bandas <=3GB, 3–6GB, >=6GB são somente hipóteses iniciais, não decisões definitivas; calibrar em aparelhos reais. Nunca usar largeMemoryClass como RAM física ou wide gamut como potência GPU.
+
+
+## Estado CI/documentação mais recente desta conversa
+HEAD documental conhecido: feb067915e5ca89cea96875718d02f82d6269379. Código sob teste: 3969fa177d84337400d5bd28f8c227c3b41c0fd1. #327 run 47268265723: compile Kotlin/Compose SUCCESS; instrumented tests IN_PROGRESS na última consulta; zero artifacts publicados até então. Não assumir sucesso integral. Próxima tarefa é fechar a CI e, depois, implementar a policy pura de classificação LITE/BALANCED/PREMIUM usando totalMem, lowRam, pressão de memória e thermal signals, com testes de fronteira. Os testes atuais só validam enum e valores construídos manualmente, não detect().
