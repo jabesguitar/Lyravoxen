@@ -1080,3 +1080,13 @@ Arquivo pronto para copiar na próxima conversa: `docs/COMANDO_RETOMADA_LYRAVOXE
 - APK extraído: 17,387,642 bytes, SHA256 `e899b3ffbf6c6c049fda5c1a9b9ab07493c5dc5e19488980ebc4e1d894a62d5a`.
 - Reports artifact `15804923929`, 113,180 bytes, SHA256 `d9ffaeb21add3f87f1ec5c1310dd1ba28cfb25e4a9b4d1f6f05fe57b30b7eaa9`, expira 18/12/2026.
 - Próximo lote P0/P2: DevicePowerRepository process-scoped com leases/ref-count, um AndroidPowerMonitor compartilhado por MainActivity, ExternalDesktopActivity e LocalAudioService enquanto toca; testes de referência; depois DesktopRepository/ DesktopUiState e updates por domínio.
+
+
+## Novo lote P0/P2 enviado — monitor térmico compartilhado
+
+- Commit de código: `50e6576862e9e108e7f23b4267718ffef8d6ea27`.
+- Criados `DevicePowerRepository` process-scoped e `PowerMonitorLeaseCounter` com leases idempotentes/ref-count; um AndroidPowerMonitor é compartilhado por MainActivity, ExternalDesktopActivity e LocalAudioService enquanto o áudio está tocando.
+- MainActivity coleta snapshot via repeatOnLifecycle(STARTED); Activities adquirem/liberam leases no lifecycle; LocalAudioService adquire enquanto isPlaying e libera ao pausar/parar/destruir.
+- Testes novos: primeira/última lease, close idempotente, 40 consumidores concorrentes e falha de start sem vazamento.
+- Build #318 / run `47259530600`, SHA acima, status inicial queued. Aguardar CI completa.
+- Últimas builds aprovadas: #316 95/95 e #317 98/98.
