@@ -190,3 +190,7 @@ The current DesktopPerformanceProfileTest only checks enum names and manually co
 - test boundary values, low-RAM override, pressure downgrade, unsupported thermal APIs and stable hysteresis;
 - Context/ActivityManager adapter only collects signals; pure policy classifies.
 Do not use wide gamut as a GPU benchmark. The current supportsWideGamut field may remain display metadata but must not drive performance tier.
+
+
+### Implementação de performance — checkpoint 04/12/2026
+A política pura separa orçamento de desempenho da geometria do monitor. Inputs incluem RAM do kernel (`MemoryInfo.totalMem`), `availMem`, `lowMemory`, `isLowRamDevice`, `memoryClass` auxiliar e thermal status/headroom quando suportados. `largeMemoryClass` é diagnóstico, wide-gamut é metadado. Limites de 3/6 GiB são provisórios. Pressão reduz efeitos, cache, preloads e tarefas simultâneas sem reduzir desktop canvas/tipografia ou tocar áudio/projeção/letras/controles críticos. Ainda falta conectar atualizações térmicas/memória em runtime ao orçamento process-scoped com histerese.
