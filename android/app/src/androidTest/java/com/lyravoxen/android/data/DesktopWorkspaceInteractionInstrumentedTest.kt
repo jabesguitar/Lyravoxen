@@ -21,11 +21,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class DesktopWorkspaceInteractionInstrumentedTest {
+    @After
+    fun resetRepositoryAfterEachTest() { DesktopRepository.replace(DesktopUiState()) }
+
     @get:Rule
     val composeRule = createComposeRule()
 

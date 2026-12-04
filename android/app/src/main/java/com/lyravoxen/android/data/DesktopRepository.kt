@@ -6,7 +6,43 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Typed process-scoped UI state shared by the phone workspace and external desktop surface. */
-typealias DesktopUiState = DesktopSnapshot
+/** Typed immutable state shared by the phone workspace and external desktop surface. */
+data class DesktopUiState(
+    val section: String = "Ao vivo",
+    val title: String = "Lyravoxen",
+    val artist: String = "Área de trabalho Android",
+    val author: String = "",
+    val lyrics: String = "Conecte um monitor compatível para abrir a área de trabalho Lyravoxen.",
+    val status: String = "Modo independente",
+    val blocks: List<String> = emptyList(),
+    val currentBlock: Int = 0,
+    val audioTitle: String = "",
+    val audioPlaying: Boolean = false,
+    val audioQueueCount: Int = 0,
+    val bibleReference: String = "",
+    val bibleVersion: String = "",
+    val bibleText: String = "",
+    val nextQuery: String = "",
+    val remoteStatus: String = "",
+    val requests: List<DesktopRequestItem> = emptyList(),
+    val offlineCopies: List<DesktopOfflineItem> = emptyList(),
+    val requestStatus: String = "",
+    val offlineWarning: String = "",
+    val offlineTtlDays: Int = 14,
+    val requestBusy: Boolean = false,
+    val offlineBusyId: String = "",
+    val offlineUnavailableIds: Set<String> = emptySet()
+)
+
+typealias DesktopSnapshot = DesktopUiState
+
+data class DesktopRequestItem(val id: String, val name: String, val url: String, val receivedAt: Long)
+
+data class DesktopOfflineItem(
+    val requestId: String, val title: String, val localPath: String, val sizeBytes: Long,
+    val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
+)
+
 
 /**
  * Single source of truth for external desktop presentation state.
@@ -19,7 +55,12 @@ object DesktopRepository {
 
     /** Full replacement is reserved for deterministic initialization and tests. */
     fun replace(value: DesktopUiState) {
-        mutableState.value = value
+        mutableState.value = value.copy(
+            blocks = value.blocks.toList(),
+            requests = value.requests.toList(),
+            offlineCopies = value.offlineCopies.toList(),
+            offlineUnavailableIds = value.offlineUnavailableIds.toSet()
+        )
     }
 
     fun reduce(action: ExternalDesktopAction) {

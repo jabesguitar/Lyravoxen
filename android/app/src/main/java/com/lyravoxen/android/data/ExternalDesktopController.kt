@@ -100,41 +100,6 @@ private fun Context.findLifecycleOwner(): LifecycleOwner? {
     return null
 }
 
-/** Snapshot shared by the phone workspace and the independent external-display shell. */
-data class DesktopSnapshot(
-    val section: String = "Ao vivo",
-    val title: String = "Lyravoxen",
-    val artist: String = "Área de trabalho Android",
-    val author: String = "",
-    val lyrics: String = "Conecte um monitor compatível para abrir a área de trabalho Lyravoxen.",
-    val status: String = "Modo independente",
-    val blocks: List<String> = emptyList(),
-    val currentBlock: Int = 0,
-    val audioTitle: String = "",
-    val audioPlaying: Boolean = false,
-    val audioQueueCount: Int = 0,
-    val bibleReference: String = "",
-    val bibleVersion: String = "",
-    val bibleText: String = "",
-    val nextQuery: String = "",
-    val remoteStatus: String = "",
-    val requests: List<DesktopRequestItem> = emptyList(),
-    val offlineCopies: List<DesktopOfflineItem> = emptyList(),
-    val requestStatus: String = "",
-    val offlineWarning: String = "",
-    val offlineTtlDays: Int = 14,
-    val requestBusy: Boolean = false,
-    val offlineBusyId: String = "",
-    val offlineUnavailableIds: Set<String> = emptySet()
-)
-
-data class DesktopRequestItem(val id: String, val name: String, val url: String, val receivedAt: Long)
-
-data class DesktopOfflineItem(
-    val requestId: String, val title: String, val localPath: String, val sizeBytes: Long,
-    val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
-)
-
 /**
  * Opens a Lyravoxen-owned desktop surface when Android exposes a real secondary display.
  * This does not create HDMI capability: the phone, adapter or receiver must provide a display

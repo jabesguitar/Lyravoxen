@@ -35,7 +35,7 @@ object ExternalDesktopActionBus {
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
     fun dispatch(action: ExternalDesktopAction): Boolean {
-        ExternalDesktopSessionStore.reduce(action)
+        DesktopRepository.reduce(action)
         return true
     }
 

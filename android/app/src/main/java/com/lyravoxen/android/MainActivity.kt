@@ -1029,7 +1029,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         onDispose { externalDesktop.close() }
     }
     // Both display surfaces observe the same process-scoped state. This collector is not
-    // required for command delivery: ExternalDesktopSessionStore applies every command itself.
+    // required for command delivery: DesktopRepository applies shared workspace patches and the command bus reduces navigation actions.
     LaunchedEffect(Unit) {
         ExternalDesktopSessionStore.snapshot.collect { shared ->
             selected = Workspace.values().firstOrNull { it.label == shared.section }?.name ?: selected
