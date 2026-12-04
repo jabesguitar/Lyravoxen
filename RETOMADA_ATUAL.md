@@ -1221,3 +1221,31 @@ Android Developers recomenda layout adaptativo por window size classes, dp/sp, r
 
 ## Progresso
 Global permanece 42% concluído / 58% restante; não elevar por shell ainda não validado. Desktop visual é fundação inicial, não aprovado nem concluído. Homologação física permanece 0%.
+
+# ADENDO DE CONTINUIDADE — MODO DESKTOP ADAPTATIVO INSPIRADO NO DEX (04/12/2026)
+
+## Nova exigência explícita do usuário
+Ao abrir o Lyravoxen e conectar adaptador/monitor compatível, o app deve reconhecer a tela externa, avaliar a capacidade do próprio telefone (modesto/intermediário/potente) e abrir o desktop automaticamente quando possível. O desktop deve manter uma identidade visual única, bonita, moderna, sofisticada e elegante; adaptar densidade de efeitos/recursos para economizar memória, processamento, bateria e reduzir carga térmica em aparelhos fracos. Registrar a ideia no GitHub e em todo comando de retomada.
+
+## Decisão de arquitetura
+Não criar três designs diferentes. Separar:
+1. Layout responsivo determinado pelo tamanho real da janela/display (compact/medium/expanded/large/extra-large).
+2. Perfil de desempenho LITE/BALANCED/PREMIUM determinado pelo hardware, memória e estado térmico.
+Um telefone modesto conectado a monitor grande ainda usa a área externa completa e legível, mas com orçamento LITE (wallpaper simples, sem blur pesado, ícones lazy, cache limitado, menos preloads/animações/tarefas simultâneas). PREMIUM só ativa recursos extras quando capacidade e estado térmico permitem. Não reduzir arbitrariamente resolução ou deixar fontes pequenas.
+
+## Evidência de código atual
+ExternalDesktopController já implementa DisplayManager.DisplayListener, registra listener e reage a onDisplayAdded, onDisplayChanged, onDisplayRemoved. openIfAvailable() tenta Activity em display secundário quando o sistema/OEM permite e usa Presentation como fallback. Isso já é a primeira base para conectar e abrir automaticamente quando o app está visível. Ainda não é desktop DeX completo.
+DesktopPerformanceProfile existe, mas detect() atual usa isLowRamDevice, memoryClass e largeMemoryClass >= 256 com API S para PREMIUM. largeMemoryClass não é RAM física. Próxima correção: usar ActivityManager.MemoryInfo.totalMem, lowMemory/availMem, memória de heap como dado auxiliar, API/recursos, tamanho de janela separado e thermal API (API29/30+) com fallback. Adicionar testes de fronteira. Não usar lista fixa de nomes/modelos.
+ExternalDesktopController ainda fecha Presentation no ON_STOP; a independência de lifecycle precisa ser resolvida com Activity externa e estado process-scoped sem duplicar áudio.
+Se app estiver em background, respeitar restrições Android de abertura de Activity; não forçar janela sobre outro app. Quando visível, conectar display pode abrir automaticamente. Se cabo/adaptador não expõe display lógico, não alegar que reconheceu vídeo.
+
+## Build #327
+Run 47268265723, SHA 3969fa177d84337400d5bd28f8c227c3b41c0fd1: compilação Kotlin/Compose concluída com SUCCESS; testes instrumentados estavam em andamento na última consulta. Aguardar conclusão, relatórios, APK, tamanho e SHA-256. Não fazer commit Android até fechar #327. Última CI integralmente verde anterior continua #325 (106/106).
+
+## Próxima ação
+1. Fechar #327 e coletar todos os artifacts/testes.
+2. Corrigir DesktopPerformanceProfile para RAM física real e perfil conservador, com testes de classificação e API.
+3. Criar DesktopDisplayModePolicy puro para separar display detection, layout class, performance tier e thermal budget; testar conexão, remoção, fallback e auto-open.
+4. Integrar thermal budget por listener (não polling frequente) e reduzir apenas trabalho visual opcional, sem afetar áudio/controles.
+5. Garantir auto-open quando app visível; quando background, notificação/retomada respeitando políticas.
+6. Refinar UI premium e validar LITE no monitor grande sem diminuir legibilidade.
