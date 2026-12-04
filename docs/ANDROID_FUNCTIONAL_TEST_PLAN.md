@@ -110,7 +110,7 @@
 | SYS-006 | Rede insegura | testar HTTP/HTTPS e comportamento do servidor legado | riscos conhecidos documentados; não enviar credenciais a endpoint não confiável | Pendente |
 
 ## J. Aparelhos e ambientes
-Preencher uma linha por modelo/variante/firmware. Candidatos para testes de baixa/média capacidade e compatibilidade devem incluir os modelos já indicados pelo usuário e pelo menos um aparelho com DP Alt Mode documentado.
+Preencher uma linha por modelo/variante/firmware. Incluir os aparelhos já indicados como candidatos de baixa/média capacidade: Moto G32, Redmi/Xiaomi Note 13 (confirmar variante exata), Moto G9 Play, Moto G7 Play e um Samsung de 2018 (modelo ainda a identificar). Acrescentar pelo menos um aparelho com DP Alt Mode documentado para o teste de vídeo físico.
 
 | Fabricante/modelo/SKU | Android/firmware | RAM/armazenamento | Transporte de vídeo | Monitor/dock | Testes executados | Resultado |
 |---|---|---|---|---|---|---|
