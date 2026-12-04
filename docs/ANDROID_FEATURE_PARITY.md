@@ -359,3 +359,7 @@ The user rejected the previous basic, Windows-remote-like UI and requires a real
 
 ## Adaptive DeX-inspired external desktop — partial
 DisplayManager listener and automatic openIfAvailable path exist for eligible external displays while host Activity is started. Full user-requested plug-and-open flow is not yet accepted: hardware profile must use physical RAM and thermal signals, window-size class must be separate from performance tier, background Activity launch rules must be respected, and actual monitor/adapter/device validation remains pending. See docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md.
+
+
+## Desktop adaptativo — estado 04/12/2026
+Implementada policy pura que converte sinais de RAM física/pressão/thermal em orçamento LITE/BALANCED/PREMIUM e limites de recursos; tamanho/geometria do display continua independente. Lote A está submetido a CI #331 e não deve ser chamado concluído antes do sucesso integral. #327 passou 106/106 em emulador API35; sem homologação física. Atualizações térmicas em runtime e conexão do budget aos consumidores ainda pendentes. Áudio, projeção, letras e controles críticos devem manter prioridade.
