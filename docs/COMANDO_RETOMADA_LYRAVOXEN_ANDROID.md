@@ -65,8 +65,9 @@ O relatório Desktop Product Vision contém a matriz de capacidade, a decisão a
   - `ExternalDisplayAppLauncher` tenta abrir Activity de outro app no display externo com `ActivityOptions.setLaunchDisplayId`.
   - Policy de lançamento exige API 26+, `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS` e, em API 29+, aprovação de `isActivityStartAllowedOnDisplay`.
   - Quatro testes unitários cobrem API 25, ausência de feature, API 26–28 e bloqueio/aprovação API 29+.
-  - Manifest recebeu alterações de código #320, mas verificar se o elemento `<queries>` para MAIN/LAUNCHER foi efetivamente incluído. Se ausente, corrigir depois de #320 verde, sem pedir `QUERY_ALL_PACKAGES`.
-- O lote #320 é uma primeira fundação de app drawer/launch; não equivale a um desktop OS completo e não garante janelas livres em hardware sem suporte nativo.
+  - Manifest #321 inclui `<queries>` MAIN/LAUNCHER específico, sem `QUERY_ALL_PACKAGES`.
+  - Catálogo e ícones são carregados sob demanda; app drawer fica oculto na Presentation fallback.
+- O lote #320/#321 é uma primeira fundação de app drawer/launch; não equivale a um desktop OS completo e não garante janelas livres em hardware sem suporte nativo.
 
 ## 4. Prioridade imediata — prazo até amanhã
 
