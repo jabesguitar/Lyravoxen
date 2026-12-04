@@ -158,3 +158,8 @@ Identidade alinhada ao Lyravoxen (azul profundo + ciano), sem excesso de neon:
 - Lote #320 submetido em SHA `1883ffbcceabaabbefa7858c6fbefbcf29eeeb3e`, run `47262193465`, aguardando CI no momento do registro.
 - Código #320 contém InstalledAppCatalog, grid/busca de apps no DesktopWorkspace, ExternalDisplayAppLauncher e testes de policy. Verificar manifest query e acabamento após CI.
 - Progresso global oficial ainda 42% (último percentual reconciliado antes destes lotes); não declarar 65% sem recalcular roadmap e validar fluxos completos.
+
+
+## Atualização do lote de app drawer
+
+#320 (run 47262193465) falhou na compilação por conflito com a política ExternalDisplayLaunchPolicy já existente. Correção #321 (run 47262593493) usa o resolver existente, corrige package visibility com <queries> MAIN/LAUNCHER e adia o scan de apps/ícones até abrir o drawer. O drawer só aparece na Activity externa API26+, não na Presentation fallback. Não declarar feature validada até #321 verde.
