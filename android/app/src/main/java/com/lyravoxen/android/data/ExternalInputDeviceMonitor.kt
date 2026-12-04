@@ -87,8 +87,8 @@ class ExternalInputDeviceMonitor(
 
     @Suppress("NewApi")
     private fun readDevice(device: InputDevice): ExternalInputDevice {
-        val trackpad = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            device.supportsSource(InputDevice.SOURCE_TOUCHPAD)
+        // SOURCE_TOUCHPAD has existed since API 9, so this works on our minSdk 23 devices too.
+        val trackpad = device.supportsSource(InputDevice.SOURCE_TOUCHPAD)
         val external = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             device.isExternal
         } else null
