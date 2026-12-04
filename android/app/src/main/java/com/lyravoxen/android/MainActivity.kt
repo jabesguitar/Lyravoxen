@@ -1088,7 +1088,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                         Spacer(Modifier.height(10.dp))
                         MainPanel(selected, wide, fg, surface, accent, address, { address = it; saveSettings() },
                             pin, { pin = it; pinEdited = true; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
-                            { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
+                            { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it }, author, { author = it },
                             url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                             savedSongs, { song -> loadSavedSong(song) },
                             { song -> deleteSavedSong(song) }, search, { search = it },
@@ -1276,7 +1276,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     }
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
                         pin, { pin = it; pinEdited = true; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
-                        { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it },
+                        { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it }, author, { author = it },
                         url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                         savedSongs, { song -> loadSavedSong(song) },
                         { song -> deleteSavedSong(song) }, search, { search = it },
