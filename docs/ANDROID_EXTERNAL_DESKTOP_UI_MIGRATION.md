@@ -92,3 +92,8 @@ A implementação parcial de workspace/bloco compartilhados passou 95/95 testes 
 ## Gate #317
 
 O fluxo de workspace/bloco passou 98/98 testes. A próxima migração estrutural é consolidar DesktopRepository/DesktopUiState e, antes disso, garantir monitor de energia/thermal compartilhado quando MainActivity está STOPPED, a Activity externa está ativa ou o áudio segue em segundo plano. Homologação física continua pendente.
+
+
+## Power monitoring — lote #318
+
+A implementação do DevicePowerRepository compartilhado foi enviada; ainda não está validada até CI #318. Depois de verde, a próxima migração estrutural será DesktopRepository/DesktopUiState e updates por domínio para impedir sobrescrita de snapshots obsoletos.
