@@ -427,3 +427,15 @@ Build #243 (run 47201830287, commit f3db4a1) terminou completed/success. Job 144
 5. ExternalDesktopActivity: Activity/task nativa em display secundário API26+, checagem de FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e ActivityOptions; Presentation API23–25 e fallback para aparelhos que bloqueiem lançamento.
 6. Separar estado compartilhado (StateFlow/repository) de objetos View/Compose; lifecycle telefone/desktop/MediaSession independente.
 7. Media3 continuidade, ARR/rendering, USB/rede/recovery e profiling conforme matriz do documento.
+
+
+## 13. Atualização 04/12/2026 — Thermal Guard com histerese
+
+- `ThermalGuardHysteresis` entrou no DevicePowerPolicy: status >= MODERATE (2) ativa imediatamente; saída exige status NONE/LIGHT (0–1) contínuo por 30s; reaquecimento reinicia janela; status desconhecido não limpa guarda.
+- `AndroidPowerMonitor` agenda uma única reavaliação delayed ao receber estado de resfriamento; não executa polling contínuo. Cooldown é removido no stop e retomado após restart se guarda permanecer ativa.
+- Commits: 4ababb9 policy; 90bf3e2 testes; d048d39 integração; 27d824c restart cooldown; 194d962 correção IntRange.
+- Harness local Kotlin 1.9.0: 10 assertions passaram. Ainda falta CI Android/Gradle e JUnit do HEAD térmico; #255 testa somente commit 776d644 e não valida estes commits posteriores.
+- Próximo: API30 getThermalHeadroom com sampling conservador e NaN como unsupported; API35 getThermalHeadroomThresholds para thresholds específicos do fabricante; manter fallback status API29 e minSdk23.
+
+## 14. Referência de arquitetura
+Ver `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md` para plano de ANR/Freeze, DataStore, Memory Guardian, ExternalDesktopActivity, Media3, Adaptive Rendering, USB/rede e profiling.
