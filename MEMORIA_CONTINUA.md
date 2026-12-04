@@ -2333,3 +2333,7 @@ Lote A1 commit 22250d2160861b7eff8311643188f121da16a618: capacidade-base LITE/BA
 Pesquisa Android oficial: ComponentCallbacks2.onTrimMemory é preferível a polling repetitivo de memória; ActivityManager.isActivityStartAllowedOnDisplay oferece preflight API29+, sem dispensar SecurityException. Fontes: https://developer.android.com/topic/performance/memory/manage-app-memory e https://developer.android.com/reference/android/app/ActivityManager.
 
 Progresso global permanece 42% concluído / 58% restante até CI A1 e reconciliação objetiva do roadmap. Nenhum aparelho homologado fisicamente.
+
+
+## Correção conservadora do lote A1 — 04/12/2026
+Na revisão pós-diff foi detectada uma regressão potencial: total RAM desconhecida/zero não poderia cair no ramo BALANCED. Corrigido no commit 2e9a32db62d3c0885f487e34c806da89a44a9a05: lowRamDevice ou totalRam=0 permanecem LITE; para RAM conhecida, pressão transitória mantém tier-base e reduz apenas budget opcional. A CI #333 corresponde ao commit anterior 22250d2 e não valida esta correção; acompanhar a nova execução do commit 2e9a32d. Não marcar A1 aprovado até CI completa.

@@ -1402,3 +1402,7 @@ O teste DesktopPerformanceProfileTest atual cobre apenas nomes de enum e objetos
 CI #332 (run 47271611961, SHA f86c1de98bd54247bc5a6c08bb902db8b9930ee6) SUCCESS: 91 unitários +25 instrumentados =116/116, zero failures/errors/skipped. APK interno 17.453.242 bytes, SHA-256 091cca0d579b98f39a769d31c80fa61e0f96b09a981b909e0df919ae7b13c176; artifacts 15811679208 e 15811890799.
 
 Lote A1 enviado no commit 22250d2160861b7eff8311643188f121da16a618: o tier representa capacidade-base e não deve mudar por memória livre ou pressão térmica transitória. A pressão reduz somente orçamento de cache/preload/concorrência e tarefas não essenciais. 13 testes adaptativos atualizados. CI A1 pendente de confirmação. Progresso global mantido em 42%.
+
+
+## Correção conservadora do lote A1 — 04/12/2026
+Na revisão pós-diff foi detectada uma regressão potencial: total RAM desconhecida/zero não poderia cair no ramo BALANCED. Corrigido no commit 2e9a32db62d3c0885f487e34c806da89a44a9a05: lowRamDevice ou totalRam=0 permanecem LITE; para RAM conhecida, pressão transitória mantém tier-base e reduz apenas budget opcional. A CI #333 corresponde ao commit anterior 22250d2 e não valida esta correção; acompanhar a nova execução do commit 2e9a32d. Não marcar A1 aprovado até CI completa.

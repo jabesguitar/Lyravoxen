@@ -1,3 +1,18 @@
+# RETOMADA ATUAL — LOTE A1 CORRIGIDO / CI PENDENTE
+
+Branch feature/android-foundation
+Último commit de código: 2e9a32db62d3c0885f487e34c806da89a44a9a05
+CI #332 anterior aprovada: https://github.com/jabesguitar/Lyravoxen/actions/runs/47271611961
+
+Próxima ação: acompanhar CI do commit 2e9a32d; revisar XMLs, instrumentação, APK, artifacts, tamanho e SHA-256. A CI #333 testa commit anterior e não valida a correção de RAM desconhecida. Após gate verde, continuar lote C: callbacks de memória com ComponentCallbacks2, integração process-scoped e orçamento dinâmico; então B/D/E por dependências.
+
+
+
+## Correção conservadora do lote A1 — 04/12/2026
+Na revisão pós-diff foi detectada uma regressão potencial: total RAM desconhecida/zero não poderia cair no ramo BALANCED. Corrigido no commit 2e9a32db62d3c0885f487e34c806da89a44a9a05: lowRamDevice ou totalRam=0 permanecem LITE; para RAM conhecida, pressão transitória mantém tier-base e reduz apenas budget opcional. A CI #333 corresponde ao commit anterior 22250d2 e não valida esta correção; acompanhar a nova execução do commit 2e9a32d. Não marcar A1 aprovado até CI completa.
+
+---
+
 # RETOMADA ATUAL — 04/12/2026 — LOTE A1 EM VALIDAÇÃO
 
 Branch: feature/android-foundation
