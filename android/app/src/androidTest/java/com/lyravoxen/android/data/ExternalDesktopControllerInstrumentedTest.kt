@@ -134,6 +134,8 @@ class ExternalDesktopControllerInstrumentedTest {
                 displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
                     .any { it.isValid && it.state == android.view.Display.STATE_ON }
             })
+            val testDisplayId = displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+                .first { it.isValid && it.state == android.view.Display.STATE_ON }.displayId
 
             scenario = ActivityScenario.launch(Intent(context, DesktopTestHostActivity::class.java))
             scenario.onActivity { activity ->
@@ -158,15 +160,33 @@ class ExternalDesktopControllerInstrumentedTest {
                 assertTrue("Presentation frame monitoring did not start", controller?.isExternalFrameHealthTrackingForTest() == true)
             }
 
-            // Backgrounding the host must not destroy an independent Activity on the external display.
+            // A secondary Activity must survive host backgrounding while its display remains valid.
             scenario.onActivity { activity ->
                 assertTrue("Host task could not be moved to the background", activity.moveTaskToBack(true))
             }
             if (activityPath) {
-                assertTrue(
-                    "Independent external Activity was closed with the phone Activity",
-                    awaitCondition { ExternalDesktopSessionStore.activeDisplayId != null }
-                )
+                val lifecycleSettled = awaitCondition(timeoutMs = 3_000) {
+                    val liveDisplay = displayManager.getDisplay(testDisplayId)
+                    val displayLost = liveDisplay == null || !liveDisplay.isValid ||
+                        liveDisplay.state != android.view.Display.STATE_ON
+                    ExternalDesktopSessionStore.activeDisplayId == testDisplayId || displayLost
+                }
+                assertTrue("External Activity/display lifecycle did not settle after host backgrounding", lifecycleSettled)
+                val liveDisplay = displayManager.getDisplay(testDisplayId)
+                val displayStillOn = liveDisplay?.isValid == true &&
+                    liveDisplay.state == android.view.Display.STATE_ON
+                if (displayStillOn) {
+                    assertTrue(
+                        "External Activity was destroyed while its secondary display remained available",
+                        ExternalDesktopSessionStore.activeDisplayId == testDisplayId
+                    )
+                } else {
+                    assertTrue(
+                        "External Activity session was not released after the simulated display disappeared",
+                        ExternalDesktopSessionStore.activeDisplayId == null &&
+                            !ExternalDesktopSessionStore.frameMonitoringActive
+                    )
+                }
             } else {
                 assertTrue(
                     "Presentation did not close when the host task went to background",
@@ -178,10 +198,15 @@ class ExternalDesktopControllerInstrumentedTest {
 
             hostTask?.moveToFront()
             if (activityPath) {
-                assertTrue(
-                    "External Activity did not remain attached after the host resumed",
-                    awaitCondition { ExternalDesktopSessionStore.activeDisplayId != null }
-                )
+                val liveDisplay = displayManager.getDisplay(testDisplayId)
+                if (liveDisplay?.isValid == true && liveDisplay.state == android.view.Display.STATE_ON) {
+                    assertTrue(
+                        "External Activity did not remain attached after the host resumed",
+                        awaitCondition { ExternalDesktopSessionStore.activeDisplayId == testDisplayId }
+                    )
+                } else {
+                    assertTrue("Removed simulated display unexpectedly retained an Activity", ExternalDesktopSessionStore.activeDisplayId == null)
+                }
             } else {
                 assertTrue(
                     "Presentation did not recover when the host task resumed",
