@@ -147,3 +147,7 @@ Contrato sugerido por domínio (nomes são proposta arquitetural, não APIs já 
 
 O commit `d999ede31039b9a75b069b0c79de952f44b7babe` adiciona `ExternalDesktopSessionStore.reduce` para seleção de workspace e navegação de blocos. O barramento aplica o reducer no processo antes de publicar ao collector da MainActivity. A Activity externa não muta mais diretamente o snapshot para esses comandos. Isso corrige a perda de interação da tela externa quando MainActivity está STOPPED para as duas ações atuais. Não é ainda a migração completa: a UI principal mantém estado Compose local e os domínios Bible/Requests/Offline/Remote ainda precisam ser movidos para repository estável.
 
+
+## Atualização arquitetural 04/12/2026
+
+O canal buffered foi removido como transporte principal após falha reproduzível por evento residual entre consumidores. `ExternalDesktopActionBus` agora aplica comandos tipados diretamente no reducer de `ExternalDesktopSessionStore`; `snapshot` StateFlow é observável por MainActivity e ExternalDesktopActivity. Não armazena Activity/Context visual. Ainda é uma etapa intermediária: o próximo passo é extrair `DesktopRepository` e `DesktopUiState` abrangente Application-scoped, centralizar operações e remover estado duplicado. A única autoridade de áudio segue LocalAudioService/MediaSession/ExoPlayer.
