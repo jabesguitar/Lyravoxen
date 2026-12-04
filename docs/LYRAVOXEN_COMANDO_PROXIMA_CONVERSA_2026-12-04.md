@@ -22,3 +22,8 @@ Após o Thermal Guardian foram adicionados:
 Harness local com stubs/Kotlin 1.9.0 passou 6 assertions; Android CI ainda pendente. O callback pode ocorrer na main thread em API23, manter O(1). Monitor atual cobre apenas Window da MainActivity, não Presentation externa.
 
 Na próxima conversa, primeiro fechar #255 (run 47239595317 para 776d644) e depois obter CI para HEAD com Thermal Guardian + JankStats. #255 não valida os commits posteriores. Em seguida continuar DataStore audit/migration, thermal headroom OEM thresholds, Memory Guardian, ExternalDesktopActivity API26+ e Presentation fallback, Media3, Adaptive Rendering, USB/rede/recovery e profiling. Consulte docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md e docs/LYRAVOXEN_CHECKPOINT_2026-12-04_THERMAL_GUARD.md.
+
+
+## Atualização — PIN remoto no Android Keystore
+
+RemoteControlPinVault foi adicionado com AES/GCM, Android Keystore, migração de `pc_pin` legado, Mutex e I/O assíncrono. MainActivity removeu read/write plaintext, usa load assíncrono e debounce 600ms. Testes instrumentados round-trip/migração/clear/concorrência. Commits: a3432a8, d60498b, 066d557, cff2b8b, 76f80d6, 0c88c06, 1e5a376, 82ec01c. CI ainda pendente. Ver docs/ANDROID_SECURITY_AUDIT_2026-12-04.md: transporte GET query/HTTP continua risco e requer servidor Windows, fora do escopo atual.
