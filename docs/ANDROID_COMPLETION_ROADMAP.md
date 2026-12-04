@@ -90,3 +90,7 @@ Não fixar prazo em dias antes de fechar P0-03 e revisar cada P1. Há trabalho d
 
 ## Comando de retomada
 Na nova conversa, executar o protocolo de leitura de `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_BUILD_INDEX.md`, este roteiro e o checkpoint mais recente; confirmar HEAD real e Actions antes de alterar código. Continuar do primeiro P0/P1 pendente, nunca do início.
+
+## Documento técnico da próxima etapa P0-03
+
+A arquitetura da Activity externa API26+ e fallback Presentation API23–25 foi detalhada em [ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md](ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md). O documento registra API/feature checks, segurança de lançamento em display, StateFlow/event bridge, MediaController único, lifecycle, fallback e testes. Ainda não implementado; não remover Presentation antes de CI e testes verdes.
