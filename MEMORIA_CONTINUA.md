@@ -1,3 +1,15 @@
+## 04/12/2026 — Build #280 aprovada; Frame Health na janela externa submetido
+
+- #280 / run 47246454914 / SHA 80b282c: SUCCESS. 59 unitários + 24 instrumentados = 83/83, zero falhas/erros/ignorados. APK artifact 15793573924; APK interno 17.387.644 bytes; SHA-256 f05a0633b20c4753e0a3e92626037d53e05e696f35ae18f3f0652993c069f658. Relatórios artifact 15794737890.
+- A migração DataStore da MainActivity está validada no #280. minSdk23 preservado.
+- FrameHealthMonitor foi conectado à Window da Presentation; monitor inicia após show, encerra em dismiss/ON_STOP, guarda snapshot e registra resumo somente em debug. Teste instrumentado agora verifica início/finalização do tracker.
+- Commits: 7fa4354 (monitor), 89e920f (probe de estado), a309404 (teste de lifecycle). Runs #281 (47247848170), #282 (47247860034), #283 (47247869781) continuam in_progress, sem logs/steps/artifacts visíveis. Não declarar esta etapa aprovada até os três resultados e XMLs.
+- Criado roteiro de conclusão P0–P3 em docs/ANDROID_COMPLETION_ROADMAP.md, arquitetura de Activity externa em docs/ANDROID_EXTERNAL_ACTIVITY_ARCHITECTURE.md e plano funcional em docs/ANDROID_FUNCTIONAL_TEST_PLAN.md.
+- Atualizados docs/ANDROID_FEATURE_PARITY.md e docs/ANDROID_PROJECT_CONTEXT.md para distinguir código, CI, simulação e homologação física. Nenhum aparelho foi homologado.
+- Próximo: fechar #281–#283; depois iniciar Activity externa API26+ com Presentation fallback API23–25, usando repository/StateFlow e MediaController único.
+
+---
+
 ## 04/12/2026 — consolidação do roteiro de conclusão
 
 - Criado `docs/ANDROID_COMPLETION_ROADMAP.md` com trilhas P0 (estabilidade/versão candidata), P1 (fluxos essenciais), P2 (paridade ampliada) e P3 (homologação física), critérios de saída e limites externos.
