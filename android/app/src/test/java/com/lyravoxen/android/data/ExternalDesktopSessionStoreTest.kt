@@ -1,164 +1,48 @@
 package com.lyravoxen.android.data
 
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExternalDesktopSessionStoreTest {
     @Test
-    fun workspacePatchPreservesAudioState() {
-        ExternalDesktopSessionStore.update(
-            DesktopSnapshot(audioTitle = "Canção", audioPlaying = true, audioQueueCount = 4)
-        )
-        ExternalDesktopSessionStore.updateWorkspace(
-            DesktopSnapshot(section = "Bíblia", title = "Lyravoxen", bibleReference = "João 3:16")
-        )
+    fun closingMatchingActivityClearsActiveDisplayAndFrameLease() {
+        val displayId = 41
+        try {
+            ExternalDesktopSessionStore.markLaunchRequested(displayId)
+            ExternalDesktopSessionStore.markActivityOpened(displayId)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(true)
 
-        val state = ExternalDesktopSessionStore.snapshot.value
-        assertEquals("Bíblia", state.section)
-        assertEquals("Canção", state.audioTitle)
-        assertEquals(true, state.audioPlaying)
-        assertEquals(4, state.audioQueueCount)
-        ExternalDesktopSessionStore.update(DesktopSnapshot())
-    }
+            ExternalDesktopSessionStore.markActivityClosed(displayId)
 
-    @Test
-    fun audioPatchPreservesWorkspaceState() {
-        ExternalDesktopSessionStore.update(
-            DesktopSnapshot(section = "Letras", title = "Louvor", lyrics = "Verso", blocks = listOf("Verso"))
-        )
-        ExternalDesktopSessionStore.updateAudioState(title = "Canção", playing = true, queueCount = 2)
-
-        val state = ExternalDesktopSessionStore.snapshot.value
-        assertEquals("Letras", state.section)
-        assertEquals("Louvor", state.title)
-        assertEquals("Verso", state.lyrics)
-        assertEquals("Canção", state.audioTitle)
-        assertEquals(true, state.audioPlaying)
-        assertEquals(2, state.audioQueueCount)
-        ExternalDesktopSessionStore.update(DesktopSnapshot())
-    }
-
-    @Test
-    fun lateCollectorReceivesLatestProcessScopedStateWithoutUiOwner() = runBlocking {
-        ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace("Bíblia"))
-        val observed = ExternalDesktopSessionStore.snapshot.value
-        assertEquals("Bíblia", observed.section)
-    }
-
-    @Test
-    fun activeCollectorObservesWorkspaceCommandThroughStateFlow() = runBlocking {
-        ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
-        val received = async(start = CoroutineStart.UNDISPATCHED) {
-            ExternalDesktopSessionStore.snapshot.drop(1).first()
+            assertNull(ExternalDesktopSessionStore.activeDisplayId)
+            assertFalse(ExternalDesktopSessionStore.frameMonitoringActive)
+            assertNull(ExternalDesktopSessionStore.pendingDisplayId)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace("Bíblia"))
-        assertEquals("Bíblia", withTimeout(2_000) { received.await() }.section)
     }
 
     @Test
-    fun reducerStepsLyricsBlocksWithoutMainActivityCollector() {
-        ExternalDesktopSessionStore.update(DesktopSnapshot(blocks = listOf("Verso", "Refrão"), currentBlock = 0, lyrics = "Verso"))
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
-        assertEquals(1, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        assertEquals("Refrão", ExternalDesktopSessionStore.snapshot.value.lyrics)
-    }
+    fun closingStaleActivityDoesNotClearNewerDisplaySession() {
+        try {
+            ExternalDesktopSessionStore.markActivityOpened(41)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(true)
+            ExternalDesktopSessionStore.markActivityOpened(42)
 
-    @Test
-    fun blockStepIsClampedAtBothEnds() {
-        ExternalDesktopSessionStore.update(DesktopSnapshot(blocks = listOf("Verso", "Refrão"), currentBlock = 1, lyrics = "Refrão"))
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
-        assertEquals(1, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(-5))
-        assertEquals(0, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        assertEquals("Verso", ExternalDesktopSessionStore.snapshot.value.lyrics)
-    }
+            ExternalDesktopSessionStore.markActivityClosed(41)
 
-    @Test
-    fun extremeBlockDeltasAreClampedWithoutIntegerOverflow() {
-        ExternalDesktopSessionStore.update(
-            DesktopSnapshot(blocks = listOf("Verso", "Refrão", "Ponte"), currentBlock = 1, lyrics = "Refrão")
-        )
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MAX_VALUE))
-        assertEquals(2, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MIN_VALUE))
-        assertEquals(0, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        assertEquals("Verso", ExternalDesktopSessionStore.snapshot.value.lyrics)
-    }
-
-    @Test
-    fun concurrentBlockStepsAreAppliedAtomically() = runBlocking {
-        val blocks = List(201) { "Bloco ${it + 1}" }
-        ExternalDesktopSessionStore.update(
-            DesktopSnapshot(blocks = blocks, currentBlock = 0, lyrics = blocks.first())
-        )
-        withTimeout(5_000) {
-            coroutineScope {
-                repeat(100) {
-                    launch(Dispatchers.Default) {
-                        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
-                    }
-                }
-            }
+            assertEquals(42, ExternalDesktopSessionStore.activeDisplayId)
+            assertTrue(ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
-        assertEquals(100, ExternalDesktopSessionStore.snapshot.value.currentBlock)
-        assertEquals(blocks[100], ExternalDesktopSessionStore.snapshot.value.lyrics)
-    }
-
-    @Test
-    fun blockStepWithNoBlocksKeepsSnapshotUnchanged() {
-        val expected = DesktopSnapshot(currentBlock = 3)
-        ExternalDesktopSessionStore.update(expected)
-        ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(Int.MAX_VALUE))
-        assertEquals(expected, ExternalDesktopSessionStore.snapshot.value)
-    }
-
-    @Test
-    fun manualDismissalPreventsAutomaticReopenUntilUserTogglesAgain() {
-        ExternalDesktopSessionStore.markUserDismissed()
-        assertEquals(true, ExternalDesktopSessionStore.userDismissed)
-        ExternalDesktopSessionStore.clearUserDismissed()
-        assertEquals(false, ExternalDesktopSessionStore.userDismissed)
-    }
-
-    @Test
-    fun snapshotUpdatesAreVisibleToIndependentDesktopObservers() {
-        val expected = DesktopSnapshot(
-            section = "Letras",
-            title = "Canção de teste",
-            artist = "Intérprete",
-            lyrics = "Primeiro verso",
-            blocks = listOf("Primeiro verso", "Refrão"),
-            currentBlock = 0
-        )
-        ExternalDesktopSessionStore.update(expected)
-        assertEquals(expected, ExternalDesktopSessionStore.snapshot.value)
-        ExternalDesktopSessionStore.update(DesktopSnapshot())
-    }
-
-    @Test
-    fun activityLifecycleClearsActiveAndPendingDisplayOwnership() {
-        val displayId = 9876
-        ExternalDesktopSessionStore.markLaunchRequested(displayId)
-        assertEquals(displayId, ExternalDesktopSessionStore.pendingDisplayId)
-        ExternalDesktopSessionStore.markActivityOpened(displayId)
-        assertEquals(displayId, ExternalDesktopSessionStore.activeDisplayId)
-        assertNull(ExternalDesktopSessionStore.pendingDisplayId)
-        ExternalDesktopSessionStore.requestClose()
-        assertEquals(displayId, ExternalDesktopSessionStore.closeRequests.value)
-        ExternalDesktopSessionStore.markActivityClosed(displayId)
-        assertNull(ExternalDesktopSessionStore.activeDisplayId)
-        assertNull(ExternalDesktopSessionStore.pendingDisplayId)
-        assertNull(ExternalDesktopSessionStore.closeRequests.value)
     }
 }

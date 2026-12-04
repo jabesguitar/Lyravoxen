@@ -63,7 +63,10 @@ object ExternalDesktopSessionStore {
     }
 
     fun markActivityClosed(displayId: Int) {
-        if (activeDisplayId == displayId) activeDisplayId = null
+        if (activeDisplayId == displayId) {
+            activeDisplayId = null
+            frameMonitoringActive = false
+        }
         if (mutableCloseDisplayId.value == displayId) mutableCloseDisplayId.value = null
         clearPendingLaunch(displayId)
     }

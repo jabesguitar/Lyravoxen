@@ -126,6 +126,8 @@ class ExternalDesktopControllerInstrumentedTest {
         var hostTask: ActivityManager.AppTask? = null
 
         try {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.clearUserDismissed()
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
             shell(instrumentation, "appops set " + context.packageName + " android:system_alert_window allow")
@@ -182,7 +184,9 @@ class ExternalDesktopControllerInstrumentedTest {
                     )
                 } else {
                     assertTrue(
-                        "External Activity session was not released after the simulated display disappeared",
+                        "External Activity session was not released after the simulated display disappeared " +
+                            "(activeDisplay=${ExternalDesktopSessionStore.activeDisplayId}, " +
+                            "frameMonitoring=${ExternalDesktopSessionStore.frameMonitoringActive}, expectedDisplay=$testDisplayId)",
                         awaitCondition(timeoutMs = 3_000) {
                             ExternalDesktopSessionStore.activeDisplayId == null &&
                                 !ExternalDesktopSessionStore.frameMonitoringActive
@@ -236,6 +240,9 @@ class ExternalDesktopControllerInstrumentedTest {
             ExternalDesktopSessionStore.requestClose()
             scenario?.onActivity { controller?.close() }
             scenario?.close()
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
             if (previous == null) {
                 shell(instrumentation, "settings delete global overlay_display_devices")
             } else {
