@@ -817,3 +817,11 @@ Lotes grandes, atômicos; não cancelar CI com commits concorrentes. Continuar a
 - Primeira ação: verificar https://github.com/jabesguitar/Lyravoxen/actions/runs/47383372414, esperar gate completo, examinar logs/XML/artifacts, corrigir apenas falhas reais e não empilhar commits enquanto CI roda.
 - Persistem os dois critérios de #365: keyboard focus RequestFocus+Enter e SaveRequestOffline callback; #368 esclareceu import ausente `focusable`, corrigido em #369.
 - Exigir prova end-to-end de ação Requests/Offline e MainActivity STOPPED/recriada, preservando ACK/inbox e integridade do arquivo. Depois finalizar critérios P0/P1 suficientes para no mínimo +5 p.p. calculados com pesos fixos e não sobrepostos.
+
+
+## ADENDO DE CONTINUIDADE — #369 COMPILE GREEN / INSTRUMENTAÇÃO ATIVA
+
+- CI #369 / run `47383372414`, código `2b12bba9774b75588c94118430e30d70e99c3858`: compilação Kotlin/Compose passou; KVM/TCG passou; instrumentação no emulador secundário segue em execução; APK pendente.
+- Não fazer push de código enquanto o run estiver ativo (workflow cancela execução anterior por concurrency).
+- Auditoria adicional identificou race no MainActivity: collector de comandos e carga inicial Requests/Offline são LaunchedEffects independentes. Comandos que chegam antes de requests/offline carregarem podem ser descartados como não encontrados. Próximo lote após #369 deve introduzir gate de prontidão para Requests e Offline, com testes de comando recebido durante load e recriação da Activity. Manter inbox/ACK e arquivo offline.
+- Global permanece 42%; ganho funcional aceito nesta conversa permanece 0,00 p.p. A meta +5,00 p.p. não está cumprida.
