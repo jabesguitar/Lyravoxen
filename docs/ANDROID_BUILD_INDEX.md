@@ -1,3 +1,13 @@
+# BUILD #270 — FALHA NO TESTE DE CONCORRÊNCIA DO PIN
+
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47241926351
+- Commit testado: `1e5a3768170c629fba9e4fe22c06fe0edec2f3d9`
+- Resultado: falha em `:app:compileDebugAndroidTestKotlin`, erro `Unresolved reference 'async'`.
+- Correção: commit `66bb72ee5a13b4e080110109e2d1c78926b24434`, usa `async(Dispatchers.IO)` com receiver de `runBlocking`.
+- CI para 66bb72e pendente; #271 executa SHA anterior 82ec01c.
+
+---
+
 # CHECKPOINT MAIS RECENTE — 03/12/2026
 
 - HEAD documental da branch após checkpoint/comando: `fafecdd416b46f9c859ba39c54669ae8782d03b3`.
