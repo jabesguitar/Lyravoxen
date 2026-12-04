@@ -1,3 +1,14 @@
+# REGISTRO CRONOLÓGICO — 04/12/2026 — DATASTORE UI INTEGRATION
+
+- #276 / run 47244688745 concluiu SUCCESS no SHA df2d97fa797840f8db41db303228238377b2ccc6. DataStore Preferences 1.2.1 resolveu a incompatibilidade de minSdk24 da linha 1.3.0; minSdk23 mantido. APK artifact 15792522579; relatórios artifact 15794166622. Ambos não expirados na consulta (expiração 18/12/2026). Não atribuir a #276 validação à MainActivity migrada depois.
+- Auditoria DataStore: sete chaves simples migráveis; quatro chaves PIN/token/ciphertext excluídas; outros stores JSON, Offline/SAF e Media3 permanecem separados. Testes instrumentados cobrem allow-list, preservação de credenciais, defaults, TTL e concorrência.
+- Integração MainActivity commitada: f58d70e (primeira migração), b369a9d (ordenação do bloco de hidratação após as declarações de estado), c13c9d9 (produceState nullable para aguardar emissão real do DataStore), 80b282c (workspace bloqueado por loading até hidratação). Busca final não encontrou SharedPreferences direto na MainActivity.
+- Build #280 / run 47246454914 foi criado para SHA 80b282c e estava in_progress; job 144750833678 também in_progress, sem artifacts na última consulta. Tentativa de ler logs retornou BlobNotFound enquanto o job ainda executava. Resultado não aprovado até SUCCESS e revisão dos XMLs/APK.
+- Checkpoint completo: docs/LYRAVOXEN_CHECKPOINT_2026-12-04_DATASTORE_UI_MIGRATION.md.
+- Próximo: fechar #280; corrigir apenas falha real se houver; se verde, conferir relatórios/artifact e avançar para monitoramento da janela externa/ANR/thermal/memória e Activity externa API26+ com fallback Presentation API23–25.
+
+---
+
 # CHECKPOINT CORRENTE — API 23 / DATASTORE 1.2.1
 
 - HEAD documental confirmado: `5c077c1fa4efcada76f6ee77bc9644e24b5a47fc`.
