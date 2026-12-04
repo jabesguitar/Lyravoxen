@@ -263,3 +263,7 @@ O usuário acrescentou a exigência de que Lyravoxen Android tenha experiência 
 Evidência: ExternalDesktopController já usa DisplayManager.DisplayListener e abre Activity/Presentation em onDisplayAdded quando host está visível. Ainda não é a solução final. DesktopPerformanceProfile atual usa largeMemoryClass como critério PREMIUM; corrigir usando ActivityManager.MemoryInfo.totalMem e sinais auxiliares, com testes. Thermal APIs API29+/30+, respeitar background launch restrictions. Se adaptador não expõe display lógico, não prometer saída de vídeo. Não depender de Samsung DeX instalado nem de integração proprietária.
 
 Leia docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md, seção “DeX-inspired adaptive desktop mode”. Feche #327 (run 47268265723) primeiro: compilação já passou, instrumented tests estavam em andamento. Não envie código Android antes do fim da CI.
+
+
+## Detalhe obrigatório para implementação do DeX adaptativo
+Auto-open deve ser o padrão com o Lyravoxen visível e display externo elegível, mas respeitar fechamento manual durante a conexão e Android Background Activity Launch quando app estiver oculto. Manter o mesmo design system; window size class define geometria; LITE/BALANCED/PREMIUM define o orçamento visual/recursos. Bandas <=3GB, 3–6GB, >=6GB são somente hipóteses iniciais, não decisões definitivas; calibrar em aparelhos reais. Nunca usar largeMemoryClass como RAM física ou wide gamut como potência GPU.
