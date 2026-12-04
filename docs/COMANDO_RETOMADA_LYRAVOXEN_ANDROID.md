@@ -191,3 +191,7 @@ Incluir em cada checkpoint:
 ## Correção após #320 — 04/12/2026
 
 #320 run 47262193465 falhou na compilação devido a ExternalDisplayLaunchPolicy duplicada e chamada canLaunch incompatível. #321 commit 944998786c89668adc3f099ef5b26072743ebf4c unificou com resolve(), adicionou manifest queries MAIN/LAUNCHER, adiou catálogo até abrir drawer e ocultou app drawer na Presentation fallback. Run #321 47262593493 ainda precisa de validação integral.
+
+
+## Hardware — evidências adicionais
+A pesquisa de 04/12 indica Redmi Note 13 (variante 4G consultada) sem saída de vídeo cabeada; Moto G9 Play USB-C 2.0 e sem A/V out; Moto G7 Play sem A/V out; Moto G32 permanece não confirmado; Samsung 2018 só terá DeX se for modelo compatível como S8/S9/Note8/Note9. Ver fontes e ressalvas em docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md. Não prometer HDMI universal.
