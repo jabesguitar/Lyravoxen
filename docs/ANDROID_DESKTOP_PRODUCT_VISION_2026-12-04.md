@@ -1,3 +1,17 @@
+# ATUALIZAÇÃO — 04/12/2026 — PREVIEW E PERFIL ÚNICO
+
+- Build #321 fechou 103/103 testes e validou app drawer baseline.
+- Perfil LITE/BALANCED/PREMIUM foi adicionado como esqueleto ao mesmo APK (CI #325 pendente). Ainda não está ligado aos componentes visuais; a policy precisa ser revisada com RAM física, além de low-RAM/memoryClass.
+- Não serão fornecidos APKs separados Lite/Pro. O dispositivo escolhe comportamento automaticamente no runtime.
+- UI e layout devem adaptar a largura/altura/densidade/orientação/API/hardware. Capacidade de vídeo USB-C/DP Alt Mode, feature de Activities secundárias e suporte de janelas são eixos separados de RAM/performance.
+- Android WindowManager/OEM permanece dono de tasks/janelas reais. Não simular janelas de terceiros, usar hidden APIs, nem exigir root/Shizuku/ADB no modo universal.
+- Prévia no navegador: Appetize com upload manual do artifact; guia em `docs/ANDROID_PREVIEW_GUIDE.md`. Ainda não existe sessão automática publicada.
+- Device Streaming via Android Studio/Firebase é opção avançada para dispositivos remotos, sujeita a cotas/limites.
+- Próximos: dock/Start/favoritos/clock/status/busca/acessibilidade; DesktopRepository/DesktopUiState; migração dos domínios.
+- Preservar minSdk23 e uma única LocalAudioService/MediaSession/ExoPlayer.
+
+---
+
 # Lyravoxen Desktop — visão de produto e decisão arquitetural
 Data: 04/12/2026
 Branch de trabalho: `feature/android-foundation`
