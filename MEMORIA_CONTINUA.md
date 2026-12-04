@@ -2563,3 +2563,25 @@ CONTINUE O LYRAVOXEN ANDROID DO ÚLTIMO ESTADO CONFIRMADO, SEM RECOMEÇAR. Antes
 - Próxima entrega funcional preparada para execução após #357: implementar busca real no menu Iniciar do `DesktopWorkspace` em `ExternalDesktopController.kt`. Hoje o campo só atualiza `appSearch`; não filtra as seções e não apresenta apps. Filtrar seções por nome/chave e apps por label/packageName; resultados devem acionar `onSection` e `onLaunchApp`; exibir estado sem resultados/carregamento; ao abrir Start, solicitar catálogo de apps quando ainda não carregado; adicionar tags e testes instrumentados de busca de seção e app. Preservar a busca já existente do app drawer.
 - Em seguida, em lote coerente, completar navegação por teclado/ponteiro e iniciar integração de estado/ações dos módulos. Não chamar presença de snapshot de paridade funcional. Preservar áudio, MediaSession, projeção, fila, controles, ACKs, minSdk23, LITE/BALANCED/PREMIUM e display-size independente.
 - Próxima ação na nova conversa: consultar apenas HEAD e run #357; se verde, implementar busca Start e testes; se falhar, corrigir somente erro novo. Não repetir auditoria #353/#354/#356 nem testes históricos já aprovados.
+
+
+## CHECKPOINT — 04/12/2026 — MÉTRICA REAL E CI #357
+
+- Progresso global de referência continua **42%**; meta operacional desta conversa: +5 pontos percentuais reais, buscando +5 a +10 quando houver critérios de alto peso concluídos. A regra completa está em `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`.
+- O usuário confirmou que as ideias/diretrizes registradas estão aprovadas como direção do projeto. Executar sem burocracia e sem pedir aprovações redundantes para decisões técnicas reversíveis dentro do escopo.
+- CI #357 / run [47371643179](https://github.com/jabesguitar/Lyravoxen/actions/runs/47371643179), SHA `dbc1986ddf34d4547ec0a5c194e9a1fce2f25f17`: produção Kotlin/Compose compilou; 109 testes unitários passaram (20 XMLs, 109 tests, 0 failures/errors/skipped). A instrumentação não iniciou: `:app:mergeDebugAndroidTestAssets` falhou ao resolver `androidx.compose.ui:ui-test-junit4:` sem versão. O Compose BOM estava apenas no escopo `implementation`, não no `androidTestImplementation`. Não é falha funcional dos testes de UI nem regressão do app.
+- Correção aplicada em `android/app/build.gradle.kts`, commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: declarar também `androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))`, fornecendo constraints de versão ao runtime do APK de teste. CI subsequente deve validar.
+- #357 não gerou artefato APK final; apenas relatório, artifact ID `15860796698`, ZIP SHA-256 `7ff6658b2117cdb963dd660f7ca38eddeb40c930e7b36ffa89b120107bb2c43f`, expira 18/12/2026.
+- Próxima ação: fechar CI do commit `19b852f`; se verde, implementar em lote a busca funcional do menu Iniciar, com filtros reais de seções/apps, ações de navegação/launch, loading/empty state e testes instrumentados. Não repetir os 109 unitários verdes sem alteração que justifique.
+
+
+## Regra de progresso por conversa — 04/12/2026
+
+A métrica oficial agora está detalhada em `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`.
+- Meta principal: **+5 pontos percentuais reais por conversa**.
+- Faixa desejada: **+5 a +10 p.p.**; +6–8 é forte e +9–10 excepcional, nunca automático.
+- +2–4 p.p. é avanço válido para lotes menores/bloqueios; se fechar com 0–1 p.p., registrar a causa objetiva e o desbloqueio.
+- Somente critérios do roadmap integrados e aceitos recebem crédito. Documentação, commits, pesquisa, correções de build ou testes isolados não aumentam o progresso funcional.
+- Estimar antes do lote e medir depois, usando a fórmula ponderada P0 40%, P1 35%, P2 15%, P3 10%.
+- O usuário confirmou a direção técnica previamente registrada e pediu execução em lotes, sem aprovações redundantes para decisões reversíveis dentro do escopo.
+- Reduzir burocracia e retrabalho; manter gates essenciais, segurança e validação física. Não prometer +10 p.p. se os critérios concluídos não sustentarem esse ganho.
