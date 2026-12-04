@@ -1637,3 +1637,13 @@ Não usar #359–#361 como evidência de APK. #362 só será aprovado após inst
 - `connectedDebugAndroidTest` secondary-display emulator permanece IN_PROGRESS.
 - APK build/upload ainda PENDING; não há artifact nem SHA de APK.
 - Próximo gate: resultado XML instrumentado; observar em especial RequestFocus+Enter, Start search e comandos Requests/Offline.
+
+
+## CI #369 — resultado final e correção #370
+
+- Run #369 `47383372414`, SHA `2b12bba9774b75588c94118430e30d70e99c3858`: Kotlin/Compose production compile SUCCESS; instrumentação executou 38 testes, 37 passaram e 1 falhou; 0 ignorados.
+- Única falha: `DesktopWorkspaceInteractionInstrumentedTest.railItemSupportsKeyboardFocusAndEnterActivation`; foco agora passou, mas Enter não acionou `onSection` (esperava `Letras`, recebeu vazio).
+- O teste de callback das quatro ações de Requests, incluindo `SaveRequestOffline`, e o teste do Channel com consumer iniciado depois não falharam.
+- APK build/upload SKIPPED por causa do único teste falho.
+- Test report artifact `15866210821`, 241.293 bytes, ZIP SHA-256 `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`.
+- Correção enviada no commit `cfb1f030c1051d66c3be15117d14fc563f411704`: `DesktopRailItem` intercepta KeyUp Enter no focus node explícito e chama a ação, mantendo foco e clique. CI #370 foi disparada para esse commit; aguardar resultado.
