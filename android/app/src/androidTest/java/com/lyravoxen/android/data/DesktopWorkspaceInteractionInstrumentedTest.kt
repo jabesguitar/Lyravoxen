@@ -155,18 +155,13 @@ class DesktopWorkspaceInteractionInstrumentedTest {
 
     @Test
     fun offlineSaveCommandSurvivesUntilTheProcessConsumerStarts() = runTest {
-        val received = CompletableDeferred<ExternalDesktopCommand>()
         val command = ExternalDesktopCommand.SaveRequestOffline("request-1")
 
         assertEquals(true, ExternalDesktopActionBus.dispatch(command))
-        val collector = launch {
-            ExternalDesktopActionBus.commands.collect { value ->
-                if (value == command) received.complete(value)
-            }
-        }
+        val envelope = withTimeout(1_000) { ExternalDesktopActionBus.receive() }
 
-        assertEquals(command, withTimeout(1_000) { received.await() })
-        collector.cancel()
+        assertEquals(command, envelope.command)
+        assertEquals(true, ExternalDesktopActionBus.complete(envelope))
     }
 
     @Test
