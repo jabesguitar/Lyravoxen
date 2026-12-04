@@ -1,3 +1,14 @@
+# ATUALIZAÇÃO EXECUTIVA — FREEZE GUARDIAN / JANKSTATS — 04/12/2026
+
+- Código térmico e Freeze Guardian inicial foram adicionados depois do #255; não estão validados pelo #255.
+- JankStats 1.0.0 adicionado em `android/app/build.gradle.kts`; `FrameHealthMonitor` acompanha a Window da MainActivity apenas enquanto ativa; agrega total/jank/frozen >=700ms/max duration com AtomicLong; log agregado apenas em debuggable ao sair; sem I/O/log por frame.
+- Commits: `0eddd7e` dependency; `74022ad` lifecycle MainActivity; `f2be385` monitor/counters; `bb7836c` testes.
+- Testes JUnit adicionados; verificação auxiliar local com stubs e kotlinc 1.9.0 passou 6 assertions. Ainda sem Gradle/Android CI confirmado.
+- O listener JankStats é chamado por frame e em API23 pode ocorrer na main thread; manter callback curto, sem alocação, I/O, Log ou rede. Presentation/desktop externo ainda não é monitorado; integrar quando ExternalDesktopActivity existir.
+- Pesquisa expandida com `android/platform-samples` e `android/large-screen-codelabs`; detalhes no roadmap técnico.
+
+---
+
 # RETOMADA EXECUTIVA — LYRAVOXEN ANDROID / DESKTOP DeX — 04/12/2026
 
 **Branch:** `feature/android-foundation` (confirmada no remoto). **Não usar main, não tocar Windows, não fazer merge.** minSdk 23; sem root/Shizuku/serviços pagos.
