@@ -1022,9 +1022,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(audioController, audioPlaying, currentAudioTrack, localAudioName, localAudioUris, selected, title, artist, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
+    LaunchedEffect(externalDesktop, selected, title, artist, lyrics, projectedText, currentBlock, bibleChapter, bibleReference, bibleVersion, search, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
-        externalDesktop.update(
+        externalDesktop.updateWorkspace(
             DesktopSnapshot(
                 section = section,
                 title = title,
@@ -1033,15 +1033,20 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 status = "Modo Android independente",
                 blocks = splitStanzas(lyrics),
                 currentBlock = currentBlock,
-                audioTitle = currentAudioTrack.ifBlank { localAudioName },
-                audioPlaying = audioPlaying,
-                audioQueueCount = AudioQueueStore.decode(localAudioUris).size,
                 bibleReference = bibleChapter?.let { "${it.book} ${it.chapter}" } ?: bibleReference,
                 bibleVersion = bibleChapter?.version ?: bibleVersion,
                 bibleText = bibleChapter?.verses?.mapIndexed { index, verse -> "${index + 1}. $verse" }?.joinToString("\n").orEmpty(),
                 nextQuery = search,
                 remoteStatus = remoteStatus
             )
+        )
+    }
+
+    LaunchedEffect(externalDesktop, audioPlaying, currentAudioTrack, localAudioName, localAudioUris) {
+        externalDesktop.updateAudioState(
+            title = currentAudioTrack.ifBlank { localAudioName },
+            playing = audioPlaying,
+            queueCount = AudioQueueStore.decode(localAudioUris).size
         )
     }
 

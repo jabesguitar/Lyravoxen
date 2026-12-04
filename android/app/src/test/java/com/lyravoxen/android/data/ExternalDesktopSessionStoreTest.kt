@@ -15,6 +15,40 @@ import org.junit.Test
 
 class ExternalDesktopSessionStoreTest {
     @Test
+    fun workspacePatchPreservesAudioState() {
+        ExternalDesktopSessionStore.update(
+            DesktopSnapshot(audioTitle = "Canção", audioPlaying = true, audioQueueCount = 4)
+        )
+        ExternalDesktopSessionStore.updateWorkspace(
+            DesktopSnapshot(section = "Bíblia", title = "Lyravoxen", bibleReference = "João 3:16")
+        )
+
+        val state = ExternalDesktopSessionStore.snapshot.value
+        assertEquals("Bíblia", state.section)
+        assertEquals("Canção", state.audioTitle)
+        assertEquals(true, state.audioPlaying)
+        assertEquals(4, state.audioQueueCount)
+        ExternalDesktopSessionStore.update(DesktopSnapshot())
+    }
+
+    @Test
+    fun audioPatchPreservesWorkspaceState() {
+        ExternalDesktopSessionStore.update(
+            DesktopSnapshot(section = "Letras", title = "Louvor", lyrics = "Verso", blocks = listOf("Verso"))
+        )
+        ExternalDesktopSessionStore.updateAudioState(title = "Canção", playing = true, queueCount = 2)
+
+        val state = ExternalDesktopSessionStore.snapshot.value
+        assertEquals("Letras", state.section)
+        assertEquals("Louvor", state.title)
+        assertEquals("Verso", state.lyrics)
+        assertEquals("Canção", state.audioTitle)
+        assertEquals(true, state.audioPlaying)
+        assertEquals(2, state.audioQueueCount)
+        ExternalDesktopSessionStore.update(DesktopSnapshot())
+    }
+
+    @Test
     fun lateCollectorReceivesLatestProcessScopedStateWithoutUiOwner() = runBlocking {
         ExternalDesktopSessionStore.update(DesktopSnapshot(section = "Ao vivo"))
         ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace("Bíblia"))

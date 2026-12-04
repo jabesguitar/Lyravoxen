@@ -71,14 +71,12 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     private val audioListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            val current = ExternalDesktopSessionStore.snapshot.value
-            ExternalDesktopSessionStore.update(current.copy(audioPlaying = isPlaying))
+            ExternalDesktopSessionStore.updateAudioState(playing = isPlaying)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val current = ExternalDesktopSessionStore.snapshot.value
-            ExternalDesktopSessionStore.update(
-                current.copy(audioTitle = mediaItem?.mediaMetadata?.title?.toString().orEmpty())
+            ExternalDesktopSessionStore.updateAudioState(
+                title = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
             )
         }
     }

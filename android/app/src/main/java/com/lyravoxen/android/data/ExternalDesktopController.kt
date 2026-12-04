@@ -155,6 +155,37 @@ class ExternalDesktopController(
         mainHandler.post { presentation?.update(value) }
     }
 
+    /** Workspace patch keeps audio state owned by MediaController updates. */
+    fun updateWorkspace(value: DesktopSnapshot) {
+        snapshot = snapshot.copy(
+            section = value.section,
+            title = value.title,
+            artist = value.artist,
+            lyrics = value.lyrics,
+            status = value.status,
+            blocks = value.blocks.toList(),
+            currentBlock = if (value.blocks.isEmpty()) 0 else value.currentBlock.coerceIn(0, value.blocks.lastIndex),
+            bibleReference = value.bibleReference,
+            bibleVersion = value.bibleVersion,
+            bibleText = value.bibleText,
+            nextQuery = value.nextQuery,
+            remoteStatus = value.remoteStatus
+        )
+        ExternalDesktopSessionStore.updateWorkspace(value)
+        mainHandler.post { presentation?.update(snapshot) }
+    }
+
+    /** Audio patch is independent of workspace and is safe during cross-display updates. */
+    fun updateAudioState(title: String? = null, playing: Boolean? = null, queueCount: Int? = null) {
+        snapshot = snapshot.copy(
+            audioTitle = title ?: snapshot.audioTitle,
+            audioPlaying = playing ?: snapshot.audioPlaying,
+            audioQueueCount = queueCount ?: snapshot.audioQueueCount
+        )
+        ExternalDesktopSessionStore.updateAudioState(title, playing, queueCount)
+        mainHandler.post { presentation?.update(snapshot) }
+    }
+
     /** Internal state probe used by Android instrumentation tests. */
     internal fun activePresentationDisplayIdForTest(): Int? = presentation?.display?.displayId
 

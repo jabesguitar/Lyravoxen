@@ -50,8 +50,45 @@ object ExternalDesktopSessionStore {
         }
     }
 
+    /** Full replacement is retained for deterministic initialization and tests only. */
     fun update(value: DesktopSnapshot) {
         mutableSnapshot.value = value
+    }
+
+    /** Atomically patches fields owned by the workspace, preserving audio/session state. */
+    fun updateWorkspace(value: DesktopSnapshot) {
+        val safeBlocks = value.blocks.toList()
+        mutableSnapshot.update { current ->
+            current.copy(
+                section = value.section,
+                title = value.title,
+                artist = value.artist,
+                lyrics = value.lyrics,
+                status = value.status,
+                blocks = safeBlocks,
+                currentBlock = if (safeBlocks.isEmpty()) 0 else value.currentBlock.coerceIn(0, safeBlocks.lastIndex),
+                bibleReference = value.bibleReference,
+                bibleVersion = value.bibleVersion,
+                bibleText = value.bibleText,
+                nextQuery = value.nextQuery,
+                remoteStatus = value.remoteStatus
+            )
+        }
+    }
+
+    /** Audio fields have a separate owner and must never replace workspace state. */
+    fun updateAudioState(
+        title: String? = null,
+        playing: Boolean? = null,
+        queueCount: Int? = null
+    ) {
+        mutableSnapshot.update { current ->
+            current.copy(
+                audioTitle = title ?: current.audioTitle,
+                audioPlaying = playing ?: current.audioPlaying,
+                audioQueueCount = queueCount ?: current.audioQueueCount
+            )
+        }
     }
 
     fun setFrameMonitoringActive(active: Boolean) {
