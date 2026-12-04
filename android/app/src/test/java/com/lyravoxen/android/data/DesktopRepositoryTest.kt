@@ -73,6 +73,17 @@ class DesktopRepositoryTest {
     }
 
     @Test
+    fun bibleCatalogDoesNotInventASelectedBookWhenIndexIsUnset() {
+        DesktopRepository.updateWorkspace(
+            DesktopUiState(
+                bibleBooks = listOf(DesktopBibleBook("João", "joao", 21)),
+                bibleBookIndex = -1
+            )
+        )
+        assertEquals(-1, DesktopRepository.state.value.bibleBookIndex)
+    }
+
+    @Test
     fun bibleCatalogCollectionsAreCopiedBeforePublishing() {
         val books = mutableListOf(DesktopBibleBook("João", "joao", 21))
         val versions = mutableListOf(DesktopBibleVersion("alm1911", "Almeida 1911"))

@@ -106,7 +106,7 @@ object DesktopRepository {
                 bibleVersion = value.bibleVersion,
                 bibleText = value.bibleText,
                 bibleBooks = value.bibleBooks.toList(),
-                bibleBookIndex = if (value.bibleBooks.isEmpty()) -1 else value.bibleBookIndex.coerceIn(0, value.bibleBooks.lastIndex),
+                bibleBookIndex = value.bibleBookIndex.takeIf { it in value.bibleBooks.indices } ?: -1,
                 bibleChapterNumber = value.bibleChapterNumber.coerceAtLeast(1),
                 bibleStatus = value.bibleStatus,
                 bibleBusy = value.bibleBusy,

@@ -690,6 +690,87 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
+    suspend fun fetchBibleChapter(version: String, book: BibleBookItem, chapter: Int) {
+        if (chapter !in 1..book.chapters) {
+            bibleStatus = "Capítulo fora do intervalo para ${book.name}."
+            return
+        }
+        bibleStatus = "Carregando ${book.name} $chapter…"
+        bible.chapter(version, book, chapter).onSuccess {
+            bibleChapter = it
+            bibleBookIndex = bibleBooks.indexOfFirst { candidate -> candidate.slug == book.slug }
+            chapterNumber = chapter
+            bibleReference = "${book.name} $chapter"
+            bibleStatus = if (it.copyright.isBlank()) "Texto carregado" else it.copyright
+        }.onFailure { bibleStatus = "Erro ao carregar capítulo: ${it.message}" }
+    }
+
+    fun loadBibleBooks() = scope.launch {
+        if (bibleBusy) return@launch
+        bibleBusy = true
+        bibleStatus = "Carregando lista de livros…"
+        try {
+            bible.books().onSuccess {
+                bibleBooks = it
+                bibleStatus = "${it.size} livros disponíveis."
+                if (bibleBookIndex !in it.indices) bibleBookIndex = -1
+            }.onFailure { bibleStatus = "Não foi possível carregar: ${it.message}" }
+        } finally {
+            bibleBusy = false
+        }
+    }
+
+    fun loadBibleChapter(book: BibleBookItem, chapter: Int) = scope.launch {
+        if (bibleBusy) return@launch
+        bibleBusy = true
+        try {
+            fetchBibleChapter(bibleVersion, book, chapter)
+        } finally {
+            bibleBusy = false
+        }
+    }
+
+    fun loadBibleChapterBySlug(bookSlug: String, chapter: Int) = scope.launch {
+        if (bibleBusy) return@launch
+        bibleBusy = true
+        try {
+            var books = bibleBooks
+            if (books.isEmpty()) {
+                bibleStatus = "Carregando lista de livros…"
+                books = bible.books().getOrElse { throw it }
+                bibleBooks = books
+            }
+            val book = books.firstOrNull { it.slug == bookSlug }
+                ?: error("O livro selecionado não está disponível na versão atual.")
+            fetchBibleChapter(bibleVersion, book, chapter)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            bibleStatus = "Não foi possível abrir a referência bíblica: ${error.message ?: "erro desconhecido"}"
+        } finally {
+            bibleBusy = false
+        }
+    }
+
+    fun selectBibleVersion(versionId: String) = scope.launch {
+        if (bibleBusy) return@launch
+        if (bible.availableVersions().none { it.first == versionId }) {
+            bibleStatus = "A versão bíblica selecionada não está disponível."
+            return@launch
+        }
+        bibleVersion = versionId
+        val currentBook = bibleBooks.getOrNull(bibleBookIndex)
+        if (currentBook == null) {
+            bibleStatus = "Versão alterada. Carregue os livros e selecione um capítulo."
+            return@launch
+        }
+        bibleBusy = true
+        try {
+            fetchBibleChapter(versionId, currentBook, chapterNumber)
+        } finally {
+            bibleBusy = false
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             val completed = desktopCommandConsumer.consumeNext { command ->
@@ -805,87 +886,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
         }
     }
-    suspend fun fetchBibleChapter(version: String, book: BibleBookItem, chapter: Int) {
-        if (chapter !in 1..book.chapters) {
-            bibleStatus = "Capítulo fora do intervalo para ${book.name}."
-            return
-        }
-        bibleStatus = "Carregando ${book.name} $chapter…"
-        bible.chapter(version, book, chapter).onSuccess {
-            bibleChapter = it
-            bibleBookIndex = bibleBooks.indexOfFirst { candidate -> candidate.slug == book.slug }
-            chapterNumber = chapter
-            bibleReference = "${book.name} $chapter"
-            bibleStatus = if (it.copyright.isBlank()) "Texto carregado" else it.copyright
-        }.onFailure { bibleStatus = "Erro ao carregar capítulo: ${it.message}" }
-    }
-
-    fun loadBibleBooks() = scope.launch {
-        if (bibleBusy) return@launch
-        bibleBusy = true
-        bibleStatus = "Carregando lista de livros…"
-        try {
-            bible.books().onSuccess {
-                bibleBooks = it
-                bibleStatus = "${it.size} livros disponíveis."
-                if (bibleBookIndex !in it.indices) bibleBookIndex = -1
-            }.onFailure { bibleStatus = "Não foi possível carregar: ${it.message}" }
-        } finally {
-            bibleBusy = false
-        }
-    }
-
-    fun loadBibleChapter(book: BibleBookItem, chapter: Int) = scope.launch {
-        if (bibleBusy) return@launch
-        bibleBusy = true
-        try {
-            fetchBibleChapter(bibleVersion, book, chapter)
-        } finally {
-            bibleBusy = false
-        }
-    }
-
-    fun loadBibleChapterBySlug(bookSlug: String, chapter: Int) = scope.launch {
-        if (bibleBusy) return@launch
-        bibleBusy = true
-        try {
-            var books = bibleBooks
-            if (books.isEmpty()) {
-                bibleStatus = "Carregando lista de livros…"
-                books = bible.books().getOrElse { throw it }
-                bibleBooks = books
-            }
-            val book = books.firstOrNull { it.slug == bookSlug }
-                ?: error("O livro selecionado não está disponível na versão atual.")
-            fetchBibleChapter(bibleVersion, book, chapter)
-        } catch (error: Throwable) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            bibleStatus = "Não foi possível abrir a referência bíblica: ${error.message ?: "erro desconhecido"}"
-        } finally {
-            bibleBusy = false
-        }
-    }
-
-    fun selectBibleVersion(versionId: String) = scope.launch {
-        if (bibleBusy) return@launch
-        if (bible.availableVersions().none { it.first == versionId }) {
-            bibleStatus = "A versão bíblica selecionada não está disponível."
-            return@launch
-        }
-        bibleVersion = versionId
-        val currentBook = bibleBooks.getOrNull(bibleBookIndex)
-        if (currentBook == null) {
-            bibleStatus = "Versão alterada. Carregue os livros e selecione um capítulo."
-            return@launch
-        }
-        bibleBusy = true
-        try {
-            fetchBibleChapter(versionId, currentBook, chapterNumber)
-        } finally {
-            bibleBusy = false
-        }
-    }
-
     val externalDesktop = remember {
         lateinit var controller: ExternalDesktopController
         controller = ExternalDesktopController(
