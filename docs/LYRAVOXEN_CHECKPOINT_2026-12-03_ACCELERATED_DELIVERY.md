@@ -2,12 +2,14 @@
 
 **Data local:** 03/12/2026
 **Branch:** feature/android-foundation
-**HEAD documental antes do checkpoint:** b9a725b09fdf509f6288c77b61ba04281f92e812
+**HEAD documental antes da reconciliação final:** 0bfc6bd6287e799b254ff3d5b84481e9f2276f2e
+**Commit de atualização do estado:** b80dc2eaea809ff0a0dbad0d20cdca68365f2d56
 **Último código Android:** 1ebc16dc364b73598bae701283ff720afce1d62b
 
 ## Estado de CI
 - #284 / run 47249672957 / SHA a41b6bf: in_progress.
 - #285 / run 47249677675 / SHA 1ebc16d: in_progress.
+- #284: checkout, Android SDK e Gradle concluídos; compilação Kotlin/Compose em andamento. #285 ainda configurando Gradle.
 - Jobs não expuseram logs completos nem artefatos na última consulta.
 - Última base verde: #283 / run 47247869781 / SHA a309404e; 83/83 testes, APK artifact 15798450042 e reports 15798560062.
 
