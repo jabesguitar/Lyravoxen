@@ -1095,3 +1095,8 @@ Arquivo pronto para copiar na próxima conversa: `docs/COMANDO_RETOMADA_LYRAVOXE
 ## Hardening pendente do monitor de energia
 
 A auditoria identificou que `AndroidPowerMonitor.start()` marca `started=true` antes de concluir registros de receiver/thermal listener. Se o registro lançar, o lease counter não incrementa, mas o monitor pode ficar parcialmente registrado/marcado como ativo. Após #318 verde, tornar start transacional com rollback/unregister e teste de retry após falha simulada. Não declarar DevicePowerRepository concluído até esse hardening.
+
+
+## CI #318 — validação parcial
+
+Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instrumentados de display secundário estão em andamento. O step agregado de compile/test inclui os quatro novos testes de PowerMonitorLeaseCounter. Ainda não declarar APK ou build completa como aprovada.
