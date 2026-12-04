@@ -163,3 +163,15 @@ Identidade alinhada ao Lyravoxen (azul profundo + ciano), sem excesso de neon:
 ## Atualização do lote de app drawer
 
 #320 (run 47262193465) falhou na compilação por conflito com a política ExternalDisplayLaunchPolicy já existente. Correção #321 (run 47262593493) usa o resolver existente, corrige package visibility com <queries> MAIN/LAUNCHER e adia o scan de apps/ícones até abrir o drawer. O drawer só aparece na Activity externa API26+, não na Presentation fallback. Não declarar feature validada até #321 verde.
+
+
+## 11. Metadados de repositórios verificados em 04/12/2026
+
+Consulta GitHub API:
+- Taskbar: Apache-2.0, 1.323 stars, 198 forks, atualizado 03/12/2026, não arquivado.
+- XDesk: GPL-3.0, 25 stars, 2 forks, atualizado 03/12/2026, não arquivado.
+- Dextop: GPL-3.0, 1.272 stars, 84 forks, atualizado 03/12/2026, não arquivado.
+- MagicDesk: GPL-3.0, 264 stars, 19 forks, atualizado 03/12/2026, não arquivado.
+- DroidOS: licença `NOASSERTION`, 437 stars, 14 forks, atualizado 02/12/2026, não arquivado.
+
+Stars e atividade são apenas sinais de comunidade/manutenção, não certificação de qualidade, segurança, compatibilidade ou adequação. A licença foi confirmada por metadados GitHub e/ou arquivo LICENSE; DroidOS continua sem licença verificável e não deve fornecer código para reutilização.
