@@ -1658,3 +1658,12 @@ Run 47201830287 terminou success. XMLs verificados: 50 unitários e 15 instrumen
 - ExternalDesktopController permanece Presentation vinculada ao lifecycle da Activity hospedeira e chama dismissPresentation em ON_STOP. O requisito de telefone livre enquanto desktop externo permanece ativo ainda não está cumprido.
 - LocalAudioService já mantém ExoPlayer + MediaSession em MediaSessionService; preservar esse isolamento. Não recriar player em rotação/troca de display.
 - Manifest ainda declara MainActivity e LocalAudioService; não existe ExternalDesktopActivity declarada no HEAD validado.
+
+
+## Atualização incremental após #254 — correção I/O da reprodução offline (03/12/2026)
+
+- Auditoria do MainActivity.kt identificou `File(copy.localPath).isFile` em `playOfflineCopy()`, executado diretamente no callback de UI. Essa consulta ao filesystem foi movida para `withContext(Dispatchers.IO)`.
+- Commit de código: `776d6443b4609d568e43059d9978a5885ad3affa` — `fix(android): move offline file check off main thread`.
+- A função agora valida existência do arquivo em IO, retorna à main thread para atualizar status e controlar Media3 via MediaController; mantém mensagens e lógica de fila/reprodução. Nenhuma alteração de schema ou player/MediaSession.
+- Importante: build #254 valida o commit anterior `75d0ba7`, NÃO este novo commit. Consulta ao GitHub Actions por eventos push, pull_request e workflow_dispatch não encontrou run associado a `776d644` no momento da atualização; combined status também ainda não apresenta checks. Portanto, a correção está enviada, mas ainda NÃO validada por CI.
+- Próxima ação obrigatória: obter/acompanhar um Android APK build para o HEAD que contém `776d644`; conferir compile, 50 unitários, 17 instrumentados (ou novas contagens), XMLs e APK artifact. Não declarar #255 aprovado antes disso.
