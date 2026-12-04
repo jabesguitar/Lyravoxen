@@ -423,3 +423,10 @@ A presença de `arm64-v8a` é necessária para avaliar DisplayLink Direct; não 
 ### 13.2 Monitor durante áudio em segundo plano
 
 Para cumprir o requisito de estabilidade quando o áudio continua tocando com as telas pausadas, o futuro `DevicePowerRepository` deve permitir que `LocalAudioService` mantenha uma lease enquanto o player estiver efetivamente reproduzindo (e libere ao pausar/parar/destruir o serviço). O contador ref-counted deve unificar MainActivity, ExternalDesktopActivity, Presentation host e LocalAudioService em um único AndroidPowerMonitor, sem criar receivers duplicados. O monitor não pode interromper playback nem segurar o serviço de áudio acordado por conta própria; apenas observa estado térmico/energia enquanto outro componente já mantém a aplicação ativa.
+
+
+### 4.5 APIs que não substituem monitor físico
+
+- `MediaProjection` é captura/espelhamento da tela e exige consentimento do usuário; não entrega uma segunda interface independente do telefone. Não usar como base do modo desktop.
+- `VirtualDisplay` criado pelo app é uma superfície virtual para render/capture/encoder; não cria saída HDMI nem torna o display físico enumerável para outros apps.
+- `Presentation` em display real e `ActivityOptions.setLaunchDisplayId` em display permitido são as APIs adequadas para a UI independente. A escolha entre Activity e Presentation continua dependente da versão Android e das capacidades do display.
