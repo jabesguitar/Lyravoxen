@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -20,21 +22,24 @@ import javax.crypto.spec.GCMParameterSpec
 class RemoteControlPinVault(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val ioMutex = Mutex()
 
-    suspend fun load(): String = withContext(Dispatchers.IO) {
-        val encrypted = preferences.getString(ENCRYPTED_KEY, null)
-        if (!encrypted.isNullOrBlank()) {
-            val decrypted = runCatching { decrypt(encrypted) }.getOrNull()
-            if (!decrypted.isNullOrBlank()) return@withContext decrypted
+    suspend fun load(): String = ioMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val encrypted = preferences.getString(ENCRYPTED_KEY, null)
+            if (!encrypted.isNullOrBlank()) {
+                val decrypted = runCatching { decrypt(encrypted) }.getOrNull()
+                if (!decrypted.isNullOrBlank()) return@withContext decrypted
+            }
+
+            val legacy = preferences.getString(LEGACY_KEY, "").orEmpty()
+            if (legacy.isNotBlank()) saveInternal(legacy)
+            legacy
         }
-
-        val legacy = preferences.getString(LEGACY_KEY, "").orEmpty()
-        if (legacy.isNotBlank()) saveInternal(legacy)
-        legacy
     }
 
-    suspend fun save(pin: String): Boolean = withContext(Dispatchers.IO) {
-        saveInternal(pin)
+    suspend fun save(pin: String): Boolean = ioMutex.withLock {
+        withContext(Dispatchers.IO) { saveInternal(pin) }
     }
 
     private fun saveInternal(pin: String): Boolean {
@@ -48,15 +53,16 @@ class RemoteControlPinVault(context: Context) {
         }.getOrDefault(false)
     }
 
-    suspend fun clear(): Boolean = withContext(Dispatchers.IO) { clearInternal() }
+    suspend fun clear(): Boolean = ioMutex.withLock { withContext(Dispatchers.IO) { clearInternal() } }
 
     private fun clearInternal(): Boolean = preferences.edit()
         .remove(ENCRYPTED_KEY)
         .remove(LEGACY_KEY)
         .commit()
 
-    suspend fun hasLegacyPlaintext(): Boolean =
+    suspend fun hasLegacyPlaintext(): Boolean = ioMutex.withLock {
         withContext(Dispatchers.IO) { preferences.contains(LEGACY_KEY) }
+    }
 
     private fun encrypt(plainText: String): String {
         val payload = try {
