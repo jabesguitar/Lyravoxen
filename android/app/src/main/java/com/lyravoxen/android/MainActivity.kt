@@ -640,8 +640,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         requestBusy = true
         try {
-            remote.command(address, pin, "qadd", "url|" + item.url)
-                .onSuccess { requestStatus = it }
+            remoteCommandExecutor.execute(
+                action = RemoteControlAction.AddNextToQueue(item.url),
+                sender = { command, argument -> remote.command(address, pin, command, argument) },
+                onBusyChanged = { busy = it }
+            ).onSuccess { requestStatus = it }
                 .onFailure { requestStatus = "Falha ao adicionar à fila: " + (it.message ?: "") }
         } finally {
             requestBusy = false
