@@ -1255,6 +1255,7 @@ Ainda sem resultado de compile, instrumentação ou APK. Não contabilizar como 
 
 ## 04/12/2026 — build #311 a #315
 
+- #310 / 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462: success; 68 unitários + 24 instrumentados = 92 aprovados; APK SHA256 d218b75aad431c8506191ff1af42da03eae8436c3a14c9b0fd968c9035c5cb61; artifact APK 15803712644 e relatórios 15803752648.
 - #311 / 47256417103 / SHA d999ede: failure; compilação Kotlin passou; 70 unit tests, 69 pass, 1 failure, 0 skipped; evento antigo no Channel buffered; instrumented/APK skipped. Relatórios artifact 15804995758, SHA256 28444ab8ede431fd0bc1777b3b0bed97c1bd4569b3cb1f00a44e454f76c5e099.
 - #312 / 47256799646, #313 / 47256804531, #314 / 47256809381: cancelled por commits sucessivos.
 - #315 / 47256821876 / SHA 18044ad9f3424f93a320228279cecc7e48b7aece: em andamento no checkpoint. É a validação relevante do código atual.
