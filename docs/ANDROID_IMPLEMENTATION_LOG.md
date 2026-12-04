@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — CI #336 e lote E aprovados
+
+- #336 SUCCESS no SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: 100 unit +25 instrumented =125/125; zero failures/errors/skipped. APK 17.453.245 bytes; SHA-256 `943fc52f64b1e1c0aeb68fbb60546be4dbadf2addf63ef961dbae5b87c04ed2c`.
+- Lote E substituiu atualizações completas do snapshot por patches workspace/audio; dois testes novos comprovam preservação cruzada.
+- Memory Guardian inicial permanece validado por #335; o consumo do orçamento visual ainda não está integrado.
+- Próximo lote C2: trim event flow, LRU icon cache, app drawer lazy, cache eviction e consumo de perfil LITE/BALANCED/PREMIUM.
+
+
+
 ## 04/12/2026 — CI #335 e auditoria de estado compartilhado
 
 - #335 SUCCESS no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: 98 unit +25 instrumented =123/123; zero failures/errors/skipped. APK 17.453.242 bytes; SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`.

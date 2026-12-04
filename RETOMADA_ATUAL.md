@@ -1,3 +1,27 @@
+# RETOMADA ATUAL — 04/12/2026 — CI #336 VERDE / PRÓXIMO LOTE: MEMORY CACHE
+
+Branch: `feature/android-foundation`
+Último commit de código: `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`
+Último HEAD documental anterior: `df1e16476bf7bc8f2d38a4ff501acd60ef7aa629`
+
+- CI #336 / run [47276418819](https://github.com/jabesguitar/Lyravoxen/actions/runs/47276418819) SUCCESS no SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: 100 unitários +25 instrumentados = **125/125**, zero falhas/erros/ignorados. `ExternalDesktopSessionStoreTest`: 12 testes.
+- APK interno: 17.453.245 bytes; SHA-256 `943fc52f64b1e1c0aeb68fbb60546be4dbadf2addf63ef961dbae5b87c04ed2c`. Artifacts APK 15814102631 e reports 15812858730. ZIP APK SHA `f712b88ea1938e4422e14c8f3480d919eb1a83e427d3bff8d4892ffc10877ac1`; ZIP reports SHA `29b847b667d54391e453f9e0a8b0213b0069b0716cf1c64a9aa3c7d14ab15dbf`. Expiram 18/12/2026.
+- Commit c0cd324: patches atômicos workspace/audio; MainActivity separa efeitos; ExternalDesktopActivity usa updateAudioState; dois testes preservam áudio ao mudar workspace e preservam workspace ao mudar áudio.
+- CI #335 continua aprovada: 123/123; Memory Guardian inicial validado.
+- Próximo lote C2: conectar trim events ao LRU cache de ícones, app drawer carregar ícones sob demanda, usar DesktopPerformanceProfile para limite de cache e concorrência, UI_HIDDEN liberar caches; manter lista completa de apps e placeholders em pressão. Não reduzir fontes/canvas nem interromper áudio/ACKs.
+- Pendência: teste instrumentado direto de ComponentCallbacks2 e homologação física.
+- Progresso global de referência: 42% concluído /58% restante, até reconciliação ponderada.
+
+```text
+Global 42% concluído | 58% restante
+P0 Estabilidade       57% [█████▋----]
+P1 Fluxos essenciais  45% [████▌-----]
+P2 Paridade ampliada  23% [██▎-------]
+P3 Homologação física  0% [----------]
+```
+
+**Próxima ação:** implementar lote C2 de cache/adaptação de hardware em um único lote vertical, revisar diff e CI completa antes do próximo commit Android.
+
 # RETOMADA ATUAL — 04/12/2026 — CI #335 VERDE / PRÓXIMO LOTE: ESTADO COMPARTILHADO
 
 Branch: `feature/android-foundation`

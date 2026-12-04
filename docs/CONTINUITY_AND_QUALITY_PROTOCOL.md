@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — CI #336 verde e próximo lote C2
+
+- CI #336 SUCCESS no SHA `c0cd324`: 125/125 testes; não empilhar commits enquanto outra CI da branch estiver ativa.
+- Lote E aprovado: patches atômicos workspace/audio, preservação cruzada em testes e MediaSession única.
+- Próximo C2 integra trim events ao LRU icon cache e app drawer lazy com orçamento por DesktopPerformanceProfile; UI_HIDDEN limpa cache, pressão reduz carregamento visual, sem truncar apps ou afetar conteúdo essencial.
+- Progresso global 42% até reconciliação objetiva; homologação física pendente.
+
+
+
 ## 04/12/2026 — CI #335 verde e próximo lote
 
 - CI #335 / SHA `5869a1c`: 123/123 testes aprovados e APK hash verificado. Não enviar commits Android paralelos enquanto CI da branch estiver em execução.

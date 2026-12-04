@@ -1,5 +1,19 @@
 
 
+## 04/12/2026 — C2 / App Drawer e cache visual
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| MEM-009 | Trim event flow | emitir RUNNING_LOW/CRITICAL pelo DevicePowerRepository | cache recebe evento process-scoped | Planejado |
+| MEM-010 | UI_HIDDEN | emitir TRIM_MEMORY_UI_HIDDEN | LRU de ícones é esvaziada | Planejado |
+| APP-001 | Catálogo lazy | consultar aplicativos MAIN/LAUNCHER | lista completa sem carregar todos os Drawables | Planejado |
+| APP-002 | Ícone visível | compor item na LazyVerticalGrid | carregar ícone em IO com Semaphore e LRU | Planejado |
+| APP-003 | LITE | cache pequeno e uma tarefa visual | lista completa; placeholders se pressão | Planejado |
+| APP-004 | PREMIUM | cache maior e concorrência limitada | preload inicial limitado, sem bloquear UI | Planejado |
+| APP-005 | Pressão de memória | ativar memoryPressure | não carregar ícones não essenciais; áudio/ACKs intactos | Planejado |
+
+
+
 ## 04/12/2026 — Gates adicionais após CI #335
 
 | ID | Caso | Procedimento | Saída esperada | Estado |

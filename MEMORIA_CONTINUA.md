@@ -1,3 +1,13 @@
+# MEMÓRIA CONTÍNUA — 04/12/2026 — CI #336 VERDE
+
+CI #336 / run 47276418819 / SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: SUCCESS; 100 testes unitários +25 instrumentados =125/125, zero falhas/erros/ignorados. APK interno 17.453.245 bytes; SHA-256 `943fc52f64b1e1c0aeb68fbb60546be4dbadf2addf63ef961dbae5b87c04ed2c`. Artifact APK 15814102631, reports 15812858730; ZIP hashes f712b88ea1938e4422e14c8f3480d919eb1a83e427d3bff8d4892ffc10877ac1 e 29b847b667d54391e453f9e0a8b0213b0069b0716cf1c64a9aa3c7d14ab15dbf.
+
+Lote E aprovado: atualizações parciais/atômicas do DesktopSnapshot por domínio workspace e áudio; 2 novos testes de preservação cruzada; MediaSession única mantida.
+
+Memory Guardian inicial aprovado em #335. Próximo lote C2: MemoryPressurePolicy emitir trim events process-scoped, cache LRU de ícones com orçamento por DesktopPerformanceProfile, carregamento lazy no app drawer, UI_HIDDEN liberar cache e pressão desabilitar carregamento visual não essencial. Manter a lista de apps inteira; usar placeholders em pressão. Falta instrumentação direta do callback e homologação física.
+
+Decisões permanentes: Android APK apenas; branch feature/android-foundation; minSdk23; um APK runtime LITE/BALANCED/PREMIUM; não alterar main, não fazer merge, não tocar Windows/Desktop PC. Prioridade: áudio, fila, letras, projeção, controles, Pedidos/ACKs e integridade dos dados.
+
 # MEMÓRIA CONTÍNUA — 04/12/2026 — CI #335 VERDE
 
 CI #335 / run 47275187677 / SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: SUCCESS; 98 testes unitários +25 instrumentados =123/123, zero falhas/erros/ignorados. APK interno 17.453.242 bytes, SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifact APK 15813745425, reports 15813616777; ZIP hashes cfbff9df5a08a7670ca592add4c546c01f9ed10ea9d133e307fe52dd36e11963 e 67575034a721ca2262a885deeff229f679489d52695f37730efeea4ca65563eb.

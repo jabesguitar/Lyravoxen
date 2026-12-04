@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Próximo lote C2 depois da CI #336
+
+- CI #336 SUCCESS (125/125), lote E aprovado.
+- Próxima implementação: fluxo process-scoped de trim events, LRU icon cache, carregamento lazy dos ícones do app drawer e perfil LITE/BALANCED/PREMIUM aplicado à concorrência/cache.
+- Evitar QUERY_ALL_PACKAGES; manter Intent MAIN/LAUNCHER e lista completa de apps. Não carregar todos os Drawables de uma vez.
+- Testar LITE/BALANCED/PREMIUM, pressão, UI_HIDDEN, memória recuperada, scroll da grade, lançamento de app, ciclo de vida e display secundário. Um commit e CI completa por lote.
+
+
+
 ## 04/12/2026 — CI #335 concluída; lote E priorizado
 
 - CI #335 SUCCESS (123/123) e APK validado. Memory Guardian inicial está aprovado.

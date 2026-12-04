@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Perfil de desempenho aplicado ao app drawer
+
+- DesktopPerformanceProfile será consumido pela ExternalDesktopActivity e pelo DesktopWorkspace.
+- InstalledAppCatalog deve retornar metadados, não carregar Drawable para todos os aplicativos. Ícones são carregados sob demanda para itens visíveis na LazyVerticalGrid.
+- LruCache limitada por iconCacheEntries e Semaphore limitada por maxConcurrentVisualTasks; trim events evictam/encolhem cache. Lista completa de apps permanece disponível.
+- Em pressão, usar placeholders e adiar preload; nunca reduzir fonte/canvas, cortar letras, interromper áudio ou atrasar ACKs.
+
+
+
 ## 04/12/2026 — Integridade do estado e adaptação por hardware
 
 - DesktopSnapshot é process-scoped. Atualizações de workspace (letras, seção, Bíblia, busca) e áudio (título, playback, fila) devem ser patches atômicos independentes; não substituir o objeto inteiro por uma superfície.

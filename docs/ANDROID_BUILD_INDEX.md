@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Build #336 SUCCESS / patches de domínio aprovados
+
+- #336 / run 47276418819 / SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: SUCCESS. XMLs: 100 unitários +25 instrumentados =125/125; zero falhas/erros/ignorados.
+- APK interno: 17.453.245 bytes; SHA-256 `943fc52f64b1e1c0aeb68fbb60546be4dbadf2addf63ef961dbae5b87c04ed2c`. Artifact APK 15814102631; reports 15812858730. ZIP APK SHA `f712b88ea1938e4422e14c8f3480d919eb1a83e427d3bff8d4892ffc10877ac1`; ZIP reports SHA `29b847b667d54391e453f9e0a8b0213b0069b0716cf1c64a9aa3c7d14ab15dbf`. Expiram 18/12/2026.
+- Commit `c0cd324`: workspace/audio patches atômicos; ExternalDesktopSessionStoreTest 12 casos.
+- Próximo lote: Memory Guardian C2, LRU icon cache, lazy app drawer e trim events.
+
+
+
 ## 04/12/2026 — Build #335 SUCCESS / Memory Guardian inicial validado
 
 - #335 / run 47275187677 / SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: SUCCESS. XMLs: 98 unitários +25 instrumentados =123/123; zero falhas/erros/ignorados.

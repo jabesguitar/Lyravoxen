@@ -1,5 +1,14 @@
 
 
+## 04/12/2026 — Memory Guardian C2 planejado após CI #336
+
+- CI #335 valida ComponentCallbacks2 process-scoped e DevicePowerPolicy MEMORY_PRESSURE; CI #336 valida patches atômicos de estado.
+- Próxima integração: MutableSharedFlow de trim events com replay, LruCache de Drawable limitado por iconCacheEntries, Semaphore limitado por maxConcurrentVisualTasks, app drawer com loadIcon lazy apenas para itens visíveis.
+- UI_HIDDEN deve limpar cache reconstruível; RUNNING_LOW/MODERATE/CRITICAL reduz cache conforme severidade; onLowMemory esvazia cache. Nunca apagar arquivos do usuário, letras, fila ou dados persistentes.
+- DesktopPerformanceProfile deve ser detectado uma vez por Activity/sessão, sem polling de thermal headroom. A pressão transitória não muda o tier-base nem reduz fontes/canvas.
+
+
+
 ## 04/12/2026 — CI #335 aprovada / Memory Guardian inicial
 
 - ComponentCallbacks2 process-scoped está implementado em DevicePowerRepository e validado pela CI #335 (98 unit +25 instrumented).

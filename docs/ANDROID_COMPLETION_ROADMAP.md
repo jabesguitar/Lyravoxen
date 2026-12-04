@@ -1,3 +1,11 @@
+# ATUALIZAÇÃO DO ROADMAP — 04/12/2026 — CI #336 VERDE
+
+CI #336 SUCCESS no SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: 100 unitários +25 instrumentados =125/125; APK SHA-256 `943fc52f64b1e1c0aeb68fbb60546be4dbadf2addf63ef961dbae5b87c04ed2c`.
+
+Lote E aprovado: patches atômicos por domínio workspace/audio e testes de preservação cruzada. Lote C inicial aprovado em #335: ComponentCallbacks2 process-scoped e política MEMORY_PRESSURE. P0-05 permanece parcial até integração de cache/UI e teste instrumentado direto do callback.
+
+Próximo lote C2: trim events process-scoped, LRU icon cache limitado pelo DesktopPerformanceProfile, app drawer lazy e cache eviction em UI_HIDDEN/pressão. Manter lista completa de apps, placeholders sob pressão e conteúdo essencial inalterado. Progresso global de referência 42%/58%, sem homologação física.
+
 # ATUALIZAÇÃO DO ROADMAP — 04/12/2026 — CI #335 VERDE
 
 CI #335 SUCCESS no SHA `5869a1c2cbead9242a7e21d8fb12c617a76849d9`: 98 unitários +25 instrumentados =123/123; APK SHA-256 `9a033753d5f4ca1711132b78d7c8cd529138f956ed3f3d6d21caa8ef3c1e6fae`. Artifact APK 15813745425; reports 15813616777.
