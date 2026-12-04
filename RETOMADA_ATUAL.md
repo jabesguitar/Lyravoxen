@@ -1,3 +1,12 @@
+# BUILD #267 — PIN VAULT INTEGRADO, APK E TESTES VERDES
+
+- Run [47241853778](https://github.com/jabesguitar/Lyravoxen/actions/runs/47241853778), commit `066d557965523dcbf2ca8f9c3e51b89b6fd55e3b`: SUCCESS.
+- XMLs baixados e inspecionados: 59 testes unitários + 20 instrumentados; zero failures, errors ou skipped.
+- APK artifact 15791977122; reports artifact 15792351152.
+- Valida a versão de PIN vault e integração assíncrona naquele commit. Não valida os commits posteriores de Mutex/debounce/teste concorrente (#269–#273).
+
+---
+
 # CI ATUALIZADO — THERMAL/FRAME HEALTH VERDES; #271 FALHA CONFIRMADA
 
 - #259 / run 47241403491 / commit `194d9628`: SUCCESS. XMLs inspecionados: 52 testes unitários, 0 falhas/erros/ignorados; 17 instrumentados, 0 falhas/erros/ignorados. APK artifact 15790724697; reports 15790999509. Valida a correção IntRange e o estado até esse commit.
