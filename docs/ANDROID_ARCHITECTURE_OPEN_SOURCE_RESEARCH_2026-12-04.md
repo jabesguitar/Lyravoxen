@@ -430,3 +430,8 @@ Para cumprir o requisito de estabilidade quando o áudio continua tocando com as
 - `MediaProjection` é captura/espelhamento da tela e exige consentimento do usuário; não entrega uma segunda interface independente do telefone. Não usar como base do modo desktop.
 - `VirtualDisplay` criado pelo app é uma superfície virtual para render/capture/encoder; não cria saída HDMI nem torna o display físico enumerável para outros apps.
 - `Presentation` em display real e `ActivityOptions.setLaunchDisplayId` em display permitido são as APIs adequadas para a UI independente. A escolha entre Activity e Presentation continua dependente da versão Android e das capacidades do display.
+
+
+## 14.3 DevicePowerRepository enviado para validação
+
+Commit 50e6576862e9e108e7f23b4267718ffef8d6ea27 cria um único AndroidPowerMonitor process-scoped com leases/ref-count para Activities e LocalAudioService durante playback. MainActivity usa repeatOnLifecycle(STARTED); ExternalDesktopActivity e serviço de áudio mantêm monitor ativo conforme lifecycle/estado de reprodução. Build #318 precisa passar antes de declarar a lacuna térmica corrigida.
