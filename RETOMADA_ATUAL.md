@@ -1157,3 +1157,7 @@ Compile Kotlin/Compose + unit tests SUCCESS; KVM/TCG setup SUCCESS. Testes instr
 
 ## Evidência inicial de compatibilidade física
 Redmi Note 13 (4G consultado) não tem wired video output segundo FAQ Xiaomi; Moto G9 Play e Moto G7 Play não têm A/V out listado; Moto G32 sem confirmação oficial de DP Alt Mode; Samsung 2018 depende do modelo exato. Detalhes e fontes no relatório Desktop Product Vision.
+
+
+## CI #321 — validação parcial
+Compile Kotlin/Compose SUCCESS; KVM/TCG setup SUCCESS; testes instrumentados de display secundário em andamento; APK pendente. Não marcar o lote como aprovado até conclusão.
