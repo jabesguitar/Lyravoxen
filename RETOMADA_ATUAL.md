@@ -877,3 +877,32 @@ Aguardar o novo run acionado pelo workflow atualizado; validar unit tests, instr
 - O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
 - Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
 - #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+**Branch:** feature/android-foundation
+**Último código validado integralmente:** #305 / SHA a867daa362c079843ad4513f8f53ba827f58974d
+**HEAD atual com ajustes de CI/toolchain:** 57f57184fcd7f4ee98cd73b4f21df899608e3eb0
+**Run atual:** #308 / 47252950466 / SHA 57f57184fcd7f4ee98cd73b4f21df899608e3eb0 / Kotlin compile SUCCESS; instrumentação em andamento.
+
+### Resultados confirmados
+- #284 SUCCESS: 83/83 (59 unitários + 24 instrumentados), zero falhas; APK artifact 15800930347; reports 15800235399.
+- #285 SUCCESS: 88/88 (64 unitários + 24 instrumentados), zero falhas; APK artifact 15799830562; reports 15799760928.
+- #305 SUCCESS: 91/91 (67 unitários + 24 instrumentados), zero falhas/erros/ignorados; APK artifact 15801602313 (16.710.987 bytes; SHA-256 54bbdbb735a9e7630499bf3ef1a512fc793d29720c71a6fbbfeeebfb9fe7a788); reports 15802112274.
+- #308: Emulator package install SUCCESS, Kotlin compile SUCCESS com plugin Compose 2.4.0 e androidTest stdlib 2.4.0; instrumentação em andamento. Verificar se D8 warnings desapareceram no log final.
+- #300/#301: Kotlin compile SUCCESS, falha de instrumentação devido ao teste antigo exigir Presentation; teste adaptado em #303+ para aceitar Activity ou Presentation.
+- #303: falha antes da instrumentação por ZIP corrompido do pacote Emulator; workflow corrigido com retry.
+- #306/#307 canceladas pela nova concorrência por ref; esperado.
+- #304 segue como run antigo em andamento, não é HEAD atual.
+
+### Estado técnico
+ExternalDesktopActivity, StateFlow snapshot, MediaController para a mesma LocalAudioService, Presentation fallback, DisplayListener, fechamento manual, taskAffinity, frame monitor, fallback após timeout e teste multi-display implementados. A UI externa usa DesktopWorkspace baseado em snapshot; migração completa do MainPanel ainda pendente. Nenhuma homologação física.
+
+### Próxima ação
+1. Fechar #308 e inspecionar D8 warnings, instrumentação, APK e XML.
+2. Se verde, validar toolchain 2.4 e atualizar Build Index.
+3. Migrar o MainPanel avançado para arquitetura compartilhada orientada a estado.
+4. Preparar teste em aparelho físico com HDMI/USB-C suportado.
+
+**Progresso estimado:** 41% concluído / 59% restante. P0 55%, P1 45%, P2 23%, P3 0%. Aumento conservador após #305 91/91; homologação física segue 0%.

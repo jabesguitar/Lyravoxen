@@ -2065,3 +2065,12 @@ Criado `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` com casos de instalação/upgrade,
 - O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
 - Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
 - #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+- #305 SUCCESS: 91/91 testes (67 unitários + 24 instrumentados), 0 falhas/erros/ignorados; APK artifact 15801602313, 16.710.987 bytes, SHA-256 54bbdbb735a9e7630499bf3ef1a512fc793d29720c71a6fbbfeeebfb9fe7a788; reports 15802112274.
+- #308: instalação antecipada do Emulator passou; Kotlin compile SUCCESS com Compose plugin 2.4.0 e androidTest stdlib 2.4.0; instrumentação pendente. Confirmar se D8 metadata warnings desapareceram.
+- Teste instrumentado agora aceita Activity independente quando permitido ou Presentation fallback quando negado; valida ciclo de vida e remoção do display.
+- Workflow usa concorrência por ref cancel-in-progress=true e retry de instalação do pacote Emulator.
+- Progresso estimado atualizado conservadoramente para 41% global; P0 55%, P1 45%, P2 23%, P3 0%. Não há homologação física.

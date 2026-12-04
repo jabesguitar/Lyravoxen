@@ -139,3 +139,8 @@ Atraso de prazo reportado pelo usuário: acelerar a entrega. Executar pelo camin
 ## 03/12/2026 — Activity externa integrada em código; CI #302 pendente
 
 **P0-03 — estado atualizado:** ExternalDesktopActivity não exportada e resizeable registrada no Manifest; ActivityOptions.setLaunchDisplayId com verificação FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e preflight API29+; Presentation fallback preservada; ExternalDesktopSessionStore process-scoped com StateFlow e fechamento por display; Activity externa conecta MediaController à LocalAudioService existente (sem segundo ExoPlayer/MediaSession); DisplayListener encerra ao remover/invalidar monitor; JankStats/FrameHealthMonitor acompanha janela externa; atalhos e ações de áudio; fechamento manual não reabre automaticamente; tarefa externa com taskAffinity própria. CI #302 ainda pendente e nenhuma homologação física. O painel externo avançado usa snapshot workspace; extração completa do MainPanel permanece pendente.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+P0-03 passou por validação automatizada em #305: Activity independente/Presentation fallback, snapshot compartilhado, MediaController para a sessão existente, hot-plug, fechamento manual e monitor de frames; 91/91 testes passaram. Ainda não há homologação física e o painel externo avançado usa DesktopWorkspace snapshot; migrar MainPanel completo permanece pendente. #308 valida alinhamento Kotlin 2.4.0 e retry do Emulator, instrumentação ainda em andamento.

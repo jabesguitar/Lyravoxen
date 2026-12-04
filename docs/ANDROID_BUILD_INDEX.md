@@ -1213,3 +1213,13 @@ Novo workflow cancelará execuções antigas da mesma ref; próximo run é a val
 - O workflow também mantém concurrency por ref com cancel-in-progress=true para que o run mais recente seja prioritário.
 - Toolchain foi alinhada para Kotlin/Compose 2.4.0 e androidTest stdlib 2.4.0, versão coberta pela matriz oficial R8 9.1.29+. O run autoritativo deve confirmar se os avisos D8 de Kotlin metadata desaparecem.
 - #307 foi iniciado com o alinhamento Kotlin 2.4.0; o próximo run acionado pelo retry será a validação mais recente. Progresso segue 40% até CI verde; sem homologação física.
+
+
+## 03/12/2026 — Build #305 aprovada e Kotlin 2.4 validado na compilação
+
+| Build | SHA | Resultado | Testes | Artefatos |
+|---|---|---|---|---|
+| #305 | a867daa362c079843ad4513f8f53ba827f58974d | SUCCESS | 91/91 (67 unitários + 24 instrumentados), 0 falhas | APK 15801602313, 16.710.987 bytes, SHA-256 54bbdbb735a9e7630499bf3ef1a512fc793d29720c71a6fbbfeeebfb9fe7a788; reports 15802112274 |
+| #308 | 57f57184fcd7f4ee98cd73b4f21df899608e3eb0 | IN_PROGRESS | Emulator package install SUCCESS; Kotlin compile SUCCESS; instrumentação pendente | aguardando APK/reports |
+
+#305 valida a primeira Activity externa com teste instrumentado Activity-or-Presentation e fallback após timeout. #308 valida toolchain Kotlin/Compose 2.4.0 e retry do pacote Emulator; aguardar conclusão para confirmar D8 e APK.
