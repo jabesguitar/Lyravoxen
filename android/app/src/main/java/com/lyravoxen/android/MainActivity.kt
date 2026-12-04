@@ -47,8 +47,7 @@ import com.lyravoxen.android.data.AndroidPowerMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.FrameHealthMonitor
-import com.lyravoxen.android.data.ExternalDesktopAction
-import com.lyravoxen.android.data.ExternalDesktopActionBus
+import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.DesktopSnapshot
 import com.lyravoxen.android.data.DesktopLayoutProfile
