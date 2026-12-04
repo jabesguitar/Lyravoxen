@@ -61,12 +61,12 @@ Usar três camadas:
 - Não declarar paridade DeX completa até fechar as fases A–E.
 
 
-## 03/12/2026 — Barramento tipado de ações iniciado
+## 04/12/2026 — Resultado confirmado da build #310
 
-- Novo ExternalDesktopActionBus baseado em Channel BUFFERED/receiveAsFlow; não guarda Activity, Context ou lambda Compose.
-- Ações já implementadas: SelectWorkspace e StepLyricsBlock. ExternalDesktopActivity despacha eventos; MainActivity coleta e atualiza o estado Compose quando está ativa.
-- Teste unitário typedDesktopActionsAreDeliveredWithoutRetainingUiOwners adicionado.
-- Build #310 / run 47254342528 / SHA 32c8e0c45338e24ca029ca967f940ae602349462 está em andamento na compilação Kotlin; ainda sem resultado final.
-- Próxima expansão: ações tipadas para Bíblia, Pedidos, Offline Library, Lyrics e remote control, com lógica movida para repository Application-scoped.
-- Progresso global permanece 42% até CI #310 e integração maior.
-- HEAD antes desta atualização documental: 32c8e0c45338e24ca029ca967f940ae602349462.
+- #310 / run 47254342528 no código 32c8e0c45338e24ca029ca967f940ae602349462: SUCCESS; 24 testes instrumentados executados no emulador secundário; Kotlin compile, assembleDebug e uploads concluídos.
+- Ações atuais: SelectWorkspace e StepLyricsBlock; teste typedDesktopActionsAreDeliveredWithoutRetainingUiOwners.
+- A próxima fase deve remover a dupla autoridade (Activity altera snapshot e também despacha para MainActivity), criar repository Application-scoped e reducer único; em seguida portar Letras, Bíblia, Pedidos, Offline e remote control por domínio.
+- Ação com efeito deve ter consumidor estável independente do estado STARTED de MainActivity. Não armazenar Activity/Context não-app/lambdas no singleton.
+- Manter contratos existentes: BibleRepository cache/versões; CloudRequestStore bearer token/version/ACK; OfflineRequestStore HTTPS/MIME/integridade/TTL 7/14/30/managed path/SAF; áudio em única LocalAudioService/MediaSession.
+- Contagem de testes unitários #310 ainda pendente de inspeção XML. Não declarar total agregado.
+- Último progresso: 42%, não recalculado após #310; nenhum hardware homologado.
