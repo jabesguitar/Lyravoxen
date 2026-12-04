@@ -244,3 +244,15 @@ O teste de StateFlow deve preparar um snapshot conhecido antes de registrar cole
 ## Resultado #317
 
 98/98 testes aprovados: 74 unitários + 24 instrumentados. O reducer suporta comandos concorrentes sem perder incrementos, bloqueia overflow de índice e mantém snapshot quando lista de blocos vazia. Próximo conjunto: lease manager do monitor térmico/bateria, múltiplos consumidores sem duplicação e continuidade durante playback.
+
+
+## Testes DevicePowerRepository — adicionados em #318
+
+- Primeira lease inicia monitor uma vez; leases adicionais não duplicam listeners.
+- Apenas a última lease encerra o monitor.
+- Fechar a mesma lease duas vezes não causa underflow.
+- 40 consumidores concorrentes compartilham um único monitor.
+- Falha ao iniciar monitor não deixa contador de leases incrementado.
+- MainActivity STOPPED + ExternalDesktopActivity STARTED mantém monitor ativo.
+- LocalAudioService mantém lease durante playback em background e libera ao pausar/parar/destruir.
+- MainActivity coleta snapshot apenas em STARTED via repeatOnLifecycle.
