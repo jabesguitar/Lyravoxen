@@ -186,3 +186,8 @@ P0-03 passou por validação automatizada em #305: Activity independente/Present
 ## Atualização 04/12/2026
 
 A mudança do reducer/StateFlow está implementada, porém ainda não aprovada pela CI. Progresso permanece 42% (P0 57%, P1 45%, P2 23%, P3 0%) até build #315 e cálculo do roadmap. P0 seguinte: DesktopRepository Application-scoped + DesktopUiState StateFlow abrangente, reducer central e testes de lifecycle/concorrência. Depois migrar Letras, Bíblia, Pedidos, Offline, Próxima e remoto. Não declarar meta 65% atingida sem critérios concluídos.
+
+
+## Auditoria térmica multi-janela — 04/12/2026
+
+A auditoria confirmou JankStats nas janelas da MainActivity, ExternalDesktopActivity e Presentation fallback. Lacuna: AndroidPowerMonitor é lifecycle-bound à MainActivity e deixa de monitorar thermal/bateria se ela fica STOPPED enquanto a Activity externa continua. DevicePowerPolicy só consome `requestPollIntervalMs`; `reduceVisualEffects` e `deferNonEssentialWork` ainda não são aplicados. Adicionar DevicePowerRepository process-scoped com um monitor e StateFlow compartilhado, assinaturas lifecycle-aware/ref-counted, aplicar os dois flags apenas a trabalho não essencial e preservar áudio/ACK/comandos ao vivo. Detalhes em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`.
