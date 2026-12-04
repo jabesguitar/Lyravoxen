@@ -389,3 +389,13 @@ Já existem AndroidPowerMonitor, DevicePowerRepository e ThermalGuardHysteresis 
 - Pedidos/ACK e Offline: repositórios e operações reais existem no MainActivity, mas a Activity externa ainda não oferece paridade interativa completa. Próxima integração deve reutilizar os fluxos e o ACK exato, sem duplicar MediaSession/ExoPlayer.
 - LITE/BALANCED/PREMIUM: política, perfil, Memory Guardian e LRU já existem; avaliar recriação do cache quando maxConcurrentVisualTasks/tier muda em runtime.
 - Sem homologação física HDMI/USB-C/DP Alt Mode/DeX/OEM.
+
+
+## 04/12/2026 — Auditoria de paridade após CI #365
+
+- Start search e o layout externo existem em código, mas não marcar como paridade concluída até testes instrumentados específicos passarem.
+- Pedidos/Offline no shell externo mostram dados do snapshot e emitem comandos tipados. A execução reutiliza funções existentes da MainActivity; ainda não está provado que sobreviva a MainActivity STOPPED/recriada.
+- O teste #365 encontrou ausência de SaveRequestOffline na lista capturada pelo callback de UI. Há teste adicional de buffer/barramento em commit `5d1cddba6a040897fabd3b1423fdb08d6302e7ff`; precisa validar integração end-to-end na CI subsequente.
+- Foco por teclado permanece pendente até comprovar RequestFocus + Enter após correção no rail.
+- Cache de ícones tem LRU, limites por tier, lazy loading e cancelamento no lifecycle; adaptação dinâmica e comportamento com pressure precisam gate positivo.
+- Nenhum aparelho, cabo, monitor, OEM ou DeX foi homologado fisicamente nesta etapa.
