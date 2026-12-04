@@ -1,3 +1,29 @@
+# RETOMADA EXECUTIVA — LYRAVOXEN ANDROID / DESKTOP DeX — 04/12/2026
+
+**Branch:** `feature/android-foundation` (confirmada no remoto). **Não usar main, não tocar Windows, não fazer merge.** minSdk 23; sem root/Shizuku/serviços pagos.
+
+## Estado real e gates
+- Último build comprovado verde: #254 / run 47212056124 / código `75d0ba7be33f867f6f7857552d58c6bda1165b3f`; 50/50 unitários + 17/17 instrumentados, zero falhas/erros/ignorados; APK artifact 15777249784; reports 15779835043.
+- Correção de I/O `776d6443b4609d568e43059d9978a5885ad3affa` moveu `File.isFile` de `playOfflineCopy()` para `Dispatchers.IO`. Build #255 / run 47239595317 estava `in_progress` e sem artifacts na última consulta. Não declarar concluído até verificar run, XML e APK.
+- Após 776d644 foram enviados commits de Thermal Guardian: `4ababb9` policy/histerese; `90bf3e2` testes; `d048d39` AndroidPowerMonitor; `27d824c` retomada do cooldown no restart; `194d962` correção IntRange não-const. CI específico desses commits ainda não foi localizado; #255 não os valida.
+- Verificação local auxiliar: Kotlin 1.9.0 compilou política pura e harness manual passou 10 assertions. Isso não substitui AGP 9.1.1/Kotlin 2.5.0, JUnit, instrumentação ou CI Android.
+
+## Próxima ação obrigatória
+1. Fechar #255 (run 47239595317): jobs, XMLs e APK artifact do commit 776d644.
+2. Obter CI para HEAD que contém `194d962` e testar Thermal Guardian. Não usar #255 como prova dessa camada.
+3. Continuar SharedPreferences/DataStore audit, Freeze Guardian, Memory Guardian e ExternalDesktopActivity conforme `docs/ANDROID_GUARDIAN_TECHNICAL_ROADMAP_2026-12-04.md`.
+
+## Achados de código confirmados
+- SharedPreferences `lyravoxen_settings` em MainActivity: `light`, `pc_address`, `pc_pin`, `offline_request_ttl_days`, `requests_url`, `requests_auto`, `local_audio_uris`, `local_audio_name`; leitura síncrona na composição/inicialização e `apply()` em callbacks. PIN precisa threat review separada; token Pedidos permanece no Keystore.
+- Thermal Guardian agora usa histerese: entrada imediata status >= MODERATE; saída após 30s contínuos NONE/LIGHT; unknown não limpa guarda; um único Handler delayed, sem polling contínuo.
+- ExternalDesktopController ainda usa Presentation e fecha em Activity.ON_STOP. Manifest ainda não declara ExternalDesktopActivity.
+- LocalAudioService permanece dono único de ExoPlayer + MediaSession via MediaSessionService. Não duplicar Player.
+
+## Regras permanentes
+Avançar sem pedir confirmação para decisões técnicas reversíveis; interromper só por bloqueio factual, risco destrutivo, privacidade/segurança, licença ou decisão de produto irreversível. Registrar cada etapa em Markdown e manter cópias locais. Preservar áudio, MediaSession, fila, letras/sync, Bíblia, Pedidos/ACKs e Biblioteca Offline.
+
+---
+
 # ATUALIZAÇÃO URGENTE — código após #254
 
 **Último build aprovado:** #254 / run 47212056124 / commit 75d0ba7.  
