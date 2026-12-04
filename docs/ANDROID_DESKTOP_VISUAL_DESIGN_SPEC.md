@@ -194,3 +194,7 @@ Do not use wide gamut as a GPU benchmark. The current supportsWideGamut field ma
 
 ### Implementação de performance — checkpoint 04/12/2026
 A política pura separa orçamento de desempenho da geometria do monitor. Inputs incluem RAM do kernel (`MemoryInfo.totalMem`), `availMem`, `lowMemory`, `isLowRamDevice`, `memoryClass` auxiliar e thermal status/headroom quando suportados. `largeMemoryClass` é diagnóstico, wide-gamut é metadado. Limites de 3/6 GiB são provisórios. Pressão reduz efeitos, cache, preloads e tarefas simultâneas sem reduzir desktop canvas/tipografia ou tocar áudio/projeção/letras/controles críticos. Ainda falta conectar atualizações térmicas/memória em runtime ao orçamento process-scoped com histerese.
+
+
+### Regra de execução em lotes — 04/12/2026
+Mudanças de design, performance e interação devem ser planejadas e implementadas em lotes coerentes com testes e documentação, evitando fragmentação. Um commit por lote, revisão integral e CI antes de avançar. Preservar a identidade visual única entre LITE/BALANCED/PREMIUM; adaptar somente o orçamento de renderização, nunca reduzir arbitrariamente fontes ou canvas externo.
