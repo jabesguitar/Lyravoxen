@@ -57,3 +57,8 @@ Continue o projeto **Lyravoxen Android** no repositório https://github.com/jabe
 Use os repositórios e fontes registrados em `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`, incluindo Android performance samples, adaptive-apps-samples, AOSP multi-display, AndroidX Media3, ScreenMaster e Digi Secondary Display. Consulte também os comandos GitHub CLI, Gradle, adb, Perfetto, dumpsys e diagnósticos de ABI/USB documentados nesse arquivo.
 
 **Continue imediatamente a partir do status real da build #317; não reinicie etapas concluídas e não encerre apenas com recomendações.**
+
+
+## Atualização de continuidade — Build #318
+
+Última build aprovada: #318, run `47259530600`, SHA `50e6576862e9e108e7f23b4267718ffef8d6ea27`; 78 unitários + 24 instrumentados = 102/102. APK extraído SHA256 `14ba772ee84ea9c2006a04fb352557638a9a23d6dab2ee6a6d93eca4ca469a5f`. Próximo lote: hardening transacional de AndroidPowerMonitor.start() com rollback/retry; depois DesktopRepository/DesktopUiState e updates por domínio.
