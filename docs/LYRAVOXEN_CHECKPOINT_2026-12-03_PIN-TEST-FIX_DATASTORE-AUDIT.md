@@ -1,0 +1,59 @@
+# LYRAVOXEN — CHECKPOINT DE CONTINUIDADE: CI, PIN VAULT E DATASTORE
+
+## Estado do repositório
+- Repositório: https://github.com/jabesguitar/Lyravoxen
+- Branch autorizada: `feature/android-foundation`
+- HEAD documental no momento do checkpoint: `198785fc4f27c17ff17fbf2b5c9e78c5003b5ab7`
+- Último commit de código: `66bb72ee5a13b4e080110109e2d1c78926b24434`
+- Nenhuma alteração em `main`, Windows ou merge.
+
+## Build aprovado de referência
+- #255 / run 47239595317 / commit `776d6443b4609d568e43059d9978a5885ad3affa`
+- 50/50 testes unitários, 17/17 instrumentados, zero falhas/erros/ignorados.
+- APK artifact 15790687453; relatórios 15790527592.
+- SHA-256 APK: `5c1e2c290de83cc915189ec3c22d02038dea2466f37537c2c635c5e0654b3acb`.
+- #255 não valida mudanças posteriores.
+
+## Falhas de CI diagnosticadas
+1. #257 / run 47241345697 / commit 27d824c: `DevicePowerPolicy.kt:79` tentou declarar `IntRange` como `const val`. Corrigido em `194d9628` para `val`. Run #259 (commit 194d9628) estava em andamento na última consulta.
+2. #261 / run 47241588781 / commit 74022ad: MainActivity referenciou `FrameHealthMonitor` antes de a classe ser adicionada. Classe adicionada em `f2be3857`. Run #263 (commit f2be3857) estava em andamento na última consulta.
+
+Outros runs observados em andamento: #256, #258–#260, #262, #264–#272. Consultar status final por run/SHA antes de declarar aprovação. #269 testa 76f80d; #270 testa 1e5a376; #271 testa 82ec01c; #272 testa d60498b.
+
+## Correção de teste feita nesta sessão
+- Arquivo: `android/app/src/androidTest/java/com/lyravoxen/android/data/RemoteControlPinVaultInstrumentedTest.kt`.
+- A segunda chamada `kotlinx.coroutines.async(...)` não tinha receiver e foi reproduzida como erro Kotlin `unresolved reference: async`.
+- Corrigida para `async(Dispatchers.IO)`, com o receiver implícito de `runBlocking`.
+- Commit: `66bb72ee5a13b4e080110109e2d1c78926b24434`.
+- Um snippet local com as duas chamadas corrigidas compilou e executou com kotlinc instalado no ambiente. Isso não substitui Gradle/Android CI.
+- Não foi encontrado run Actions associado ao commit 66bb72e. A integração GitHub disponível nesta sessão não expõe ação workflow_dispatch.
+
+## Auditoria DataStore concluída — implementação ainda não iniciada
+Documento: `docs/ANDROID_PREFERENCES_DATASTORE_AUDIT_2026-12-04.md`.
+
+Sete chaves simples em `lyravoxen_settings`:
+- `light` Boolean false
+- `pc_address` String ""
+- `offline_request_ttl_days` Int 14; apenas 7/14/30 aceitos
+- `requests_url` String CloudRequestsClient.DEFAULT_BASE_URL
+- `requests_auto` Boolean true
+- `local_audio_uris` String serializada por AudioQueueStore.encode
+- `local_audio_name` String
+
+Excluir da migração DataStore: `pc_pin`, `pc_pin_enc_v1`, `requests_token`, `requests_token_enc_v1`; permanecem nos cofres Android Keystore. Manter `lyravoxen_library`, `lyravoxen_cloud_requests`, OfflineRequestStore/SAF e Media3 separados. Preservar URIs e grants SAF.
+
+A documentação AndroidX consultada indica `androidx.datastore:datastore-preferences:1.3.0` como versão estável atual. Implementar com migração explícita de apenas sete chaves, Flow para UI, `DataStore.edit`, defaults atuais e testes de upgrade. Não usar migração de todas as chaves.
+
+## Próxima ação obrigatória
+1. Abrir https://github.com/jabesguitar/Lyravoxen/actions/workflows/android-build.yml
+2. Actions → Android APK build → Run workflow → branch `feature/android-foundation`.
+3. Isso precisa validar o SHA atual (66bb72e ou HEAD de código mais novo). Revisar compile, JUnit, instrumentação, APK e reports.
+4. Antes disso, revisar conclusão dos runs #259–#272 e corrigir apenas falhas reais.
+5. Só depois de CI verde começar a implementação Preferences DataStore.
+6. Depois: Thermal Headroom API30+/OEM thresholds API35, Memory Guardian, ExternalDesktopActivity API26+ com Presentation fallback API23–25, monitor JankStats por janela externa, Media3 stress e homologação física.
+
+## Regras permanentes
+- minSdk 23; sem root, Shizuku ou serviços pagos.
+- Não alterar `main`, Windows ou workflows Windows; não fazer merge.
+- Preservar áudio/MediaSession, fila, letras/sync, Bíblia, Pedidos/ACKs e Biblioteca Offline.
+- Não declarar teste aprovado sem CI correspondente.
