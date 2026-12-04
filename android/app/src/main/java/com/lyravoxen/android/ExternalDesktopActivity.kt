@@ -1,5 +1,6 @@
 package com.lyravoxen.android
 
+import android.content.ComponentName
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.view.Display
@@ -10,14 +11,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import com.lyravoxen.android.data.DesktopKeyAction
 import com.lyravoxen.android.data.DesktopKeyPolicy
 import com.lyravoxen.android.data.DesktopWorkspace
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.FrameHealthMonitor
-import kotlinx.coroutines.launch
 
 /**
  * Independent external-display window. It consumes immutable process-scoped snapshots and sends
@@ -29,6 +36,46 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
     private var frameHealthMonitor: FrameHealthMonitor? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var externalAudioController by mutableStateOf<MediaController?>(null)
+
+    private val audioListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            val current = ExternalDesktopSessionStore.snapshot.value
+            ExternalDesktopSessionStore.update(current.copy(audioPlaying = isPlaying))
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val current = ExternalDesktopSessionStore.snapshot.value
+            ExternalDesktopSessionStore.update(
+                current.copy(audioTitle = mediaItem?.mediaMetadata?.title?.toString().orEmpty())
+            )
+        }
+    }
+
+    private fun stepBlock(delta: Int) {
+        val current = ExternalDesktopSessionStore.snapshot.value
+        if (current.blocks.isEmpty()) return
+        val index = (current.currentBlock + delta).coerceIn(0, current.blocks.lastIndex)
+        ExternalDesktopSessionStore.update(
+            current.copy(currentBlock = index, lyrics = current.blocks[index])
+        )
+        ExternalDesktopAudioBridge.onBlockStep?.invoke(delta)
+    }
+
+    private fun selectSection(section: String) {
+        val current = ExternalDesktopSessionStore.snapshot.value
+        ExternalDesktopSessionStore.update(current.copy(section = section))
+        ExternalDesktopAudioBridge.onSectionSelected?.invoke(section)
+    }
+
+    private fun toggleAudio() {
+        val controller = externalAudioController ?: return
+        if (controller.isPlaying) controller.pause() else {
+            if (controller.playbackState == Player.STATE_ENDED) controller.seekTo(0)
+            controller.play()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +86,16 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         }
         ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
         displayManager.registerDisplayListener(this, null)
+        val token = SessionToken(this, ComponentName(this, LocalAudioService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            val controller = runCatching { future.get() }.getOrNull()
+            if (!isFinishing && !isDestroyed && controller != null) {
+                externalAudioController = controller
+                controller.addListener(audioListener)
+            }
+        }, ContextCompat.getMainExecutor(this))
         window.setBackgroundDrawableResource(android.R.color.black)
 
         setContent {
@@ -51,11 +108,11 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             MaterialTheme {
                 DesktopWorkspace(
                     snapshot = snapshot,
-                    onSection = { section -> ExternalDesktopAudioBridge.onSectionSelected?.invoke(section) },
-                    onBlockStep = { delta -> ExternalDesktopAudioBridge.onBlockStep?.invoke(delta) },
-                    onAudioToggle = { ExternalDesktopAudioBridge.onToggle?.invoke() },
-                    onAudioPrevious = { ExternalDesktopAudioBridge.onPrevious?.invoke() },
-                    onAudioNext = { ExternalDesktopAudioBridge.onNext?.invoke() }
+                    onSection = ::selectSection,
+                    onBlockStep = ::stepBlock,
+                    onAudioToggle = ::toggleAudio,
+                    onAudioPrevious = { externalAudioController?.seekToPreviousMediaItem() },
+                    onAudioNext = { externalAudioController?.seekToNextMediaItem() }
                 )
             }
         }
@@ -72,17 +129,17 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed)) {
-            DesktopKeyAction.PREVIOUS_BLOCK -> { ExternalDesktopAudioBridge.onBlockStep?.invoke(-1); true }
-            DesktopKeyAction.NEXT_BLOCK -> { ExternalDesktopAudioBridge.onBlockStep?.invoke(1); true }
-            DesktopKeyAction.LIVE -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Ao vivo"); true }
-            DesktopKeyAction.LYRICS -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Letras"); true }
-            DesktopKeyAction.NEXT -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Próxima"); true }
-            DesktopKeyAction.BIBLE -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Bíblia"); true }
-            DesktopKeyAction.HELP -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Ajuda"); true }
-            DesktopKeyAction.REQUESTS -> { ExternalDesktopAudioBridge.onSectionSelected?.invoke("Pedidos"); true }
-            DesktopKeyAction.AUDIO_TOGGLE -> { ExternalDesktopAudioBridge.onToggle?.invoke(); true }
-            DesktopKeyAction.AUDIO_PREVIOUS -> { ExternalDesktopAudioBridge.onPrevious?.invoke(); true }
-            DesktopKeyAction.AUDIO_NEXT -> { ExternalDesktopAudioBridge.onNext?.invoke(); true }
+            DesktopKeyAction.PREVIOUS_BLOCK -> { stepBlock(-1); true }
+            DesktopKeyAction.NEXT_BLOCK -> { stepBlock(1); true }
+            DesktopKeyAction.LIVE -> { selectSection("Ao vivo"); true }
+            DesktopKeyAction.LYRICS -> { selectSection("Letras"); true }
+            DesktopKeyAction.NEXT -> { selectSection("Próxima"); true }
+            DesktopKeyAction.BIBLE -> { selectSection("Bíblia"); true }
+            DesktopKeyAction.HELP -> { selectSection("Ajuda"); true }
+            DesktopKeyAction.REQUESTS -> { selectSection("Pedidos"); true }
+            DesktopKeyAction.AUDIO_TOGGLE -> { toggleAudio(); true }
+            DesktopKeyAction.AUDIO_PREVIOUS -> { externalAudioController?.seekToPreviousMediaItem(); true }
+            DesktopKeyAction.AUDIO_NEXT -> { externalAudioController?.seekToNextMediaItem(); true }
             null -> super.onKeyDown(keyCode, event)
         }
     }
@@ -109,6 +166,10 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             monitor.close()
         }
         frameHealthMonitor = null
+        externalAudioController?.removeListener(audioListener)
+        externalAudioController = null
+        controllerFuture?.let(MediaController::releaseFuture)
+        controllerFuture = null
         if (externalDisplayId != Display.INVALID_DISPLAY) {
             ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
         }
