@@ -1,3 +1,5 @@
+> **HEAD remoto confirmado:** `d79144d44cf1596ccfc6765e2f942975b24e517c` (documentação). **Último commit de código Android:** `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. **Builds #281/#282/#283:** em andamento; sem steps/artifacts expostos na última consulta. **Build #280:** SUCCESS, 83/83 testes.
+
 > HEAD branch atual (docs-only): `b29cae9b8e479870479dbfccca499fcc97de793f`. Último código Android: `a309404e7e50a7ae0d32d99c4c20390ece1ac295`. #281/#282/#283 em andamento; ver runs no bloco abaixo.
 
 # ESTADO MAIS RECENTE — #280 APROVADA / #281–#283 EM VALIDAÇÃO
