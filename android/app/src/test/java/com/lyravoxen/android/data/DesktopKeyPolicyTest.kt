@@ -58,6 +58,23 @@ class DesktopKeyPolicyTest {
     }
 
     @Test
+    fun ignoresRepeatedFunctionAndMediaShortcutsButKeepsNormalKeyRepeats() {
+        listOf(
+            KeyEvent.KEYCODE_F1, KeyEvent.KEYCODE_F2, KeyEvent.KEYCODE_F3,
+            KeyEvent.KEYCODE_F4, KeyEvent.KEYCODE_F5, KeyEvent.KEYCODE_F6,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_NEXT
+        ).forEach { key ->
+            assertEquals(true, DesktopKeyPolicy.shouldIgnoreRepeat(key, 1, false))
+            assertEquals(false, DesktopKeyPolicy.shouldIgnoreRepeat(key, 0, false))
+        }
+        assertEquals(true, DesktopKeyPolicy.shouldIgnoreRepeat(KeyEvent.KEYCODE_1, 2, true))
+        assertEquals(false, DesktopKeyPolicy.shouldIgnoreRepeat(KeyEvent.KEYCODE_1, 2, false))
+        assertEquals(false, DesktopKeyPolicy.shouldIgnoreRepeat(KeyEvent.KEYCODE_PAGE_DOWN, 2, false))
+        assertEquals(false, DesktopKeyPolicy.shouldIgnoreRepeat(KeyEvent.KEYCODE_DPAD_RIGHT, 2, true))
+    }
+
+    @Test
     fun mapsMediaKeysAndLeavesOtherKeysAlone() {
         assertEquals(DesktopKeyAction.AUDIO_TOGGLE, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, false))
         assertEquals(DesktopKeyAction.AUDIO_PREVIOUS, DesktopKeyPolicy.resolve(KeyEvent.KEYCODE_MEDIA_PREVIOUS, false))

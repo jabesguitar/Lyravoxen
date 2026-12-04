@@ -44,8 +44,18 @@ class DesktopPerformanceProfileTest {
         assertTrue(budget.reduceVisualEffects)
         assertFalse(budget.preloadAppIcons)
         assertEquals(24, budget.maxVisibleAppIcons)
+        assertEquals(0, budget.maxPreloadedAppIcons)
         assertEquals(32, budget.iconCacheEntries)
         assertEquals(1, budget.maxConcurrentVisualTasks)
+    }
+
+    @Test
+    fun balancedBudgetLoadsVisibleIconsLazilyWithoutPreloading() {
+        val budget = DesktopPerformancePolicy.resolve(signals(4_096)).budget
+        assertEquals(DesktopPerformanceTier.BALANCED, DesktopPerformancePolicy.resolve(signals(4_096)).tier)
+        assertEquals(48, budget.maxVisibleAppIcons)
+        assertEquals(0, budget.maxPreloadedAppIcons)
+        assertFalse(budget.preloadAppIcons)
     }
 
     @Test
@@ -69,6 +79,7 @@ class DesktopPerformanceProfileTest {
         assertTrue(decision.budget.deferNonEssentialWork)
         assertTrue(decision.budget.reduceVisualEffects)
         assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(0, decision.budget.maxPreloadedAppIcons)
         assertEquals(2, decision.budget.maxConcurrentVisualTasks)
         assertEquals(96, decision.budget.iconCacheEntries)
     }
@@ -109,6 +120,7 @@ class DesktopPerformanceProfileTest {
             assertTrue(decision.budget.reduceVisualEffects)
             assertTrue(decision.budget.deferNonEssentialWork)
             assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(0, decision.budget.maxPreloadedAppIcons)
             assertEquals(2, decision.budget.maxConcurrentVisualTasks)
             assertEquals(96, decision.budget.iconCacheEntries)
         }
@@ -124,6 +136,7 @@ class DesktopPerformanceProfileTest {
         assertTrue(decision.thermalPressure)
         assertTrue(decision.budget.deferNonEssentialWork)
         assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(0, decision.budget.maxPreloadedAppIcons)
         assertEquals(2, decision.budget.maxConcurrentVisualTasks)
     }
 
@@ -137,6 +150,7 @@ class DesktopPerformanceProfileTest {
         assertTrue(decision.budget.deferNonEssentialWork)
         assertTrue(decision.budget.reduceVisualEffects)
         assertFalse(decision.budget.preloadAppIcons)
+        assertEquals(0, decision.budget.maxPreloadedAppIcons)
         assertEquals(2, decision.budget.maxConcurrentVisualTasks)
     }
 
@@ -159,6 +173,7 @@ class DesktopPerformanceProfileTest {
     fun premiumBudgetAllowsSelectivePreloadWithoutChangingLayoutGeometry() {
         val budget = DesktopPerformancePolicy.resolve(signals(8_192)).budget
         assertEquals(96, budget.maxVisibleAppIcons)
+        assertEquals(12, budget.maxPreloadedAppIcons)
         assertEquals(192, budget.iconCacheEntries)
         assertEquals(3, budget.maxConcurrentVisualTasks)
         assertTrue(budget.preloadAppIcons)

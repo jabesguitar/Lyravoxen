@@ -20,6 +20,7 @@ data class DesktopHardwareSignals(
 
 data class DesktopResourceBudget(
     val maxVisibleAppIcons: Int,
+    val maxPreloadedAppIcons: Int,
     val iconCacheEntries: Int,
     val maxConcurrentVisualTasks: Int,
     val preloadAppIcons: Boolean,
@@ -72,6 +73,7 @@ object DesktopPerformancePolicy {
         val baseBudget = when (tier) {
             DesktopPerformanceTier.LITE -> DesktopResourceBudget(
                 maxVisibleAppIcons = 24,
+                maxPreloadedAppIcons = 0,
                 iconCacheEntries = 32,
                 maxConcurrentVisualTasks = 1,
                 preloadAppIcons = false,
@@ -80,6 +82,7 @@ object DesktopPerformancePolicy {
             )
             DesktopPerformanceTier.BALANCED -> DesktopResourceBudget(
                 maxVisibleAppIcons = 48,
+                maxPreloadedAppIcons = 0,
                 iconCacheEntries = 96,
                 maxConcurrentVisualTasks = 2,
                 preloadAppIcons = false,
@@ -88,6 +91,8 @@ object DesktopPerformancePolicy {
             )
             DesktopPerformanceTier.PREMIUM -> DesktopResourceBudget(
                 maxVisibleAppIcons = 96,
+                // Preload only a small first page; remaining icons stay lazy/on-demand.
+                maxPreloadedAppIcons = 12,
                 iconCacheEntries = 192,
                 maxConcurrentVisualTasks = 3,
                 preloadAppIcons = true,
@@ -103,6 +108,7 @@ object DesktopPerformancePolicy {
                 iconCacheEntries = (baseBudget.iconCacheEntries / 2).coerceAtLeast(16),
                 maxConcurrentVisualTasks = (baseBudget.maxConcurrentVisualTasks - 1).coerceAtLeast(1),
                 preloadAppIcons = false,
+                maxPreloadedAppIcons = 0,
                 reduceVisualEffects = true,
                 deferNonEssentialWork = true
             )

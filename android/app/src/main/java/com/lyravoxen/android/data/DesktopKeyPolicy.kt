@@ -18,6 +18,22 @@ internal enum class DesktopKeyAction {
 
 /** Pure mapping so desktop keyboard shortcuts can be regression-tested without a display. */
 internal object DesktopKeyPolicy {
+    fun shouldIgnoreRepeat(keyCode: Int, repeatCount: Int, ctrlPressed: Boolean): Boolean {
+        if (repeatCount <= 0) return false
+        val functionShortcut = keyCode in setOf(
+            KeyEvent.KEYCODE_F1, KeyEvent.KEYCODE_F2, KeyEvent.KEYCODE_F3,
+            KeyEvent.KEYCODE_F4, KeyEvent.KEYCODE_F5, KeyEvent.KEYCODE_F6
+        )
+        val ctrlNumberShortcut = ctrlPressed && keyCode in setOf(
+            KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3,
+            KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_6
+        )
+        val mediaToggle = keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+            keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS ||
+            keyCode == KeyEvent.KEYCODE_MEDIA_NEXT
+        return functionShortcut || ctrlNumberShortcut || mediaToggle
+    }
+
     fun resolve(keyCode: Int, ctrlPressed: Boolean, section: String? = null): DesktopKeyAction? = when (keyCode) {
         KeyEvent.KEYCODE_PAGE_UP -> if (section == null || section == "Letras") DesktopKeyAction.PREVIOUS_BLOCK else null
         KeyEvent.KEYCODE_PAGE_DOWN -> if (section == null || section == "Letras") DesktopKeyAction.NEXT_BLOCK else null

@@ -253,9 +253,9 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 iconPreloadJob?.cancel()
                 iconPreloadJob = null
                 if (isActivityStarted && !constrained && profile.preloadAppIcons &&
-                    appsLoaded && installedApps.isNotEmpty()
+                    profile.maxPreloadedAppIcons > 0 && appsLoaded && installedApps.isNotEmpty()
                 ) {
-                    val candidates = installedApps.take(profile.maxVisibleAppIcons)
+                    val candidates = installedApps.take(profile.maxPreloadedAppIcons)
                     val cache = iconCache(profile)
                     iconPreloadJob = lifecycleScope.launch(Dispatchers.Default) {
                         cache.preload(candidates)
@@ -353,6 +353,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (DesktopKeyPolicy.shouldIgnoreRepeat(keyCode, event.repeatCount, event.isCtrlPressed)) return true
         return when (DesktopKeyPolicy.resolve(keyCode, event.isCtrlPressed, DesktopRepository.state.value.section)) {
             DesktopKeyAction.PREVIOUS_BLOCK -> { stepBlock(-1); true }
             DesktopKeyAction.NEXT_BLOCK -> { stepBlock(1); true }
