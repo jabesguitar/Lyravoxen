@@ -1822,3 +1822,12 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - Nenhum APK gerado ou disponibilizado nesta conversa; sem tamanho e SHA de APK.
 - Nenhuma homologação física HDMI/USB-C/DeX/OEM.
 - Ação inicial obrigatória da próxima conversa: consultar run #369; não fazer novo push enquanto estiver ativa; depois seguir logs/resultado e corrigir a causa real.
+
+
+## ADENDO AO CHECKPOINT — CONTINUAÇÃO ATIVA — 04/12/2026
+
+**CI #369 atualizada:** run `47383372414`, commit de código `2b12bba9774b75588c94118430e30d70e99c3858`. Compilação Kotlin/Compose agora está **SUCCESS**; preparação de KVM/TCG SUCCESS; teste instrumentado em emulador secondary-display está **IN_PROGRESS**. APK generation/upload aguardam os instrumentados. Ainda não existe resultado final nem APK desta run.
+
+**Nova auditoria de risco P1-06 (não corrigida ainda):** em MainActivity, a coleta de `ExternalDesktopActionBus.commands` e a carga inicial de `requests = requestStore.all()`/biblioteca offline são LaunchedEffects independentes. Como o consumidor pode receber comando antes da conclusão da carga, a busca imediata por requestId pode retornar vazio e descartar uma ação válida. Corrigir com gate de readiness para Requests e Offline; aguardar o carregamento inicial antes de processar cada classe de comando. Em falha de leitura, liberar o gate com estado de erro explícito sem remover pedido/inbox. Criar teste unitário do gate e instrumentado de integração, preservando ACK.
+
+**Não fazer push de código enquanto #369 estiver ativa**, pois o workflow usa concurrency cancel-in-progress. A métrica permanece 42%, ganho funcional aceito nesta conversa 0,00 p.p.; meta +5,00 p.p. ainda não cumprida.
