@@ -379,3 +379,13 @@ Já existem AndroidPowerMonitor, DevicePowerRepository e ThermalGuardHysteresis 
 - Progresso global continua 42% (P0 57%, P1 45%, P2 23%, P3 0%; pesos 40/35/15/10). Documentação e correção de build não contam como progresso funcional.
 - CI #357 falhou por falta de versão do Compose UI test no runtime AndroidTest. 109 unitários e compilação de produção passaram; instrumentação não iniciou. Fix 19b852f90ca2da2f1d0c67160cdb70020811147c: Compose BOM adicionado ao escopo AndroidTest.
 - CI #358 / run 47373890280 valida o fix; última consulta: compilação Kotlin/Compose e KVM passaram; instrumentação estava em execução, APK pendente. Aguardar resultado antes de outro commit Android.
+
+
+## 04/12/2026 — Estado atual Start / input / P1
+
+- Start search: **implementado em código, aguardando CI #362**. Filtra módulos por nome/label e apps por label/package; aciona seleção/launch; inclui empty/loading state; catálogo solicitado ao abrir Start. Teste instrumentado de seção e app adicionado. Não marcar completo até CI verde.
+- Rail keyboard focus: `focusable` explícito em código; teste RequestFocus + Enter permanece ativo. #359 falhou no import; #361 falhou antes de testes por Start search; #362 é o primeiro gate a validar o conjunto.
+- Mouse: secondary-click/context menu já tem teste instrumentado anterior; hover já implementado. Scroll em listas usa componentes lazy Compose; verificar scroll de mouse/trackpad em teste de integração.
+- Pedidos/ACK e Offline: repositórios e operações reais existem no MainActivity, mas a Activity externa ainda não oferece paridade interativa completa. Próxima integração deve reutilizar os fluxos e o ACK exato, sem duplicar MediaSession/ExoPlayer.
+- LITE/BALANCED/PREMIUM: política, perfil, Memory Guardian e LRU já existem; avaliar recriação do cache quando maxConcurrentVisualTasks/tier muda em runtime.
+- Sem homologação física HDMI/USB-C/DP Alt Mode/DeX/OEM.

@@ -2612,3 +2612,16 @@ A métrica oficial agora está detalhada em `docs/ANDROID_CONVERSATION_PROGRESS_
 - Fix no commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: Compose BOM também declarado em `androidTestImplementation`.
 - CI #358 / run [47373890280](https://github.com/jabesguitar/Lyravoxen/actions/runs/47373890280), SHA `19b852f90ca2da2f1d0c67160cdb70020811147c`: checkout, JDK17, Android SDK, emulator package, Gradle, produção Kotlin/Compose e KVM setup SUCCESS; instrumentação em execução na última consulta. APK e reports pendentes. Não iniciar novo commit Android até encerrar #358.
 - Próximo lote de produto após #358: busca funcional do menu Iniciar; planejar pacote amplo com navegação por teclado/ponteiro e/ou DesktopRepository conforme dependências reais, e depois pelo menos um fluxo P1 vertical (Letras, Bíblia, Pedidos/ACK/offline). Meta de planejamento: escolher critérios pendentes cujo peso conjunto alcance pelo menos +5 p.p.; meta de execução +7–10 se houver capacidade, sem crédito antecipado.
+
+
+## 04/12/2026 — CONTINUIDADE APÓS CI #362 / LOTE START SEARCH
+
+- O usuário reiterou que não quer interrupção prematura; piso obrigatório da conversa é buscar +5 pontos percentuais funcionais reais, meta operacional +7–10, sem fabricar progresso.
+- CI #359 falhou em compilação por import errado de focusable; corrigido no lote Start.
+- CI #360 cancelada por push seguinte; não é falha de teste.
+- CI #361 falhou por cálculo de resultados Start referenciar `sections` antes da declaração; corrigido em `118d4f3c49877d47084f19125877e5e1378c5f57`.
+- Start search implementado em código e teste instrumentado adicionado; ainda não contar como critério concluído até #362 passar.
+- #362: compilação e unit tests SUCCESS; emulador setup SUCCESS; instrumentação API35 em execução; APK pendente.
+- Auditoria do próximo pacote P1: MainActivity já possui `prepareRequestAsNext` com ACK exato via `RequestCommandAckPolicy`, `addRequestToQueue`, `openRequest`, `playOfflineCopy`, `removeOfflineCopy` e persistência `CloudRequestStore`/`OfflineRequestStore`. ExternalDesktopActivity ainda usa DesktopWorkspace de snapshot e não tem ações interativas completas de Pedidos/Offline. Próximo lote deve reutilizar esses fluxos via contrato tipado/estado process-scoped, sem duplicar player nem remover inbox antes do ACK.
+- Perfis LITE/BALANCED/PREMIUM, monitor de periféricos, cache LRU e Memory Guardian já existem. Verificar mudança de tier durante runtime: o Semaphore do DesktopAppIconCache é criado com concorrência fixa; recriar cache com segurança quando maxConcurrentVisualTasks/tier mudar, sem perda de dados essenciais.
+- Progresso funcional permanece 42% (P0 57%, P1 45%, P2 23%, P3 0%; pesos 40/35/15/10). Start, foco e ações externas ainda aguardam validação; nenhum ganho desta etapa registrado.

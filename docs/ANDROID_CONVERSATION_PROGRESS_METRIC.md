@@ -106,3 +106,15 @@ Esta regra substitui qualquer redação anterior que trate +2, +3 ou +4 p.p. com
 - Eliminar burocracia evitável: decisões técnicas reversíveis dentro do escopo aprovado são tomadas autonomamente; perguntar apenas por dados essenciais ausentes, mudança de escopo, risco relevante, custo, ação externa/irreversível ou necessidade de hardware do usuário.
 - Continuar em lotes grandes, coerentes, com código + testes relevantes + CI + documentação; não empilhar pushes que cancelem a CI; não repetir gates verdes sem mudança/risco.
 - Preservar todas as restrições do projeto: somente Android APK, branch `feature/android-foundation`, minSdk 23; não tocar `main`, não fazer merge, não desenvolver Windows/PC; sem serviços pagos, root ou Shizuku; uma única LocalAudioService/MediaSession/ExoPlayer; proteger áudio, fila, letras, Bíblia, pedidos/ACKs, biblioteca offline e controles; não alegar compatibilidade física sem testar os dispositivos.
+
+
+## Sessão 04/12/2026 — CI #359–#362 / Start Search
+
+- Progresso inicial: 42%. Progresso aceito até esta atualização: 42%. Ganho funcional comprovado nesta etapa: 0 p.p. (Start e foco ainda sem CI instrumentada verde).
+- #359: compilação falhou por import `focusable` no pacote `ui.focus`; pacote correto `foundation`.
+- #360: cancelada por push subsequente; não classificar como falha.
+- #361: compilação falhou porque matchingStartSections usava `sections` antes da declaração; causa corrigida em #362.
+- #362: produção Kotlin/Compose + unit tests SUCCESS; instrumentação API35 em andamento; APK não gerado na última consulta.
+- Implementação Start em código: filtro de seções e apps, resultados acionáveis, estado sem resultados/carregando, catálogo solicitado ao abrir Start, teste instrumentado seção/app. Não creditar até CI completa.
+- Próximo lote dimensionado para buscar pelo menos +5 p.p.: Start/foco/entrada; contrato de estado compartilhado; Pedidos com ACK e biblioteca Offline com operações reais; perfil adaptativo/cache sob troca de tier. Potencial estimado combinado 5–9 p.p., sujeito a critérios não sobrepostos, implementação e gates.
+- Se #362 ou testes posteriores falharem, corrigir causa observada; não retirar gates nem declarar progresso antecipado.

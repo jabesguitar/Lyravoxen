@@ -394,3 +394,16 @@ Relatórios XML: 104 unitários sem falhas + 28 instrumentados (27 aprovados, 1 
 - Progresso global continua 42% (P0 57%, P1 45%, P2 23%, P3 0%; pesos 40/35/15/10). Documentação e correção de build não contam como progresso funcional.
 - CI #357 falhou por falta de versão do Compose UI test no runtime AndroidTest. 109 unitários e compilação de produção passaram; instrumentação não iniciou. Fix 19b852f90ca2da2f1d0c67160cdb70020811147c: Compose BOM adicionado ao escopo AndroidTest.
 - CI #358 / run 47373890280 valida o fix; última consulta: compilação Kotlin/Compose e KVM passaram; instrumentação estava em execução, APK pendente. Aguardar resultado antes de outro commit Android.
+
+
+## 04/12/2026 — Start search e validação #362
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| START-001 | Busca de seção | Abrir Start, digitar “Bíblia”, selecionar resultado | Somente seção correspondente aparece; callback seleciona Bíblia e fecha Start | Implementado; aguardando #362 |
+| START-002 | Busca de aplicativo | Abrir Start, digitar label/package de app instalado | App aparece; ação chama onLaunchApp | Implementado; aguardando #362 |
+| START-003 | Lazy catalog | Abrir Start com launcher disponível | onRequestApps chamado ao abrir, catálogo carregado uma vez pelo host | Implementado; assert instrumentado; aguardando #362 |
+| START-004 | Sem resultados | Digitar termo sem correspondência | Estado vazio “Nenhum resultado encontrado” | Implementado; cobertura instrumentada adicional pendente |
+| START-005 | Loading | Digitar enquanto catálogo carrega e sem match | Estado “Carregando aplicativos...” | Implementado; cobertura instrumentada adicional pendente |
+
+#362: produção Kotlin/Compose e unit tests SUCCESS; instrumentação API35 em execução; APK ainda pendente.

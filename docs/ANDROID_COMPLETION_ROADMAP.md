@@ -418,3 +418,13 @@ CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 i
 - Fix no commit `19b852f90ca2da2f1d0c67160cdb70020811147c`: Compose BOM também declarado em `androidTestImplementation`.
 - CI #358 / run [47373890280](https://github.com/jabesguitar/Lyravoxen/actions/runs/47373890280), SHA `19b852f90ca2da2f1d0c67160cdb70020811147c`: checkout, JDK17, Android SDK, emulator package, Gradle, produção Kotlin/Compose e KVM setup SUCCESS; instrumentação em execução na última consulta. APK e reports pendentes. Não iniciar novo commit Android até encerrar #358.
 - Próximo lote de produto após #358: busca funcional do menu Iniciar; planejar pacote amplo com navegação por teclado/ponteiro e/ou DesktopRepository conforme dependências reais, e depois pelo menos um fluxo P1 vertical (Letras, Bíblia, Pedidos/ACK/offline). Meta de planejamento: escolher critérios pendentes cujo peso conjunto alcance pelo menos +5 p.p.; meta de execução +7–10 se houver capacidade, sem crédito antecipado.
+
+
+## 04/12/2026 — Lote Start Search e plano P1 compartilhado
+
+- #362 compila produção e unit tests; instrumentação API35 está em execução, sem APK ainda.
+- Start search implementado em código, aguardando CI completa. Filtro de seções e apps, callbacks reais, loading/empty states e lazy catalog request ao abrir menu. Não marcar como concluído antes da instrumentação.
+- Próximo lote P1: estender DesktopSnapshot/ExternalDesktopSessionStore e ExternalDesktopActionBus para ações de Pedidos e Biblioteca Offline, reutilizando métodos existentes de MainActivity (prepareRequestAsNext com ACK exato, addRequestToQueue, openRequest, saveDirectAudio, playOfflineCopy e removeOfflineCopy). A UI externa deve mostrar dados reais e callbacks devem ter testes.
+- Integrar alteração de tier de performance à recriação segura de DesktopAppIconCache quando concorrência muda; manter cache limitado, lazy load, sem bloquear UI ou afetar áudio.
+- Meta de planejamento do lote: critérios com potencial conjunto ≥+5 p.p.; alvo +7–10. Não creditar por código sem CI/testes.
+- Global ainda 42%; fases P0 57%, P1 45%, P2 23%, P3 0%.

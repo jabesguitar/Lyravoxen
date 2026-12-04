@@ -1582,3 +1582,15 @@ Na revisão pós-diff foi detectada uma regressão potencial: total RAM desconhe
 - Progresso global continua 42% (P0 57%, P1 45%, P2 23%, P3 0%; pesos 40/35/15/10). Documentação e correção de build não contam como progresso funcional.
 - CI #357 falhou por falta de versão do Compose UI test no runtime AndroidTest. 109 unitários e compilação de produção passaram; instrumentação não iniciou. Fix 19b852f90ca2da2f1d0c67160cdb70020811147c: Compose BOM adicionado ao escopo AndroidTest.
 - CI #358 / run 47373890280 valida o fix; última consulta: compilação Kotlin/Compose e KVM passaram; instrumentação estava em execução, APK pendente. Aguardar resultado antes de outro commit Android.
+
+
+## 04/12/2026 — Builds #359–#362
+
+| Build | SHA | Resultado | Evidência |
+|---|---|---|---|
+| #359 | `40e1e339a8e1d32bc02df8e3ed0a1e6062bd0dd9` | Falha compile Kotlin | Import `androidx.compose.ui.focus.focusable` inexistente; corrigir para `androidx.compose.foundation.focusable`. Sem instrumentação/APK. |
+| #360 | `d5e250c29b498796906c16c391a9d5edb316bad3` | Cancelada | Push subsequente no mesmo branch; não contar como falha. |
+| #361 | `0f9df5d071868caeca49759a44e8deca8e29f7d2` | Falha compile Kotlin | `sections` usado antes de ser declarado no cálculo do filtro Start. Sem instrumentação/APK. |
+| #362 | `118d4f3c49877d47084f19125877e5e1378c5f57` | Instrumentação em execução na última consulta | Produção Kotlin/Compose e unit tests passaram; KVM/TCG setup passou; API35 instrumented em andamento; APK e artifacts pendentes. [Run #362](https://github.com/jabesguitar/Lyravoxen/actions/runs/47377113719). |
+
+Não usar #359–#361 como evidência de APK. #362 só será aprovado após instrumentação, assembleDebug, upload APK/reports, contagens e hashes.

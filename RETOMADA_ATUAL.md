@@ -1,3 +1,33 @@
+# RETOMADA ATUAL — 04/12/2026 — CONTINUIDADE APÓS CI #362 / LOTE START SEARCH
+
+Branch exclusiva: `feature/android-foundation`
+Último commit de código: `118d4f3c49877d47084f19125877e5e1378c5f57`
+Último commit documental anterior: `0f9df5d071868caeca49759a44e8deca8e29f7d2` (este checkpoint documental será commit separado, sem tocar Android).
+
+## Estado verificado
+- CI #359 / run [47375932734](https://github.com/jabesguitar/Lyravoxen/actions/runs/47375932734) falhou em `ExternalDesktopController.kt`: import incorreto `androidx.compose.ui.focus.focusable`; símbolo correto está em `androidx.compose.foundation.focusable`. O teste instrumentado não iniciou e APK não foi gerado.
+- CI #360 / run [47376518109](https://github.com/jabesguitar/Lyravoxen/actions/runs/47376518109) foi cancelada pelo push subsequente; não contar como falha de teste.
+- CI #361 / run [47376525441](https://github.com/jabesguitar/Lyravoxen/actions/runs/47376525441) falhou na compilação por declarar `matchingStartSections` antes da lista `sections`. A correção foi mover o cálculo após a declaração da lista.
+- Correção atual no commit `118d4f3c49877d47084f19125877e5e1378c5f57`: import `androidx.compose.foundation.focusable`, pesquisa Start filtra seções por nome/label e aplicativos por label/packageName, resultados acionam `onSection`/`onLaunchApp`, mostra estado vazio/carregando, solicita catálogo ao abrir o Start e tem teste instrumentado para seção/app.
+- CI #362 / run [47377113719](https://github.com/jabesguitar/Lyravoxen/actions/runs/47377113719), SHA `118d4f3c49877d47084f19125877e5e1378c5f57`: compilação Kotlin/Compose e testes unitários passaram; KVM/TCG setup passou; teste instrumentado em emulador API35 está em execução na última consulta. APK e upload ainda pendentes. Não iniciar outro commit Android enquanto #362 estiver ativa.
+- Commit de correção Start contém dois commits de arquivo por limitação do endpoint contents: `d5e250c29b498796906c16c391a9d5edb316bad3` (código) e `0f9df5d071868caeca49759a44e8deca8e29f7d2` (teste). O fix subsequente está consolidado em `118d4f3`.
+- Não há evidência de APK #359–#361. #362 ainda sem artifact no último registro.
+- Não foi feito teste físico de HDMI/USB-C/DP Alt Mode/DeX/OEM.
+
+## Próxima ação exata
+1. Aguardar conclusão da CI #362; extrair XMLs instrumentados e unitários, contagens, logs, APK, artifact IDs, tamanho e SHA-256.
+2. Se #362 falhar, corrigir somente o primeiro erro real observado. Se o teste de foco/Enter falhar, revisar a ordem de modificadores Compose: `clickable`, `focusable` e `onFocusChanged`; não retirar o teste.
+3. Se #362 verde, executar lote funcional amplo em um único commit atômico: corrigir/estender Start (incluindo estado vazio), completar Tab/Shift+Tab/setas e mouse/trackpad, integrar DesktopSnapshot/ExternalDesktopSessionStore a Pedidos + ACK e Biblioteca Offline com ações reais, e conectar a adaptação LITE/BALANCED/PREMIUM ao cache quando o perfil mudar. Preservar player/MediaSession únicos.
+4. Converter critérios aceitos em progresso ponderado. Global permanece 42%; P0 57%, P1 45%, P2 23%, P3 0%. Nenhum ponto por documentação, pesquisa, correção de build ou UI sem fluxo real integrado e validado.
+
+## Meta obrigatória por conversa
+Piso de planejamento e execução buscada: +5 p.p. reais. Meta operacional: +7 a +10 p.p., continuar além se houver trabalho seguro. Não declarar a meta atingida artificialmente. Se um bloqueio externo impedir, documentar evidência e ação concreta para removê-lo. Não encerrar após uma entrega pequena enquanto houver lote coeso disponível.
+
+## Restrições permanentes
+Somente APK Android, minSdk 23, branch exclusiva `feature/android-foundation`; nunca alterar main, fazer merge ou trabalhar em Windows/PC; sem APIs pagas, root ou Shizuku; uma única LocalAudioService/MediaSession/ExoPlayer; preservar áudio, fila, letras/sincronização, Bíblia, Pedidos/ACKs, biblioteca offline, projeção e controles. Não declarar compatibilidade física sem homologação.
+
+---
+
 # RETOMADA ATUAL — 04/12/2026 — CI #336 VERDE / PRÓXIMO LOTE: MEMORY CACHE
 
 Branch: `feature/android-foundation`

@@ -623,3 +623,29 @@ O usuário exige que cada conversa de trabalho busque **no mínimo +5 pontos per
 - Ler antes de agir: `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_FEATURE_PARITY.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`, além dos documentos de arquitetura/desktop/Guardian relacionados ao lote. Conferir HEAD, diff e CI atual; não repetir trabalho já aceito.
 - Trabalhar autonomamente em lotes grandes, decisões técnicas reversíveis aprovadas sem pedir confirmação redundante. Perguntar somente por dado essencial, risco relevante, custo, mudança de escopo, ação externa/irreversível ou dependência de hardware do usuário.
 - Antes de encerrar esta nova conversa, atualizar GitHub com o checkpoint cronológico, estado atual, comandos, tecnologias, testes/CI/artifacts, gráfico percentual e pendências. Emitir o próximo comando completo, nunca uma instrução genérica.
+
+
+## COMANDO CANÔNICO ATUAL — 04/12/2026 — HEAD FUNCIONAL #362
+
+Continue o Lyravoxen Android exatamente do GitHub, sem reiniciar.
+
+Repo: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: feature/android-foundation
+Último commit funcional: 118d4f3c49877d47084f19125877e5e1378c5f57
+CI #362: https://github.com/jabesguitar/Lyravoxen/actions/runs/47377113719
+
+Primeira ação obrigatória: verificar conclusão #362, logs, XMLs, contagens unitárias/instrumentadas, geração/upload do APK, artifact IDs, tamanho e SHA-256. Compilação e unit tests já passaram; instrumentação API35 estava em execução na última consulta. Não iniciar commit Android enquanto a CI estiver ativa.
+
+Se #362 verde, avançar em lote vertical amplo:
+1. completar testes de Tab/Shift+Tab/setas, foco/Enter, hover, secondary click e scroll mouse/trackpad;
+2. integrar estado/ações reais de Pedidos com ACK e Biblioteca Offline no DesktopWorkspace externo, reutilizando CloudRequestStore, OfflineRequestStore, RequestCommandAckPolicy e as funções existentes do MainActivity;
+3. ampliar contrato process-scoped DesktopSnapshot/ExternalDesktopActionBus, preservando áudio/fila e sem criar player;
+4. integrar mudanças LITE/BALANCED/PREMIUM ao cache LRU/concurrency quando o perfil mudar;
+5. executar testes e CI integral.
+Selecionar critérios não sobrepostos com potencial ≥+5 p.p.; meta operacional +7–10 p.p.; continuar acima disso se houver trabalho seguro. Não inventar progresso. Global permanece 42% até critérios funcionais integrados e validados.
+
+Se #362 falhar, corrigir somente a causa observada, sem retirar testes. Um commit atômico por lote funcional usando tree/commit/update_ref quando possível, evitando pushes que cancelem CI.
+
+Restrições: Android APK apenas, minSdk23, sem main/merge/Windows/PC, sem APIs pagas/root/Shizuku; preservar uma LocalAudioService/MediaSession/ExoPlayer, áudio, fila, letras/sync, Bíblia, Pedidos/ACKs, biblioteca offline, projeção e controles. HDMI/USB-C/DeX/OEM só homologar com teste físico.
+
+Em todo fechamento: atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, este comando, métrica, roadmap, build index, feature parity e test plan; registrar commits, CI, artifacts/hashes, erros/soluções, percentual inicial/final real, critérios aceitos, pendências e próximo lote. Fornecer comando completo para a conversa seguinte.
