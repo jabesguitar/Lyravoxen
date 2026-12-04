@@ -1540,3 +1540,7 @@ Lote A1 enviado no commit 22250d2160861b7eff8311643188f121da16a618: o tier repre
 ### CI #344 — 04/12/2026
 
 Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação executou 28 casos, 27 passaram e 1 falhou. Falha única em ExternalDesktopControllerInstrumentedTest.iconCacheAppliesRealTrimBudgetAndRestoresCapacity: ausência da flag GET_ACTIVITIES na consulta PackageInfo. Corrigido no commit 4470d19; CI #345 run 47359239111 disparada automaticamente e permanece em execução na última consulta. APK não foi gerado na #344. Reports artifact ID 15851643874, ZIP 120144 bytes, SHA-256 7ddecc9f11d8086c058e800d74d27c4b5989c86bc3e6f943eda2560ba00d9171.
+
+### CI #345 + InputManager — 04/12/2026
+
+#345 run 47359239111 SUCCESS, SHA de código 4470d19: 104/104 unitários, 28/28 instrumentados, zero falhas/erros/ignorados. APK artifact 15853871504, ZIP 16.770.566 bytes; APK extraído 17.469.631 bytes, SHA-256 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63. Reports artifact 15853871508, ZIP 120.887 bytes, SHA-256 262877c4883d823c54c44cb08846ac9306931da164abc2bac4cce4d66a286c7f. Commit 6bb3164 adiciona monitor InputManager e 3 testes de policy; commit 2d3f470 remove guard API26 incorreto para SOURCE_TOUCHPAD (API9), preservando guard API29 para isExternal. CI #346 cancelada antes de terminar por novo push; #347 queued. Não contar #346 como falha.

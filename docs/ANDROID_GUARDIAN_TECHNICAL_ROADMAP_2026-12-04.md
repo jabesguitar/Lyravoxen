@@ -281,3 +281,7 @@ O código agora migra `pc_pin` para AES/GCM com Android Keystore em `RemoteContr
 ### Evidência CI #344 e correção de teste — 04/12/2026
 
 O código de produção passou compilação Kotlin. Falha instrumentada isolada: PackageInfo.activities era null porque o teste solicitou getPackageInfo(packageName, 0), sem PackageManager.GET_ACTIVITIES. Manifesto confirma MainActivity e ExternalDesktopActivity. Teste corrigido em 4470d19; nenhuma verificação removida. Aguardar CI #345 completa antes de considerar cache/guardian aceito. Não atribuir à CI #344 aprovação de APK: geração foi ignorada após falha.
+
+### Gate #345 e revisão de compatibilidade — 04/12/2026
+
+#345 SUCCESS: 132/132 testes, APK gerado e reports publicados. SHA APK 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63, tamanho 17.469.631 bytes. Monitor de entrada commit 6bb3164. Revisão oficial identificou que SOURCE_TOUCHPAD existe desde API9, logo não deve ser condicionado a API26; corrigido em 2d3f470. isExternal permanece protegido por API29 e null em API23–28. #347 precisa validar a correção.

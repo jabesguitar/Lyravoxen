@@ -332,3 +332,7 @@ A CI #332 fechou com 116/116 testes. Commit 22250d2 separa tier-base de pressão
 ### Atualização de validação — 04/12/2026
 
 CI #344 (run 47357057877, commit d847356) compilou Kotlin/layout e passou setup SDK/Gradle/KVM, mas falhou em 1 dos 28 testes instrumentados. XMLs: 104 unitários aprovados + 27/28 instrumentados = 131/132, zero errors/skipped. A única falha era consulta PackageInfo sem GET_ACTIVITIES no teste do cache de ícones; não era falha de produção. Correção enviada no commit 4470d19b7a260dca33007dc5b055edb12bbc1e22. CI #345 (run 47359239111) está em execução; ainda não há APK/artifact/hash. Não avançar percentual: referência continua 42% até gate verde e critérios ponderados validados. Próxima etapa após CI verde: lote InputManager/InputDevice e navegação de periféricos.
+
+### 04/12/2026 — Gate #345 fechado e lote de periféricos em validação
+
+CI #345 / run 47359239111 SUCCESS no commit 4470d19. XMLs: 104 unitários + 28 instrumentados = 132/132, 0 failures/errors/skipped. APK debug gerado: 17.469.631 bytes, SHA-256 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63; quatro ABIs arm64-v8a, armeabi-v7a, x86, x86_64; minSdk23 no Gradle. Artifact APK ID 15853871504; reports ID 15853871508. Monitor InputManager commit 6bb3164; correção API23–25 SOURCE_TOUCHPAD commit 2d3f470. CI #346 foi cancelada por atualização subsequente antes de concluir, não classificar como falha. CI #347 run 47362381125 queued para SHA 2d3f470. Global permanece 42% até reconciliar critérios ponderados; nenhum aparelho físico homologado.

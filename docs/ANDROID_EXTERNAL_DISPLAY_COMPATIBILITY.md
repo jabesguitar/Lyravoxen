@@ -348,3 +348,7 @@ CI #87 aprovado após retry de HTTP 429 transitório no Maven Central. Artefato 
 ### Gate CI #344 — 04/12/2026
 
 O teste de cache real falhou por metadados incompletos na consulta PackageInfo (flag GET_ACTIVITIES omitida); produção compilou e manifesto registra Activity principal e Activity externa. Correção no commit 4470d19; CI #345 pendente. Não declarar suporte físico HDMI/USB-C com base em overlay display de emulador. Só enumerar display que o Android reportar e manter fallback Presentation/Activity já existente.
+
+### CI #345 — 04/12/2026
+
+CI #345 passou testes instrumentados de display secundário no emulador API35 e gerou APK. Isso confirma a lógica de display no ambiente virtual, não HDMI/USB-C em hardware. APK minSdk23 pelo build config; pacote contém ABIs arm64-v8a, armeabi-v7a, x86 e x86_64. Nenhum ensaio físico foi feito. Lote de InputManager em CI #347.
