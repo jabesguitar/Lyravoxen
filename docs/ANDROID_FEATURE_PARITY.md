@@ -311,3 +311,8 @@ Estes itens são requisitos do usuário e não devem ser confundidos com funcion
 ## Atualização 04/12/2026 — estado externo
 
 Comando tipado de workspace/bloco agora é aplicado ao snapshot process-scoped via reducer e observado por StateFlow; MainActivity não depende mais do Channel para receber comandos externos. Isto cobre apenas navegação e bloco de letra. Paridade completa de Bíblia, Pedidos, Offline, Próxima e controles remotos entre celular/monitor segue pendente. Ver arquitetura/research 04/12.
+
+
+## Estado confirmado por #316 — 04/12/2026
+
+A seleção de workspace e avanço de bloco via reducer + StateFlow estão compilados e passaram nos 71 testes unitários e 24 instrumentados de display secundário. Ainda não declarar paridade completa de Bíblia, Pedidos, Offline, Próxima, biblioteca e controles remotos: os campos já existem no snapshot, mas fluxo de dados e ações entre Activities ainda não foram migrados integralmente.
