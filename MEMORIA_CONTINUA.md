@@ -2689,3 +2689,13 @@ Esta regra prevalece sobre metas antigas descritas como tentativa, faixa desejad
 - #366 e #367 canceladas pelos commits seguintes, não classificadas como falha de código.
 - Global segue 42%; ganho funcional desta conversa segue 0,00 p.p. O import e layout são correções preparatórias, não entrega aceita.
 - A fórmula oficial existente ainda não fornece pesos fixos para cada critério individual; ela mantém pesos de fase 40/35/15/10 e faixas estimadas por pacote. Não fabricar o cálculo. A próxima sessão deve retomar #369 e atualizar o estado a partir do relatório real.
+
+ 
+## 04/12/2026 — Fechamento desta conversa / META MÍNIMA NÃO CUMPRIDA
+
+- Percentual global inicial e final validado: 42% → 42%.
+- Ganho funcional líquido aceito: 0,00 p.p.; piso exigido +5,00 p.p. não alcançado.
+- #365 falhou em dois instrumentados (foco do rail; SaveRequestOffline ausente no callback). #368 falhou na compilação por falta do import `androidx.compose.foundation.focusable`. #369 inclui correção do import e nova disposição dos botões, mas estava `in_progress` na compilação Kotlin/Compose na última leitura.
+- Último HEAD remoto: `3722f6864406db5e9c5704748586be9d1a68102b` (docs). SHA de código da CI: `2b12bba9774b75588c94118430e30d70e99c3858`. Run #369: `47383372414`.
+- Não há APK nem hash de APK; instrumentação ainda não iniciou na #369; sem homologação física.
+- Meta não pode ser reportada como cumprida. Próximo passo é concluir CI #369 e resolver erros reais restantes, depois entregar fluxos Requests/Offline e mais critérios P1/P0 suficientes para +5 p.p. efetivos, com pesos fixos e não sobrepostos.
