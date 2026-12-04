@@ -326,3 +326,7 @@ A navegação de workspace/bloco por reducer atômico + StateFlow passou 74 unit
 ## 04/12/2026 — Paridade Desktop / apps de terceiros
 
 #320 introduz catálogo de Activities com intent MAIN/LAUNCHER, busca/grade no DesktopWorkspace e tentativa de launch no display externo com ActivityOptions, condicionada a API 26+, feature de Activities em displays secundários e preflight Android API29+. Isso não implementa taskbar de processos abertos, freeform, minimizar/maximizar ou janelas livres por conta própria. Esses recursos dependem de Android/OEM; em API23–25 permanece Presentation. Paridade completa de shell, app switcher e multitarefa nativa segue pendente e só pode ser marcada após CI e teste físico.
+
+
+## Status de paridade do app drawer — #321 pendente
+Código do catálogo, busca/grade e tentativa de launch em display externo está presente; compile passou em #321, mas instrumentação ainda não terminou. Não marcar paridade de multitarefa/freeform: isso depende do Android/OEM e de homologação física.
