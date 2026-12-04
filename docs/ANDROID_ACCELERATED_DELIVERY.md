@@ -154,3 +154,8 @@ A correção de teste determinístico foi validada em uma única execução comp
 ## Lote #317
 
 Commit único `1a0bbde1b3283f79baa43b5cfe5fa98390044396` agrupa código e testes: reducer atômico, overflow-safe, concorrência, lista vazia e correção de Help. Build #317 / run 47258413538 valida o conjunto. Não iniciar outro commit de código até fechar essa execução.
+
+
+## Build #317 — ciclo completo
+
+#317 passou 98/98 testes e gerou APK; reducer atômico, overflow-safe, concorrência e correção de Help estão validados. Próximo lote deve ser DevicePowerRepository + lease manager + testes de referência, agrupado em um único commit vertical. Não iniciar novo lote até o monitor compartilhado e suas dependências estarem implementados e testados.
