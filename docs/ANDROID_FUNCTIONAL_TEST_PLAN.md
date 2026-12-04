@@ -1,3 +1,18 @@
+## Atualização P0-03 — Activity própria em display secundário
+
+Casos adicionais para a próxima implementação (todos Pendentes até execução):
+
+| ID | Teste | Procedimento | Resultado esperado | Status |
+|---|---|---|---|---|
+| DEX-012 | Política API 23–25 | Resolver política em API 23 e 25 | Presentation fallback | Pendente CI #285 |
+| DEX-013 | Política API 26–28 | Feature disponível sem API de preflight | tentativa protegida de Activity | Pendente CI #285 |
+| DEX-014 | Política API 29+ | Testar preflight true/false/null | Activity apenas com preflight positivo; fallback nos demais | Pendente CI #285 |
+| DEX-015 | Activity independente | Iniciar no display público, mover MainActivity para background | Activity externa permanece ativa | Pendente implementação |
+| DEX-016 | Reconexão e sessão | Remover/reconectar display e recriar MainActivity | um owner de sessão, sem duplicar player/listeners | Pendente implementação |
+| DEX-017 | Fallback OEM | Bloquear lançamento em display secundário | Presentation abre sem crash e com limitação informada | Pendente implementação |
+
+---
+
 # Plano de testes funcionais — Lyravoxen Android / Desktop DeX
 
 **Status:** roteiro preparado; os testes abaixo ainda não foram executados no aparelho do usuário.  
