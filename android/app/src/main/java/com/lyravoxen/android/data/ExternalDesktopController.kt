@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -906,6 +907,9 @@ private fun DesktopRailItem(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
                 .testTag("desktop-rail-$label")
+                // Clickable does not guarantee keyboard focus on all Compose hosts.
+                // Explicitly join the focus system so keyboard traversal can reach the item.
+                .focusable()
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
