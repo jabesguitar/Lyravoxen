@@ -442,3 +442,12 @@ MainActivity inicia em paralelo o collector do ExternalDesktopActionBus e a carg
 - CMD-READY-03: falha ao ler store; liberar gate com erro visível, manter inbox e não confirmar ACK falso.
 - CMD-READY-04: Activity recriada enquanto comando está pendente; consumidor novo deve retomar sem duplicar efeito.
 Esses testes ainda não existem e não estão aprovados.
+
+
+## Resultado #369
+
+- 38 instrumentados executados; 37 passed, 1 failed, 0 skipped.
+- Foco RequestFocus passou; Enter não acionou o callback de seleção. Falha exata: esperava `Letras`, recebeu string vazia.
+- Pedidos: callback de Prepare/Add/Open/SaveOffline passou; teste do buffer `SaveRequestOffline` recebido após início do consumer também passou.
+- APK não foi gerado; relatório artifact `15866210821`, 241.293 bytes, ZIP SHA-256 `33e747244148172304cf752b55c0d7623ca2607017d6a7e976ec0f05ab074d7d`.
+- #370 testa interceptação KeyUp Enter no nó explicitamente focável; manter assertions existentes.
