@@ -67,11 +67,20 @@ class ExternalInputDeviceMonitor(
         registered = false
     }
 
-    override fun onInputDeviceAdded(deviceId: Int) = publishSnapshot()
+    // Serialize callbacks with start/stop: a callback already queued by Android must not
+    // publish stale hardware state after the Activity has stopped observing peripherals.
+    @Synchronized
+    override fun onInputDeviceAdded(deviceId: Int) = publishIfRegistered()
 
-    override fun onInputDeviceRemoved(deviceId: Int) = publishSnapshot()
+    @Synchronized
+    override fun onInputDeviceRemoved(deviceId: Int) = publishIfRegistered()
 
-    override fun onInputDeviceChanged(deviceId: Int) = publishSnapshot()
+    @Synchronized
+    override fun onInputDeviceChanged(deviceId: Int) = publishIfRegistered()
+
+    private fun publishIfRegistered() {
+        if (registered) publishSnapshot()
+    }
 
     private fun publishSnapshot() {
         val devices = InputDevice.getDeviceIds()

@@ -27,6 +27,11 @@ class ExternalInputDeviceMonitorInstrumentedTest {
 
         monitor.stop()
         monitor.stop()
+        // A callback queued before unregister may still be delivered by the platform.
+        // It must not publish after stop, and close must remain idempotent.
+        monitor.onInputDeviceAdded(-1)
+        monitor.onInputDeviceChanged(-1)
+        monitor.onInputDeviceRemoved(-1)
         monitor.close()
         assertEquals(4, snapshots.size)
     }
