@@ -75,8 +75,8 @@ class ExternalInputDeviceMonitor(
 
     private fun publishSnapshot() {
         val devices = InputDevice.getDeviceIds()
-            .mapNotNull(InputDevice::getDevice)
             .asSequence()
+            .mapNotNull { deviceId -> InputDevice.getDevice(deviceId) }
             .filterNot { it.isVirtual }
             .map(::readDevice)
             .filter(ExternalInputDevicePolicy::hasDesktopInput)
