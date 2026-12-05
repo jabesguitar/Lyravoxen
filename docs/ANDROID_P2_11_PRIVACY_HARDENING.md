@@ -24,3 +24,5 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 
 - Hardening extra: rótulos de fabricante/marca/modelo/Android e estado/categorias de display agora usam allow-list de caracteres imprimíveis (letras, dígitos e pontuação técnica limitada), removendo caracteres invisíveis/bidi; testes incluem U+202E e garantem remoção. 
 - O campo `reason` é derivado do `reasonCode` enum, nunca do texto arbitrário `reasonLabel` recebido.
+
+- Métricas de frames agora incluem `available` e `source=main_activity_window`. MainActivity só entrega snapshot se `FrameHealthMonitor.start(window)` retornou sucesso ou se `stop()` confirmou amostra ativa; quando monitor indisponível, relatório declara `available=false` em vez de exportar zeros como se fossem medição real. Testes unitário e instrumentado cobrem origem e disponibilidade.
