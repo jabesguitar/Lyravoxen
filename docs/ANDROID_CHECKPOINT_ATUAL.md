@@ -514,3 +514,7 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 ## Checkpoint atualizado — P0-03C SUCCESS — 05/12/2026
 
 PR #19 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f / run #47547228903 SUCCESS. XMLs: 191 unitários +83 instrumentados API35=274/274, zero falhas/erros/skips. APK interno 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb, quatro ABIs; artifacts #15944717623 e #15944252607. PR #15 e #18 também SUCCESS (280/280 e 273/273). Todas PRs permanecem draft. P0-03D continua não aprovada; P2-05B aguarda aprovação. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Não creditar hardening sem peso. Ver docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md.
+
+## Checkpoint operacional corrigido — 05/12/2026
+
+PR #19 P0-03C run #47547228903 SUCCESS no SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f: 191 unit +83 instrumentados=274/274, APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. PR #15 #47546190506 SUCCESS 280/280; PR #18 #47544997754 SUCCESS 273/273; PR #17 #47543145556 SUCCESS 271/271. PRs continuam draft. P1-03/P1-04/P1-05/P2-06/P2-05A já aceitos historicamente; não recontar. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P0-03D Lote A possui desenho de testes mas não está autorizado para código; P2-05B aguarda aprovação.
