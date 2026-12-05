@@ -44,3 +44,8 @@ CI #444 não valida arquivos térmicos posteriores. O commit 42aaaa6a aguarda su
 ## Progresso funcional
 
 Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta mínima +5,00. Guardian não possui peso pré-registrado e recebe 0,00 p.p. P2-05B continua proposta +2,50 p.p. aguardando aprovação explícita.
+
+
+## Runner API36 separado — preparação
+
+Foi preparado no rascunho isolado draft/android-guardian-followup-2026-12-05 o workflow .github/workflows/android-api36-thermal.yml. Ele usa grupo de concorrência próprio (android-api36-thermal-{{ github.ref }}) para nunca cancelar a CI principal, compila o módulo e executa AndroidPowerMonitorInstrumentedTest em emulador API36. Inclui upload dos relatórios. O workflow ainda não foi integrado à branch principal; aguarda o fechamento da CI #445. A implementação do listener também foi ajustada no rascunho para degradar para o Thermal Status Listener quando o recurso opcional de headroom não estiver disponível, sem derrubar o monitor de bateria/status.
