@@ -96,10 +96,11 @@ class AndroidDisplayDiagnostics(context: Context) {
                         .put("displayId", displayId)
                         .put(
                             "status",
-                            when (allowed) {
-                                true -> CapabilityStatus.SUPPORTED.name
-                                false -> CapabilityStatus.BLOCKED.name
-                                null -> CapabilityStatus.UNKNOWN.name
+                            when {
+                                Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> CapabilityStatus.UNSUPPORTED.name
+                                allowed == true -> CapabilityStatus.SUPPORTED.name
+                                allowed == false -> CapabilityStatus.BLOCKED.name
+                                else -> CapabilityStatus.UNKNOWN.name
                             }
                         )
                 )
