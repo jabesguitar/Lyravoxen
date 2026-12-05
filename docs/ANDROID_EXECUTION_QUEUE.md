@@ -841,3 +841,30 @@ Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, t
 ## Auditoria de integridade dos PRs — 05/12/2026
 
 Consulta individual ao GitHub confirmou que todos os PRs de #21 a #56 permanecem OPEN, DRAFT e MERGED=false. Nenhum merge foi realizado nesta continuidade. PR36 HEAD atual 4061523de393b37f947e61fb5e42261ede99f4e4; PR52 HEAD 8eeb936bc70a5be3200a5c4188aa974b1d6c6dd5; PRs novos #51, #53, #54, #55 e #56 permanecem em branches independentes/empilhadas conforme seus PRs. Manter a regra de não mesclar e não alterar main/Windows.
+
+
+## Gates #602 e #603 aprovados — 05/12/2026
+
+### PR36 DEX-AUDIO-1A
+- Run #602 / 47575588683 SUCCESS no SHA 4061523de393b37f947e61fb5e42261ede99f4e4.
+- XML: 220 unitários + 102 instrumentados = 322/322; zero failures, errors e skipped.
+- APK debug 17.814.099 bytes; SHA-256 d2442df61aa028e02e6edac0692adcbbf82c3bfbdd20124f6f0e52d9232f31d6.
+- Corrigida a passagem de availableAudioRoutes de LyravoxenWorkspace por MainPanel até HelpScreen; nenhuma funcionalidade ou assertion foi removida.
+- Inventário/classificação de saídas e lifecycle passam em emulador. Seleção real de rota e reconexão ainda exigem hardware físico.
+
+### PR56 PBOX-6C-D
+- Run #603 / 47575687996 SUCCESS no SHA b65cc9b09ef0eb2f380df2d574361b6480d65c1c.
+- XML: 235 unitários + 113 instrumentados = 348/348; zero failures, errors e skipped.
+- APK debug 17.830.479 bytes; SHA-256 ce0da0d5b565e42843483134bc45c36eeee09b00074c518c19805600b2c72849.
+- Autorização copy-only passa: exige consentimento, sessão autenticada, destino com permissão de escrita e origem APP_MANAGED_COPY; bloqueia MOVE, DELETE, USER_ORIGINAL e PROVIDER_REFERENCE.
+- Não é transferência real nem listener; PBOX-6C segue bloqueado pelo protocolo HTTP legado auditado na PR52.
+
+### Novos lotes em validação
+- PR57 PBOX-6C-E: branch feature/android-phonebox-pbox6e-peer-trust-policy, HEAD 1ee1553a46d2c956e0650d3dc252f60ed306e7d5, run #604 / 47576327828 em andamento. Policy exige fingerprint SHA-256 confirmado, consentimento, TLS mútuo 1.3, desafio one-time válido e no máximo um peer. Não executa criptografia nem handshake.
+- PR58 DEX-INPUT-1C-E: branch feature/android-dex-input1c-guarded-field-component, último HEAD 715a0205ef46eb0065c3f1465e4ec7d1f23bb106. Extrai componente Compose comum e adiciona três testes instrumentados de foco, workspace inativo, Unicode/whitespace e limite. CI ainda não associado na última consulta.
+- PR55 #600, PR51 #597, PR53 #598, PR54 #599, PR50 #596 e PR36 #602 já têm gates completos e artefatos conferidos.
+- PR52 PBOX-6C-B segue como auditoria de segurança, sem alteração Windows/PC.
+- PR21–PR58 devem permanecer abertos e sem merge; main e Windows/PC não foram alterados.
+
+### Métrica
+Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm pesos individuais pré-registrados e aprovados; não somar pontos retroativamente. A meta de 70% não deve ser declarada atingida sem reconciliação formal da matriz ponderada.
