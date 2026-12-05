@@ -13,8 +13,8 @@ import org.json.JSONObject
 internal object AndroidSupportDiagnostics {
     const val SCHEMA_VERSION = 1
 
-    private val urlPattern = Regex("""(?i)https?://\\S+""")
-    private val ipv4Pattern = Regex("""(?<!\\d)(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\d)""")
+    private val urlPattern = Regex("""(?i)https?://\S+""")
+    private val ipv4Pattern = Regex("""(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)""")
 
     private fun safeLabel(value: String, maxLength: Int): String {
         val withoutUrls = urlPattern.replace(value, "")
