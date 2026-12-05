@@ -3751,3 +3751,18 @@ Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, t
 - PR56 #603: compile SUCCESS, instrumentação ainda em andamento.
 - PR51 #597 e PR54 #599 concluídos com XML/APK/hash já registrados; PR50 #596 e PR53 #598 concluídos.
 - Progresso global segue 62,25%; sem pesos pré-registrados para os novos lotes DeX/PhoneBox, não atribuir pontos por analogia.
+
+
+## Gate #600 aprovado — PR55 DEX-INPUT-1C-D — 05/12/2026
+
+- PR55 run #600 / 47575091577 SUCCESS no SHA e15ea356bcd4ef43f78d7b2a3a004b654bd88317.
+- XML: 214 unitários + 100 instrumentados = 314/314; zero failures, errors e skipped.
+- APK debug 17.797.711 bytes; SHA-256 9fbcc45188c8dcbb10fabb26c9e1be1836ef7f50ad0d206f80d7e98383298a87.
+- LIBRARY_FOLDER (120 caracteres) e campo Pasta/playlist estão integrados ao gate de foco real; não há normalização/trim do valor.
+- PR55 permanece draft e sem merge.
+
+### Gatilhos ainda em execução
+- PR36 #602 / 47575588683: compilação passou, instrumentação em andamento.
+- PR56 #603 / 47575687996: compilação passou, instrumentação em andamento.
+- PR53 #598, PR54 #599 e PR55 #600 já têm XML/APK/hash validados.
+- PR51 #597 já tem XML/APK/hash validados.
