@@ -363,3 +363,7 @@ Ordem: DEX-PLATFORM-0b capability report; catálogo DEX-PLATFORM-1; DEX-INPUT-1 
 
 ### Ajuste técnico de áudio — Android público
 AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) podem inventariar/prever rotas. Não usar setCommunicationDevice para música: essa API é para comunicação/voz/vídeo. Não usar APIs @SystemApi/ocultas MODIFY_AUDIO_ROUTING. Avaliar MediaRouter/Media3 e comportamento real do player já único; se a escolha manual não puder ser garantida por APIs públicas, expor status/atalho de configuração do sistema em vez de prometer roteamento forçado.
+
+
+## Métrica DeX separada — critério de medição (05/12/2026)
+Não reutilizar global Android 62,25% como progresso da plataforma DeX. Uma matriz inicial com 10 frentes e pesos somando 100% foi proposta no final de `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; é proposta de medição, não percentual oficial até aprovação do denominador. CI #22 prova manifest/secondary-display emulator spike, não desktop completo ou OEM physical certification. #23 não recebe crédito até CI verde e revisão do APK.
