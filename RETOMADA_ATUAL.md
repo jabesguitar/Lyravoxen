@@ -3872,3 +3872,12 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - Arquivo de teste da PR59 foi removido; CI #1651 falhou por erros C# Stream não encontrado em AudioMonitorService.cs e RemoteControlServer.cs, independentes do arquivo Android.
 - Arquivo instrumentado da PR60 foi removido; CI #1653 pendente.
 - A árvore atual de main não contém os dois arquivos de teste acidentais; os commits de inclusão/remoção permanecem no histórico. Não há outras alterações em main realizadas nesta continuidade.
+
+
+## Main CI #1653 encerrado — falha independente repetida — 05/12/2026
+
+- Main workflow #1653 / 47577180596 terminou FAILURE no dotnet publish.
+- Repetiu exatamente os erros CS0246 de Stream não encontrado em src/Lyravoxen.Desktop/Services/AudioMonitorService.cs(200,35) e RemoteControlServer.cs(22,17), os mesmos registrados no #1651.
+- Confirmação: as duas execuções Windows disparadas pelos commits de restauração falharam nos mesmos arquivos C# inalterados; não é falha dos testes Android/PhoneBox nem da remoção dos arquivos de teste.
+- Não corrigir agora: escopo Windows/PC continua congelado por instrução do usuário. Registrar para retomada somente se o usuário autorizar trabalho Windows.
+- Ambos os arquivos de teste acidentais foram removidos de main; caminhos verificados com NOT_FOUND. Nenhum novo commit em main após #1653.
