@@ -249,7 +249,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         )
     }
     LaunchedEffect(store, requestStore, requestTokenVault) {
-        savedSongs = store.all()
+        runCatching { store.all() }
+            .onSuccess { savedSongs = it }
+            .onFailure { error ->
+                remoteStatus = "Não foi possível carregar a biblioteca local: ${error.message}"
+            }
         preparedNextSongs = preparedNextStore.all()
         var failures = 0
         var requestsLoaded = false
@@ -1214,7 +1218,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
         val generationAtStart = songDraftGeneration
         val now = System.currentTimeMillis()
-        val generationAtStart = songDraftGeneration
         val id = SavedSongIdentityPolicy.resolve(editingSavedSongId, extractVideoId(url), now)
         // Capture every editable field before launching: later Compose state changes must not
         // alter the record associated with this save operation.
