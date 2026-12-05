@@ -10,6 +10,8 @@ sealed interface ExternalDesktopAction {
     data class SelectWorkspace(val section: String) : ExternalDesktopAction
     data class StepLyricsBlock(val delta: Int) : ExternalDesktopAction
     data class SetNextQuery(val value: String) : ExternalDesktopAction
+    data class MovePhonePointer(val deltaX: Float, val deltaY: Float) : ExternalDesktopAction
+    data object ClickPhonePointer : ExternalDesktopAction
 }
 
 sealed interface ExternalDesktopCommand {

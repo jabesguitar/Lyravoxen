@@ -74,6 +74,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -566,6 +569,17 @@ internal fun DesktopWorkspace(
         Triple("Biblioteca Offline", "▤", "Offline"),
         Triple("Ajuda", "?", "Ajuda")
     )
+    LaunchedEffect(snapshot.phonePointerClickSequence) {
+        if (snapshot.phonePointerClickSequence > 0L && snapshot.phonePointerX <= 0.14f) {
+            val normalizedY = ((snapshot.phonePointerY - 0.17f) / 0.74f).coerceIn(0f, 0.999f)
+            val index = (normalizedY * sections.size).toInt()
+            sections.getOrNull(index)?.first?.let { section ->
+                showInstalledApps = false
+                showStartMenu = false
+                onSection(section)
+            }
+        }
+    }
     val normalizedStartQuery = appSearch.trim()
     val matchingStartSections = remember(sections, normalizedStartQuery) {
         if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
@@ -1209,6 +1223,17 @@ internal fun DesktopWorkspace(
                 }
             }
         }
+        if (snapshot.phonePointerVisible) {
+            Box(
+                modifier = Modifier
+                    .offset(x = (snapshot.phonePointerX * maxWidth.value).dp, y = (snapshot.phonePointerY * maxHeight.value).dp)
+                    .size(22.dp)
+                    .zIndex(20f)
+                    .background(Color(0xFF55D9E8), RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center
+            ) { Text("⌖", color = Color(0xFF071321), fontSize = 15.sp, fontWeight = FontWeight.Black) }
+        }
+
     }
 }
 
