@@ -270,3 +270,10 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - A revisão estática do PR #15 identificou que a primeira versão passava para HelpScreen um snapshot armazenado em onStop; se o usuário exportar sem uma transição de lifecycle, o valor pode estar ausente ou defasado.
 - Correção preparada isoladamente em `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`: HelpScreen recebe provider e chama `FrameHealthMonitor.snapshot()` no instante do export. Não atualizar PR #15 enquanto sua CI #47536818016 estiver ativa.
 - Após #47536818016 terminar, atualizar o head do PR #15 com esse commit, executar novamente CI completa e auditar SAF. Não integrar à feature antes de validação.
+
+
+## P2-11 — segunda revisão em fila (05/12/2026)
+
+- A branch de correção `draft/android-p2-11-live-frame-snapshot-fix` avançou até `d1daaf77034322e3a879dd3097768914757436a5`.
+- Além do provider de frames no instante do export (`b773b8d33c904ba8ed52c2717815eb5212f42c6f`), extraiu escrita SAF para `AndroidSupportDiagnosticsWriter` em `Dispatchers.IO`, com testes unitários de UTF-8/fechamento, stream nulo, erro do provedor e propagação de cancelamento (`c5513e52ba9cc78ee441b2b06965c35a724de192`).
+- PR #15 ainda está executando CI #47536818016 sobre o head anterior; aguardar conclusão antes de atualizar a branch/PR. Nenhuma integração na feature.
