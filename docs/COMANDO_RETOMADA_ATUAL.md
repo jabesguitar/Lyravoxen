@@ -218,3 +218,11 @@ CI #445 / run 47535542970 falhou apenas em ThermalHeadroomPolicyTest: cooldown c
 Também foi incluído fallback seguro se o listener API36 opcional não estiver disponível e um workflow isolado API36 com concurrency group próprio. Verifique a CI principal e o workflow API36 associados ao SHA 68e69510. Não envie código enquanto qualquer um estiver ativo. Depois audite todos os XMLs, APK e SHA do mesmo commit.
 
 Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (+2,50 propostos) aguarda aprovação explícita; não implementar sem autorização. Não inventar progresso.
+
+
+## CIs simultâneas para retomar
+
+- SHA de código: 68e69510cef231c56919236535dcf4da5fdd669e.
+- CI #446 APK completo: https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014715
+- API36 Thermal Guardian: https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014906
+- Ambas estavam IN_PROGRESS na etapa de compilação. Não enviar código nem cancelar. Enquanto aguardam, continuar revisão do P2-11 e matriz P2-05B; após concluir, auditar cada run/artifact e avançar.
