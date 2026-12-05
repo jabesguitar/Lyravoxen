@@ -4057,3 +4057,8 @@ Branch isolada `draft/android-p2-11-live-frame-snapshot-fix` HEAD `d1daaf7703432
 ## P2-11 — cobertura ContentResolver preparada
 
 Commit `2e6c79e0955dd183f40e7704e7d7d4d57b023903` adiciona teste instrumentado para gravar e reler JSON integral via URI real de MediaStore.Downloads/ContentResolver em API29+. Branch de correção HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. O teste ainda não foi executado; atualizar PR #15 somente após a CI atual terminar e validar em novo run.
+
+
+## Registro final desta sessão — 05/12/2026
+
+Comando integral para novo chat publicado em `docs/COMANDO_RETOMADA_ATUAL.md`. HEAD documental da feature confirmado após esse commit: `2fee33b15bfc92c7c32d8a063fa6f18584310488`. PR #15 run 47536818016 continua em instrumentação API35 na última consulta; manter execução intacta. Próxima branch preparada P2-11: `draft/android-p2-11-live-frame-snapshot-fix` head `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`.
