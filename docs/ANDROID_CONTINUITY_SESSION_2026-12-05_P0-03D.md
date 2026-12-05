@@ -1,0 +1,85 @@
+# Continuidade Lyravoxen Android — 05/12/2026 — P0-03D Lote A implementado
+
+## Repositório e estado
+
+Repo: https://github.com/jabesguitar/Lyravoxen
+Branch de continuidade/documentação: `feature/android-foundation`.
+Branch de implementação: `draft/android-p0-03d-offline-refresh`.
+PR: https://github.com/jabesguitar/Lyravoxen/pull/20
+Head do PR no último registro: `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`.
+Base empilhada: `draft/android-p0-03-command-error-boundary` (PR #19).
+PR #20 permanece draft e não pode ser mesclado automaticamente.
+
+## Código entregue
+
+- `OfflineLibraryRefreshService.kt`: serviço process-scoped, StateFlow de snapshot imutável, Mutex; trabalho real no processScope do Application graph e Dispatchers.IO. Cancelar o waiter UI não cancela o trabalho de processo.
+- `LyravoxenAppGraph.kt`: propriedade lazy singleton do serviço, reutilizando a mesma instância OfflineRequestStore e processScope.
+- `OfflineRequestStore.kt`: `refreshStrict()` executa purgeExpired + allStrict sob o mesmo lock, mantendo commit/readback antes da remoção de bytes.
+- `MainActivity.kt`: observa snapshots; readiness só é liberada após refresh estrito bem-sucedido; handler aguarda resultado; falha propaga e não pode ser ACKada como sucesso.
+- Testes: `LyravoxenAppGraphInstrumentedTest` (snapshot, concorrência e Activity recreation); `OfflineRequestStoreInstrumentedTest` (fresh install); novo `OfflineLibraryRefreshServiceInstrumentedTest` (cancelamento do waiter e catálogo corrompido preservando snapshot anterior).
+
+## CI
+
+- Run #47549593424: SHA `a846e9cd75d347ef15e4b01534b38c6240f694a6`, run anterior ao teste extra, status IN_PROGRESS no último polling.
+- Run #47549603262: SHA atual `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, status IN_PROGRESS no último polling, compilação em execução.
+- Os dois runs devem ser preservados. Não cancelar.
+- PR tem 7 arquivos alterados, 252 adições, 27 remoções. Tree tem 9 XMLs; nenhum XML foi modificado.
+- Ainda sem resultado integral, APK e SHA-256 deste head. Não declarar sucesso nem crédito.
+
+## Próxima preparação
+
+Lote B Save/Import Offline process-scoped tem plano test-first em:
+`docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
+É somente preparação; aguardar o fechamento técnico do Lote A e autorização explícita antes de código. A auditoria cobriu URL direta, streaming, MIME, tamanho, TTL, SHA-256, persistência SAF URI/grant, Activity recreation, idempotência e recuperação.
+
+## Métrica
+
+Global oficial 62,25%. Crédito funcional já aceito nesta conversa +2,50 p.p.; faltam +2,50 p.p. para a meta +5,00. P0-03D é hardening, sem pontos funcionais pré-registrados. Não creditar até CI completa e aceitação. P1-03/P1-04/P1-05/P2-06/P2-05A já aceitos/creditados; não repetir.
+
+## Comando integral para a próxima conversa
+
+```text
+CONTINUE LYRAVOXEN ANDROID A PARTIR DO ESTADO EXATO DO GITHUB. NÃO RECOMECE.
+
+REPO: https://github.com/jabesguitar/Lyravoxen
+PR #20: https://github.com/jabesguitar/Lyravoxen/pull/20
+IMPLEMENTATION BRANCH: draft/android-p0-03d-offline-refresh
+EXPECTED HEAD AT HANDOFF: ee9c0136351a5e1313af8019d528c2bbef1c4ba2
+DOCS BRANCH: feature/android-foundation
+BASE STACK: draft/android-p0-03-command-error-boundary / PR #19
+
+PRIMEIRO:
+1. Confira o HEAD real da branch PR20 e metadados do PR.
+2. Consulte Actions runs #47549593424 e #47549603262. O segundo SHA ee9c013 é o head atual. Não cancelar nem ignorar.
+3. Se CI estiver ativa, continue trabalho independente; não sobrescreva o SHA em validação.
+4. Leia docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md, docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md, docs/ANDROID_BUILD_INDEX.md, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md.
+
+P0-03D LOTE A:
+Código já aplicado em PR20. Auditar e corrigir qualquer falha real. Não declarar pronto até:
+- build Kotlin/Compose;
+- toda instrumentação completa, zero failures/errors/skipped;
+- baseline + novos testes preservados;
+- APK baixado do mesmo SHA;
+- tamanho, SHA-256, ABIs;
+- XMLs conferidos;
+- falha do refresh não ACKada;
+- processo não reter Activity e refresh continuar se waiter cancelado.
+Runs a preservar: #47549593424 (SHA a846e9c anterior) e #47549603262 (SHA ee9c013 atual).
+
+Após CI verde, revisar PR20 e registrar resultado. Não mergear automaticamente.
+
+PRÓXIMA FRENTE: Lote B Save/Import Offline process-scoped. O desenho de testes está em docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md. Auditar grants SAF/URI e operações Store. Só implementar após concluir Lote A e obter autorização explícita para Lote B.
+
+REGRAS:
+- Não parar a conversa porque CI está ativa.
+- Preparar próximo lote em branch independente quando apropriado.
+- Não cancelar runs.
+- Não alterar main/Windows.
+- Não apagar assertions.
+- Não criar segundo OfflineRequestStore ou MediaSession.
+- Sem APIs pagas, root ou Shizuku.
+- Kotlin/Compose/Material3/JDK17/minSdk23.
+- Não atribuir pontos a hardening.
+- Preservar todos os projetos e decisões anteriores.
+- Atualizar registros GitHub e gerar novo comando de retomada ao final.
+```
