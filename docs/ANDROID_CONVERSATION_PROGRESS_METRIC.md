@@ -835,3 +835,7 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - #417 SUCCESS técnico, mas não gate final por redução involuntária de testes. #418 não gerou APK. Só aceitar P1-03/P1-04 após CI integral no SHA integrado, auditoria de todos os XMLs, APK do mesmo SHA e SHA-256 conferido.
 - Restrições: Android APK apenas; minSdk 23; sem APIs/serviços pagos; sem root/Shizuku obrigatório; sem Windows; sem main/merge; aparelhos modestos; HDMI/VGA somente quando hardware suportar; Wi-Fi como alternativa; uma única sessão de áudio.
 
+
+
+## Fechamento parcial da conversa — 05/12/2026 — CI #432
+Progresso oficial continua 58,25%. O crédito de +4,50 p.p. foi herdado; #432 não adiciona pontos: run failure com 1 falha instrumentada e sem APK. Faltam +0,50 p.p. reais para a meta mínima de +5,00 p.p. P1-05 = 0,00 crédito; P2-06 = 0,00; P2-05A = 0,00. Não arredondar nem antecipar. A meta só será considerada cumprida após pacote funcional validado por XML completo e APK do mesmo SHA.
