@@ -3069,3 +3069,20 @@ Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar
 - O teste novo de readback injeta corrupção do índice primário entre o commit e a leitura estrita e espera RecoveryRequired com bytes de áudio preservados. A filtragem da assertion usa extensões de áudio suportadas, não os arquivos de diagnóstico do índice.
 - Correção de auditoria: callback `onImportRejected` foi ligado nas duas composições de RequestsScreen (desktop e compacta), para que falha no grant SAF seja visível em ambos os modos.
 - Não declarar build/teste aprovado até o run que valida exatamente o HEAD final concluir. PR20 e PR21 permanecem draft e sem merge.
+
+
+### Correção importante — layout canônico do DesktopWorkspace — 05/12/2026
+
+Auditoria mais profunda de `ExternalDesktopActivity.kt` e `ExternalDesktopController.kt` identificou que o caminho preferencial de Activity independente não usa o MainPanel de MainActivity: ele renderiza `DesktopWorkspace` em `data/ExternalDesktopController.kt`.
+
+Layout canônico definido:
+- Barra superior com ícone L, LYRAVOXEN / DESKTOP SPACE, status e ANDROID.
+- Rail vertical esquerda com Início, Apps e as seções.
+- Cabeçalho da área, cartões rápidos de Ao vivo/Letras/Próxima/Bíblia.
+- Painel central contextual (peso 1,7) e painel direito permanente Agora/Reprodução (peso 1,0).
+- Dock inferior com Iniciar, atalhos, Apps, faixa e status.
+- Menu Iniciar com pesquisa e launcher de aplicativos.
+
+**Importante:** o fallback `Presentation` atual injeta a composição antiga MainActivity (rail larga + Header/MainPanel, sem o painel de reprodução persistente). Portanto, as duas rotas ainda não têm paridade. Decisão de produto: DesktopWorkspace é canônico; alinhar Presentation fallback a ele em lote separado. Não alegar paridade já implementada.
+
+O `DesktopLayoutProfile` principal usa compact abaixo de 900 dp de largura ou 540 dp de altura; o DesktopWorkspace usa rail 58 dp compacto / 76 dp expandido. A política do fallback MainActivity é diferente (208/232 dp rail). Documento visual atualizado com o esquema e esta distinção.
