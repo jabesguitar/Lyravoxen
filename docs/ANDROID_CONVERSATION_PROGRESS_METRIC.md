@@ -1121,3 +1121,11 @@ O P0-03D Lote A foi implementado em PR draft #20, head `ee9c0136351a5e1313af8019
 ## Fechamento técnico P0-03D Lote A — 05/12/2026
 
 PR #20 head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 191 unit +88 instrumentados=279/279, zero failures/errors/skipped. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. P0-03D é hardening arquitetural, sem peso funcional pré-registrado; portanto não acrescenta pontos. Global oficial continua 62,25%; crédito funcional já aceito nesta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. Próximo pacote funcional deve ser definido/aceito separadamente; não recontar pacotes anteriores.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### P0-03D Lote A — hardening técnico concluído, sem crédito funcional automático
+
+Run #47551640067 SUCCESS no HEAD c4896501dc31ddde515871a852c3291b59e9a819: 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped. APK 17.748.456 bytes; SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; quatro ABIs; artifact APK 15946530581 e reports 15945608576. P0-03D hardening não recebe pontos funcionais porque não há peso funcional pré-registrado. Não alterar o valor global por este lote.
