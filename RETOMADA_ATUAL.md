@@ -2748,3 +2748,8 @@ A política e o filtro de pastas já existem, mas a revisão do fluxo de ediçã
 ## Matriz de testes P2-05A refinada — 05/12/2026
 
 Além dos cinco testes existentes de `LibraryBackupCodec`, acrescentar caso unitário explícito de timestamps iguais (registro local vence). Para `AndroidLibraryStore`, testar: export round-trip; import acrescenta IDs novos; import mais recente atualiza; local mais recente permanece; empate mantém local; preserva título/intérprete/autor/letra/pasta/cues/leadOffset/audioUris; backup malformado não grava; JSON local corrompido interrompe export/merge/save/delete sem alterar o valor persistido byte a byte. Para SAF, testar cancelamento sem alteração, URI inválida com erro visível, stream inexistente/sem permissão, export com MIME JSON e import que atualiza a lista UI somente após commit confirmado. Não expor PIN/token/credenciais e não incorporar bytes de áudio.
+
+
+## Auditoria preventiva da fila local — integridade do JSON — 05/12/2026
+
+Foi observado que `PreparedNextSongStore.readAll()` também usa `runCatching(...).getOrDefault(emptyList())`, e `enqueue/remove/move` fazem read-modify-write com essa leitura permissiva. Isso pode substituir uma fila local corrompida por uma fila nova ao ocorrer mutação. Não alterar durante a CI #435; registrar como endurecimento posterior de P1-05: adicionar leitura estrita para mutações `enqueue/remove/move`, manter leitura UI com erro explícito, e testes instrumentados garantindo que JSON inválido bloqueia as mutações e preserva o valor bruto byte a byte. Não misturar essa correção com o teste da fila em execução.
