@@ -24,6 +24,27 @@ class ThermalHeadroomPolicyTest {
     }
 
     @Test
+    fun partialOemThresholdsRetainDocumentedSevereFallback() {
+        val partial = mapOf(1 to 0.4f, 2 to 0.7f)
+        assertEquals(2, ThermalHeadroomPolicy.classify(0.95f, partial))
+        assertEquals(3, ThermalHeadroomPolicy.classify(1.0f, partial))
+    }
+
+    @Test
+    fun predictionEntersImmediatelyAndUsesExistingCooldownToRecover() {
+        val guard = ThermalGuardHysteresis(cooldownMs = 100L)
+        val thresholds = mapOf(1 to 0.4f, 2 to 0.7f, 3 to 0.9f)
+        val hotPrediction = ThermalHeadroomPolicy.classify(0.75f, thresholds) ?: 0
+        val coolPrediction = ThermalHeadroomPolicy.classify(0.3f, thresholds) ?: 0
+
+        assertEquals(2, hotPrediction)
+        assertEquals(0, coolPrediction)
+        assertTrue(guard.update(hotPrediction, 0L))
+        assertTrue(guard.update(coolPrediction, 50L))
+        assertFalse(guard.update(coolPrediction, 100L))
+    }
+
+    @Test
     fun invalidHeadroomNeverCreatesThermalPressure() {
         listOf<Float?>(null, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.01f)
             .forEach { assertNull(ThermalHeadroomPolicy.classify(it, oemThresholds)) }

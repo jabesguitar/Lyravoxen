@@ -19,8 +19,14 @@ internal object ThermalHeadroomPolicy {
             status in THERMAL_STATUS_LIGHT..THERMAL_STATUS_SHUTDOWN &&
                 threshold.isFinite() && threshold >= 0f
         }
-        if (validThresholds.isEmpty()) {
-            return if (headroom >= DEFAULT_SEVERE_HEADROOM) THERMAL_STATUS_SEVERE else null
+        if (validThresholds.keys.none { it >= THERMAL_STATUS_SEVERE }) {
+            // Some OEMs expose only a subset of status thresholds. Keep the documented
+            // severe boundary as a fallback without replacing manufacturer-provided values.
+            return (validThresholds + (THERMAL_STATUS_SEVERE to DEFAULT_SEVERE_HEADROOM))
+                .entries.asSequence()
+                .filter { (_, threshold) -> headroom >= threshold }
+                .maxByOrNull { (status, _) -> status }
+                ?.key
         }
         return validThresholds.entries.asSequence()
             .filter { (_, threshold) -> headroom >= threshold }
