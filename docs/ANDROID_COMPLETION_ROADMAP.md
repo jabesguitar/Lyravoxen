@@ -1263,3 +1263,8 @@ O candidato está agora implementado preliminarmente em branch isolada e PR draf
 ## Auditoria — PreparedNextSongStore já endurecido (05/12/2026)
 
 O código validado em `68e69510cef231c56919236535dcf4da5fdd669e` já contém leitura estrita e bloqueio de mutações em caso de corrupção em `PreparedNextSongStore.kt`. A CI #446 executou os quatro testes instrumentados da classe `PreparedNextSongStoreInstrumentedTest`, todos aprovados: persistência/ordem, corrupção sem mutação e preservação byte a byte, duplicidade/raiz inválida e compatibilidade legada. Não recriar este lote. Sem peso pré-registrado e sem crédito funcional até revisão explícita da métrica.
+
+
+## P0-03 — auditoria atualizada da independência externa (05/12/2026)
+
+Auditoria em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. DesktopRepository process-scoped, ExternalDesktopActivity e MediaController da sessão única já existem. Entretanto, o consumidor dos comandos e handlers continuam no LaunchedEffect da MainActivity, dependendo de estado Compose local; destruição da MainActivity pode retirar o owner dos comandos enquanto Activity externa permanece. Próximo lote proposto: AppGraph de processo + DesktopCommandCoordinator sem Activity/lambdas; depois migrar Pedidos/Offline/Bíblia/remote por domínio. Detalhes, semântica at-least-once, testes e limites físicos em `docs/ANDROID_P0_03_APPSCOPE_COMMAND_OWNER_AUDIT.md` na branch draft. Sem peso/crédito; não misturar com PR #15.
