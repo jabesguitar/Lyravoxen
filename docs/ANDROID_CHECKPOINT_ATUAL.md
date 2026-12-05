@@ -114,3 +114,31 @@ Durante a revisão do fluxo, foi identificado um risco adicional ainda não corr
 ## Auditoria complementar P2-06 — cliques repetidos em Salvar
 
 Risco ainda pendente de validação: `saveSong()` calcula ID local com `System.currentTimeMillis()` antes de iniciar a coroutine e só atribui `editingSavedSongId` após a gravação. Dois toques rápidos em “Salvar no aparelho” para música local sem URL podem gerar IDs diferentes e duplicar registros. Antes de aceitar P2-06, avaliar reserva síncrona do ID e trava `savingSong` para impedir salvamentos concorrentes; garantir que completar um save antigo não restaure ID de edição depois de o usuário clicar “Nova música” ou carregar outra música. Testar duplo toque para música local, retry após falha e troca para nova música durante save pendente. Não bloquear outros fluxos sem necessidade.
+
+
+## CI #437 concluída — 05/12/2026
+Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47527424315
+SHA: `9a12ade710e89c0f5585eda660916b5553b65ec7`
+SUCCESS: 172/172 unitários + 68/68 instrumentados = 240/240, sem falhas/erros/ignorados.
+APK artifact ID 15936066592; ZIP 17.011.880 bytes; SHA-256 `cfab9e6448157cd36f2f79575c8dad862699414ffc47aeff328f5e4a91142713`.
+APK extraído 17.715.672 bytes; SHA-256 `2c0fffb05c59efde0ce539da4d6cbacf70ca7cbd2a60ca56b4e525fede2be76f`; ZIP válido, manifest, 7 DEX, ABIs arm64-v8a/armeabi-v7a/x86/x86_64.
+Reports artifact ID 15936226159; SHA-256 `e3a54668266912be1f17bcd7e6aeb8e6e4ee35ee340ad089b640e873ac6292f8`.
+P2-06 não creditado ainda: salvamento repetido, troca de rascunho e integridade de áudio precisam ser tratados.
+
+## CI #438 — correção adicional submetida
+Commit `a2b87a3e51ca87e9d8866a18194b4743696bd2f9`.
+Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47528324754
+Status no registro: QUEUED. Não enviar código até terminar.
+Alterações: reserva síncrona de ID antes da coroutine; bloqueio de save concorrente; geração de rascunho impede callback obsoleto de restaurar ID depois de iniciar/carregar outro rascunho; carregar item preparado limpa libraryFolder; dois testes unitários da política de geração.
+
+## Risco de áudio ainda pendente
+`localAudioUris` é usado como fila/player Media3 e também é gravado em `SavedSong.audioUris`. `startNewSong()` e `loadPreparedNextSong()` ainda não limpam explicitamente a associação, podendo herdar áudio anterior. Não limpar cegamente: pode parar player e apagar fila global. Separar fila global e URIs vinculadas à música ou obter decisão explícita. Testar música salva com áudio A, música nova B sem herdar A, música preparada sem herdar A e restauração da música A. Nunca apagar arquivos físicos.
+
+## P2-05A — auditoria e próximo lote duplo
+`LibraryBackupCodec.kt` já tem JSON v1 e cinco testes; preserva IDs, metadados, letra, cues, pasta e URIs (referências, não blobs). Falta empate de timestamp (local vence).
+`AndroidLibraryStore.readAll()` usa fallback permissivo `getOrDefault(emptyList())`: JSON local corrompido pode parecer biblioteca vazia e ser sobrescrito. Implementar `readAllStrict()` para all/save/delete/merge; preservar raw JSON byte a byte em falha; validar root, objetos, IDs, timestamps e cues; adicionar exportBackup/mergeBackup com Mutex/IO, resultado added/updated/unchanged e commit verificado. UI/startup precisa mostrar erro em vez de lista vazia.
+Depois, SAF CreateDocument(application/json) e OpenDocument, ContentResolver em IO, validar tudo antes da mutação, feedback e aviso de URI-only. Testar import inválido, local corrompido, ausência de mutação, empate local vence, imported mais novo, metadados/URIs e fluxos SAF.
+Endurecer PreparedNextSongStore em lote separado: readAll usa fallback emptyList e mapNotNull silencioso.
+ 
+## Progresso
+Global oficial 59,75%. Crédito desta conversa 0,00 p.p. até validação de novo pacote funcional. Meta desta conversa: +5,00 p.p. reais; não contar plano/commit/build parcial.
