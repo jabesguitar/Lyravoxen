@@ -2682,6 +2682,70 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        
+        PhoneBoxStoragePanel(fg = fg, surface = surface)
+    }
+}
+
+@Composable
+private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reader = remember(context) { com.lyravoxen.android.data.PhoneBoxStorageSnapshotReader(context) }
+    val scope = rememberCoroutineScope()
+    var snapshot by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxStorageSnapshot?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    fun refresh() {
+        if (loading) return
+        scope.launch {
+            loading = true
+            error = ""
+            try {
+                snapshot = withContext(Dispatchers.IO) {
+                    reader.read(com.lyravoxen.android.data.PhoneBoxPerformanceTier.LITE)
+                }
+            } catch (failure: Exception) {
+                error = "Não foi possível consultar o armazenamento: ${failure.message ?: "erro desconhecido"}"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(reader) { refresh() }
+
+    CardPanel(surface) {
+        Text("PHONEBOX • ARMAZENAMENTO", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "PhoneBox Lite usa primeiro o armazenamento interno. A cota é conservadora e mantém espaço livre reservado para o Android.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { refresh() }, enabled = !loading) {
+            Text(if (loading) "Consultando…" else "Atualizar armazenamento")
+        }
+        snapshot?.let { value ->
+            Text("Armazenamento do volume interno: ${android.text.format.Formatter.formatShortFileSize(context, value.totalBytes)}", color = fg, fontSize = 12.sp)
+            Text("Espaço livre agora: ${android.text.format.Formatter.formatShortFileSize(context, value.availableBytes)}", color = fg, fontSize = 12.sp)
+            Text("Reserva protegida: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.reservedFreeBytes)}", color = Muted, fontSize = 11.sp)
+            Text("Cota recomendada PhoneBox Lite: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.recommendedQuotaBytes)}", color = Cyan, fontWeight = FontWeight.Bold)
+            Text(
+                when (value.status) {
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE -> "Pouco espaço livre. Novas cópias devem aguardar liberação de espaço."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.QUOTA_REACHED -> "Cota PhoneBox atingida."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.INTERNAL -> "Armazenamento interno disponível."
+                },
+                color = if (value.status == com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE) MaterialTheme.colorScheme.error else fg,
+                fontSize = 11.sp
+            )
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+        Text(
+            "Esta leitura não varre pastas nem altera arquivos. SD/USB, SAF, catálogo e cópias protegidas serão adicionados nos próximos lotes.",
+            color = Muted,
+            fontSize = 10.sp
+        )
     }
 }
 
