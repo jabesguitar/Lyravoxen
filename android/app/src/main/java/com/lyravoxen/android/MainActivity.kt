@@ -968,7 +968,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             if (removed && offlinePlayingPath == copy.localPath) offlinePlayingPath = null
             requestStatus = if (removed) "Cópia offline removida. O pedido remoto não foi alterado."
                 else "A cópia offline não foi encontrada."
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
             requestStatus = "A remoção não pôde ser confirmada pela leitura estrita do catálogo. Verifique a biblioteca antes de repetir."
@@ -1014,7 +1014,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
             saved.onSuccess { requestStatus = "Cópia offline confirmada; o pedido original foi mantido." }
                 .onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
             requestStatus = "A gravação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
@@ -1034,7 +1034,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
             imported.onSuccess { requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido." }
                 .onFailure { requestStatus = it.message ?: "Não foi possível importar o áudio." }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
             requestStatus = "A importação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
@@ -1054,7 +1054,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             offlineCopies = records
             offlineUnavailableIds = unavailable
             offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
         }
@@ -1113,7 +1113,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             val book = books.firstOrNull { it.slug == bookSlug }
                 ?: error("O livro selecionado não está disponível na versão atual.")
             fetchBibleChapter(bibleVersion, book, chapter)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             bibleStatus = "Não foi possível abrir a referência bíblica: ${error.message ?: "erro desconhecido"}"
         } finally {
@@ -1172,7 +1172,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     is ExternalDesktopCommand.RemoteControl -> sendRemote(command.action)
                 }
                 responded = pending.respond(operation)
-            } catch (error: Throwable) {
+            } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 requestStatus = "Comando externo não concluído; será tentado novamente. ${error.message ?: "erro desconhecido"}"
                 responded = pending.fail(error)
