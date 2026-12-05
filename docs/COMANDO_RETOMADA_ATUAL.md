@@ -432,3 +432,9 @@ Global 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. p
 
 ## Regras de escopo
 APK Android, minSdk 23, JDK17, Kotlin/Compose/Material3, sem APIs pagas/root/Shizuku. Não tocar Windows/Desktop ou main, não fazer merge sem aprovação. Preservar LocalAudioService/MediaSession/ExoPlayer, áudio/fila/letras/cues/Bíblia/Projeção/Pedidos/ACKs/Biblioteca Offline/metadados manuais. Não remover tests/assertions.
+
+
+
+## PR #16 atualizado — CI concluída
+
+PR #16 / run #47542367475 SUCCESS no SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: 196/196 unitários +84/84 instrumentados =280/280; teste IPv6/MAC aprovado. APK 17.748.435 bytes, SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`, quatro ABIs. Artifact APK 15942118892; reports 15941619487. PR #16 continua draft stacked, não mesclar automaticamente.

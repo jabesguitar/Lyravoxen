@@ -4173,3 +4173,9 @@ Feature branch HEAD documental: `6b32ab44e6c646f0953f9511f1cfeb594a77d228`. Buil
 PR #16 (IPv6/MAC) run #47542367475, SHA 57a8c39... . PR #17 (AppGraph process-scoped) latest SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e, runs #47542965994, #47543117160, #47543145556. Preservar todos os runs, não cancelar. AppGraph estabiliza stores/vaults/repositories/remote executor/readiness; consumer loop/handlers ainda ficam na MainActivity, então P0-03 não está concluído.
 
 A regra do usuário é continuar ativamente enquanto CI executa: preservar run, avançar lote independente em branch separada, preparar testes/docs e auditar por SHA. Workflow já usa github.run_id e cancel-in-progress false. Não esperar passivamente, não misturar branches e não creditar código sem peso e gates.
+
+
+
+## PR #16 — redaction IPv6/MAC validada (05/12/2026)
+
+Run #47542367475 SUCCESS no SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec: 196 unitários +84 instrumentados API35 =280/280, zero falhas/erros/skips. Novo teste remove IPv6 comprimido, link-local e MAC com separador ':'/'-'; testes existentes de URL/IPv4/U+202E continuam passando. APK 17.748.435 bytes, SHA-256 1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd, quatro ABIs; artifacts APK 15942118892 e reports 15941619487. PR #16 permanece draft stacked sobre #15.
