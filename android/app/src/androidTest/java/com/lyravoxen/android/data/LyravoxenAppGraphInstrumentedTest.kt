@@ -40,7 +40,8 @@ class LyravoxenAppGraphInstrumentedTest {
     }
 
     @Test
-    fun offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation() = runBlocking {
+    fun offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation() {
+        runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val application = context.applicationContext as LyravoxenApplication
         val graph = application.graph
@@ -67,6 +68,7 @@ class LyravoxenAppGraphInstrumentedTest {
                 assertSame(service, recreatedGraph.offlineLibraryRefreshService)
                 assertSame(service.snapshots, recreatedGraph.offlineLibraryRefreshService.snapshots)
             }
+        }
         }
     }
 
