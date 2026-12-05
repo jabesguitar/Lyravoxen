@@ -983,3 +983,15 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## Checkpoint 05/12/2026 — CI #444 e Guardian
+
+- Progresso global oficial: 62,25%.
+- Crédito funcional desta conversa: +2,50 p.p. (P2-06 +1,00 e P2-05A +1,50, já aceitos).
+- Meta mínima: +5,00 p.p. reais; faltam +2,50 p.p. Não arredondar nem atribuir peso a commit, documentação, CI parcial ou pacote sem peso pré-registrado.
+- CI #444 / run 47534524271 / SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb: SUCCESS; 179 unitários + 78 instrumentados = 257/257, zero failures/errors/skipped. APK 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- #444 não adiciona pontos funcionais novos: o diagnóstico Guardian não tem peso pré-registrado.
+- Próximo lote Guardian integrado no SHA 42aaaa6a: CancellationException repropagada; thresholds OEM API35; listener API36 isolado; snapshot de status previsto; testes unitários/instrumentados. Crédito 0,00 p.p. até critério formal não sobreposto e gate completo.
+- P2-05B permanece proposta de backup ZIP portátil com bytes reais de áudio, peso proposto +2,50 p.p., aguardando aprovação explícita. Não implementar nem creditar antes da autorização.
+- API36 não foi exercitada em #444: o runner foi API35. Manter como pendência até executar em runner API36.
