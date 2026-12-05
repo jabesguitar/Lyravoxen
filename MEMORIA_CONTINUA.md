@@ -4181,3 +4181,10 @@ O teste instrumentado foi ampliado com falha de leitura estrita após commit: di
 Foi corrigida a interpretação inicial de que a tela externa seria somente rail esquerda + painel principal. A rota preferencial em aparelhos que aceitam Activity independente usa `ExternalDesktopActivity` e renderiza `DesktopWorkspace` definido em `data/ExternalDesktopController.kt`: barra superior Lyravoxen/Desktop Space/status, rail esquerda de ícones (Início/Apps/seções), cabeçalho e atalhos rápidos, painel principal contextual com peso 1,7, painel direito permanente Agora/Reprodução com peso 1,0 e dock inferior com menu Iniciar/atalhos/status. O launcher de apps abre a biblioteca de aplicativos instalados.
 
 A rota Presentation de fallback ainda usa o conteúdo desktop fornecido por MainActivity (rail larga + Header/MainPanel), diferente do DesktopWorkspace. Decisão: DesktopWorkspace é o layout canônico e Presentation deverá ganhar paridade visual em lote futuro. Não alegar que já estão iguais. O documento `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` foi corrigido com esquema, breakpoints e a diferença real entre as rotas. Os papéis de parede aprovados permanecem sem alteração.
+
+
+### Registro de checkpoint — PR #21 e layout DesktopWorkspace (05/12/2026)
+
+Estado conferido: PR #21 draft aberto/mergeable, base PR20, head documental `e7c1de5b741196095222a2908a0d231d0193b2a4`; código B mais recente `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI #47554080531 concluiu compilação Kotlin/Compose e estava executando instrumentação API35. Runs #47553953090, #47554011828 e #47554059189 foram preservados, também em instrumentação. Nenhum run verde completo ainda.
+
+A auditoria de UI identificou o layout canônico do app externo como DesktopWorkspace: topbar com logo/status, rail vertical, cabeçalho e cards de atalho, painel central contextual, painel direito Agora/Reprodução e dock inferior/menu Iniciar. O caminho Presentation fallback continua usando a composição MainPanel antiga; paridade visual deve ser tratada em lote próprio. Papéis de parede aprovados sem alterações; PNGs não foram incorporados como binários.
