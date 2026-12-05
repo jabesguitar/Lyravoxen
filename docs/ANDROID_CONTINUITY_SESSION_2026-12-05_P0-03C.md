@@ -68,3 +68,14 @@ HEAD documental antes deste adendo: `c6942941b139b56091656b53c4c71a2711ecafc1`. 
 PR #19 run #47547228903 SUCCESS 274/274; APK 17.748.451 bytes, SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`. PR #15 run #47546190506 SUCCESS 280/280; PR #18 run #47544997754 SUCCESS 273/273; PR #17 run #47543145556 SUCCESS 271/271. Todas permanecem draft; não mesclar.
 
 P0-03D continua não aprovado para código. P2-05B continua aguardando autorização. Próximo candidato técnico é P0-03D Lote A RefreshOfflineLibrary, com matriz de testes pronta. A observação sobre allStrict/ offlineUnavailableIds está documentada e deve ser verificada antes de qualquer refatoração.
+
+
+## HEAD e comando de retomada mais recentes — 05/12/2026
+
+HEAD documental após a sincronização: `b85e66fee36341e29b7d526297e3aa91870bee31`. A fila foi corrigida para indicar PR #19 SUCCESS e o desenho de testes P0-03D Lote A foi publicado. Todos os documentos de continuidade foram atualizados. Nenhum código Android novo foi enviado.
+
+Na próxima sessão, ler também `docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md`. PR #19 run #47547228903 SUCCESS 274/274; PR #15 run #47546190506 SUCCESS 280/280; PR #18 run #47544997754 SUCCESS 273/273; PR #17 run #47543145556 SUCCESS 271/271. Todos drafts.
+
+P1-03/P1-04/P1-05/P2-06/P2-05A já creditados. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p. P0-03D e P2-05B continuam aguardando aprovação explícita para código.
+
+Comando compacto: `CONTINUE LYRAVOXEN ANDROID. Consulte docs/ANDROID_EXECUTION_QUEUE.md, este registro, docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md e docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md. Confira o HEAD real e Actions/PRs. Continue em lotes independentes sem cancelar CI, sem alterar main/Windows, sem recontar P1-03/P1-04/P1-05/P2-06/P2-05A. Solicite autorização explícita antes de implementar P0-03D ou P2-05B. Atualize todos os registros e deixe novo comando integral ao final.`
