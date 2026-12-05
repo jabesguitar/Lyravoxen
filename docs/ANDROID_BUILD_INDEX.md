@@ -2618,3 +2618,9 @@ Head atual `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Novo run #47549874988 (in
 ### PR #20 head #18843e2 — run #47549962870
 
 Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`. Adicionada prova instrumentada de que I/O não executa na main thread. Run #47549962870 em andamento, no setup do emulador. Preservar runs anteriores #47549547728 (eb11e75), #47549593424 (a846e9c), #47549603262 (ee9c013), #47549874988 (cd2fa7f). Nenhum APK/hash do head atual disponível até agora.
+
+
+
+### Falha de JUnit corrigida — PR #20 — 05/12/2026
+
+#47549547728 (eb11e75) e #47549603262 (ee9c013) falharam na instrumentação: JUnit InvalidTestClassError, método `offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation()` deveria retornar void. Causa: expression-body `= runBlocking` no método @Test. Corrigido para block-body com runBlocking interno em ambos os arquivos de teste. Novo head `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 valida. Não contar o pacote como verde até esse run concluir.
