@@ -77,6 +77,7 @@ import com.lyravoxen.android.data.RequestCommandAckPolicy
 import com.lyravoxen.android.data.RequestTokenVault
 import com.lyravoxen.android.data.RemoteControlPinVault
 import com.lyravoxen.android.data.SavedSong
+import com.lyravoxen.android.data.SavedSongIdentityPolicy
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.AudioQueueRestorePolicy
 import com.lyravoxen.android.data.LyricTimingPolicy
@@ -198,6 +199,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var currentAudioPositionMs by remember { mutableStateOf(0L) }
     var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
     var savedSongs by remember { mutableStateOf(emptyList<SavedSong>()) }
+    var editingSavedSongId by rememberSaveable { mutableStateOf<String?>(null) }
     var preparedNextSongs by remember { mutableStateOf(emptyList<PreparedNextSong>()) }
     var busy by remember { mutableStateOf(false) }
     var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
@@ -611,6 +613,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         scope.launch { settingsRepository.updateLocalAudioPlaybackSettings(audioAutoAdvance, audioRepeatMode) }
     }
     fun loadSavedSong(song: SavedSong) {
+        editingSavedSongId = song.id
         title = song.title
         artist = song.artist
         author = song.author
@@ -642,6 +645,21 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 controller.prepare()
             }
         }
+    }
+
+    fun startNewSong() {
+        editingSavedSongId = null
+        title = ""
+        artist = ""
+        author = ""
+        libraryFolder = ""
+        url = ""
+        lyrics = ""
+        lyricCueTimesMs = emptyList()
+        lyricLeadOffsetMs = 0L
+        currentBlock = 0
+        projectedText = "A prévia local aparecerá aqui"
+        remoteStatus = "Novo cadastro de letra. Informe os dados e salve no aparelho."
     }
 
     val bg = if (light) Color(0xFFF1F5FA) else Navy
@@ -1174,7 +1192,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun saveSong(audioUris: String) {
-        val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
+        val id = SavedSongIdentityPolicy.resolve(editingSavedSongId, extractVideoId(url), System.currentTimeMillis())
         scope.launch {
             runCatching {
                 store.save(
@@ -1185,8 +1203,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                         folder = libraryFolder.trim()
                     )
                 )
+                store.all()
             }
-                .onSuccess { savedSongs = store.all(); remoteStatus = "Música salva na biblioteca local." }
+                .onSuccess { refreshedSongs ->
+                    editingSavedSongId = id
+                    savedSongs = refreshedSongs
+                    remoteStatus = "Música salva na biblioteca local."
+                }
                 .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
         }
     }
@@ -1401,7 +1424,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
-                                onLibraryFolderChange = { libraryFolder = it }
+                                onLibraryFolderChange = { libraryFolder = it },
+                                onNewSong = { startNewSong() }
                             
                             )
                         }
@@ -1678,7 +1702,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
-                                onLibraryFolderChange = { libraryFolder = it }
+                                onLibraryFolderChange = { libraryFolder = it },
+                                onNewSong = { startNewSong() }
                             )
                     }
                 }
@@ -1778,7 +1803,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
-                                onLibraryFolderChange = { libraryFolder = it }
+                                onLibraryFolderChange = { libraryFolder = it },
+                                onNewSong = { startNewSong() }
                             )
                 }
             }
@@ -1834,14 +1860,15 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onMovePreparedSong: (Int, Int) -> Unit = { _, _ -> },
     onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
     libraryFolder: String = "",
-    onLibraryFolderChange: (String) -> Unit = {}) {
+    onLibraryFolderChange: (String) -> Unit = {},
+    onNewSong: () -> Unit = {}) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
             queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus,
             lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange,
-            libraryFolder, onLibraryFolderChange)
+            libraryFolder, onLibraryFolderChange, onNewSong)
         Workspace.NEXT -> NextScreen(
             wide, fg, surface, accent, search, onSearch, onCommand,
             preparedNextSongs, onEnqueuePreparedSong, onRemovePreparedSong, onMovePreparedSong, onLoadPreparedSong
@@ -1909,13 +1936,16 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String,
     lyricCueTimesMs: List<Long>, currentAudioPositionMs: Long, lyricLeadOffsetMs: Long,
     onMarkLyricCue: () -> Unit, onClearLyricCues: () -> Unit, onLyricLeadOffsetChange: (Long) -> Unit,
-    libraryFolder: String, onLibraryFolderChange: (String) -> Unit) {
+    libraryFolder: String, onLibraryFolderChange: (String) -> Unit, onNewSong: () -> Unit) {
     var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
     val folders = remember(songs) { LibraryFolderPolicy.folders(songs) }
     val visibleSongs = remember(songs, selectedFolder) { LibraryFolderPolicy.filter(songs, selectedFolder) }
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = onNewSong, modifier = Modifier.testTag("saved-song-new")) { Text("Nova música") }
+        }
         CardPanel(surface) {
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha arquivos MP3, WAV ou outros formatos de áudio compatíveis." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -72,4 +72,27 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals(0L, restored.leadOffsetMs)
         assertEquals("", restored.folder)
     }
+    @Test
+    fun editingLoadedLocalSongKeepsItsIdAndDoesNotDuplicateWhenFolderChanges() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        val original = SavedSong(
+            id = "local-existing",
+            title = "Canção local",
+            artist = "Intérprete",
+            url = "",
+            lyrics = "Verso",
+            updatedAt = 1L,
+            folder = "Culto"
+        )
+        store.save(original)
+        val loaded = store.all().single()
+
+        store.save(loaded.copy(folder = "Jovens"))
+
+        val refreshed = store.all()
+        assertEquals(1, refreshed.size)
+        assertEquals(loaded.id, refreshed.single().id)
+        assertEquals("Jovens", refreshed.single().folder)
+    }
+
 }
