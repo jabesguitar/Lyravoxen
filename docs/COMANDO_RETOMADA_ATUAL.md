@@ -262,3 +262,46 @@ Atualização branch de correção P2-11: HEAD `678d19c24d5fc116b0c1b2ca3442df60
 ## Run PR #15 — acompanhamento obrigatório
 
 Run `47536818016` continua `in_progress`; instrumentação API35 iniciou `2026-12-05T15:35:46Z`. Não cancelar. Não mover head do PR #15 até concluir. Última branch de correção preparada: `draft/android-p2-11-live-frame-snapshot-fix`, SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`; após conclusão, atualizar PR #15 para esse head e rodar CI novamente.
+
+
+# COMANDO DE RETOMADA PARA NOVO CHAT — 05/12/2026
+
+CONTINUE LYRAVOXEN ANDROID A PARTIR DO ESTADO REAL DO GITHUB. NÃO RECOMECE, NÃO REPITA TRABALHO VALIDADO E NÃO CANCELE NENHUMA CI.
+
+REPOSITÓRIO: https://github.com/jabesguitar/Lyravoxen  
+BRANCH PRINCIPAL: `feature/android-foundation`  
+HEAD DOCUMENTAL ATUAL: `6db9f812a32099d5cb5a47eb2143012b22ea024d`  
+ÚLTIMO SHA DE CÓDIGO VALIDADO: `68e69510cef231c56919236535dcf4da5fdd669e`
+
+## PRIMEIRO, CONSULTAR
+1. Ler este arquivo, `docs/ANDROID_CHECKPOINT_ATUAL.md`, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md` e `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`.
+2. Consultar branch HEAD, PR #15 e Actions atuais. Não confiar apenas nos estados escritos aqui.
+3. Confirmar se o run `47536818016` terminou. Na última consulta estava IN_PROGRESS no job de instrumentação API35 iniciado em `2026-12-05T15:35:46Z`. Não cancelar, não fechar e não fazer push no head do PR enquanto estiver ativo.
+
+## RESULTADOS JÁ CONFIRMADOS
+- CI #446 / run `47536014715` SUCCESS no SHA `68e69510cef231c56919236535dcf4da5fdd669e`: 188 unitários + 81 instrumentados API35 = 269/269; zero falhas/erros/skipped.
+- APK artifact `15939930819`: APK interno 17.732.041 bytes, SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports API35 artifact `15939821199`.
+- API36 #1 / run `47536014906` SUCCESS: 4/4 instrumentados Android 16/API36; reports artifact `15939573418`. Não afirmar cobertura de hardware OEM físico além do que o teste provou.
+- `PreparedNextSongStore` já tem leitura estrita e 4/4 testes instrumentados aprovados na #446; não recriar.
+
+## PRÓXIMO LOTE P2-11 EM FILA
+- PR draft #15: https://github.com/jabesguitar/Lyravoxen/pull/15
+- Branch PR original: `draft/android-p2-11-diagnostics-export-2026-12-05`, head `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`.
+- Correções posteriores prontas na branch `draft/android-p2-11-live-frame-snapshot-fix`, head `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: snapshot de frames no instante do export; writer SAF isolado em Dispatchers.IO; testes unitários de UTF-8/fechamento, stream nulo, falha do provider e cancelamento; teste instrumentado com URI real MediaStore/ContentResolver.
+- Depois que #47536818016 terminar, auditar seus XMLs e APK. Então avançar a branch do PR #15 para o head `678d19c...` (fast-forward descendente do head original), deixando o PR rodar novamente. Não mesclar até a segunda CI passar e a matriz SAF estar coberta.
+- Testes SAF restantes: cancelamento do seletor, destino sem output stream, erro durante escrita, arquivo JSON íntegro, inspeção do conteúdo exportado. Verificar que nenhum dado privado está no JSON.
+
+## REGRAS FIXAS
+- Se qualquer CI estiver ativa, preservar sua execução. Trabalhar em outra branch independente, preparar testes e documentação; só atualizar a branch do CI depois de encerrar.
+- Não retirar testes/assertions nem enfraquecer critérios. Não declarar sucesso sem XMLs e artefatos auditados.
+- Não misturar desktop Windows; escopo desta branch é APK Android, minSdk 23, JDK17, Kotlin, Compose/Material3, sem root/Shizuku/APIs pagas. Preservar Media3/MediaSession e dados existentes.
+- Sugestões não são aprovadas sem confirmação. P2-05B (ZIP portátil com bytes reais de áudio, peso proposto +2,50 p.p.) aguarda autorização explícita; não implementar nem contabilizar antes dela.
+- P2-11 é proposta em PR draft, sem peso pré-registrado e sem crédito; não mesclar sem revisão/consentimento.
+
+## MÉTRICA REAL
+- Global: 62,25%.
+- Crédito funcional desta conversa: +2,50 p.p. já aceitos (P2-06 +1,00; P2-05A +1,50).
+- Piso solicitado: +5,00 p.p. reais; faltam +2,50 p.p. Não fabricar percentual, não creditar Guardian, docs, commits, CI parcial ou pacote sem peso pré-registrado e gates completos.
+
+## AO FINAL DO PRÓXIMO CICLO
+Auditar todas as execuções e artefatos, atualizar `docs/ANDROID_CHECKPOINT_ATUAL.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`. Confirmar HEAD real e entregar novo comando de retomada completo.
