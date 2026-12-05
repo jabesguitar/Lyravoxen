@@ -4909,3 +4909,16 @@ PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/31
 
 ### Métrica oficial
 62,25% global Android continua sendo o último percentual validado. Os lotes DeX/PhoneBox desta rodada não têm pesos individuais pré-registrados e aprovados, então não atribuir pontos retroativamente. A meta de 70% permanece pendente de critérios ponderados aprovados; não declarar 70% por contagem de PRs ou testes.
+
+
+## Gate #608 aprovado — PR59 PBOX-6C-F — 05/12/2026
+
+- Run #608 / 47576862574 SUCCESS no SHA a1833fb5a6863a90a55be37ff6467c9825f031bb.
+- XML: 250 unitários + 113 instrumentados = 363/363; zero failures, errors e skipped.
+- APK debug 17.830.470 bytes; SHA-256 772f554436fcb93b1571023b0aca9e7e2920e1f8ddfa4687f66f911dc2cfb804.
+- Staging promotion policy validada em CI; exige tamanho completo, hash correspondente, fsync, sessão autenticada, destino com permissão e promoção atômica. Não faz I/O nem transfere arquivos.
+- PR59 segue draft, sem merge.
+
+### Ainda pendente
+- PR60 #610 / 47577181472: compilação passou, instrumentação em andamento.
+- PR58 #611 / 47577520877: fila/compilação em andamento após correção dos asserts Compose.
