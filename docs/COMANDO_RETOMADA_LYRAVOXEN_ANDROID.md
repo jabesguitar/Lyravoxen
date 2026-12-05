@@ -1963,3 +1963,8 @@ REGRAS: executar em lotes duplos de duas tarefas relacionadas; validar separadam
 Commit de código `983cb7062a8ad25e85ec0b7793704ae3bb5140d3` adiciona `SavedSongIdentityPolicy`, estado `editingSavedSongId`, ação `Nova música`, quatro testes unitários de identidade e teste instrumentado que edita música local sem URL mantendo um único ID e atualizando pasta. CI #436 run `47524083268` está IN_PROGRESS no SHA acima; não fazer push de código até terminar.
 
 Auditoria pós-commit encontrou mais um caso que precisa ser coberto antes de aceitar P2-06: `loadPreparedNextSong(song)` (MainActivity.kt, perto da linha 1255) preenche uma nova música da fila, mas ainda não limpa `editingSavedSongId`. Se o usuário carregar uma música salva para edição e, em seguida, carregar outra da fila Próxima, o próximo salvamento pode sobrescrever a música antiga. Corrigir após #436 terminar, adicionando `editingSavedSongId = null` em `loadPreparedNextSong`, e teste que prova que carregar item preparado abandona o modo edição anterior. `startNewSong()` já limpa o ID explicitamente. Não creditar P2-06 até validar ambos os caminhos.
+
+
+## Caso adicional do estado de edição — exclusão da música carregada — 05/12/2026
+
+Na próxima correção de estado P2-06, cobrir também `deleteSavedSong(song)`: se `editingSavedSongId == song.id`, limpar o modo de edição e o formulário (reutilizar `startNewSong()` após exclusão confirmada). Caso contrário, salvar depois de excluir pode recriar involuntariamente a música removida. Teste obrigatório: carregar música A, excluir A, iniciar/salvar música nova B e confirmar que A não reaparece nem é sobrescrita. Corrigir junto com `loadPreparedNextSong` limpando o ID de edição. Não fazer push enquanto CI #436 estiver ativa.
