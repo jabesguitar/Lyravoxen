@@ -35,7 +35,10 @@ internal fun OfflineLibraryScreen(
     playingPath: String?,
     onPlay: (OfflineRequestCopy) -> Unit,
     onRemove: (OfflineRequestCopy) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onExportToPhoneBox: (OfflineRequestCopy) -> Unit = {},
+    exportingRequestId: String = "",
+    exportStatus: String = ""
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -49,6 +52,7 @@ internal fun OfflineLibraryScreen(
             style = MaterialTheme.typography.bodySmall
         )
         TextButton(onClick = onRefresh) { Text("Atualizar biblioteca") }
+        if (exportStatus.isNotBlank()) Text(exportStatus, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
         if (warning.isNotBlank()) {
             Text(
                 text = "Atenção: $warning. Os arquivos preservados não foram descartados.",
@@ -97,6 +101,7 @@ internal fun OfflineLibraryScreen(
                                 Button(onClick = { onPlay(entry) }, enabled = exists, modifier = Modifier.weight(1f)) {
                                     Text(if (playingPath == entry.localPath) "Tocando" else "Tocar")
                                 }
+                                OutlinedButton(onClick = { onExportToPhoneBox(entry) }, enabled = exists && (exportingRequestId.isBlank() || exportingRequestId == entry.requestId)) { Text(if (exportingRequestId == entry.requestId) "Exportando…" else "SD / USB") }
                                 OutlinedButton(onClick = { onRemove(entry) }) { Text("Remover") }
                             }
                         }
