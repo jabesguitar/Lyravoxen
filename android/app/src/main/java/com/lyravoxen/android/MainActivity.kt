@@ -2798,6 +2798,26 @@ private fun PhoneInputControllerPanel(
             }
             OutlinedButton(onClick = { focusedSection = (focusedSection + 1) % sections.size }) { Text("Área →") }
         }
+        Text("PONTEIRO DO CELULAR", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Arraste para mover o cursor no Desktop Space. Toque para selecionar itens da barra lateral do Lyravoxen.", color = Muted, fontSize = 11.sp)
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.fillMaxWidth().height(118.dp)
+                .background(Color(0xFF0A1A2B), RoundedCornerShape(14.dp))
+                .border(1.dp, Cyan.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                .clickable { ExternalDesktopActionBus.dispatch(ExternalDesktopAction.ClickPhonePointer) }
+                .pointerInput(Unit) {
+                    detectDragGestures { change, amount ->
+                        change.consume()
+                        ExternalDesktopActionBus.dispatch(
+                            ExternalDesktopAction.MovePhonePointer(
+                                amount.x / size.width.toFloat() * 0.9f,
+                                amount.y / size.height.toFloat() * 0.9f
+                            )
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) { Text("⌖  TOUCHPAD", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
         Text("TECLADO DO CELULAR", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         OutlinedTextField(
             value = query,
