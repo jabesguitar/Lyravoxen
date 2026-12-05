@@ -122,12 +122,12 @@ class OfflineLibraryMutationServiceInstrumentedTest {
     }
 
     @Test
-    fun catalogReadbackFailureAfterCommitReturnsRecoveryRequiredAndPreservesAudio() = runBlocking {
+    fun readbackFailureKeepsCommittedAudio() = runBlocking {
         val root = File(targetContext.filesDir, "offline-requests")
         root.deleteRecursively()
         val uri = fixtureUri()
         val dispatchCount = java.util.concurrent.atomic.AtomicInteger()
-        val corruptBeforeReadbackDispatcher = object : CoroutineDispatcher() {
+        val faultDispatcher = object : CoroutineDispatcher() {
             override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
                 Thread({
                     if (dispatchCount.incrementAndGet() == 2) {
@@ -146,7 +146,7 @@ class OfflineLibraryMutationServiceInstrumentedTest {
         val service = OfflineLibraryRefreshService(
             OfflineRequestStore(targetContext),
             processScope,
-            corruptBeforeReadbackDispatcher
+            faultDispatcher
         )
         try {
             val result = service.importAudio("readback-failure", "Bytes preservados", uri, 14)
