@@ -2738,3 +2738,8 @@ Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais 
 ## Regra ampliada de integridade da biblioteca — 05/12/2026
 
 A proteção contra JSON local corrompido deve cobrir **todas as mutações**, não apenas importação: `save()`, `delete()` e `mergeBackup()` devem usar leitura estrita e abortar diante de parse inválido, IDs duplicados ou estrutura inconsistente. A leitura permissiva que devolve `emptyList()` não pode ser caminho de escrita. A UI deve apresentar erro visível sem alegar biblioteca vazia nem apagar o conteúdo. Testes instrumentados devem confirmar que salvar, excluir e importar backup com biblioteca corrompida falham e preservam a string persistida byte a byte. `all()` deve propagar o erro ou retornar estado explícito de falha para a interface, nunca esconder corrupção como lista vazia.
+
+
+## Auditoria adicional P2-06 — edição de música sem duplicação — 05/12/2026
+
+A política e o filtro de pastas já existem, mas a revisão do fluxo de edição encontrou um critério ainda não comprovado: `loadSavedSong(song)` preenche os campos, porém `saveSong()` escolhe o ID novamente por `extractVideoId(url)` ou `local-${System.currentTimeMillis()}`. Para músicas locais sem URL do YouTube, salvar após carregar cria um ID novo e pode duplicar o registro em vez de atualizar a música existente. Não creditar P2-06 ainda. Próximo ajuste após #435: manter `editingSavedSongId` ao carregar uma música, reutilizar esse ID ao salvar, oferecer/garantir ação explícita de iniciar uma nova música que limpe o ID de edição e testar edição de música sem URL (mesmo ID, uma única linha, pasta atualizada) e edição de música com URL. O filtro/política de pastas já existentes não deve ser recriado.
