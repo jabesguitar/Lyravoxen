@@ -213,3 +213,14 @@ Os workflows .github/workflows/android-build.yml e android-api36-thermal.yml for
 PR #15 run #47546190506 SUCCESS no SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac. XMLs auditados: 196/196 unitários +84/84 instrumentados API35 =280/280, zero failures/errors/skipped. A correção da tag workspace-help no FilterChip compacto validou o teste UI sem remover assertions. SAF ContentResolver/MediaStore test também está incluído no conjunto instrumentado.
 
 APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, SHA-256 2b824c39e70f4aa70ea9c908a64fa6443cdedfa6405a3b511f43dd0b827026d0. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15944026247. PR #15 continua draft e não deve ser mesclado sem aprovação explícita do escopo. P2-11 não tem peso funcional pré-registrado; crédito continua zero.
+
+
+
+## P0-03C — falha identificada, teste atualizado para coordinator process-scoped (05/12/2026)
+
+- PR #19 run #47546388367 falhou somente na instrumentação: 191/191 unitários passaram; 82/83 instrumentados passaram; 1 falhou em DesktopWorkspaceInteractionInstrumentedTest.offlineSaveCommandSurvivesUntilTheProcessConsumerStarts.
+- Causa: teste legado chamava ExternalDesktopActionBus.receive() diretamente, mas P0-03B já atribuiu o consumo ao DesktopCommandCoordinator process-scoped. Além disso, o teste usava runTest/timeout virtual, enquanto o coordinator usa Dispatchers.Default real.
+- Correção em SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f: teste observa pendingCommands do coordinator real, marca requests readiness, usa timeout real, valida comando e responde para ACK. Não removeu assertions nem cobertura.
+- PR #19 atualizado para SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; nova CI #47547228903 QUEUED na última consulta.
+- O código catch Throwable -> Exception permanece; CancellationException propaga e Error fatal não é absorvido.
+- PR #19 continua draft. Nenhum crédito funcional atribuído.
