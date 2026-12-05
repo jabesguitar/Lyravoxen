@@ -189,3 +189,9 @@ Run #47550293541 terminou SUCCESS. Relatórios baixados e parseados: 191 unitár
 ### Auditoria SAF Lote B
 
 Picker de importação já usa `OpenDocument()` e tenta `takePersistableUriPermission`, mas ignora falha via `runCatching`. Lote B precisa tornar grant explícito antes de mover leitura para processScope e testar Activity recreation/perda de grant. Detalhe em `ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
+
+
+
+### Teste de falha WorkManager adicionado — 05/12/2026
+
+Novo teste `workerRetriesCorruptCatalogAndPreservesRecoverableAudioBytes` no PR #20: com JSON de catálogo corrompido, o Worker deve retornar RETRY, preservar o arquivo de áudio byte a byte e manter o catálogo para recuperação. Novo head `352acd2c680b890755044cea10076f8fd8456888`; run correspondente ainda aguardando aparecer/ser validado. A expectativa passa a 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped; confirmar apenas pelo relatório real.
