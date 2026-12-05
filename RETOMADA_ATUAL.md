@@ -3104,3 +3104,32 @@ O `DesktopLayoutProfile` principal usa compact abaixo de 900 dp de largura ou 54
 - PR #21 head documental: `251496885cd51e1a8da6e9038ddc0fb19028e73c`; último SHA de código B permanece `4b93e931c8c64378fcc303e48ae1d8021243f5a2`.
 - Documento DeX agora também registra paleta atual fonte-backed do DesktopWorkspace: fundo #071321, superfície #102338, elevada #18334D, acento #55D9E8, texto #F2F7FC e secundário #A5B8CA. Esses são valores atuais do código, não nova aprovação de cores. Papéis de parede aprovados permanecem separados e ainda não foram embutidos como PNGs.
 - Runs #47553953090, #47554011828, #47554059189 e #47554080531 continuam em instrumentação API35 no último poll; nenhum resultado final ainda.
+
+
+## CHECKPOINT DE CONTINUIDADE — DeX aplicativos externos + Lote B — 05/12/2026
+
+### Requisito novo confirmado
+O Desktop Space deve permitir abrir aplicativos Android externos (exemplos: YouTube, Chrome/navegador Google, WhatsApp), com catálogo geral de aplicativos lançáveis, busca e acesso a todos os possíveis. Não limitar a uma lista fixa. Os papéis de parede aprovados continuam preservados; não reabrir essa decisão.
+
+### Auditoria do código já existente
+- `InstalledAppCatalog` descobre Activities MAIN/LAUNCHER, sem QUERY_ALL_PACKAGES.
+- `ExternalDisplayAppLauncher` valida Activity e tenta launch no display externo via ActivityOptions.setLaunchDisplayId, respeitando FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e preflight de segurança.
+- `ExternalDesktopActivity` carrega apps em Dispatchers.IO e usa perfil de desempenho para cache/preload de ícones.
+- `DesktopWorkspace` já possui biblioteca, busca, menu Iniciar e callbacks de lançamento.
+- O WindowManager do Android controla janelas, minimização e troca de tarefas de apps terceiros. Não é possível prometer janela redimensionável em todo aparelho nem embutir genericamente qualquer app dentro de Compose.
+- Falta projetar/testar fallback quando launch externo for UNSUPPORTED/BLOCKED, mais cobertura de catálogo/launcher e homologação física OEM.
+- Plano: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`.
+
+### Lote B — CI mais recente e correção
+- Código B anterior: `4b93e931c8c64378fcc303e48ae1d8021243f5a2`.
+- Run #47554080531 terminou FAILURE: compilação principal/Kotlin passou; instrumentação falhou em `:app:dexBuilderDebugAndroidTest` por nome de arquivo synthetic gerado pelo D8 exceder limite do filesystem (`File name too long`). Não foi falha de assertion/runtime.
+- Commit corretivo: `8f4cf0c7393d20fbb4bcdeb0e3bcf2ab5088cc98`, encurtando nome do teste para `readbackFailureKeepsCommittedAudio` e dispatcher local para `faultDispatcher`. Ainda aguarda run que valide esse SHA; não declarar CI verde nem APK.
+- Artifact de relatórios do run #47554080531: #15947116888, SHA-256 ZIP `95525bcdc6adde52226249b2835e366fc9de967fde5c412ffe1ced79cee50ccd`. Não houve APK.
+- PR #21 permanece draft conforme estado previamente registrado; não mesclar.
+
+### Próximas ações
+1. Verificar que Actions iniciou para SHA 8f4cf0c; acompanhar até final, ler logs/XMLs e confirmar se D8 passa.
+2. Se outro nome de classe sintética exceder limite, reduzir nomes longos de teste/lambdas sem remover assertions.
+3. Fechar B somente após unitários + instrumentação + APK + hash verificável.
+4. Preparar DEX-APP-1 para testes do catálogo/launcher e DEX-APP-2 para fallback; pedir autorização específica antes do código desses lotes.
+5. Preservar a composição canônica DesktopWorkspace e a paridade Presentation como lote separado.
