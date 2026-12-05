@@ -1228,3 +1228,28 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 
 O SHA 42aaaa6a precisa de CI integral própria; #444 não valida esse lote. Runner #444 usa API35; API36 precisa de runner correspondente antes de declarar cobertura efetiva.
 Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Guardian recebe 0,00 p.p. até peso formal e gate. P2-05B (+2,50 p.p. propostos) aguarda autorização explícita.
+
+
+## Próximo fluxo candidato — P2-11 diagnóstico local exportável (preparação durante CI #446/#API36)
+
+**Estado:** requisito existente no roadmap, parcialmente implementado; não iniciado novo código neste checkpoint. Sem peso individual pré-registrado e sem crédito até reconciliação formal da métrica.
+
+### Lote A — relatório estruturado, agregado e privado
+- Reutilizar AndroidDisplayDiagnostics para dados de dispositivo/USB/displays; não duplicar detecção de display.
+- Agregar, em schema versionado, estado de energia/térmico disponível, contadores FrameHealth já existentes e resumo seguro de ApplicationExitInfo (API30+).
+- Não incluir PIN, tokens, endereço remoto, URL de pedidos, conteúdo de pedidos, títulos/intérpretes/letras, cues, audioUris, nomes de arquivos de mídia ou traces completos.
+- Diferenciar explicitamente “não suportado”, “indisponível” e “não coletado”; não converter falta de API em valor zero ou capacidade falsa.
+- Preservar disclaimers atuais de USB-C/DP Alt Mode/DisplayLink e não afirmar compatibilidade física sem prova.
+
+### Lote B — exportação controlada por SAF
+- Acrescentar ação “Exportar relatório” na seção Ajuda/Diagnóstico, reutilizando ActivityResultContracts.CreateDocument para application/json.
+- Gerar snapshot no momento do clique; escrita em ContentResolver.openOutputStream dentro de Dispatchers.IO; fechamento de stream em finally.
+- Cancelamento do seletor não cria arquivo; falha do provider apresenta erro; não enviar automaticamente nem abrir compartilhamento externo.
+- Manter “Copiar relatório” existente; nenhuma permissão ampla de armazenamento.
+- Limitar o relatório a tamanho pequeno e estável; incluir schemaVersion e timestamp, sem dados de conteúdo pessoal.
+
+### Aceitação proposta
+- Unitários: schema, campos permitidos, redaction deny-list, compatibilidade API23–29/30+, valores ausentes e versão.
+- Instrumentados: refresh, CreateDocument cancelado, escrita real JSON, provider sem stream, IOException, lifecycle e ausência de vazamento de conteúdo.
+- Inspecionar o arquivo exportado byte a byte e provar que nenhuma chave sensível/conteúdo privado está presente.
+- Só depois de reconciliação e pré-registro explícito do peso, implementação completa, CI integral, XMLs, APK e SHA-256 do mesmo SHA poderá receber crédito.
