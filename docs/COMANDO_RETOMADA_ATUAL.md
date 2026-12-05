@@ -333,3 +333,11 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - Revisão de handlers P0-03: openRequest é efeito ACTION_VIEW e deve virar evento de navegação consumido por Activity; prepare/add queue dependem de address/PIN Compose e devem usar settings/vault sem expor PIN em DesktopUiState; play/remove offline dependem do MediaController da MainActivity e devem usar gateway process-scoped para a mesma LocalAudioService/MediaSession; Bíblia pode migrar como repository de domínio. Detalhes em P0-03 audit branch, commit `482e66a7c1facdddac027068016477b3f7de743b`.
 
 - Atualização incremental #449 / run 47538735229: checkout, JDK17, SDK/emulador, Gradle, compilação Kotlin/Compose e testDebugUnitTest terminaram SUCCESS. Etapa instrumentada API35 está em execução; APK e reports pendentes. Não declarar gate integral até conclusão e XMLs.
+
+
+## Atualização mais recente — #449/#450
+
+- #449 / 47538735229 SUCCESS no SHA f03651e30f27f1408bdae9ce6d61086df3ff497a: 195 unit +83 instrumentados API35 =278/278; APK 17.748.434 bytes, SHA-256 0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9; artifacts APK 15940477629, reports 15941200792.
+- PR #15 head atual d4d7d02e39db28d552750c76ac626907f5c52594; CI #450 / run 47539562744 IN_PROGRESS. Aguardar e auditar XMLs, APK, hash e ABIs.
+- #450 adiciona redaction de URL/IPv4 nos campos textuais do diagnóstico, mantendo Unicode/enum/source hardening.
+- Próxima frente P0-03: branch draft/android-p0-03-appscope-command-owner-audit, commit 7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8; documentação detalha AppGraph/Coordinator e handlers. Não misturar com P2-11.
