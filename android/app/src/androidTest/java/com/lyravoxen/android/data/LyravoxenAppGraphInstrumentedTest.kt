@@ -50,6 +50,7 @@ class LyravoxenAppGraphInstrumentedTest {
         assertSame(graph.offlineRequestStore, application.graph.offlineRequestStore)
         assertSame(graph.desktopCommandReadiness, application.graph.desktopCommandReadiness)
         assertSame(graph.desktopCommandConsumer, application.graph.desktopCommandConsumer)
+        assertSame(graph.desktopCommandCoordinator, application.graph.desktopCommandCoordinator)
         assertSame(graph.remoteControlCommandExecutor, application.graph.remoteControlCommandExecutor)
     }
 }

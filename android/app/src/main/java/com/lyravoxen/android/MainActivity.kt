@@ -234,7 +234,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val requestStore = appGraph.cloudRequestStore
     val preparedNextStore = appGraph.preparedNextSongStore
     val desktopCommandReadiness = appGraph.desktopCommandReadiness
-    val desktopCommandConsumer = appGraph.desktopCommandConsumer
     val offlineRequestStore = appGraph.offlineRequestStore
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
