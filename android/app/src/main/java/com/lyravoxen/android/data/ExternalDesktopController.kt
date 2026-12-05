@@ -1232,7 +1232,7 @@ private fun PhoneBoxDesktopPanel(
     val result by produceState<PhoneBoxDesktopSnapshot?>(initialValue = null, reader) {
         value = withContext(Dispatchers.IO) { reader.read(PhoneBoxPerformanceTier.LITE) }
     }
-    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("PHONEBOX LITE", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         Text("Armazenamento interno com cota conservadora. O catálogo mostra metadados verificados; arquivos originais e permissões externas continuam protegidos.", color = muted, fontSize = 10.sp)
         if (result == null) {
