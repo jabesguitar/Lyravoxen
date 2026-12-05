@@ -4027,3 +4027,13 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Workflow API36 Thermal / run 47536014906: IN_PROGRESS, compilação em execução na última consulta.
 - Concurrency groups separados; não enviar commits de código até ambos terminarem. Documentação atualizada sem alterar paths de workflow.
 - P2-11 diagnóstico local exportável foi preparado como próximo fluxo candidato em dois lotes, sem implementação nem peso individual/crédito. P2-05B matriz de backup com mídia real está detalhada, ainda aguardando aprovação explícita.
+
+
+## Registro cronológico — 05/12/2026 — #446 e API36 #1 aprovadas
+
+- #446: SHA 68e69510cef231c56919236535dcf4da5fdd669e; 188 unitários + 81 instrumentados API35 = 269/269; APK 17.732.041 bytes; SHA-256 7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- API36 #1: 4/4 testes instrumentados AndroidPowerMonitorInstrumentedTest em Android 16/API36. Não equivale a teste físico de todos os OEMs.
+- Artifacts: APK 15939930819, reports API35 15939821199, reports API36 15939573418.
+- Guardian técnico não tem peso funcional pré-registrado; sem crédito adicional.
+- P2-11 em PR draft #15, branch isolada, allow-list + SAF; run #47536818016 ativa na última consulta. Sem merge/crédito.
+- Global 62,25%; conversa +2,50 p.p.; restam +2,50 p.p. P2-05B continua sem aprovação explícita.
