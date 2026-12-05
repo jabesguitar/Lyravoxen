@@ -4300,3 +4300,7 @@ Antes de escolher o próximo lote, consultar docs/ANDROID_EXECUTION_QUEUE.md. Es
 ## Memória cronológica — 05/12/2026 — P0-03C validado
 
 PR #19 / run #47547228903 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f SUCCESS. 191 unitários +83 instrumentados API35=274/274; zero failures/errors/skips. APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs. P0-03C não tem peso funcional. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P0-03D continua proposta não aprovada; inventário source-backed em docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md. P2-05B aguarda aprovação. Comando integral em docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md.
+
+## Registro cronológico — 05/12/2026 — revisão do backlog
+
+P0-03C run #47547228903 SUCCESS 274/274; APK SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P1-03 e P1-04 já aceitos/creditados na CI #421; P1-05/P2-06/P2-05A também aceitos. Não reimplementar/recontar. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Próximo candidato P0-03D Lote A RefreshOfflineLibrary, documentado em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, ainda não aprovado para implementação. P2-05B aguarda autorização.
