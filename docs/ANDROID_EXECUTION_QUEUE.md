@@ -338,3 +338,13 @@ Complemento: avaliar `libtaskbar` (Apache-2.0, leve, mas requer HOME role + Deve
 
 
 Prioridade técnica adicional: avaliar Activity `CATEGORY_SECONDARY_HOME` para o DesktopWorkspace como launcher secundário nativo por display (Android 10+, quando OEM habilita system decorations). Prototipar separado e preservar fallback Presentation/ExternalDesktopActivity. Activity precisa permitir múltiplas instâncias; sistema/OEM controla seleção e elegibilidade. Referência AOSP no documento de pesquisa.
+
+
+## DEX-PLATFORM-0 — primeiro spike implementado
+
+- PR #22 draft: https://github.com/jabesguitar/Lyravoxen/pull/22
+- Branch `draft/android-desktop-platform-secondary-home`, stacked sobre PR #21.
+- Alias CATEGORY_SECONDARY_HOME → ExternalDesktopActivity; sem CATEGORY_HOME; launchMode target singleTop.
+- Teste instrumentado de Manifest cobre descoberta/target/exported/launchMode/isolamento do HOME primário.
+- Documento de spike: `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`.
+- Aguardar CI, emulador secundário com system decorations e aparelhos físicos antes de expandir.
