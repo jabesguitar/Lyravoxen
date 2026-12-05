@@ -364,3 +364,23 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 NÃO PARE O TRABALHO SÓ PORQUE UMA CI, BUILD OU BRANCH ESTÁ EM EXECUÇÃO. CI NÃO É UM BLOQUEIO PARA A CONVERSA. Preserve o run ativo e continue em paralelo: crie/retome uma branch independente, avance um lote sem dependência do primeiro, prepare código/testes/documentação e deixe a próxima tarefa pronta. Não cancele, não substitua e não apague execução anterior. Os workflows Android usam concurrency group exclusivo por `github.run_id` com `cancel-in-progress: false`, impedindo que novo push cancele um run ativo. Cada run valida o SHA que o iniciou; não atribua resultado de um SHA a outro. Se houver conflito real ou dependência entre lotes, isole o trabalho e continue em outro componente. Só aguarde quando a ação seguinte depender tecnicamente do resultado; enquanto isso, produza trabalho independente. Ao final, registre SHAs, runs, resultados, artefatos, decisões, pendências e comando para o próximo chat.
 
 Estado atual: PR #15 run #47542067340 QUEUED após correção do import Compose waitUntil; feature SHA `fc229d3f9142bc656ce821b221bc4b06bd371bbc`, com build #47541989216 e API36 #47541989252 em andamento na última consulta. P2-11 run #47537861565 aprovado: 194/194 unitários +83/83 instrumentados, APK SHA `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`.
+
+
+
+## RETOMADA ATUAL — EXECUÇÃO PARALELA SEM BLOQUEIO (05/12/2026)
+
+Comece lendo `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`, `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`, este comando, `docs/ANDROID_CHECKPOINT_ATUAL.md`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`. Não descarte ideias antigas; diferencie decisão do usuário de proposta do assistente.
+
+Não pare porque existe CI/branch ativa. Preserve os runs atuais e continue outro lote em branch independente. Não aguarde passivamente. Workflows foram alterados no commit `fc229d3f9142bc656ce821b221bc4b06bd371bbc`: concurrency group usa `github.run_id` e `cancel-in-progress: false`, impedindo cancelamento de run ativo por push posterior.
+
+Runs em andamento na última consulta:
+- APK feature: #47541989216, SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc.
+- API36 feature: #47541989252, mesmo SHA.
+- PR #15 P2-11: #47542067340, SHA 051aa896bc7acd16f332e073b5c31c4a8507c3fc.
+- PR #16 IPv6/MAC: #47542367475, SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec.
+
+PR #15: https://github.com/jabesguitar/Lyravoxen/pull/15
+PR #16 stacked draft: https://github.com/jabesguitar/Lyravoxen/pull/16
+PR #16 adiciona redaction de IPv6/MAC e teste de regressão; não mesclar automaticamente. Auditar todos os runs por SHA, XML, logs, artefatos, APK/hash/ABIs. Continuar preparando trabalho independente enquanto eles executam.
+
+HEAD documental feature branch: `b5dfdea707066529c120b1f780b765f96a0f1cf4`. Último código/workflow feature testado pelos runs #419: `fc229d3f9142bc656ce821b221bc4b06bd371bbc`.

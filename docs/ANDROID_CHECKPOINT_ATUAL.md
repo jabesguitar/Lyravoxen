@@ -385,3 +385,13 @@ P2-11 run #47537861565, SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: SUCCESS;
 Run #47540358905 no SHA `bb03a5f38895cf2504c98a1702922b1bf401a2d3` falhou em compilação AndroidTest por import inexistente `androidx.compose.ui.test.waitUntil`. Corrigido sem remover teste/assertion no commit `051aa896bc7acd16f332e073b5c31c4a8507c3fc`; CI PR #15 #47542067340 estava QUEUED na última consulta.
 
 Política CI: commit `fc229d3f9142bc656ce821b221bc4b06bd371bbc` mudou workflows para concurrency key com github.run_id e cancel-in-progress false. Build #47541989216 e API36 #47541989252 foram iniciados em paralelo e estavam IN_PROGRESS. Continuar trabalhando em lote independente, sem aguardar passivamente.
+
+
+
+## Novo checkpoint — ledger integral e fila paralela (05/12/2026)
+
+Ledger mestre criado em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`; inclui requisitos desde o início, tecnologias, distinção entre decisões e propostas, critérios e política de execução paralela. Atualizado índice em `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`.
+
+O usuário reiterou: não interromper progresso por CI ou branch ativa; preservar a execução existente e avançar em paralelo em branch independente. Workflows agora usam run_id e cancel-in-progress false (commit fc229d3...).
+
+Runs #47541989216 (APK feature), #47541989252 (API36), #47542067340 (PR15) e #47542367475 (PR16) estavam IN_PROGRESS na última consulta. PR16 é um stacked draft que testa remoção de IPv6/MAC de labels de diagnóstico. Não fazer merge.

@@ -4139,3 +4139,15 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 O usuário determinou que a existência de CI/branch em execução nunca deve interromper o progresso da conversa. Não cancelar a execução ativa, mas trabalhar em paralelo em branch independente, preparar o próximo lote, testes e docs. Workflows Android alterados no commit fc229d3f9142bc656ce821b221bc4b06bd371bbc: concurrency group inclui github.run_id e cancel-in-progress false. Isso impede cancelamento de run ativo por novo push. Cada run testa SHA exato e deve ser auditado individualmente. Não esperar passivamente, não fingir resultados, não misturar commits/branches e só aguardar quando houver dependência técnica real.
 
 P2-11 run #47537861565 SUCCESS em SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194/194 unitários +83/83 instrumentados API35, incluindo 2/2 AndroidSupportDiagnosticsInstrumentedTest e URI MediaStore/ContentResolver real. APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou por import Compose waitUntil inexistente; corrigido sem retirar testes em 051aa896bc7acd16f332e073b5c31c4a8507c3fc; CI #47542067340 pendente. Métrica permanece 62,25%, conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito e P2-05B aguarda autorização.
+
+
+
+## Registro cronológico — continuidade sem interrupção e ledger integral (05/12/2026)
+
+Foi criado `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md` para consolidar requisitos e ideias do usuário desde o início, tecnologias avaliadas, decisões versus propostas, validação e regras operacionais. `docs/ANDROID_USER_REQUIREMENTS_MASTER.md` agora aponta para esse ledger. Preservar os registros históricos existentes; não substituir o arquivo cronológico extenso.
+
+O usuário esclareceu a regra de execução: não parar quando CI/branch estiver ativa. Manter a execução anterior intacta e continuar trabalho independente em branch separada; preparar o próximo lote sem esperar passivamente. Workflows Android no commit `fc229d3f9142bc656ce821b221bc4b06bd371bbc` usam concurrency group com `github.run_id` e `cancel-in-progress: false`.
+
+Estado conferido: feature docs HEAD `b5dfdea707066529c120b1f780b765f96a0f1cf4`; runs #47541989216 (APK) e #47541989252 (API36) sobre SHA fc229d3... IN_PROGRESS; PR #15 run #47542067340 sobre SHA 051aa896... IN_PROGRESS; PR #16 run #47542367475 sobre SHA 57a8c39... IN_PROGRESS. PR #16 é stacked draft sobre PR #15, sem merge automático.
+
+P2-11 run #47537861565 continua evidência verde no SHA 678d19c...: 194 unitários +83 instrumentados, APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou somente na compilação AndroidTest pelo import Compose waitUntil inexistente; commit 051aa896... removeu somente o import inválido, sem remover teste/assertions. PR #16 acrescenta remoção de IPv6 e MAC dos rótulos; aguardando CI. Global 62,25%, crédito funcional conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito, P2-05B aguarda aprovação.
