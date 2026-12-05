@@ -2454,3 +2454,14 @@ APK ZIP: 17.036.674 bytes, SHA-256 `96b17e0242f4906a596955249e1dd2169cc21dc5e1e5
 | #448 / 47537861565 | 678d19c24d5fc116b0c1b2ca3442df60426c5c6e | IN_PROGRESS | pending | pending | pending |
 
 APK #447 ZIP 17.045.954 bytes; APK interno 17.748.436 bytes, SHA-256 `2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905`; quatro ABIs (arm64-v8a, armeabi-v7a, x86, x86_64). XMLs #447: 190 + 82 = 272/272, zero falhas/erros/skipped.
+
+
+## P2-11 — CI #448 aprovada / #449 ativa
+
+| Run | SHA | Resultado | Unitários | Instrumentados API35 | APK interno |
+|---|---|---|---:|---:|---|
+| #447 / 47536818016 | b96fec81... | SUCCESS | 190/190 | 82/82 | 17.748.436 bytes |
+| #448 / 47537861565 | 678d19c... | SUCCESS | 194/194 | 83/83 | 17.748.435 bytes |
+| #449 / 47538735229 | f03651e... | IN_PROGRESS | pendente | pendente | pendente |
+
+APK #448 SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`; reports artifact `15940047651`; APK artifact `15939549853`. Zero failures/errors/skipped nos 277 testes auditados.
