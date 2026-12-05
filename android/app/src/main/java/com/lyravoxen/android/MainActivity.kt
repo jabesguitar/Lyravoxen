@@ -1170,7 +1170,19 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     fun deleteSavedSong(song: SavedSong) {
         scope.launch {
             runCatching { store.delete(song.id) }
-                .onSuccess { savedSongs = store.all() }
+                .onSuccess {
+                    val wasEditingDeletedSong = editingSavedSongId == song.id
+                    editingSavedSongId = SavedSongIdentityPolicy.afterSongDeleted(editingSavedSongId, song.id)
+                    if (wasEditingDeletedSong) startNewSong()
+                    runCatching { store.all() }
+                        .onSuccess { refreshedSongs ->
+                            savedSongs = refreshedSongs
+                            if (!wasEditingDeletedSong) remoteStatus = "Música removida da biblioteca local."
+                        }
+                        .onFailure { error ->
+                            remoteStatus = "Música excluída, mas a biblioteca não pôde ser atualizada: ${error.message}"
+                        }
+                }
                 .onFailure { remoteStatus = "Falha ao excluir música: ${it.message}" }
         }
     }
@@ -1253,6 +1265,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun loadPreparedNextSong(song: PreparedNextSong) {
+        editingSavedSongId = SavedSongIdentityPolicy.afterPreparedNextSongLoaded()
         title = song.title
         artist = song.artist
         author = ""

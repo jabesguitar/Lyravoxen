@@ -23,4 +23,19 @@ class SavedSongIdentityPolicyTest {
     fun newLocalSongGetsDeterministicFallbackId() {
         assertEquals("local-100", SavedSongIdentityPolicy.resolve(null, "", 100L))
     }
+    @Test
+    fun loadingPreparedQueueSongClearsPreviousEditingIdentity() {
+        assertEquals(null, SavedSongIdentityPolicy.afterPreparedNextSongLoaded())
+    }
+
+    @Test
+    fun deletingCurrentlyEditedSongClearsIdentity() {
+        assertEquals(null, SavedSongIdentityPolicy.afterSongDeleted("song-a", "song-a"))
+    }
+
+    @Test
+    fun deletingAnotherSongKeepsCurrentEditingIdentity() {
+        assertEquals("song-a", SavedSongIdentityPolicy.afterSongDeleted("song-a", "song-b"))
+    }
+
 }

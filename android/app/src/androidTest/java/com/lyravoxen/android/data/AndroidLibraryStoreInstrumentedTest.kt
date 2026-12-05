@@ -95,4 +95,75 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals("Jovens", refreshed.single().folder)
     }
 
+    @Test
+    fun loadingPreparedQueueSongAfterEditingDoesNotOverwritePreviousSong() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        val original = SavedSong(
+            id = "song-original",
+            title = "Canção original",
+            artist = "Intérprete A",
+            url = "",
+            lyrics = "Letra original",
+            updatedAt = 1L
+        )
+        store.save(original)
+        val loadedForEditing = store.all().single()
+
+        val editingIdAfterQueueLoad = SavedSongIdentityPolicy.afterPreparedNextSongLoaded()
+        val preparedId = SavedSongIdentityPolicy.resolve(editingIdAfterQueueLoad, "prepared-video-id", 200L)
+        store.save(
+            SavedSong(
+                id = preparedId,
+                title = "Canção da fila",
+                artist = "Intérprete B",
+                url = "https://www.youtube.com/watch?v=prepared-video-id",
+                lyrics = "Nova letra",
+                updatedAt = 200L
+            )
+        )
+
+        val refreshed = store.all().associateBy { it.id }
+        assertEquals(2, refreshed.size)
+        assertEquals("Canção original", refreshed.getValue(loadedForEditing.id).title)
+        assertEquals("Canção da fila", refreshed.getValue(preparedId).title)
+    }
+
+    @Test
+    fun deletingCurrentlyEditedSongEndsEditBeforeNextSave() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        val original = SavedSong(
+            id = "song-to-delete",
+            title = "Canção removida",
+            artist = "Intérprete A",
+            url = "",
+            lyrics = "Letra antiga",
+            updatedAt = 1L
+        )
+        store.save(original)
+        val loadedForEditing = store.all().single()
+
+        store.delete(loadedForEditing.id)
+        val editingIdAfterDelete = SavedSongIdentityPolicy.afterSongDeleted(
+            editingId = loadedForEditing.id,
+            deletedSongId = loadedForEditing.id
+        )
+        val nextId = SavedSongIdentityPolicy.resolve(editingIdAfterDelete, "", 300L)
+        store.save(
+            SavedSong(
+                id = nextId,
+                title = "Nova música",
+                artist = "Intérprete B",
+                url = "",
+                lyrics = "Nova letra",
+                updatedAt = 300L
+            )
+        )
+
+        val refreshed = store.all()
+        assertEquals(1, refreshed.size)
+        assertEquals("Nova música", refreshed.single().title)
+        assertEquals("local-300", refreshed.single().id)
+        assertTrue(refreshed.none { it.id == loadedForEditing.id })
+    }
+
 }
