@@ -289,3 +289,10 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Run `47536818016` permanece `in_progress`; job `Build Android APK`, etapa de instrumentação API35 iniciada às `2026-12-05T15:35:46Z`, sem conclusão registrada na última consulta.
 - Não cancelar nem atualizar a branch head do PR enquanto a execução estiver ativa. Logs ainda não estavam disponíveis pelo endpoint de download; continuar monitorando e trabalhar somente em branches isoladas.
 - Patch mais recente enfileirado: branch `draft/android-p2-11-live-frame-snapshot-fix`, head `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`, incluindo writer SAF isolado e teste MediaStore real. Ainda não foi testado pelo CI.
+
+
+## Fechamento documental da sessão — 05/12/2026
+
+- HEAD documental atual após publicar o comando integral de retomada: `2fee33b15bfc92c7c32d8a063fa6f18584310488`.
+- PR #15 run `47536818016` permanece IN_PROGRESS na instrumentação API35 (última consulta); não cancelar nem atualizar o head do PR.
+- Próxima branch preparada para P2-11: `draft/android-p2-11-live-frame-snapshot-fix` HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`.
