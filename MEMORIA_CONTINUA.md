@@ -3830,3 +3830,14 @@ Continue fazendo commits pequenos no GitHub, valide cada mudança, corrija falha
 ## Regra permanente de execução — lotes duplos — 05/12/2026
 
 Trabalhar em lotes duplos sempre que duas tarefas relacionadas puderem avançar com segurança. Cada tarefa deve ter estado próprio (planejada, implementada, testada, aprovada ou pendente); validar as duas e agrupar atualizações documentais. Não contar plano/commit como funcionalidade validada. Não enviar código enquanto CI da branch estiver ativa devido a `cancel-in-progress: true`; usar esse período para auditoria somente leitura.
+
+
+## Atualização CI #434 e correção #435 — 05/12/2026
+
+CI #434 run 47522225981 terminou FAILURE no teste instrumentado da fila. SHA `eee1c30b1012573cf1d059b543c0a31cfa643646`. XMLs confirmam 31 suítes/165 unitários: 165 PASS, 0 falhas/erros/ignorados; 65 instrumentados: 64 PASS, 1 FAIL, 0 erros/ignorados. Total 230: 229 PASS, 1 FAIL. Falha: `NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands`, `prepared-next-move-down-0` não exibido após scroll apenas na lista interna. Relatório artifact `15933008958`, 426390 bytes, SHA-256 `dbfdb0b0a0a4e4db448393bc6708b0ee6707547c881adeff1fa36f1733f673d4`. `packageDebug` foi executado durante compilação dos testes, mas etapa oficial assemble/upload APK foi skipped; sem APK publicado.
+
+Correção #435: commit `8fb263225ab13ddbdd81bfe591d6b79596be2a48`, somente teste `NextScreenInstrumentedTest.kt`. Agora chama `performScrollTo()` no nó `prepared-next-list` e `assertIsDisplayed()` para primeiro trazer a LazyColumn para dentro da janela da Column.verticalScroll externa; depois faz scroll interno até cada botão. Nenhuma assertion funcional removida. CI #435 run `47522971285`: IN_PROGRESS na última consulta, compilação principal/unitária em execução. Não fazer push de código até encerrar.
+
+Diagnóstico da falha: a UI de Próxima usa Column verticalScroll externa envolvendo cartão da fila e LazyColumn interna limitada a 260/310dp. Rolagem da lista interna não garantia que o cartão/lista estivesse dentro do viewport externo. A correção testa os dois níveis.
+
+Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais para meta mínima +5,00. #434 não conta. Após #435, validar XMLs completos e APK do mesmo SHA. Depois executar lote duplo P2-05A: (1) merge atômico em AndroidLibraryStore, leitura estrita para mutações e proteção contra JSON local corrompido; (2) SAF CreateDocument/OpenDocument, I/O em Dispatchers.IO, aviso de áudio URI-only e testes instrumentados. Codec JSON v1 e cinco testes unitários já existem; pastas/playlists já implementadas, não recriar.
