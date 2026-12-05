@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,18 @@ class AndroidPowerMonitorInstrumentedTest {
         if (android.os.Build.VERSION.SDK_INT < 30) {
             assertTrue(snapshots.all { it.thermalPredictionStatus == null })
         }
+    }
+
+    @Test
+    fun optionalHeadroomListenerFailureNeverBreaksTheCorePowerMonitor() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val monitor = AndroidPowerMonitor(context)
+        var failure: Throwable? = null
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            failure = runCatching { monitor.start { } }.exceptionOrNull()
+            monitor.stop()
+        }
+        assertNull("Optional headroom support must not disable core monitoring", failure)
     }
 
     @Test
