@@ -2325,3 +2325,8 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Reports artifact 15932618858, 436799 bytes, SHA256 c7ba760059f42786104b43586c9ee5e3fb9f4922ce5c14777277d4f610a576a8.
 - APK não produzido; geração/upload skipped.
 - Último gate integral verde permanece #421.
+
+
+## Regra de execução adicionada — lotes duplos — 05/12/2026
+
+Agrupar a evolução em lotes duplos sempre que seguro: duas tarefas relacionadas, implementação e validação independentes, registro explícito do estado de cada uma. Não contabilizar planejamento ou commit sem testes como progresso concluído. Não enviar código enquanto CI da branch estiver ativa (`cancel-in-progress: true`); aproveitar a espera para auditoria somente leitura. As duas tarefas podem ser registradas como um lote, mas nunca devem ser marcadas como aprovadas sem evidência.
