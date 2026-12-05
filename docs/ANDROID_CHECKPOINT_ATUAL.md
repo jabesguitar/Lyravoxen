@@ -235,3 +235,12 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Artifact #445 reports 15939461651, ZIP 84.668 bytes, SHA-256 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c. Não houve APK.
 - Novo SHA de código: 68e69510cef231c56919236535dcf4da5fdd669e. Consultar Actions para confirmar CI principal e workflow API36; não enviar outro código enquanto estiverem ativos.
 - Progresso permanece 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. #445 não credita funcionalidade. Guardian permanece 0,00 p.p. sem peso pré-registrado.
+
+
+## CI #446 + API36 #1 — estado simultâneo — 05/12/2026
+
+- Commit validado em execução: 68e69510cef231c56919236535dcf4da5fdd669e.
+- CI principal #446 / run 47536014715: IN_PROGRESS; setup concluído, etapa compile Kotlin/unitários em execução na última consulta.
+- Workflow independente API36 / run 47536014906: IN_PROGRESS; setup concluído, etapa compile Android/unitários em execução na última consulta.
+- Os workflows usam concurrency groups diferentes. Nenhum push de código deve ocorrer enquanto ambos estiverem ativos. Atualizações apenas documentais não alteram os paths de disparo.
+- A API36 deve executar AndroidPowerMonitorInstrumentedTest; a CI principal deve completar unitários, instrumentação API35, APK e relatórios.
