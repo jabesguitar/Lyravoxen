@@ -51,6 +51,15 @@ class OfflineRequestStoreInstrumentedTest {
 
 
     @Test
+    fun refreshStrictOnFreshInstallDoesNotCreateOfflineCatalog() {
+        root.deleteRecursively()
+
+        assertEquals(emptyList<OfflineRequestCopy>(), store.refreshStrict())
+        assertFalse("Strict refresh must not create a catalog on a fresh install", root.exists())
+        assertEquals(null, store.storageWarning())
+    }
+
+    @Test
     fun strictCatalogReadPropagatesCorruptIndexWhileSafeSnapshotReportsWarning() {
         val audio = File(root, "strict-read-preserved.mp3").apply { writeBytes(validMp3()) }
         val primary = privateFile("metadata").apply { writeText("{ invalid strict catalog") }
