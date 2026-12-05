@@ -252,3 +252,9 @@ Fonte auditada: MainActivity do PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a
 ## Implementação em andamento — P0-03D Lote A — 05/12/2026
 
 Nova classe `OfflineLibraryRefreshService`: processScope do Application graph, Mutex, StateFlow imutável e Dispatchers.IO. O refresh executa `OfflineRequestStore.refreshStrict()`, que mantém purgeExpired + allStrict sob o lock existente. A Activity aguarda o snapshot e aplica-o antes de markOfflineReady; handler de RefreshOfflineLibrary propaga falha para o coordinator não ACKar falsamente. O waiter da Activity pode ser cancelado sem cancelar a operação filha do processScope. Testes instrumentados de cancelamento do waiter, catálogo corrompido, concorrência, snapshot e Activity recreation. PR #20 head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, CI #47549603262 em andamento. Próximo plano Lote B: Save/Import Offline process-scoped, documento de testes publicado; ainda sem código.
+
+
+
+## Lote A P0-03D validado — 05/12/2026
+
+Tecnologias e decisões validadas: Kotlin, CoroutineScope/SupervisorJob process-scoped, Mutex, StateFlow, Dispatchers.IO, WorkManager, Application Graph manual, Media3 existente preservado sem novo Player/MediaSession. Worker compartilha OfflineLibraryRefreshService; refreshResult fornece contagem de expirados e snapshot. Readiness e ACK protegidos; falha não confirma sucesso; waiter cancelado não cancela operação de processo. Testes API35 88 instrumentados +191 unitários, 279/279. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. Próxima tecnologia a avaliar no Lote B: SAF OpenDocument + grant persistível, ContentResolver streaming, persistência e recuperação. Não usar API paga/root/Shizuku.
