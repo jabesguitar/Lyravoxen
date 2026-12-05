@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
+import com.lyravoxen.android.data.PhoneBoxLocationMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DevicePowerSnapshot
