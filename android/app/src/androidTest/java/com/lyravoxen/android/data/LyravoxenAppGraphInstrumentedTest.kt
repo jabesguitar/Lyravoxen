@@ -49,6 +49,8 @@ class LyravoxenAppGraphInstrumentedTest {
         assertSame(graph.cloudRequestStore, application.graph.cloudRequestStore)
         assertSame(graph.preparedNextSongStore, application.graph.preparedNextSongStore)
         assertSame(graph.offlineRequestStore, application.graph.offlineRequestStore)
+        assertSame(graph.offlineLibraryRefreshService, application.graph.offlineLibraryRefreshService)
+        assertSame(graph.offlineLibraryRefreshService.snapshots, application.graph.offlineLibraryRefreshService.snapshots)
         assertSame(graph.desktopCommandReadiness, application.graph.desktopCommandReadiness)
         assertSame(graph.desktopCommandCoordinator, application.graph.desktopCommandCoordinator)
         assertTrue(graph.desktopCommandCoordinator.isRunning)
