@@ -1,13 +1,12 @@
 package com.lyravoxen.android.data
 
 import android.os.PowerManager
-import androidx.annotation.RequiresApi
 import java.util.concurrent.Executor
 
 /**
  * Isolates API 36 symbols so constructing AndroidPowerMonitor remains safe on minSdk 23.
  */
-@RequiresApi(36)
+@android.annotation.TargetApi(36)
 internal class ThermalHeadroomRegistration(
     private val powerManager: PowerManager,
     private val executor: Executor,
