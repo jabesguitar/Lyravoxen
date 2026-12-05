@@ -4187,3 +4187,13 @@ Run #47542367475 SUCCESS no SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec: 196 un
 No PR #17, run #47543117160 / SHA 24fabd575d56e2d6301ff43cd069d99afa2af628 falhou em compileDebugAndroidTestKotlin: dependência `androidx.test.rule.ActivityTestRule` não está no projeto. O teste foi corrigido sem remover assertions; commit/head `4b4e8c041326c460db2ba7cc69d791e96488e91e` usa `androidx.test.core.app.ActivityScenario` para recriar MainActivity e confirmar a mesma instância de AppGraph/AndroidLibraryStore. Run #47543145556 valida esse SHA; #47542965994 continua no SHA inicial 5b146... . Ambos IN_PROGRESS na última consulta.
 
 P2-11: PR #16 run #47542367475 SUCCESS 280/280 e APK SHA 1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd. PR #15 foi fast-forward para SHA 57a8c39... e novo run #47543679587 iniciou; preservar a validação #420 do SHA anterior como evidência histórica.
+
+
+
+## P0-03A — AppGraph aprovado em API35 (05/12/2026)
+
+PR #17 run #47543145556 SUCCESS no SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e: 188 unitários +83 instrumentados API35 =271/271. `LyravoxenAppGraphInstrumentedTest` 2/2 passou, incluindo recriação real de MainActivity via ActivityScenario e confirmação de identidade estável do AppGraph/AndroidLibraryStore. APK 17.748.453 bytes, SHA-256 8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8, quatro ABIs. Artifacts APK 15943145551 / reports 15942558187.
+
+Run #47542965994 no SHA inicial 5b146... também SUCCESS 270/270, APK SHA e950acd802b06041ccd8f7111d5abc6a7d7ef4bdf3dc07f9f286183c93d020b6. Run #47543117160 falhou em compilação por ActivityTestRule ausente; correção para ActivityScenario no SHA 4b4e passou.
+
+PR #18 P0-03B run #47544149826 IN_PROGRESS no SHA 3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4: consumer de comandos process-scoped e readiness generation. PR #15 P2-11 run #47543679587 IN_PROGRESS no SHA 57a8c39... .

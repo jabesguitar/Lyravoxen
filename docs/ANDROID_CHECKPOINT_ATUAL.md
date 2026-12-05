@@ -431,3 +431,13 @@ Run #47542367475 SUCCESS no SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: 196/
 - PR #15 foi fast-forward para o mesmo head validado do PR #16 (`57a8c39caaafeb4a959d1f621656a22efbe10eec`); novo run #47543679587 IN_PROGRESS. Run #420 anterior continua evidência do head 051aa; não confundir SHA.
 - PR #17 P0-03A: run #47543117160 falhou ao compilar AndroidTest porque o primeiro teste usava `androidx.test.rule.ActivityTestRule`, dependência ausente. Nenhuma assertion removida. Correção no head atual `4b4e8c041326c460db2ba7cc69d791e96488e91e`: teste usa `androidx.test.core.app.ActivityScenario`, já disponível no projeto. Run #47543145556 valida esse SHA e segue IN_PROGRESS. Run #47542965994 no SHA inicial 5b146... também segue IN_PROGRESS.
 - A política de concurrency exclusiva por run_id permite que as execuções permaneçam paralelas; não cancelar nem descartar os resultados dos SHAs anteriores.
+
+
+
+## P0-03A AppGraph — primeira CI integral aprovada (05/12/2026)
+
+PR #17 run #47543145556 SUCCESS no SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e`: 188/188 unitários +83/83 instrumentados API35 =271/271, zero falhas/erros/skips. `LyravoxenAppGraphInstrumentedTest` 2/2 passou: graph/dependências estáveis e MainActivity recriada via ActivityScenario manteve a mesma instância de AppGraph e AndroidLibraryStore. APK artifact #15943145551: 17.748.453 bytes, SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`, quatro ABIs. Reports #15942558187.
+
+Run #47542965994 no SHA inicial 5b146... também SUCCESS, 188+82=270/270, APK SHA `e950acd802b06041ccd8f7111d5abc6a7d7ef4bdf3dc07f9f286183c93d020b6`. Run #47543117160 falhou apenas pela dependência ActivityTestRule inexistente; o head mais novo corrigiu usando ActivityScenario e passou.
+
+PR #18 P0-03B / run #47544149826 está IN_PROGRESS no head `3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4`: coordinator process-scoped e readiness por sessão. PR #15 run #47543679587 também IN_PROGRESS no SHA 57a8c39... .
