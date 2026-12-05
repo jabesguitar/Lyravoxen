@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,6 +165,63 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals("Nova música", refreshed.single().title)
         assertEquals("local-300", refreshed.single().id)
         assertTrue(refreshed.none { it.id == loadedForEditing.id })
+    }
+
+
+    @Test
+    fun corruptLocalJsonBlocksReadsMutationsAndBackupWithoutChangingOriginalBytes() = runBlocking {
+        val original = """[{"id":"kept","title":"Preservar","updatedAt":7},{"id":"broken"}]"""
+        val prefs = context.getSharedPreferences("lyravoxen_library", Context.MODE_PRIVATE)
+        assertTrue(prefs.edit().putString("songs", original).commit())
+        val store = AndroidLibraryStore(context)
+
+        assertTrue(runCatching { store.all() }.isFailure)
+        assertTrue(runCatching { store.save(SavedSong("new", "Nova", "", "", "", 1L)) }.isFailure)
+        assertTrue(runCatching { store.delete("kept") }.isFailure)
+        assertTrue(runCatching { store.mergeBackup(LibraryBackupCodec.encode(emptyList(), 10L)) }.isFailure)
+        assertTrue(runCatching { store.exportBackup() }.isFailure)
+        assertEquals(original, prefs.getString("songs", null))
+    }
+
+    @Test
+    fun backupExportAndMergeAreAtomicAndLocalWinsTimestampTie() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        store.save(SavedSong(
+            id = "same", title = "Local", artist = "Intérprete", url = "", lyrics = "Verso",
+            updatedAt = 1L, author = "Autor", timingCuesMs = listOf(0L, 12_000L),
+            leadOffsetMs = 500L, folder = "Culto"
+        ))
+        val exported = store.exportBackup()
+        val decoded = LibraryBackupCodec.decode(exported)
+        assertEquals(1, decoded.size)
+        assertEquals("Autor", decoded.single().author)
+        assertEquals(listOf(0L, 12_000L), decoded.single().timingCuesMs)
+        assertEquals("Culto", decoded.single().folder)
+
+        val imported = LibraryBackupCodec.encode(
+            listOf(
+                decoded.single().copy(title = "Backup empatado"),
+                SavedSong("new", "Nova", "Intérprete B", "", "Letra", 50L, folder = "Jovens")
+            ),
+            exportedAt = 100L
+        )
+        val result = store.mergeBackup(imported)
+        assertEquals(1, result.added)
+        assertEquals(0, result.updated)
+        assertEquals(1, result.unchanged)
+        assertEquals("Local", result.songs.single { it.id == "same" }.title)
+        assertEquals(2, store.all().size)
+    }
+
+    @Test
+    fun invalidBackupDoesNotChangeLocalLibrary() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        store.save(SavedSong("keep", "Local", "", "", "", 1L))
+        val prefs = context.getSharedPreferences("lyravoxen_library", Context.MODE_PRIVATE)
+        val before = prefs.getString("songs", null)
+        assertTrue(runCatching { store.mergeBackup("{not-json") }.isFailure)
+        assertEquals(before, prefs.getString("songs", null))
+        assertEquals("Local", store.all().single().title)
     }
 
 }

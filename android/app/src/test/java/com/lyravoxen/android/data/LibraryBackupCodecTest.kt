@@ -78,4 +78,14 @@ class LibraryBackupCodecTest {
         )
         assertEquals("Backup novo", merged.single().title)
     }
+
+    @Test
+    fun localRecordWinsWhenImportedTimestampIsEqual() {
+        val merged = LibraryBackupCodec.merge(
+            listOf(song("same", updatedAt = 20L, title = "Local")),
+            listOf(song("same", updatedAt = 20L, title = "Backup"))
+        )
+        assertEquals("Local", merged.single().title)
+    }
+
 }

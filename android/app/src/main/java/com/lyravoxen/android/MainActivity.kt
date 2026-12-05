@@ -1242,18 +1242,21 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 store.save(snapshot)
                 store.all()
             }
-            result.onSuccess { refreshedSongs ->
-                savedSongs = refreshedSongs
-                if (songDraftGeneration == generationAtStart) {
-                    editingSavedSongId = id
-                    remoteStatus = "Música salva na biblioteca local."
+            try {
+                result.onSuccess { refreshedSongs ->
+                    savedSongs = refreshedSongs
+                    if (songDraftGeneration == generationAtStart) {
+                        editingSavedSongId = id
+                        remoteStatus = "Música salva na biblioteca local."
+                    }
+                }.onFailure { error ->
+                    if (songDraftGeneration == generationAtStart) {
+                        remoteStatus = "Falha ao salvar música: ${error.message}"
+                    }
                 }
-            }.onFailure { error ->
-                if (songDraftGeneration == generationAtStart) {
-                    remoteStatus = "Falha ao salvar música: ${error.message}"
-                }
+            } finally {
+                isSavingSong = false
             }
-            isSavingSong = false
         }
     }
     fun enqueuePreparedNextSong(songTitle: String, songArtist: String, videoUrl: String) {
