@@ -88,3 +88,20 @@ A implementação Android já contém uma composição desktop de duas colunas, 
 ### O que é e o que não é aprovado
 
 A decisão acima fixa a arquitetura visual da janela. Não significa que um mockup ilustrativo seja a implementação final nem que os testes físicos HDMI/USB-C tenham sido feitos. Os fundos/papéis de parede estão aprovados; o acabamento fino de cores/skin permanece configurável e não deve atrasar o trabalho funcional Android.
+
+
+### Dimensionamento responsivo confirmado no código
+
+A política `DesktopLayoutProfile` define valores lógicos em dp:
+
+| Perfil | Condição | Rail esquerda | Margem (gutter) |
+|---|---|---:|---:|
+| Compacto | largura < 900 dp **ou** altura < 540 dp | 0 dp | 8 dp |
+| Expandido | largura ≥ 900 dp e < 1200 dp, altura ≥ 540 dp | 208 dp | 12 dp |
+| Grande | largura ≥ 1200 dp e altura ≥ 540 dp | 232 dp | 20 dp |
+
+A área principal é limitada a 1800 dp de largura. No perfil compacto, a rail é substituída pelo cabeçalho e chips horizontais. Esses limites já existem em `DesktopLayoutProfile.kt`; não são números propostos para uma implementação futura.
+
+### Como o aplicativo realmente abre na tela externa
+
+`ExternalDesktopController` tenta abrir primeiro uma Activity independente no display secundário quando Android/OEM permitem. Se o lançamento não for permitido, usa uma `Presentation` própria do Lyravoxen como fallback. Em ambos os casos o conteúdo é o mesmo shell desktop de duas colunas, compartilhando o estado do app. Portanto, não é uma janela flutuante com uma terceira coluna fixa; é a superfície/Activity do Lyravoxen ocupando o display secundário, ou a Presentation em tela externa.
