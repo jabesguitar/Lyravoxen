@@ -149,3 +149,8 @@ A fila local está implementada na experiência, mas a prova instrumentada ainda
 ## Regra operacional de continuidade — lotes duplos — 05/12/2026
 
 O usuário solicitou que o trabalho avance em **lotes duplos** sempre que for tecnicamente seguro: duas tarefas relacionadas por lote, implementação e validação de cada uma, estado individual de concluído/pendente e atualização documental agrupada. Isso é uma regra de fluxo de trabalho, não uma aprovação automática de propostas técnicas. Não fazer push de código enquanto uma CI da mesma branch estiver ativa, pois o workflow cancela a execução anterior. Usar o intervalo para auditoria somente leitura.
+
+
+## Atualização de validação — CI #434 / correção #435 — 05/12/2026
+
+CI #434 run 47522225981: 165/165 unitários passaram; 64/65 instrumentados passaram; falha única em `NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands`, botão `prepared-next-move-down-0` não exibido. Total 229/230 pass. Relatório artifact ID `15933008958`, 426390 bytes, SHA-256 `dbfdb0b0a0a4e4db448393bc6708b0ee6707547c881adeff1fa36f1733f673d4`. APK oficial não gerado/publicado. Correção #435 commit `8fb263225ab13ddbdd81bfe591d6b79596be2a48`: teste agora chama `performScrollTo()` e `assertIsDisplayed()` na lista interna para revelar a lista dentro do scroll externo antes de rolar seus itens; assertions de ações preservadas. CI #435 run `47522971285` estava em execução; verificar resultado. Não marcar fila como validada até todos os testes e APK passarem. Progresso oficial 58,25%; crédito histórico +4,50 p.p.; faltam +0,50 p.p. reais para meta mínima +5,00.
