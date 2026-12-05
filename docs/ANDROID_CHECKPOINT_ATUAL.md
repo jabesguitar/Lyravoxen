@@ -211,3 +211,16 @@ Manter Media3/MediaSession existentes, letras/cues, metadados manuais, pastas, f
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## Checkpoint real — 05/12/2026 — CI #444 e próximo lote Guardian
+
+- CI #444 / run 47534524271 terminou SUCCESS no SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb.
+- 33 XMLs unitários = 179/179; 1 XML instrumentado = 78/78; total 257/257, zero failures/errors/skipped.
+- APK artifact 15939286646; ZIP 17.033.114 bytes; digest dc6ab33549207aba8b0cf3b36dbb9007e02bb06b03e8b66502125bb86274d092. APK interno 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8. Manifest presente; ABIs arm64-v8a, armeabi-v7a, x86 e x86_64.
+- Reports artifact 15938818052; ZIP 381.672 bytes; SHA-256 b5175319fbe9d8d1d40b0366eee2fa1c8d25aae21c6c15079f82fe1b3c131101.
+- Emulador #444: API 35, Google APIs, x86_64, perfil Pixel 6. #444 não valida alterações posteriores ao SHA fa40a469.
+- Próximo pacote integrado no SHA 42aaaa6a: correção de cancelamento cooperativo em ProcessExitDiagnostics; ThermalHeadroomPolicy com thresholds OEM API35 e fallback SEVERE 1.0 quando ausente; listener API36 isolado em ThermalHeadroomRegistration; thermalPredictionStatus no snapshot; histerese de 30s; novos testes unitários/instrumentados.
+- Nenhuma assertion anterior foi removida. Revisão estática corrigiu imports de assertions e isolou símbolos API36 para preservar minSdk23.
+- Teste API36 é condicionado e ainda exige runner API36 para execução efetiva; não declarar essa cobertura com base no runner API35 de #444.
+- Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Guardian não tem peso pré-registrado e recebe 0,00 p.p. P2-05B (+2,50 p.p. propostos) aguarda aprovação explícita.
