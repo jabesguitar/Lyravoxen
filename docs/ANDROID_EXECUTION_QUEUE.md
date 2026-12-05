@@ -135,3 +135,9 @@ Publicado `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`. Plano cobre v
 ### Correção encontrada na instrumentação — 05/12/2026
 
 Runs #47549547728 (SHA eb11e75) e #47549603262 (SHA ee9c013) falharam na etapa instrumentada por causa de JUnit: `offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation()` foi declarado com `= runBlocking { }`, resultando em retorno JVM não-void; JUnit exige void. Correção aplicada: os métodos @Test agora usam corpo explícito e chamam `runBlocking { }` internamente. Arquivos corrigidos: `LyravoxenAppGraphInstrumentedTest.kt` e `OfflineLibraryRefreshServiceInstrumentedTest.kt`. Novo head `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 em andamento. Os testes de domínio executados antes da inicialização da classe não registraram falhas; a classe inválida abortou a suíte. Aguardando novo run para confirmar toda instrumentação.
+
+
+
+### Baseline de testes esperado após correção JUnit
+
+Baseline PR #19: 191 unitários +83 instrumentados=274. Lote A acrescenta 4 testes instrumentados (1 Graph/lifecycle, 1 Store/fresh install, 2 Service/cancelamento+corrupt catalog) sem novos unitários; expectativa após a correção JUnit: 191 unitários +87 instrumentados=278, zero failures/errors/skipped. A contagem efetiva será confirmada no run #47550293541 (SHA cf803e1); não usar expectativa como resultado.
