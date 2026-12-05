@@ -2612,3 +2612,9 @@ Head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, PR draft #20. Runs: #4754959342
 ### Atualização PR #20 — novo head e run — 05/12/2026
 
 Head atual `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Novo run #47549874988 (in_progress) valida esse SHA. Runs anteriores preservados: #47549547728 SHA eb11e75, #47549593424 SHA a846e9c, #47549603262 SHA ee9c013. O run #47549603262 já havia compilado com sucesso e executava instrumentação quando foi atualizado o head. Nenhum APK/hash ainda confirmado para o SHA cd2fa7f.
+
+
+
+### PR #20 head #18843e2 — run #47549962870
+
+Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`. Adicionada prova instrumentada de que I/O não executa na main thread. Run #47549962870 em andamento, no setup do emulador. Preservar runs anteriores #47549547728 (eb11e75), #47549593424 (a846e9c), #47549603262 (ee9c013), #47549874988 (cd2fa7f). Nenhum APK/hash do head atual disponível até agora.
