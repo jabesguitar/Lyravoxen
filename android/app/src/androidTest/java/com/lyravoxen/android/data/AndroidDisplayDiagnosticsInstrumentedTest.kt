@@ -18,6 +18,13 @@ class AndroidDisplayDiagnosticsInstrumentedTest {
         val capabilities = root.getJSONObject("desktopCapabilities")
 
         assertTrue(root.has("displays"))
+        val preflight = root.getJSONArray("displayLaunchPreflight")
+        assertEquals(capabilities.getInt("eligibleExternalDisplays"), preflight.length())
+        for (index in 0 until preflight.length()) {
+            val item = preflight.getJSONObject(index)
+            assertTrue(item.getInt("displayId") >= 0)
+            assertTrue(item.getString("status") in setOf("SUPPORTED", "BLOCKED", "UNKNOWN"))
+        }
         assertTrue(root.has("usb"))
         assertTrue(capabilities.getInt("apiLevel") >= 23)
         assertTrue(capabilities.getInt("eligibleExternalDisplays") >= 0)

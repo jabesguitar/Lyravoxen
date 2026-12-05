@@ -89,6 +89,22 @@ class AndroidDisplayDiagnostics(context: Context) {
             resolvedSecondaryHome = null,
             launchPreflightByDisplay = launchPreflightByDisplay
         )
+        val displayLaunchPreflight = JSONArray().apply {
+            launchPreflightByDisplay.toSortedMap().forEach { (displayId, allowed) ->
+                put(
+                    JSONObject()
+                        .put("displayId", displayId)
+                        .put(
+                            "status",
+                            when (allowed) {
+                                true -> CapabilityStatus.SUPPORTED.name
+                                false -> CapabilityStatus.BLOCKED.name
+                                null -> CapabilityStatus.UNKNOWN.name
+                            }
+                        )
+                )
+            }
+        }
         val desktopCapabilityJson = JSONObject().apply {
             desktopCapabilities.toSafeSummary().forEach { (key, value) -> put(key, value) }
         }
@@ -124,6 +140,7 @@ class AndroidDisplayDiagnostics(context: Context) {
             )
             .put("displays", displays)
             .put("desktopCapabilities", desktopCapabilityJson)
+            .put("displayLaunchPreflight", displayLaunchPreflight)
             .put("capabilityWarnings", JSONArray()
                 .put("A presença de USB-C não comprova suporte a DisplayPort Alt Mode.")
                 .put("DP Alt Mode precisa ser confirmado pela especificação oficial do modelo/variante e por teste físico.")
