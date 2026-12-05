@@ -2684,6 +2684,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         
         PhoneBoxStoragePanel(fg = fg, surface = surface)
+        PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
     }
 }
 
@@ -2743,6 +2744,49 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
         Text(
             "Esta leitura não varre pastas nem altera arquivos. SD/USB, SAF, catálogo e cópias protegidas serão adicionados nos próximos lotes.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+}
+
+
+@Composable
+private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    var state by remember { mutableStateOf(store.current()) }
+    val treePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) state = store.persistTree(uri) else state = store.current()
+    }
+
+    CardPanel(surface) {
+        Text("PHONEBOX EXPANDIDO • SD / USB / PROVEDORES", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Opcional. Escolha uma pasta disponibilizada pelo Android para usar um cartão SD, unidade USB ou outro provedor compatível. A disponibilidade depende do aparelho e do provedor.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { treePicker.launch(null) }) { Text("Conectar pasta ou unidade") }
+        Text(
+            when (state.status) {
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY -> "Somente armazenamento interno ativo."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Pasta externa autorizada para leitura e gravação."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.READ_ONLY -> "Pasta externa autorizada somente para leitura."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED -> "A permissão da pasta foi revogada ou não pôde ser mantida. Selecione novamente."
+            },
+            color = if (state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else fg,
+            fontSize = 11.sp
+        )
+        if (state.status != com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY) {
+            OutlinedButton(onClick = { store.clear(); state = store.current() }) {
+                Text("Desconectar pasta")
+            }
+        }
+        Text(
+            "O PhoneBox guarda somente a referência SAF e a permissão escolhida. Ainda não move nem apaga arquivos originais; a cópia/importação será habilitada em lote próprio.",
             color = Muted,
             fontSize = 10.sp
         )
