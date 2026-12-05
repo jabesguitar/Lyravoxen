@@ -294,3 +294,13 @@ Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destin
 3. **P0-04 — DesktopWorkspace / Presentation parity:** a Activity secundária usa o DesktopWorkspace canônico (topbar, rail de ícones, painel central, painel Agora/Reprodução à direita e dock inferior). A Presentation fallback ainda recebe MainPanel legado de MainActivity. Unificar ambas as rotas em uma única composição/state source, preservar wallpapers aprovados, manter fallback API23–25 e validar teclado/mouse/hot-plug. Este lote é uma proposta técnica para preparar; não alterar código até autorização específica.
 
 Não começar C/D/P0-04 enquanto B não estiver tecnicamente validado; preparar auditorias independentes em paralelo, sem interromper CI. Sugestões continuam pendentes de aprovação do usuário.
+
+
+## Nova frente solicitada — DeX / catálogo geral de aplicativos — 05/12/2026
+
+- Requisito do usuário: abrir YouTube, Chrome/navegador Google, WhatsApp e todos os aplicativos lançáveis disponíveis, diretamente pela experiência Desktop Space.
+- Auditoria encontrou implementação parcial já existente: InstalledAppCatalog, DesktopLaunchableApp, ExternalDisplayAppLauncher e integração ExternalDesktopActivity/DesktopWorkspace. O Manifest usa queries limitadas por MAIN/LAUNCHER, sem QUERY_ALL_PACKAGES.
+- Limite: Activity externa depende de suporte do Android/OEM e política de segurança; WindowManager controla janelas de terceiros. A UI atual não possui fallback integrado para abrir no display principal enquanto mantém desktop externo.
+- Plano: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`.
+- Lotes propostos: DEX-APP-1 cobertura/testes; DEX-APP-2 fallback/multitarefa; DEX-APP-3 homologação multi-OEM; DEX-APP-4 refinamento da biblioteca.
+- Não iniciar pacote de código DEX-APP sem autorização específica; o pedido atual confirma o requisito e autoriza preparar a proposta, não autoriza presumir todas as decisões de fallback.
