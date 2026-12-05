@@ -48,7 +48,11 @@ data class DesktopUiState(
     val offlineTtlDays: Int = 14,
     val requestBusy: Boolean = false,
     val offlineBusyId: String = "",
-    val offlineUnavailableIds: Set<String> = emptySet()
+    val offlineUnavailableIds: Set<String> = emptySet(),
+    val phonePointerX: Float = 0.5f,
+    val phonePointerY: Float = 0.5f,
+    val phonePointerVisible: Boolean = false,
+    val phonePointerClickSequence: Long = 0L
 )
 
 typealias DesktopSnapshot = DesktopUiState
@@ -91,6 +95,8 @@ object DesktopRepository {
             when (action) {
                 is ExternalDesktopAction.SelectWorkspace -> current.copy(section = action.section)
                 is ExternalDesktopAction.SetNextQuery -> current.copy(nextQuery = action.value.take(240))
+                is ExternalDesktopAction.MovePhonePointer -> current.copy(phonePointerX = (current.phonePointerX + action.deltaX).coerceIn(0.01f, 0.99f), phonePointerY = (current.phonePointerY + action.deltaY).coerceIn(0.01f, 0.99f), phonePointerVisible = true)
+                is ExternalDesktopAction.ClickPhonePointer -> current.copy(phonePointerVisible = true, phonePointerClickSequence = current.phonePointerClickSequence + 1L)
                 is ExternalDesktopAction.StepLyricsBlock -> {
                     if (current.blocks.isEmpty()) current
                     else {
