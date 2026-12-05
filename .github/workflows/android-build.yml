@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/android-foundation
+      - "feature/android-*"
     paths:
       - "android/**"
       - ".github/workflows/android-build.yml"
