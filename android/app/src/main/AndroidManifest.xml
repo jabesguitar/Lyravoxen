@@ -35,6 +35,21 @@
             android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density" />
+        <!--
+            Secondary display home entry point. Android resolves this only on displays
+            configured by the OEM to host system decorations/home activities.
+            The target Activity uses singleTop (not singleTask/singleInstance) and
+            validates that it is running on a non-default display.
+        -->
+        <activity-alias
+            android:name=".ExternalDesktopSecondaryHome"
+            android:targetActivity=".ExternalDesktopActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.SECONDARY_HOME" />
+            </intent-filter>
+        </activity-alias>
         <activity
             android:name=".MainActivity"
             android:exported="true"
