@@ -29,9 +29,14 @@ class DesktopAppUsagePolicyTest {
         assertEquals(listOf("com.a"), DesktopAppUsagePolicy.recordLaunch(listOf("com.a"), " "))
     }
 
-    @Test fun ordersRecentPackagesFirstThenAlphabetically() {
+    @Test fun ordersFavoritesThenRecentsThenAlphabetically() {
         val apps = listOf(app("com.z", "Zulu"), app("com.a", "Alpha"), app("com.b", "Beta"))
-        val ordered = DesktopAppUsagePolicy.orderByRecency(apps, listOf("com.z", "com.b"))
-        assertEquals(listOf("com.z", "com.b", "com.a"), ordered.map { it.packageName })
+        val ordered = DesktopAppUsagePolicy.orderByRecency(apps, listOf("com.z", "com.b"), listOf("com.a"))
+        assertEquals(listOf("com.a", "com.z", "com.b"), ordered.map { it.packageName })
+    }
+
+    @Test fun favoriteToggleIsIdempotentAndRemovesExistingPackage() {
+        assertEquals(listOf("com.a", "com.b"), DesktopAppUsagePolicy.toggleFavorite(listOf("com.b"), "com.a"))
+        assertEquals(listOf("com.b"), DesktopAppUsagePolicy.toggleFavorite(listOf("com.a", "com.b"), "com.a"))
     }
 }

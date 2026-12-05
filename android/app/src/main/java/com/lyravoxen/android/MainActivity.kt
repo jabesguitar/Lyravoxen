@@ -2682,6 +2682,67 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        DesktopAppFavoritesPanel(fg = fg, surface = surface)
+
+    }
+}
+
+
+@Composable
+private fun DesktopAppFavoritesPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val usageStore = remember(context) { com.lyravoxen.android.data.DesktopAppUsageStore(context) }
+    var apps by remember { mutableStateOf<List<com.lyravoxen.android.data.DesktopLaunchableApp>>(emptyList()) }
+    var favorites by remember { mutableStateOf(usageStore.favoritePackages().toSet()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(context) {
+        loading = true
+        apps = withContext(Dispatchers.IO) {
+            com.lyravoxen.android.data.InstalledAppCatalog(context).load()
+        }
+        favorites = usageStore.favoritePackages().toSet()
+        loading = false
+    }
+
+    val filtered = remember(apps, query) {
+        apps.filter {
+            query.isBlank() ||
+                it.label.contains(query.trim(), ignoreCase = true) ||
+                it.packageName.contains(query.trim(), ignoreCase = true)
+        }.take(40)
+    }
+
+    CardPanel(surface) {
+        Text("FAVORITOS DO DESKTOP", color = Cyan, fontWeight = FontWeight.Bold)
+        Text("Escolha aplicativos para aparecerem primeiro no launcher do monitor. A lista usa somente apps que o Android expõe pelo contrato MAIN/LAUNCHER.", color = fg, fontSize = 12.sp)
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Buscar aplicativo") }
+        )
+        if (loading) Text("Carregando aplicativos…", color = Muted)
+        else if (filtered.isEmpty()) Text("Nenhum aplicativo encontrado.", color = Muted)
+        else LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
+            items(filtered, key = { it.componentName }) { app ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(app.label, color = fg, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextButton(onClick = {
+                        usageStore.toggleFavorite(app.packageName)
+                        favorites = usageStore.favoritePackages().toSet()
+                    }) {
+                        Text(if (app.packageName in favorites) "Remover" else "Favoritar")
+                    }
+                }
+            }
+        }
+        Text("Favoritos são locais ao aparelho. O Android continua responsável por abrir e gerenciar janelas de outros aplicativos.", color = Muted, fontSize = 10.sp)
     }
 }
 
