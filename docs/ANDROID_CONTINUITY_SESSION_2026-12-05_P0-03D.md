@@ -147,3 +147,9 @@ Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/an
 ### Matriz de testes atualizada
 
 A matriz Lote A foi ampliada de 14 para 16 cenários com WorkManager (OFF-REFRESH-15/16). Consulte `docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` atualizado.
+
+
+
+### Resultado intermediário verde — SHA cf803e1
+
+Run #47550293541 SUCCESS: 191 unitários +87 instrumentados API35=278/278, zero falhas/erros/skipped. APK #15944864251: 17.748.456 bytes, SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`, ABIs arm64-v8a/armeabi-v7a/x86/x86_64. Reports #15944849433. Este SHA não contém integração final do WorkManager; continuar validação do head 6c6151c e não marcar lote concluído ainda.
