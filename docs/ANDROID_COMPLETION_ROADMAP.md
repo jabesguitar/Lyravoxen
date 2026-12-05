@@ -1316,3 +1316,8 @@ P0-03B: PR #18, CI #47544149826 IN_PROGRESS. Move o consumidor de ExternalDeskto
 - P2-11: PR #15 precisa confirmar que Ajuda é alcançável tanto pelo NavigationDrawer (layout amplo) quanto pelo FilterChip (layout compacto). A falha #47544668982 demonstrou que tag apenas no Drawer não serve em telefones. Correção aff57d3 aplicada e CI #47546190506 em execução. Critério: teste UI deve clicar em Ajuda no layout compacto e validar cópia segura sem conteúdo sensível.
 - P0-03C: PR #19, branch draft/android-p0-03-command-error-boundary, SHA c4974a4aec33a500d31960efc03a06f0d895bdab. Catches de recuperação limitados a Exception; Error fatal não deve ser absorvido. Teste deve demonstrar reentrega após Job de UI terminar excepcionalmente e ausência de ACK. CI #47546388367 em execução.
 - Ambos são lotes de confiabilidade, sem peso funcional pré-registrado e sem crédito percentual automático.
+
+
+## Atualização do roadmap — P0-03C validado / P0-03D pendente — 05/12/2026
+
+P0-03C concluiu o gate técnico: 274/274 e APK do mesmo SHA. A sequência P0-03D propõe extrair handlers do MainActivity para serviços de processo em lotes pequenos, mantendo eventos de navegação na Activity, ACK após confirmação real, idempotência para efeitos colaterais, MediaSession única e testes de lifecycle. A proposta continua NÃO APROVADA; não implementar antes da confirmação explícita. P2-05B também aguarda aprovação explícita. P2-11 ainda requer homologação física SAF/privacy em aparelho/provider real; API35 não substitui esse teste. Ver docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md.
