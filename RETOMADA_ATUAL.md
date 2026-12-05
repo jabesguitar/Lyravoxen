@@ -3045,3 +3045,11 @@ CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.4
 ## Regra contínua sem bloqueio por CI
 
 Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar a execução ativa e continuar um lote independente em branch própria. Workflows Android usam github.run_id no concurrency group e cancel-in-progress false. Auditar cada execução pelo SHA imutável. Estado em 05/12: feature SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc; build #47541989216 e API36 #47541989252 em progresso; PR #15 corrigido no commit 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340 queued.
+
+
+
+## Retomada compacta — 05/12/2026
+
+Ledger integral em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`; cronologia completa em `MEMORIA_CONTINUA.md`; comando integral em `docs/COMANDO_RETOMADA_ATUAL.md`.
+
+Feature HEAD documental `6b32ab44e6c646f0953f9511f1cfeb594a77d228`. Feature CI #47541989216 e API36 #47541989252 SUCCESS. PR #15 P2-11 run #47542067340 SUCCESS, 279/279, APK SHA 932702c1... . PR #16 IPv6/MAC run #47542367475; PR #17 AppGraph latest SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e, runs #47542965994/#47543117160/#47543145556. Não parar por CI ativa; continuar em paralelo e auditar cada SHA. P0-03 incompleto até mover command loop/handlers para coordinator process-scoped. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.; P2-05B não aprovado.

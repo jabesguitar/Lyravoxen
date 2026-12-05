@@ -4161,3 +4161,15 @@ PR #15 / run #47542067340 SUCCESS no SHA 051aa896bc7acd16f332e073b5c31c4a8507c3f
 Workflows de concurrency não cancelável foram validados: feature run #47541989216 SUCCESS no SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc, 188 unitários +81 instrumentados API35 =269/269, APK 17.732.042 bytes, SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1, quatro ABIs. API36 run #47541989252 SUCCESS, 4/4 instrumentados Android 16/API36.
 
 A política foi exercitada na prática: vários runs no mesmo branch P0-03 ficaram em execução simultânea sem cancelamento. PR #16 run #47542367475 (IPv6/MAC) e PR #17 runs #47542965994, #47543117160, #47543145556 (AppGraph, SHAs 5b146..., 24fab..., 4b4e...) permaneciam IN_PROGRESS na última consulta. Não encerrar trabalho; auditar cada SHA.
+
+
+
+## Registro mais recente e comando de continuidade — 05/12/2026
+
+Foi criado um ledger mestre `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md` para requisitos, ideias, tecnologias e distinção entre aprovado/proposto desde o início. Ler esse arquivo junto com a cronologia deste documento antes de continuar.
+
+Feature branch HEAD documental: `6b32ab44e6c646f0953f9511f1cfeb594a77d228`. Build feature #47541989216 SUCCESS: 188 unitários +81 instrumentados API35 =269/269; APK 17.732.042 bytes, SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1. API36 #47541989252 SUCCESS 4/4. PR #15 run #47542067340 SUCCESS 195+84=279/279; UI clipboard seguro 1/1 e SAF MediaStore 2/2; APK 17.748.432 bytes, SHA 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23.
+
+PR #16 (IPv6/MAC) run #47542367475, SHA 57a8c39... . PR #17 (AppGraph process-scoped) latest SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e, runs #47542965994, #47543117160, #47543145556. Preservar todos os runs, não cancelar. AppGraph estabiliza stores/vaults/repositories/remote executor/readiness; consumer loop/handlers ainda ficam na MainActivity, então P0-03 não está concluído.
+
+A regra do usuário é continuar ativamente enquanto CI executa: preservar run, avançar lote independente em branch separada, preparar testes/docs e auditar por SHA. Workflow já usa github.run_id e cancel-in-progress false. Não esperar passivamente, não misturar branches e não creditar código sem peso e gates.

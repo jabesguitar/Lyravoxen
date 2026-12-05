@@ -397,3 +397,38 @@ Continuar sem parar:
 - PR #16 run #47542367475, SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec, redaction IPv6/MAC.
 - PR #17 P0-03A AppGraph, branch draft/android-p0-03-appgraph-process-scope, head 4b4e8c041326c460db2ba7cc69d791e96488e91e; runs #47542965994 (5b146...), #47543117160 (24fab...), #47543145556 (4b4e...) estavam IN_PROGRESS. Preservar todos; auditar o SHA mais recente e manter os anteriores como evidência.
 - Feature branch docs HEAD anterior: 023a3bd53a59cc0a5d22dd7666003a96fbafd98b. Consultar HEAD real antes de continuar.
+
+
+
+# COMANDO PARA NOVO CHAT — ESTADO ATUAL (05/12/2026)
+
+CONTINUE LYRAVOXEN ANDROID SEM RECOMEÇAR. PRESERVE TODA A MEMÓRIA DESDE O INÍCIO.
+
+## Ler antes de alterar
+1. `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md` — ledger consolidado de requisitos, ideias e tecnologias desde o início.
+2. `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`
+3. `MEMORIA_CONTINUA.md` — cronologia integral.
+4. `RETOMADA_ATUAL.md`
+5. `docs/ANDROID_CHECKPOINT_ATUAL.md`
+6. `docs/ANDROID_BUILD_INDEX.md`
+7. `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`
+8. `docs/ANDROID_COMPLETION_ROADMAP.md`
+9. `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`
+
+## Regra permanente de execução paralela
+CI/branch ativa NÃO é motivo para parar a conversa. Nunca esperar passivamente: preservar o run em andamento e trabalhar em lote independente em branch separada, preparar implementação/testes/docs e deixar a próxima tarefa pronta. Não cancelar, substituir ou apagar runs anteriores. Workflows Android usam concurrency key com github.run_id e cancel-in-progress false. Cada execução valida SHA imutável; auditar cada SHA separadamente. Só há espera quando a próxima operação depende tecnicamente do resultado; durante esse tempo, avançar trabalho independente. Nunca misturar resultado de um SHA em outro.
+
+## Estado atual e próximos passos
+- Feature branch: `feature/android-foundation`; HEAD documental `6b32ab44e6c646f0953f9511f1cfeb594a77d228`.
+- CI feature #47541989216 SUCCESS: 188/188 unitários +81/81 instrumentados API35 =269/269; APK 17.732.042 bytes, SHA `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`, quatro ABIs.
+- API36 #47541989252 SUCCESS: 4/4 instrumentados Android 16/API36.
+- PR #15 P2-11: https://github.com/jabesguitar/Lyravoxen/pull/15 — run #47542067340 SUCCESS: 195/195 +84/84 =279/279; UI clipboard 1/1, SAF real 2/2; APK 17.748.432 bytes, SHA `932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23`.
+- PR #16 stacked draft IPv6/MAC: https://github.com/jabesguitar/Lyravoxen/pull/16; branch `draft/android-p2-11-network-identifier-redaction`; SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`; run #47542367475.
+- PR #17 P0-03A AppGraph: https://github.com/jabesguitar/Lyravoxen/pull/17; branch `draft/android-p0-03-appgraph-process-scope`; latest SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e`. Includes LyravoxenApplication/AppGraph, shared stores/vaults/repositories/executor/readiness and tests for Application identity + MainActivity recreation. Runs #47542965994, #47543117160, #47543145556 are distinct concurrent runs. Preserve and audit all; newest SHA is 4b4e...
+- P0-03 ainda não completo: command loop/handlers continuam em MainActivity. Próximo lote: separar domínio e UI effects, depois migrar consumer para process CoroutineScope, sem Activity/lambdas/PIN/Intent no graph. Preservar Media3/MediaSession única. API23–25 Presentation não sobrevive host destruction; API26+ Activity externa depende de feature/display elegível.
+
+## Métrica
+Global 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para o piso de +5,00 p.p. P2-11/P0-03 e CI/infra sem peso/crédito. P2-05B ZIP com áudio real (+2,50 p.p. propostos) aguarda autorização explícita; não implementar sem aprovação. Não fabricar percentual.
+
+## Regras de escopo
+APK Android, minSdk 23, JDK17, Kotlin/Compose/Material3, sem APIs pagas/root/Shizuku. Não tocar Windows/Desktop ou main, não fazer merge sem aprovação. Preservar LocalAudioService/MediaSession/ExoPlayer, áudio/fila/letras/cues/Bíblia/Projeção/Pedidos/ACKs/Biblioteca Offline/metadados manuais. Não remover tests/assertions.
