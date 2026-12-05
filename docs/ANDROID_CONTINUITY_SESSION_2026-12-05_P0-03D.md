@@ -133,3 +133,11 @@ Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03
 Auditoria detectou que `OfflineRequestCleanupWorker` criava um OfflineRequestStore separado, fora do AppGraph. Agora o Worker chama `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`; store expõe `refreshResult()` com contagem de removidos, e snapshot inclui `expiredRemovedCount`. Testes de Worker validam instalação nova, remoção de expirado e publicação no StateFlow. Head atual PR20 `6c6151cc150a85e76ed8bb46eab387a147f06b81`. Runs #47550658081 (94add91) e #47550665793 (06a597b) validam commits intermediários; preservar #47550293541 e os demais. Aguardar run para head 6c6151.
 
 Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; head esperado 6c6151cc150a85e76ed8bb46eab387a147f06b81. Auditar runs #47550658081/#47550665793 e #47550293541, sem cancelar. Worker WorkManager agora usa o serviço process-scoped do Application graph. Ler docs/ANDROID_EXECUTION_QUEUE.md, esta sessão, desenhos Lot A/B/C/D. Corrigir falhas e validar CI integral, APK e SHA-256. Não alterar main/Windows; sem merge automático.`
+
+
+
+### Run do head atual 6c6151c
+
+Run #47550686545 valida `6c6151cc150a85e76ed8bb46eab387a147f06b81`, com compile step em andamento no último polling. Preservar #47550658081 (94add91), #47550665793 (06a597b), #47550293541 (cf803e1) e todos os anteriores. O head atual contém integração WorkManager/serviço e assertions do Worker.
+
+Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; HEAD 6c6151cc150a85e76ed8bb46eab387a147f06b81. Conferir run #47550686545 e anteriores #47550658081/#47550665793/#47550293541. Não cancelar. Validar instrumentação completa, APK e SHA-256; depois decidir próximo lote. Ler queue, sessão e desenhos A/B/C/D.`
