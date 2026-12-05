@@ -1901,3 +1901,8 @@ Correção #435: commit `8fb263225ab13ddbdd81bfe591d6b79596be2a48`, somente test
 Diagnóstico da falha: a UI de Próxima usa Column verticalScroll externa envolvendo cartão da fila e LazyColumn interna limitada a 260/310dp. Rolagem da lista interna não garantia que o cartão/lista estivesse dentro do viewport externo. A correção testa os dois níveis.
 
 Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais para meta mínima +5,00. #434 não conta. Após #435, validar XMLs completos e APK do mesmo SHA. Depois executar lote duplo P2-05A: (1) merge atômico em AndroidLibraryStore, leitura estrita para mutações e proteção contra JSON local corrompido; (2) SAF CreateDocument/OpenDocument, I/O em Dispatchers.IO, aviso de áudio URI-only e testes instrumentados. Codec JSON v1 e cinco testes unitários já existem; pastas/playlists já implementadas, não recriar.
+
+
+## Integridade obrigatória da biblioteca — 05/12/2026
+
+Antes de concluir backup/restore, tornar `all()`, `save()`, `delete()` e `mergeBackup()` estritos diante de JSON local corrompido. Nenhuma mutação pode usar fallback `getOrDefault(emptyList())`. Erro de parse/estrutura/IDs duplicados deve interromper operação e ser mostrado na UI, preservando a string local byte a byte. Testes instrumentados devem provar que salvar, excluir e importar falham sem alterar conteúdo local corrompido; backup inválido também não pode produzir mutação parcial.
