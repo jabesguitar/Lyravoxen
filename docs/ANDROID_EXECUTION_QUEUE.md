@@ -349,9 +349,17 @@ Prioridade técnica adicional: avaliar Activity `CATEGORY_SECONDARY_HOME` para o
 - Documento de spike: `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`.
 - Aguardar CI, emulador secundário com system decorations e aparelhos físicos antes de expandir.
 
-## Trabalho DEX-PLATFORM-0b — branch independente (05/12/2026)
-- Branch `feature/android-dex-platform-0b-capabilities`, iniciada a partir do HEAD validado da PR22 `d4d69c11dd0aa6318519f240f850396840e7d094`; PR21/22 não foram alteradas.
-- Adicionados DesktopCapabilityReport / DesktopCapabilityPolicy, reader baseado em DisplayManager, manifest SECONDARY_HOME read-only, preflight de Activity por display (API29+) e contagem de teclado/mouse/touchpad/gamepad/stylus.
-- Reutiliza ExternalDisplayCapabilitiesReader e ExternalInputDeviceMonitor; classificação de gamepad/caneta adicionada sem polling. Mantém minSdk23/targetSdk35.
-- Testes criados para backend fallback e relatório local/privacidade; aguardando compile/CI. Não creditar progresso funcional ainda.
-- Arquivo de plano: `docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md`.
+
+## DEX peripheral center — 2026-12-05
+O usuário aprovou expressamente usar o próprio celular como teclado e touchpad do Desktop Space, mantendo teclado/mouse físicos com detecção automática e escolha manual entre Auto / Físico / Telefone / Misto. Também solicitou saída de áudio pelo fone do celular e uso opcional de microfone, câmera, sensores, bateria, vibração, USB OTG, clipboard e transferência de arquivos para reduzir hubs. Arquitetura completa em `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`.
+
+Ordem: DEX-PLATFORM-0b capability report; catálogo DEX-PLATFORM-1; DEX-INPUT-1 touchpad/teclado virtuais pelo telefone; DEX-INPUT-2 auto-detecção/seleção física; DEX-AUDIO-1 inventário de saída preservando única Media3; DEX-PLATFORM-2 janelas/fallback; shell/taskbar/workspaces; DEX-PLATFORM-4 multi-display/hotplug; DEX-DEVICE-1 sensores/mic/câmera/USB; Web/PWA; Linux experimental isolado; matriz física; experimento targetSdk36 isolado. Não exigir root/Shizuku, não usar APIs pagas, minSdk23, não alegar HID ou injeção universal de toque em apps terceiros. Não copiar GPL sem decisão formal. Reutilizar `ExternalInputDeviceMonitor` e a única sessão Media3.
+
+### CI verificada dos HEADs atuais
+- PR #21 SHA `7cec0d5f3367e141010ec69e9fb5bafdd7a11a47`, run `47556493667` SUCCESS: 191 unitários + 93 instrumentados, zero falhas/erros/ignorados; APK artifact `15948387667`, ZIP 17.056.215 bytes, SHA256 `b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61`.
+- PR #22 SHA `d4d69c11dd0aa6318519f240f850396840e7d094`, run `47556708848` SUCCESS: 191 unitários + 95 instrumentados, zero falhas/erros/ignorados; APK artifact `15947948272`, ZIP 17.056.345 bytes, SHA256 `284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b`.
+- #22 inclui 2 testes instrumentados Secondary HOME: alias resolvido e sem CATEGORY_HOME primário. Não é homologação física/OEM.
+- PRs #21/#22 permanecem draft e stacked; não mesclar automaticamente. Lote B não deve receber targetSdk36.
+
+### Ajuste técnico de áudio — Android público
+AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) podem inventariar/prever rotas. Não usar setCommunicationDevice para música: essa API é para comunicação/voz/vídeo. Não usar APIs @SystemApi/ocultas MODIFY_AUDIO_ROUTING. Avaliar MediaRouter/Media3 e comportamento real do player já único; se a escolha manual não puder ser garantida por APIs públicas, expor status/atalho de configuração do sistema em vez de prometer roteamento forçado.

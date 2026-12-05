@@ -4242,5 +4242,38 @@ Foi criada branch separada `draft/android-desktop-platform-secondary-home` e PR 
 
 CI do spike DEX-PLATFORM-0: PR #22 run `47556666817` em andamento (último poll: setup Android SDK). PR #21 run `47555903434` também em andamento, compile/Kotlin aprovado, instrumentação ainda rodando. Sem APK ou conclusão final confirmados.
 
-### DEX-PLATFORM-0b — trabalho de código iniciado
-Criada branch independente `feature/android-dex-platform-0b-capabilities` sobre PR22 validada. Novos arquivos: `DesktopCapabilityReport.kt`, `DesktopCapabilityReportReader.kt`, `DesktopCapabilityPolicyTest.kt`, `DesktopCapabilityReportTest.kt`, `DEX_PLATFORM_0B_CAPABILITY_REPORT.md`. InputDevice monitor agora classifica gamepad e stylus além de keyboard/mouse/touchpad. Aguardando CI/compilação e correções. Nenhum progresso funcional creditado ainda.
+
+---
+## Continuidade consolidada — DeX, periféricos móveis e CI PR21/22 (05/12/2026)
+
+O usuário pediu continuação do projeto Lyravoxen Android Desktop Platform (não projeto Windows/PC), mantendo PR #21 e #22 separadas/empilhadas e sem merge automático. Os arquivos de retomada, memória, fila e pesquisa foram consultados antes de continuar.
+
+### Verificação de CI dos HEADs atuais
+- PR #21: `draft/android-p0-03d-lot-b-save-import`, HEAD `7cec0d5f3367e141010ec69e9fb5bafdd7a11a47`. Run `47556493667` SUCCESS. XML: 191 testes unitários + 93 instrumentados = 284, zero falhas/erros/ignorados. APK artifact `15948387667`, ZIP 17.056.215 bytes, digest SHA256 `b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61`.
+- PR #22: `draft/android-desktop-platform-secondary-home`, HEAD `d4d69c11dd0aa6318519f240f850396840e7d094`, base #21 exata. Run `47556708848` SUCCESS. XML: 191 unitários + 95 instrumentados = 286, zero falhas/erros/ignorados. APK artifact `15947948272`, ZIP 17.056.345 bytes, digest SHA256 `284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b`.
+- Os dois são APK debug dentro de artifact ZIP. Logs confirmam compile, instrumentação emulator secondary-display, assemble debug e upload. Não são assinatura/release de distribuição.
+- PR #22 instrumenta resolução do alias CATEGORY_SECONDARY_HOME e isolamento do CATEGORY_HOME primário; ainda não confirma seleção HOME em display físico específico/OEM.
+- PR21 e PR22 permanecem abertas draft/stacked. Sem merge automático.
+
+### Requisito aprovado — celular como periférico do desktop
+O usuário aprovou celular como touchpad e teclado do Desktop Space, junto com teclado/mouse físicos detectados automaticamente e seleção manual; fone conectado ao celular como saída de áudio quando suportado; ampliar uso de periféricos/sensores do celular para reduzir dependência de hub sem remover compatibilidade física.
+Direção funcional: modos Auto / Físico / Telefone / Misto. Telefone oferece área touchpad (movimento, click, scroll, drag, right-click via gesto) e teclado/atalhos, com ações tipadas para superfícies do Lyravoxen. Externo mantém entrada física. Áudio: inventariar as rotas que Android expõe e preservar a única Media3 session. Expansões opcionais: mic, câmera, gamepad/sensores, giroscópio, vibração, bateria/temperatura, USB OTG, arquivos, clipboard.
+Limites: APK normal não é mouse USB HID universal nem injeta teclado/toque arbitrário em apps terceiros. AccessibilityService seria experimento separado com disclosure/opt-in, não dependência do app. Não assumir DP Alt Mode em todos USB-C. Mic nunca ativa sem permissão e indicação visível. AudioManager.setCommunicationDevice é voltado a chamadas/comunicação e não um seletor universal para música.
+
+### Código existente auditado
+- `ExternalInputDeviceMonitor.kt` já implementa observação hotplug via InputManager, classifica keyboard/mouse/touchpad, exclui dispositivos virtuais e marca isExternal desconhecido em APIs antigas.
+- `ExternalDesktopActivity` já possui integração do monitor no lifecycle e mostra snapshot de inputs conectados.
+- DesktopWorkspace é layout canônico; não duplicar workspace.
+- Uma única LocalAudioService/Media3 Player/MediaSession; não instanciar player paralelo.
+- Config build: compileSdk37/minSdk23/targetSdk35. targetSdk36 só em experimento isolado posterior, nunca dentro da validação do Lote B.
+- Plano completo: `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; fila atualizada em `docs/ANDROID_EXECUTION_QUEUE.md`.
+
+### Pesquisa de licenças/referências
+Taskbar Apache-2.0, útil para Start/taskbar. Dextop GPL-3.0-or-later; Display Extend GPL-3.0; MagicDesk GPL-3.0-only; XDesk (n2ray/xdesk) GPL-3.0; não copiar sem decisão formal. XDesk inspira phone-as-touchpad/keyboard/gamepad. FreeformShell experimental/privilegiado; FranCastLauncher Apache-2.0 mas Shizuku-centric. Proibido depender de root/Shizuku ou serviço pago. Qualquer reutilização exige auditoria de arquivos, dependências e NOTICE.
+
+### Próximos lotes propostos
+DEX-PLATFORM-0b capability report + policy matrix pública; DEX-PLATFORM-1 universal app catalog; DEX-INPUT-1 phone touchpad + keyboard; DEX-INPUT-2 seleção e auto detecção de hardware; DEX-AUDIO-1 rotas áudio; DEX-PLATFORM-2 janelas horizontais e fallback; DEX-PLATFORM-3 taskbar/start/favoritos/recentes/workspaces; DEX-PLATFORM-4 multi-display/hotplug/input; DEX-DEVICE-1 sensores/mic/câmera/USB/clipboard; DEX-PLATFORM-5 Web/PWA; DEX-PLATFORM-6 Linux gráfico experimental isolado de Lite; DEX-PLATFORM-7 homologação física; targetSdk36 isolado.
+Não declarar qualquer capacidade universal até matriz física nos Moto G32/G9/G7, Xiaomi Note 13, Samsung antigo a identificar e Android16 QPR3 suportado.
+
+### Refinamento de áudio do telefone
+O plano de saída de áudio foi ajustado após consulta à API Android: AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) são úteis para inventário/rota prevista. setCommunicationDevice destina-se a chamadas/comunicação, não à reprodução musical genérica; APIs de estratégia @SystemApi/privileged não entram no APK normal. Rota musical deve permanecer em Media3/AudioAttributes/MediaRouter e no controle do sistema, preservando player/session únicos.

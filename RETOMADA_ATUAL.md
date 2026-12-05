@@ -3178,8 +3178,84 @@ Nova descoberta de arquitetura: AOSP Android 10+ suporta `CATEGORY_SECONDARY_HOM
 - PR #22 run `47556666817` está em andamento; checkout e setup JDK passaram, setup Android SDK ainda em execução no último poll. Compilação/instrumentação ainda não concluídas.
 - PR #21 run `47555903434` continua em andamento; compile/Kotlin passou, instrumentação do emulador secundário ainda em execução; APK ainda não iniciado.
 
-## Checkpoint — DEX-PLATFORM-0b iniciado (05/12/2026)
-Branch independente: `feature/android-dex-platform-0b-capabilities`, baseada no HEAD da PR22 `d4d69c11dd0aa6318519f240f850396840e7d094`. PR21 e PR22 preservadas.
-Implementação em progresso: DesktopCapabilityReport, CapabilityStatus (SUPPORTED/UNSUPPORTED/BLOCKED/UNKNOWN), backend policy Secondary HOME / Secondary Activity / Presentation / Phone only, reader com APIs públicas DisplayManager/PackageManager/ActivityManager, manifest resolution e inventário de inputs físicos.
-ExternalInputDeviceMonitor ampliado para gamepad e stylus, preservando keyboard/mouse/touchpad e hotplug. Testes unitários para fallback e privacidade adicionados. Ainda sem CI deste branch, sem crédito funcional.
-Plano: docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md; plano periféricos: docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
+
+---
+## CHECKPOINT DE CONTINUIDADE — PR #21/#22 validadas + periféricos do celular (05/12/2026)
+
+### Estado atual real
+- Repositório `jabesguitar/Lyravoxen`. PR #21 draft aberta: `draft/android-p0-03d-lot-b-save-import`, HEAD `7cec0d5f3367e141010ec69e9fb5bafdd7a11a47`, empilhada sobre Lote A/PR20.
+- PR #22 draft aberta: `draft/android-desktop-platform-secondary-home`, HEAD `d4d69c11dd0aa6318519f240f850396840e7d094`, base exata igual ao HEAD da PR21. PR22 contém DEX-PLATFORM-0 Secondary HOME; não mesclar automaticamente nem alterar a base da pilha.
+- #21 run anterior `47555903434` SUCCESS; run do HEAD atual `47556493667` SUCCESS.
+- #22 run anterior `47556666817` SUCCESS; run do HEAD atual `47556708848` SUCCESS.
+- Logs dos HEADs: compilação Kotlin/Compose, instrumentação emulator secondary-display, geração APK e upload de relatórios concluídos.
+- #21 XMLs: **191 unitários + 93 instrumentados = 284 testes**, zero failures/errors/skips.
+- #22 XMLs: **191 unitários + 95 instrumentados = 286 testes**, zero failures/errors/skips.
+- APK artifact PR21 `15948387667`, 17.056.215 bytes; SHA-256 do ZIP `b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61`.
+- APK artifact PR22 `15947948272`, 17.056.345 bytes; SHA-256 do ZIP `284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b`.
+- Os dois são APKs debug, dentro de ZIP artifacts. Não são builds release assinados.
+- PR22 valida em instrumentação que CATEGORY_SECONDARY_HOME é descobrível e não substitui CATEGORY_HOME primário. Ainda não comprova seleção real como HOME em monitor físico configurado por OEM, nem compatibilidade universal.
+- Ambas PRs seguem draft/open, sem merge automático. Não descartar mudanças.
+
+### Requisitos novos aprovados pelo usuário
+- O usuário aprovou usar o próprio celular como teclado e touchpad do Lyravoxen Desktop Space.
+- Deve coexistir com teclados/mouses físicos: detecção automática quando o Android os reportar e seleção manual Auto / Físico / Telefone / Misto.
+- Incluir mouse/touchpad virtual com pointer, clique, rolagem, arrastar e gestos, e teclado virtual/atalhos focados nos componentes que o Lyravoxen controla.
+- Usar fone com fio/Bluetooth do telefone como saída de áudio quando Android expuser rota adequada, mantendo a única sessão/player Media3.
+- Investigar recursos adicionais opcionais: microfone, câmera/webcam, gamepad, giroscópio, haptics, bateria/temperatura, USB OTG, transferência de arquivos e clipboard. Não prometer que o celular substitui universalmente qualquer periférico/hub.
+- Não prometer mouse HID USB genérico nem injeção global de toque/teclado em apps terceiros a partir de APK comum. AccessibilityService somente como experimento separado, explícito e opt-in, se houver caso justificado.
+- A arquitetura detalhada está em `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; fila atualizada em `docs/ANDROID_EXECUTION_QUEUE.md`.
+
+### Auditoria da base existente
+- `ExternalInputDeviceMonitor.kt` já usa InputManager/InputDevice hotplug e descreve keyboard, mouse, touchpad, virtual/external facts. Aproveitar, não duplicar.
+- `ExternalDesktopActivity.kt` já mantém monitor no ciclo de vida e observa dispositivos detectados.
+- `ExternalDesktopController.kt` mantém DesktopWorkspace e integrações de desktop; não duplicar workspace.
+- `LocalAudioService`/Media3 permanece única instância; nunca criar ExoPlayer/MediaSession extra.
+- Config atual verificada: compileSdk 37, minSdk 23, targetSdk 35. Não alterar targetSdk do lote B; experimento targetSdk36 isolado e posterior.
+- DEX-PLATFORM-0b capability report é próximo lote independente; depois DEX-PLATFORM-1 catalog; DEX-INPUT-1 phone touchpad/keyboard; DEX-INPUT-2 physical input choice; DEX-AUDIO-1 output routing; DEX-PLATFORM-2 windows/fallback.
+
+### Pesquisa/licenças
+- Taskbar Apache-2.0; referência candidata para patterns de Start/taskbar.
+- Dextop GPL-3.0-or-later; Display Extend GPL-3.0; MagicDesk GPL-3.0-only; XDesk GPL-3.0; somente referências enquanto não houver decisão formal GPL.
+- XDesk (n2ray/xdesk) é exemplo relevante da UX celular como touchpad/keyboard/gamepad, mas não copiar código GPL automaticamente.
+- FreeformShell experimental e dependente de Shizuku/Binder/ADB; não usar como base obrigatória.
+- FranCastLauncher Apache-2.0 mas com dependência Shizuku; apenas referência opcional.
+- Sem root/Shizuku obrigatório, sem serviços pagos. MinSdk23 permanece.
+
+### Progresso
+- Progresso funcional global oficial permanece conforme métrica/roadmap previamente aprovado: não reescrever porcentagem com base apenas em #21/#22, porque os pesos/denominadores oficiais e o crédito por lote precisam ser conciliados na métrica existente. Os testes confirmam estes gates, não certificação física.
+- Nesta conversa, evidência nova comprovada: 2 HEADs com 570 execuções de testes agregadas (284 + 286, testes podem se sobrepor), dois APK debug artifacts e novos registros documentais. Separar trabalho concluído/testado de implementação futura.
+
+### Próxima sequência
+1. Conciliar métrica de progresso atual e confirmar regra de crédito antes de publicar percentual atualizado.
+2. Finalizar o checkpoint de PR21/22; preservar ambas as branches.
+3. Implementar DEX-PLATFORM-0b em branch independente: capability report com APIs públicas, policy matrix e unit tests.
+4. Implementar DEX-INPUT-1 em branch separado após revisar caminho de tela celular/desktop dual activity; typed action bridge para touchpad/keyboard.
+5. Reutilizar ExternalInputDeviceMonitor para input físico e testar hot-plug.
+6. Implementar Audio output inventory de forma read-only, respeitando rotas de media; sem usar setCommunicationDevice para música.
+7. Prosseguir janela horizontal/fallback, shell/taskbar/workspaces, multi-display/hotplug, Web/PWA, Linux experimental separado e testes físicos.
+8. Atualizar estes registros e fornecer comando de nova conversa ao atingir o limite.
+
+### Comando de retomada
+```text
+CONTINUE LYRAVOXEN ANDROID DESKTOP PLATFORM A PARTIR DO ESTADO REAL NO GITHUB — NÃO RECOMECE.
+Repo https://github.com/jabesguitar/Lyravoxen.
+Primeiro leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md e docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
+PR21 branch draft/android-p0-03d-lot-b-save-import HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47. Run atual 47556493667 SUCCESS; 191 unitários +93 instrumentados, zero falhas; APK artifact15948387667 ZIP 17.056.215 bytes SHA256 b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 branch draft/android-desktop-platform-secondary-home HEAD d4d69c11dd0aa6318519f240f850396840e7d094, empilhada sobre PR21. Run atual 47556708848 SUCCESS; 191 unitários +95 instrumentados, zero falhas; APK artifact15947948272 ZIP 17.056.345 bytes SHA256 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b.
+Ambas continuam draft/open. Não mesclar automaticamente, não cancelar nem descartar.
+Preservar minSdk23, targetSdk35 no lote B, DesktopWorkspace canônico, wallpapers aprovados e única Media3 session.
+Novo requisito aprovado: telefone como touchpad/teclado virtual, modos Auto/Físico/Telefone/Misto, áudio por fone do telefone quando suportado e recursos opcionais microfone/câmera/sensores/haptics/bateria/USB OTG/clipboard/files para reduzir hubs. Reusar ExternalInputDeviceMonitor. Não alegar HID global, controle universal de apps terceiros, compatibilidade de HDMI ou suporte de OEM sem testes; sem root/Shizuku/API paga. Licenças GPL só após decisão formal.
+Próximo lote independente: DEX-PLATFORM-0b capability report + policy matrix usando APIs públicas; depois DEX-PLATFORM-1, DEX-INPUT-1/2, DEX-AUDIO-1, janelas horizontais/fallback e taskbar/workspaces. Não misturar com Windows/PC/ArteMica/quizzes. Atualize docs e execute testes; não remova assertions. Confirmar percentual oficial pela métrica existente, sem inflar progresso por documentação ou testes duplicados.
+```
+
+
+
+```text
+RETOMAR LYRAVOXEN ANDROID DESKTOP — CHECKPOINT 05/12/2026
+Repo https://github.com/jabesguitar/Lyravoxen
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md e docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
+PR21 draft/android-p0-03d-lot-b-save-import HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47 run47556493667 success, 191 unit+93 instrumentation, APK artifact15948387667; SHA256 ZIP b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 draft/android-desktop-platform-secondary-home HEAD d4d69c11dd0aa6318519f240f850396840e7d094 stacked on PR21; run47556708848 success, 191 unit+95 instrumentation, APK artifact15947948272; SHA256 ZIP 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b. Both draft/open, no merge.
+New approved features: phone keyboard/touchpad, Auto/Physical/Phone/Mixed, phone headphone/audio route when supported, optional mic/camera/sensors/haptics/battery/USB OTG/file/clipboard. Plan in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Reuse ExternalInputDeviceMonitor; unique Media3 session. Audio route query via AudioManager public APIs; setCommunicationDevice is communication-only; no system APIs, no forced universal media routing.
+Next implement DEX-PLATFORM-0b capability report/policy matrix on independent branch, then DEX-PLATFORM-1 catalog and DEX-INPUT-1 phone touchpad/keyboard. Keep minSdk23, targetSdk35 for B, Lite lightweight, no root/Shizuku or paid services. GPL reference projects no code copy without license decision. Never claim physical/OEM compatibility without tests. Update memory and queue each lot.
+```
