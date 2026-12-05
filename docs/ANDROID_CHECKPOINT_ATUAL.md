@@ -348,3 +348,5 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - P2-11 sem peso/crédito pré-registrado; não mesclar PR draft sem revisão/consentimento.
 
 - Checklist de homologação manual SAF/privacy preparado em `docs/ANDROID_P2_11_MANUAL_QA.md` na branch P2-11 privacy-hardening (commit `bea0b357fa550bb5e3886267ae0ef4508c22416f`). Não foi executado em hardware físico; pendente instalação, salvar/cancelar no picker, testar provider alternativo e inspecionar JSON. CI API35 não substitui esta homologação.
+
+- Auditoria de cobertura P0-03: ExternalDesktopActionBusTest já tem cinco testes (release/reentrega, claim exclusivo, ACK após Job, falha sem ACK e cancelamento com reentrega). Não duplicar; estender com coordinator idempotente, destruição MainActivity com Activity externa ativa e owner Application único. Documento audit branch atualizado até `e078f26cb4b35120c9c3f3eb23dd64b7810a38ff`.
