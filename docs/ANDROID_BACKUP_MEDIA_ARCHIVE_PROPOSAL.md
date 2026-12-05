@@ -42,3 +42,14 @@ Complementar o backup JSON leve do P2-05A com um arquivo portátil que também c
 ## Contabilidade
 
 O peso de +2,50 p.p. é uma proposta para pacote funcional distinto do P2-05A; não altera o percentual global e não está aprovado até confirmação do usuário. Só poderá receber crédito após implementação, testes unitários/instrumentados integrais, APK e SHA-256 do mesmo commit. Se aprovado e validado, somado a P2-06 (+1,00) e P2-05A (+1,50), alcançaria +5,00 p.p. nesta conversa sem recontar P1-03/P1-04/P1-05 já aceitos.
+
+
+
+## Fechamento CI #443 — 05/12/2026
+
+- CI #443 / run 47533063797 / SHA ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab SUCCESS: 177 unitários + 76 instrumentados = 253/253, zero failures/errors/skipped.
+- APK interno 17.732.048 bytes; SHA-256 27da09d6c30a7f0ed88edb824074cae27ad747df34cb500110cdfe7d97ba3fa9. APK artifact 15938154594; reports 15938955224.
+- P2-05A +1,50 p.p. aprovado; P2-06 +1,00 p.p. aprovado. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 para a meta mínima.
+- P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
+- P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
+- Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
