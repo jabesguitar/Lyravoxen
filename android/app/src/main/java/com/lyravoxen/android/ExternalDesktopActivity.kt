@@ -1,6 +1,8 @@
 package com.lyravoxen.android
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -20,7 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,6 +76,9 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var isActivityStarted by mutableStateOf(false)
     private var trimEventsJob: Job? = null
     private var iconPreloadJob: Job? = null
+    private var appCatalogLoadJob: Job? = null
+    private var packageRefreshJob: Job? = null
+    private var packageReceiverRegistered = false
 
     private fun baseIconCacheEntries(profile: DesktopPerformanceProfile): Int = when (profile.tier) {
         com.lyravoxen.android.data.DesktopPerformanceTier.LITE -> 32
@@ -101,6 +108,17 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var appsLoaded = false
     private var appLaunchStatus by mutableStateOf("")
 
+    private val packageChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (!InstalledAppCatalogPolicy.shouldRefresh(intent?.action)) return
+            packageRefreshJob?.cancel()
+            packageRefreshJob = lifecycleScope.launch {
+                delay(250L)
+                refreshInstalledApps()
+            }
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun resolveActivityDisplayId(): Int {
         val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -128,8 +146,14 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private fun loadInstalledAppsIfNeeded() {
         if (appsLoading || appsLoaded) return
         appsLoading = true
-        lifecycleScope.launch {
-            val result = runCatching { withContext(Dispatchers.IO) { appCatalog.load() } }
+        appCatalogLoadJob = lifecycleScope.launch {
+            val result = try {
+                Result.success(withContext(Dispatchers.IO) { appCatalog.load() })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Result.failure(failure)
+            }
             if (!isFinishing && !isDestroyed) {
                 val apps = result.getOrDefault(emptyList())
                 // Publish the catalog before any icon decoding: the app list must never wait
@@ -142,6 +166,42 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 }
             }
         }
+    }
+
+    private fun refreshInstalledApps() {
+        appCatalogLoadJob?.cancel()
+        appCatalogLoadJob = null
+        appsLoading = false
+        appsLoaded = false
+        installedApps = emptyList()
+        appIconCache?.clear()
+        loadInstalledAppsIfNeeded()
+    }
+
+    private fun registerPackageChangeReceiver() {
+        if (packageReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(
+            this,
+            packageChangeReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        packageReceiverRegistered = true
+    }
+
+    private fun unregisterPackageChangeReceiver() {
+        if (!packageReceiverRegistered) return
+        runCatching { unregisterReceiver(packageChangeReceiver) }
+        packageReceiverRegistered = false
+        packageRefreshJob?.cancel()
+        packageRefreshJob = null
     }
 
     private fun stepBlock(delta: Int) {
@@ -315,6 +375,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     override fun onStart() {
         super.onStart()
         inputDeviceMonitor?.start()
+        registerPackageChangeReceiver()
         isActivityStarted = true
         if (powerLease == null) powerLease = powerRepository.acquire()
         startFrameHealthMonitoringWhenReady()
@@ -334,6 +395,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
 
     override fun onStop() {
         inputDeviceMonitor?.stop()
+        unregisterPackageChangeReceiver()
         isActivityStarted = false
         iconPreloadJob?.cancel()
         iconPreloadJob = null
@@ -417,6 +479,11 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         iconPreloadJob = null
         trimEventsJob?.cancel()
         trimEventsJob = null
+        appCatalogLoadJob?.cancel()
+        appCatalogLoadJob = null
+        packageRefreshJob?.cancel()
+        packageRefreshJob = null
+        unregisterPackageChangeReceiver()
         powerLease?.close()
         powerLease = null
         runCatching { displayManager.unregisterDisplayListener(this) }

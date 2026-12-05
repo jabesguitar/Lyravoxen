@@ -26,6 +26,9 @@ class InstalledAppCatalog(context: Context) {
             .mapNotNull { resolveInfo ->
                 val activityInfo = resolveInfo.activityInfo ?: return@mapNotNull null
                 if (activityInfo.packageName == appContext.packageName) return@mapNotNull null
+                if (!activityInfo.enabled || !activityInfo.applicationInfo.enabled || !activityInfo.exported) {
+                    return@mapNotNull null
+                }
                 val component = "${activityInfo.packageName}/${activityInfo.name}"
                 DesktopLaunchableApp(
                     packageName = activityInfo.packageName,
@@ -37,5 +40,23 @@ class InstalledAppCatalog(context: Context) {
             }
             .distinctBy { it.componentName }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+    }
+}
+
+/** Small pure policies shared by catalog search and package lifecycle refresh. */
+object InstalledAppCatalogPolicy {
+    fun shouldRefresh(action: String?): Boolean = when (action) {
+        Intent.ACTION_PACKAGE_ADDED,
+        Intent.ACTION_PACKAGE_REMOVED,
+        Intent.ACTION_PACKAGE_CHANGED,
+        Intent.ACTION_PACKAGE_REPLACED -> true
+        else -> false
+    }
+
+    fun matchesQuery(app: DesktopLaunchableApp, query: String): Boolean {
+        val normalized = query.trim()
+        if (normalized.isEmpty()) return true
+        return app.label.contains(normalized, ignoreCase = true) ||
+            app.packageName.contains(normalized, ignoreCase = true)
     }
 }
