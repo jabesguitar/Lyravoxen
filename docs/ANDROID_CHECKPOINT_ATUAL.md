@@ -336,3 +336,13 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Atualização incremental #449 / run 47538735229: checkout, JDK17, SDK/emulador, Gradle, compilação Kotlin/Compose e testDebugUnitTest terminaram SUCCESS. Etapa instrumentada API35 está em execução; APK e reports pendentes. Não declarar gate integral até conclusão e XMLs.
 
 - Tecnologias recomendadas para P0-03: Application + grafo manual (sem DI novo), CoroutineScope(SupervisorJob()+Dispatchers.Default) de processo, StateFlow para estado e SharedFlow/canal para efeitos de UI, MediaController com SessionToken(applicationContext) para a sessão única, stores/Keystore existentes; não usar WorkManager para comando interativo, nem prometer exactly-once/process-death sem persistência adicional. Documento P0-03 audit atualizado até `7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8`.
+
+
+## P2-11 — CI #449 aprovada; #450 valida redaction URL/IP (05/12/2026)
+
+- CI #449 / run `47538735229` / SHA `f03651e30f27f1408bdae9ce6d61086df3ff497a` SUCCESS. XMLs: 195 unitários +83 instrumentados API35 =278/278, zero failures/errors/skipped, 37 XMLs auditados.
+- APK interno 17.748.434 bytes, SHA-256 `0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9`. Manifest presente; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- Artifact APK `15940477629`, ZIP 17.047.773 bytes, SHA-256 `eebfe5aef8ffd80b5b711e60af455ca24b3c4ad77e57142dee6184225ad7f0bb`; reports `15941200792`, ZIP 405.670 bytes, SHA-256 `4aa2b132a9b3decf78d8e3ba9780f47521b9a04b899bf47d53cc3d986c828cd4`.
+- PR #15 atualizado para SHA `d4d7d02e39db28d552750c76ac626907f5c52594`; CI #450 / run `47539562744` em andamento.
+- #450 inclui remoção de padrões URL HTTP(S)/IPv4 e Unicode invisível em campos de diagnóstico, reasonCode enum estável, limites textuais e fonte/availability explícita do frame snapshot. Aguardar CI integral e auditar novo APK.
+- P2-11 sem peso/crédito pré-registrado; não mesclar PR draft sem revisão/consentimento.
