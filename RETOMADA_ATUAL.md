@@ -3156,3 +3156,6 @@ Lotes propostos DEX-PLATFORM-0..7:
 
 
 Complemento da pesquisa: `libtaskbar` (Apache-2.0, <0,5 MB declarado) existe para integração em launchers de terceiros, mas exige launcher padrão + opções de desenvolvedor Force desktop mode/Enable freeform windows, reboot e adiciona SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS. Não adicionar automaticamente; criar spike isolado e avaliar permissões/UX/compatibilidade. Android 16 targetSdk36 ignora restrições de orientação/aspect ratio/resizability em telas >=600dp, com exceções e impactos na UI própria. Fazer lote isolado de targetSdk36, não alterar o Lote B em andamento.
+
+
+Nova descoberta de arquitetura: AOSP Android 10+ suporta `CATEGORY_SECONDARY_HOME` para um launcher dedicado em displays externos que tenham system decorations. Proposta prioritária: spike `LyravoxenSecondaryHomeActivity` (launchMode que permita múltiplas instâncias, nunca singleTask/singleInstance), mantendo ExternalDesktopActivity/Presentation como fallback. O OEM precisa habilitar home stack/system decorations; não funciona em todo display e não concede acesso a virtual displays privados. Fonte: https://source.android.com/docs/core/display/multi_display/system-decorations. Plano detalhado em ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md.
