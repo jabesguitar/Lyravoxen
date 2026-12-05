@@ -3013,3 +3013,8 @@ O comando integral foi atualizado em `docs/COMANDO_RETOMADA_ATUAL.md`; commit/HE
 ## Novo checkpoint PR #15
 
 Run #447 aprovado: 272/272 (190 unitários + 82 instrumentados API35) no SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82. APK interno 17.748.436 bytes; SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905; ABIs quatro. PR agora head 678d19c24d5fc116b0c1b2ca3442df60426c5c6e, run #448 / 47537861565 em andamento. Próxima branch isolada `draft/android-p2-11-privacy-hardening`, head 10dcd01ff932f175874a3394d68627350495076a; aguardar #448 antes de integrar.
+
+
+## Próximo trabalho após P2-11
+
+P0-03 app-scoped command ownership foi auditado em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. DesktopRepository e MediaController único já existem, mas o consumer de comandos ainda está na composição da MainActivity. Criar AppGraph + DesktopCommandCoordinator independente de Activity; migrar Pedidos/Offline/Bíblia/remote com testes de destruição da MainActivity mantendo ExternalDesktopActivity. Não misturar com PR #15.
