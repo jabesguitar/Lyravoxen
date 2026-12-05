@@ -235,3 +235,12 @@ Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (
 - PR draft #15: `https://github.com/jabesguitar/Lyravoxen/pull/15`; branch `draft/android-p2-11-diagnostics-export-2026-12-05`; head `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`; CI PR #47536818016 estava IN_PROGRESS. Não atualizar essa branch até o run encerrar. Não mesclar sem revisão/consentimento.
 - HEAD documental da feature antes deste registro: `64a15e7f92cd110f42026ca83243f0ee9f902267`.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P2-05B aguarda aprovação explícita; P2-11 sem peso/crédito.
+
+
+## Estado atualizado após auditoria de fila — HEAD documental `e4f8561a6124fa2d03f36d20a0a1669e78020b93`
+
+- CI #446 e API36 #1 finalizadas SUCCESS e auditadas.
+- PR #15 P2-11 está em validação no run #47536818016. Não enviar novo commit à branch draft até o run terminar; não mesclar automaticamente.
+- PreparedNextSongStore já possui validação estrita e 4/4 testes instrumentados aprovados na #446. Não repetir esse lote.
+- Próxima ação: aguardar #47536818016; ler XMLs, conferir total, falhas, APK, hash e ABIs. Depois completar a matriz SAF real antes de propor merge.
+- Manter métrica: global 62,25%, conversa +2,50 p.p., faltam +2,50 p.p. P2-05B sem autorização; P2-11 sem peso/crédito.
