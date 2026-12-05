@@ -8,6 +8,7 @@ import com.lyravoxen.android.LyravoxenApplication
 import com.lyravoxen.android.MainActivity
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -51,6 +52,7 @@ class LyravoxenAppGraphInstrumentedTest {
         assertSame(graph.desktopCommandReadiness, application.graph.desktopCommandReadiness)
         assertSame(graph.desktopCommandConsumer, application.graph.desktopCommandConsumer)
         assertSame(graph.desktopCommandCoordinator, application.graph.desktopCommandCoordinator)
+        assertTrue(graph.desktopCommandCoordinator.isRunning)
         assertSame(graph.remoteControlCommandExecutor, application.graph.remoteControlCommandExecutor)
     }
 }

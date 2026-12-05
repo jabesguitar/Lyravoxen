@@ -42,6 +42,9 @@ class DesktopCommandCoordinator(
     private val startLock = Any()
     private var consumerJob: Job? = null
 
+    internal val isRunning: Boolean
+        get() = synchronized(startLock) { consumerJob?.isActive == true }
+
     fun start() {
         synchronized(startLock) {
             if (consumerJob?.isActive == true) return
