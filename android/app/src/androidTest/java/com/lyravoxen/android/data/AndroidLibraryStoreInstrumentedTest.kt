@@ -224,4 +224,26 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals("Local", store.all().single().title)
     }
 
+
+    @Test
+    fun newerImportedBackupReplacesLocalRecordAndReportsUpdatedCount() = runBlocking {
+        val store = AndroidLibraryStore(context)
+        store.save(SavedSong(
+            id = "same", title = "Local antigo", artist = "Intérprete A", url = "", lyrics = "Verso antigo",
+            updatedAt = 1L, author = "Autor antigo", timingCuesMs = listOf(0L), folder = "Culto"
+        ))
+        val newer = SavedSong(
+            id = "same", title = "Backup novo", artist = "Intérprete B", url = "https://youtu.be/abcdefghijk",
+            lyrics = "Verso novo", updatedAt = Long.MAX_VALUE - 1L, author = "Autor novo",
+            timingCuesMs = listOf(0L, 15_000L), leadOffsetMs = 1_000L, folder = "Jovens",
+            audioUris = "content://media/external/audio/77"
+        )
+        val result = store.mergeBackup(LibraryBackupCodec.encode(listOf(newer), exportedAt = 100L))
+        assertEquals(0, result.added)
+        assertEquals(1, result.updated)
+        assertEquals(0, result.unchanged)
+        assertEquals(newer.copy(updatedAt = result.songs.single().updatedAt), result.songs.single())
+        assertEquals(newer.title, store.all().single().title)
+    }
+
 }

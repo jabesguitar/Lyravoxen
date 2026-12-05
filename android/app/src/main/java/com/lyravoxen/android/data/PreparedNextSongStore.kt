@@ -40,7 +40,7 @@ class PreparedNextSongStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val mutex = Mutex()
 
-    suspend fun all(): List<PreparedNextSong> = withContext(Dispatchers.IO) { readAll() }
+    suspend fun all(): List<PreparedNextSong> = withContext(Dispatchers.IO) { mutex.withLock { readAllStrict() } }
 
     suspend fun enqueue(song: PreparedNextSong): List<PreparedNextSong> = mutate {
         PreparedNextSongQueuePolicy.enqueue(it, song)
@@ -57,26 +57,48 @@ class PreparedNextSongStore(context: Context) {
     private suspend fun mutate(transform: (List<PreparedNextSong>) -> List<PreparedNextSong>): List<PreparedNextSong> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                transform(readAll()).also(::writeAll)
+                transform(readAllStrict()).also(::writeAll)
             }
         }
 
-    private fun readAll(): List<PreparedNextSong> = runCatching {
-        val array = JSONArray(prefs.getString(KEY, "[]"))
-        (0 until array.length()).mapNotNull { index ->
-            val item = array.optJSONObject(index) ?: return@mapNotNull null
-            val id = item.optString("id")
-            val url = item.optString("url")
-            if (id.isBlank() || url.isBlank()) return@mapNotNull null
-            PreparedNextSong(
-                id = id,
-                title = item.optString("title"),
-                artist = item.optString("artist"),
-                url = url,
-                createdAt = item.optLong("createdAt", 0L)
-            )
+    private fun readAllStrict(): List<PreparedNextSong> {
+        val raw = prefs.getString(KEY, "[]") ?: "[]"
+        val array = try {
+            JSONArray(raw)
+        } catch (error: Exception) {
+            throw IllegalArgumentException("A fila local de próximas músicas contém JSON inválido; os dados foram preservados.", error)
         }
-    }.getOrDefault(emptyList())
+        val ids = HashSet<String>()
+        return (0 until array.length()).map { index ->
+            val item = array.optJSONObject(index)
+                ?: throw IllegalArgumentException("Registro inválido na posição $index; a fila não foi alterada.")
+            val id = item.get("id") as? String
+                ?: throw IllegalArgumentException("ID inválido na posição $index.")
+            val url = item.get("url") as? String
+                ?: throw IllegalArgumentException("URL inválida para $id.")
+            require(id.isNotBlank() && url.isNotBlank()) { "ID ou URL vazios na fila local." }
+            require(ids.add(id)) { "A fila local contém IDs duplicados: $id." }
+            val title = optionalString(item, "title")
+            val artist = optionalString(item, "artist")
+            val createdAt = if (!item.has("createdAt") || item.isNull("createdAt")) {
+                0L // Legacy queue records predate the creation timestamp.
+            } else {
+                val createdAtValue = item.get("createdAt") as? Number
+                    ?: throw IllegalArgumentException("Data de criação inválida para $id.")
+                val value = createdAtValue.toLong()
+                require(createdAtValue.toDouble() == value.toDouble() && value >= 0L) {
+                    "Data de criação fora do formato permitido para $id."
+                }
+                value
+            }
+            PreparedNextSong(id, title, artist, url, createdAt)
+        }
+    }
+
+    private fun optionalString(item: JSONObject, key: String): String {
+        if (!item.has(key) || item.isNull(key)) return ""
+        return item.get(key) as? String ?: throw IllegalArgumentException("Campo '$key' inválido.")
+    }
 
     private fun writeAll(items: List<PreparedNextSong>) {
         val array = JSONArray()

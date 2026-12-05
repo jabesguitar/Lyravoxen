@@ -93,6 +93,8 @@ import com.lyravoxen.android.data.OfflineRequestCleanupScheduler
 import com.lyravoxen.android.data.OfflineRequestCopy
 import com.lyravoxen.android.data.OfflineRequestPolicy
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.core.content.ContextCompat
@@ -202,6 +204,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var editingSavedSongId by rememberSaveable { mutableStateOf<String?>(null) }
     var songDraftGeneration by remember { mutableIntStateOf(0) }
     var isSavingSong by remember { mutableStateOf(false) }
+    var libraryBackupStatus by remember { mutableStateOf("Backup da biblioteca: ainda não exportado.") }
     var preparedNextSongs by remember { mutableStateOf(emptyList<PreparedNextSong>()) }
     var busy by remember { mutableStateOf(false) }
     var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
@@ -254,7 +257,11 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             .onFailure { error ->
                 remoteStatus = "Não foi possível carregar a biblioteca local: ${error.message}"
             }
-        preparedNextSongs = preparedNextStore.all()
+        runCatching { preparedNextStore.all() }
+            .onSuccess { preparedNextSongs = it }
+            .onFailure { error ->
+                remoteStatus = "A fila local de próximas músicas está corrompida e foi preservada: ${error.message}"
+            }
         var failures = 0
         var requestsLoaded = false
         while (!requestsLoaded) {
@@ -283,6 +290,52 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         bible.availableVersions().map { DesktopBibleVersion(it.first, it.second) }
     }
     val scope = rememberCoroutineScope()
+
+    val exportLibraryBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) {
+            libraryBackupStatus = "Exportação cancelada. A biblioteca local não foi alterada."
+        } else {
+            scope.launch {
+                runCatching {
+                    val json = store.exportBackup()
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: error("Não foi possível abrir o destino escolhido.")
+                        output.bufferedWriter(Charsets.UTF_8).use { it.write(json) }
+                    }
+                }.onSuccess {
+                    libraryBackupStatus = "Backup exportado. Áudios são preservados como referências URI, não como arquivos embutidos."
+                }.onFailure { error ->
+                    libraryBackupStatus = "Falha ao exportar backup: ${error.message}"
+                }
+            }
+        }
+    }
+    val importLibraryBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) {
+            libraryBackupStatus = "Importação cancelada. A biblioteca local não foi alterada."
+        } else {
+            scope.launch {
+                runCatching {
+                    val json = withContext(Dispatchers.IO) {
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: error("Não foi possível abrir o arquivo selecionado.")
+                        input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    }
+                    store.mergeBackup(json)
+                }.onSuccess { result ->
+                    savedSongs = result.songs
+                    libraryBackupStatus = "Backup mesclado: ${result.added} adicionadas, ${result.updated} atualizadas, ${result.unchanged} mantidas. Áudios usam referências URI."
+                }.onFailure { error ->
+                    libraryBackupStatus = "Falha ao importar backup; biblioteca local preservada: ${error.message}"
+                }
+            }
+        }
+    }
     LaunchedEffect(remotePinVault) {
         val storedPin = remotePinVault.load()
         if (!pinEdited) pin = storedPin
@@ -1474,7 +1527,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
                                 onLibraryFolderChange = { libraryFolder = it },
-                                onNewSong = { startNewSong() }
+                                onNewSong = { startNewSong() },
+                                 onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
+                                 onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
+                                 backupStatus = libraryBackupStatus
                             
                             )
                         }
@@ -1752,7 +1808,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
                                 onLibraryFolderChange = { libraryFolder = it },
-                                onNewSong = { startNewSong() }
+                                onNewSong = { startNewSong() },
+                                 onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
+                                 onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
+                                 backupStatus = libraryBackupStatus
                             )
                     }
                 }
@@ -1853,7 +1912,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onLoadPreparedSong = { loadPreparedNextSong(it) },
                                 libraryFolder = libraryFolder,
                                 onLibraryFolderChange = { libraryFolder = it },
-                                onNewSong = { startNewSong() }
+                                onNewSong = { startNewSong() },
+                                 onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
+                                 onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
+                                 backupStatus = libraryBackupStatus
                             )
                 }
             }
@@ -1910,14 +1972,14 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
     libraryFolder: String = "",
     onLibraryFolderChange: (String) -> Unit = {},
-    onNewSong: () -> Unit = {}) {
+    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "") {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
             queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus,
             lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange,
-            libraryFolder, onLibraryFolderChange, onNewSong)
+            libraryFolder, onLibraryFolderChange, onNewSong, onExportBackup, onImportBackup, backupStatus)
         Workspace.NEXT -> NextScreen(
             wide, fg, surface, accent, search, onSearch, onCommand,
             preparedNextSongs, onEnqueuePreparedSong, onRemovePreparedSong, onMovePreparedSong, onLoadPreparedSong
@@ -1985,7 +2047,8 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String,
     lyricCueTimesMs: List<Long>, currentAudioPositionMs: Long, lyricLeadOffsetMs: Long,
     onMarkLyricCue: () -> Unit, onClearLyricCues: () -> Unit, onLyricLeadOffsetChange: (Long) -> Unit,
-    libraryFolder: String, onLibraryFolderChange: (String) -> Unit, onNewSong: () -> Unit) {
+    libraryFolder: String, onLibraryFolderChange: (String) -> Unit, onNewSong: () -> Unit,
+    onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
     var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
     val folders = remember(songs) { LibraryFolderPolicy.folders(songs) }
     val visibleSongs = remember(songs, selectedFolder) { LibraryFolderPolicy.filter(songs, selectedFolder) }
@@ -1994,6 +2057,15 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = onNewSong, modifier = Modifier.testTag("saved-song-new")) { Text("Nova música") }
+        }
+        CardPanel(surface) {
+            Text("BACKUP DA BIBLIOTECA", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f)) { Text("Exportar backup") }
+                OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f)) { Text("Importar backup") }
+            }
+            Text(backupStatus, color = fg, fontSize = 10.sp)
+            Text("O arquivo JSON preserva letras, autores, intérpretes, pastas e tempos. Áudios são referenciados por URI e precisam continuar acessíveis neste aparelho.", color = Muted, fontSize = 10.sp)
         }
         CardPanel(surface) {
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
