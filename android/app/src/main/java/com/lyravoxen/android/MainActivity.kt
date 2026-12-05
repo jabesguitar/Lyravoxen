@@ -235,9 +235,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val preparedNextStore = appGraph.preparedNextSongStore
     val desktopCommandReadiness = appGraph.desktopCommandReadiness
     val offlineRequestStore = appGraph.offlineRequestStore
-    var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
-    var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
-    var offlineUnavailableIds by remember { mutableStateOf(emptySet<String>()) }
+    val offlineLibraryRefreshService = appGraph.offlineLibraryRefreshService
+    var offlineCopies by remember { mutableStateOf(offlineLibraryRefreshService.snapshots.value.copies) }
+    var offlineStorageWarning by remember { mutableStateOf(offlineLibraryRefreshService.snapshots.value.storageWarning.orEmpty()) }
+    var offlineUnavailableIds by remember { mutableStateOf(offlineLibraryRefreshService.snapshots.value.unavailableIds) }
     var offlineTtlDays by remember { mutableIntStateOf(14) }
     var offlineBusyId by remember { mutableStateOf("") }
     var offlinePlayingPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -251,6 +252,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var requestStatus by remember { mutableStateOf("Carregando configuração segura de pedidos…") }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
+    LaunchedEffect(offlineLibraryRefreshService) {
+        offlineLibraryRefreshService.snapshots.collect { snapshot ->
+            offlineCopies = snapshot.copies
+            offlineUnavailableIds = snapshot.unavailableIds
+            offlineStorageWarning = snapshot.storageWarning.orEmpty()
+        }
+    }
     LaunchedEffect(selected, title, artist, author, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
         WebDesktopReceiverHolder.instance.update(
@@ -1045,18 +1053,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     fun refreshOfflineLibrary() = scope.launch {
         try {
-            val (records, unavailable) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                offlineRequestStore.purgeExpired()
-                val strictRecords = offlineRequestStore.allStrict()
-                val missing = strictRecords.filterNot { File(it.localPath).isFile }.map { it.requestId }.toSet()
-                strictRecords to missing
-            }
-            offlineCopies = records
-            offlineUnavailableIds = unavailable
-            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            // The service owns the actual work in the Application process scope. This UI Job only
+            // waits for the result so the command coordinator ACKs after a confirmed refresh.
+            offlineLibraryRefreshService.refresh()
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
+            offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning
+                ?: error.message.orEmpty()
         }
     }
 
@@ -1182,26 +1185,20 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(offlineLibraryRefreshService) {
         var failures = 0
         var offlineLoaded = false
         while (!offlineLoaded) {
-            val loadResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    // A failed catalog read must not release queued playback/removal commands.
-                    offlineRequestStore.purgeExpired()
-                    offlineRequestStore.allStrict()
-                }
-            }
-            loadResult.onSuccess { loadedCopies ->
-                offlineCopies = loadedCopies
-                offlineUnavailableIds = emptySet()
-                offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
+            try {
+                // Readiness is released only after a process-owned strict refresh succeeds.
+                offlineLibraryRefreshService.refresh()
                 desktopCommandReadiness.markOfflineReady()
                 offlineLoaded = true
-            }.onFailure { error ->
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 failures += 1
-                offlineStorageWarning = "A biblioteca offline ainda não pôde ser lida. Os comandos externos permanecem aguardando; nova tentativa automática. ${error.message ?: "erro desconhecido"}"
+                offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning
+                    ?: "A biblioteca offline ainda não pôde ser lida. Os comandos externos permanecem aguardando; nova tentativa automática. ${error.message ?: "erro desconhecido"}"
                 delay(RequestSyncPolicy.retryDelayMillis(failures))
             }
         }
