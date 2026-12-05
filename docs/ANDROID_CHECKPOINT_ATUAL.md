@@ -256,3 +256,10 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - HEAD documental antes deste registro: `64a15e7f92cd110f42026ca83243f0ee9f902267`; código testado é `68e69510...`.
 - Próximo lote P2-11 isolado no PR draft #15, branch `draft/android-p2-11-diagnostics-export-2026-12-05`, head `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`; run PR #47536818016 estava IN_PROGRESS. Não tocar na branch draft enquanto esse run estiver ativo e não mesclar sem revisão/consentimento.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para o mínimo +5,00. Guardian sem crédito adicional; P2-11 sem peso/crédito; P2-05B aguarda aprovação explícita.
+
+
+## Auditoria adicional — PreparedNextSongStore (05/12/2026)
+
+- A revisão do SHA validado `68e69510cef231c56919236535dcf4da5fdd669e` mostrou que o lote antes listado como pendente já está implementado em `PreparedNextSongStore.kt`: leitura JSON estrita, validação de raiz/registros/IDs duplicados/URL/timestamp, aborta all/enqueue/remove/move em corrupção e gravação com commit verificado.
+- A suíte `PreparedNextSongStoreInstrumentedTest` executou na CI #446: 4/4 aprovados — persistência/metadados/ordem, corrupção bloqueando todas as mutações com bytes originais preservados, IDs duplicados/raiz malformada e compatibilidade legada sem createdAt.
+- Não repetir implementação. Registrar como tecnicamente coberto pelo SHA #446. Nenhum peso individual foi pré-registrado para este pacote; não atribuir crédito retroativo sem revisão formal da métrica.
