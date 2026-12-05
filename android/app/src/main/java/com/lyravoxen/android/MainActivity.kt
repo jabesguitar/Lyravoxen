@@ -49,6 +49,7 @@ import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DevicePowerSnapshot
 import com.lyravoxen.android.data.FrameHealthMonitor
+import com.lyravoxen.android.data.ProcessExitDiagnostics
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopActionBus
@@ -141,6 +142,14 @@ class MainActivity : ComponentActivity() {
                     .penaltyLog()
                     .build()
             )
+        }
+        // ApplicationExitInfo is optional diagnostics: query only in debug and always off main.
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            lifecycleScope.launch {
+                ProcessExitDiagnostics.readLatest(applicationContext).forEach { diagnostic ->
+                    Log.i("LyravoxenExitDiagnostics", diagnostic.toSafeLogLine())
+                }
+            }
         }
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
         setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) }
