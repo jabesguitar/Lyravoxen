@@ -123,3 +123,9 @@ O PR #20 avançou para head `18843e2f954e121a4eae9a69db902fafad41fa38`. Foi acre
 ### Preparação adicional Lote C — RemoveOfflineCopy/Media3 — 05/12/2026
 
 Publicado `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md`. Auditoria confirma que a Activity atual possui o MediaController, enquanto LocalAudioService detém o único ExoPlayer/MediaSession. A migração process-scoped não pode capturar o controller da Activity nem criar outro player/sessão; requer gateway lifecycle-safe para a sessão existente e testes com MediaController real. Documento é preparação apenas, sem código e sem autorização.
+
+
+
+### Preparação Lote D — PlayOfflineCopy/Media3 — 05/12/2026
+
+Publicado `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`. Plano cobre verificação SHA/TTL, idempotência de mediaId, preservação da playlist, falha do controller, Activity recreation e prova de única MediaSession/ExoPlayer. Somente preparação; depende dos lotes A/B/C e autorização explícita.
