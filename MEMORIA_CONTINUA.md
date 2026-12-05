@@ -4042,3 +4042,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 ## Nota de continuidade — auditoria PreparedNextSongStore (05/12/2026)
 
 A revisão do SHA #446 confirmou que `PreparedNextSongStore.kt` já faz parse estrito e bloqueia all/enqueue/remove/move quando encontra JSON inválido, registros inválidos, IDs duplicados ou dados inconsistentes, preservando os bytes originais. A suíte instrumentada possui quatro testes e todos passaram na #446. Não repetir esse trabalho nem atribuir pontos sem peso pré-registrado. HEAD documental feature após esta anotação: `e4f8561a6124fa2d03f36d20a0a1669e78020b93`. PR #15 P2-11 permanece em CI #47536818016.
+
+
+## Revisão estática P2-11 — correção enfileirada
+
+A primeira versão do PR #15 recebia FrameHealthSnapshot armazenado no último onStop, potencialmente defasado. Correção criada em branch separada `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`, para chamar FrameHealthMonitor.snapshot() no instante do export. Não atualizar branch do PR enquanto CI #47536818016 estiver ativa. Após finalizar, atualizar head e executar CI novamente.
