@@ -3059,3 +3059,13 @@ Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar
 - Layout real da janela DeX definido pela implementação existente: rail de navegação vertical à esquerda; cabeçalho + MainPanel contextual à direita; não há painel direito fixo. Em telas compactas, navegação vira cabeçalho + chips. Fundos/papéis de parede estão aprovados e não devem ser reabertos. Documento visual registra a decisão.
 - Ainda não declarar CI verde nem lote B concluído. Próxima ação: criar PR draft B empilhado sobre PR20/branch `draft/android-p0-03d-offline-refresh`, rodar CI completa, corrigir falhas sem apagar assertions, auditar APK/relatórios e atualizar este registro com SHA e run IDs.
 - Não mesclar PR20 nem PR B automaticamente. Não alegar testes físicos.
+
+
+### Atualização do checkpoint — PR #21 e CI — 05/12/2026
+
+- PR #21 criado como draft e empilhado sobre PR #20: https://github.com/jabesguitar/Lyravoxen/pull/21.
+- HEAD de código mais recente no checkpoint: `4b93e931c8c64378fcc303e48ae1d8021243f5a2` (teste de falha pós-commit/readback e preservação de bytes).
+- Runs confirmados pelo GitHub: #47553953090 (SHA inicial PR21) e #47554011828 (SHA c9293fb, inclui correção de callback SAF na segunda composição). Ambos estavam em progresso na etapa de compilação Android/Kotlin no último poll. O HEAD 4b93e93 foi enviado depois; run correspondente ainda precisa ser confirmado.
+- O teste novo de readback injeta corrupção do índice primário entre o commit e a leitura estrita e espera RecoveryRequired com bytes de áudio preservados. A filtragem da assertion usa extensões de áudio suportadas, não os arquivos de diagnóstico do índice.
+- Correção de auditoria: callback `onImportRejected` foi ligado nas duas composições de RequestsScreen (desktop e compacta), para que falha no grant SAF seja visível em ambos os modos.
+- Não declarar build/teste aprovado até o run que valida exatamente o HEAD final concluir. PR20 e PR21 permanecem draft e sem merge.
