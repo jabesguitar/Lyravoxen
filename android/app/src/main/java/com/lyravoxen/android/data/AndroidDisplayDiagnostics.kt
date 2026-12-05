@@ -75,7 +75,20 @@ class AndroidDisplayDiagnostics(context: Context) {
                     hasStylus = device.supportsSource(android.view.InputDevice.SOURCE_STYLUS)
                 )
             }
-        val desktopCapabilities = capabilityReader.read(physicalInputs.toList())
+        val launchPreflightByDisplay = displayManager.displays.mapNotNull { display ->
+            val facts = runCatching { ExternalDisplayCapabilitiesReader.read(display) }.getOrNull()
+            if (facts != null && ExternalDisplayCapabilityPolicy.isEligible(facts)) {
+                display.displayId to capabilityReader.canLaunchActivityOnDisplay(display.displayId)
+            } else {
+                null
+            }
+        }.toMap()
+        // A manifest alias is not proof that the OEM selected Secondary HOME. Keep that value UNKNOWN.
+        val desktopCapabilities = capabilityReader.read(
+            inputDevices = physicalInputs.toList(),
+            resolvedSecondaryHome = null,
+            launchPreflightByDisplay = launchPreflightByDisplay
+        )
         val desktopCapabilityJson = JSONObject().apply {
             desktopCapabilities.toSafeSummary().forEach { (key, value) -> put(key, value) }
         }
