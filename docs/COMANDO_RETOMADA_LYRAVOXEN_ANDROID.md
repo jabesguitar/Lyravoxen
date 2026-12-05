@@ -1305,3 +1305,15 @@ Continue o repositório https://github.com/jabesguitar/Lyravoxen na branch `feat
 8. Não fazer push de código enquanto uma CI estiver ativa. Agrupar P1-03/P1-04 num commit vertical, rodar CI integral e corrigir erros reais sem remover testes/asserts.
 9. Para crédito: compile verde, todos os XMLs contados, zero failures/errors/skipped, instrumentação aprovada, APK gerado no mesmo SHA e SHA-256 interno conferido. Hardware físico continua pendente; não declarar homologação universal.
 10. Ao fim, atualizar no GitHub: RETOMADA_ATUAL, MEMORIA_CONTINUA, métrica, roadmap, build index, paridade, plano funcional e este comando. Deixar próximo comando completo. Continue até o limite útil da conversa; não pare apenas ao atingir +5 p.p.
+
+
+## Atualização de qualidade — CI #417 verde; cobertura restaurada para #418 — 04/12/2026
+
+- CI #417 / run `47459288843` / SHA `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`: SUCCESS técnico. XMLs: 132 unitários + 63 instrumentados = 195/195, zero failures/errors/skipped. O teste de display secundário passou após acompanhar o ID real da Activity/controller.
+- APK #417 artifact `15906599442`, ZIP 16.942.991 bytes, SHA-256 ZIP `27f3afccb3d71640a09dfdc6caa28f78abbe94aa34d89c21529728924c5f13a9`; APK interno 17.650.127 bytes, SHA-256 `c9ecbe951befabc6f646cadda2da709b8889cf467154c8061565fe38d01f516c`. Reports artifact `15906509878`, ZIP 367.310 bytes, SHA-256 `2b1b7aa250f1bf8b75a8d7e9df4e98ad04e3180363379ccdc1699e4f72a49fe3`.
+- Auditoria comparativa detectou redução involuntária da suíte unitária: `ExternalDesktopSessionStoreTest` caiu de 12 para 2 testes porque o arquivo existente foi substituído. #417 não será tratado como gate final de qualidade, apesar do status SUCCESS.
+- Correção de cobertura no commit `6e53234f6b7f5e65dd96e036431a1b213ddcd07e`: restaurados os 12 testes originais e adicionados 2 novos casos (liberação do lease de frame ao fechar a Activity correspondente; Activity antiga não pode limpar uma sessão mais nova). A classe agora contém 14 testes.
+- CI #418 / run `47460285870` valida o commit de restauração; estado inicial QUEUED. Esperado após restauração: 144 unitários + 63 instrumentados = 207, sujeito à contagem real dos XMLs. APK e hashes ainda pendentes.
+- A correção de display está validada em #417, mas o aceite final do conjunto de testes fica condicionado a #418. Não creditar pontos funcionais por correções de teste/CI.
+- Progresso funcional oficial permanece **53,75%**. Meta mínima desta conversa **56,50%**; faltam **2,75 p.p.**. P1-03 e P1-04 permanecem pré-registrados em +2,25 p.p. cada, ainda 0,00 creditado.
+- Próxima ação: fechar #418 e inspecionar XMLs/APK/hash. Só então integrar os blobs preparados de P1-03/P1-04 em um lote vertical.
