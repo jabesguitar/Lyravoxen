@@ -341,3 +341,5 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - PR #15 head atual d4d7d02e39db28d552750c76ac626907f5c52594; CI #450 / run 47539562744 IN_PROGRESS. Aguardar e auditar XMLs, APK, hash e ABIs.
 - #450 adiciona redaction de URL/IPv4 nos campos textuais do diagnóstico, mantendo Unicode/enum/source hardening.
 - Próxima frente P0-03: branch draft/android-p0-03-appscope-command-owner-audit, commit 7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8; documentação detalha AppGraph/Coordinator e handlers. Não misturar com P2-11.
+
+- Revisão de privacidade adicional preparada em branch `draft/android-p2-11-privacy-hardening`: o botão de cópia antigo copiava JSON bruto com build ID, nome/serial USB e nome de display. Foi substituído por **Copiar diagnóstico seguro**, que usa o mesmo `AndroidSupportDiagnostics` allow-list e leitura limitada de ProcessExitDiagnostics que a exportação SAF. Commit `8a3d584691c2b2408cb6243101bb0feeda41574a`. Não atualizar PR #15 enquanto CI #450 estiver ativa; aplicar após conclusão e rodar CI nova.
