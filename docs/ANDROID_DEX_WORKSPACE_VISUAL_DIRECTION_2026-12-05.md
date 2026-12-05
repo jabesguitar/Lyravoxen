@@ -58,50 +58,64 @@ Aguardar o usuário escolher o tema preferido ou aprovar uma combinação. Até 
 As imagens geradas para comparação permanecem no histórico desta conversa. Este commit contém o registro documental da direção; os arquivos PNG binários não foram incluídos no Git nesta atualização.
 
 
-## Definição do layout real da janela do aplicativo — decisão de referência 05/12/2026
+## Definição do layout real do aplicativo aberto no desktop — decisão de referência 05/12/2026
 
-Os fundos/papéis de parede do desktop estão aprovados e permanecem inalterados. Esta seção define a composição da janela do Lyravoxen quando ela é aberta no monitor/ambiente desktop.
+Os fundos/papéis de parede do desktop estão aprovados e não serão reabertos. A composição real do Lyravoxen aberto no ambiente desktop deve seguir o shell `DesktopWorkspace` já existente, que é o caminho preferencial quando Android/OEM permitem lançar uma Activity independente no display secundário.
 
-### Estrutura real existente no código Android
+### Layout canônico — DesktopWorkspace / ExternalDesktopActivity
 
-A implementação Android já contém uma composição desktop de duas colunas, em `MainActivity.kt`, dentro do conteúdo de `ExternalDesktopController`:
+1. **Barra superior:** marca Lyravoxen com ícone L, identificação DESKTOP SPACE, status/conexão do display e etiqueta ANDROID.
+2. **Rail vertical esquerda:** ícones para Início, Aplicativos, Ao vivo, Letras, Próxima, Bíblia, Pedidos, Biblioteca Offline e Ajuda. A seção ativa fica destacada.
+3. **Cabeçalho central:** título da área atual (Bem-vindo ao Desktop ou nome da seção), subtítulo e identificação de display externo.
+4. **Atalhos de seção:** cartões horizontais para Ao vivo, Letras, Próxima e Bíblia, no topo da área de trabalho.
+5. **Painel central principal:** ocupa a maior parte da largura (peso relativo 1,7); seu conteúdo muda com a seção selecionada. Em Ao vivo mostra estado remoto/projeção e comandos; em Letras mostra o bloco atual e navegação entre blocos; nas demais seções mostra os dados e ações correspondentes.
+6. **Painel direito permanente “Agora / Reprodução”:** peso relativo 1,0; mostra faixa atual, estado de reprodução, botões anterior/play-pause/próxima e quantidade de faixas na fila. Este painel fica visível em todas as seções no shell canônico.
+7. **Dock inferior:** botão Iniciar, atalhos rápidos das seções, atalho Aplicativos, faixa atual e status do Lyravoxen. O menu Iniciar abre busca e acesso às seções/aplicativos.
+8. **Biblioteca de aplicativos:** abre dentro da área central e mostra aplicativos instalados em grade, com busca e lançamento quando o sistema permitir.
 
-1. **Rail lateral esquerda:** marca LYRAVOXEN, identificação ANDROID • DESKTOP e navegação vertical para Ao vivo, Letras, Próxima, Bíblia, Ajuda, Pedidos e Biblioteca Offline. O seletor claro/escuro fica no rodapé da rail.
-2. **Área de trabalho à direita:** ocupa o restante da janela, respeita largura máxima de conteúdo e apresenta o cabeçalho da seção seguido do `MainPanel`.
-3. **Conteúdo contextual:** `MainPanel` troca o conteúdo principal conforme a seção. Não existe painel direito permanente de fila na composição atual; fila, player, prévia e controles pertencem às seções que os utilizam.
-4. **Ao vivo:** conexão/estado, acesso à projeção externa e controles remotos.
-5. **Letras:** biblioteca, player/fila local, sincronização por blocos, campos de título/intérprete/autor, letra e ações de envio.
-6. **Próxima:** pesquisa e fila de próximas músicas.
-7. **Bíblia, Pedidos e Biblioteca Offline:** suas telas ocupam a área de trabalho principal.
-8. **Compacto:** em displays estreitos, o rail vira cabeçalho e chips horizontais de navegação; não tentar espremer a rail lateral.
+### Esquema da janela
 
-### Regra visual definitiva para a referência
+```text
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ L [LYRAVOXEN / DESKTOP SPACE]                  ● STATUS              ANDROID │
+├───────────┬─────────────────────────────────────────────┬───────────────────┤
+│           │ SEU ESPAÇO DE TRABALHO                      │                   │
+│  INÍCIO   │ Bem-vindo ao Desktop / seção selecionada    │                   │
+│  APPS     │ [Ao vivo] [Letras] [Próxima] [Bíblia]       │                   │
+│  AO VIVO  ├──────────────────────────────┬──────────────┤                   │
+│  LETRAS   │ LYRAVOXEN / SEÇÃO            │ AGORA        │                   │
+│  PRÓXIMA  │                              │ Reprodução   │                   │
+│  BÍBLIA   │ Painel principal contextual  │ Faixa atual  │                   │
+│  PEDIDOS  │ e conteúdo/ações da seção    │ ◀  ▶  ▶|     │                   │
+│  OFFLINE  │                              │ Itens na fila│                   │
+│  AJUDA    ├──────────────────────────────┴──────────────┤                   │
+├───────────┴─────────────────────────────────────────────┴───────────────────┤
+│ [Iniciar] [Ao vivo] [Letras] [Próxima] [Bíblia] [Apps]       faixa / status │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
 
-- Preservar a estrutura de duas colunas já implementada: rail fixa à esquerda + painel de trabalho à direita.
-- Não acrescentar um painel lateral direito fixo sem nova decisão de produto.
-- O papel de parede aprovado é o fundo externo da experiência; a janela do app usa superfícies próprias, arredondadas, com tema azul-marinho/grafite e acentos ciano (ou o tema escolhido pelo usuário futuramente).
-- Em monitores largos, limitar a largura do conteúdo e manter margens/gutters consistentes; a implementação atual usa `DesktopLayoutProfile` para compact/wide e largura máxima de conteúdo.
-- Manter a mesma sessão/estado do aplicativo entre o display principal e o secundário.
-- A fila e controles de áudio são contextuais à seção Letras/Próxima, não uma coluna sempre visível.
-- Não redesenhar nem remover recursos funcionais ao converter a referência visual em acabamento de UI.
+### Responsividade confirmada no código
 
-### O que é e o que não é aprovado
+`DesktopLayoutProfile` usa largura/altura lógica em dp para definir o perfil:
+- Compacto: largura < 900 dp ou altura < 540 dp; rail com 58 dp no DesktopWorkspace e espaçamentos reduzidos.
+- Expandido: largura ≥ 900 dp e < 1200 dp, altura ≥ 540 dp.
+- Grande: largura ≥ 1200 dp e altura ≥ 540 dp.
+- No DesktopWorkspace, rail é 58 dp em compacto e 76 dp em expandido/grande; o shell mantém o painel principal e o painel de reprodução, com tipografia e margens reduzidas em compacto.
+- O perfil de Presentation legado usa política separada: rail de 208 dp em expandido e 232 dp em grande; em compacto troca rail por cabeçalho e chips. A área principal é limitada a 1800 dp.
 
-A decisão acima fixa a arquitetura visual da janela. Não significa que um mockup ilustrativo seja a implementação final nem que os testes físicos HDMI/USB-C tenham sido feitos. Os fundos/papéis de parede estão aprovados; o acabamento fino de cores/skin permanece configurável e não deve atrasar o trabalho funcional Android.
+### Diferença técnica atual que precisa ser eliminada
 
+`ExternalDesktopController` prefere `ExternalDesktopActivity` quando o Android permite; essa Activity renderiza o `DesktopWorkspace` descrito acima. Se o lançamento de Activity independente não for permitido, o controller usa `Presentation` e injeta o conteúdo de `MainActivity`, que hoje tem outra composição (rail larga com Header + MainPanel, sem painel de reprodução permanente).
 
-### Dimensionamento responsivo confirmado no código
+**Decisão de produto:** `DesktopWorkspace` é o layout canônico. A Presentation de fallback deverá ser alinhada a ele em uma etapa própria de paridade visual, para que usuários de aparelhos mais antigos não recebam uma interface diferente. Não declarar essa paridade já implementada.
 
-A política `DesktopLayoutProfile` define valores lógicos em dp:
+### Papel de parede e identidade
 
-| Perfil | Condição | Rail esquerda | Margem (gutter) |
-|---|---|---:|---:|
-| Compacto | largura < 900 dp **ou** altura < 540 dp | 0 dp | 8 dp |
-| Expandido | largura ≥ 900 dp e < 1200 dp, altura ≥ 540 dp | 208 dp | 12 dp |
-| Grande | largura ≥ 1200 dp e altura ≥ 540 dp | 232 dp | 20 dp |
+- Usar os papéis de parede já aprovados como fundo do ambiente desktop; não alterar suas artes.
+- Manter o shell do Lyravoxen em superfícies arredondadas azul-marinho/grafite, com acento ciano e contraste alto.
+- A janela/app é o layout descrito acima; o papel de parede é o fundo atrás dele, não uma alternativa de navegação.
+- Não acrescentar outra coluna, painel permanente ou nova navegação além da composição canônica sem nova decisão do usuário.
 
-A área principal é limitada a 1800 dp de largura. No perfil compacto, a rail é substituída pelo cabeçalho e chips horizontais. Esses limites já existem em `DesktopLayoutProfile.kt`; não são números propostos para uma implementação futura.
+### Escopo e validação
 
-### Como o aplicativo realmente abre na tela externa
-
-`ExternalDesktopController` tenta abrir primeiro uma Activity independente no display secundário quando Android/OEM permitem. Se o lançamento não for permitido, usa uma `Presentation` própria do Lyravoxen como fallback. Em ambos os casos o conteúdo é o mesmo shell desktop de duas colunas, compartilhando o estado do app. Portanto, não é uma janela flutuante com uma terceira coluna fixa; é a superfície/Activity do Lyravoxen ocupando o display secundário, ou a Presentation em tela externa.
+A definição fixa a arquitetura visual real de referência, mas não significa que o shell foi redesenhado nesta PR de Save/Import. Ainda faltam testes físicos em HDMI/USB-C, teclado/mouse e hot-plug. O alinhamento do Presentation fallback será planejado como lote separado, sem bloquear a conclusão funcional do Lote B.
