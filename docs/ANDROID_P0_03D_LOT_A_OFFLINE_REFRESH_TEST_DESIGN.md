@@ -76,3 +76,11 @@ Depois de aceitar o primeiro handler e revisar a arquitetura:
 Cada lote tem CI própria, SHA imutável, XMLs, APK e hash. A CI de um lote não impede preparar o seguinte; código só é enviado quando não conflitar com SHA/branch em validação.
 
 **Decisão necessária para código:** autorização explícita do usuário para iniciar P0-03D, começando pelo Lote A. Até lá, este documento não altera produção nem recebe pontos funcionais.
+
+
+
+## Extensão descoberta durante a implementação — WorkManager
+
+Auditoria do `OfflineRequestCleanupWorker` encontrou que ele instanciava `OfflineRequestStore(applicationContext)` fora do AppGraph. Isso criava lock independente e não publicava StateFlow. O PR #20 corrigiu: Worker chama o mesmo `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`. `OfflineRequestStore.refreshResult()` retorna cópias e contagem de expirados removidos no mesmo lock; snapshot inclui `expiredRemovedCount`.
+
+Teste adicional (OFF-REFRESH-15): WorkManager em instalação nova retorna SUCCESS com removed_count=0 sem criar pasta/catálogo e publica snapshot no serviço do Application graph. Teste OFF-REFRESH-16: Worker remove exatamente um arquivo expirado íntegro, retorna removed_count=1 e o mesmo StateFlow passa a excluir o item. Este ponto estende a matriz original de 14 para 16 cenários.
