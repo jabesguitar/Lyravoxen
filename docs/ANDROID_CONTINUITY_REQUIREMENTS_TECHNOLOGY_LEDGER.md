@@ -124,3 +124,13 @@
 - PR #16, branch `draft/android-p2-11-network-identifier-redaction`, commit `57a8c39caaafeb4a959d1f621656a22efbe10eec`, run #47542367475 IN_PROGRESS: redaction IPv6/MAC com teste.
 - Feature branch workflow policy commit `fc229d3f9142bc656ce821b221bc4b06bd371bbc`; run Android APK #47541989216 e API36 #47541989252 IN_PROGRESS.
 - HEAD documental feature branch ao último checkpoint: `762e225374c1af6253fdad5bcaa1eb110c241b98`.
+
+
+
+## Atualização de estado validado e fila paralela — 05/12/2026
+
+P2-11 PR #15 / run #47542067340 passou 195/195 unitários +84/84 instrumentados API35; UI clipboard seguro 1/1 e SAF MediaStore/ContentResolver real. APK 17.748.432 bytes, SHA-256 `932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23`, quatro ABIs. P2-11 continua sem peso/crédito.
+
+Workflow no-cancel passou em #47541989216 (269/269, APK SHA `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`) e API36 #47541989252 (4/4). PR #16 testa redaction IPv6/MAC (run #47542367475).
+
+P0-03A PR draft #17 adiciona LyravoxenApplication e LyravoxenAppGraph process-scoped; move stores, vaults, repositories, readiness/consumer wrapper e RemoteControlCommandExecutor para o grafo. Testes instrumentados verificam identidade estável e recriação de MainActivity. O loop de consumo/handlers ainda está na Activity; P0-03 não concluído. Runs #47542965994, #47543117160 e #47543145556 são execuções distintas no mesmo branch, não cancelar nenhuma; cada SHA precisa de auditoria individual.

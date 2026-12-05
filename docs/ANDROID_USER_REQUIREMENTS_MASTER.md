@@ -236,3 +236,11 @@ O usuário exige continuidade ativa, sem interromper o trabalho por existir CI/b
 ## Índice de continuidade integral
 
 O ledger consolidado de requisitos, ideias, tecnologias, decisões aprovadas versus propostas, critérios de validação e política de execução paralela está em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`. Manter este índice sincronizado com `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md`.
+
+
+
+## Continuidade — progresso P2-11 e P0-03 (05/12/2026)
+
+P2-11 PR #15 validou 279/279 testes, incluindo UI clipboard seguro e SAF MediaStore real; APK SHA 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23. PR #16 acrescenta redaction IPv6/MAC em branch stacked, CI ainda em andamento.
+
+P0-03A PR draft #17 prepara AppGraph/Application process-scoped e migra instâncias de stores, vaults, repositories e serializadores de comando. Não é o coordinator completo: consumer loop/handlers ainda na Activity. Não declarar desktop independente concluído e não mesclar sem autorização.

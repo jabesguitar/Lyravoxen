@@ -1292,3 +1292,11 @@ Auditoria em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, 
 ## Execução paralela e continuidade — política obrigatória (05/12/2026)
 
 Não tratar uma CI ativa como motivo para parar a conversa ou aguardar sem produzir. Criar/continuar lote independente em branch separada, revisar arquivos, preparar testes e documentação, e deixar a próxima execução pronta. Não cancelar, substituir ou apagar runs anteriores. Workflows Android usam chave de concorrência única por `github.run_id` e `cancel-in-progress: false`, evitando cancelamento de run ativo por novo push. Cada CI permanece vinculada ao SHA imutável que iniciou a execução. Auditar cada run por SHA, logs, XML, instrumentação e artefatos. Só há dependência serial quando houver conflito real de código/branch, requisito de integração ou dado produzido pelo lote anterior.
+
+
+
+## Fila ativa — P2-11 e P0-03A (05/12/2026)
+
+P2-11 PR #15 passou no SHA 051aa896... com 195 unitários +84 instrumentados API35, UI clipboard e SAF real; APK SHA 932702c1... . PR #16 é lote stacked draft para redaction IPv6/MAC, run #47542367475 em andamento.
+
+P0-03A AppGraph foi preparado em branch `draft/android-p0-03-appgraph-process-scope`, PR draft #17. Introduz LyravoxenApplication + LyravoxenAppGraph manual com applicationContext, movendo stores/vaults/repositories, readiness/consumer wrapper e mutex de comandos para instâncias estáveis. O consumer loop e handlers continuam na MainActivity; P0-03 ainda não está concluído. PR #17 tem runs concorrentes #47542965994, #47543117160 e #47543145556 em andamento para SHAs distintos. Não mesclar.
