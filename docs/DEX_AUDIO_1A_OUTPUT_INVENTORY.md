@@ -6,3 +6,6 @@
 - Help screen shows available outputs and links to Android sound settings for system-controlled route selection.
 - No call to setCommunicationDevice for music, no hidden routing APIs, no second player/session. Existing single Media3 LocalAudioService remains canonical.
 - Actual output selection and route reconnection behavior must be tested with physical wired/Bluetooth/USB/HDMI devices; emulator inventory is not hardware certification.
+
+
+CI checkpoint: audio inventory is intentionally read-only. The route list is a set of Android-reported outputs, not proof of the currently selected route. Keep this distinction in UI, tests and release notes.
