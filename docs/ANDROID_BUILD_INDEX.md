@@ -2576,3 +2576,24 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 - Nova CI PR #19 #47547228903 agora IN_PROGRESS, inicialmente na compilação Kotlin/Compose/unitários; aguardar resultado sem parar as outras frentes.
 - O teste atualizado agora observa o DesktopCommandCoordinator process-scoped, em vez de competir diretamente pelo ExternalDesktopActionBus; timeout é real e o ACK continua explicitamente verificado.
 - PR #19 segue draft; não mesclar sem CI integral verde, auditoria de XMLs/APK e revisão do escopo.
+
+
+## Build record — PR #19 / P0-03C — run 47547228903 — 05/12/2026
+
+| Campo | Evidência |
+|---|---|
+| PR / branch | #19 / draft/android-p0-03-command-error-boundary |
+| SHA | 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f |
+| Run | 47547228903 — SUCCESS |
+| Unitários | 191/191; 35 XMLs; zero falhas/erros/skips |
+| Instrumentados API35 | 83/83; zero falhas/erros/skips |
+| Total | 274/274 |
+| APK interno | 17.748.451 bytes |
+| SHA-256 APK | adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb |
+| ABIs | arm64-v8a, armeabi-v7a, x86, x86_64 |
+| APK artifact | 15944717623 |
+| Reports artifact | 15944252607 |
+| ZIP APK | 17.046.226 bytes; SHA-256 770181b73851911496d25bb747dda801b6a93f570c698280de6dba98172383af |
+| ZIP reports | 411.421 bytes; SHA-256 596fd5d55f0042f4b98cb484d7d3bd7bd7acef40edcc5da036db4904dc0f6cfa |
+
+Artifacts baixados; XMLs somados diretamente; manifest presente; quatro ABIs confirmadas. PR permanece draft.
