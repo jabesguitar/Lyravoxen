@@ -79,3 +79,40 @@ Confirmações source-backed adicionais:
 - `writeCompletedCopy()` faz commit de catálogo sob `synchronized(lock)`, substitui registro do requestId e só então apaga a cópia anterior se ela passar integridade. O serviço do Lote B deve manter este contrato e serializar mutações com refresh usando a mesma Mutex do serviço.
 
 Adicionar à matriz: redirects 301/302 até 5 saltos, downgrade HTTPS→HTTP rejeitado, redirect para YouTube/host não permitido rejeitado; cópia existente íntegra não expirada não duplica download; substituição de cópia antiga corrompida preserva os bytes anteriores; falha no catálogo não remove áudio antigo. SAF grant falho não deve ser silenciosamente ignorado.
+
+
+## Auditoria read-only da base P0-03D após fechamento do Lote A — 05/12/2026
+
+### Grafo e serviço existentes no HEAD validado c489650
+
+- `LyravoxenAppGraph.kt` mantém uma única propriedade lazy `offlineRequestStore` e instancia `OfflineLibraryRefreshService(offlineRequestStore, processScope)`; o `processScope` é `SupervisorJob() + Dispatchers.Default`.
+- `OfflineLibraryRefreshService.kt` mantém Mutex, StateFlow e dispatcher IO injetável. O método público atual é `refresh()`; ainda não há mutações process-scoped Save/Import. Lote B deve ampliar este serviço, não criar outro serviço/store/scope.
+- `MainActivity.kt` ainda executa `saveDirectAudio` e `importAudio` em `withContext(Dispatchers.IO)` dentro de `rememberCoroutineScope`/scope da UI e atualiza `offlineCopies`/warnings localmente após `allStrict()`. Este é o acoplamento que B precisa remover: Activity deve apenas iniciar operação e observar snapshot.
+- Os métodos de Store atuais retornam `Result<OfflineRequestCopy>`; o serviço deve transformar isso em resultado de domínio explícito e sempre publicar snapshot após commit + readback bem-sucedidos.
+
+### SAF: comportamento exato observado
+
+Em `MainActivity.kt`, picker `OpenDocument()` para importar áudio chama `takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)` dentro de `runCatching` e ignora o resultado antes de chamar `onImportAudio`. Há o mesmo padrão nos pickers de áudio da fila. Portanto, o desenho já aponta o risco corretamente.
+
+Decisão técnica a validar nos testes: se a mutação process-scoped vai abrir a URI depois que o callback da Activity terminar, o grant persistível precisa ser confirmado antes de entregar a URI ao serviço. Se o grant falhar, não prosseguir com URI de duração incerta; alternativa segura é abrir/capturar o InputStream imediatamente no callback e transferir uma entrada controlada para o serviço, sem reter Activity/Context de UI. Nunca ignorar a falha silenciosamente. Liberar grants persistidos quando não forem mais necessários, se aplicável.
+
+### Cobertura existente confirmada
+
+- Instrumentados Store cobrem catálogo corrompido e backup, preservação de áudio, purge/remove idempotentes, falha de commit mantendo bytes, recuperação de índice, path traversal para fora do diretório privado e import por ContentResolver com provider de teste.
+- Unitários Policy cobrem TTL 7/14/30, fronteira de expiração, bloqueio de YouTube/URL inválida e MIME/nome.
+- Instrumentados do serviço A cobrem cancelamento do waiter sem cancelamento do refresh, publicação de snapshot, falha do catálogo preservando último snapshot e IO fora da main.
+- Não há ainda testes de serviço para Save/Import process-scoped; esses precisam ser adicionados primeiro no Lote B, sem apagar as assertions existentes.
+
+### Riscos e cenários adicionais para B
+
+1. **Process death durante streaming:** `writeCompletedCopy` cria `.part`; o catch limpa falhas Kotlin, mas morte abrupta do processo pode deixar temporários órfãos. Definir recuperação/limpeza segura de `.part` em startup/refresh, com idade mínima e sem apagar arquivos indexados. Criar teste de temporário órfão e garantir que nunca apareça no snapshot.
+2. **MIME genérico:** `sniffAudioMime` valida assinaturas fortes para extensões conhecidas; para extensão desconhecida, atualmente aceita qualquer byte não vazio quando MIME declarado começa com `audio/`. Avaliar lista explícita de formatos e assinaturas permitidas; adicionar teste de payload inválido com MIME audio/* e extensão desconhecida. Não enfraquecer compatibilidade de formatos já aceitos sem decisão registrada.
+3. **Corrida de substituição:** dois Save/Import simultâneos para o mesmo requestId devem ser serializados pelo Mutex do serviço. O lock interno do Store continua obrigatório. Testar mesmo ID e IDs diferentes, com refresh concorrente.
+4. **Falha pós-commit / readback:** se bytes e catálogo forem commitados, mas refresh/readback falhar, não apagar a cópia nem iniciar download duplicado. Retornar estado recuperável/indeterminado e permitir refresh explícito.
+5. **Cancelamento do waiter:** cancelar a Activity não pode cancelar o trabalho já aceito no processScope. Testar Save e Import, não somente Refresh.
+6. **Redirects:** manter no máximo 5 redirects, bloquear downgrade HTTPS→HTTP, YouTube/host proibido, Location ausente e loop; testar sequência e disconnect de cada conexão.
+7. **Limite de stream:** Content-Length ausente/mentiroso, stream maior que limite, vazio e leitura interrompida; limpar apenas temporário novo e preservar cópia válida anterior.
+
+### Gate técnico preservado
+
+Nenhuma alteração de código B foi feita nesta auditoria. O próximo passo de implementação exige autorização explícita, depois de confirmar que a base será o SHA verde c489650 e que PR20 permanece draft. Testes físicos não foram executados nem alegados.
