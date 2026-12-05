@@ -1029,3 +1029,8 @@ A CI #446 também validou `PreparedNextSongStoreInstrumentedTest` 4/4, incluindo
 ## Evidência de P2-11 — primeiro head aprovado, pacote ainda não concluído
 
 Run #447 / 47536818016 no SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82: 190 unitários + 82 instrumentados API35 = 272/272, zero falhas/erros/skipped; APK interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905. O PR foi atualizado para SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e e run #448 está em execução; portanto P2-11 ainda não está integralmente validado nem recebe crédito. Global permanece 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+
+## P2-11 — atualização de validação 05/12/2026
+
+CI #448 / run 47537861565 no SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194 unitários +83 instrumentados API35 =277/277, zero failures/errors/skipped. APK 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. Teste real ContentResolver/MediaStore passou. PR head atual f03651e30f27f1408bdae9ce6d61086df3ff497a está sob CI #449; pacote P2-11 ainda não está integralmente concluído, sem peso/crédito. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p.
