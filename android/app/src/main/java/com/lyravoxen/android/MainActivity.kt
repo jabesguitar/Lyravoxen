@@ -1609,7 +1609,10 @@ private fun LyravoxenWorkspace(
                                         FilterChip(
                                             selected = selected == tab.name,
                                             onClick = { selected = tab.name },
-                                            label = { Text(tab.label) }
+                                            label = { Text(tab.label) },
+                                            modifier = Modifier.then(
+                                                if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                            )
                                         )
                                     }
                                 }
@@ -1841,7 +1844,16 @@ private fun LyravoxenWorkspace(
                 Column(Modifier.fillMaxSize().padding(10.dp)) {
                     Header(fg, accent, false)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Workspace.values().forEach { tab -> FilterChip(selected == tab.name, { selected = tab.name }, label = { Text(tab.label) }) }
+                        Workspace.values().forEach { tab ->
+                            FilterChip(
+                                selected = selected == tab.name,
+                                onClick = { selected = tab.name },
+                                label = { Text(tab.label) },
+                                modifier = Modifier.then(
+                                    if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                )
+                            )
+                        }
                         TextButton(onClick = { light = !light; saveSettings() }) { Text(if (light) "Escuro" else "Claro") }
                     }
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
