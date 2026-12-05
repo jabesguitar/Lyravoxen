@@ -231,3 +231,8 @@ Auditoria identificou que ExternalDesktopActivity já consome DesktopRepository 
 ## Regra operacional permanente — continuidade sem bloqueio por CI
 
 O usuário exige continuidade ativa, sem interromper o trabalho por existir CI/branch em execução. A execução anterior deve continuar intacta; em paralelo, preparar outro lote independente, em branch separada, com análise, implementação, testes e documentação. Não esperar passivamente. Ao terminar cada run, auditar resultado do SHA exato e registrar. Não cancelar workflows, não sobrescrever resultados e não confundir runs concorrentes. Workflows Android configurados para concurrency key com github.run_id e cancel-in-progress false. Não misturar branches ou integrar código sem validação e aprovação quando aplicável.
+
+
+## Índice de continuidade integral
+
+O ledger consolidado de requisitos, ideias, tecnologias, decisões aprovadas versus propostas, critérios de validação e política de execução paralela está em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`. Manter este índice sincronizado com `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md`.
