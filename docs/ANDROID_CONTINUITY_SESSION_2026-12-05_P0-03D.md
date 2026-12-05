@@ -105,3 +105,9 @@ Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR #20 branch draft/
 ### Preparação Lote C
 
 Também publicado `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md`: arquitetura e 12 testes para remover cópias offline sem apagar arquivo enquanto faixa toca e sem criar segundo ExoPlayer/MediaSession. É somente preparação; Lote C depende de A/B e autorização explícita.
+
+
+
+### Preparação Lote D
+
+Publicado também `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`: reprodução offline process-scoped usando a sessão Media3 existente, com 12 cenários de teste. Sem código e sem autorização ainda.
