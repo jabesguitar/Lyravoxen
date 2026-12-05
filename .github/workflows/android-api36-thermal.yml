@@ -1,0 +1,107 @@
+name: Android API 36 thermal validation
+
+on:
+  push:
+    branches:
+      - feature/android-foundation
+    paths:
+      - "android/app/src/main/java/com/lyravoxen/android/data/AndroidPowerMonitor.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/ThermalHeadroomPolicy.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/ThermalHeadroomRegistration.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/DevicePowerPolicy.kt"
+      - "android/app/src/androidTest/java/com/lyravoxen/android/data/AndroidPowerMonitorInstrumentedTest.kt"
+      - "android/app/build.gradle.kts"
+      - ".github/workflows/android-api36-thermal.yml"
+  pull_request:
+    paths:
+      - "android/app/src/main/java/com/lyravoxen/android/data/AndroidPowerMonitor.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/ThermalHeadroomPolicy.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/ThermalHeadroomRegistration.kt"
+      - "android/app/src/main/java/com/lyravoxen/android/data/DevicePowerPolicy.kt"
+      - "android/app/src/androidTest/java/com/lyravoxen/android/data/AndroidPowerMonitorInstrumentedTest.kt"
+      - "android/app/build.gradle.kts"
+      - ".github/workflows/android-api36-thermal.yml"
+
+# Separate concurrency group: this targeted API 36 run must never cancel the full APK workflow.
+concurrency:
+  group: android-api36-thermal-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  thermal-api36:
+    name: Thermal Headroom API 36 compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Ensure Android Emulator package is installed
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
+          for attempt in 1 2 3; do
+            if sdkmanager --install "emulator" --channel=0 && [ -x "$SDK_ROOT/emulator/emulator" ]; then
+              exit 0
+            fi
+            rm -rf "$SDK_ROOT/emulator"
+            sleep $((attempt * 10))
+          done
+          exit 1
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Compile Android sources and unit tests
+        working-directory: android
+        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon --max-workers=2
+
+      - name: Enable KVM permissions or allow software TCG
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run thermal monitor lifecycle tests on Android 16 / API 36
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 600
+          disable-animations: true
+          working-directory: android
+          script: gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.lyravoxen.android.data.AndroidPowerMonitorInstrumentedTest --no-daemon --max-workers=2
+
+      - name: Upload API 36 test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lyravoxen-Android-API36-Thermal-Reports
+          path: |
+            android/app/build/reports/androidTests/connected/
+            android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 14
