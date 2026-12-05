@@ -1082,9 +1082,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 phoneBoxExportStatus = result.fold(
                     onSuccess = { exported ->
                         if (exported.reusedExisting) "A cópia já estava presente no SD/USB e foi conferida."
-                        else "Exportação concluída: \${exported.displayName} (\${exported.bytesCopied / 1024L} KB). A origem interna foi preservada."
+                        else "Exportação concluída: ${exported.displayName} (${exported.bytesCopied / 1024L} KB). A origem interna foi preservada."
                     },
-                    onFailure = { "Falha na exportação: \${it.message ?: "erro desconhecido"}. A origem interna foi preservada." }
+                    onFailure = { "Falha na exportação: ${it.message ?: "erro desconhecido"}. A origem interna foi preservada." }
                 )
             } finally {
                 phoneBoxExportBusyId = ""
