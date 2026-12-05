@@ -2068,3 +2068,10 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## CI #411–#417 — checkpoint 04/12/2026
+
+- #411 / run `47432183683` / SHA `8be3db5d9b9a79c05c944b84ad1501e63dd42767`: SUCCESS; 139 unitários + 60 instrumentados = 199/199; zero falhas/erros/ignorados. APK artifact `15892149520`, ZIP 16.900.143 bytes, SHA-256 ZIP `2309383887e4cb2644e29d575ddfaf5f89af31a01700f2693e6de2b426025b5b`; APK interno 17.600.975 bytes, SHA-256 `dafc19cdb96906e968a02f8606b48011283bdcb77e3d457364ae4c1bf2647b2a`. Reports artifact `15894410035`, ZIP 420.954 bytes, SHA-256 `55d82c92c31013f1fee68f9a881ea881579a26d0397632ae37e8503e9b5eb7ec`.
+- #412–#416: execuções corretivas com falhas de instrumentação em ciclo de vida de display externo. #416: 62/63 instrumentados; falha única registrou activeDisplay=3 versus expectedDisplay=2.
+- #417 / run `47459288843` / SHA `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`: correção do teste para acompanhar o ID de display realmente aberto pela Activity/controller. Compile SUCCESS; instrumentação IN_PROGRESS no último checkpoint; APK ainda pendente. Aguardar resultado e não creditar pontos por correção de teste.

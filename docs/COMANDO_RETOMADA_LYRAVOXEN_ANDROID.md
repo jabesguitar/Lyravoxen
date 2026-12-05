@@ -1282,3 +1282,26 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+---
+
+# COMANDO DE RETOMADA ATUALIZADO — 04/12/2026 — P1-03/P1-04 e CI #417
+
+Copie este bloco integralmente no próximo chat. Ele substitui os estados antigos acima quando houver divergência.
+
+Continue o repositório https://github.com/jabesguitar/Lyravoxen na branch `feature/android-foundation`, exclusivamente Android APK.
+
+1. Antes de alterar código, confirme o HEAD remoto, leia `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_FEATURE_PARITY.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`, `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md` e este comando.
+2. Restrições: não alterar `main`, não fazer merge, não tocar no projeto Windows, não usar API/serviço pago, root ou Shizuku obrigatório. Manter minSdk 23, aparelhos antigos/modestos e APK leve. Usar JDK17, Compose/Material3 e Media3 1.11.1.
+3. Preservar uma única LocalAudioService/MediaSession/ExoPlayer. Não criar player duplicado. Segredos/PIN continuam no Android Keystore; não colocar credenciais em snapshots/logs.
+4. Progresso global oficial: **53,75%**. Base do ciclo: 51,50%; Remote Control externo / DEX-030 validado por CI #411: +2,25 p.p. Piso obrigatório desta conversa: +5,00 p.p., meta 56,50%; faltam 2,75 p.p. Buscar +7 a +10 p.p. se os critérios permitirem. Não inventar nem creditar implementação parcial.
+5. CI #411 SUCCESS: run `47432183683`, SHA `8be3db5d9b9a79c05c944b84ad1501e63dd42767`; 139 unitários + 60 instrumentados = 199/199. APK artifact `15892149520`, interno 17.600.975 bytes, SHA-256 `dafc19cdb96906e968a02f8606b48011283bdcb77e3d457364ae4c1bf2647b2a`.
+6. Último commit de código conhecido `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`. CI #417 / run `47459288843`: compile passou; instrumentação ainda precisa ser conferida. #416 falhou porque o teste comparava display ID 2 com sessão real no ID 3. #417 corrige o teste para acompanhar o ID ativo real. Primeiro feche #417, inspecione todos os XMLs e artefatos.
+7. Depois de #417, integrar o lote preparado P1-03/P1-04, se os blobs ainda estiverem acessíveis ou recriar os patches a partir do HEAD:
+   - P1-03 (+2,25 p.p. pré-registrados): marcação temporal por bloco, sincronização automática com o relógio MediaController, antecipação 0–3 s, persistência em SavedSong, compatibilidade JSON legado e UI de marcar/limpar tempos. Limpar cues quando a letra for editada.
+   - P1-04 (+2,25 p.p. pré-registrados): fila adicionar/remover/reordenar, anterior/próxima, repeat/auto-advance e restauração após processo. Política de restauração deve selecionar faixa/posição salva; se faixa não existir, iniciar no primeiro item e não retomar automaticamente.
+   - Blobs preparados no GitHub (não integrados à branch): MainActivity `b71ef85a1246d5b23dffa36cad8e94e3b7ec3b1b`; AndroidLibraryStore `9583a5c666f175634814e496e44cdf5c0dfcaba7`; AndroidLibraryStoreInstrumentedTest `28a38bb28b72ba27b28d14010e2cc9df2aa393e5`; LyricTimingPolicy `1d8cb29580a929051a8bba1553416b50b669c953`; LyricTimingPolicyTest `a708bd2f44a650a961f77f8b367d11680bcc3164`; AudioQueueRestorePolicy `dd7f70a41a2b9df8d723b5d753c314426664e572`; AudioQueueRestorePolicyTest `5acecb520c3742d311f5f59d821de74519f788bb`.
+8. Não fazer push de código enquanto uma CI estiver ativa. Agrupar P1-03/P1-04 num commit vertical, rodar CI integral e corrigir erros reais sem remover testes/asserts.
+9. Para crédito: compile verde, todos os XMLs contados, zero failures/errors/skipped, instrumentação aprovada, APK gerado no mesmo SHA e SHA-256 interno conferido. Hardware físico continua pendente; não declarar homologação universal.
+10. Ao fim, atualizar no GitHub: RETOMADA_ATUAL, MEMORIA_CONTINUA, métrica, roadmap, build index, paridade, plano funcional e este comando. Deixar próximo comando completo. Continue até o limite útil da conversa; não pare apenas ao atingir +5 p.p.

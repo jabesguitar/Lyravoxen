@@ -889,3 +889,11 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## Checkpoint de continuidade — 04/12/2026
+
+- P1-08 Remote Control externo / DEX-030 foi validado integralmente na CI #411 (199/199 e APK/hash do mesmo SHA). Crédito funcional registrado na métrica: +2,25 p.p.; global 53,75%.
+- P1-03 e P1-04 foram pré-registrados com peso de planejamento de +2,25 p.p. cada, ainda sem crédito. P1-03 exige marcação por bloco, sincronização local com áudio, antecipação e persistência retrocompatível. P1-04 exige fila, transporte, repeat/auto-advance e restauração da faixa/posição após reinício.
+- Não confundir Remote Control externo / DEX-030 com a linha P1-08 Metadados desta tabela; são IDs de contextos diferentes.
+- CI #417 valida a correção do teste de display secundário (HEAD `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`); compile verde, instrumentação pendente no último checkpoint. A falha #416 foi um mismatch entre o display selecionado (3) e o primeiro display enumerado pelo teste (2).

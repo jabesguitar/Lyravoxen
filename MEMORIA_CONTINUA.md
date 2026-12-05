@@ -3144,3 +3144,48 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## Continuidade — 04/12/2026 — P1-08 Remote Control validado; correção display #417 em execução
+
+### Estado real e contabilidade
+- Repositório: `jabesguitar/Lyravoxen`; branch: `feature/android-foundation`; último commit de código conhecido: `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`.
+- Escopo exclusivo Android APK. Não alterar `main`, não fazer merge, não misturar o projeto Windows.
+- Progresso funcional oficial reconciliado: **53,75%**. Base antes do lote Remote Control: 51,50%; lote Remote Control externo (DEX-030, chamado P1-08 nos checkpoints anteriores) recebeu **+2,25 p.p.** após validação integral #411. Meta mínima desta conversa: **58,75%**? Não: base de início desta conversa 51,50% + piso de +5,00 p.p. = **56,50%**. Faltam **2,75 p.p.** para o piso. Buscar +7 a +10 p.p. quando os critérios e gates permitirem; nunca inventar crédito.
+- Atenção à nomenclatura: no roadmap de paridade, P1-08 também é usado para metadados; o pacote remoto deve ser identificado como **Remote Control externo / DEX-030** para evitar colisão de IDs.
+- P1-03 e P1-04 têm peso de planejamento **+2,25 p.p. cada**, pré-registrados nesta atualização. Crédito atual de ambos: **0,00 p.p.** até código integrado, testes, CI completa, APK do mesmo SHA e SHA-256 verificados.
+
+### P1-08 Remote Control externo — aceito
+- CI #411 / run `47432183683` / SHA `8be3db5d9b9a79c05c944b84ad1501e63dd42767`: SUCCESS integral.
+- Relatórios extraídos e contados: 26 XMLs unitários = **139/139**; XML instrumentado = **60/60**; total **199/199**, zero failures/errors/skipped.
+- APK artifact ID `15892149520`, ZIP 16.900.143 bytes, SHA-256 ZIP `2309383887e4cb2644e29d575ddfaf5f89af31a01700f2693e6de2b426025b5b`. APK interno 17.600.975 bytes, SHA-256 `dafc19cdb96906e968a02f8606b48011283bdcb77e3d457364ae4c1bf2647b2a`.
+- Reports artifact ID `15894410035`, ZIP 420.954 bytes, SHA-256 `55d82c92c31013f1fee68f9a881ea881579a26d0397632ae37e8503e9b5eb7ec`.
+- O pacote implementa comandos tipados e allowlist, atualização real via `livejson`, status/busy, operações de Ao Vivo/Próxima/Bíblia e fila, serialização com Mutex e readiness. PIN continua no Android Keystore; não expor segredo em snapshots/logs.
+- APK de #411 extraído e verificado no ambiente de trabalho: `/mnt/data/lyravoxen-android-411.apk`, 17.600.975 bytes, SHA-256 acima. Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47432183683.
+
+### Diagnóstico display externo — #412 a #416; correção de teste #417
+- #414/#415/#416 falharam na instrumentação do ciclo de vida de display externo. Em #416, 62/63 instrumentados passaram; o único erro reportou `activeDisplay=3`, `expectedDisplay=2`, com frame monitoring ativo.
+- Inspeção do logcat/XML mostrou que o teste escolhia o primeiro item de `DISPLAY_CATEGORY_PRESENTATION` (ID 2), enquanto o controller/Activity estava efetivamente ligado ao display ID 3. O teste comparava a sessão com o display errado; não era correto mascarar a falha aumentando apenas timeout.
+- Commit de correção do teste: `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`. O teste agora captura `ExternalDesktopSessionStore.activeDisplayId` após abertura e acompanha esse display real, em vez de presumir que o primeiro display retornado é o selecionado.
+- CI #417 / run `47459288843` valida esse SHA. Na última consulta: compilação Android/Kotlin **SUCCESS**; instrumentação no emulador de display secundário **IN_PROGRESS**; geração/upload de APK aguardando. Não creditar a correção como progresso funcional. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47459288843.
+- A correção de produção em `ExternalDesktopSessionStore.markActivityClosed` também libera `frameMonitoringActive` quando a Activity correspondente fecha; há teste unitário para Activity antiga não apagar sessão mais nova.
+
+### Próximo lote funcional preparado — P1-03 Letras e P1-04 Fila
+- P1-03: política local de cues temporais; marcação por bloco/estrofe; sincronização automática a partir do relógio do MediaController em loop leve de 100 ms; antecipação configurável de 0–3 s sem alterar os tempos gravados; persistência retrocompatível em `SavedSong`; botão marcar bloco/limpar tempos e contagem de blocos marcados. Cues devem ser apagados quando o texto da letra é editado e restaurados ao carregar uma música.
+- P1-04: a UI já oferece adicionar/remover/reordenar, anterior/próxima, repeat, auto-advance e DataStore já persiste fila/faixa/posição/estado. A nova `AudioQueueRestorePolicy` torna determinística a restauração da faixa, posição e retomada após processo, com fallback para primeira faixa e sem retomar automaticamente se a faixa salva não existir.
+- Blobs preparados (ainda não integrados à branch): MainActivity `b71ef85a1246d5b23dffa36cad8e94e3b7ec3b1b`; AndroidLibraryStore `9583a5c666f175634814e496e44cdf5c0dfcaba7`; AndroidLibraryStoreInstrumentedTest `28a38bb28b72ba27b28d14010e2cc9df2aa393e5`; LyricTimingPolicy `1d8cb29580a929051a8bba1553416b50b669c953`; LyricTimingPolicyTest `a708bd2f44a650a961f77f8b367d11680bcc3164`; AudioQueueRestorePolicy `dd7f70a41a2b9df8d723b5d753c314426664e572`; AudioQueueRestorePolicyTest `5acecb520c3742d311f5f59d821de74519f788bb`.
+- Esses blobs são apenas preparação, não estão na branch e não contam como entrega. Antes de integrá-los, aguardar #417 concluir; se falhar, corrigir o erro exato e executar CI limpa. Depois integrar P1-03/P1-04 em um único commit vertical e executar nova CI.
+- Testes esperados: política de seleção/offset de cues; persistência de tempos/antecipação e compatibilidade com JSON legado; restauração da fila/posição/auto-resume; manter os testes existentes de controles da fila, DataStore e MediaSession. Não reduzir asserts nem fingir homologação de áudio físico.
+
+### Restrições e decisões preservadas
+- minSdk 23; JDK 17; Compose/Material3; Media3 1.11.1; uma única LocalAudioService/MediaSession/ExoPlayer.
+- Sem APIs/serviços pagos, sem root/Shizuku obrigatório, sem dependência proprietária como baseline. Aparelhos modestos/antigos continuam prioritários.
+- USB-C/HDMI depende de DP Alt Mode ou solução ativa compatível; VGA exige conversor ativo; Ethernet não é vídeo. Nenhum suporte físico foi homologado nesta etapa.
+- Não repetir P1-06 Pedidos/ACK/Offline, DesktopRepository, P0-05, P0-06, P1-07 Bíblia ou Remote Control já aceitos; não somar duas vezes.
+
+### Próxima ação exata
+1. Consultar #417 até conclusão e examinar os XMLs completos.
+2. Se #417 for SUCCESS, contar unitários/instrumentados, confirmar zero failures/errors/skipped, verificar APK do SHA #417 e SHA-256; registrar como correção de teste, sem pontos funcionais.
+3. Integrar os sete blobs preparados acima sobre o HEAD atualizado após o commit docs-only, executar CI completa e corrigir erros reais.
+4. Somente creditar P1-03/P1-04 após CI integral, APK do mesmo SHA e hash conferido.
+5. Continuar além do piso +5 p.p. enquanto houver capacidade útil; no limite da conversa, atualizar cronologia, estado compacto, métricas, artefatos e comando seguinte no GitHub.

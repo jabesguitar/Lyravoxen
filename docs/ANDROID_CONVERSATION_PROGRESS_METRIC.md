@@ -574,3 +574,13 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## Pré-registro e checkpoint — P1-03/P1-04; CI #411 e #417 — 04/12/2026
+
+- Base oficial no início deste ciclo: 51,50%. P1-08 Remote Control externo / DEX-030 validado por #411 acrescenta +2,25 p.p.; global oficial: **53,75%**.
+- CI #411: 139 unitários + 60 instrumentados = 199/199, zero failures/errors/skipped. APK interno 17.600.975 bytes; SHA-256 `dafc19cdb96906e968a02f8606b48011283bdcb77e3d457364ae4c1bf2647b2a`. Artifact APK `15892149520`; reports `15894410035`.
+- Pré-registro de pesos, antes da integração do código: P1-03 sincronização temporal de letras = +2,25 p.p.; P1-04 restauração/gestão de fila nativa = +2,25 p.p. Ambos 0,00 p.p. creditados até gates completos. Se ambos passarem, ganho potencial do ciclo desde 51,50% = +6,75 p.p. e global 58,25%; não antecipar.
+- CI #416 falhou em 1 de 63 instrumentados. Evidência: sessão ativa ID 3 versus teste comparando ID 2; causa provável confirmada no logcat: teste usava o primeiro display da categoria, não o display selecionado pelo controller.
+- Correção de teste #417 commit `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`; compile verde; instrumentação ainda em execução no último checkpoint. Run `47459288843`.
+- Meta desta conversa: início 51,50% + piso 5,00 p.p. = 56,50%. Estado atual 53,75%; faltam 2,75 p.p. Continuar em lote funcional após #417; correções de teste/build não somam progresso funcional.
