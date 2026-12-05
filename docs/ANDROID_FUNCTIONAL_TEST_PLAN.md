@@ -1371,3 +1371,14 @@ Run #47543145556 validated 188 unit tests +83 instrumented API35 tests, zero fai
 - Operação que completa excepcionalmente: não ACK, liberar envelope e entregar novamente.
 - Inicialização duplicada do coordinator não deve criar dois consumidores.
 - CancellationException deve propagar; Exception recuperável pode ser tratada; Error fatal não deve ser engolido.
+
+
+
+## P0-03C — falha identificada, teste atualizado para coordinator process-scoped (05/12/2026)
+
+- PR #19 run #47546388367 falhou somente na instrumentação: 191/191 unitários passaram; 82/83 instrumentados passaram; 1 falhou em DesktopWorkspaceInteractionInstrumentedTest.offlineSaveCommandSurvivesUntilTheProcessConsumerStarts.
+- Causa: teste legado chamava ExternalDesktopActionBus.receive() diretamente, mas P0-03B já atribuiu o consumo ao DesktopCommandCoordinator process-scoped. Além disso, o teste usava runTest/timeout virtual, enquanto o coordinator usa Dispatchers.Default real.
+- Correção em SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f: teste observa pendingCommands do coordinator real, marca requests readiness, usa timeout real, valida comando e responde para ACK. Não removeu assertions nem cobertura.
+- PR #19 atualizado para SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; nova CI #47547228903 QUEUED na última consulta.
+- O código catch Throwable -> Exception permanece; CancellationException propaga e Error fatal não é absorvido.
+- PR #19 continua draft. Nenhum crédito funcional atribuído.
