@@ -4239,3 +4239,26 @@ O usuário esclareceu que CI ativa não pode interromper a produção. Revogar a
 - PR #15 run #47544668982 falhou 1/84 instrumentados por tag ausente no FilterChip compacto; correção aff57d3 foi enviada e está em validação.
 - Plano P0-03D criado em docs/ANDROID_P0_03D_PROCESS_COMMAND_HANDLER_PLAN.md. É proposta não aprovada, para extração gradual de handlers process-scoped e separação entre comandos de domínio e eventos de UI. Não implementar até confirmação do usuário.
 - Regra operacional vigente: nunca parar por CI/branch ativa; preservar runs e trabalhar em branches independentes; evitar apenas push concorrente no mesmo head em validação.
+
+
+
+## Diagnóstico da causa da paralisação percebida — como CI realmente é interrompida
+
+A pausa anterior vinha de uma regra operacional excessivamente conservadora, não de uma incapacidade técnica de continuar trabalhando. Havia dois riscos diferentes que foram confundidos:
+
+1. **Cancelamento automático do GitHub Actions:** workflows antigos usavam concurrency group compartilhado por branch/ref com cancel-in-progress=true. Um novo push/execução no mesmo grupo podia cancelar a execução anterior. Por isso se criou a regra antiga de não enviar código enquanto CI estivesse ativa.
+2. **Resultado associado ao SHA antigo:** mesmo quando não há cancelamento, se o head da branch/PR muda, o run que já está rodando continua testando o SHA que fez checkout. O resultado continua válido para aquele SHA, mas não certifica o commit mais novo. Isso exige mapear run → SHA, não parar todo o projeto.
+3. **Limitação de contexto da conversa:** o limite de contexto/tokens pode exigir encerrar uma conversa e abrir outra com comando de retomada. Isso não cancela CI no GitHub; a execução continua no servidor e pode ser consultada na próxima conversa.
+4. **Ação manual ou falha externa:** um run só é interrompido por cancelamento manual, cancelamento automático de concurrency, timeout/limite do workflow, falha do runner ou configuração do repositório. Encerrar uma resposta do ChatGPT não é, por si só, uma ação de cancelamento no GitHub.
+
+### Proteção atualmente verificada no repositório
+
+Os workflows .github/workflows/android-build.yml e android-api36-thermal.yml foram consultados na branch feature/android-foundation. Ambos usam grupo com github.run_id e cancel-in-progress=false. Isso isola execuções e preserva runs anteriores. A partir desta configuração, não há razão para suspender trabalho em branches independentes.
+
+### Regra prática definitiva
+
+- Não parar: continuar em branch independente enquanto qualquer CI está ativa.
+- Não cancelar: nunca usar ação de cancelamento sobre run existente.
+- Não invalidar: não sobrescrever o SHA que está sendo testado; se precisar mudar a mesma linha de trabalho, criar commit/branch seguinte e manter o run antigo associado ao SHA original.
+- Não confundir: CI ativa não é bloqueio global. No máximo, existe dependência de resultado para uma integração específica.
+- Ao concluir cada conversa, deixar IDs de runs e SHAs para retomada; o GitHub mantém as execuções independentemente do chat.
