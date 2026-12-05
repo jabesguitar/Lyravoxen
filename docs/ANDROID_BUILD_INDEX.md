@@ -2444,3 +2444,13 @@ Correção enviada em 68e69510cef231c56919236535dcf4da5fdd669e: manter guard aos
 | API36 #1 / 47536014906 | 68e69510cef231c56919236535dcf4da5fdd669e | SUCCESS | 4/4 Android 16/API36 | reports 15939573418 |
 
 APK ZIP: 17.036.674 bytes, SHA-256 `96b17e0242f4906a596955249e1dd2169cc21dc5e1e557ea5d49261be053546a`. APK interno: 17.732.041 bytes, SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. XMLs auditados: zero failures/errors/skipped.
+
+
+## P2-11 — run #447 aprovada / run #448 pendente (05/12/2026)
+
+| Run | SHA | Resultado | Unitários | Instrumentados | Artefatos |
+|---|---|---|---:|---:|---|
+| #447 / 47536818016 | b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82 | SUCCESS | 190/190 | 82/82 API35 | APK 15939647794; reports 15939813060 |
+| #448 / 47537861565 | 678d19c24d5fc116b0c1b2ca3442df60426c5c6e | IN_PROGRESS | pending | pending | pending |
+
+APK #447 ZIP 17.045.954 bytes; APK interno 17.748.436 bytes, SHA-256 `2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905`; quatro ABIs (arm64-v8a, armeabi-v7a, x86, x86_64). XMLs #447: 190 + 82 = 272/272, zero falhas/erros/skipped.
