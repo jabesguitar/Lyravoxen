@@ -4179,3 +4179,11 @@ A regra do usuário é continuar ativamente enquanto CI executa: preservar run, 
 ## PR #16 — redaction IPv6/MAC validada (05/12/2026)
 
 Run #47542367475 SUCCESS no SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec: 196 unitários +84 instrumentados API35 =280/280, zero falhas/erros/skips. Novo teste remove IPv6 comprimido, link-local e MAC com separador ':'/'-'; testes existentes de URL/IPv4/U+202E continuam passando. APK 17.748.435 bytes, SHA-256 1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd, quatro ABIs; artifacts APK 15942118892 e reports 15941619487. PR #16 permanece draft stacked sobre #15.
+
+
+
+## P0-03A — diagnóstico de CI e correção de teste (05/12/2026)
+
+No PR #17, run #47543117160 / SHA 24fabd575d56e2d6301ff43cd069d99afa2af628 falhou em compileDebugAndroidTestKotlin: dependência `androidx.test.rule.ActivityTestRule` não está no projeto. O teste foi corrigido sem remover assertions; commit/head `4b4e8c041326c460db2ba7cc69d791e96488e91e` usa `androidx.test.core.app.ActivityScenario` para recriar MainActivity e confirmar a mesma instância de AppGraph/AndroidLibraryStore. Run #47543145556 valida esse SHA; #47542965994 continua no SHA inicial 5b146... . Ambos IN_PROGRESS na última consulta.
+
+P2-11: PR #16 run #47542367475 SUCCESS 280/280 e APK SHA 1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd. PR #15 foi fast-forward para SHA 57a8c39... e novo run #47543679587 iniciou; preservar a validação #420 do SHA anterior como evidência histórica.

@@ -422,3 +422,12 @@ Runs #47541989216 (APK feature), #47541989252 (API36), #47542067340 (PR15) e #47
 ## PR #16 — hardening IPv6/MAC aprovado (05/12/2026)
 
 Run #47542367475 SUCCESS no SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: 196/196 unitários +84/84 instrumentados API35 =280/280, zero failures/errors/skips. `AndroidSupportDiagnosticsTest.removesIpv6AndMacAddressesFromEveryExportedTextLabel` passou, além dos testes existentes de URL/IPv4/U+202E/allow-list. APK artifact #15942118892: 17.748.435 bytes, SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`; quatro ABIs. Reports artifact #15941619487. PR #16 continua draft stacked sobre #15; não mesclar automaticamente.
+
+
+
+## Acompanhamento da fila paralela — 05/12/2026
+
+- PR #16 run #47542367475 SUCCESS: 196 unitários +84 instrumentados API35 =280/280; IPv6/MAC redaction passou; APK SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`, 17.748.435 bytes, quatro ABIs.
+- PR #15 foi fast-forward para o mesmo head validado do PR #16 (`57a8c39caaafeb4a959d1f621656a22efbe10eec`); novo run #47543679587 IN_PROGRESS. Run #420 anterior continua evidência do head 051aa; não confundir SHA.
+- PR #17 P0-03A: run #47543117160 falhou ao compilar AndroidTest porque o primeiro teste usava `androidx.test.rule.ActivityTestRule`, dependência ausente. Nenhuma assertion removida. Correção no head atual `4b4e8c041326c460db2ba7cc69d791e96488e91e`: teste usa `androidx.test.core.app.ActivityScenario`, já disponível no projeto. Run #47543145556 valida esse SHA e segue IN_PROGRESS. Run #47542965994 no SHA inicial 5b146... também segue IN_PROGRESS.
+- A política de concurrency exclusiva por run_id permite que as execuções permaneçam paralelas; não cancelar nem descartar os resultados dos SHAs anteriores.

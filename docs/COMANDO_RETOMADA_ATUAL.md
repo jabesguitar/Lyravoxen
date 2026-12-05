@@ -438,3 +438,11 @@ APK Android, minSdk 23, JDK17, Kotlin/Compose/Material3, sem APIs pagas/root/Shi
 ## PR #16 atualizado — CI concluída
 
 PR #16 / run #47542367475 SUCCESS no SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: 196/196 unitários +84/84 instrumentados =280/280; teste IPv6/MAC aprovado. APK 17.748.435 bytes, SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`, quatro ABIs. Artifact APK 15942118892; reports 15941619487. PR #16 continua draft stacked, não mesclar automaticamente.
+
+
+
+## Última atualização da fila — PR #15/#17
+
+PR #15 foi fast-forward para SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`, já validado pelo PR #16 run #47542367475 (280/280; APK SHA 1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd). Novo run PR #15 #47543679587 está IN_PROGRESS.
+
+PR #17 run #47543117160 falhou por dependência ausente `androidx.test.rule.ActivityTestRule`; correção usa `androidx.test.core.app.ActivityScenario` no head `4b4e8c041326c460db2ba7cc69d791e96488e91e`, validado pelo run #47543145556 (IN_PROGRESS). Run #47542965994 no SHA inicial 5b146... também permanece ativo. Não cancelar nenhum; auditar todos por SHA.
