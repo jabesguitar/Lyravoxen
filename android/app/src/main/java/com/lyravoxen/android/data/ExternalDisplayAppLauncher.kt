@@ -18,6 +18,11 @@ enum class ExternalDisplayLaunchResult {
     APP_NOT_FOUND
 }
 
+object ExternalDisplayFallbackPolicy {
+    fun shouldOfferPhoneFallback(result: ExternalDisplayLaunchResult): Boolean =
+        result == ExternalDisplayLaunchResult.UNSUPPORTED || result == ExternalDisplayLaunchResult.BLOCKED
+}
+
 /**
  * Launches a real installed Android app on the active public display when Android permits it.
  * Windowing, minimizing, focus and task switching remain owned by Android WindowManager.

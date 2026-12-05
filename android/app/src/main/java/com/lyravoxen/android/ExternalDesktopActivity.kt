@@ -370,7 +370,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     } == true,
                     onLaunchApp = { app ->
                         val result = ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)
-                        fallbackApp = if (result == ExternalDisplayLaunchResult.UNSUPPORTED || result == ExternalDisplayLaunchResult.BLOCKED) app else null
+                        fallbackApp = if (ExternalDisplayFallbackPolicy.shouldOfferPhoneFallback(result)) app else null
                         appLaunchStatus = when (result) {
                             ExternalDisplayLaunchResult.LAUNCHED -> {
                                 appUsageStore.recordLaunch(app.packageName)
