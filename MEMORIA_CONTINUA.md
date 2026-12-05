@@ -4131,3 +4131,11 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - Estabilidade do teste de clipboard: MainActivity agora tem tags `workspace-${tab.name.lowercase()}` nos FilterChips do telefone e `support-copy-safe` no botão; UI test usa tags em vez de textos localizados e rola até Ajuda. Commits preparados na branch privacy-hardening até `be2332dd78781deceda618b7b304fee9feeece62`; aguardam integração/CI após #451.
 
 - CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
+
+
+
+## Memória de continuidade — política de fila paralela (05/12/2026)
+
+O usuário determinou que a existência de CI/branch em execução nunca deve interromper o progresso da conversa. Não cancelar a execução ativa, mas trabalhar em paralelo em branch independente, preparar o próximo lote, testes e docs. Workflows Android alterados no commit fc229d3f9142bc656ce821b221bc4b06bd371bbc: concurrency group inclui github.run_id e cancel-in-progress false. Isso impede cancelamento de run ativo por novo push. Cada run testa SHA exato e deve ser auditado individualmente. Não esperar passivamente, não fingir resultados, não misturar commits/branches e só aguardar quando houver dependência técnica real.
+
+P2-11 run #47537861565 SUCCESS em SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194/194 unitários +83/83 instrumentados API35, incluindo 2/2 AndroidSupportDiagnosticsInstrumentedTest e URI MediaStore/ContentResolver real. APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou por import Compose waitUntil inexistente; corrigido sem retirar testes em 051aa896bc7acd16f332e073b5c31c4a8507c3fc; CI #47542067340 pendente. Métrica permanece 62,25%, conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito e P2-05B aguarda autorização.

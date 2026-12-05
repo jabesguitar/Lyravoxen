@@ -356,3 +356,11 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - Atualização incremental #451 / run 47540358905: checkout, JDK17, Android SDK, Gradle, compilação Kotlin/Compose e unitários passaram; etapa instrumentada API35 está em andamento. APK/relatórios pendentes. Não atualizar head do PR enquanto essa execução estiver ativa.
 
 - CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
+
+
+
+## COMANDO OPERACIONAL ADICIONAL — FILA PARALELA, SEM PARAR POR CI
+
+NÃO PARE O TRABALHO SÓ PORQUE UMA CI, BUILD OU BRANCH ESTÁ EM EXECUÇÃO. CI NÃO É UM BLOQUEIO PARA A CONVERSA. Preserve o run ativo e continue em paralelo: crie/retome uma branch independente, avance um lote sem dependência do primeiro, prepare código/testes/documentação e deixe a próxima tarefa pronta. Não cancele, não substitua e não apague execução anterior. Os workflows Android usam concurrency group exclusivo por `github.run_id` com `cancel-in-progress: false`, impedindo que novo push cancele um run ativo. Cada run valida o SHA que o iniciou; não atribua resultado de um SHA a outro. Se houver conflito real ou dependência entre lotes, isole o trabalho e continue em outro componente. Só aguarde quando a ação seguinte depender tecnicamente do resultado; enquanto isso, produza trabalho independente. Ao final, registre SHAs, runs, resultados, artefatos, decisões, pendências e comando para o próximo chat.
+
+Estado atual: PR #15 run #47542067340 QUEUED após correção do import Compose waitUntil; feature SHA `fc229d3f9142bc656ce821b221bc4b06bd371bbc`, com build #47541989216 e API36 #47541989252 em andamento na última consulta. P2-11 run #47537861565 aprovado: 194/194 unitários +83/83 instrumentados, APK SHA `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`.

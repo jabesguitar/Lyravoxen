@@ -225,3 +225,9 @@ CI #444 validou o SHA fa40a469 com 179 unitários + 78 instrumentados = 257/257 
 Auditoria identificou que ExternalDesktopActivity já consome DesktopRepository e controla a sessão única via MediaController, mas comandos de Pedidos/Offline/Bíblia/remote ainda são processados por handlers no LaunchedEffect da MainActivity. Para cumprir independência real, mover ownership para AppGraph/DesktopCommandCoordinator de processo, sem Activity/Compose state. Plano e matriz em `docs/ANDROID_P0_03_APPSCOPE_COMMAND_OWNER_AUDIT.md` na branch `draft/android-p0-03-appscope-command-owner-audit`. Não declarar DeX completo até teste de destruição/recriação da MainActivity, comandos por domínio e homologação física.
 
 - Limite de plataforma P0-03 documentado: API26+ pode manter ExternalDesktopActivity independente se FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e display elegível; API23–25 usa Presentation vinculada ao host e não deve ser descrita como sobrevivente à destruição da MainActivity. Em aparelhos sem display secundário, fallback seguro de telefone. Não inferir DP Alt Mode/HDMI/VGA/DisplayLink por USB-C. Auditoria atualizada até `9ada28300c2ae267cf72e135a773bc760656dc2f`.
+
+
+
+## Regra operacional permanente — continuidade sem bloqueio por CI
+
+O usuário exige continuidade ativa, sem interromper o trabalho por existir CI/branch em execução. A execução anterior deve continuar intacta; em paralelo, preparar outro lote independente, em branch separada, com análise, implementação, testes e documentação. Não esperar passivamente. Ao terminar cada run, auditar resultado do SHA exato e registrar. Não cancelar workflows, não sobrescrever resultados e não confundir runs concorrentes. Workflows Android configurados para concurrency key com github.run_id e cancel-in-progress false. Não misturar branches ou integrar código sem validação e aprovação quando aplicável.
