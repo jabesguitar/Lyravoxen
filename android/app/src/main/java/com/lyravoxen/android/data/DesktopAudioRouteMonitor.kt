@@ -36,16 +36,11 @@ object DesktopAudioRoutePolicy {
         AudioDeviceInfo.TYPE_AUX_LINE -> DesktopAudioRouteCategory.WIRED
         AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-        AudioDeviceInfo.TYPE_BLE_HEADSET,
-        AudioDeviceInfo.TYPE_BLE_SPEAKER,
-        AudioDeviceInfo.TYPE_BLE_BROADCAST -> DesktopAudioRouteCategory.BLUETOOTH
         AudioDeviceInfo.TYPE_USB_DEVICE,
         AudioDeviceInfo.TYPE_USB_ACCESSORY,
         AudioDeviceInfo.TYPE_USB_HEADSET -> DesktopAudioRouteCategory.USB
         AudioDeviceInfo.TYPE_HDMI,
-        AudioDeviceInfo.TYPE_HDMI_ARC,
-        AudioDeviceInfo.TYPE_HDMI_EARC,
-        AudioDeviceInfo.TYPE_DISPLAY_PORT -> DesktopAudioRouteCategory.HDMI
+        AudioDeviceInfo.TYPE_HDMI_ARC -> DesktopAudioRouteCategory.HDMI
         else -> DesktopAudioRouteCategory.OTHER
     }
 
@@ -93,7 +88,7 @@ class DesktopAudioRouteMonitor(
     private fun publish() {
         val routes = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .asSequence()
-            .filterNot { it.isSink.not() }
+            .filter { it.isSink }
             .map { device ->
                 DesktopAudioRoute(
                     transientId = device.id,

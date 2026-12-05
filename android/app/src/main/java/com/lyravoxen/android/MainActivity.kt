@@ -1,6 +1,7 @@
 package com.lyravoxen.android
 
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.os.StrictMode
 import android.content.pm.ApplicationInfo
@@ -37,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,15 @@ import com.lyravoxen.android.data.ProcessExitDiagnostics
 import com.lyravoxen.android.data.ExternalDesktopSessionStore
 import com.lyravoxen.android.data.ExternalDesktopAudioBridge
 import com.lyravoxen.android.data.ExternalDesktopActionBus
+import com.lyravoxen.android.data.ExternalDesktopAction
+import com.lyravoxen.android.data.ExternalInputDevice
+import com.lyravoxen.android.data.ExternalInputDeviceMonitor
+import com.lyravoxen.android.data.DesktopInputMode
+import com.lyravoxen.android.data.DesktopInputModeStore
+import com.lyravoxen.android.data.DesktopInputModePolicy
+import com.lyravoxen.android.data.DesktopAudioRoute
+import com.lyravoxen.android.data.DesktopAudioRouteMonitor
+import com.lyravoxen.android.data.TouchpadGesturePolicy
 import com.lyravoxen.android.data.ExternalDesktopCommand
 import com.lyravoxen.android.data.ExternalDesktopCommandReadiness
 import com.lyravoxen.android.data.ExternalDesktopCommandConsumer
@@ -121,6 +132,10 @@ private val Cyan = Color(0xFF20D5E8)
 private val Muted = Color(0xFF9CB2C9)
 
 class MainActivity : ComponentActivity() {
+    private var inputDeviceMonitor: ExternalInputDeviceMonitor? = null
+    private var connectedInputDevices by mutableStateOf<List<ExternalInputDevice>>(emptyList())
+    private var audioRouteMonitor: DesktopAudioRouteMonitor? = null
+    private var availableAudioRoutes by mutableStateOf<List<DesktopAudioRoute>>(emptyList())
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private val frameHealthMonitor by lazy { FrameHealthMonitor() }
@@ -128,6 +143,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        inputDeviceMonitor = ExternalInputDeviceMonitor(applicationContext) { devices -> connectedInputDevices = devices }
+        audioRouteMonitor = DesktopAudioRouteMonitor(applicationContext) { routes -> availableAudioRoutes = routes }
         (application as LyravoxenApplication).graph.desktopCommandReadiness.beginActivitySession()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -155,16 +172,20 @@ class MainActivity : ComponentActivity() {
         }
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
         val appGraph = (application as LyravoxenApplication).graph
-        setContent { LyravoxenWorkspace(appGraph.libraryStore, powerSnapshot) }
+        setContent { LyravoxenWorkspace(appGraph.libraryStore, powerSnapshot, connectedInputDevices, availableAudioRoutes) }
     }
 
     override fun onStart() {
         super.onStart()
+        inputDeviceMonitor?.start()
+        audioRouteMonitor?.start()
         if (powerLease == null) powerLease = powerRepository.acquire()
         frameHealthMonitor.start(window)
     }
 
     override fun onStop() {
+        inputDeviceMonitor?.stop()
+        audioRouteMonitor?.stop()
         val frameHealth = frameHealthMonitor.stop()
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && frameHealth != null) {
             Log.d("LyravoxenFrameHealth", frameHealth.toDebugSummary())
@@ -175,6 +196,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        inputDeviceMonitor?.close()
+        inputDeviceMonitor = null
+        audioRouteMonitor?.close()
+        audioRouteMonitor = null
         frameHealthMonitor.close()
         WebDesktopReceiverHolder.instance.stop()
         super.onDestroy()
@@ -182,7 +207,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: DevicePowerSnapshot) {
+private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: DevicePowerSnapshot, connectedInputDevices: List<ExternalInputDevice>, availableAudioRoutes: List<DesktopAudioRoute>) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val appGraph = remember(context) {
         (context.applicationContext as LyravoxenApplication).graph
@@ -2028,7 +2053,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
         )
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
-        Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
+        Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics, connectedInputDevices, availableAudioRoutes)
         Workspace.REQUESTS -> requestContent?.invoke() ?: Text("Pedidos indisponíveis.", color = fg)
         Workspace.OFFLINE_LIBRARY -> offlineLibraryContent?.invoke() ?: Text("Biblioteca Offline indisponível.", color = fg)
     }
@@ -2601,7 +2626,7 @@ private fun RequestsScreen(
 }
 
 @Composable
-private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
+private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String, connectedInputDevices: List<ExternalInputDevice>, availableAudioRoutes: List<DesktopAudioRoute>) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     val receiver = remember { WebDesktopReceiverHolder.instance }
@@ -2682,6 +2707,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAudioRoutesPanel(fg = fg, surface = surface, routes = availableAudioRoutes)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
 
@@ -2691,13 +2717,126 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
 
 
 @Composable
+private fun PhoneInputControllerPanel(
+    fg: Color,
+    surface: Color,
+    physicalDevices: List<ExternalInputDevice>
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember(context) { DesktopInputModeStore(context) }
+    var mode by remember { mutableStateOf(store.read()) }
+    var focusedSection by rememberSaveable { mutableStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val sections = remember { listOf("Ao vivo", "Letras", "Próxima", "Bíblia", "Pedidos", "Biblioteca Offline", "Ajuda") }
+    val hasKeyboard = physicalDevices.any { it.hasKeyboard }
+    val hasPointer = physicalDevices.any { it.hasMouse || it.hasTrackpad }
+    val resolution = remember(mode, hasKeyboard, hasPointer) {
+        DesktopInputModePolicy.resolve(mode, hasKeyboard, hasPointer, phoneControllerActive = true)
+    }
+    val selectedSection = sections[focusedSection.coerceIn(sections.indices)]
+
+    CardPanel(surface) {
+        Text("CONTROLE DO DESKTOP PELO CELULAR", color = Cyan, fontWeight = FontWeight.Bold)
+        Text("O celular pode navegar pelo Desktop Space e enviar texto aos campos próprios do Lyravoxen. Este controle não injeta cliques nem teclado em aplicativos de terceiros.", color = fg, fontSize = 12.sp)
+        Text("Modo de entrada", color = fg, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            DesktopInputMode.values().forEach { option ->
+                FilterChip(
+                    selected = mode == option,
+                    onClick = {
+                        mode = option
+                        store.write(option)
+                    },
+                    label = { Text(option.label, fontSize = 10.sp) }
+                )
+            }
+        }
+        Text(
+            "Detectado: " + physicalDevices.joinToString(" · ") { it.shortLabel }.ifBlank { "sem teclado/mouse físico" },
+            color = Muted,
+            fontSize = 11.sp
+        )
+        Text(
+            "Teclado: ${if (resolution.usePhysicalKeyboard) "físico" else if (resolution.usePhoneKeyboard) "celular" else "indisponível"} · Ponteiro: ${if (resolution.usePhysicalPointer) "físico" else if (resolution.usePhoneTouchpad) "gestos do celular" else "indisponível"}",
+            color = fg,
+            fontSize = 11.sp
+        )
+        Text("TOUCHPAD DE NAVEGAÇÃO", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Deslize para esquerda/direita para escolher uma área; para cima/baixo para avançar ou voltar blocos de letra.", color = Muted, fontSize = 11.sp)
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .background(Color(0xFF0A1A2B), RoundedCornerShape(14.dp))
+                .border(1.dp, Cyan.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                .pointerInput(mode, focusedSection) {
+                    var totalX = 0f
+                    var totalY = 0f
+                    androidx.compose.foundation.gestures.detectDragGestures(
+                        onDragEnd = {
+                            when (TouchpadGesturePolicy.resolve(totalX, totalY)) {
+                                TouchpadGesturePolicy.Action.NEXT_SECTION -> focusedSection = (focusedSection + 1) % sections.size
+                                TouchpadGesturePolicy.Action.PREVIOUS_SECTION -> focusedSection = (focusedSection - 1 + sections.size) % sections.size
+                                TouchpadGesturePolicy.Action.NEXT_BLOCK -> ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(1))
+                                TouchpadGesturePolicy.Action.PREVIOUS_BLOCK -> ExternalDesktopActionBus.dispatch(ExternalDesktopAction.StepLyricsBlock(-1))
+                                TouchpadGesturePolicy.Action.NONE -> Unit
+                            }
+                        },
+                        onDragCancel = { totalX = 0f; totalY = 0f },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            totalX += amount.x
+                            totalY += amount.y
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("⌖", color = Cyan, fontSize = 28.sp)
+                Text(selectedSection, color = fg, fontWeight = FontWeight.Bold)
+                Text("Deslize para navegar", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { focusedSection = (focusedSection - 1 + sections.size) % sections.size }) { Text("← Área") }
+            Button(onClick = { ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace(selectedSection)) }) {
+                Text("Abrir $selectedSection")
+            }
+            OutlinedButton(onClick = { focusedSection = (focusedSection + 1) % sections.size }) { Text("Área →") }
+        }
+        Text("TECLADO DO CELULAR", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Texto para Próxima Música") },
+            placeholder = { Text("Digite usando o teclado Android") }
+        )
+        Button(
+            onClick = { ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SetNextQuery(query.take(240))) },
+            enabled = query.isNotBlank()
+        ) { Text("Enviar texto ao Desktop Space") }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Ao vivo", "Letras", "Próxima", "Bíblia").forEach { section ->
+                TextButton(onClick = { ExternalDesktopActionBus.dispatch(ExternalDesktopAction.SelectWorkspace(section)) }) {
+                    Text(section, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
 private fun DesktopAudioRoutesPanel(fg: Color, surface: Color, routes: List<DesktopAudioRoute>) {
     val context = androidx.compose.ui.platform.LocalContext.current
     CardPanel(surface) {
         Text("SAÍDAS DE ÁUDIO DO ANDROID", color = Cyan, fontWeight = FontWeight.Bold)
         Text("Inventário das saídas que o Android informa para mídia. A lista não afirma qual rota está selecionada e não força a troca: o sistema operacional continua controlando a seleção.", color = fg, fontSize = 12.sp)
         if (routes.isEmpty()) {
-            Text("Nenhuma saída de áudio adicional foi reportada. O alto-falante interno pode não aparecer em todos os fabricantes.", color = Muted, fontSize = 11.sp)
+            Text("Nenhuma saída de áudio foi reportada. O alto-falante interno pode não aparecer em todos os fabricantes.", color = Muted, fontSize = 11.sp)
         } else {
             routes.forEach { route ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2710,9 +2849,9 @@ private fun DesktopAudioRoutesPanel(fg: Color, surface: Color, routes: List<Desk
             }
         }
         OutlinedButton(onClick = {
-            runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            runCatching { context.startActivity(android.content.Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }) { Text("Abrir configurações de som do Android") }
-        Text("O Lyravoxen mantém uma única sessão Media3. Fones com fio, Bluetooth, USB e HDMI aparecem somente quando o Android os expõe; desconexões e mudanças de rota continuam sob controle do sistema.", color = Muted, fontSize = 10.sp)
+        Text("O Lyravoxen mantém uma única sessão Media3. Fones com fio, Bluetooth, USB e HDMI aparecem somente quando o Android os expõe; o sistema controla a rota ativa.", color = Muted, fontSize = 10.sp)
     }
 }
 
