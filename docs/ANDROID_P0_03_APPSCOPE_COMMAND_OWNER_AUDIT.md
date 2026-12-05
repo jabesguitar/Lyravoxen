@@ -126,3 +126,7 @@ A suíte `ExternalDesktopActionBusTest` já cobre cinco casos: release/reentrega
 - API23–25 usa `Presentation` como fallback. Ela é hospedada/gerenciada pelo host Activity; não deve ser descrita como Activity externa autônoma nem como garantia de sobrevivência à destruição do host. Se MainActivity for destruída, o fallback Presentation deve fechar com segurança e o telefone mantém a UI principal.
 - Em todos os níveis, não inferir DP Alt Mode/HDMI/VGA/DisplayLink apenas de USB-C/USB Host; a saída física depende de hardware/driver/variante e exige homologação.
 - A meta de compatibilidade deve distinguir: (A) modo externo independente API26+ quando o hardware/feature permite; (B) apresentação espelhada/fallback API23–25, vinculada ao host; (C) aparelhos sem display secundário, experiência de telefone sem falha.
+
+## Lacuna específica nos testes atuais de lifecycle
+
+`ExternalDesktopControllerInstrumentedTest.externalDesktopFollowsSecondaryDisplayAndHostLifecycle` já simula display secundário, move o host task para background e confirma que ExternalDesktopActivity permanece se display continua válido (ou que Presentation fecha/migra corretamente). Isso não é o mesmo que finalizar/destruir a MainActivity. O teste P0-03 precisa explicitamente chamar `finish()`/destruir MainActivity mantendo o display e ExternalDesktopActivity ativos, enviar comando real pelo bus e verificar atualização/ACK sem consumidor da Activity principal. Para Presentation API23–25, esperar fechamento controlado, não sobrevivência.
