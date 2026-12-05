@@ -2630,3 +2630,9 @@ Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`. Adicionada prova instrume
 ### Status histórico adicional
 
 #47549593424 SHA a846e9c terminou FAILURE na instrumentação pela assinatura JUnit não-void, mesma causa de #47549547728 e #47549603262. Não são falhas de compilação. Correção publicada em cf803e1 e validada pelo run #47550293541 (em andamento).
+
+
+
+### Worker WorkManager compartilhando o serviço — PR #20
+
+Corrigido o bypass: Worker não cria mais OfflineRequestStore independente. Usa Application graph/OfflineLibraryRefreshService, com snapshot e contagem `expiredRemovedCount`. Testes de Worker verificam 0 na instalação nova, 1 na limpeza de expirado e snapshot atualizado. Runs #47550658081 (94add91) e #47550665793 (06a597b); head atual 6c6151cc150a85e76ed8bb46eab387a147f06b81. Ainda pendente CI integral/APK/hash.
