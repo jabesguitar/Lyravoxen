@@ -3127,3 +3127,9 @@ PR #19 run #47547228903 SUCCESS 274/274; APK 17.748.451 bytes, SHA-256 adce3873e
 ## Atualização de retomada — P0-03D Lote A em validação — 05/12/2026
 
 PR #20 draft: https://github.com/jabesguitar/Lyravoxen/pull/20. Branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. Implementados serviço process-scoped, StateFlow, refresh atômico e integração de readiness/ACK. Testes instrumentados para concorrência, lifecycle, cancelamento do waiter e corrupção do catálogo. CI #47549603262 valida o head atual; #47549593424 valida SHA anterior. Ambas estavam em andamento no último check. Não contar como concluído nem gerar pontos ainda. Lote B Save/Import tem plano apenas em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`. Consulte `docs/ANDROID_EXECUTION_QUEUE.md` e `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md` para sequência e comando.
+
+
+
+### Último avanço PR #20 — 05/12/2026
+
+Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`, run #47549962870 em andamento. Teste adicional confirma que o dispatcher de I/O do refresh não executa na main thread. Runs anteriores #47549547728/#47549593424/#47549603262/#47549874988 devem ser preservados. Consulte docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md para o comando atualizado.
