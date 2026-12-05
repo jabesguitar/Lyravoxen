@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Display
+import com.lyravoxen.android.ExternalDesktopActivity
 
 /**
  * Reads only facts exposed by public Android APIs. A successful manifest query does not prove
@@ -103,7 +104,7 @@ class DesktopCapabilityReportReader(private val context: Context) {
         return activityManager.isActivityStartAllowedOnDisplay(
             appContext,
             displayId,
-            Intent(appContext, Class.forName("com.lyravoxen.android.ExternalDesktopActivity"))
+            Intent(appContext, ExternalDesktopActivity::class.java)
         )
     }
 }
