@@ -2654,3 +2654,9 @@ Adicionado teste instrumentado que exige Result.retry e preservação byte a byt
 ### WorkManager Context cast corrigido — 05/12/2026
 
 #47550686545 (6c6151c) falhou nos dois testes Worker: cast direto do Context recebido para LyravoxenApplication. Corrigido para obter `applicationContext.applicationContext`. Novo head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`; aguardar CI. Não considerar Worker validado até os três casos (fresh install, expired removal, corrupt catalog retry) passarem.
+
+
+
+### Diagnóstico Worker atualizado — c489650
+
+Adicionado Log.w seguro no catch (classe/mensagem da exceção, sem URLs/conteúdo). Head c4896501dc31ddde515871a852c3291b59e9a819. #47551428325 valida 3ecc4cc, #47551322481 valida 352acd2; novo run para c489650 pendente.
