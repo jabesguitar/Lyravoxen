@@ -316,3 +316,13 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Bloqueador identificado: consumidor/handlers ainda vivem no LaunchedEffect da MainActivity e consultam estados Compose locais. STOPPED não equivale a destruída; se MainActivity for destruída, processamento externo não está comprovadamente independente.
 - Próximo caminho: AppGraph de processo com applicationContext + DesktopCommandCoordinator independente de Activity; migrar handlers por domínio, manter readiness estrita/ACK/at-least-once e SAF pickers nas Activities. Matriz completa no documento isolado.
 - Este é preparação técnica sem implementação, peso ou crédito; manter P2-11 como PR corrente e não misturar escopos.
+
+
+## P2-11 — CI #448 aprovada; hardening adicional #449 em execução (05/12/2026)
+
+- CI #447 / run 47536818016 / SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82 SUCCESS: 190 unitários +82 instrumentados API35 =272/272; APK interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905.
+- CI #448 / run 47537861565 / SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e SUCCESS: 194 unitários +83 instrumentados API35 =277/277; zero failures/errors/skipped. Incluiu writer SAF em Dispatchers.IO, testes de falhas/cancelamento e gravação/leitura real ContentResolver/MediaStore. APK interno 17.748.435 bytes, SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`; ABIs quatro.
+- Artifacts #448: reports `15940047651`, ZIP 379.392 bytes, digest `96b83e489ed114ef99760313bdd6b3676a93df9d0f41c6cfc931f2a34727598d`; APK `15939549853`, ZIP 17.047.612 bytes, digest `cd98551c927f78f8c515bf856256570a5ae7e3f756f21f6436b91bca3a8e4dfd`.
+- PR #15 atualizado para SHA `f03651e30f27f1408bdae9ce6d61086df3ff497a`; CI #449 / run `47538735229` em execução. Inclui mapeamento reasonCode estável, sanitização de Unicode invisível, bounds de texto e disponibilidade/origem explícita das métricas de frames.
+- Próximo fluxo P0-03 app-scoped command owner continua auditado em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Não misturar no PR #15.
+- P2-11 continua sem peso pré-registrado/crédito; aguardar #449 e revisão/consentimento antes de merge.
