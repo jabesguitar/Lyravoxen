@@ -171,3 +171,9 @@ Run #47550686545 iniciou para o head atual `6c6151cc150a85e76ed8bb46eab387a147f0
 ### Runs antigos encerrados após o JUnit fix parcial
 
 #47549874988 (cd2fa7f) e #47549962870 (18843e2) também terminaram FAILURE na instrumentação com o mesmo `InvalidTestClassError` de LyravoxenAppGraphInstrumentedTest; ambos foram gerados antes do commit de correção JUnit cf803e1. O run #47550293541 (cf803e1) valida a correção de assinatura; o Worker integrado está em commits seguintes e será validado no head 6c6151c pelo #47550686545. Não misturar resultados de SHA diferentes.
+
+
+
+### Matriz Lote A ampliada para 16 cenários
+
+O documento `ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` agora inclui OFF-REFRESH-15/16 para WorkManager: instalação nova com removed_count=0 e remoção de expirado com removed_count=1, ambos publicando no mesmo StateFlow do Application graph. A matriz original de 14 cenários foi ampliada para 16 após encontrar o Worker que criava store independente.
