@@ -3940,3 +3940,12 @@ PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/31
 ### Ainda pendente
 - PR60 #610 / 47577181472: compilação passou, instrumentação em andamento.
 - PR58 #611 / 47577520877: fila/compilação em andamento após correção dos asserts Compose.
+
+
+## Resumo quantitativo dos gates verdes desta rodada — 05/12/2026
+
+- 12 gates Android verdes com XML e APK validados: PR36, PR45, PR48, PR49, PR50, PR51, PR53, PR54, PR55, PR56, PR57 e PR59.
+- Soma das execuções reportadas nos XMLs desses gates: 3.946 testes executados, 0 failures, 0 errors, 0 skipped.
+- Esse total é a soma de execuções por gate e inclui repetição dos mesmos testes em branches empilhadas; não representa 3.946 casos únicos.
+- PR52 é auditoria documental; PR58 (#611) e PR60 (#610) ainda aguardam fechamento de CI.
+- Métrica de conclusão permanece 62,25% por falta de pesos oficiais aprovados para os novos lotes; não converter volume de testes em pontos percentuais.
