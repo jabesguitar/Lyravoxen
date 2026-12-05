@@ -3,12 +3,14 @@ package com.lyravoxen.android.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 
 enum class PhoneBoxLocationStatus {
     INTERNAL_ONLY,
     PROVIDER_AVAILABLE,
     READ_ONLY,
-    PERMISSION_REVOKED
+    PERMISSION_REVOKED,
+    TEMPORARILY_UNAVAILABLE
 }
 
 data class PhoneBoxLocationSnapshot(
@@ -49,6 +51,41 @@ class PhoneBoxLocationStore(context: Context) {
             hasStoredUri = true,
             hasReadGrant = grant.isReadPermission,
             hasWriteGrant = grant.isWritePermission
+        )
+        return PhoneBoxLocationSnapshot(status, grant.isReadPermission, grant.isWritePermission)
+    }
+
+
+    /**
+     * Performs a foreground, read-only provider probe. A missing provider is distinguished from
+     * a revoked persisted grant so reconnection can recover without asking the user to reselect.
+     */
+    fun probe(): PhoneBoxLocationSnapshot {
+        val raw = preferences.getString(KEY_TREE_URI, null)
+            ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.INTERNAL_ONLY, true, true)
+        val uri = runCatching { Uri.parse(raw) }.getOrNull()
+            ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        val grant = resolver.persistedUriPermissions.firstOrNull { it.uri == uri }
+            ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        if (!grant.isReadPermission) {
+            return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        }
+        val providerAvailable = runCatching {
+            val documentId = DocumentsContract.getTreeDocumentId(uri)
+            val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+            resolver.query(
+                documentUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
+                null,
+                null,
+                null
+            )?.use { it.moveToFirst() } == true
+        }.getOrDefault(false)
+        val status = PhoneBoxLocationPolicy.resolve(
+            hasStoredUri = true,
+            hasReadGrant = grant.isReadPermission,
+            hasWriteGrant = grant.isWritePermission,
+            providerAvailable = providerAvailable
         )
         return PhoneBoxLocationSnapshot(status, grant.isReadPermission, grant.isWritePermission)
     }

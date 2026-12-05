@@ -1266,6 +1266,7 @@ private fun PhoneBoxDesktopPanel(
                     PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Conexão externa: leitura e gravação autorizadas."
                     PhoneBoxLocationStatus.READ_ONLY -> "Conexão externa: somente leitura."
                     PhoneBoxLocationStatus.PERMISSION_REVOKED -> "Conexão externa perdeu a permissão; reconecte pelo celular."
+                    PhoneBoxLocationStatus.TEMPORARILY_UNAVAILABLE -> "Unidade/provedor temporariamente indisponível; reconecte o SD/USB."
                 },
                 color = if (value.locationStatus == PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else muted,
                 fontSize = 10.sp
