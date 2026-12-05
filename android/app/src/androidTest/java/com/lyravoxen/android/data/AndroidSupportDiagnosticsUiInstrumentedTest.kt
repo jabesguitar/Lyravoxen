@@ -3,8 +3,9 @@ package com.lyravoxen.android.data
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,11 +23,12 @@ class AndroidSupportDiagnosticsUiInstrumentedTest {
 
     @Test
     fun helpClipboardActionCopiesOnlyThePrivacySafeReport() {
-        composeRule.onNodeWithText("Ajuda").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Copiar diagnóstico seguro").fetchSemanticsNodes().isNotEmpty()
+        composeRule.onNodeWithTag("workspace-help").performClick()
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            composeRule.onAllNodesWithTag("support-copy-safe").fetchSemanticsNodes()
+                .any { !it.config.contains(SemanticsProperties.Disabled) }
         }
-        composeRule.onNodeWithText("Copiar diagnóstico seguro").performClick()
+        composeRule.onNodeWithTag("support-copy-safe").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             val clipboard = composeRule.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val copied = clipboard.primaryClip?.takeIf { it.itemCount > 0 }

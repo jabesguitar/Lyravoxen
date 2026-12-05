@@ -1568,7 +1568,9 @@ private fun LyravoxenWorkspace(
                                             label = { Text(tab.label) },
                                             selected = selected == tab.name,
                                             onClick = { selected = tab.name },
-                                            modifier = Modifier.height(48.dp),
+                                            modifier = Modifier.height(48.dp).then(
+                                                if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                            ),
                                             colors = NavigationDrawerItemDefaults.colors(
                                                 selectedContainerColor = desktopAccent.copy(alpha = .18f),
                                                 selectedTextColor = desktopFg,
@@ -2651,10 +2653,10 @@ private fun HelpScreen(
                             supportExportStatus = "Falha ao preparar cópia segura: ${failure.message ?: "erro desconhecido"}"
                         }
                     }
-                }, enabled = deviceReport.startsWith("{")) { Text("Copiar diagnóstico seguro") }
+                }, enabled = deviceReport.startsWith("{"), modifier = Modifier.testTag("support-copy-safe")) { Text("Copiar diagnóstico seguro") }
                 OutlinedButton(onClick = {
                     supportReportLauncher.launch("lyravoxen-diagnostico.json")
-                }, enabled = deviceReport.startsWith("{")) { Text("Exportar diagnóstico seguro") }
+                }, enabled = deviceReport.startsWith("{"), modifier = Modifier.testTag("support-export-safe")) { Text("Exportar diagnóstico seguro") }
             }
             Text(supportExportStatus, color = fg, fontSize = 11.sp)
             Text(deviceReport.ifBlank { "Preparando diagnóstico…" }, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
