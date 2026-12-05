@@ -277,3 +277,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - A branch de correção `draft/android-p2-11-live-frame-snapshot-fix` avançou até `d1daaf77034322e3a879dd3097768914757436a5`.
 - Além do provider de frames no instante do export (`b773b8d33c904ba8ed52c2717815eb5212f42c6f`), extraiu escrita SAF para `AndroidSupportDiagnosticsWriter` em `Dispatchers.IO`, com testes unitários de UTF-8/fechamento, stream nulo, erro do provedor e propagação de cancelamento (`c5513e52ba9cc78ee441b2b06965c35a724de192`).
 - PR #15 ainda está executando CI #47536818016 sobre o head anterior; aguardar conclusão antes de atualizar a branch/PR. Nenhuma integração na feature.
+
+
+## P2-11 — teste ContentResolver real preparado (05/12/2026)
+
+A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. Foi adicionado teste instrumentado que grava e relê JSON por URI real de `MediaStore.Downloads`/ContentResolver em API29+, verificando bytes/conteúdo integral. Ainda aguarda execução no CI após atualização do PR #15; não alegar teste aprovado antes do XML.
