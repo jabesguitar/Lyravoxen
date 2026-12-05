@@ -1184,3 +1184,36 @@ P2-11 CI #47537861565 passou com 194/194 unitários +83/83 instrumentados API35 
 - PR21–PR50 continuam abertas e não mescladas; nenhuma alteração em main ou na versão Windows/PC.
 - Progresso Android global permanece 62,25%; não recalcular sem aplicar pesos/critério aprovado do roadmap. Métrica DeX continua sem classificação formal até aprovação da matriz de 100 pontos.
 - Pendências críticas: integrar DEX-INPUT-1C na UI/IME; taskbar/foco reais (se suportados pelas APIs públicas/OEM); auditoria de usesCleartextTraffic=true e endpoints antes de PBOX-6C-B; TLS mútuo e confirmação de fingerprint; reconexão/SAF export; homologação USB-C/HDMI, áudio e PhoneBox em dois dispositivos reais. Nunca apagar originais do usuário.
+
+
+## Continuidade incremental — lotes PR51–PR55 e auditoria PhoneBox — 05/12/2026
+
+### Novos lotes abertos, sem merge
+- PR51 DEX-INPUT-1C-B: branch feature/android-dex-input1c-compose-fields, HEAD 96dd0108d7246b0ac7518f7ae274b8d6eb3d448b, base PR49. Liga a política de foco aos campos Título, Intérprete, Autor, URL e Letra completa do editor. Usa onFocusChanged e testTags; preserva texto. Run #597 / 47574832449 em andamento.
+- PR54 DEX-INPUT-1C-C: branch feature/android-dex-input1c-bible-next-fields, HEAD 5d04c07c30f1200f207bd193c1e1728d987825b3, base PR51. Liga política à referência bíblica, pesquisa da próxima música, título e intérprete preparados. Run #599 / 47575031726 em andamento.
+- PR55 DEX-INPUT-1C-D: branch feature/android-dex-input1c-library-folder, HEAD e15ea356bcd4ef43f78d7b2a3a004b654bd88317, base PR54. Adiciona LIBRARY_FOLDER (120 caracteres) e protege Pasta/playlist por foco. Run #600 / 47575091577 em andamento.
+- Limite comum: integração em campos pertencentes ao Lyravoxen; não é injeção de texto em apps terceiros, não usa AccessibilityService, root, ADB ou Shizuku. Campos de PIN/token continuam excluídos. PR51/54/55 não devem ser considerados validados até CI completo, XML e APK.
+
+### Shell e navegação
+- PR53 DEX-SHELL-3B: branch feature/android-dex-shell3b-shared-filter, HEAD 3db3d32160158051256b50ae61c812edebb568ea, base PR50. Centraliza o filtro de áreas do menu no DesktopShellPolicy.filter, preservando a pesquisa de apps instalados como fluxo separado. Run #598 / 47574950297 em andamento.
+- PR50 DEX-SHELL-3A: correção do teste em commit 78eedd3f12c55630d16c5e6de372c037fbfadccf. Run #596 / 47574560366 em andamento; compilação concluída com sucesso, instrumentação ainda executando na última consulta. A correção substitui ExternalDesktopActivity por MainActivity e mantém as três assertions.
+
+### PhoneBox — auditoria de segurança
+- PR52 PBOX-6C-B: branch feature/android-phonebox-pbox6c-security-gate, HEAD ccc66e13c898b542ce08735b57bd32581a22f8db, base PR46. Documento docs/PHONEBOX_PBOX6C_B_CLEARtext_SECURITY_AUDIT.md.
+- Achado confirmado: AndroidManifest.xml mantém usesCleartextTraffic=true; RemoteControlClient aceita HTTP e envia PIN na query string de /api. CloudRequestsClient, por sua vez, exige HTTPS; YouTube usa HTTPS.
+- PBOX-6C-B/C não deve abrir listener nem transferir arquivos até inspecionar o endpoint Windows, revisar o protocolo de PIN/pareamento, tirar credenciais de query string e definir autenticação mútua/fingerprint. Não desligar cleartext globalmente sem testar compatibilidade Windows.
+- Nenhum socket, listener ou transferência foi implementado por PR52. PR52 é auditoria e bloqueio preventivo, não funcionalidade PhoneBox concluída.
+
+### Estado dos gates e evidências
+- PR45 #592: 318/318 testes (216 unitários + 102 instrumentados), zero failures/errors/skipped; APK 17.814.096 bytes; SHA-256 f696b53cadd07c9e84a69be125bfc0351df7dfcde9a29da9e56ba6498966e441.
+- PR48 #593: 343/343 testes (230 unitários + 113 instrumentados), zero failures/errors/skipped; APK 17.830.480 bytes; SHA-256 a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c.
+- PR49 #594: 314/314 testes (214 unitários + 100 instrumentados), zero failures/errors/skipped; APK 17.781.325 bytes; SHA-256 be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61.
+- PR50 #595: 321 testes, 1 falha em readerReportsPublicActivityStateAndStableDisplayId por ActivityScenario com ExternalDesktopActivity já destruída; corrigido no HEAD 78eedd3f12c55630d16c5e6de372c037fbfadccf; run #596 ainda em andamento.
+- PR36 DEX-AUDIO-1A: SHA 32081dadb9914a76f71889d6483d64cd7b8eba81 segue sem run/status para pull_request ou push. Workflow da base e head têm filtro pull_request android/**; causa não determinada. Não declarar validado.
+- PR51 #597, PR53 #598, PR54 #599, PR55 #600 em andamento na última consulta. PR52 é docs-only e não gera gate Android por paths.
+
+### Regras de continuidade
+- PR21–PR55 permanecem abertas e não mescladas; não alterar main, Windows/PC ou outros projetos.
+- Progresso Android global permanece 62,25%. Não atribuir avanço percentual a código recém-criado antes da validação e aplicação de pesos aprovados. Métrica DeX segue sem classificação formal até aprovação da matriz.
+- Próximas ações: concluir #596–#600, inspecionar XML/artefatos/APKs; resolver disparo de CI do PR36; integrar outros campos app-owned sem expor PIN/token; auditar o endpoint Windows; depois retomar PBOX-6C com TLS/autenticação mútua, reconexão e export SAF.
+- Homologação física ainda pendente: USB-C/HDMI, Bluetooth/USB/HDMI áudio, reconexão, comportamento OEM e PhoneBox entre dois aparelhos. Nunca apagar originais do usuário.
