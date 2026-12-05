@@ -4274,3 +4274,6 @@ Taskbar Apache-2.0, útil para Start/taskbar. Dextop GPL-3.0-or-later; Display E
 ### Próximos lotes propostos
 DEX-PLATFORM-0b capability report + policy matrix pública; DEX-PLATFORM-1 universal app catalog; DEX-INPUT-1 phone touchpad + keyboard; DEX-INPUT-2 seleção e auto detecção de hardware; DEX-AUDIO-1 rotas áudio; DEX-PLATFORM-2 janelas horizontais e fallback; DEX-PLATFORM-3 taskbar/start/favoritos/recentes/workspaces; DEX-PLATFORM-4 multi-display/hotplug/input; DEX-DEVICE-1 sensores/mic/câmera/USB/clipboard; DEX-PLATFORM-5 Web/PWA; DEX-PLATFORM-6 Linux gráfico experimental isolado de Lite; DEX-PLATFORM-7 homologação física; targetSdk36 isolado.
 Não declarar qualquer capacidade universal até matriz física nos Moto G32/G9/G7, Xiaomi Note 13, Samsung antigo a identificar e Android16 QPR3 suportado.
+
+### Refinamento de áudio do telefone
+O plano de saída de áudio foi ajustado após consulta à API Android: AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) são úteis para inventário/rota prevista. setCommunicationDevice destina-se a chamadas/comunicação, não à reprodução musical genérica; APIs de estratégia @SystemApi/privileged não entram no APK normal. Rota musical deve permanecer em Media3/AudioAttributes/MediaRouter e no controle do sistema, preservando player/session únicos.
