@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private val frameHealthMonitor by lazy { FrameHealthMonitor() }
+    private var frameHealthMonitoringAvailable = false
     private var powerSnapshot by mutableStateOf(DevicePowerSnapshot())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,17 +153,20 @@ class MainActivity : ComponentActivity() {
             }
         }
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
-        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) }
+        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) {
+            frameHealthMonitor.snapshot().takeIf { frameHealthMonitoringAvailable }
+        } }
     }
 
     override fun onStart() {
         super.onStart()
         if (powerLease == null) powerLease = powerRepository.acquire()
-        frameHealthMonitor.start(window)
+        frameHealthMonitoringAvailable = frameHealthMonitor.start(window)
     }
 
     override fun onStop() {
         val frameHealth = frameHealthMonitor.stop()
+        if (frameHealth != null) frameHealthMonitoringAvailable = true
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && frameHealth != null) {
             Log.d("LyravoxenFrameHealth", frameHealth.toDebugSummary())
         }
@@ -173,13 +177,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         frameHealthMonitor.close()
+        frameHealthMonitoringAvailable = false
         WebDesktopReceiverHolder.instance.stop()
         super.onDestroy()
     }
 }
 
 @Composable
-private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: DevicePowerSnapshot) {
+private fun LyravoxenWorkspace(
+    store: AndroidLibraryStore,
+    powerSnapshot: DevicePowerSnapshot,
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot?
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -1559,7 +1568,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                             label = { Text(tab.label) },
                                             selected = selected == tab.name,
                                             onClick = { selected = tab.name },
-                                            modifier = Modifier.height(48.dp),
+                                            modifier = Modifier.height(48.dp).then(
+                                                if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                            ),
                                             colors = NavigationDrawerItemDefaults.colors(
                                                 selectedContainerColor = desktopAccent.copy(alpha = .18f),
                                                 selectedTextColor = desktopFg,
@@ -1598,7 +1609,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         FilterChip(
                                             selected = selected == tab.name,
                                             onClick = { selected = tab.name },
-                                            label = { Text(tab.label) }
+                                            label = { Text(tab.label) },
+                                            modifier = Modifier.then(
+                                                if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                            )
                                         )
                                     }
                                 }
@@ -1820,7 +1834,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onNewSong = { startNewSong() },
                                  onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
                                  onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
-                                 backupStatus = libraryBackupStatus
+                                 backupStatus = libraryBackupStatus,
+                                 powerSnapshot = powerSnapshot,
+                                 frameHealthSnapshotProvider = frameHealthSnapshotProvider
                             )
                     }
                 }
@@ -1828,7 +1844,16 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 Column(Modifier.fillMaxSize().padding(10.dp)) {
                     Header(fg, accent, false)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Workspace.values().forEach { tab -> FilterChip(selected == tab.name, { selected = tab.name }, label = { Text(tab.label) }) }
+                        Workspace.values().forEach { tab ->
+                            FilterChip(
+                                selected = selected == tab.name,
+                                onClick = { selected = tab.name },
+                                label = { Text(tab.label) },
+                                modifier = Modifier.then(
+                                    if (tab == Workspace.HELP) Modifier.testTag("workspace-help") else Modifier
+                                )
+                            )
+                        }
                         TextButton(onClick = { light = !light; saveSettings() }) { Text(if (light) "Escuro" else "Claro") }
                     }
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
@@ -1981,7 +2006,10 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
     libraryFolder: String = "",
     onLibraryFolderChange: (String) -> Unit = {},
-    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "") {
+    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "",
+    powerSnapshot: DevicePowerSnapshot = DevicePowerSnapshot(),
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot? = { null }
+) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
@@ -1995,7 +2023,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
         )
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
-        Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
+        Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics, powerSnapshot, frameHealthSnapshotProvider)
         Workspace.REQUESTS -> requestContent?.invoke() ?: Text("Pedidos indisponíveis.", color = fg)
         Workspace.OFFLINE_LIBRARY -> offlineLibraryContent?.invoke() ?: Text("Biblioteca Offline indisponível.", color = fg)
     }
@@ -2561,14 +2589,55 @@ private fun RequestsScreen(
 }
 
 @Composable
-private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String, lyrics: String) {
+private fun HelpScreen(
+    fg: Color,
+    surface: Color,
+    title: String,
+    artist: String,
+    lyrics: String,
+    powerSnapshot: DevicePowerSnapshot,
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot?
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     val receiver = remember { WebDesktopReceiverHolder.instance }
     val diagnostics = remember(context) { com.lyravoxen.android.data.AndroidDisplayDiagnostics(context) }
     var receiverUrl by remember { mutableStateOf("") }
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
     var deviceReport by remember { mutableStateOf("") }
+    var supportExportStatus by remember { mutableStateOf("O relatório exportado contém apenas métricas técnicas permitidas; não inclui letras, músicas, PIN, tokens, endereços de rede ou URIs.") }
+    suspend fun buildSafeSupportReport(): String {
+        val exits = ProcessExitDiagnostics.readLatest(context, maxEntries = 5)
+        return com.lyravoxen.android.data.AndroidSupportDiagnostics.createReport(
+            displayReportJson = deviceReport,
+            power = powerSnapshot,
+            frameHealth = frameHealthSnapshotProvider(),
+            processExits = exits
+        )
+    }
+    val supportReportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) {
+            supportExportStatus = "Exportação cancelada."
+        } else {
+            scope.launch {
+                supportExportStatus = "Preparando relatório técnico…"
+                try {
+                    val safeReport = buildSafeSupportReport()
+                    com.lyravoxen.android.data.AndroidSupportDiagnosticsWriter.write(safeReport) {
+                        context.contentResolver.openOutputStream(uri, "w")
+                    }
+                    supportExportStatus = "Relatório exportado com segurança."
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    supportExportStatus = "Falha ao exportar: ${failure.message ?: "erro de armazenamento"}"
+                }
+            }
+        }
+    }
     fun refreshDeviceReport() {
         deviceReport = runCatching { diagnostics.createReport() }
             .getOrElse { "Não foi possível montar o diagnóstico: ${it.message}" }
@@ -2584,9 +2653,24 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { refreshDeviceReport() }) { Text("Atualizar diagnóstico") }
                 OutlinedButton(onClick = {
-                    if (deviceReport.isNotBlank()) clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(deviceReport))
-                }, enabled = deviceReport.isNotBlank()) { Text("Copiar relatório") }
+                    scope.launch {
+                        supportExportStatus = "Preparando relatório seguro…"
+                        try {
+                            val safeReport = buildSafeSupportReport()
+                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(safeReport))
+                            supportExportStatus = "Diagnóstico seguro copiado."
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            supportExportStatus = "Falha ao preparar cópia segura: ${failure.message ?: "erro desconhecido"}"
+                        }
+                    }
+                }, enabled = deviceReport.startsWith("{"), modifier = Modifier.testTag("support-copy-safe")) { Text("Copiar diagnóstico seguro") }
+                OutlinedButton(onClick = {
+                    supportReportLauncher.launch("lyravoxen-diagnostico.json")
+                }, enabled = deviceReport.startsWith("{"), modifier = Modifier.testTag("support-export-safe")) { Text("Exportar diagnóstico seguro") }
             }
+            Text(supportExportStatus, color = fg, fontSize = 11.sp)
             Text(deviceReport.ifBlank { "Preparando diagnóstico…" }, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
         }
         CardPanel(surface) {

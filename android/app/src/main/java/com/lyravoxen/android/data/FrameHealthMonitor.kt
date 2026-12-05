@@ -130,6 +130,8 @@ class FrameHealthMonitor(
         return true
     }
 
+    fun snapshot(): FrameHealthSnapshot = counters.snapshot()
+
     fun stop(): FrameHealthSnapshot? {
         val wasActive = jankStats != null || frameMetricsWindow != null || choreographer != null
         jankStats?.isTrackingEnabled = false
