@@ -4127,3 +4127,5 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - UI test de cópia segura ganhou guard de prontidão: espera o botão estar habilitado antes do clique para não correr contra o LaunchedEffect de refresh inicial. Commit `02c9d87f2fb876f7282da091a53e8403e116a152` na branch privacy-hardening; ainda não validado por CI.
 
 - Atualização incremental #451 / run 47540358905: checkout, JDK17, Android SDK, Gradle, compilação Kotlin/Compose e unitários passaram; etapa instrumentada API35 está em andamento. APK/relatórios pendentes. Não atualizar head do PR enquanto essa execução estiver ativa.
+
+- Estabilidade do teste de clipboard: MainActivity agora tem tags `workspace-${tab.name.lowercase()}` nos FilterChips do telefone e `support-copy-safe` no botão; UI test usa tags em vez de textos localizados e rola até Ajuda. Commits preparados na branch privacy-hardening até `be2332dd78781deceda618b7b304fee9feeece62`; aguardam integração/CI após #451.
