@@ -2961,3 +2961,12 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Runner #444 foi API35; listener API36 exige runner API36 para comprovação efetiva.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B (+2,50 propostos) continua aguardando aprovação explícita. Guardian sem peso pré-registrado = 0,00 p.p.
 - Próxima ação: verificar Actions para o SHA 42aaaa6a; se não houver execução automática, solicitar/acionar workflow disponível sem criar push concorrente. Auditar XMLs, APK, manifest, ABIs, tamanho e SHA antes de aceitar.
+
+
+## Correção operacional — CI #445 — 05/12/2026
+
+- CI #445 falhou somente em um teste de fronteira do cooldown; compilação passou, 187/188 unitários, sem instrumentação/APK.
+- Causa e correção: cooldown iniciou em 50ms; saída foi movida para 150ms com confirmação protegida aos 149ms. Nenhuma assertion retirada.
+- Commit corretivo: 68e69510cef231c56919236535dcf4da5fdd669e. Inclui fallback quando listener API36 não é suportado e workflow API36 separado.
+- Próximo passo: verificar Actions para esse SHA e workflow API36. Se ativos, preparar próxima etapa sem push; após concluir, auditar XMLs, APK e hash.
+- Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B continua aguardando aprovação explícita.
