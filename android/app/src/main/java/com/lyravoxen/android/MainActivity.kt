@@ -79,6 +79,8 @@ import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.AudioQueueRestorePolicy
 import com.lyravoxen.android.data.LyricTimingPolicy
+import com.lyravoxen.android.data.PreparedNextSong
+import com.lyravoxen.android.data.PreparedNextSongStore
 import com.lyravoxen.android.data.CloudRequestStore
 import com.lyravoxen.android.data.CloudRequestsClient
 import com.lyravoxen.android.data.RequestSyncPolicy
@@ -193,6 +195,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var currentAudioPositionMs by remember { mutableStateOf(0L) }
     var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
     var savedSongs by remember { mutableStateOf(emptyList<SavedSong>()) }
+    var preparedNextSongs by remember { mutableStateOf(emptyList<PreparedNextSong>()) }
     var busy by remember { mutableStateOf(false) }
     var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
     var bibleVersion by rememberSaveable { mutableStateOf("alm1911") }
@@ -205,6 +208,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val remote = remember { RemoteControlClient() }
     val remoteCommandExecutor = remember { RemoteControlCommandExecutor() }
     val requestStore = remember { CloudRequestStore(context) }
+    val preparedNextStore = remember { PreparedNextSongStore(context) }
     val desktopCommandReadiness = remember { ExternalDesktopCommandReadiness() }
     val desktopCommandConsumer = remember { ExternalDesktopCommandConsumer(desktopCommandReadiness) }
     val offlineRequestStore = remember { OfflineRequestStore(context) }
@@ -239,6 +243,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
     LaunchedEffect(store, requestStore, requestTokenVault) {
         savedSongs = store.all()
+        preparedNextSongs = preparedNextStore.all()
         var failures = 0
         var requestsLoaded = false
         while (!requestsLoaded) {
@@ -1180,6 +1185,59 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
         }
     }
+    fun enqueuePreparedNextSong(songTitle: String, songArtist: String, videoUrl: String) {
+        if (songTitle.isBlank()) {
+            remoteStatus = "Informe o título da música antes de adicioná-la à fila local."
+            return
+        }
+        if (extractVideoId(videoUrl).isBlank()) {
+            remoteStatus = "Informe um link válido do YouTube."
+            return
+        }
+        scope.launch {
+            val item = PreparedNextSong(
+                id = extractVideoId(videoUrl) + "-" + System.currentTimeMillis(),
+                title = songTitle,
+                artist = songArtist,
+                url = videoUrl.trim(),
+                createdAt = System.currentTimeMillis()
+            )
+            runCatching { preparedNextStore.enqueue(item) }
+                .onSuccess { preparedNextSongs = it; remoteStatus = "Próxima música salva na fila local deste aparelho." }
+                .onFailure { remoteStatus = "Não foi possível salvar a próxima música: ${it.message}" }
+        }
+    }
+
+    fun removePreparedNextSong(id: String) {
+        scope.launch {
+            runCatching { preparedNextStore.remove(id) }
+                .onSuccess { preparedNextSongs = it }
+                .onFailure { remoteStatus = "Não foi possível remover a música: ${it.message}" }
+        }
+    }
+
+    fun movePreparedNextSong(fromIndex: Int, toIndex: Int) {
+        scope.launch {
+            runCatching { preparedNextStore.move(fromIndex, toIndex) }
+                .onSuccess { preparedNextSongs = it }
+                .onFailure { remoteStatus = "Não foi possível reordenar a fila: ${it.message}" }
+        }
+    }
+
+    fun loadPreparedNextSong(song: PreparedNextSong) {
+        title = song.title
+        artist = song.artist
+        author = ""
+        url = song.url
+        lyrics = ""
+        lyricCueTimesMs = emptyList()
+        lyricLeadOffsetMs = 0L
+        currentBlock = 0
+        projectedText = ""
+        selected = Workspace.LYRICS.name
+        remoteStatus = "Música carregada em Letras. Adicione a letra e associe o áudio local para sincronizar."
+    }
+
     val externalDesktop = remember {
         lateinit var controller: ExternalDesktopController
         controller = ExternalDesktopController(
@@ -1331,7 +1389,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         onRemove = { removeOfflineCopy(it) },
                                         onRefresh = { refreshOfflineLibrary() }
                                     )
-                                }
+                                },
+                                preparedNextSongs = preparedNextSongs,
+                                onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
+                                onRemovePreparedSong = { removePreparedNextSong(it) },
+                                onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
+                                onLoadPreparedSong = { loadPreparedNextSong(it) }
                             
                             )
                         }
@@ -1601,7 +1664,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         onRemove = { removeOfflineCopy(it) },
                                         onRefresh = { refreshOfflineLibrary() }
                                     )
-                                }
+                                },
+                                preparedNextSongs = preparedNextSongs,
+                                onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
+                                onRemovePreparedSong = { removePreparedNextSong(it) },
+                                onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
+                                onLoadPreparedSong = { loadPreparedNextSong(it) }
                             )
                     }
                 }
@@ -1694,7 +1762,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         onRemove = { removeOfflineCopy(it) },
                                         onRefresh = { refreshOfflineLibrary() }
                                     )
-                                }
+                                },
+                                preparedNextSongs = preparedNextSongs,
+                                onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
+                                onRemovePreparedSong = { removePreparedNextSong(it) },
+                                onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
+                                onLoadPreparedSong = { loadPreparedNextSong(it) }
                             )
                 }
             }
@@ -1743,14 +1816,22 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onClearLyricCues: () -> Unit = {},
     onLyricLeadOffsetChange: (Long) -> Unit = {},
     requestContent: (@Composable () -> Unit)? = null,
-    offlineLibraryContent: (@Composable () -> Unit)? = null) {
+    offlineLibraryContent: (@Composable () -> Unit)? = null,
+    preparedNextSongs: List<PreparedNextSong> = emptyList(),
+    onEnqueuePreparedSong: (String, String, String) -> Unit = { _, _, _ -> },
+    onRemovePreparedSong: (String) -> Unit = {},
+    onMovePreparedSong: (Int, Int) -> Unit = { _, _ -> },
+    onLoadPreparedSong: (PreparedNextSong) -> Unit = {}) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
             queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus,
             lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange)
-        Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
+        Workspace.NEXT -> NextScreen(
+            wide, fg, surface, accent, search, onSearch, onCommand,
+            preparedNextSongs, onEnqueuePreparedSong, onRemovePreparedSong, onMovePreparedSong, onLoadPreparedSong
+        )
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
         Workspace.HELP -> HelpScreen(fg, surface, title, artist, lyrics)
@@ -1922,9 +2003,18 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
 }
 
 @Composable
-private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
-    search: String, onSearch: (String) -> Unit, onCommand: (String, String) -> Unit) {
+private fun NextScreen(
+    wide: Boolean, fg: Color, surface: Color, accent: Color,
+    search: String, onSearch: (String) -> Unit, onCommand: (String, String) -> Unit,
+    preparedSongs: List<PreparedNextSong>,
+    onEnqueuePreparedSong: (String, String, String) -> Unit,
+    onRemovePreparedSong: (String) -> Unit,
+    onMovePreparedSong: (Int, Int) -> Unit,
+    onLoadPreparedSong: (PreparedNextSong) -> Unit
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var preparedTitle by rememberSaveable { mutableStateOf("") }
+    var preparedArtist by rememberSaveable { mutableStateOf("") }
     val webView = remember {
         WebView(context).apply {
             settings.javaScriptEnabled = true
@@ -1940,42 +2030,82 @@ private fun NextScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     DisposableEffect(webView) {
         onDispose { webView.stopLoading(); webView.destroy() }
     }
+    fun openVideo(videoUrl: String, autoplay: Boolean) {
+        val id = extractVideoId(videoUrl)
+        if (id.isNotBlank()) {
+            webView.loadUrl("https://www.youtube.com/embed/" + id + "?playsinline=1&autoplay=" + (if (autoplay) "1" else "0"))
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("PRÓXIMA MÚSICA • PLAYER Y CONTROLE REMOTO", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("PRÓXIMA MÚSICA • FILA LOCAL E PLAYER", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
             OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Pesquise ou cole um link do YouTube") }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     val id = extractVideoId(search)
-                    val target = if (id.isNotBlank()) "https://www.youtube.com/embed/$id?playsinline=1&autoplay=0"
+                    val target = if (id.isNotBlank()) "https://www.youtube.com/embed/" + id + "?playsinline=1&autoplay=0"
                         else "https://www.youtube.com/results?search_query=" + android.net.Uri.encode(search)
                     webView.loadUrl(target)
-                }, modifier = Modifier.weight(1f)) { Text("Abrir no YouTube") }
-                OutlinedButton(onClick = { webView.reload() }, modifier = Modifier.weight(1f)) { Text("Atualizar player") }
+                }, modifier = Modifier.weight(1f)) { Text("Pesquisar / pré-visualizar") }
+                OutlinedButton(onClick = { webView.reload() }, modifier = Modifier.weight(1f)) { Text("Atualizar") }
             }
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxWidth().height(if (wide) 390.dp else 260.dp))
             Text("Player oficial incorporado do YouTube. Não baixa nem extrai áudio.", color = Muted, fontSize = 10.sp)
-            Button(onClick = { onCommand("setnext", "0|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Preparar próxima no computador") }
-            OutlinedButton(onClick = { onCommand("setnext", "1|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Trocar próxima preparada") }
-            Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.fillMaxWidth()) { Text("Tocar próxima") }
-            OutlinedButton(onClick = { onCommand("autoadvance", "") }, modifier = Modifier.fillMaxWidth()) { Text("Alternar avanço automático") }
-            OutlinedButton(onClick = { onCommand("qadd", "url|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Adicionar à fila") }
-            OutlinedButton(onClick = { onCommand("nextcheck", "") }, modifier = Modifier.fillMaxWidth()) { Text("Verificar letra da próxima") }
-            OutlinedButton(onClick = { onCommand("nextconfirm", "") }, modifier = Modifier.fillMaxWidth()) { Text("Confirmar letra encontrada") }
-            OutlinedButton(onClick = { onCommand("fixnames", "") }, modifier = Modifier.fillMaxWidth()) { Text("Corrigir título e intérprete") }
-            OutlinedButton(onClick = { onCommand("lyricsfetch", "next|") }, modifier = Modifier.fillMaxWidth()) { Text("Buscar letra no Vagalume (PC)") }
+            HorizontalDivider(color = Muted.copy(alpha = .2f))
+            Text("ADICIONAR À FILA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            OutlinedTextField(preparedTitle, { preparedTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Título informado por você") }, singleLine = true)
+            OutlinedTextField(preparedArtist, { preparedArtist = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Intérprete (opcional)") }, singleLine = true)
+            Button(
+                onClick = { onEnqueuePreparedSong(preparedTitle, preparedArtist, search) },
+                enabled = preparedTitle.isNotBlank() && extractVideoId(search).isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Salvar próxima música neste aparelho") }
+            Text("A fila local funciona sem computador conectado. Título e intérprete são preservados exatamente como informados.", color = Muted, fontSize = 10.sp)
         }
         CardPanel(surface) {
-            Text("CONTROLE DO PLAYER", color = accent, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onCommand("seek", "-10") }, modifier = Modifier.weight(1f)) { Text("−10 s") }
-                OutlinedButton(onClick = { onCommand("seek", "10") }, modifier = Modifier.weight(1f)) { Text("+10 s") }
-                OutlinedButton(onClick = { onCommand("vol", "-10") }, modifier = Modifier.weight(1f)) { Text("Vol −") }
-                OutlinedButton(onClick = { onCommand("vol", "+10") }, modifier = Modifier.weight(1f)) { Text("Vol +") }
+            Text("FILA LOCAL DE PRÓXIMAS MÚSICAS • ${preparedSongs.size}", color = accent, fontWeight = FontWeight.Bold)
+            if (preparedSongs.isEmpty()) {
+                Text("Nenhuma música preparada. Cole um link do YouTube, informe o título e salve na fila.", color = Muted, fontSize = 12.sp)
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (wide) 310.dp else 260.dp)) {
+                    itemsIndexed(preparedSongs, key = { _, song -> song.id }) { index, song ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Text(song.title, color = fg, fontWeight = FontWeight.SemiBold)
+                            if (song.artist.isNotBlank()) Text(song.artist, color = Muted, fontSize = 11.sp)
+                            Text(song.url, color = Muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { openVideo(song.url, true) }, modifier = Modifier.weight(1f)) { Text("Tocar") }
+                                OutlinedButton(onClick = { onLoadPreparedSong(song) }, modifier = Modifier.weight(1f)) { Text("Abrir em Letras") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = { onMovePreparedSong(index, index - 1) }, enabled = index > 0) { Text("Subir") }
+                                TextButton(onClick = { onMovePreparedSong(index, index + 1) }, enabled = index < preparedSongs.lastIndex) { Text("Descer") }
+                                Spacer(Modifier.weight(1f))
+                                TextButton(onClick = { onRemovePreparedSong(song.id) }) { Text("Remover") }
+                            }
+                            HorizontalDivider(color = Muted.copy(alpha = .15f))
+                        }
+                    }
+                }
             }
-            OutlinedButton(onClick = { onCommand("vol", "mute") }, modifier = Modifier.fillMaxWidth()) { Text("Silenciar / ativar som") }
         }
-        Text("A preparação e reprodução são executadas pelo Windows conectado; o Android envia os comandos existentes do controle remoto.", color = Muted, fontSize = 11.sp)
+        CardPanel(surface) {
+            Text("CONTROLE REMOTO DO COMPUTADOR • OPCIONAL", color = accent, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCommand("setnext", "0|$search") }, modifier = Modifier.weight(1f)) { Text("Preparar no PC") }
+                OutlinedButton(onClick = { onCommand("setnext", "1|$search") }, modifier = Modifier.weight(1f)) { Text("Trocar no PC") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCommand("playnext", "") }, modifier = Modifier.weight(1f)) { Text("Tocar no PC") }
+                OutlinedButton(onClick = { onCommand("autoadvance", "") }, modifier = Modifier.weight(1f)) { Text("Avanço automático") }
+            }
+            OutlinedButton(onClick = { onCommand("qadd", "url|$search") }, modifier = Modifier.fillMaxWidth()) { Text("Adicionar à fila do PC") }
+            OutlinedButton(onClick = { onCommand("nextcheck", "") }, modifier = Modifier.fillMaxWidth()) { Text("Verificar letra da próxima no PC") }
+            OutlinedButton(onClick = { onCommand("nextconfirm", "") }, modifier = Modifier.fillMaxWidth()) { Text("Confirmar letra encontrada no PC") }
+            OutlinedButton(onClick = { onCommand("fixnames", "") }, modifier = Modifier.fillMaxWidth()) { Text("Corrigir título e intérprete no PC") }
+            OutlinedButton(onClick = { onCommand("lyricsfetch", "next|") }, modifier = Modifier.fillMaxWidth()) { Text("Buscar letra no Vagalume (PC)") }
+            Text("Os comandos desta seção exigem Lyravoxen Windows conectado. A fila local e o player incorporado funcionam independentemente.", color = Muted, fontSize = 10.sp)
+        }
     }
 }
 

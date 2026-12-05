@@ -189,6 +189,8 @@ class ExternalDesktopSessionStoreTest {
             ExternalDesktopSessionStore.markActivityOpened(41)
             ExternalDesktopSessionStore.setFrameMonitoringActive(true)
             ExternalDesktopSessionStore.markActivityOpened(42)
+            assertEquals(false, ExternalDesktopSessionStore.frameMonitoringActive)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(42, true)
 
             ExternalDesktopSessionStore.markActivityClosed(41)
 
