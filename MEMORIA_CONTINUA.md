@@ -4208,3 +4208,22 @@ Auditoria do código no branch `draft/android-p0-03d-lot-b-save-import`:
 - Documento detalhado: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`; direção visual atualizada em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
 
 Lote B: run #47554080531 falhou em dexBuilderDebugAndroidTest por filename too long de classe synthetic derivada do método de teste `catalogReadbackFailureAfterCommitReturnsRecoveryRequiredAndPreservesAudio`; compile/Kotlin principal passou. Correção commit `8f4cf0c7393d20fbb4bcdeb0e3bcf2ab5088cc98` encurtou nome do método e dispatcher. CI para esse SHA ainda não confirmada no momento deste registro. Relatório artifact #15947116888, ZIP SHA-256 `95525bcdc6adde52226249b2835e366fc9de967fde5c412ffe1ced79cee50ccd`; sem APK.
+
+
+## 05/12/2026 — Expansão para plataforma Android Desktop
+
+O usuário pediu pesquisa ampla de tecnologias e repositórios open source para transformar o Desktop Space em plataforma Android desktop: abrir muitos aplicativos, com YouTube/Chrome/WhatsApp como exemplos, sem limitar catálogo; janelas horizontais, livres/redimensionáveis e multitarefa; permitir orientação vertical quando o app/sistema não permitir landscape; integrar outras plataformas no futuro; sugestões de melhorias de engenharia podem ser propostas e aplicadas. O usuário pediu que a execução dos lotes de código desta expansão seja iniciada ao final desta conversa, preservando a execução do Lote B.
+
+Pesquisa completa: `docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md`.
+
+Dados atuais do build.gradle: compileSdk 37, minSdk 23, targetSdk 35.
+
+Conclusões:
+- Android 16 QPR3 tem connected-display desktop windowing em aparelhos compatíveis (janelas redimensionáveis, maximizar, taskbar, mouse/teclado); Android 16 API36 muda comportamento de orientação/resizability em telas >=600dp para apps target36.
+- Android 17+ AOSP tem desktop windowing per-display, dependente do WindowManager/Shell e configuração OEM.
+- API pública setLaunchDisplayId desde API26, sujeita a suporte/segurança. APK comum não consegue forçar orientação de apps terceiros nem iniciar arbitrariamente qualquer Activity em display virtual.
+- Aplicativos portrait lock podem ser redimensionados pelo sistema desktop windowing Android 16; non-resizable podem ser escalados mantendo proporção. Em aparelhos antigos, aceitar letterbox/vertical.
+- Sem root/Shizuku como requisito e sem serviços pagos. Não copiar código GPL sem decisão formal.
+- Taskbar (Apache-2.0) candidato a estudo/reuso seletivo; Dextop, Display Extend, MagicDesk e XDesk (GPL-3.0) como referências de arquitetura/UX; FreeformShell (Apache-2.0 experimental e privilegiado), FranCastLauncher (Apache-2.0 com Shizuku) como referências, sem dependência privilegiada.
+- Web/PWA e Linux GUI são módulos futuros separados; Linux experimental não pode pesar no APK Lite.
+- Sequência DEX-PLATFORM-0..7 documentada: capabilities, catálogo, janelas horizontais/fallback, shell, multi-display/input, Web/PWA, Linux experimental, certificação física.
