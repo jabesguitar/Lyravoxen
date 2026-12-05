@@ -1,6 +1,6 @@
 # DEX-PLATFORM-0b — Capability report and fallback policy
 Date: 2026-12-05
-Status: implementation branch created from PR22 HEAD; work in progress.
+Status: implementation branch created from PR22; unit + instrumentation test sources are present; CI evidence pending.
 
 ## Goals
 Produce an honest, low-cost capability report for each runtime device/display and select fallback paths using public APIs only. No hidden framework APIs, no root/Shizuku, no paid services, minSdk 23, targetSdk unchanged at 35.
@@ -33,5 +33,5 @@ Do not create private virtual displays for third-party task hosting.
 
 ## Tests
 - Pure unit tests for API, feature flag, preflight true/false/null, display validity, public/private, connection type unknown, input-source combinations, and truthful report statuses.
-- Instrumented test for collecting a report on emulator and verifying no personally identifying fields.
+- Instrumented test collects a report on emulator and verifies no unique-device-identifier keys; `secondaryHomeManifestEntry` is distinguished from actual OEM system selection, which stays UNKNOWN unless observed.
 - Existing assertions are additive; never remove or weaken.
