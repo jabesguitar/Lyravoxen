@@ -141,3 +141,9 @@ Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03
 Run #47550686545 valida `6c6151cc150a85e76ed8bb46eab387a147f06b81`, com compile step em andamento no último polling. Preservar #47550658081 (94add91), #47550665793 (06a597b), #47550293541 (cf803e1) e todos os anteriores. O head atual contém integração WorkManager/serviço e assertions do Worker.
 
 Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; HEAD 6c6151cc150a85e76ed8bb46eab387a147f06b81. Conferir run #47550686545 e anteriores #47550658081/#47550665793/#47550293541. Não cancelar. Validar instrumentação completa, APK e SHA-256; depois decidir próximo lote. Ler queue, sessão e desenhos A/B/C/D.`
+
+
+
+### Matriz de testes atualizada
+
+A matriz Lote A foi ampliada de 14 para 16 cenários com WorkManager (OFF-REFRESH-15/16). Consulte `docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` atualizado.
