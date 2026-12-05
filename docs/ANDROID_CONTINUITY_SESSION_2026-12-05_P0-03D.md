@@ -193,3 +193,21 @@ Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. Repo jabesguitar/Lyravoxen. PR2
 ### Lote B — revisão de segurança concluída
 
 Plano B atualizado após auditar redirects, MIME/sniff, SHA-256, fsync, idempotência, substituição segura e SAF grant. Inclui rejeitar HTTPS downgrade, hosts proibidos e preservar cópia anterior em falha. Ver `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`. Ainda sem código e requer autorização explícita.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### Checkpoint de retomada — Lote A validado / Lote B pronto para autorização
+
+PR #20 mantém draft e HEAD `c4896501dc31ddde515871a852c3291b59e9a819`, branch `draft/android-p0-03d-offline-refresh`, base `draft/android-p0-03-command-error-boundary`. Run `47551640067` SUCCESS, 279/279, zero falhas/erros/skips. APK 17.748.456 bytes, SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`, quatro ABIs, artifact APK `15946530581`, reports `15945608576`. Nenhum teste físico declarado.
+
+Lote B test design foi consultado. A auditoria planejada inclui validação HTTPS/redirects (sem downgrade), streaming limitado, MIME/content sniffing, SHA-256, TTL 7/14/30 dias, substituição atômica/recuperação, idempotência, preservação do pedido original, SAF OpenDocument + grant persistível explícito, Activity recreation/grant revocation, snapshot StateFlow e exatamente um OfflineRequestStore. O histórico afirma que picker existente ignora falha de takePersistableUriPermission via runCatching: esse ponto é risco prioritário e deve ser verificado diretamente antes da alteração.
+
+**Gate de autorização:** a instrução anterior exige autorização explícita para implementar B. O usuário pediu continuidade em lotes, mas ainda não escreveu confirmação inequívoca para começar a alterar código B. Portanto, neste checkpoint, implementação está aguardando; não confundir desenho ou preview com aprovação de código.
+
+Lote C: remoção segura de cópia offline; respeitar faixa em reprodução e usar Media3/MediaSession já existente, sem novo ExoPlayer/Session. Lote D: reprodução offline process-scoped com sessão existente, verificação hash/TTL, mediaId idempotente, playlist, Activity recreation e falhas do controller. Ambos permanecem planos, não implementados.
+
+Prévia de design DeX criada nesta sessão: desktop Lyravoxen com ondas azul-claro/verde-água suavizadas, dock inferior, navegação lateral, painel central e preview de projeção. É mockup ilustrativo; não é screen implementada. Direção de produto deve preservar Android multi-display, sem depender de Samsung DeX/Windows. Restrições de plataforma registradas: API26+ Activity independente em display secundário elegível; API23–25 Presentation vinculada ao host; não inferir DP Alt Mode/HDMI/VGA/DisplayLink sem suporte do aparelho/adaptador. Ver documento visual direction.
+
+Comando para retomada: conferir HEAD PR20 e run #47551640067, manter PR draft, ler queue/session/designs B/C/D/ledger/roadmap/build index/métrica/RETOMADA/MEMORIA. Fazer auditoria read-only do Lote B. Solicitar confirmação explícita antes do primeiro commit de código B. Não alterar main, Windows, PR20 validado nem apagar assertions; não duplicar OfflineRequestStore, ExoPlayer ou MediaSession; minSdk23, Kotlin/Compose/Material3, JDK17, APIs gratuitas, sem root/Shizuku. Continuar frentes documentais/DeX independentes, registrar cada gate e gerar comando completo ao final.
