@@ -40,7 +40,7 @@ object LibraryBackupCodec {
                     .put("lyrics", song.lyrics)
                     .put("updatedAt", song.updatedAt)
                     .put("audioUris", song.audioUris)
-                    .put("timingCuesMs", JSONArray().apply { song.timingCuesMs.forEach(::put) })
+                    .put("timingCuesMs", JSONArray().apply { song.timingCuesMs.forEach { cue -> put(cue) } })
                     .put("leadOffsetMs", song.leadOffsetMs)
                     .put("folder", song.folder)
             )
