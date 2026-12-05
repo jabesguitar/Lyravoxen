@@ -2127,6 +2127,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     var titleFieldFocused by remember { mutableStateOf(false) }
     var artistFieldFocused by remember { mutableStateOf(false) }
     var authorFieldFocused by remember { mutableStateOf(false) }
+    var libraryFolderFocused by remember { mutableStateOf(false) }
     var sourceUrlFieldFocused by remember { mutableStateOf(false) }
     var lyricBodyFieldFocused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2195,7 +2196,9 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             OutlinedTextField(author, { value ->
                 if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.AUTHOR, true, authorFieldFocused, value)) onAuthor(value)
             }, modifier = Modifier.weight(1f).onFocusChanged { authorFieldFocused = it.isFocused }.testTag("lyrics-author-field"), label = { Text("Autor / compositor") }, singleLine = true)
-            OutlinedTextField(libraryFolder, onLibraryFolderChange, modifier = Modifier.weight(1f), label = { Text("Pasta / playlist") }, singleLine = true)
+            OutlinedTextField(libraryFolder, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.LIBRARY_FOLDER, true, libraryFolderFocused, value)) onLibraryFolderChange(value)
+            }, modifier = Modifier.weight(1f).onFocusChanged { libraryFolderFocused = it.isFocused }.testTag("lyrics-library-folder-field"), label = { Text("Pasta / playlist") }, singleLine = true)
         }
         OutlinedTextField(url, { value ->
             if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.SOURCE_URL, true, sourceUrlFieldFocused, value)) onUrl(value)
