@@ -3,6 +3,7 @@ package com.lyravoxen.android
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -73,6 +74,12 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
     private val appUsageStore by lazy { DesktopAppUsageStore(applicationContext) }
+    private val appUsagePreferences by lazy { getSharedPreferences(DesktopAppUsageStore.PREFERENCES_NAME, MODE_PRIVATE) }
+    private val appUsagePreferencesListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == DesktopAppUsageStore.KEY_FAVORITES) {
+            installedApps = appUsageStore.orderByRecency(installedApps)
+        }
+    }
     private var appIconCache: DesktopAppIconCache? = null
     private var appIconCacheTier: DesktopPerformanceTier? = null
     private var appIconCacheConcurrency: Int = -1
@@ -383,6 +390,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         super.onStart()
         inputDeviceMonitor?.start()
         registerPackageChangeReceiver()
+        appUsagePreferences.registerOnSharedPreferenceChangeListener(appUsagePreferencesListener)
         isActivityStarted = true
         if (powerLease == null) powerLease = powerRepository.acquire()
         startFrameHealthMonitoringWhenReady()
@@ -403,6 +411,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     override fun onStop() {
         inputDeviceMonitor?.stop()
         unregisterPackageChangeReceiver()
+        appUsagePreferences.unregisterOnSharedPreferenceChangeListener(appUsagePreferencesListener)
         isActivityStarted = false
         iconPreloadJob?.cancel()
         iconPreloadJob = null

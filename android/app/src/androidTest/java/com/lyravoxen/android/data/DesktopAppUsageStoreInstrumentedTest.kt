@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -12,7 +14,7 @@ class DesktopAppUsageStoreInstrumentedTest {
     @Test
     fun recentLaunchesPersistAcrossStoreInstancesAndCanBeCleared() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("desktop_app_usage", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(DesktopAppUsageStore.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()
         val first = DesktopAppUsageStore(context)
         first.recordLaunch("com.example.alpha")
         first.recordLaunch("com.example.beta")
