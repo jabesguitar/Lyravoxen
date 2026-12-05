@@ -1003,3 +1003,9 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Causa: teste de cooldown começou em 50ms e exigiu saída em 100ms; o cooldown de 100ms só terminaria em 150ms. Nenhuma assertion foi removida. Commit 68e69510cef231c56919236535dcf4da5fdd669e corrige a fronteira para 149ms protegido / 150ms liberado.
 - O mesmo commit faz o listener API36 opcional degradar para o monitor térmico/bateria base se o serviço não suportar a extensão; adiciona workflow API36 separado com concorrência própria.
 - #445 vale 0,00 p.p.; progresso global continua 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 para +5,00. Guardian não possui peso pré-registrado. P2-05B (+2,50 propostos) segue aguardando aprovação explícita.
+
+
+## Preparação P2-11 — diagnóstico local exportável — 05/12/2026
+
+- Requisito existente no roadmap, parcialmente implementado. Foram preparados Lote A (agregação de diagnóstico seguro) e Lote B (exportação SAF application/json) com matriz unitária/instrumentada em docs/ANDROID_COMPLETION_ROADMAP.md e docs/ANDROID_FUNCTIONAL_TEST_PLAN.md.
+- Nenhum peso individual foi pré-registrado e nenhum código foi iniciado para P2-11. Crédito: 0,00 p.p. Não usar esse planejamento para atingir a meta +5,00.
