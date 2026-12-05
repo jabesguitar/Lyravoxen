@@ -2951,3 +2951,13 @@ Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralm
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## Estado atual — 05/12/2026 — CI #444 concluída e Guardian integrado
+
+- Branch: feature/android-foundation. Último commit de código integrado: 42aaaa6a2426a210a0531881eea0a6e491a4617a; verificar sempre HEAD real.
+- CI #444: SUCCESS no SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb; 179 unitários + 78 instrumentados = 257/257; zero falhas/erros/ignorados. APK interno 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8; ABIs arm64-v8a/armeabi-v7a/x86/x86_64.
+- Lote Guardian integrado após #444: ProcessExitDiagnostics propaga CancellationException; ThermalHeadroomPolicy usa thresholds OEM API35 e fallback SEVERE; listener API36 isolado em ThermalHeadroomRegistration; thermalPredictionStatus no snapshot; histerese 30s preservada; testes novos. Este SHA ainda precisa de CI integral própria.
+- Runner #444 foi API35; listener API36 exige runner API36 para comprovação efetiva.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B (+2,50 propostos) continua aguardando aprovação explícita. Guardian sem peso pré-registrado = 0,00 p.p.
+- Próxima ação: verificar Actions para o SHA 42aaaa6a; se não houver execução automática, solicitar/acionar workflow disponível sem criar push concorrente. Auditar XMLs, APK, manifest, ABIs, tamanho e SHA antes de aceitar.
