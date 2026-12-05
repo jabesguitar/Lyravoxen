@@ -19,7 +19,10 @@ CI #438: https://github.com/jabesguitar/Lyravoxen/actions/runs/47528324754
 SHA a2b87a3e51ca87e9d8866a18194b4743696bd2f9. Estava QUEUED. Aguardar e conferir logs, XMLs, testes e APK. Não enviar código enquanto ativa.
 Mudanças: reserva síncrona do ID ao salvar, trava saves simultâneos, geração do rascunho impede callback antigo de restaurar ID após troca, carregar fila limpa pasta; dois testes unitários da geração.
 
-P2-06 ainda sem crédito até CI #438 e integridade adicional. Risco de áudio: localAudioUris é compartilhado entre fila/player Media3 e SavedSong.audioUris. Nova música/carregamento de fila podem herdar URIs anteriores. Não limpar cegamente porque pode interromper player/fila. Separar fila global e áudio vinculado à música ou obter decisão explícita. Testar A com áudio, nova B sem herdar A, fila sem herdar A, reabrir A com seus URIs.
+P2-06 ainda sem crédito até CI #438 e integridade adicional.
+
+PENDÊNCIA CRÍTICA: saveSong() em CI #438 ainda monta SavedSong dentro da coroutine lendo estados Compose depois. Troca rápida de rascunho pode salvar dados B sob ID A. Próxima correção deve construir snapshot imutável completo antes de scope.launch e gravar esse snapshot. Remover mensagens de sucesso imediatas nos três callsites que hoje mascaram erro/trava. Testar troca de rascunho durante save sem misturar metadados/letra/pasta/URI.
+ Risco de áudio: localAudioUris é compartilhado entre fila/player Media3 e SavedSong.audioUris. Nova música/carregamento de fila podem herdar URIs anteriores. Não limpar cegamente porque pode interromper player/fila. Separar fila global e áudio vinculado à música ou obter decisão explícita. Testar A com áudio, nova B sem herdar A, fila sem herdar A, reabrir A com seus URIs.
 
 PROGRESSO: global 59,75%; crédito desta conversa 0,00 p.p. até agora. Meta obrigatória +5,00 p.p. reais, sem estimativa ou crédito por planejamento.
 

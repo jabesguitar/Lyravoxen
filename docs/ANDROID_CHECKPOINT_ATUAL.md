@@ -142,3 +142,7 @@ Endurecer PreparedNextSongStore em lote separado: readAll usa fallback emptyList
  
 ## Progresso
 Global oficial 59,75%. Crédito desta conversa 0,00 p.p. até validação de novo pacote funcional. Meta desta conversa: +5,00 p.p. reais; não contar plano/commit/build parcial.
+
+
+## Auditoria de snapshot de salvamento — pendência adicional
+No commit CI #438, `saveSong()` ainda constrói `SavedSong(... title, artist, url, lyrics, author, cues, folder ...)` dentro da coroutine. Se o usuário trocar o rascunho antes da coroutine ler os estados Compose, o save iniciado para a música A pode capturar os dados da música B sob o ID reservado de A. Antes de aceitar P2-06, construir um snapshot imutável completo de `SavedSong` sincronamente antes de iniciar a coroutine; gravar exatamente esse snapshot. Também remover dos três callsites a mensagem de sucesso atribuída imediatamente após `saveSong()`, pois ela mascara falhas e a trava de save. Testar que troca de rascunho durante save não mistura título/letra/autor/pasta/URI entre registros. Não fazer código até CI #438 terminar.
