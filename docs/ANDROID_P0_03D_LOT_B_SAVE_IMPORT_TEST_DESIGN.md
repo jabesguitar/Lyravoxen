@@ -1,6 +1,6 @@
 # P0-03D — Lote B: SaveRequestOffline / ImportRequestOffline — plano test-first
 
-**Status: implementação inicial concluída em branch draft; CI e revisão técnica pendentes.** Depende do Lote A (PR #20) ser validado e integrado na cadeia. Esta preparação não autoriza alterar a branch de produção nem somar pontos.
+**Status: implementação inicial concluída em branch draft; CI e revisão técnica pendentes.** Baseia-se no Lote A (PR #20), tecnicamente validado em SHA próprio e preservado sem merge automático. Esta implementação não altera a branch de produção nem soma pontos automaticamente.
 
 ## Código auditado no SHA base PR #19
 
@@ -17,7 +17,7 @@ Mover Save e Import para o serviço process-scoped. A Activity só envia DTOs/va
 
 - `saveDirectAudio(requestId, title, sourceUrl, ttlDays): OfflineMutationResult`.
 - `importAudio(requestId, title, uri, ttlDays): OfflineMutationResult`.
-- Resultados explícitos: Saved(copy, snapshot), Rejected(reason), RetryableFailure(reason). Não transformar falha de rede, URL inválida ou tipo inválido em sucesso vazio.
+- Resultados explícitos implementados: Saved(copy, snapshot), Failed(reason), RecoveryRequired(copy, reason). Não transformar falha de rede, URL inválida ou tipo inválido em sucesso vazio.
 - A operação executa no processScope e Dispatchers.IO; o waiter UI pode desaparecer sem interromper gravação segura.
 - Mesma Mutex do serviço serializa refresh/save/import para que o snapshot seja coerente. O lock interno de OfflineRequestStore continua sendo a última barreira de integridade.
 - Após sucesso, executar refreshStrict e publicar snapshot somente quando o catálogo for relido e validado. Se a gravação foi commitada mas a leitura estrita falhar, preservar os bytes e informar resultado indeterminado recuperável; não repetir automaticamente download/import sem consultar o catálogo.
@@ -115,7 +115,7 @@ Decisão técnica a validar nos testes: se a mutação process-scoped vai abrir 
 
 ### Gate técnico preservado
 
-Nenhuma alteração de código B foi feita nesta auditoria. O próximo passo de implementação exige autorização explícita, depois de confirmar que a base será o SHA verde c489650 e que PR20 permanece draft. Testes físicos não foram executados nem alegados.
+Na data desta auditoria, nenhuma alteração B havia sido feita. Depois disso, o usuário autorizou explicitamente a implementação em branch independente baseada no SHA verde c489650. Testes físicos não foram executados nem alegados.
 
 
 ## Implementação Lote B — 05/12/2026
@@ -128,12 +128,12 @@ Implementado nesta rodada:
 - Se o commit do Store ocorre mas a confirmação estrita falha, o serviço preserva os bytes e devolve `RecoveryRequired`; UI orienta atualizar a biblioteca em vez de repetir cegamente o download/import.
 - `MainActivity` encaminha Save/Import pelo serviço process-scoped e continua observando StateFlow. A Activity não executa mais diretamente as mutações do Store.
 - Picker SAF agora exige que `takePersistableUriPermission` tenha sucesso antes de enviar a URI ao processo. Falha é exibida e não inicia importação.
-- Testes instrumentados novos: importação publica snapshot após readback; cancelar waiter da Activity não cancela importação process-scoped; URL YouTube é rejeitada sem criar cópia; importações concorrentes para o mesmo requestId resultam em um único registro.
+- Testes instrumentados novos: importação publica snapshot após readback; cancelar waiter da Activity não cancela importação process-scoped; URL YouTube é rejeitada sem criar cópia; importações concorrentes para o mesmo requestId resultam em um único registro; falha de catálogo após commit retorna RecoveryRequired e preserva os bytes de áudio.
 
 Pendências obrigatórias antes de declarar B concluído:
 1. Compilar Kotlin/Compose e compilar AndroidTest.
 2. Executar unitários e instrumentados API35, verificar relatórios e APK.
 3. Acrescentar/confirmar teste de grant SAF negado no nível do picker, se viável sem introduzir dependência instável.
-4. Auditar se o caso de pós-commit/readback falho é injetável no serviço e cobrir explicitamente.
+4. Confirmar o teste instrumentado de pós-commit/readback falho e preservação de bytes.
 5. Conferir as duas chamadas de RequestsScreen e todas as rotas de importação.
 6. Não mesclar PR20 nem PR B automaticamente.
