@@ -708,3 +708,21 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 - Progresso Android global permanece 62,25%. Não atribuir avanço percentual a código recém-criado antes da validação e aplicação de pesos aprovados. Métrica DeX segue sem classificação formal até aprovação da matriz.
 - Próximas ações: concluir #596–#600, inspecionar XML/artefatos/APKs; resolver disparo de CI do PR36; integrar outros campos app-owned sem expor PIN/token; auditar o endpoint Windows; depois retomar PBOX-6C com TLS/autenticação mútua, reconexão e export SAF.
 - Homologação física ainda pendente: USB-C/HDMI, Bluetooth/USB/HDMI áudio, reconexão, comportamento OEM e PhoneBox entre dois aparelhos. Nunca apagar originais do usuário.
+
+
+## Atualização adicional — desbloqueio do CI da PR36 — 05/12/2026
+
+- PR36 DEX-AUDIO-1A tinha head SHA 32081dadb9914a76f71889d6483d64cd7b8eba81 e base branch feature/android-dex-input1-phone-controller. O PR estava aberto/draft, mas não havia workflow run nem combined status associado ao SHA, apesar de o workflow da base e da head incluir pull_request com paths android/**.
+- Correção aplicada somente na branch feature/android-dex-audio1-route-inventory: .github/workflows/android-build.yml agora inclui o padrão "feature/android-*" na lista de branches do evento push. Nenhuma alteração em main.
+- Novo HEAD da PR36: d9df897a75fdb345b54d2b86ea062a0f3d1f7e03. O PR36 foi atualizado para registrar a razão e o novo gatilho.
+- Workflow push #601 / run 47575236054 foi criado e estava QUEUED/IN_PROGRESS na última consulta. Não declarar PR36 validado até o run terminar, revisar XML, artifact/APK, manifest e SHA-256.
+- PR36 agora tem um run rastreável no novo SHA. A execução pull_request continua sem associação visível; o evento push é o gate de validação usado nesta correção.
+
+### Situação mais recente dos gates paralelos
+- PR50 correção teste: #596 / 47574560366 — compile concluído; instrumentação ainda em execução.
+- PR51: #597 / 47574832449 — compile concluído; instrumentação ainda em execução.
+- PR53: #598 / 47574950297 — compile concluído; instrumentação ainda em execução.
+- PR54: #599 / 47575031726 — ainda em build/compilação na última consulta.
+- PR55: #600 / 47575091577 — ainda em preparação/compilação na última consulta.
+- PR36: #601 / 47575236054 — fila/início de execução.
+- PR52 é documentação de auditoria; não tem mudança Android e não deve ser esperado artifact APK de seu PR.
