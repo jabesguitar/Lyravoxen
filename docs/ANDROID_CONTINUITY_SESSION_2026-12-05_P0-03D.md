@@ -153,3 +153,11 @@ A matriz Lote A foi ampliada de 14 para 16 cenários com WorkManager (OFF-REFRES
 ### Resultado intermediário verde — SHA cf803e1
 
 Run #47550293541 SUCCESS: 191 unitários +87 instrumentados API35=278/278, zero falhas/erros/skipped. APK #15944864251: 17.748.456 bytes, SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`, ABIs arm64-v8a/armeabi-v7a/x86/x86_64. Reports #15944849433. Este SHA não contém integração final do WorkManager; continuar validação do head 6c6151c e não marcar lote concluído ainda.
+
+
+
+### Teste extra de recuperação WorkManager
+
+Novo teste Worker: catálogo corrompido -> WorkManager RETRY; arquivo de áudio permanece idêntico byte a byte e JSON corrompido é preservado. Head atual `352acd2c680b890755044cea10076f8fd8456888`. Esperado 191+88=279 testes, a confirmar por CI; preservar runs anteriores.
+
+Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; head 352acd2c680b890755044cea10076f8fd8456888. Conferir Actions para esse SHA e anteriores #47550686545/#47550665793/#47550658081/#47550293541, sem cancelar. Validar relatório, APK, ABIs e SHA do head exato. Lote A segue em validação; Lotes B/C/D têm apenas planos, não implementar sem autorização.`
