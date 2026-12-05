@@ -1,43 +1,44 @@
 package com.lyravoxen.android.data
 
 import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExternalDesktopCommandReadinessTest {
     @Test
-    fun newActivitySessionInvalidatesOldCompletedReadinessAndWaitsForFreshStores() = runTest {
+    fun newActivitySessionInvalidatesOldCompletedReadinessAndWaitsForFreshStores() = runBlocking {
         val readiness = ExternalDesktopCommandReadiness()
         readiness.markRequestsReady()
         readiness.await(ExternalDesktopCommand.OpenRequest("first-session"))
 
         readiness.beginActivitySession()
         val waiting = async { readiness.await(ExternalDesktopCommand.OpenRequest("second-session")) }
-        runCurrent()
+        delay(25L)
         assertFalse(waiting.isCompleted)
 
         readiness.markRequestsReady()
-        runCurrent()
+        withTimeout(2_000L) { waiting.await() }
         assertTrue(waiting.isCompleted)
     }
 
     @Test
-    fun sessionChangeWhileAwaitingOldGateMovesWaiterToNewGate() = runTest {
+    fun sessionChangeWhileAwaitingOldGateMovesWaiterToNewGate() = runBlocking {
         val readiness = ExternalDesktopCommandReadiness()
         readiness.beginActivitySession()
         val waiting = async { readiness.await(ExternalDesktopCommand.SaveRequestOffline("session-reset")) }
-        runCurrent()
+        delay(25L)
         assertFalse(waiting.isCompleted)
 
         readiness.beginActivitySession()
-        runCurrent()
+        delay(25L)
         assertFalse(waiting.isCompleted)
 
         readiness.markRequestsReady()
-        runCurrent()
+        withTimeout(2_000L) { waiting.await() }
         assertTrue(waiting.isCompleted)
     }
 }
