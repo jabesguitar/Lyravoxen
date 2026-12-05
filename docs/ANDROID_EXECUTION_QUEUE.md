@@ -920,3 +920,25 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - Esses arquivos são do cliente Windows e não foram alterados na ocorrência de branch. A execução foi disparada pelo commit que removeu o único arquivo de teste acidentalmente adicionado e não está relacionada ao Android/PhoneBox.
 - Não corrigir esses erros nesta continuidade: o usuário determinou não alterar a versão Windows/PC. Registrar como falha preexistente/independente até confirmação por uma execução baseline anterior.
 - Estado da árvore main: o caminho android/app/src/test/java/com/lyravoxen/android/data/PhoneBoxStagingIntegrityPolicyTest.kt retorna NOT_FOUND. Os únicos commits desta ocorrência foram inclusão e remoção desse arquivo. Não fazer novos commits em main.
+
+
+## Segunda ocorrência de branch e PR60 — 05/12/2026
+
+### PR60 PBOX-6C-G — capacidade TLS
+- Branch feature/android-phonebox-pbox6g-tls-capability-reader, head atual 1123948a64012631b4ab51bf29d38c7aa8dcb746, base PR59.
+- Implementa diagnóstico read-only de protocolos/cipher suites do SSLSocket padrão; distingue TLS1.3, TLS1.2 e TLS1.2 moderno (ECDHE+AES-GCM/ChaCha20), sem conexão remota e sem autorizar downgrade.
+- Quatro testes unitários e um instrumentado. O teste instrumentado foi copiado para a branch correta.
+- CI do PR60 aguarda associação/conclusão após atualização do head.
+
+### Segunda ocorrência operacional — restauração
+- Ao criar PhoneBoxTlsCapabilityReaderInstrumentedTest.kt, novamente faltou o argumento branch na chamada create_file e o arquivo foi criado no default branch main.
+- O arquivo foi copiado explicitamente para feature/android-phonebox-pbox6g-tls-capability-reader e removido de main.
+- Commit de inclusão acidental: b95dfe9b4b2a2f1bea5b8bf57c6cd319004c7e31. Commit de remoção/restauração: 1cf342a4b79b8b15e67c85c0b48bd1e6115f2a55.
+- Consulta posterior em main retornou NOT_FOUND para esse caminho. Nenhum outro arquivo foi alterado nesta ocorrência.
+- A remoção disparou main workflow #1653 / 47577180596, em andamento na última consulta. Acompanhar sem alterar/cancelar a branch.
+- Esta é a segunda ocorrência de omissão de branch. Não executar novas chamadas create_file nesta sessão; se necessário, somente update_file com branch explícita e SHA conferido. Não force-push, não reescrever histórico.
+
+### Main — estado conhecido
+- Arquivo de teste da PR59 foi removido; CI #1651 falhou por erros C# Stream não encontrado em AudioMonitorService.cs e RemoteControlServer.cs, independentes do arquivo Android.
+- Arquivo instrumentado da PR60 foi removido; CI #1653 pendente.
+- A árvore atual de main não contém os dois arquivos de teste acidentais; os commits de inclusão/remoção permanecem no histórico. Não há outras alterações em main realizadas nesta continuidade.
