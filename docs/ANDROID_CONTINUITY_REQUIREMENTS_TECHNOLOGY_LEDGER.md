@@ -142,3 +142,30 @@ P0-03A PR draft #17 adiciona LyravoxenApplication e LyravoxenAppGraph process-sc
 P0-03A: PR #17, SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e`, CI #47543145556 SUCCESS, 188 unitários +83 instrumentados API35 =271/271; AppGraph instrumentation 2/2 inclui ActivityScenario.recreate e identidade estável do grafo/stores. APK 17.748.453 bytes, SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`, quatro ABIs.
 
 P0-03B: PR #18, branch `draft/android-p0-03-command-coordinator`, head `3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4`, run #47544149826 IN_PROGRESS. Consumidor do bus foi movido para coordinator de processo; Activity recebe pending command e responde com Job; readiness é renovada por sessão e impede handler com snapshots Compose vazios após Activity recreation. Ainda não moveu operações de domínio para fora da Activity; não declarar P0-03 completo. P0-03A/B sem peso/crédito funcional pré-registrado.
+
+
+
+## 8. Regra permanente reforçada pelo usuário — continuidade sem bloqueio (05/12/2026)
+
+O usuário corrigiu explicitamente qualquer interpretação anterior de “não enviar código enquanto qualquer CI Android estiver ativa”. Essa regra ampla está REVOGADA por ser excessivamente bloqueadora. A instrução correta é:
+
+1. CI, build, PR ou branch ativa nunca é motivo para parar a conversa ou o trabalho.
+2. Preservar integralmente cada execução e SHA. Não cancelar, sobrescrever, fechar, substituir ou invalidar runs anteriores.
+3. Enquanto um run trabalha na branch A, continuar imediatamente em branch B independente: revisar outras features, implementar outro lote, adicionar testes, documentar decisões, preparar commits e deixar o próximo PR pronto.
+4. Se a próxima tarefa depender do resultado de A, preparar antecipadamente tudo que não depende dela e deixar apenas a etapa dependente em fila; quando A terminar, retomar sem reiniciar.
+5. Evitar apenas push concorrente na mesma branch/PR que altere o SHA em teste. Isso não impede trabalho em branches diferentes.
+6. Workflows Android devem usar concurrency isolada por run (preferencialmente github.run_id) e cancel-in-progress=false; não usar grupo compartilhado por branch que cancele execução anterior.
+7. Manter fila explícita com ordem, dependências, branch, PR, SHA, run(s), status, próximos passos e critérios de aceitação.
+8. No fim do limite de cada conversa, atualizar a memória GitHub e emitir comando de retomada completo; nunca terminar apenas dizendo “aguarde a CI”.
+
+### Formulação operacional compacta para todo novo chat
+
+“Não pare o projeto por causa de CI/branch ativa. Preserve runs existentes sem cancelá-las ou alterá-las. Continue em paralelo em outra branch independente, prepare código, testes, documentação e próximos lotes. Não faça push concorrente no mesmo head em validação. Use fila de execução com dependências e retome a etapa bloqueada assim que o resultado chegar. Ao final, registre tudo no GitHub e deixe comando para o próximo chat.”
+
+## 9. Estado adicional auditado nesta conversa — 05/12/2026
+
+- PR #15 P2-11 primeira execução #47537861565 SUCCESS no SHA 678d19c24d5fc116b0c1b2ca83243f0ee9f902267: XMLs conferidos, 194 unitários +83 instrumentados API35 =277/277, zero failures/errors/skipped. APK artifact #15939549853: 17.748.435 bytes, SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- PR #15 novo head d62d073256e0274107034c2f6fc8b2211da9ae19 falhou na run #47544668982 apenas em AndroidSupportDiagnosticsUiInstrumentedTest: tag workspace-help estava apenas no NavigationDrawer (layout largo), mas em celular a navegação é FilterChip. 83/84 instrumentados concluíram; 1 falha. Correção aplicada sem remover assertions: tag também nos FilterChips compactos, commit aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac. PR #15 head atualizado para esse SHA; run #47546190506 IN_PROGRESS na última consulta.
+- PR #18 P0-03B: run #47544997754 SUCCESS no SHA 02489f7cb6ba559b35f866a046a212eb1b2e743d. XMLs: 190 unitários +83 instrumentados =273/273, zero failures/errors/skipped. APK artifact #15943417194: 17.748.448 bytes, SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; quatro ABIs.
+- PR #19 P0-03C, branch draft/android-p0-03-command-error-boundary, SHA c4974a4aec33a500d31960efc03a06f0d895bdab, run #47546388367 IN_PROGRESS na última consulta. O lote limita recuperação a Exception (não captura Error fatal) e adiciona teste de reentrega após falha da operação de UI.
+- Feature branch HEAD observado: 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f. Métrica global não foi alterada nesta atualização; P2-11/P0-03C sem peso funcional pré-registrado não geram crédito.
