@@ -1061,6 +1061,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning
                 ?: error.message.orEmpty()
+            // Do not ACK a failed external refresh. The process coordinator must retry the envelope.
+            throw error
         }
     }
 
