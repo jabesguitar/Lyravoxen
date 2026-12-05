@@ -4070,3 +4070,8 @@ Comando integral para novo chat publicado em `docs/COMANDO_RETOMADA_ATUAL.md`. H
 - PR #15 atualizado ao SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e; CI #448 / 47537861565 em andamento.
 - Próximo hardening isolado: branch `draft/android-p2-11-privacy-hardening`, head `10dcd01ff932f175874a3394d68627350495076a`, com razão de encerramento mapeada por enum estável e sanitização/limites de labels. Não integrar antes da conclusão de #448.
 - P2-11 ainda sem peso/crédito; global 62,25%, conversa +2,50 p.p., saldo +2,50 p.p.
+
+
+## Continuidade do requisito DeX — auditoria P0-03 (05/12/2026)
+
+O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDesktopActivity independente e MediaController para a única LocalAudioService/MediaSession. Porém, o consumer dos comandos e handlers ainda estão dentro do LaunchedEffect da MainActivity, usando estados Compose locais. O modo externo não está comprovado independente se MainActivity for destruída. Auditoria detalhada e plano de lotes em branch `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Próxima arquitetura proposta: AppGraph process-scoped com applicationContext + DesktopCommandCoordinator, migrar handlers por domínio e manter pickers SAF nas Activities. Não duplicar player/session. Sem peso/crédito até pré-registro e gates.
