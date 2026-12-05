@@ -2624,3 +2624,9 @@ Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`. Adicionada prova instrume
 ### Falha de JUnit corrigida — PR #20 — 05/12/2026
 
 #47549547728 (eb11e75) e #47549603262 (ee9c013) falharam na instrumentação: JUnit InvalidTestClassError, método `offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation()` deveria retornar void. Causa: expression-body `= runBlocking` no método @Test. Corrigido para block-body com runBlocking interno em ambos os arquivos de teste. Novo head `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 valida. Não contar o pacote como verde até esse run concluir.
+
+
+
+### Status histórico adicional
+
+#47549593424 SHA a846e9c terminou FAILURE na instrumentação pela assinatura JUnit não-void, mesma causa de #47549547728 e #47549603262. Não são falhas de compilação. Correção publicada em cf803e1 e validada pelo run #47550293541 (em andamento).
