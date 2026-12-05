@@ -3139,3 +3139,9 @@ Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`, run #47549962870 em andam
 ### Correção JUnit PR #20 — 05/12/2026
 
 Falhas em #47549547728 e #47549603262 identificaram método @Test com retorno não-void devido a expression-body `= runBlocking`. Corrigido para corpo explícito em dois arquivos de teste. Head atual `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 em andamento. Ver `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md`.
+
+
+
+## Atualização — Lote A P0-03D validado — 05/12/2026
+
+PR #20 draft, head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 279/279. APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. PR não foi mesclado. Próximo lote preparado B Save/Import; requer autorização explícita. Comando completo em docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md.
