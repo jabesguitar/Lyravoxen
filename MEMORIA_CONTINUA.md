@@ -4800,3 +4800,26 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - PR57 #604 e PR58 #606 ainda em execução.
 - PR52 auditoria de segurança sem runtime code; não abre PhoneBox.
 - Global oficial permanece 62,25%; novos pacotes DeX/PhoneBox sem pesos individuais pré-registrados, portanto nenhum crédito percentual. Meta de 70% não será declarada sem reconciliação formal da métrica.
+
+
+## PR59 e ocorrência operacional registrada — 05/12/2026
+
+### PR59 PBOX-6C-F
+- Branch feature/android-phonebox-pbox6f-staging-integrity, HEAD a1833fb5a6863a90a55be37ff6467c9825f031bb, base PR57.
+- Implementa preflight para promover staging privado: sessão autenticada, arquivo staging presente, tamanho completo até 100 MiB, SHA-256 válido/igual, fsync, destino com permissão e disponibilidade, confirmação explícita de sobrescrita e suporte à promoção atômica.
+- Oito testes unitários cobrem os gates. Não faz I/O, hash, SAF, promoção real ou exclusão de origem.
+- Run #608 / 47576862574 em andamento na última consulta.
+
+### Incidente de branch — correção executada
+- Na criação do teste PhoneBoxStagingIntegrityPolicyTest.kt, uma chamada create_file omitiu o parâmetro branch e criou o arquivo no default branch main.
+- O erro foi detectado imediatamente. O mesmo arquivo foi criado explicitamente na branch feature/android-phonebox-pbox6f-staging-integrity e o arquivo foi removido de main.
+- Commit de inclusão acidental: 9138b548a06ec6ef736d374dbccb57a2a3335b33. Commit de remoção/restauração: 9767ebac671c1a7ca6384d73091614b14cf63860.
+- Os diffs dos dois commits confirmam que somente esse arquivo foi adicionado/removido. Uma leitura posterior de main retornou NOT_FOUND para o caminho, confirmando que o arquivo não permanece na árvore atual.
+- A remoção disparou o workflow push da main #1651 / 47576862208, em andamento na última consulta. Acompanhar o resultado e não executar mais operações na main. A história contém os dois commits; a árvore atual foi restaurada para esse caminho.
+- Nenhum outro arquivo ou código da main foi alterado nesta ocorrência. Não reescrever histórico, não force-push e não tentar ocultar a ocorrência.
+
+### Gatilhos atuais
+- PR57 #604 / 47576327828: compilação passou; instrumentação em andamento.
+- PR58 #606 / 47576508362: build/compilação em andamento.
+- PR59 #608 / 47576862574: em andamento.
+- Main CI #1651 / 47576862208: execução automática disparada pelo commit de remoção; aguardar término e registrar, sem tocar na branch.
