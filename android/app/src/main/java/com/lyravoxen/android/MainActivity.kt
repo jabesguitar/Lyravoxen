@@ -1839,7 +1839,14 @@ private fun LyravoxenWorkspace(
                 Column(Modifier.fillMaxSize().padding(10.dp)) {
                     Header(fg, accent, false)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Workspace.values().forEach { tab -> FilterChip(selected == tab.name, { selected = tab.name }, label = { Text(tab.label) }) }
+                        Workspace.values().forEach { tab ->
+                            FilterChip(
+                                selected = selected == tab.name,
+                                onClick = { selected = tab.name },
+                                label = { Text(tab.label) },
+                                modifier = Modifier.testTag("workspace-${tab.name.lowercase()}")
+                            )
+                        }
                         TextButton(onClick = { light = !light; saveSettings() }) { Text(if (light) "Escuro" else "Claro") }
                     }
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
@@ -2651,7 +2658,7 @@ private fun HelpScreen(
                             supportExportStatus = "Falha ao preparar cópia segura: ${failure.message ?: "erro desconhecido"}"
                         }
                     }
-                }, enabled = deviceReport.startsWith("{")) { Text("Copiar diagnóstico seguro") }
+                }, modifier = Modifier.testTag("support-copy-safe"), enabled = deviceReport.startsWith("{")) { Text("Copiar diagnóstico seguro") }
                 OutlinedButton(onClick = {
                     supportReportLauncher.launch("lyravoxen-diagnostico.json")
                 }, enabled = deviceReport.startsWith("{")) { Text("Exportar diagnóstico seguro") }
