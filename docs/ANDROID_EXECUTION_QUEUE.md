@@ -234,3 +234,9 @@ Validações Lote A: serviço process-scoped/StateFlow/Mutex; refreshStrict com 
 **Status:** tecnicamente validado; PR continua draft e NÃO foi mesclado. Não alegar hardware físico testado. P0-03D é hardening, sem pontos funcionais. Métrica global permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta +5,00.
 
 **Próximo lote preparado:** P0-03D Lote B Save/Import Offline process-scoped. Plano em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; observação SAF: OpenDocument já tenta takePersistableUriPermission, mas ignora falha. Implementação do Lote B aguarda autorização explícita. Lote C/D também possuem planos; não implementar sem autorização.
+
+
+
+### Lote B — auditoria Store aprofundada
+
+Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destino; saveDirectAudio é idempotente para cópia íntegra não expirada; importAudio valida MIME/extensão e faz sniff, stream limitado, SHA-256, fsync e commit; falhas preservam cópia anterior. O plano B foi ampliado com testes de downgrade HTTPS→HTTP, host proibido, redirect loop, idempotência e recuperação da cópia antiga. SAF grant persistível continua risco explícito. Documento atualizado: `ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
