@@ -365,3 +365,5 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Artifacts: APK `15940797761`, ZIP 17.048.078 bytes, digest `9f1b7075d675065e78c1bb3d4ad7e6119cf16ca0284f0fe0a15e707285c0dd80`; reports `15940747909`, ZIP 407.717 bytes, digest `f46663f1005ca176d55a2999581cb34ea6dc1392cf18f9bd365fcafd237f29ea`.
 - PR #15 atualizado para `bb03a5f38895cf2504c98a1702922b1bf401a2d3`; CI #451 / run `47540358905` em execução. Inclui UI test que copia diagnóstico seguro e valida clipboard Android, sem campos brutos.
 - #451 ainda não validado; aguardar XMLs, APK e hash.
+
+- Gap de teste P0-03 detalhado: ExternalDesktopControllerInstrumentedTest cobre host background e continuidade/migração/fechamento, mas não finalização/destruição da MainActivity enquanto ExternalDesktopActivity permanece. Próximo teste deve finalizar MainActivity com display ativo, enviar comando pelo bus e confirmar consumo/ACK sem Activity principal; Presentation API23–25 deve fechar com segurança. Audit branch atualizado até `043ad399cc7f7fbb5e2edef2d5bd8a7ada3c9a3e`.
