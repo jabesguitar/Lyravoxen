@@ -31,10 +31,12 @@ class DesktopWorkspaceFieldInputPolicyTest {
 
     @Test fun preservesWhitespaceUnicodeAndMetadataExactly() {
         val original = "  Título com acentuação çãõ —  "
-        assertTrue(DesktopWorkspaceFieldInputPolicy.accepts(
-            DesktopWorkspaceTextField.SONG_TITLE, true, true, original
-        ))
-        assertEquals(original, original.toString())
+        assertEquals(
+            original,
+            DesktopWorkspaceFieldInputPolicy.acceptedText(
+                DesktopWorkspaceTextField.SONG_TITLE, true, true, original
+            )
+        )
     }
 
     @Test fun compositionUsesSameFocusAndLengthGuard() {
