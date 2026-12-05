@@ -1253,3 +1253,8 @@ Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. G
 - Instrumentados: refresh, CreateDocument cancelado, escrita real JSON, provider sem stream, IOException, lifecycle e ausência de vazamento de conteúdo.
 - Inspecionar o arquivo exportado byte a byte e provar que nenhuma chave sensível/conteúdo privado está presente.
 - Só depois de reconciliação e pré-registro explícito do peso, implementação completa, CI integral, XMLs, APK e SHA-256 do mesmo SHA poderá receber crédito.
+
+
+## P2-11 — implementação preliminar em PR draft (05/12/2026)
+
+O candidato está agora implementado preliminarmente em branch isolada e PR draft #15. Ver `docs/ANDROID_P2_11_DIAGNOSTICS_EXPORT_DRAFT.md` nessa branch para arquitetura, allow-list e matriz de aceitação. Aguardam-se CI #47536818016, testes SAF reais de cancelamento/destino inválido/falha de escrita/JSON íntegro e revisão de privacidade. Não há peso pré-registrado nem crédito; não integrar sem aprovação do usuário.
