@@ -161,3 +161,11 @@ Run #47550293541 SUCCESS: 191 unitários +87 instrumentados API35=278/278, zero 
 Novo teste Worker: catálogo corrompido -> WorkManager RETRY; arquivo de áudio permanece idêntico byte a byte e JSON corrompido é preservado. Head atual `352acd2c680b890755044cea10076f8fd8456888`. Esperado 191+88=279 testes, a confirmar por CI; preservar runs anteriores.
 
 Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; head 352acd2c680b890755044cea10076f8fd8456888. Conferir Actions para esse SHA e anteriores #47550686545/#47550665793/#47550658081/#47550293541, sem cancelar. Validar relatório, APK, ABIs e SHA do head exato. Lote A segue em validação; Lotes B/C/D têm apenas planos, não implementar sem autorização.`
+
+
+
+### Correção WorkManager Context cast
+
+Run #47550686545 (6c6151c) falhou em dois testes Worker por cast direto do Context para LyravoxenApplication. Corrigido para `applicationContext.applicationContext as LyravoxenApplication`, preservando a exigência de sucesso/removed_count e retry em catálogo corrompido. Head atual `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`; aguardar run para esse SHA. Run #47551322481 valida SHA anterior 352acd2, preservar.
+
+Comando corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; HEAD 3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4. Conferir run novo para esse SHA e preservar #47551322481/#47550686545/#47550665793/#47550658081/#47550293541. Corrigir falhas reais, nunca relaxar asserts. Validar CI integral e APK/hash do mesmo SHA. Ler queue e desenhos A/B/C/D.`
