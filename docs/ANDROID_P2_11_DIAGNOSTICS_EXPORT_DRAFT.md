@@ -41,3 +41,10 @@ Este é um rascunho isolado para preparação enquanto a CI #446 e a validação
 ## Regra de fila
 
 Não enviar código para `feature/android-foundation` enquanto qualquer CI Android dessa branch estiver ativa. Esta branch isolada pode receber preparação e revisão; sua integração só ocorre após as execuções atuais encerrarem e seus resultados serem auditados.
+
+
+## Correções adicionais enfileiradas após revisão estática
+
+- Captura de frames agora usa provider `FrameHealthMonitor.snapshot()` no instante do export, evitando snapshot salvo no último `onStop`: commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`.
+- Escrita SAF extraída para `AndroidSupportDiagnosticsWriter`, sempre em `Dispatchers.IO`, com teste de UTF-8/fechamento, stream nulo, erro de provider e propagação de cancelamento: commit `c5513e52ba9cc78ee441b2b06965c35a724de192`.
+- Esta branch continua isolada; PR #15 ainda executa CI sobre head anterior `b96fec81...`. Aguardar run #47536818016 terminar antes de atualizar o PR.
