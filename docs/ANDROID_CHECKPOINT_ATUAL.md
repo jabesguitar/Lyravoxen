@@ -1,0 +1,106 @@
+# Lyravoxen Android — checkpoint atual
+Data: 05/12/2026
+Branch: `feature/android-foundation`
+HEAD de código/documentação no momento deste registro: `9a12ade710e89c0f5585eda660916b5553b65ec7`
+
+## Regras permanentes de continuidade
+- Trabalhar exclusivamente no APK Android nesta branch. Não alterar `main`, não fazer merge e não retomar o projeto Windows/PC.
+- Preservar Kotlin, Jetpack Compose/Material 3, JDK 17, minSdk 23, APIs gratuitas e processamento local-first. Sem root e sem Shizuku.
+- Priorizar compatibilidade e leveza em aparelhos antigos; manter ABI arm64-v8a, armeabi-v7a, x86 e x86_64 quando as dependências permitirem.
+- Executar o trabalho em lotes duplos: duas tarefas relacionadas, implementação e validação separadas e resultados registrados por tarefa.
+- Não enviar código enquanto a CI estiver ativa: o workflow `.github/workflows/android-build.yml` usa cancel-in-progress. Commits documentais são permitidos apenas porque os caminhos docs não disparam o build Android.
+- Não creditar progresso por plano, commit isolado, build parcial, CI cancelada, testes incompletos ou APK ausente. O avanço percentual deve corresponder a entregas implementadas, testadas e verificadas.
+- Não declarar atualização no GitHub sem confirmar commit e branch.
+
+## Progresso oficial e crédito
+- Progresso global aceito: **59,75%**.
+- Crédito acumulado nesta conversa: **+6,00 pontos percentuais reais** (meta mínima exigida: +5,00 p.p.; meta cumprida).
+- O incremento de +1,50 p.p. nesta conversa veio da aprovação integral do pacote P1-05 na CI #435.
+- P2-06 ainda não está creditado. Potencial: +1,00 p.p., condicionado à CI integral verde, instrumentação e APK.
+- P2-05A backup/restore ainda não está creditado. Potencial: +1,50 p.p., condicionado à implementação segura, testes e APK.
+- Não alterar o global 59,75% até existir um novo pacote funcional aceito.
+
+## CI #435 — P1-05 aprovado
+Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47522971285
+SHA testado: `8fb263225ab13ddbdd81bfe591d6b79596be2a48`
+- 165/165 unitários + 65/65 instrumentados = 230/230 PASS.
+- Corrigida a rolagem aninhada da fila Próxima sem remover assertions: trazer primeiro `prepared-next-list` ao viewport externo, depois rolar a LazyColumn interna.
+- P1-05 fila local aprovada: +1,50 p.p.
+- APK artifact ID: `15934850109`; ZIP SHA-256 `a8f94bc36d2db6efdd2cffcdcd25422eea84dce2104e1e7aef77825182d53f46`.
+- APK interno: 17.699.274 bytes; SHA-256 `b78b84206ddb8785190682e2c43eb8d8c8a423108c33afa3b36ecfbca1b6a0ec`.
+- Relatórios artifact ID `15934895099`; SHA-256 `8211cd0cc0e6725145f2fb5094f41c79e9ba0865d45bf25c2d4e1961f96ec227`.
+
+## CI #436 — identidade de edição validada
+Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47524083268
+SHA testado: `983cb7062a8ad25e85ec0b7793704ae3bb5140d3`
+- 169/169 unitários + 66/66 instrumentados = 235/235 PASS.
+- A política `SavedSongIdentityPolicy` mantém o ID ao editar música existente, inclusive sem URL, e permite criar ID novo para uma música nova.
+- A ação “Nova música” limpa o ID de edição.
+- Instrumentado confirmou edição de música local sem URL mantendo um único registro e atualizando a pasta.
+- APK artifact ID `15934662853`; ZIP 17.008.979 bytes; ZIP SHA-256 `3dce9c86cd20e80a720f1663f00c11af16e4a2beef290dfa04cae4841f0e8ce1`.
+- APK extraído: 17.715.663 bytes; SHA-256 `7051799fd858a9686e3856f3c7f0f87e78873a32944923425fef3433f85a7ef7`.
+- APK ZIP válido, AndroidManifest presente, 7 arquivos DEX e bibliotecas nativas para arm64-v8a, armeabi-v7a, x86 e x86_64.
+- Ainda não creditar P2-06: a auditoria encontrou dois estados faltantes, agora corrigidos no commit submetido à #437.
+
+## Correção P2-06 submetida à CI #437
+Commit: `9a12ade710e89c0f5585eda660916b5553b65ec7`
+Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47527424315
+No momento do registro, #437 estava IN_PROGRESS. Não enviar outro commit de código até encerrar.
+Quatro arquivos alterados atomicamente:
+1. `MainActivity.kt`: `loadPreparedNextSong()` limpa `editingSavedSongId` antes de preencher uma música da fila.
+2. `MainActivity.kt`: excluir a música atualmente em edição encerra o formulário com `startNewSong()`; excluir outra música preserva a edição em andamento. Falha ao recarregar a lista após exclusão é informada sem reabrir a edição excluída.
+3. `SavedSongIdentityPolicy.kt`: políticas para transição após carregar item preparado e após exclusão.
+4. Testes unitários: três cenários — fila limpa identidade, exclusão da música ativa limpa identidade, exclusão de outra música mantém identidade.
+5. Testes instrumentados: carregar música preparada depois de abrir uma música existente salva como novo registro sem sobrescrever a anterior; excluir música ativa e salvar nova cria novo ID, sem ressuscitar a removida.
+CI #437 precisa confirmar compilação, unitários, instrumentados e APK do mesmo SHA antes de creditar P2-06.
+
+## Próximas tarefas, em ordem
+
+### Lote duplo seguinte: P2-05A — backup/restore
+Base já existente:
+- `LibraryBackupCodec.kt`, JSON versão 1 e cinco testes unitários.
+- Codec preserva IDs, título, intérprete, autor, URL, letra, tempos de sincronização, lead offset, pasta e referências URI de áudio.
+- Merge por ID: itens importados exclusivos entram; timestamp mais novo vence; empate preserva versão local.
+- Áudio é referenciado por URI, não incorporado como blob; avisar usuário de possível necessidade de religar arquivos em outro aparelho.
+
+Tarefa A — integridade/merge do store:
+- Integrar `exportBackup()` e `mergeBackup(json)` em `AndroidLibraryStore`, com Mutex e Dispatchers.IO.
+- `all()`, `save()`, `delete()` e `mergeBackup()` devem usar leitura estrita para não sobrescrever dados corrompidos.
+- Remover fallback `getOrDefault(emptyList())` em qualquer caminho de mutação.
+- JSON local corrompido deve abortar operação e preservar string original byte a byte.
+- SharedPreferences commit precisa ser verificado; falha não pode ser tratada como sucesso.
+- Testar JSON inválido, IDs em branco/duplicados, estrutura malformada, timestamp igual (local vence), timestamp mais novo, import merge e preservação bruta após erro.
+- Import inválido ou store local corrompido não pode causar mutação parcial.
+
+Tarefa B — SAF/UI:
+- Exportar com `ActivityResultContracts.CreateDocument("application/json")`.
+- Importar com `ActivityResultContracts.OpenDocument()`.
+- Ler/escrever via ContentResolver em Dispatchers.IO.
+- Validar JSON completo antes de qualquer mutação.
+- Feedback claro de sucesso, cancelamento e falha; explicar que áudio é exportado como referência URI, não como conteúdo.
+- Instrumentados devem cobrir export, import, merge, cancelamento e arquivo inválido.
+
+### Endurecimento futuro separado
+- `PreparedNextSongStore.readAll()` também usa fallback permissivo `emptyList()`; endurecer mutações enqueue/remove/move para não apagar fila corrompida. Fazer em lote separado, sem misturar com P2-05A.
+
+## Funcionalidades e tecnologias que devem permanecer no escopo geral
+- Android APK leve, compatível com aparelhos de entrada e antigos; sem APIs pagas.
+- Editor de letras, blocos/estrofes, sincronização manual e cues, prévia/projeção, metadados manuais preservados sem substituição pelo título do YouTube.
+- Pesquisa/link YouTube, fila local Próxima, playlists/pastas, biblioteca offline com validade programável, importação MP3/WAV e Media3.
+- Pedidos/ACK, sincronização e proteção de credenciais; Device Guardian e Freeze Guardian.
+- Modo desktop independente no monitor secundário, layout DeX-like, múltiplas telas e controles por teclado/mouse. USB-C/HDMI/VGA/USB/Ethernet dependem de suporte real do aparelho/adaptador; DisplayLink Direct permanece não aprovado até confirmar SDK/licença/custo. Não afirmar compatibilidade universal sem teste físico.
+- Receptor Web em rede local como alternativa quando o Android não expõe vídeo externo.
+- Preservar o histórico completo de ideias e decisões nos documentos legados listados abaixo; este checkpoint é o estado compacto mais recente, não substitui o histórico.
+
+## Documentos históricos e de requisitos
+- `RETOMADA_ATUAL.md`
+- `MEMORIA_CONTINUA.md`
+- `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`
+- `docs/ANDROID_COMPLETION_ROADMAP.md`
+- `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`
+- `docs/ANDROID_BUILD_INDEX.md`
+- `docs/ANDROID_FEATURE_PARITY.md`
+- `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`
+- `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`
+
+O comando compacto atualizado para iniciar a próxima conversa está em `docs/COMANDO_RETOMADA_ATUAL.md`.
