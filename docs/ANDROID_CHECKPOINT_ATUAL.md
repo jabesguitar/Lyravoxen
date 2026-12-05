@@ -104,3 +104,8 @@ Tarefa B — SAF/UI:
 - `docs/ANDROID_USER_REQUIREMENTS_MASTER.md`
 
 O comando compacto atualizado para iniciar a próxima conversa está em `docs/COMANDO_RETOMADA_ATUAL.md`.
+
+
+## Auditoria complementar P2-06 — associação indevida de áudio
+
+Durante a revisão do fluxo, foi identificado um risco adicional ainda não corrigido: `startNewSong()` limpa os metadados/letra e o ID de edição, mas não limpa necessariamente `localAudioUris` e estados relacionados. `loadPreparedNextSong()` também não redefine a associação de áudio local. Como `saveSong()` persiste `localAudioUris` em `SavedSong.audioUris`, uma música nova ou carregada da fila pode herdar arquivos de áudio da música anterior. Antes de creditar P2-06, decidir e implementar a política correta de associação: ao iniciar novo cadastro ou carregar item preparado, limpar associação da música anterior e atualizar estado/persistência de fila/posição sem interromper indevidamente áudio se a arquitetura exigir separação. Cobrir instrumentadamente: carregar música salva com áudio A, iniciar música nova e salvar B sem áudio A; carregar item preparado após A e salvar sem herdar URI; carregar música salva continua restaurando seus próprios URIs. Não alterar a fila global sem avaliar o vínculo atual com Media3.
