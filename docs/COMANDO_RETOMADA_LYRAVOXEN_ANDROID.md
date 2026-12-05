@@ -1,3 +1,23 @@
+
+
+```text
+RETOMAR LYRAVOXEN ANDROID — CI #432
+Repo https://github.com/jabesguitar/Lyravoxen, branch feature/android-foundation. Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md e docs/ANDROID_USER_REQUIREMENTS_MASTER.md. Não alterar main, não fazer merge e não tocar Windows/PC; minSdk23; sem root/Shizuku; sem APIs pagas.
+CI #432 run 47519519150: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150. Código testado SHA 2c6628f3d063f0e53be1df7c36cc68a2d1cda82c. Compilação principal e task unitária SUCCESS; instrumentação em andamento na última consulta; APK pendente. Não fazer push até a CI encerrar.
+#431: 165 unitários verdes; 63/65 instrumentados. Falha de fila corrigida no #432 rolando primeiro o cabeçalho da fila e depois o botão. Falha de desktop corrigida no teste para aceitar migração de sessão para outro display válido, mas exigir fechamento após remoção de todos os overlays.
+Progresso oficial 58,25%; +4,50 p.p. reais já validados nesta conversa; faltam +0,50 para meta mínima de +5,00. P1-05 +1,50, P2-06 +1,00 e P2-05A +1,50 ainda 0,00 creditados até CI integral verde e APK. Não arredondar nem antecipar.
+Depois de #432, baixar XMLs, conferir contagem e falhas, baixar APK se gerado, verificar SHA-256, atualizar todos os arquivos de memória/roadmap/build/paridade/testes e deixar novo comando. Se falhar, corrigir causa real e repetir CI.
+Preservar requisitos do docs/ANDROID_USER_REQUIREMENTS_MASTER.md: APK Android leve, DeX-like independente, multi-display, USB-C/HDMI/VGA/USB/Ethernet quando suportado, áudio Media3, letras e metadados manuais, fila local, pedidos/ACK, offline e backup SAF. Device Guardian e Freeze Guardian aprovados.
+```
+
+
+## Atualização de execução — CI #432 — 05/12/2026
+
+- Código submetido: `2c6628f3d063f0e53be1df7c36cc68a2d1cda82c`.
+- A tarefa `1 - Compile Android layout and Kotlin sources` terminou SUCCESS. Ela executa `:app:processDebugResources`, `:app:compileDebugKotlin` e `:app:testDebugUnitTest`; portanto compilação principal e tarefa unitária passaram. Contagem exata de unitários aguarda o relatório final.
+- A etapa `1b - Run Android instrumentation tests on a secondary-display emulator` está em andamento na última consulta. APK e upload ainda pendentes.
+- Não iniciar novo push de código enquanto #432 estiver em execução; isso cancela o run pela regra de concorrência. Atualizações documentais não alteram os paths do workflow.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150.
 # Comando de retomada — 05/12/2026 — após CI #431
 
 ```text

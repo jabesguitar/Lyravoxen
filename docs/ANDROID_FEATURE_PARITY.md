@@ -1,5 +1,14 @@
 
 
+## Atualização de execução — CI #432 — 05/12/2026
+
+- Código submetido: `2c6628f3d063f0e53be1df7c36cc68a2d1cda82c`.
+- A tarefa `1 - Compile Android layout and Kotlin sources` terminou SUCCESS. Ela executa `:app:processDebugResources`, `:app:compileDebugKotlin` e `:app:testDebugUnitTest`; portanto compilação principal e tarefa unitária passaram. Contagem exata de unitários aguarda o relatório final.
+- A etapa `1b - Run Android instrumentation tests on a secondary-display emulator` está em andamento na última consulta. APK e upload ainda pendentes.
+- Não iniciar novo push de código enquanto #432 estiver em execução; isso cancela o run pela regra de concorrência. Atualizações documentais não alteram os paths do workflow.
+- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150.
+
+
 ---
 ## CHECKPOINT ADICIONAL — 05/12/2026 — resultado #431 e #432
 
