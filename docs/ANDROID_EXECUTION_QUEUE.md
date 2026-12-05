@@ -201,3 +201,9 @@ Novo teste `workerRetriesCorruptCatalogAndPreservesRecoverableAudioBytes` no PR 
 ### Correção WorkManager: resolver Application via applicationContext — 05/12/2026
 
 Run #47550686545 (SHA 6c6151c) compilou, mas dois testes Worker falharam porque `OfflineRequestCleanupWorker` fazia cast direto de `applicationContext` para `LyravoxenApplication`. O contexto fornecido pelo TestListenableWorkerBuilder pode ser um Context wrapper; corrigido para `applicationContext.applicationContext as LyravoxenApplication`. Novo head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`; aguardar Actions. Não relaxar testes: os dois casos devem retornar SUCCESS e contagem correta; o corrupt catalog deve retornar RETRY e preservar bytes.
+
+
+
+### Run da correção de contexto — #47551428325
+
+Run #47551428325 está em execução para head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`. No último polling: setup JDK17/SDK/Gradle concluído; compilação em andamento. O run #47551322481 valida SHA anterior 352acd2, antes da correção de applicationContext; preservar ambos.
