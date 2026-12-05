@@ -4,8 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntil
@@ -24,14 +23,14 @@ class AndroidSupportDiagnosticsUiInstrumentedTest {
 
     @Test
     fun helpClipboardActionCopiesOnlyThePrivacySafeReport() {
-        composeRule.onNodeWithText("Ajuda").performScrollTo().performClick()
+        composeRule.onNodeWithTag("workspace-help").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             runCatching {
-                composeRule.onNodeWithText("Copiar diagnóstico seguro").assertIsEnabled()
+                composeRule.onNodeWithTag("support-copy-safe").assertIsEnabled()
                 true
             }.getOrDefault(false)
         }
-        composeRule.onNodeWithText("Copiar diagnóstico seguro").performClick()
+        composeRule.onNodeWithTag("support-copy-safe").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             val clipboard = composeRule.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val copied = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
