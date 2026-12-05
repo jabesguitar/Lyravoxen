@@ -53,13 +53,13 @@ class NextScreenInstrumentedTest {
             assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
         }
 
-        composeRule.onAllNodesWithText("Subir").onLast().performClick()
+        composeRule.onAllNodesWithText("Subir").get(1).performClick()
         composeRule.runOnIdle { assertEquals(1 to 0, moved) }
 
-        composeRule.onAllNodesWithText("Abrir em Letras").onLast().performClick()
+        composeRule.onAllNodesWithText("Abrir em Letras").get(1).performClick()
         composeRule.runOnIdle { assertEquals(songs.last(), loaded) }
 
-        composeRule.onAllNodesWithText("Remover").onFirst().performClick()
+        composeRule.onAllNodesWithText("Remover").get(0).performClick()
         composeRule.runOnIdle { assertEquals("first", removedId) }
     }
 }
