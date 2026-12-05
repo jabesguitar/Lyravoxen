@@ -75,7 +75,7 @@ class AndroidDisplayDiagnostics(context: Context) {
                     hasStylus = device.supportsSource(android.view.InputDevice.SOURCE_STYLUS)
                 )
             }
-        val desktopCapabilities = capabilityReader.read(physicalInputs)
+        val desktopCapabilities = capabilityReader.read(physicalInputs.toList())
         val desktopCapabilityJson = JSONObject().apply {
             desktopCapabilities.toSafeSummary().forEach { (key, value) -> put(key, value) }
         }
