@@ -2985,3 +2985,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 ## Complemento de retomada — HEAD `e4f8561a6124fa2d03f36d20a0a1669e78020b93`
 
 A auditoria #446 confirmou que `PreparedNextSongStore` já tem leitura estrita e 4 testes instrumentados aprovados; não recriar. PR draft #15 P2-11 segue com run #47536818016 em andamento; aguardar antes de atualizar a branch draft. Não mesclar sem revisão de privacidade, testes SAF e aprovação do escopo. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+
+## Patch P2-11 aguardando a CI atual
+
+Revisão estática encontrou risco de snapshot de frames defasado na primeira versão do PR #15. Correção em branch `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`; usar como atualização do PR #15 somente depois que a CI #47536818016 terminar. A correção captura frames no momento do export.
