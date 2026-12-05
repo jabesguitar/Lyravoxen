@@ -2660,3 +2660,9 @@ Adicionado teste instrumentado que exige Result.retry e preservação byte a byt
 ### Diagnóstico Worker atualizado — c489650
 
 Adicionado Log.w seguro no catch (classe/mensagem da exceção, sem URLs/conteúdo). Head c4896501dc31ddde515871a852c3291b59e9a819. #47551428325 valida 3ecc4cc, #47551322481 valida 352acd2; novo run para c489650 pendente.
+
+
+
+## PR #20 P0-03D Lote A — SUCCESS FINAL — 05/12/2026
+
+Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped. APK 17.748.456 bytes; SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; quatro ABIs. Artifact APK #15946530581; reports #15945608576. PR #20 permanece draft e não foi mesclado.
