@@ -132,3 +132,14 @@ A composição canônica atual usa estes tokens de cor em `ExternalDesktopContro
 - Texto secundário: `#A5B8CA`
 
 Esses valores descrevem o código atual, não uma aprovação separada de cada tom. Os papéis de parede aprovados permanecem independentes e serão usados como fundo do ambiente na etapa de integração visual; não declarar os PNGs já embutidos no APK.
+
+
+## Expansão confirmada — catálogo universal de aplicativos Android — 05/12/2026
+
+O usuário confirmou que deseja abrir aplicativos Android externos dentro da experiência Desktop Space, não apenas as seções internas do Lyravoxen. Exemplos expressos: YouTube, navegador Google/Chrome, WhatsApp e demais aplicativos lançáveis disponíveis no aparelho. A intenção é catálogo geral, sem lista fixa.
+
+**Correção da auditoria:** já existe infraestrutura funcional parcial no código: `InstalledAppCatalog`, `DesktopLaunchableApp`, `ExternalDisplayAppLauncher`, e integração de `ExternalDesktopActivity` com `DesktopWorkspace`. O Manifest já declara uma consulta de pacotes limitada ao intent MAIN/LAUNCHER, sem QUERY_ALL_PACKAGES. A Activity carrega catálogo em IO, limita cache de ícones conforme perfil de desempenho e tenta abrir no display externo com ActivityOptions quando permitido.
+
+**Limite atual:** abrir um aplicativo em display secundário depende de suporte Android/OEM e política de segurança. WindowManager do Android controla as janelas externas; o Lyravoxen não pode embutir arbitrariamente a interface de qualquer app em Compose. Quando a tentativa externa não é suportada/bloqueada, a UI atual informa isso; fallback integrado para abrir no display principal mantendo o desktop externo ainda precisa ser projetado e testado.
+
+Plano e critérios completos: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`. Lotes propostos DEX-APP-1 a DEX-APP-4. Não declarar funcionalidade homologada em aparelhos físicos ainda.
