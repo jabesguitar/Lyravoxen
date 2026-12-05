@@ -4233,3 +4233,8 @@ Complemento de pesquisa: libtaskbar Apache-2.0 declara menos de 0,5 MB, mas requ
 
 
 Descoberta AOSP adicional: `CATEGORY_SECONDARY_HOME` permite launcher dedicado em displays externos com system decorations; Activity deve aceitar múltiplas instâncias e não usar singleTask/singleInstance. É uma rota importante a prototipar para que o Lyravoxen seja a Home do monitor e o Android controle tasks/janelas. Depende do OEM e não funciona em displays virtuais privados; manter Presentation/ExternalDesktopActivity como fallback. Referência registrada no documento de pesquisa.
+
+
+## DEX-PLATFORM-0 iniciado — 05/12/2026
+
+Foi criada branch separada `draft/android-desktop-platform-secondary-home` e PR #22 draft, empilhado sobre PR #21. Manifest publica alias `CATEGORY_SECONDARY_HOME` apontando para ExternalDesktopActivity, sem CATEGORY_HOME, para não substituir o launcher principal do telefone. Target é singleTop. Novo teste instrumentado verifica descoberta do alias, destino, exported, launchMode e ausência de HOME primário. Código commit `e2491ad2eceb13d85d7da51d0f3c61ceeb6cd632`. Doc `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`. Aguardando CI e validação em display secundário/OEM; não declarar feature concluída.
