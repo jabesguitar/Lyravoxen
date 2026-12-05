@@ -3656,3 +3656,33 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 - PR55: #600 / 47575091577 — ainda em preparação/compilação na última consulta.
 - PR36: #601 / 47575236054 — fila/início de execução.
 - PR52 é documentação de auditoria; não tem mudança Android e não deve ser esperado artifact APK de seu PR.
+
+
+## Auditoria complementar e correção do lote de áudio — 05/12/2026
+
+### PR36 — resultado e correção
+- Run #601 / 47575236054 falhou na compilação: MainActivity.kt:2060, unresolved reference availableAudioRoutes. O inventário era coletado em LyravoxenWorkspace, mas não tinha sido propagado pelo parâmetro MainPanel até HelpScreen.
+- Corrigido na própria branch PR36 sem retirar o monitor nem a tela Ajuda: MainPanel agora recebe availableAudioRoutes e as três chamadas propagam a lista atual do monitor. Commit fix 4061523de393b37f947e61fb5e42261ede99f4e4.
+- Novo gate #602 / 47575588683 para o SHA 4061523de393b37f947e61fb5e42261ede99f4e4 está IN_PROGRESS. Não validar PR36 até conclusão e XML/APK/hash.
+
+### PR50 — gate fechado
+- PR50 DEX-SHELL-3A, run #596 / 47574560366, SUCCESS. XML: 219 unitários + 102 instrumentados = 321/321, 0 failures, 0 errors, 0 skipped.
+- APK debug 17.814.098 bytes; SHA-256 59a0a1fc6ee1ed8d831dccc692bc47ef686b04fc1f03c39c6ce9959c9d669e73. minSdk 23 e targetSdk 35.
+- A correção do ActivityScenario preservou todas as três assertions. PR50 segue draft e sem merge.
+
+### PR52 — auditoria Windows ampliada
+- PR52 PBOX-6C-B recebeu atualização 8eeb936bc70a5be3200a5c4188aa974b1d6c6dd5.
+- Inspeção somente leitura de src/Lyravoxen.Desktop/Services/RemoteControlServer.cs confirmou TcpListener em IPAddress.Any, HTTP sem TLS, PIN em query string para /api, /audio e /qr.png, PIN persistido em localStorage na página móvel, /pedido e /pedido/enviar sem PIN (rate limit seis envios/minuto/IP), comandos GET e timeout de 45 segundos nas rotas comuns.
+- Isso demonstra que a migração segura deve ser coordenada entre servidor Windows e Android. Não foi alterado o código Windows; não abrir listener PhoneBox e não retirar HTTP legado de forma unilateral.
+
+### Gates ainda ativos
+- PR51 #597 / 47574832449: compilação concluída; instrumentação em execução.
+- PR53 #598 / 47574950297: compilação concluída; instrumentação em execução.
+- PR54 #599 / 47575031726: compilação concluída; instrumentação em execução.
+- PR55 #600 / 47575091577: compilação concluída; instrumentação em execução.
+- PR36 #602 / 47575588683: novo gate após correção do compile failure; em execução.
+- PR52 é documentação/auditoria; não tem mudança de runtime Android.
+
+### Estado métrico
+- Global Android continua 62,25% até validar os novos gates e aplicar os pesos oficiais do roadmap. Não contabilizar documentação nem código ainda sem CI como progresso funcional.
+- PR21–PR55 seguem abertas e não mescladas. Não alterar main nem versão Windows/PC.
