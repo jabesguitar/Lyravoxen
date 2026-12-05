@@ -93,7 +93,7 @@ class ExternalInputDeviceMonitor(
             .mapNotNull { deviceId -> InputDevice.getDevice(deviceId) }
             .filterNot { it.isVirtual }
             .map(::readDevice)
-            .filter(ExternalInputDevicePolicy::hasDesktopInput)
+            .filter { device -> !device.isVirtual && ExternalInputDevicePolicy.hasDesktopInput(device) }
             .sortedBy { it.name.lowercase() }
             .toList()
         onDevicesChanged(devices)
