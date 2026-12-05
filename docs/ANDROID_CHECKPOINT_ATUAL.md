@@ -448,3 +448,16 @@ PR #18 P0-03B / run #47544149826 está IN_PROGRESS no head `3f31d5e3c1d68b59fbed
 
 - PR #15 run #47543679587 falhou na instrumentação: `AndroidSupportDiagnosticsUiInstrumentedTest` aguardou 10s pelo botão via texto e expirou antes de encontrá-lo; 84 testes iniciaram, 1 falhou, 0 skips. A mesma suíte havia passado no #47542067340. Corrigido sem remover teste: commit `d62d073256e0274107034c2f6fc8b2211da9ae19` adiciona tags semânticas estáveis `workspace-help` e `support-copy-safe`, espera o botão ficar habilitado até 30s e clica por testTag. Run #47544668982 está IN_PROGRESS nesse SHA.
 - PR #18 run #47544149826 falhou na compilação dos testes por ausência de `kotlinx-coroutines-test`; o projeto não possui essa dependência. Corrigido sem adicionar dependência paga/extra: commit `45da1b2e7520619893490bb893d26ef2b3410ebc` reescreve testes com coroutines-core (`runBlocking`, `Dispatchers.Unconfined`, `CompletableDeferred`, `Job`, `withTimeout`). Commit `601dead5dc871ce8687654b9c07a7ea7e98b54ce` acrescenta teste de reentrega após cancelamento do Job. Runs #47544444827 e #47544480623 estão IN_PROGRESS em SHAs distintos; preservar ambos.
+
+
+
+## Continuidade sem bloqueio — correção de regra e filas paralelas (05/12/2026)
+
+A regra anterior que dizia “não enviar código enquanto qualquer CI Android estiver ativa” foi revogada. O usuário não quer paralisação: preservar runs existentes e trabalhar em outra branch independente, sem push concorrente no mesmo head que está em validação. Aguardar apenas dependências técnicas reais, preparando antecipadamente todo o trabalho independente. Registrar fila com branch/PR/SHA/run e critérios; nunca cancelar runs.
+
+- Feature HEAD: 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f.
+- PR #15 P2-11 run #47546190506 IN_PROGRESS no SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac. Fix adiciona testTag ao FilterChip compacto após falha do run #47544668982; nenhum teste removido.
+- PR #19 P0-03C run #47546388367 IN_PROGRESS no SHA c4974a4aec33a500d31960efc03a06f0d895bdab, lote independente: catches Exception em vez de Throwable e teste de reentrega após falha de operação UI.
+- PR #18 P0-03B run #47544997754 SUCCESS: 190 unit +83 instrumentados=273/273; APK SHA eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90, 4 ABIs.
+- PR #15 run #47537861565 SUCCESS no SHA 678d19c: 194+83=277/277; APK SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6.
+- Global e crédito funcional não foram alterados; os pacotes sem peso pré-registrado não geram pontos.
