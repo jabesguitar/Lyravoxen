@@ -67,3 +67,15 @@ O Lote A precisa publicar snapshot correto e não liberar readiness antes de ref
 ## Auditoria adicional SAF — 05/12/2026
 
 O picker atual de importação de pedido usa `ActivityResultContracts.OpenDocument()` com filtro `audio/*` e chama `contentResolver.takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)` antes de `onImportAudio`. A concessão persistível já está tentada, mas o resultado é envolvido em `runCatching` e ignorado. O Lote B deve tornar o resultado explícito: se o grant persistível falhar, não enviar a URI para uma operação que pode sobreviver à Activity sem garantia de leitura; mostrar erro claro ou usar uma política segura de cópia imediata enquanto a Activity ainda possui grant. Testes devem validar grant real de OpenDocument, Activity recreation e perda/negação do grant. Não solicitar permissão ampla de armazenamento.
+
+
+
+## Auditoria detalhada Store — 05/12/2026
+
+Confirmações source-backed adicionais:
+- `openConnection()` desativa redirects automáticos, limita a 5 saltos e valida cada destino via `validateDirectDownloadUrl`; apenas HTTPS é aceito inclusive após redirect. Preservar e testar redirect HTTP/HTTPS misto, host proibido, loop e Location ausente.
+- `saveDirectAudio()` chama `findAny(requestId)` antes de baixar e reutiliza cópia íntegra não expirada (idempotência). Cópia anterior corrompida não deve ser apagada na substituição; manter bytes para recuperação.
+- `importAudio()` aceita MIME audio/* ou extensões MP3/WAV/M4A/AAC/OGG/FLAC, mas `writeCompletedCopy()` faz sniff do cabeçalho, streaming limitado, SHA-256, fsync, rename e gravação de catálogo; em falha apaga apenas parcial/final recém-criado e mantém cópia anterior.
+- `writeCompletedCopy()` faz commit de catálogo sob `synchronized(lock)`, substitui registro do requestId e só então apaga a cópia anterior se ela passar integridade. O serviço do Lote B deve manter este contrato e serializar mutações com refresh usando a mesma Mutex do serviço.
+
+Adicionar à matriz: redirects 301/302 até 5 saltos, downgrade HTTPS→HTTP rejeitado, redirect para YouTube/host não permitido rejeitado; cópia existente íntegra não expirada não duplica download; substituição de cópia antiga corrompida preserva os bytes anteriores; falha no catálogo não remove áudio antigo. SAF grant falho não deve ser silenciosamente ignorado.
