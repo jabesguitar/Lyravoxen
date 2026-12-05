@@ -371,3 +371,11 @@ Não reutilizar global Android 62,25% como progresso da plataforma DeX. Uma matr
 
 ## Lote DEX-INPUT-1 e DEX-AUDIO-1 — matrizes prontas
 Especificações e testes foram adicionados em docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Preparação somente, sem implementação/crédito: modos AUTO/PHYSICAL/PHONE/MIXED, touchpad + IME/atalhos, token/pairing, lifecycle, testes; áudio lê rota MediaAttributes/AudioManager e respeita MediaRouter/Media3, mantendo única sessão. Nunca usar setCommunicationDevice para música. Enquanto CI #47558868487 valida o SHA anterior, não enviar código Android na branch ativa.
+## Fila multiapp — preparação concluída (05/12/2026)
+- DEX-APP-1 catálogo universal: PackageManager visibility, launcher intent, estados de erro, preflight para display, favoritos/recents Lyravoxen, sem prometer todos os componentes/perfis.
+- DEX-PLATFORM-3 shell/taskbar/workspaces: somente HOME quando system decorations/system HOME realmente delegarem; DesktopWorkspace continua interno/canônico; não alterar wallpaper aprovado.
+- DEX-PLATFORM-4 multi-display: DisplayManager/InputManager listeners lifecycle-bound, sessões separadas, validação/hotplug/reconnect, nunca assumir ID estável.
+- DEX-PLATFORM-5 Web/PWA: HTTPS/allowlist, user intent, sem instalação silenciosa/JS bridge ampla.
+- DEX-PLATFORM-6 Linux: opcional e desabilitado no Lite, módulo separado, ABI/GPU/thermal/licenças auditadas, no mandatory root/Shizuku.
+- DEX-PLATFORM-7 homologação física: Moto G32, G9 Play, G7 Play, Xiaomi Note13 e Samsung 2018 ainda a identificar. Resultado por capability WORKS/PARTIAL/UNSUPPORTED/NOT TESTED.
+- Matriz, arquitetura e testes nos documentos `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; proposta, não implementação, sem crédito.
