@@ -454,3 +454,11 @@ PR #17 run #47543117160 falhou por dependência ausente `androidx.test.rule.Acti
 PR #17 run #47543145556 SUCCESS no SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e`: 188 unitários +83 instrumentados =271/271; AppGraph instrumented 2/2, incluindo ActivityScenario.recreate. APK 17.748.453 bytes, SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`, quatro ABIs.
 
 PR #18 P0-03B / run #47544149826 está IN_PROGRESS no SHA `3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4`; validar consumer process-scoped, ACK por Job e readiness por sessão. PR #15 P2-11 / run #47543679587 está IN_PROGRESS no SHA 57a8c39... . Não parar; continuar preparando trabalho independente.
+
+
+
+## Correções mais recentes em validação
+
+PR #15 UI test falhou no run #47543679587 por timeout de 10s procurando botão via texto. Fix commit `d62d073256e0274107034c2f6fc8b2211da9ae19`: testTags semânticos workspace-help/support-copy-safe e espera de botão habilitado até 30s. Run #47544668982 IN_PROGRESS.
+
+PR #18 run #47544149826 falhou porque coroutines-test não existe no projeto. Fix commit `45da1b2e7520619893490bb893d26ef2b3410ebc` usa apenas coroutines-core; commit `601dead5dc871ce8687654b9c07a7ea7e98b54ce` adiciona teste de reentrega após cancelamento. Runs #47544444827 e #47544480623 IN_PROGRESS. Auditar cada SHA; preservar todos os runs.

@@ -441,3 +441,10 @@ PR #17 run #47543145556 SUCCESS no SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e
 Run #47542965994 no SHA inicial 5b146... também SUCCESS, 188+82=270/270, APK SHA `e950acd802b06041ccd8f7111d5abc6a7d7ef4bdf3dc07f9f286183c93d020b6`. Run #47543117160 falhou apenas pela dependência ActivityTestRule inexistente; o head mais novo corrigiu usando ActivityScenario e passou.
 
 PR #18 P0-03B / run #47544149826 está IN_PROGRESS no head `3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4`: coordinator process-scoped e readiness por sessão. PR #15 run #47543679587 também IN_PROGRESS no SHA 57a8c39... .
+
+
+
+## Novos diagnósticos de CI e correções enfileiradas (05/12/2026)
+
+- PR #15 run #47543679587 falhou na instrumentação: `AndroidSupportDiagnosticsUiInstrumentedTest` aguardou 10s pelo botão via texto e expirou antes de encontrá-lo; 84 testes iniciaram, 1 falhou, 0 skips. A mesma suíte havia passado no #47542067340. Corrigido sem remover teste: commit `d62d073256e0274107034c2f6fc8b2211da9ae19` adiciona tags semânticas estáveis `workspace-help` e `support-copy-safe`, espera o botão ficar habilitado até 30s e clica por testTag. Run #47544668982 está IN_PROGRESS nesse SHA.
+- PR #18 run #47544149826 falhou na compilação dos testes por ausência de `kotlinx-coroutines-test`; o projeto não possui essa dependência. Corrigido sem adicionar dependência paga/extra: commit `45da1b2e7520619893490bb893d26ef2b3410ebc` reescreve testes com coroutines-core (`runBlocking`, `Dispatchers.Unconfined`, `CompletableDeferred`, `Job`, `withTimeout`). Commit `601dead5dc871ce8687654b9c07a7ea7e98b54ce` acrescenta teste de reentrega após cancelamento do Job. Runs #47544444827 e #47544480623 estão IN_PROGRESS em SHAs distintos; preservar ambos.

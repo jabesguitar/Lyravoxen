@@ -4205,3 +4205,11 @@ PR #18 P0-03B run #47544149826 IN_PROGRESS no SHA 3f31d5e3c1d68b59fbedb906bb0eb6
 P0-03A AppGraph validado por CI #47543145556 no SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e: 188 unitários +83 instrumentados API35 =271/271, zero falhas/erros/skips. AppGraph instrumented 2/2, inclusive ActivityScenario.recreate e identidade estável do graph/library store. APK SHA 8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8, 17.748.453 bytes, quatro ABIs.
 
 P0-03B PR #18 / run #47544149826 em andamento no SHA 3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4: process-owned command coordinator, pending command SharedFlow replay=1, ACK após Job join, release em cancelamento, readiness por geração Activity e testes unitários. Handler continua em MainActivity; bus é process-scoped, não durable após process death. Não creditar P0-03A/B: peso não pré-registrado.
+
+
+
+## Falhas e correções recentes — P2-11 UI e P0-03B (05/12/2026)
+
+P2-11 PR #15 run #47543679587 falhou em um teste de UI: timeout de 10s esperando texto do botão Copiar diagnóstico seguro; 1/84 instrumentados falhou. O mesmo teste passou em #47542067340. Correção commit d62d073256e0274107034c2f6fc8b2211da9ae19 adiciona testTags estáveis para Help e botão, espera semântica por botão habilitado até 30s, e usa tags em vez de texto/scroll. CI #47544668982 em andamento. Nenhum teste/assertion removido.
+
+P0-03B PR #18 run #47544149826 falhou porque testes usavam `kotlinx-coroutines-test`, ausente nas dependências. Commit 45da1b2e7520619893490bb893d26ef2b3410ebc reescreveu testes com coroutines-core apenas. Commit 601dead5dc871ce8687654b9c07a7ea7e98b54ce adicionou teste explícito de reentrega após cancelamento do Job (Activity recreation). Runs #47544444827 e #47544480623 em andamento, um por SHA. Não cancelar.
