@@ -32,6 +32,10 @@ class OfflineRequestCleanupWorkerInstrumentedTest {
 
             assertTrue("Cleanup worker must succeed when there is no offline catalog yet",
                 result is ListenableWorker.Result.Success)
+            assertEquals(0, (result as ListenableWorker.Result.Success).outputData.getInt(OfflineRequestCleanupWorker.KEY_REMOVED_COUNT, -1))
+            val graph = (context.applicationContext as LyravoxenApplication).graph
+            assertNotNull("Worker must publish through the Application-owned refresh service",
+                graph.offlineLibraryRefreshService.snapshots.value.refreshedAtMillis)
             assertFalse("A no-op cleanup must not create an empty offline directory", root.exists())
         } finally {
             root.deleteRecursively()
