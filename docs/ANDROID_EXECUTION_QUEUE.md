@@ -240,3 +240,16 @@ Validações Lote A: serviço process-scoped/StateFlow/Mutex; refreshStrict com 
 ### Lote B — auditoria Store aprofundada
 
 Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destino; saveDirectAudio é idempotente para cópia íntegra não expirada; importAudio valida MIME/extensão e faz sniff, stream limitado, SHA-256, fsync e commit; falhas preservam cópia anterior. O plano B foi ampliado com testes de downgrade HTTPS→HTTP, host proibido, redirect loop, idempotência e recuperação da cópia antiga. SAF grant persistível continua risco explícito. Documento atualizado: `ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### P0-03D Lote A — fechado tecnicamente / próximo gate B
+- PR #20 aberto e draft; branch `draft/android-p0-03d-offline-refresh`; HEAD `c4896501dc31ddde515871a852c3291b59e9a819`; base PR #19.
+- CI run `47551640067` SUCCESS: 191 unitários +88 instrumentados API35=279/279; 0 failures/errors/skipped. APK 17.748.456 bytes; SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Artifacts APK `15946530581`, reports `15945608576`.
+- Preservar todos os runs anteriores do PR20. Não alterar head validado nem cancelar runs históricos. PR segue draft; sem merge automático.
+- Lote B: desenho test-first revisado; **código aguarda autorização explícita**. Próxima ação permitida: auditoria read-only do desenho/base; implementação somente após aprovação do usuário.
+- Lotes C/D permanecem desenhos preparatórios, dependentes da conclusão B e de autorização própria para cada mudança.
+- Não creditar pontos funcionais ao hardening P0-03D sem peso pré-registrado; manter métrica anterior sem incremento automático.
+- Prévia visual DeX gerada para discussão, não implementada no APK. Ver `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` e `docs/assets/lyravoxen_dex_preview.png` (asset pode ser adicionado em commit documental separado).
