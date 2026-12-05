@@ -204,3 +204,26 @@ A métrica oficial DeX continua NÃO CLASSIFICADA até o denominador/pesos serem
 6. DEX-WINDOWS-2, DEX-SHELL-3, DEX-MULTI-4 e homologação física continuam pendentes.
 
 Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanecem preservadas.
+
+## Validação adicional confirmada — runs #576, #577 e #582 (05/12/2026)
+
+- PR39 PBOX-6A pairing seguro: run #577 / 47566870726 SUCCESS no SHA de código ed14976a94dbc325168d484ad685e3e072ec6d35; 226 unitários + 110 instrumentados = 336; zero falhas/erros/ignorados; APK SHA-256 723b106a0c2bfca47c47b3f1014f49c620a45a61d9979b4717b89699cbff9dc0. HEAD documental posterior eba9bc88faf7ba74c02dadd5d93548bda8553b84 contém somente atualização de documentação.
+- PR40 DEX-INPUT-1B ponteiro: run #576 / 47566816999 SUCCESS no SHA 54c58832579d6ea0a0a7cf693022ae899dfd431e; 216 unitários + 102 instrumentados = 318; zero falhas/erros/ignorados; APK SHA-256 3ec4cf1f898ed4152a757a63b50cfa55fe4f8c58c8437244bfefc3784a359cd8.
+- PR41 PBOX-5B exportação SAF: run #582 / 47567243064 SUCCESS no SHA 38584325fb196de24f2010d8ceb6c5e15e5a6543; 225 unitários + 110 instrumentados = 335; zero falhas/erros/ignorados; APK SHA-256 b32cf80a6206667329a2a8e34494832c21ec2c73658d88df89fa5fb308db493e.
+
+Os três relatórios e APKs foram baixados dos artefatos e inspecionados; hashes calculados localmente.
+
+### PRs ainda sem CI/execução associada
+- PR36 DEX-AUDIO-1A, HEAD 4d12b3f60fdee94220b1c877fb2d937cdc613ea6: sem run associado; não creditar.
+- PR42 DEX-APP-1D fallback, HEAD bbf3b64d0323755df39325f1af3b304da63ecd58: sem run associado; não creditar.
+- PR43 DEX-WINDOWS-2A, HEAD 679ff910db071e2e34d1f21df23049a60009612d: sem run associado; não creditar.
+- PR44 PBOX-6B AES-GCM frames, HEAD b31996f9c196298f4bbb154b9c3d5cd8cd00c605: sem run associado; não creditar.
+
+### Estado dos lotes funcionais
+PBOX-5B agora possui botão de exportação na Biblioteca Offline, streaming para SAF com SHA-256, tamanho limitado, rollback de destino em falha e preservação da origem. Não há exclusão automática em SD/USB.
+PBOX-6A + PBOX-6B oferecem token efêmero, nonce anti-replay e codec AES-GCM; não há servidor LAN nem transmissão de arquivos ativa.
+DEX-INPUT-1A/1B passou CI e oferece modos, gestos, texto IME e ponteiro limitado à navegação do DesktopWorkspace.
+DEX-AUDIO-1A e DEX-WINDOWS-2A aguardam CI. Nenhum desses diagnósticos comprova roteamento real ou janela livre OEM.
+
+### Métrica
+O total de lotes CI-validados aumentou, mas não equivale ao percentual de compatibilidade DeX. A métrica DeX permanece NÃO CLASSIFICADA até aprovar denominador e pesos; os 62,25% Android geral não são reutilizados. Nenhum valor de 70% será declarado sem critério aprovado e evidência. Homologação física ainda pendente.
