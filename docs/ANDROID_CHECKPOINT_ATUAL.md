@@ -326,3 +326,5 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - PR #15 atualizado para SHA `f03651e30f27f1408bdae9ce6d61086df3ff497a`; CI #449 / run `47538735229` em execução. Inclui mapeamento reasonCode estável, sanitização de Unicode invisível, bounds de texto e disponibilidade/origem explícita das métricas de frames.
 - Próximo fluxo P0-03 app-scoped command owner continua auditado em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Não misturar no PR #15.
 - P2-11 continua sem peso pré-registrado/crédito; aguardar #449 e revisão/consentimento antes de merge.
+
+- Confirmação do Manifest: `android/app/src/main/AndroidManifest.xml` não declara `android:name` em `<application>` e não foi encontrada classe Application customizada na árvore atual. O próximo AppGraph provavelmente exigirá `LyravoxenApplication : Application` e registro no Manifest; confirmar novamente todos os source sets/flavors antes de implementar. Inicialização deve ser idempotente e sem Activity/UI/SAF/player.
