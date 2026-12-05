@@ -21,19 +21,24 @@ data class ExternalInputDevice(
     val hasMouse: Boolean,
     val hasTrackpad: Boolean,
     val isVirtual: Boolean,
-    val isExternal: Boolean?
+    val isExternal: Boolean?,
+    val hasGamepad: Boolean = false,
+    val hasStylus: Boolean = false
 ) {
     val shortLabel: String
         get() = buildList {
             if (hasKeyboard) add("Teclado")
             if (hasTrackpad) add("Trackpad")
             else if (hasMouse) add("Mouse")
+            if (hasGamepad) add("Controle")
+            if (hasStylus) add("Caneta")
         }.joinToString(" + ").ifBlank { name }
 }
 
 internal object ExternalInputDevicePolicy {
     fun hasDesktopInput(device: ExternalInputDevice): Boolean =
-        device.hasKeyboard || device.hasMouse || device.hasTrackpad
+        device.hasKeyboard || device.hasMouse || device.hasTrackpad ||
+            device.hasGamepad || device.hasStylus
 
     fun describe(devices: List<ExternalInputDevice>): String =
         devices.filter(::hasDesktopInput)
@@ -108,7 +113,9 @@ class ExternalInputDeviceMonitor(
             hasMouse = device.supportsSource(InputDevice.SOURCE_MOUSE),
             hasTrackpad = trackpad,
             isVirtual = device.isVirtual,
-            isExternal = external
+            isExternal = external,
+            hasGamepad = device.supportsSource(InputDevice.SOURCE_GAMEPAD),
+            hasStylus = device.supportsSource(InputDevice.SOURCE_STYLUS)
         )
     }
 
