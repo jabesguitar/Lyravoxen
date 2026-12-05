@@ -1115,3 +1115,9 @@ Global oficial permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; f
 ## Checkpoint P0-03D Lote A — 05/12/2026
 
 O P0-03D Lote A foi implementado em PR draft #20, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. A validação integral está pendente: runs #47549593424 (SHA `a846e9c`) e #47549603262 (SHA `ee9c013`) estavam em andamento; o segundo cobre o head atual. Nenhum crédito funcional atribuído; este pacote é hardening arquitetural. Global permanece 62,25%; crédito funcional já aceito nesta conversa +2,50 p.p.; faltam +2,50 p.p. para a meta de +5,00. Lote B Save/Import tem apenas plano de testes, sem código e sem autorização adicional nesta etapa.
+
+
+
+## Fechamento técnico P0-03D Lote A — 05/12/2026
+
+PR #20 head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 191 unit +88 instrumentados=279/279, zero failures/errors/skipped. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. P0-03D é hardening arquitetural, sem peso funcional pré-registrado; portanto não acrescenta pontos. Global oficial continua 62,25%; crédito funcional já aceito nesta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. Próximo pacote funcional deve ser definido/aceito separadamente; não recontar pacotes anteriores.
