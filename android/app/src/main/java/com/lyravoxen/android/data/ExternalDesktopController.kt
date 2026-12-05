@@ -573,7 +573,11 @@ internal fun DesktopWorkspace(
         if (snapshot.phonePointerClickSequence > 0L && snapshot.phonePointerX <= 0.14f) {
             val normalizedY = ((snapshot.phonePointerY - 0.17f) / 0.74f).coerceIn(0f, 0.999f)
             val index = (normalizedY * sections.size).toInt()
-            sections.getOrNull(index)?.first?.let(onSection)
+            sections.getOrNull(index)?.first?.let { section ->
+                showInstalledApps = false
+                showStartMenu = false
+                onSection(section)
+            }
         }
     }
     val normalizedStartQuery = appSearch.trim()
