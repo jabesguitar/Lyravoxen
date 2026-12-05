@@ -1330,3 +1330,9 @@ A revisão da métrica confirmou que P1-03 e P1-04 já foram aceitos e creditado
 ## Atualização P0-03D — 05/12/2026
 
 P0-03D Lote A está implementado em PR draft #20, branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. CI #47549603262 valida o head atual; run #47549593424 valida um SHA anterior. Não considerar concluído até build, instrumentação, APK e SHA-256. O pacote é hardening e não gera pontos funcionais. Lote B Save/Import foi preparado apenas como desenho de testes em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; aguarda fechamento do Lote A e autorização antes de código.
+
+
+
+## P0-03D Lote A concluído tecnicamente — 05/12/2026
+
+Serviço process-scoped de refresh e integração WorkManager validados no PR draft #20, SHA c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067, 279/279. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. PR não foi mesclado; sem hardware test. Próxima frente preparada: Lote B Save/Import Offline, aguardando autorização explícita. Lotes C/D preparados em docs específicos.
