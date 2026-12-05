@@ -5,11 +5,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
+import com.lyravoxen.android.LyravoxenApplication
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +67,10 @@ class OfflineRequestCleanupWorkerInstrumentedTest {
             val result = worker.doWork()
 
             assertTrue("Cleanup worker should finish successfully", result is ListenableWorker.Result.Success)
+            assertEquals(1, (result as ListenableWorker.Result.Success).outputData.getInt(OfflineRequestCleanupWorker.KEY_REMOVED_COUNT, -1))
+            val graph = (context.applicationContext as LyravoxenApplication).graph
+            assertTrue("The Application-owned snapshot must reflect the completed cleanup",
+                graph.offlineLibraryRefreshService.snapshots.value.copies.none { it.requestId == "expired-worker-test" })
             assertFalse("Expired private audio should be removed", expiredAudio.exists())
             assertTrue("Expired metadata should be removed from the catalog",
                 File(root, "index.json").readText() == "[]")
