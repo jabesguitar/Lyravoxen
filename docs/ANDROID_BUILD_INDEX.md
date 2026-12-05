@@ -2648,3 +2648,9 @@ Corrigido o bypass: Worker não cria mais OfflineRequestStore independente. Usa 
 ### Teste adicional Worker corrupt-catalog — head 352acd2
 
 Adicionado teste instrumentado que exige Result.retry e preservação byte a byte do áudio quando index.json está corrompido. Novo head `352acd2c680b890755044cea10076f8fd8456888`; aguardar Actions para esse SHA. Expectativa 191 unitários +88 instrumentados=279, não resultado confirmado.
+
+
+
+### WorkManager Context cast corrigido — 05/12/2026
+
+#47550686545 (6c6151c) falhou nos dois testes Worker: cast direto do Context recebido para LyravoxenApplication. Corrigido para obter `applicationContext.applicationContext`. Novo head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`; aguardar CI. Não considerar Worker validado até os três casos (fresh install, expired removal, corrupt catalog retry) passarem.
