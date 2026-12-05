@@ -4062,3 +4062,11 @@ Commit `2e6c79e0955dd183f40e7704e7d7d4d57b023903` adiciona teste instrumentado p
 ## Registro final desta sessão — 05/12/2026
 
 Comando integral para novo chat publicado em `docs/COMANDO_RETOMADA_ATUAL.md`. HEAD documental da feature confirmado após esse commit: `2fee33b15bfc92c7c32d8a063fa6f18584310488`. PR #15 run 47536818016 continua em instrumentação API35 na última consulta; manter execução intacta. Próxima branch preparada P2-11: `draft/android-p2-11-live-frame-snapshot-fix` head `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`.
+
+
+## Registro de continuidade P2-11 — 05/12/2026
+
+- #447 / 47536818016 SUCCESS: 190 unitários + 82 instrumentados API35 = 272/272, zero failures/errors/skipped. APK interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905; quatro ABIs. Artifacts: APK 15939647794, reports 15939813060.
+- PR #15 atualizado ao SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e; CI #448 / 47537861565 em andamento.
+- Próximo hardening isolado: branch `draft/android-p2-11-privacy-hardening`, head `10dcd01ff932f175874a3394d68627350495076a`, com razão de encerramento mapeada por enum estável e sanitização/limites de labels. Não integrar antes da conclusão de #448.
+- P2-11 ainda sem peso/crédito; global 62,25%, conversa +2,50 p.p., saldo +2,50 p.p.
