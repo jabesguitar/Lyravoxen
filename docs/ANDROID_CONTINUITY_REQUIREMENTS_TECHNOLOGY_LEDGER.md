@@ -238,3 +238,8 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 
 ## Fila central de execução
 Antes de escolher o próximo lote, consultar docs/ANDROID_EXECUTION_QUEUE.md. Esse arquivo é a visão compacta de PRs, branches, SHAs, runs, status, dependências, aprovações pendentes e próxima ação. A fila nunca significa aguardar passivamente: preservar runs e avançar em branches independentes.
+
+
+## Fechamento P0-03C e inventário P0-03D — 05/12/2026
+
+PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f, run #47547228903 SUCCESS: 191 unit +83 instrumentados API35=274/274; zero failures/errors/skips. APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs. Coordinator process-scoped está validado; MainActivity ainda contém handlers de Requests/Offline/Bíblia/Remote Control. Inventário com dependências/risco de ACK/idempotência em docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md. P0-03D continua proposta não aprovada; P2-05B aguarda autorização. Tecnologias preservadas: Kotlin, Compose/Material3, JDK17, minSdk23, Application + grafo manual, SupervisorJob/Dispatchers.Default, StateFlow/SharedFlow, Media3/MediaSession única, APIs públicas/gratuitas, sem root/Shizuku/DI novo.
