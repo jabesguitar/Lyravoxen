@@ -1,7 +1,6 @@
 package com.lyravoxen.android.data
 
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.Display
@@ -13,7 +12,7 @@ data class DesktopWindowingCapabilitySnapshot(
     val multiWindowAvailable: Boolean,
     val isInMultiWindowMode: Boolean,
     val isInPictureInPictureMode: Boolean,
-    val activityResizable: Boolean,
+    val activityResizable: Boolean?,
     val pictureInPictureFeatureAvailable: Boolean,
     val summary: String
 )
@@ -25,15 +24,17 @@ object DesktopWindowingCapabilityPolicy {
         multiWindowAvailable: Boolean,
         isInMultiWindowMode: Boolean,
         isInPictureInPictureMode: Boolean,
-        activityResizable: Boolean,
+        activityResizable: Boolean?,
         pictureInPictureFeatureAvailable: Boolean
     ): String = when {
         apiLevel < Build.VERSION_CODES.N -> "Janela: Android sem multi-janela pública"
         isInPictureInPictureMode -> "Janela: Picture-in-Picture ativo (controle do Android)"
         isInMultiWindowMode -> "Janela: multi-janela ativa (controle do Android)"
-        isExternalDisplay && !activityResizable -> "Tela externa: Activity não redimensionável; sem janela livre garantida"
+        isExternalDisplay && activityResizable == false -> "Tela externa: Activity não redimensionável; sem janela livre garantida"
+        isExternalDisplay && activityResizable == null -> "Tela externa: redimensionamento não confirmado; janela livre depende do OEM"
         isExternalDisplay -> "Tela externa: Activity em tela própria; janela livre depende do OEM"
-        !activityResizable -> "Janela: Activity não redimensionável"
+        activityResizable == false -> "Janela: Activity não redimensionável"
+        activityResizable == null -> "Janela: capacidade de redimensionamento da Activity não exposta por API pública"
         pictureInPictureFeatureAvailable -> "Janela: multi-janela do sistema disponível; PiP depende de suporte/configuração"
         else -> "Janela: gerenciamento de tamanho e foco pertence ao Android"
     }
@@ -43,22 +44,9 @@ object DesktopWindowingCapabilityPolicy {
 object DesktopWindowingCapabilityReader {
     fun read(activity: Activity, displayId: Int): DesktopWindowingCapabilitySnapshot {
         val api = Build.VERSION.SDK_INT
-        val info = runCatching {
-            if (api >= Build.VERSION_CODES.TIRAMISU) {
-                activity.packageManager.getActivityInfo(
-                    activity.componentName,
-                    PackageManager.ComponentInfoFlags.of(0)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                activity.packageManager.getActivityInfo(activity.componentName, 0)
-            }
-        }.getOrNull()
-        val resizable = info?.resizeMode?.let {
-            it == ActivityInfo.RESIZE_MODE_RESIZEABLE ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
-                    it == ActivityInfo.RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION)
-        } ?: false
+        // Public Android APIs do not expose a reliable per-Activity freeform resize mode.
+        // Keep this UNKNOWN instead of inferring it from an external display.
+        val resizable: Boolean? = null
         val multiWindow = api >= Build.VERSION_CODES.N
         val inMultiWindow = multiWindow && activity.isInMultiWindowMode
         val inPip = multiWindow && activity.isInPictureInPictureMode
