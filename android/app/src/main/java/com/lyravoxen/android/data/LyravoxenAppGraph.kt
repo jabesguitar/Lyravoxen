@@ -29,9 +29,6 @@ class LyravoxenAppGraph(context: Context) {
     val remoteControlClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlClient() }
     val remoteControlCommandExecutor by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlCommandExecutor() }
     val desktopCommandReadiness by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { ExternalDesktopCommandReadiness() }
-    val desktopCommandConsumer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        ExternalDesktopCommandConsumer(desktopCommandReadiness)
-    }
     private val processJob = SupervisorJob()
     private val processScope = CoroutineScope(processJob + Dispatchers.Default)
     val desktopCommandCoordinator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
