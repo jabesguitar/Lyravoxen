@@ -541,3 +541,41 @@ A métrica oficial DeX continua NÃO CLASSIFICADA até o denominador/pesos serem
 6. DEX-WINDOWS-2, DEX-SHELL-3, DEX-MULTI-4 e homologação física continuam pendentes.
 
 Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanecem preservadas.
+
+---
+
+## Atualização de continuidade — 05/12/2026 — retomada DeX + PhoneBox (PR36–PR47)
+
+### Regras preservadas
+- PR21 até PR44 permanecem abertas e não mescladas; PR45, PR46 e PR47 também são drafts independentes.
+- Nenhuma alteração em main; nenhum merge automático; nenhum escopo Windows/PC, ArteMica ou quizzes.
+- APK Android apenas, minSdk23, JDK17, targetSdk35 neste conjunto; sem root/Shizuku obrigatório, sem serviço/API paga.
+- Originais e referências SAF nunca podem ser excluídos automaticamente pelo PhoneBox.
+
+### Estado auditado na sessão
+- PR36 DEX-AUDIO-1A: HEAD af31f2f29b470b1bac1474296ff828c84a44f26c. Não foi localizado workflow/check run associado ao HEAD pelos endpoints de runs/checks consultados. Continua PENDENTE; não atribuir a ele testes de outros PRs. Código inventaria saídas públicas e faz handoff às configurações do Android; não força rota musical e preserva a única sessão Media3.
+- PR42 DEX-APP-1D: HEAD 48982e936dd56081c5770a8f14ec331dd5204611; run #589 / 47568234048 SUCCESS. XML: 100 unitários + 100 instrumentados = 200/200, 0 failures/errors/skipped. APK artifact 15953268081 baixado; ZIP 17.085.685 bytes, SHA-256 9d471ef8c5cdb0577f14af1979fbafd178f8fa256f5449026b5cb37d924b2313; APK extraído 17.781.330 bytes, SHA-256 946feaae50dc6eb872ab21d0b418f325b2c22e3f2856598326f754761b8d8aff. Fallback explícito abre app no display principal somente após escolha do usuário quando o display externo bloqueia/não suporta.
+- PR43 DEX-WINDOWS-2A: HEAD 1ae18e52afa9a4f7907a9f218ba076100e950a41; run #590 / 47568264240 FAILURE. Compilação principal e unitários passaram; falha única em 102 instrumentados: teste readerReportsPublicActivityStateAndStableDisplayId consultava ActivityScenario já destruído. Nenhuma APK gerada.
+- PR44 PBOX-6B: HEAD b31996f9c196298f4bbb154b9c3d5cd8cd00c605; run #587 / 47568025908 SUCCESS. XML: 100 unitários + 113 instrumentados = 213/213, 0 failures/errors/skipped. APK artifact 15953168075 baixado; ZIP 17.121.262 bytes SHA-256 547cb553b1c48556f320bb23210314a965daceed5840ffae67cd521e62b074f5; APK extraído 17.830.479 bytes SHA-256 360b327e96022f8487de9a8f78e3917b27581a526abb6aa4c7c688151a2b4414. Codec AES-256-GCM + HKDF-SHA256; não abre socket nem transfere arquivos.
+- PR45 follow-up de PR43: branch feature/android-dex-windows2-capabilities-ci590-fix; SHA 3ef79000209de848ff0b3b4eadb36ddb5e96cdbe. Ajustou o teste para capturar displayId/apiLevel/summary enquanto Activity viva e executar as mesmas três assertions após fechamento do cenário; nenhuma assertion removida. Run #591 / 47569274104 tentativa 1 falhou antes da compilação ao resolver AGP 9.1.1 (plugin marker indisponível nos repositórios). AGP 9.1.1 já estava nas bases PR42/PR43 e PR45; a comparação mostra PR45 alterou apenas o teste. Solicitado rerun somente dos jobs falhos; última consulta: attempt 2 IN_PROGRESS. Não fazer push enquanto attempt 2 roda.
+- PR46 PhoneBox PBOX-6C design: branch feature/android-phonebox-pbox6c-local-transport, base PR44 exata b31996f9c196298f4bbb154b9c3d5cd8cd00c605, HEAD 8e2565309136f6c98e241380a98f090318590a14. Dois documentos: PHONEBOX_PBOX6C_LOCAL_TRANSPORT_DESIGN.md e PHONEBOX_PBOX6C_THREAT_MODEL.md. Somente documentação, sem código/soquete/CI funcional e sem crédito.
+- PR47 DEX-INPUT-1C plan: branch feature/android-dex-app1d-input-followup, base PR42 exata 48982e936dd56081c5770a8f14ec331dd5204611, HEAD e0ef56b2f139605296c943d2f773150bac6734cb. Documento DEX_INPUT_1C_DESKTOP_FIELD_BRIDGE_PLAN.md; documentação apenas.
+
+### Segurança PhoneBox — bloqueio explícito
+- O Manifest ainda usa android:usesCleartextTraffic=true. PBOX-6C não pode abrir transporte enquanto isso não for auditado.
+- Projeto: listener zero por padrão; opt-in por sessão; interface LAN selecionada/validada; TLS mútuo e confirmação de fingerprint nos dois aparelhos; AES-GCM de PR44 como envelope adicional; um peer/transferência; timeouts; frames 64 KiB padrão/1 MiB hard cap; 100 MiB total inicial; apenas APP_MANAGED_COPY verificada; nunca enviar USER_ORIGINAL/PROVIDER_REFERENCE; streaming para .part privado, SHA-256, fsync e promoção atômica; nunca apagar origem; cancelamento/revogação/process death seguros.
+- Próximo passo antes de PBOX-6C código: auditar endpoints remotos existentes e política cleartext/HTTPS com testes de migração, em PR separada. Nada de HTTP simples ou listener sempre ativo.
+
+### Métrica e progresso
+- Global Android aceito permanece 62,25%; não atribuir progresso DeX como se fosse a métrica geral.
+- Métrica DeX continua NÃO CLASSIFICADA: a matriz de 100 pontos precisa de aprovação formal; 8/100 propostos para DEX-PLATFORM-0b não significam 70%. Não inventar pesos ou crédito por docs/CI parcial.
+- PR42 e PR44 são gates verificados, mas não aumentam o número global sem pacote/peso aprovado e critérios correspondentes.
+- Nenhuma homologação física foi feita nesta sessão. Emulador/API35 não prova compatibilidade OEM, áudio físico, HDMI/USB-C, reconexão em hardware ou apps terceiros em janelas.
+
+### Próximas ações
+1. Acompanhar run #591 attempt 2 no SHA PR45; se falhar por indisponibilidade de AGP, registrar infraestrutura e repetir sem mudar código. Se alcançar testes, validar XML/APK/hash.
+2. Obter runner/CI para PR36 HEAD e validar logs, XML, APK, manifest, tamanho e SHA; sem crédito antes de gate completo.
+3. Prosseguir DEX-WINDOWS-2A somente após PR45 gate; depois DEX-SHELL-3, DEX-MULTI-4 e testes físicos.
+4. PR46 permanece planejamento; auditar cleartext endpoints antes de qualquer socket PBOX-6C.
+5. Executar DEX-INPUT-1C com comandos tipados/foco/IME apenas em campos Lyravoxen, mantendo proibido input injection em apps terceiros.
+6. Atualizar os quatro arquivos novamente após cada CI e manter PR21–PR47 intactas, sem merge.
