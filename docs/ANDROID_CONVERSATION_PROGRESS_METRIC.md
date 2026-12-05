@@ -1024,3 +1024,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 ## Auditoria sem crédito adicional — fila preparada
 
 A CI #446 também validou `PreparedNextSongStoreInstrumentedTest` 4/4, incluindo corrupção sem mutação e preservação byte a byte. A implementação já existe no SHA validado. Como não havia peso pré-registrado, registrar como cobertura técnica, não como pontos retroativos. Métrica permanece global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+
+## Evidência de P2-11 — primeiro head aprovado, pacote ainda não concluído
+
+Run #447 / 47536818016 no SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82: 190 unitários + 82 instrumentados API35 = 272/272, zero falhas/erros/skipped; APK interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905. O PR foi atualizado para SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e e run #448 está em execução; portanto P2-11 ainda não está integralmente validado nem recebe crédito. Global permanece 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
