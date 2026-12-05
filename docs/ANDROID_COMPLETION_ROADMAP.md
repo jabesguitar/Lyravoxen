@@ -1182,3 +1182,14 @@ Risco de áudio ainda não resolvido: localAudioUris é usado como fila Media3 e
 P2-05A: LibraryBackupCodec JSON v1 e cinco testes existem; AndroidLibraryStore.readAll ainda usa fallback emptyList permissivo. Próximo lote deve implementar readAllStrict, exportBackup/mergeBackup, preservação byte a byte do JSON corrompido e SAF CreateDocument/OpenDocument com testes completos. Empate de timestamp preserva local. PreparedNextSongStore permissivo fica em lote separado.
 Global oficial 59,75%; crédito desta conversa 0,00 p.p. até novo pacote funcional aprovado. Meta mínima desta conversa +5,00 p.p. reais; não creditar planejamento, documentação ou CI parcial.
 Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.md e docs/COMANDO_RETOMADA_ATUAL.md.
+
+
+## Continuidade 05/12/2026 — auditoria #440 / P2-05A
+
+- Branch `feature/android-foundation`; HEAD após atualização documental: `8acd079df6ad82e4c5e8b19b116a21408b29462c`. O SHA de código sob teste permanece `9af9332a15699777b976c37425112c872bb1eff2`, CI #440/run 47530210032. Última leitura: compile Kotlin/Compose SUCCESS; instrumentação em emulador secundário IN_PROGRESS; APK e relatórios pendentes. Nenhum push em `android/**` enquanto essa CI estiver ativa.
+- P2-06: snapshot de música e tratamento explícito de falha já estão no SHA sob teste; ainda é necessário mover `isSavingSong = false` para `finally` e validar a liberação da trava em falha.
+- P2-05A: `LibraryBackupCodec.kt` JSON v1 já existe com cinco testes; não recriar. `AndroidLibraryStore.readAll()` usa fallback `emptyList()` e pode permitir que save/delete sobrescrevam dados corrompidos. Substituir por leitura estrita, validação de schema legado, root ARRAY, registros, IDs, timestamps e cues; nenhuma mutação em caso de corrupção e preservar a string original byte a byte. Implementar exportBackup/mergeBackup sob Mutex + Dispatchers.IO e commit verificado; merge retorna added/updated/unchanged; empate de timestamp mantém local.
+- SAF: ligar `CreateDocument("application/json")` e `OpenDocument()` usando ContentResolver em IO; validar o backup completo antes de mutação; feedback de cancelamento/sucesso/erro; declarar explicitamente que áudio é URI de referência, não mídia embutida. Instrumentar corrupção, atomicidade, round-trip de metadados/cues/pastas/URIs e empate/versão mais nova.
+- Lote posterior separado: endurecer `PreparedNextSongStore.readAll()` e enqueue/remove/move contra JSON inválido, registros descartados silenciosamente e mutação parcial.
+- Contabilidade: global 59,75%; crédito funcional desta conversa 0,00 p.p.; meta +5,00 p.p. reais, sem antecipar pontos por documentação/commits/CI parcial. Gate de crédito exige testes integrais e APK do mesmo SHA.
+- Áudio individual vs fila Media3 global continua decisão pendente do usuário; não limpar fila/player, não alterar startNewSong e não excluir mídia sem autorização.
