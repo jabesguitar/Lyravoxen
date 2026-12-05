@@ -1,0 +1,33 @@
+package com.lyravoxen.android.data
+
+import android.content.Context
+import kotlinx.coroutines.sync.Mutex
+
+/**
+ * Manual process-scoped dependency graph. Every dependency receives applicationContext;
+ * no Activity, Compose state, Intent, or UI callback is stored here.
+ *
+ * This first extraction stabilizes stores, vaults, repositories and command serialization across
+ * Activity recreation. The command handler itself remains in the UI layer until the follow-up
+ * coordinator migration is separately implemented and tested.
+ */
+class LyravoxenAppGraph(context: Context) {
+    private val appContext = context.applicationContext
+
+    val libraryStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { AndroidLibraryStore(appContext) }
+    val settingsRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { AndroidSettingsRepository(appContext) }
+    val requestTokenVault by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RequestTokenVault(appContext) }
+    val remotePinVault by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlPinVault(appContext) }
+    val cloudRequestStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { CloudRequestStore(appContext) }
+    val preparedNextSongStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { PreparedNextSongStore(appContext) }
+    val offlineRequestStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { OfflineRequestStore(appContext) }
+    val cloudRequestsClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { CloudRequestsClient() }
+    val bibleRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { BibleRepository(appContext) }
+    val remoteControlClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlClient() }
+    val remoteControlCommandExecutor by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlCommandExecutor() }
+    val desktopCommandReadiness by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { ExternalDesktopCommandReadiness() }
+    val desktopCommandConsumer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        ExternalDesktopCommandConsumer(desktopCommandReadiness)
+    }
+    val requestSyncMutex = Mutex()
+}

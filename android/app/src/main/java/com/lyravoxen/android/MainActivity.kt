@@ -152,7 +152,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
-        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) }
+        val appGraph = (application as LyravoxenApplication).graph
+        setContent { LyravoxenWorkspace(appGraph.libraryStore, powerSnapshot) }
     }
 
     override fun onStart() {
@@ -181,15 +182,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: DevicePowerSnapshot) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val appGraph = remember(context) {
+        (context.applicationContext as LyravoxenApplication).graph
+    }
     val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-    val settingsRepository = remember(context) { AndroidSettingsRepository(context) }
+    val settingsRepository = appGraph.settingsRepository
     val persistedSettings by produceState<com.lyravoxen.android.data.LyravoxenSettings?>(initialValue = null, settingsRepository) {
         settingsRepository.settings.collect { value = it }
     }
     var settingsLoaded by remember { mutableStateOf(false) }
-    val requestTokenVault = remember { RequestTokenVault(context) }
-    val remotePinVault = remember { RemoteControlPinVault(context) }
+    val requestTokenVault = appGraph.requestTokenVault
+    val remotePinVault = appGraph.remotePinVault
     var selected by rememberSaveable { mutableStateOf(Workspace.LIVE.name) }
     var light by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
@@ -224,21 +228,21 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var bibleBusy by remember { mutableStateOf(false) }
     var bibleBookIndex by remember { mutableIntStateOf(-1) }
     var chapterNumber by remember { mutableIntStateOf(1) }
-    val remote = remember { RemoteControlClient() }
-    val remoteCommandExecutor = remember { RemoteControlCommandExecutor() }
-    val requestStore = remember { CloudRequestStore(context) }
-    val preparedNextStore = remember { PreparedNextSongStore(context) }
-    val desktopCommandReadiness = remember { ExternalDesktopCommandReadiness() }
-    val desktopCommandConsumer = remember { ExternalDesktopCommandConsumer(desktopCommandReadiness) }
-    val offlineRequestStore = remember { OfflineRequestStore(context) }
+    val remote = appGraph.remoteControlClient
+    val remoteCommandExecutor = appGraph.remoteControlCommandExecutor
+    val requestStore = appGraph.cloudRequestStore
+    val preparedNextStore = appGraph.preparedNextSongStore
+    val desktopCommandReadiness = appGraph.desktopCommandReadiness
+    val desktopCommandConsumer = appGraph.desktopCommandConsumer
+    val offlineRequestStore = appGraph.offlineRequestStore
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
     var offlineUnavailableIds by remember { mutableStateOf(emptySet<String>()) }
     var offlineTtlDays by remember { mutableIntStateOf(14) }
     var offlineBusyId by remember { mutableStateOf("") }
     var offlinePlayingPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val requestClient = remember { CloudRequestsClient() }
-    val requestSyncMutex = remember { Mutex() }
+    val requestClient = appGraph.cloudRequestsClient
+    val requestSyncMutex = appGraph.requestSyncMutex
     var requestUrl by rememberSaveable { mutableStateOf(CloudRequestsClient.DEFAULT_BASE_URL) }
     var requestToken by remember { mutableStateOf("") }
     var requestHasLegacyPlaintext by remember { mutableStateOf(false) }
@@ -294,7 +298,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             else -> "Aguardando sincronização."
         }
     }
-    val bible = remember { BibleRepository(context) }
+    val bible = appGraph.bibleRepository
     val bibleVersions = remember(bible) {
         bible.availableVersions().map { DesktopBibleVersion(it.first, it.second) }
     }
