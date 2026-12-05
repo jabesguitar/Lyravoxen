@@ -18,7 +18,7 @@ object DesktopAppUsagePolicy {
         val normalized = packageName.trim()
         if (normalized.isEmpty()) return favoritePackages.distinct()
         return if (normalized in favoritePackages) favoritePackages.filterNot { it == normalized }
-        else (favoritePackages + normalized).distinct()
+        else (listOf(normalized) + favoritePackages).distinct()
     }
 
     fun orderByRecency(
