@@ -3053,3 +3053,11 @@ Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar
 Ledger integral em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.md`; cronologia completa em `MEMORIA_CONTINUA.md`; comando integral em `docs/COMANDO_RETOMADA_ATUAL.md`.
 
 Feature HEAD documental `6b32ab44e6c646f0953f9511f1cfeb594a77d228`. Feature CI #47541989216 e API36 #47541989252 SUCCESS. PR #15 P2-11 run #47542067340 SUCCESS, 279/279, APK SHA 932702c1... . PR #16 IPv6/MAC run #47542367475; PR #17 AppGraph latest SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e, runs #47542965994/#47543117160/#47543145556. Não parar por CI ativa; continuar em paralelo e auditar cada SHA. P0-03 incompleto até mover command loop/handlers para coordinator process-scoped. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.; P2-05B não aprovado.
+
+
+
+## Comando de execução contínua sem bloqueio — 05/12/2026
+
+Não pare o projeto por CI/branch ativa. Preserve cada run sem cancelá-lo nem alterar seu SHA; trabalhe em paralelo em branch independente e deixe pronto o próximo lote. Não faça push concorrente na mesma branch em validação. Use fila de execução com dependências; retome etapas dependentes assim que o resultado chegar. Regra antiga “não enviar código enquanto qualquer CI estiver ativa” revogada.
+
+Estado verificado: feature HEAD 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f; PR #15 P2-11 SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac, run #47546190506 IN_PROGRESS; PR #19 P0-03C SHA c4974a4aec33a500d31960efc03a06f0d895bdab, run #47546388367 IN_PROGRESS. PR #18 P0-03B #47544997754 SUCCESS, 273/273 e APK SHA eaf5d394.... Próxima tarefa: auditar ambos os runs e continuar em outra frente independente enquanto isso.
