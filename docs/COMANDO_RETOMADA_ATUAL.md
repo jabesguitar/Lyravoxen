@@ -73,3 +73,13 @@ PRÓXIMA AÇÃO IMEDIATA:
 - `PreparedNextSongStore.readAll()` também mascara corrupção com `getOrDefault(emptyList())` e `mapNotNull`; manter como lote separado depois do P2-05A, protegendo enqueue/remove/move e preservando JSON corrompido.
 - Contabilidade permanece global 59,75%; crédito funcional desta conversa 0,00 p.p.; meta +5,00 p.p. reais. Esta auditoria/documentação não recebe crédito. Não contar até todos os testes integrais e APK do mesmo SHA estarem confirmados.
 - Decisão pendente sem autorização: separar fila global Media3 de áudio associado à música individual. Não limpar `localAudioUris`, não alterar `startNewSong()`, não parar/limpar player ou apagar arquivos sem confirmação do usuário.
+
+
+
+## CI #440 aprovada / P2-06 e P2-05A lote A enviados — 05/12/2026
+
+- CI #440 / run 47530210032 / SHA 9af9332a15699777b976c37425112c872bb1eff2: SUCCESS integral. 175/175 unitários (32 XMLs) + 68/68 instrumentados (16 suítes) = 243/243; zero failures/errors/skipped. APK artifact 15937645759; ZIP 17.014.209 bytes, SHA-256 ZIP 6a00ae0e953ad01dff487ff60d2f046c5cd37a5dae520513f178a16ef4483571; APK interno 17.715.664 bytes, SHA-256 3b89ca6b11725f6b2883edb9e4dead33f5436d99271cd07ac62c93ba18988c0f; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact 15937142175, ZIP SHA-256 415862072cfb2949a4381efdb5986832e739fa584350709101ddd9fd2a57a0a8.
+- Commit funcional enviado: 625fa37bd68c64973f73faff887a314eb620792d. saveSong() agora libera a trava em finally. AndroidLibraryStore agora usa leitura estrita; corrupção bloqueia all/save/delete/export/merge sem alterar o JSON original. Implementados exportBackup/mergeBackup, mutex/IO, resultado added/updated/unchanged e merge que preserva local no empate. Testes unitários e instrumentados adicionados.
+- CI #441 / run 47531373655 / SHA 625fa37bd68c64973f73faff887a314eb620792d: IN_PROGRESS na última consulta; compile em andamento. Não enviar código Android até a conclusão.
+- Lote SAF preparado, não integrado: blob MainActivity c1252fc3a87f5f67fcd8159e7b60302e3c299d68 baseado no HEAD testado; CreateDocument/OpenDocument, ContentResolver em IO, feedback de cancelamento/erro/sucesso e botões em Letras. Depois da #441, conferir aplicabilidade ao HEAD e integrar com instrumentação.
+- Contabilidade permanece 59,75% global; P2-06 e P2-05A lote A não creditados até CI #441 integral + APK/hash do mesmo SHA. Meta desta conversa: +5,00 p.p. reais; documentação e commits não contam.
