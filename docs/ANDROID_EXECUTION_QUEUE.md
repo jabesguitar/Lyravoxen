@@ -141,3 +141,9 @@ Runs #47549547728 (SHA eb11e75) e #47549603262 (SHA ee9c013) falharam na etapa i
 ### Baseline de testes esperado após correção JUnit
 
 Baseline PR #19: 191 unitários +83 instrumentados=274. Lote A acrescenta 4 testes instrumentados (1 Graph/lifecycle, 1 Store/fresh install, 2 Service/cancelamento+corrupt catalog) sem novos unitários; expectativa após a correção JUnit: 191 unitários +87 instrumentados=278, zero failures/errors/skipped. A contagem efetiva será confirmada no run #47550293541 (SHA cf803e1); não usar expectativa como resultado.
+
+
+
+### Run anterior encerrado — 05/12/2026
+
+Run #47549593424 (SHA a846e9c) também terminou FAILURE na instrumentação, mesma causa JUnit não-void. Os runs #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013) são históricos encerrados com falha pela mesma assinatura de teste; as correções foram aplicadas em cf803e1. Runs #47549874988 (cd2fa7f) e #47549962870 (18843e2) ainda em andamento no último polling; o head corrigido é #47550293541 (cf803e1).
