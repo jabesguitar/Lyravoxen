@@ -9,6 +9,7 @@ import org.junit.Test
 class PhoneBoxLocationMonitorInstrumentedTest {
     @Test fun monitorPublishesInitialStateAndStopsIdempotently() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        PhoneBoxLocationStore(context).clear()
         val observed = mutableListOf<PhoneBoxLocationSnapshot>()
         val monitor = PhoneBoxLocationMonitor(context) { observed += it }
         try {
@@ -21,6 +22,7 @@ class PhoneBoxLocationMonitorInstrumentedTest {
             assertEquals(PhoneBoxLocationStatus.INTERNAL_ONLY, observed.last().status)
         } finally {
             monitor.close()
+            PhoneBoxLocationStore(context).clear()
         }
     }
 }

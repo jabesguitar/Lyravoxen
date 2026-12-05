@@ -2753,15 +2753,14 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 
 @Composable
 private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    var state by remember { mutableStateOf(store.probe()) }
     val monitor = remember(context) { PhoneBoxLocationMonitor(context) { state = it } }
     DisposableEffect(monitor) {
         monitor.start()
         onDispose { monitor.close() }
     }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
-    var state by remember { mutableStateOf(store.probe()) }
     val treePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
