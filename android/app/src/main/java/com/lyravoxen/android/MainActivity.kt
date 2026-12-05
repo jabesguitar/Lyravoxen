@@ -2683,6 +2683,10 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
         
+        PhoneBoxStoragePanel(fg = fg, surface = surface)
+    }
+}
+
 @Composable
 private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -2742,9 +2746,6 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
             color = Muted,
             fontSize = 10.sp
         )
-    }
-}
-PhoneBoxStoragePanel(fg = fg, surface = surface)
     }
 }
 
