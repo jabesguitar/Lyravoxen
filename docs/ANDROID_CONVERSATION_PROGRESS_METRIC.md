@@ -1009,3 +1009,13 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 
 - Requisito existente no roadmap, parcialmente implementado. Foram preparados Lote A (agregação de diagnóstico seguro) e Lote B (exportação SAF application/json) com matriz unitária/instrumentada em docs/ANDROID_COMPLETION_ROADMAP.md e docs/ANDROID_FUNCTIONAL_TEST_PLAN.md.
 - Nenhum peso individual foi pré-registrado e nenhum código foi iniciado para P2-11. Crédito: 0,00 p.p. Não usar esse planejamento para atingir a meta +5,00.
+
+
+## Auditoria e crédito — 05/12/2026
+
+- #446 aprovada no SHA `68e69510cef231c56919236535dcf4da5fdd669e`: 188 unitários + 81 instrumentados API35 = 269/269.
+- APK: 17.732.041 bytes; SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- API36 #1 aprovada: 4/4 instrumentados Android 16/API36; não extrapolar para teste físico de OEM.
+- Guardian é hardening sem peso funcional pré-registrado: nenhum ponto adicional.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta mínima +5,00.
+- P2-11 sem peso/crédito, PR draft #15; P2-05B proposto +2,50 p.p. segue sem aprovação explícita. Não implementar/contabilizar P2-05B antes de confirmação.
