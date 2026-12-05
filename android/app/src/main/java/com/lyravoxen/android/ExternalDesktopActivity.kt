@@ -169,7 +169,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         if (!isActivityStarted || isFinishing || isDestroyed) return
 
         frameHealthMonitor?.let { monitor ->
-            ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
+            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, monitor.start(window))
             return
         }
         if (frameMonitorStartRunnable != null) return
@@ -179,7 +179,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             if (isActivityStarted && !isFinishing && !isDestroyed) {
                 val monitor = frameHealthMonitor ?: FrameHealthMonitor().also { frameHealthMonitor = it }
                 val started = monitor.start(window)
-                ExternalDesktopSessionStore.setFrameMonitoringActive(started)
+                ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, started)
                 if (!started) {
                     monitor.close()
                     if (frameHealthMonitor === monitor) frameHealthMonitor = null
@@ -328,7 +328,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             }
         }
         frameHealthMonitor?.let { monitor ->
-            ExternalDesktopSessionStore.setFrameMonitoringActive(monitor.start(window))
+            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, monitor.start(window))
         }
     }
 
@@ -341,7 +341,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         trimEventsJob = null
         cancelPendingFrameMonitorStart()
         frameHealthMonitor?.stop()
-        ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, false)
         powerLease?.close()
         powerLease = null
         super.onStop()
@@ -427,7 +427,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             monitor.close()
         }
         frameHealthMonitor = null
-        ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, false)
         externalAudioController?.removeListener(audioListener)
         externalAudioController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }

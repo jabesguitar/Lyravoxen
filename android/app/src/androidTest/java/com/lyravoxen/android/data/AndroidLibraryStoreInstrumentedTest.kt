@@ -37,7 +37,9 @@ class AndroidLibraryStoreInstrumentedTest {
             url = "https://www.youtube.com/watch?v=AbCdEf12345",
             lyrics = "Primeira estrofe",
             updatedAt = 1L,
-            author = "Autor e compositor original"
+            author = "Autor e compositor original",
+            timingCuesMs = listOf(0L, 12_500L, -1L, 48_000L),
+            leadOffsetMs = 1_500L
         )
 
         val store = AndroidLibraryStore(context)
@@ -49,6 +51,8 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals(original.author, restored.author)
         assertEquals(original.url, restored.url)
         assertEquals(original.lyrics, restored.lyrics)
+        assertEquals(original.timingCuesMs, restored.timingCuesMs)
+        assertEquals(original.leadOffsetMs, restored.leadOffsetMs)
     }
 
     @Test
@@ -62,5 +66,7 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals("Canção antiga", restored.title)
         assertEquals("Intérprete", restored.artist)
         assertEquals("", restored.author)
+        assertEquals(emptyList<Long>(), restored.timingCuesMs)
+        assertEquals(0L, restored.leadOffsetMs)
     }
 }

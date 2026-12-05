@@ -201,4 +201,24 @@ class ExternalDesktopSessionStoreTest {
         }
     }
 
+
+    @Test
+    fun staleActivityCannotClearFrameLeaseOwnedByNewerDisplay() {
+        try {
+            ExternalDesktopSessionStore.markActivityOpened(41)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(41, true)
+            ExternalDesktopSessionStore.markActivityOpened(42)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(42, true)
+
+            ExternalDesktopSessionStore.setFrameMonitoringActive(41, false)
+
+            assertEquals(42, ExternalDesktopSessionStore.activeDisplayId)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+        }
+    }
+
 }

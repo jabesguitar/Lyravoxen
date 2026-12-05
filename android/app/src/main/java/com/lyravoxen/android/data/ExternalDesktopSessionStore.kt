@@ -40,6 +40,10 @@ object ExternalDesktopSessionStore {
         frameMonitoringActive = active
     }
 
+    fun setFrameMonitoringActive(displayId: Int, active: Boolean) {
+        if (activeDisplayId == displayId) frameMonitoringActive = active
+    }
+
     fun markUserDismissed() {
         userDismissed = true
     }
@@ -60,6 +64,7 @@ object ExternalDesktopSessionStore {
     fun markActivityOpened(displayId: Int) {
         pendingDisplayId = null
         activeDisplayId = displayId
+        frameMonitoringActive = false
     }
 
     fun markActivityClosed(displayId: Int) {

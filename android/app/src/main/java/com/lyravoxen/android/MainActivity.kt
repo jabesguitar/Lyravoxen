@@ -77,6 +77,8 @@ import com.lyravoxen.android.data.RequestTokenVault
 import com.lyravoxen.android.data.RemoteControlPinVault
 import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
+import com.lyravoxen.android.data.AudioQueueRestorePolicy
+import com.lyravoxen.android.data.LyricTimingPolicy
 import com.lyravoxen.android.data.CloudRequestStore
 import com.lyravoxen.android.data.CloudRequestsClient
 import com.lyravoxen.android.data.RequestSyncPolicy
@@ -186,6 +188,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var lyrics by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
     var currentBlock by rememberSaveable { mutableIntStateOf(0) }
+    var lyricCueTimesMs by remember { mutableStateOf(emptyList<Long>()) }
+    var lyricLeadOffsetMs by rememberSaveable { mutableStateOf(0L) }
+    var currentAudioPositionMs by remember { mutableStateOf(0L) }
     var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
     var savedSongs by remember { mutableStateOf(emptyList<SavedSong>()) }
     var busy by remember { mutableStateOf(false) }
@@ -349,6 +354,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     if (uri.isNotBlank()) {
                         localAudioCurrentUri = uri
                         localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
+                        currentAudioPositionMs = localAudioPositionMs
                         localAudioWasPlaying = isPlaying
                         val position = localAudioPositionMs
                         scope.launch { settingsRepository.updateLocalAudioPosition(uri, position, isPlaying) }
@@ -363,16 +369,43 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     if (uri.isNotBlank()) {
                         localAudioCurrentUri = uri
                         localAudioPositionMs = 0L
+                        currentAudioPositionMs = 0L
                         localAudioWasPlaying = audioPlaying
                         scope.launch { settingsRepository.updateLocalAudioPosition(uri, 0L, audioPlaying) }
                     }
                     refreshLocalQueueTitles(controller)
+                }
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int
+                ) {
+                    val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+                    val position = newPosition.positionMs.coerceAtLeast(0L)
+                    currentAudioPositionMs = position
+                    localAudioPositionMs = position
+                    if (uri.isNotBlank()) {
+                        localAudioCurrentUri = uri
+                        localAudioWasPlaying = controller.isPlaying
+                        scope.launch {
+                            settingsRepository.updateLocalAudioPosition(uri, position, controller.isPlaying)
+                        }
+                    }
+                    val blocks = splitStanzas(lyrics)
+                    val activeBlock = LyricTimingPolicy.activeBlock(
+                        lyricCueTimesMs, position, blocks.size, lyricLeadOffsetMs
+                    )
+                    if (activeBlock != null && activeBlock != currentBlock) {
+                        currentBlock = activeBlock
+                        projectedText = blocks.getOrNull(activeBlock).orEmpty()
+                    }
                 }
             }
             controller.addListener(listener)
             audioPlaying = controller.isPlaying
             currentAudioTrack = controller.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
             localAudioCurrentUri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
+            currentAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
             refreshLocalQueueTitles(controller)
             onDispose { controller.removeListener(listener) }
         }
@@ -394,6 +427,25 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             }
         }, ContextCompat.getMainExecutor(context))
     }
+    LaunchedEffect(audioController, audioPlaying, lyrics, lyricCueTimesMs, lyricLeadOffsetMs) {
+        val controller = audioController ?: return@LaunchedEffect
+        while (audioPlaying) {
+            val position = controller.currentPosition.coerceAtLeast(0L)
+            // Keep lyric transitions responsive while limiting broad Compose recomposition
+            // to four UI clock updates per second on lower-end phones.
+            if (position / 250L != currentAudioPositionMs / 250L) {
+                currentAudioPositionMs = position
+            }
+            val activeBlock = LyricTimingPolicy.activeBlock(
+                lyricCueTimesMs, position, splitStanzas(lyrics).size, lyricLeadOffsetMs
+            )
+            if (activeBlock != null && activeBlock != currentBlock) {
+                currentBlock = activeBlock
+                projectedText = splitStanzas(lyrics).getOrNull(activeBlock).orEmpty()
+            }
+            delay(100)
+        }
+    }
     LaunchedEffect(audioController, audioPlaying) {
         val controller = audioController ?: return@LaunchedEffect
         while (audioPlaying) {
@@ -402,6 +454,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             if (uri.isNotBlank()) {
                 localAudioCurrentUri = uri
                 localAudioPositionMs = controller.currentPosition.coerceAtLeast(0L)
+                currentAudioPositionMs = localAudioPositionMs
                 localAudioWasPlaying = true
                 settingsRepository.updateLocalAudioPosition(uri, localAudioPositionMs, wasPlaying = true)
             }
@@ -422,16 +475,19 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             localAudioQueueTitles = emptyList()
         } else if (controller != null && uris.isNotEmpty() && !queueAlreadyMatches) {
             runCatching {
-                val savedIndex = uris.indexOf(localAudioCurrentUri)
-                val restoredIndex = savedIndex.takeIf { it >= 0 } ?: 0
-                val restoredPosition = if (savedIndex >= 0) localAudioPositionMs else 0L
+                val restorePlan = AudioQueueRestorePolicy.resolve(
+                    uris, localAudioCurrentUri, localAudioPositionMs, localAudioWasPlaying
+                ) ?: return@runCatching
                 controller.setMediaItems(
-                    uris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) },
-                    restoredIndex,
-                    restoredPosition
+                    restorePlan.mediaUris.map { buildLocalAudioMediaItem(context, Uri.parse(it)) },
+                    restorePlan.startIndex,
+                    restorePlan.startPositionMs
                 )
+                localAudioPositionMs = restorePlan.startPositionMs
+                currentAudioPositionMs = restorePlan.startPositionMs
+                localAudioWasPlaying = restorePlan.resumePlayback
                 controller.prepare()
-                if (localAudioWasPlaying && savedIndex >= 0) controller.play()
+                if (restorePlan.resumePlayback) controller.play()
             }
         } else if (controller == null) {
             refreshLocalQueueTitles(null)
@@ -560,6 +616,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         localAudioWasPlaying = false
         currentAudioTrack = ""
         currentBlock = 0
+        lyricCueTimesMs = LyricTimingPolicy.normalize(song.timingCuesMs, splitStanzas(song.lyrics).size)
+        lyricLeadOffsetMs = LyricTimingPolicy.normalizeLeadOffset(song.leadOffsetMs)
+        currentAudioPositionMs = 0L
         projectedText = splitStanzas(song.lyrics).firstOrNull().orEmpty()
         scope.launch {
             settingsRepository.updateLocalAudioQueue(localAudioUris, localAudioName)
@@ -1089,10 +1148,34 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
+    fun markCurrentLyricCue() {
+        val count = splitStanzas(lyrics).size
+        if (count == 0 || currentBlock !in 0 until count) return
+        val position = audioController?.currentPosition?.coerceAtLeast(0L) ?: currentAudioPositionMs.coerceAtLeast(0L)
+        currentAudioPositionMs = position
+        localAudioPositionMs = position
+        val cues = LyricTimingPolicy.normalize(lyricCueTimesMs, count).toMutableList()
+        cues[currentBlock] = position
+        lyricCueTimesMs = cues
+        remoteStatus = "Tempo do bloco " + (currentBlock + 1) + " marcado em " + LyricTimingPolicy.formatTimestamp(position) + "."
+    }
+
+    fun clearLyricCues() {
+        lyricCueTimesMs = List(splitStanzas(lyrics).size) { -1L }
+    }
+
     fun saveSong(audioUris: String) {
         val id = extractVideoId(url).ifBlank { "local-" + System.currentTimeMillis() }
         scope.launch {
-            runCatching { store.save(SavedSong(id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author)) }
+            runCatching {
+                store.save(
+                    SavedSong(
+                        id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author,
+                        LyricTimingPolicy.normalize(lyricCueTimesMs, splitStanzas(lyrics).size),
+                        LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs)
+                    )
+                )
+            }
                 .onSuccess { savedSongs = store.all(); remoteStatus = "Música salva na biblioteca local." }
                 .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
         }
@@ -1137,7 +1220,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 remoteStatus, busy, { send("state") }, { send("live") },
                                 { command, arg -> send(command, arg) },
                                 title, { title = it }, artist, { artist = it }, author, { author = it },
-                                url, { url = it }, lyrics, { lyrics = it },
+                                url, { url = it }, lyrics, { value ->
+                                    if (lyrics != value) {
+                                        lyrics = value
+                                        lyricCueTimesMs = emptyList()
+                                        currentBlock = 0
+                                        projectedText = splitStanzas(value).firstOrNull().orEmpty()
+                                    }
+                                },
                                 { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                                 savedSongs, { song -> loadSavedSong(song) },
                                 { song -> deleteSavedSong(song) },
@@ -1178,6 +1268,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 audioAutoAdvance = audioAutoAdvance,
                                 onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
                                 audioPlaybackStatus = audioPlaybackStatus,
+                                lyricCueTimesMs = lyricCueTimesMs,
+                                currentAudioPositionMs = currentAudioPositionMs,
+                                lyricLeadOffsetMs = lyricLeadOffsetMs,
+                                onMarkLyricCue = { markCurrentLyricCue() },
+                                onClearLyricCues = { clearLyricCues() },
+                                onLyricLeadOffsetChange = { lyricLeadOffsetMs = LyricTimingPolicy.normalizeLeadOffset(it) },
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1410,7 +1506,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                         MainPanel(selected, wide, fg, surface, accent, address, { address = it; saveSettings() },
                             pin, { pin = it; pinEdited = true; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                             { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it }, author, { author = it },
-                            url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                            url, { url = it }, lyrics, { value ->
+                                    if (lyrics != value) {
+                                        lyrics = value
+                                        lyricCueTimesMs = emptyList()
+                                        currentBlock = 0
+                                        projectedText = splitStanzas(value).firstOrNull().orEmpty()
+                                    }
+                                }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                             savedSongs, { song -> loadSavedSong(song) },
                             { song -> deleteSavedSong(song) }, search, { search = it },
                             currentBlock, { idx, block -> currentBlock = idx; projectedText = block;  },
@@ -1435,6 +1538,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 audioAutoAdvance = audioAutoAdvance,
                                 onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
                                 audioPlaybackStatus = audioPlaybackStatus,
+                                lyricCueTimesMs = lyricCueTimesMs,
+                                currentAudioPositionMs = currentAudioPositionMs,
+                                lyricLeadOffsetMs = lyricLeadOffsetMs,
+                                onMarkLyricCue = { markCurrentLyricCue() },
+                                onClearLyricCues = { clearLyricCues() },
+                                onLyricLeadOffsetChange = { lyricLeadOffsetMs = LyricTimingPolicy.normalizeLeadOffset(it) },
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1506,7 +1615,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     MainPanel(selected, false, fg, surface, accent, address, { address = it; saveSettings() },
                         pin, { pin = it; pinEdited = true; saveSettings() }, remoteStatus, busy, { send("state") }, { send("live") },
                         { command, arg -> send(command, arg) }, title, { title = it }, artist, { artist = it }, author, { author = it },
-                        url, { url = it }, lyrics, { lyrics = it }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                        url, { url = it }, lyrics, { value ->
+                                    if (lyrics != value) {
+                                        lyrics = value
+                                        lyricCueTimesMs = emptyList()
+                                        currentBlock = 0
+                                        projectedText = splitStanzas(value).firstOrNull().orEmpty()
+                                    }
+                                }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
                         savedSongs, { song -> loadSavedSong(song) },
                         { song -> deleteSavedSong(song) }, search, { search = it },
                         currentBlock, { idx, block -> currentBlock = idx; projectedText = block }, projectedText,
@@ -1531,6 +1647,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 audioAutoAdvance = audioAutoAdvance,
                                 onToggleAudioAutoAdvance = { toggleAudioAutoAdvance() },
                                 audioPlaybackStatus = audioPlaybackStatus,
+                                lyricCueTimesMs = lyricCueTimesMs,
+                                currentAudioPositionMs = currentAudioPositionMs,
+                                lyricLeadOffsetMs = lyricLeadOffsetMs,
+                                onMarkLyricCue = { markCurrentLyricCue() },
+                                onClearLyricCues = { clearLyricCues() },
+                                onLyricLeadOffsetChange = { lyricLeadOffsetMs = LyricTimingPolicy.normalizeLeadOffset(it) },
                                 requestContent = { RequestsScreen(
                                 fg = fg, surface = surface, accent = accent,
                                 serviceUrl = requestUrl, onServiceUrl = { requestUrl = it },
@@ -1614,13 +1736,20 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     audioRepeatMode: Int = Player.REPEAT_MODE_OFF, onCycleRepeatMode: () -> Unit = {},
     audioAutoAdvance: Boolean = true, onToggleAudioAutoAdvance: () -> Unit = {},
     audioPlaybackStatus: String = "",
+    lyricCueTimesMs: List<Long> = emptyList(),
+    currentAudioPositionMs: Long = 0L,
+    lyricLeadOffsetMs: Long = 0L,
+    onMarkLyricCue: () -> Unit = {},
+    onClearLyricCues: () -> Unit = {},
+    onLyricLeadOffsetChange: (Long) -> Unit = {},
     requestContent: (@Composable () -> Unit)? = null,
     offlineLibraryContent: (@Composable () -> Unit)? = null) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
-            queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus)
+            queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus,
+            lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange)
         Workspace.NEXT -> NextScreen(wide, fg, surface, accent, search, onSearch, onCommand)
         Workspace.BIBLE -> BibleScreen(wide, fg, surface, accent, bibleBooks, bibleVersion, onVersion, bibleReference,
             onBibleReference, bibleChapter, bibleStatus, onLoadBooks, onLoadChapter, bibleBookIndex, chapterNumber, onBookStep, onChapterStep, onCommand)
@@ -1682,7 +1811,9 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     localAudioName: String, currentAudioTrack: String, audioPlaying: Boolean, audioQueueCount: Int,
     queueItems: List<String>, onAddAudio: () -> Unit, onRemoveAudio: (Int) -> Unit,
     onMoveAudio: (Int, Int) -> Unit, audioRepeatMode: Int, onCycleRepeatMode: () -> Unit,
-    audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String) {
+    audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String,
+    lyricCueTimesMs: List<Long>, currentAudioPositionMs: Long, lyricLeadOffsetMs: Long,
+    onMarkLyricCue: () -> Unit, onClearLyricCues: () -> Unit, onLyricLeadOffsetChange: (Long) -> Unit) {
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1711,6 +1842,25 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
                 onRemoveAudio = onRemoveAudio,
                 onMoveAudio = onMoveAudio
             )
+        }
+        CardPanel(surface) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Áudio " + LyricTimingPolicy.formatTimestamp(currentAudioPositionMs), color = fg, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Text("Antecipar " + (LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs) / 1000f) + "s", color = accent, fontSize = 11.sp)
+            }
+            Slider(
+                value = LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs).toFloat(),
+                onValueChange = { onLyricLeadOffsetChange(it.toLong()) },
+                valueRange = 0f..3_000f,
+                steps = 5,
+                modifier = Modifier.fillMaxWidth().height(28.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = onMarkLyricCue, modifier = Modifier.weight(1f)) { Text("Marcar bloco " + (currentBlock + 1)) }
+                OutlinedButton(onClick = onClearLyricCues, modifier = Modifier.weight(1f)) { Text("Limpar tempos") }
+            }
+            val marked = lyricCueTimesMs.count { it >= 0L }
+            Text(marked.toString() + "/" + blocks.size + " blocos com tempo marcado", color = Muted, fontSize = 10.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
