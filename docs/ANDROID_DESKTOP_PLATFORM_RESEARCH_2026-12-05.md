@@ -275,3 +275,19 @@ Open source:
 - HyperDroid: https://github.com/windows-ui/HyperDroid
 
 **Importante:** esta pesquisa identifica possibilidades, não garante que cada aparelho suporte todos os recursos. O código deve selecionar backend por capabilities e provar cada caminho com testes reais.
+
+
+## 12. Auditoria complementar — libtaskbar e targetSdk 36
+
+### libtaskbar
+Documentação: https://github.com/farmerbb/libtaskbar
+
+A biblioteca declara tamanho inferior a 0,5 MB e integração para launchers de terceiros no Android 10+, mas exige que o app seja o launcher padrão e que o usuário habilite opções de desenvolvedor como "Enable freeform windows" e "Force desktop mode", com reboot. Também adiciona `SYSTEM_ALERT_WINDOW` e `PACKAGE_USAGE_STATS`, além de dependências AndroidX/AppCompat/Material.
+
+Decisão: não adicionar automaticamente ao APK principal. Fazer um spike isolado para testar compatibilidade com Compose/AGP 9.1, targetSdk35/36, permissões especiais, launcher role e comportamento em aparelhos da matriz. Só integrar se não conflitar com o DesktopWorkspace, com a UI aprovada ou com o perfil Lite. A API desktop nativa do Android 16 QPR3 tem prioridade em dispositivos compatíveis.
+
+### Target SDK 36
+A documentação de comportamento do Android 16 esclarece que apps que target API36 têm restrições de orientação, aspect ratio e resizability ignoradas em displays >=600dp, com exceções para jogos e opção temporária de opt-out. Isso afeta o próprio Lyravoxen e precisa de regressão completa da UI em janelas pequenas/grandes, câmera/preview, editor de letras, Bíblia, pedidos e modo retrato do telefone.
+
+Plano: criar branch/lote isolado de compatibilidade targetSdk36. Não alterar targetSdk35 do Lote B enquanto o CI offline está em execução. Preservar minSdk23. Executar testes em emuladores sw600dp e phones <600dp, mais displays externos reais.
+Referência: https://developer.android.com/about/versions/16/behavior-changes-16
