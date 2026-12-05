@@ -159,3 +159,9 @@ Run #47550293541 (SHA `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`) passou setup J
 ### Worker WorkManager integrado ao serviço único — 05/12/2026
 
 Auditoria encontrou que `OfflineRequestCleanupWorker` ainda instanciava `OfflineRequestStore(applicationContext)`, criando lock independente e não atualizando StateFlow. Corrigido no PR #20: Worker agora acessa `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`; `OfflineRequestStore.refreshResult()` retorna cópias + contagem de expirados removidos na mesma transação; snapshot inclui `expiredRemovedCount`; Worker retorna essa contagem em outputData. Testes instrumentados confirmam instalação nova (0 removidos), remoção de expirado (1 removido) e snapshot do mesmo Application graph. Commits: Store `32d7957`, service `94add91`, worker `306a4f3`, worker tests `06a597b` + assertion fresh install `6c6151c`. Runs #47550658081 (94add91) e #47550665793 (06a597b) em andamento; head atual PR20 `6c6151cc150a85e76ed8bb46eab387a147f06b81`, aguardar run desse SHA.
+
+
+
+### CI do head integrado 6c6151c — 05/12/2026
+
+Run #47550686545 iniciou para o head atual `6c6151cc150a85e76ed8bb46eab387a147f06b81`, ainda em compilação no último polling. Runs #47550658081 (94add91) e #47550665793 (06a597b) validam commits intermediários e permanecem preservados. Run #47550293541 (cf803e1) ainda estava em instrumentação. Aguardar #47550686545 para resultado do Worker integrado.
