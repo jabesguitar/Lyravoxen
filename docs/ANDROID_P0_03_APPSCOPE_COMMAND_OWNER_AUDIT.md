@@ -1,0 +1,86 @@
+# P0-03 — Auditoria de independência da área de trabalho externa
+
+Data: 05/12/2026  
+Branch isolada: `draft/android-p0-03-appscope-command-owner-audit`  
+Base funcional/documental: `5658f07682eb477c530e890fd06f80ea5d266360`
+
+## Objetivo do requisito do usuário
+
+A área de trabalho externa do Lyravoxen deve continuar útil mesmo quando a Activity principal do telefone for destruída, recriada ou ficar indisponível. O modo externo pertence ao Android e não deve depender de Windows, Holyrics ou Rollerix. Deve preservar o único player Media3/MediaSession.
+
+## Estado observado no código atual
+
+### O que já existe
+- `DesktopRepository` é um StateFlow process-scoped com estado de workspace, áudio, Bíblia, Pedidos, Offline e remoto.
+- `ExternalDesktopSessionStore` é uma facade de sessão e compartilha o mesmo StateFlow.
+- `ExternalDesktopActivity` é independente como Activity e consome snapshots de `DesktopRepository`.
+- `ExternalDesktopActivity` conecta um `MediaController` ao `LocalAudioService` existente; não cria outro ExoPlayer nem outra MediaSession.
+- `ExternalDesktopActionBus` separa ações de navegação de comandos com envelope/claim/release/complete e ACK após o Job do handler.
+- O bus já tem comandos para pedidos, próxima música/fila, biblioteca offline, Bíblia e controle remoto.
+
+### Bloqueador ainda visível
+- O consumidor de comandos e os handlers concretos ainda são iniciados dentro do `LaunchedEffect(Unit)` da composição da MainActivity.
+- Os handlers consultam listas e estados Compose locais (`requests`, `offlineCopies`, `bibleBooks`, status/busy e funções de tela) e dependem de stores/clientes capturados pela MainActivity.
+- A Activity externa não é dona do processamento dos comandos; ela publica comandos e aguarda a MainActivity consumi-los.
+- Se MainActivity apenas entrar em STOPPED, a composição pode continuar ativa e o consumidor pode continuar vivo; isso não equivale a independência. Se MainActivity for destruída enquanto ExternalDesktopActivity permanece, o consumidor e as dependências locais podem desaparecer.
+- Portanto, o requisito “Activity externa continua após a principal ser destruída” não está comprovado pelo desenho atual.
+
+## Arquitetura proposta para o próximo lote
+
+Criar um grafo manual de dependências no escopo do processo usando apenas `applicationContext`, sem adicionar framework DI desnecessário:
+
+1. `LyravoxenApplication` (ou inicializador equivalente) cria uma única instância de `LyravoxenAppGraph`.
+2. `LyravoxenAppGraph` mantém os stores/repositories já existentes: `AndroidLibraryStore`, `CloudRequestStore`, `OfflineRequestStore`, `PreparedNextSongStore`, `BibleRepository`, vaults Keystore e executor remoto. Reutilizar instâncias e formatos; não criar cópias paralelas dos dados.
+3. `DesktopCommandCoordinator` é process-scoped e consome `ExternalDesktopActionBus` independentemente de qualquer Activity. Move os handlers e readiness para serviços/repos que não capturem composables, Views, Activity ou Context não-app.
+4. `DesktopRepository` publica estados por domínio após leitura/commit bem-sucedido; handlers retornam `Job`/resultado explícito e só confirmam envelope após operação terminar.
+5. `MainActivity` e `ExternalDesktopActivity` tornam-se clientes de `DesktopRepository.state` e despacham comandos. Podem ser destruídas/recriadas sem perder o consumidor do processo.
+6. SAF Activity Result continua sendo responsabilidade da Activity que abriu o picker; o processo recebe somente resultado serializável/URI e persiste permissões quando aplicável. Nunca guardar lambda de callback ou Activity no singleton.
+7. O player permanece exclusivamente em `LocalAudioService` e MediaSession única; o coordenador usa APIs de player já existentes, sem instanciar player.
+
+## Semântica e riscos
+- Manter a garantia atual de entrega at-least-once durante a vida do processo; não prometer exactly-once ou recuperação após process death sem persistência adicional.
+- Operações não idempotentes precisam de chave de deduplicação persistente ou desenho naturalmente idempotente antes de mover o handler.
+- Nunca ACK se o Job falhar ou for cancelado; liberar claim para reentrega.
+- Readiness deve ser publicada pelos próprios repositories depois de leitura estrita bem-sucedida. Erro de catálogo não pode desbloquear comandos com lista vazia.
+- Erros devem ser estados de domínio, não mensagens guardadas apenas em Compose.
+- Nunca apagar áudio/arquivo ou alterar fila Media3 como efeito colateral de atualização de workspace.
+- Não mover launchers SAF para singleton; picker é Activity-scoped.
+
+## Lotes e gates propostos
+
+### Lote A — processo e estado independente
+- Criar `LyravoxenAppGraph`/inicialização de processo.
+- Mover criação de stores e `DesktopCommandCoordinator` para esse grafo.
+- Coordenador inicia uma única vez, cancela apenas no fim do processo e não depende de lifecycle STARTED da MainActivity.
+- Manter bus atual, readiness e semântica de ACK.
+- Testes unitários: inicialização única; readiness estrita; cancelamento libera claim; falha não ACK; concorrência; reentrega.
+- Instrumentação: destruir MainActivity mantendo ExternalDesktopActivity viva; confirmar que o comando é processado e estado atualizado.
+
+### Lote B — migrar handlers por domínio
+- Primeiro Pedidos e Biblioteca Offline: abrir/prepare/add/save offline/play/remove/refresh; stores existentes e resultados explícitos.
+- Depois Bíblia: carregar livros/capítulos/versões.
+- Depois controle remoto: readiness, token/PIN vault, execução e ACK.
+- Migrar estados busy/status/listas para `DesktopRepository`; nenhuma UI pode ser a única proprietária de estado usado por outra Activity.
+- Testes instrumentados para cada comando, Activity recriada, operação em andamento, erro/cancelamento e idempotência.
+- Validar playback contínuo e fila no mesmo MediaSession.
+
+## Matriz de aceitação
+- [ ] MainActivity destruída; ExternalDesktopActivity permanece e recebe novo estado.
+- [ ] MainActivity recriada; não inicia segundo consumidor nem duplica comandos.
+- [ ] Pedidos externos abrem/adicionam/preparam/salvam sem depender de listas Compose antigas.
+- [ ] Offline play/remove/refresh operam no mesmo catálogo e preservam arquivos em falha de readback.
+- [ ] Bíblia carrega e troca versão com MainActivity destruída.
+- [ ] Remote control aguarda readiness e não confirma comando antes do ACK real.
+- [ ] CancellationException propaga; envelope é liberado, não perdido.
+- [ ] Nenhum Activity/Context de UI/lambda Compose armazenado no grafo process-scoped.
+- [ ] Um único LocalAudioService/MediaSession/ExoPlayer; áudio não interrompe ao recriar Activities.
+- [ ] CI unitária + instrumentada API35; teste adicional API36 onde aplicável; APK do mesmo SHA e hash/ABIs verificados.
+- [ ] Homologação física separada: monitor/adapter compatível, hot-plug, retorno do app e aparelho de baixo desempenho.
+
+## Limites explícitos
+- Emulador não comprova DP Alt Mode, HDMI/VGA, DisplayLink, compatibilidade por modelo/variante nem comportamento OEM.
+- Não inferir saída de vídeo apenas de USB-C ou USB Host.
+- Não declarar DeX completo até MainPanel/telas interativas compartilhadas, lifecycle, comandos e hardware físico passarem pelos gates.
+
+## Estado e autorização
+Este documento é auditoria/preparação do próximo fluxo, não implementação nem aprovação de merge. Não tem peso percentual pré-registrado e não recebe crédito. O PR #15/P2-11 permanece a etapa em andamento; não misturar os dois escopos no mesmo PR.
