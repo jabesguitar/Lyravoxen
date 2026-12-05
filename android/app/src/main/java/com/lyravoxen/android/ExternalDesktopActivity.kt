@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -55,6 +56,7 @@ import com.lyravoxen.android.data.InstalledAppCatalogPolicy
 import com.lyravoxen.android.data.DesktopAppUsageStore
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
+import com.lyravoxen.android.data.DesktopWindowingCapabilityReader
 import java.io.Closeable
 
 /**
@@ -72,6 +74,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
+    private var windowingStatus by mutableStateOf("")
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
     private val appUsageStore by lazy { DesktopAppUsageStore(applicationContext) }
     private val appUsagePreferences by lazy { getSharedPreferences(DesktopAppUsageStore.PREFERENCES_NAME, MODE_PRIVATE) }
@@ -341,9 +344,10 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             MaterialTheme {
                 DesktopWorkspace(
                     snapshot = snapshot.copy(
-                        status = connectedInputDevices.takeIf { it.isNotEmpty() }
-                            ?.joinToString(separator = " · ") { it.shortLabel }
-                            ?: snapshot.status
+                        status = listOf(
+                            connectedInputDevices.takeIf { it.isNotEmpty() }?.joinToString(separator = " · ") { it.shortLabel },
+                            windowingStatus
+                        ).filterNot { it.isNullOrBlank() }.joinToString(separator = " · ").ifBlank { snapshot.status }
                     ),
                     onSection = ::selectSection,
                     onBlockStep = ::stepBlock,
@@ -384,6 +388,25 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshWindowingStatus()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        refreshWindowingStatus()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        refreshWindowingStatus()
+    }
+
+    private fun refreshWindowingStatus() {
+        windowingStatus = DesktopWindowingCapabilityReader.read(this, externalDisplayId).summary
     }
 
     override fun onStart() {
