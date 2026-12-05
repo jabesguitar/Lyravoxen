@@ -3145,3 +3145,13 @@ Falhas em #47549547728 e #47549603262 identificaram método @Test com retorno n�
 ## Atualização — Lote A P0-03D validado — 05/12/2026
 
 PR #20 draft, head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 279/279. APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. PR não foi mesclado. Próximo lote preparado B Save/Import; requer autorização explícita. Comando completo em docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+## Retomada 05/12/2026 — Lyravoxen Android P0-03D
+
+PR #20 segue OPEN/DRAFT em `draft/android-p0-03d-offline-refresh`, HEAD `c4896501dc31ddde515871a852c3291b59e9a819`. CI #47551640067 SUCCESS: 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped. APK 17.748.456 bytes, SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a/armeabi-v7a/x86/x86_64; artifacts APK #15946530581 e reports #15945608576. Não mergear.
+
+Lote B Save/Import tem plano de testes revisado, mas precisa autorização explícita antes do primeiro commit de código. Auditar SAF persistable grant, validar redirects HTTPS, streaming/MIME/size, SHA-256, TTL 7/14/30, atomicidade, recuperação, idempotência, pedido original, StateFlow e um único OfflineRequestStore. Lotes C/D ficam dependentes de B e devem reutilizar única Media3/MediaSession, sem segundo ExoPlayer. Não alterar main/Windows, não remover assertions, preservar runs antigos, minSdk23/JDK17/Kotlin Compose. O mockup visual DeX criado nesta sessão é apenas proposta: ondas azuis e verde-água suaves, dock, painel central e preview de projeção; aguarda avaliação. Nenhum teste em hardware físico foi alegado.
