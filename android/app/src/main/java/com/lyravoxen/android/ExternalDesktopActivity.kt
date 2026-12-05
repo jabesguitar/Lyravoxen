@@ -51,6 +51,7 @@ import com.lyravoxen.android.data.DesktopPerformanceTier
 import com.lyravoxen.android.data.DesktopLaunchableApp
 import com.lyravoxen.android.data.InstalledAppCatalog
 import com.lyravoxen.android.data.InstalledAppCatalogPolicy
+import com.lyravoxen.android.data.DesktopAppUsageStore
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import java.io.Closeable
@@ -71,6 +72,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var powerLease: Closeable? = null
     private var externalDisplayId: Int = Display.INVALID_DISPLAY
     private val appCatalog by lazy { InstalledAppCatalog(applicationContext) }
+    private val appUsageStore by lazy { DesktopAppUsageStore(applicationContext) }
     private var appIconCache: DesktopAppIconCache? = null
     private var appIconCacheTier: DesktopPerformanceTier? = null
     private var appIconCacheConcurrency: Int = -1
@@ -160,7 +162,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                 val apps = result.getOrDefault(emptyList())
                 // Publish the catalog before any icon decoding: the app list must never wait
                 // for PREMIUM preloading to finish before it becomes visible and interactive.
-                installedApps = apps
+                installedApps = appUsageStore.orderByRecency(apps)
                 appsLoaded = result.isSuccess
                 appsLoading = false
                 if (result.isFailure) {
@@ -359,8 +361,11 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     } == true,
                     onLaunchApp = { app ->
                         appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
-                            ExternalDisplayLaunchResult.LAUNCHED ->
+                            ExternalDisplayLaunchResult.LAUNCHED -> {
+                                appUsageStore.recordLaunch(app.packageName)
+                                installedApps = appUsageStore.orderByRecency(installedApps)
                                 "Abrindo ${app.label}. O Android controla as janelas e a alternância entre aplicativos."
+                            }
                             ExternalDisplayLaunchResult.UNSUPPORTED ->
                                 "Este aparelho não oferece lançamento de aplicativos em tela externa. O modo de apresentação continua disponível."
                             ExternalDisplayLaunchResult.BLOCKED ->
