@@ -84,3 +84,9 @@ Cada lote tem CI própria, SHA imutável, XMLs, APK e hash. A CI de um lote não
 Auditoria do `OfflineRequestCleanupWorker` encontrou que ele instanciava `OfflineRequestStore(applicationContext)` fora do AppGraph. Isso criava lock independente e não publicava StateFlow. O PR #20 corrigiu: Worker chama o mesmo `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`. `OfflineRequestStore.refreshResult()` retorna cópias e contagem de expirados removidos no mesmo lock; snapshot inclui `expiredRemovedCount`.
 
 Teste adicional (OFF-REFRESH-15): WorkManager em instalação nova retorna SUCCESS com removed_count=0 sem criar pasta/catálogo e publica snapshot no serviço do Application graph. Teste OFF-REFRESH-16: Worker remove exatamente um arquivo expirado íntegro, retorna removed_count=1 e o mesmo StateFlow passa a excluir o item. Este ponto estende a matriz original de 14 para 16 cenários.
+
+
+
+## Resultado final da implementação — 05/12/2026
+
+Os 16 cenários da matriz foram implementados/validados por CI em conjunto com testes existentes. PR #20 head c4896501dc31ddde515871a852c3291b59e9a819; run #47551640067 SUCCESS. Total suíte: 191 unitários +88 instrumentados API35=279/279, zero failures/errors/skipped. Inclui Worker fresh install, expiração e catálogo corrompido com preservação byte a byte; Activity recreation, cancelamento do waiter, concorrência e I/O fora da main thread. APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. PR permanece draft e não mesclado; validação em emulador API35, não hardware físico.
