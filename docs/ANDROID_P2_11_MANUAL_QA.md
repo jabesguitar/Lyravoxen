@@ -41,3 +41,9 @@ Pendente até execução manual pelo usuário em aparelhos reais. CI API35 não 
 ### Cópia para área de transferência
 - Usar **Copiar diagnóstico seguro** e colar em editor local; confirmar que o texto copiado é o mesmo schema allow-listed do arquivo exportado.
 - Não usar nem reintroduzir cópia direta do JSON bruto `AndroidDisplayDiagnostics`, pois contém build ID, deviceName/serial USB e nomes de display para diagnóstico local.
+
+
+## Estado de CI automatizada — 05/12/2026
+
+- CI #450 / SHA `d4d7d02e39db28d552750c76ac626907f5c52594` SUCCESS: 278/278; APK interno SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8`.
+- CI #451 / SHA `bb03a5f38895cf2504c98a1702922b1bf401a2d3` em andamento na última consulta; contém teste UI de clipboard seguro. O manual QA deste arquivo segue pendente e não é substituído pelo emulador.
