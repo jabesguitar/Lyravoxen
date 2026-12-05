@@ -4151,3 +4151,13 @@ O usuário esclareceu a regra de execução: não parar quando CI/branch estiver
 Estado conferido: feature docs HEAD `b5dfdea707066529c120b1f780b765f96a0f1cf4`; runs #47541989216 (APK) e #47541989252 (API36) sobre SHA fc229d3... IN_PROGRESS; PR #15 run #47542067340 sobre SHA 051aa896... IN_PROGRESS; PR #16 run #47542367475 sobre SHA 57a8c39... IN_PROGRESS. PR #16 é stacked draft sobre PR #15, sem merge automático.
 
 P2-11 run #47537861565 continua evidência verde no SHA 678d19c...: 194 unitários +83 instrumentados, APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou somente na compilação AndroidTest pelo import Compose waitUntil inexistente; commit 051aa896... removeu somente o import inválido, sem remover teste/assertions. PR #16 acrescenta remoção de IPv6 e MAC dos rótulos; aguardando CI. Global 62,25%, crédito funcional conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito, P2-05B aguarda aprovação.
+
+
+
+## Atualização de execução paralela e P2-11 (05/12/2026)
+
+PR #15 / run #47542067340 SUCCESS no SHA 051aa896bc7acd16f332e073b5c31c4a8507c3fc: 195 unitários +84 instrumentados API35 =279/279, zero falhas/erros/skips. O teste de UI `AndroidSupportDiagnosticsUiInstrumentedTest` passou 1/1 e verificou o clipboard seguro; teste de SAF MediaStore passou. APK 17.748.432 bytes, SHA-256 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23, quatro ABIs. Artifact APK 15941414712; reports 15941514183.
+
+Workflows de concurrency não cancelável foram validados: feature run #47541989216 SUCCESS no SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc, 188 unitários +81 instrumentados API35 =269/269, APK 17.732.042 bytes, SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1, quatro ABIs. API36 run #47541989252 SUCCESS, 4/4 instrumentados Android 16/API36.
+
+A política foi exercitada na prática: vários runs no mesmo branch P0-03 ficaram em execução simultânea sem cancelamento. PR #16 run #47542367475 (IPv6/MAC) e PR #17 runs #47542965994, #47543117160, #47543145556 (AppGraph, SHAs 5b146..., 24fab..., 4b4e...) permaneciam IN_PROGRESS na última consulta. Não encerrar trabalho; auditar cada SHA.

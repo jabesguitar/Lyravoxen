@@ -395,3 +395,24 @@ Ledger mestre criado em `docs/ANDROID_CONTINUITY_REQUIREMENTS_TECHNOLOGY_LEDGER.
 O usuário reiterou: não interromper progresso por CI ou branch ativa; preservar a execução existente e avançar em paralelo em branch independente. Workflows agora usam run_id e cancel-in-progress false (commit fc229d3...).
 
 Runs #47541989216 (APK feature), #47541989252 (API36), #47542067340 (PR15) e #47542367475 (PR16) estavam IN_PROGRESS na última consulta. PR16 é um stacked draft que testa remoção de IPv6/MAC de labels de diagnóstico. Não fazer merge.
+
+
+
+## Validações adicionais aprovadas — 05/12/2026
+
+### PR #15 / P2-11
+- Run #47542067340 SUCCESS no SHA `051aa896bc7acd16f332e073b5c31c4a8507c3fc`.
+- Unitários 195/195; instrumentados API35 84/84; total 279/279, zero failures/errors/skips.
+- `AndroidSupportDiagnosticsUiInstrumentedTest` 1/1: abriu Ajuda, copiou relatório seguro e verificou clipboard sem buildId/deviceName/serialNumber/PRIVATE/URL.
+- `AndroidSupportDiagnosticsInstrumentedTest` 2/2, incluindo escrita/leitura JSON por URI real MediaStore/ContentResolver.
+- APK artifact #15941414712: 17.748.432 bytes, SHA-256 `932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23`; quatro ABIs. Reports #15941514183.
+
+### Workflow de não cancelamento
+- Build feature #47541989216 SUCCESS no SHA `fc229d3f9142bc656ce821b221bc4b06bd371bbc`: 188/188 unitários +81/81 instrumentados API35 =269/269; APK 17.732.042 bytes, SHA-256 `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`, quatro ABIs.
+- API36 #47541989252 SUCCESS: 4/4 instrumentados em Android 16/API36; reports artifact #15942227281.
+- Isso confirma que ambos workflows terminaram verdes após a mudança de concurrency.
+
+### Lotes ainda em execução
+- PR #16 IPv6/MAC: run #47542367475, SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`.
+- PR #17 P0-03A AppGraph: runs #47542965994 (SHA 5b146...), #47543117160 (SHA 24fab...), #47543145556 (SHA 4b4e...). Os três estavam IN_PROGRESS na última consulta, em paralelo e sem cancelamento.
+- PR #17 atual head: `4b4e8c041326c460db2ba7cc69d791e96488e91e`. Não mesclar automaticamente.

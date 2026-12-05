@@ -384,3 +384,16 @@ PR #16 stacked draft: https://github.com/jabesguitar/Lyravoxen/pull/16
 PR #16 adiciona redaction de IPv6/MAC e teste de regressão; não mesclar automaticamente. Auditar todos os runs por SHA, XML, logs, artefatos, APK/hash/ABIs. Continuar preparando trabalho independente enquanto eles executam.
 
 HEAD documental feature branch: `b5dfdea707066529c120b1f780b765f96a0f1cf4`. Último código/workflow feature testado pelos runs #419: `fc229d3f9142bc656ce821b221bc4b06bd371bbc`.
+
+
+
+## ESTADO REAL MAIS RECENTE — 05/12/2026
+
+PR #15 / run #47542067340 está APROVADO: SHA 051aa896bc7acd16f332e073b5c31c4a8507c3fc, 195 unitários +84 instrumentados API35 =279/279; UI clipboard test 1/1 e SAF real 2/2; APK 17.748.432 bytes, SHA-256 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23, quatro ABIs.
+
+Feature workflows da política de não cancelamento também passaram: #47541989216 (269/269 e APK SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1) e API36 #47541989252 (4/4 instrumentados).
+
+Continuar sem parar:
+- PR #16 run #47542367475, SHA 57a8c39caaafeb4a959d1f621656a22efbe10eec, redaction IPv6/MAC.
+- PR #17 P0-03A AppGraph, branch draft/android-p0-03-appgraph-process-scope, head 4b4e8c041326c460db2ba7cc69d791e96488e91e; runs #47542965994 (5b146...), #47543117160 (24fab...), #47543145556 (4b4e...) estavam IN_PROGRESS. Preservar todos; auditar o SHA mais recente e manter os anteriores como evidência.
+- Feature branch docs HEAD anterior: 023a3bd53a59cc0a5d22dd7666003a96fbafd98b. Consultar HEAD real antes de continuar.
