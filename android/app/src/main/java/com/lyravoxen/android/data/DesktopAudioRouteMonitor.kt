@@ -35,7 +35,7 @@ object DesktopAudioRoutePolicy {
         AudioDeviceInfo.TYPE_LINE_DIGITAL,
         AudioDeviceInfo.TYPE_AUX_LINE -> DesktopAudioRouteCategory.WIRED
         AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> DesktopAudioRouteCategory.BLUETOOTH
         AudioDeviceInfo.TYPE_USB_DEVICE,
         AudioDeviceInfo.TYPE_USB_ACCESSORY,
         AudioDeviceInfo.TYPE_USB_HEADSET -> DesktopAudioRouteCategory.USB
