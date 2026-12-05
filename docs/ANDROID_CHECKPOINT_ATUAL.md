@@ -105,3 +105,45 @@ Manter Media3/MediaSession existentes, letras/cues, metadados manuais, pastas, f
 - CI #441 / run 47531373655 / SHA 625fa37bd68c64973f73faff887a314eb620792d: IN_PROGRESS na última consulta; compile em andamento. Não enviar código Android até a conclusão.
 - Lote SAF preparado, não integrado: blob MainActivity c1252fc3a87f5f67fcd8159e7b60302e3c299d68 baseado no HEAD testado; CreateDocument/OpenDocument, ContentResolver em IO, feedback de cancelamento/erro/sucesso e botões em Letras. Depois da #441, conferir aplicabilidade ao HEAD e integrar com instrumentação.
 - Contabilidade permanece 59,75% global; P2-06 e P2-05A lote A não creditados até CI #441 integral + APK/hash do mesmo SHA. Meta desta conversa: +5,00 p.p. reais; documentação e commits não contam.
+
+
+
+## Checkpoint operacional consolidado — 05/12/2026 — CI #440–#443
+
+### Progresso e contabilidade
+- Global oficial após aceite P2-06: **60,75%**.
+- Crédito funcional desta conversa: **+1,00 p.p.** (P2-06).
+- Meta obrigatória desta conversa: **+5,00 p.p. reais**; faltam **+4,00 p.p.**.
+- P1-03 (+2,25) e P1-04 (+2,25) já foram aprovados/creditados na CI #421; P1-05 (+1,50) foi aprovado/creditado na CI #435. Não recontar.
+- P2-06 (+1,00) aprovado na CI #441.
+- P2-05A (+1,50) continua sem crédito até validar integralmente backup JSON/SAF, testes, APK e SHA do mesmo commit.
+- P2-05B (+2,50) é proposta separada de backup portátil com bytes de áudio incorporados, registrada em docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md; aguarda aprovação explícita do usuário, não implementar nem creditar antes disso. Se aprovado e validado, P2-06 + P2-05A + P2-05B totalizam +5,00 p.p. nesta conversa.
+
+### CIs e APKs confirmados
+- CI #440 / run 47530210032 / SHA 9af9332a15699777b976c37425112c872bb1eff2: SUCCESS; 175/175 unitários + 68/68 instrumentados = 243/243; zero falhas/erros/ignorados. APK interno 17.715.664 bytes; SHA-256 3b89ca6b11725f6b2883edb9e4dead33f5436d99271cd07ac62c93ba18988c0f. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. APK artifact 15937645759; reports artifact 15937142175.
+- CI #441 / run 47531373655 / SHA 625fa37bd68c64973f73faff887a314eb620792d: SUCCESS; 176/176 unitários + 71/71 instrumentados = 247/247; zero falhas/erros/ignorados. APK interno 17.715.668 bytes; SHA-256 44c6cbdc066f942fc32c1dff2124e1b1141c09f526e8c868ee39483704c5fd56. APK artifact 15937237928; reports artifact 15937576945.
+- CI #442 / run 47532169385 / SHA b9e37cce295377367f165db3241caef5823e0395: FAILURE somente por três métodos novos em PreparedNextSongStoreInstrumentedTest retornarem Boolean em vez de Unit/void (JUnit InvalidTestClassError). 176/176 unitários passaram; instrumentação reportou 72 testes com 1 falha de inicialização de classe; os outros testes passaram. APK não foi gerado. Reports artifact 15937672944; ZIP SHA-256 be10ff12698dcd5984910487e6d670aaac786c22961592d7a63e961a9edbd8f7.
+- Correção no commit ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab: acrescentado Unit como retorno final nos três métodos; nenhuma assertion removida. O mesmo commit integra SAF, endurecimento da fila, validação estrita de tipos no codec, teste dos controles de backup e documento de proposta P2-05B.
+- CI #443 / run 47533063797 / SHA ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab: IN_PROGRESS na última consulta; setup do SDK/Gradle concluído e compile Kotlin/Compose em execução. Não enviar outro código enquanto ativa.
+
+### Implementado no lote atual
+- P2-06: snapshot SavedSong capturado antes da coroutine; trava liberada em finally; feedback de sucesso/falha somente após resultado real; identidade estável ao editar e ao carregar música preparada; carga inicial da biblioteca reporta erro.
+- P2-05A Lote A: AndroidLibraryStore.readAllStrict; corrupção bloqueia all/save/delete/export/merge e preserva o JSON original; exportBackup/mergeBackup sob Mutex e Dispatchers.IO; commit verificado; contadores added/updated/unchanged; empate de timestamp mantém local.
+- P2-05A Lote B: CreateDocument/OpenDocument, ContentResolver em Dispatchers.IO, feedback de cancelamento/sucesso/erro, aviso de áudio URI-only e controles visuais em Letras. Import valida o documento antes de mutar.
+- Endurecimento adicional: PreparedNextSongStore agora rejeita JSON/objetos/IDs duplicados inválidos; enqueue/remove/move não descartam corrupção; registros legados sem createdAt continuam válidos como 0; falha de leitura da fila não impede inicialização das demais áreas.
+- LibraryBackupCodec v1 valida tipo de schema/version/exportedAt/audioPolicy, IDs, timestamps, cues e tipos dos campos opcionais antes de retornar qualquer registro.
+- Não há APK #442 porque a CI falhou; o código atual só poderá receber crédito após #443 ou uma correção subsequente integral.
+
+### Tecnologias e decisões preservadas
+- Kotlin, Jetpack Compose, Material 3, JDK 17, minSdk 23; APIs Android públicas; SAF ActivityResultContracts; ContentResolver; Dispatchers.IO; Mutex; SharedPreferences com commit verificado; JSON v1; SHA-256 para proposta ZIP; Media3/MediaSession/ExoPlayer únicos.
+- Sem APIs pagas, root, Shizuku ou serviços externos.
+- Backup P2-05A contém metadados e referências URI, não bytes de áudio.
+- Separação entre fila global Media3 e áudio individual SavedSong continua pendente de aprovação. Não limpar localAudioUris, não alterar startNewSong(), não parar player nem apagar arquivos sem autorização.
+- Hardware HDMI/USB-C/VGA/Ethernet depende de suporte real do aparelho/adaptador; emulador não prova compatibilidade física.
+
+### Próximas ações
+1. Aguardar CI #443. Se SUCCESS, baixar artifacts, contar todos XMLs, conferir APK/manifest/ABIs/tamanho/SHA do mesmo SHA.
+2. Se #443 falhar, diagnosticar relatório real e corrigir sem retirar assertions; nova CI integral.
+3. Só após gate integral, creditar P2-05A +1,50 p.p. e atualizar global para 62,25% (crédito desta conversa +2,50).
+4. Perguntar ao usuário se aprova P2-05B: arquivo ZIP portátil com manifesto + áudio real, deduplicação por SHA-256, SAF, staging/rollback e restauração de URIs locais; peso proposto +2,50 p.p., ainda 0,00.
+5. Manter o objetivo de +5,00 p.p. nesta conversa; não inventar pesos nem recontar pacotes históricos.
