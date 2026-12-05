@@ -4554,3 +4554,14 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 ### Progresso sem crédito artificial
 - Global Android aceito: 62,25%. DeX remains unclassified until the 100-point matrix is formally approved. PR48/49/50 implementation code and unit tests are not credited until complete CI and applicable approved weights.
 - Physical validation still pending: HDMI/USB-C external display, Bluetooth/USB/HDMI audio route behavior, reconnect, OEM windowing and two-device PhoneBox transfer.
+---
+
+## Checkpoint adicional — PR50 e CI #595 — 05/12/2026
+
+- PR50 DEX-SHELL-3A gerou workflow #595 / run 47571288328 no HEAD d320a8f46eeb18738258c87b9db35a5702ad301d; estado IN_PROGRESS na última consulta.
+- PR50 continua draft, base `feature/android-dex-windows2-capabilities`; não confundir o registry allow-listed com taskbar/gerenciador de janelas completo.
+- PR45 #592, PR48 #593 e PR49 #594 também permaneciam IN_PROGRESS na última consulta. Não baixar/validar APK até cada gate terminar e não presumir aprovação.
+- PR36 recebeu cobertura extra em `DesktopAudioRoutePolicyTest.kt` no commit 32081dadb9914a76f71889d6483d64cd7b8eba81, mas o Actions não retornou run associado ao SHA em push ou pull_request. Causa ainda não determinada; investigar workflow/Actions antes de mexer em configuração.
+- Último lote de código nesta rodada: PR48 PBOX-6C-A policy, PR49 DEX-INPUT-1C-A field policy, PR50 DEX-SHELL-3A navigation registry. Todos têm unit tests, ainda aguardam gate completo. PR45 é correção do teste de janelas; PR36 é ampliação de cobertura de áudio.
+- PR21–PR50 estão abertas e não mescladas, confirmado por consulta ao GitHub. Não alterar main nem fazer merge.
+- Progresso Android global 62,25%; métrica DeX sem classificação formal. Nenhum percentual novo atribuído.
