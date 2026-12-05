@@ -2980,3 +2980,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Próximo lote: PR draft #15 https://github.com/jabesguitar/Lyravoxen/pull/15, branch draft/android-p2-11-diagnostics-export-2026-12-05, head b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82. Run PR #47536818016 ativo na última consulta; aguardar antes de atualizar branch.
 - Não mesclar PR #15 sem revisão de privacidade, teste SAF real e aprovação do escopo.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B continua aguardando aprovação explícita; P2-11 não tem peso/crédito.
+
+
+## Complemento de retomada — HEAD `e4f8561a6124fa2d03f36d20a0a1669e78020b93`
+
+A auditoria #446 confirmou que `PreparedNextSongStore` já tem leitura estrita e 4 testes instrumentados aprovados; não recriar. PR draft #15 P2-11 segue com run #47536818016 em andamento; aguardar antes de atualizar a branch draft. Não mesclar sem revisão de privacidade, testes SAF e aprovação do escopo. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
