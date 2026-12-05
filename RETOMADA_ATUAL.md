@@ -3061,3 +3061,16 @@ Feature HEAD documental `6b32ab44e6c646f0953f9511f1cfeb594a77d228`. Feature CI #
 Não pare o projeto por CI/branch ativa. Preserve cada run sem cancelá-lo nem alterar seu SHA; trabalhe em paralelo em branch independente e deixe pronto o próximo lote. Não faça push concorrente na mesma branch em validação. Use fila de execução com dependências; retome etapas dependentes assim que o resultado chegar. Regra antiga “não enviar código enquanto qualquer CI estiver ativa” revogada.
 
 Estado verificado: feature HEAD 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f; PR #15 P2-11 SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac, run #47546190506 IN_PROGRESS; PR #19 P0-03C SHA c4974a4aec33a500d31960efc03a06f0d895bdab, run #47546388367 IN_PROGRESS. PR #18 P0-03B #47544997754 SUCCESS, 273/273 e APK SHA eaf5d394.... Próxima tarefa: auditar ambos os runs e continuar em outra frente independente enquanto isso.
+
+
+
+## Estado mais recente conferido — filas paralelas e plano P0-03D (05/12/2026)
+
+- Feature HEAD após atualizações de memória e plano: c9f3f7e0c57f49b263a0a839fe8d9f29035ec4a4.
+- PR #15 P2-11 head aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac; run #47546190506 IN_PROGRESS no job de instrumentação API35 na última consulta.
+- PR #19 P0-03C head c4974a4aec33a500d31960efc03a06f0d895bdab; run #47546388367 IN_PROGRESS no job de instrumentação API35 na última consulta.
+- PR #18 P0-03B run #47544997754 SUCCESS: XMLs 190 unitários +83 instrumentados=273/273; APK 17.748.448 bytes SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; quatro ABIs.
+- PR #15 run #47537861565 SUCCESS: 194+83=277/277; APK 17.748.435 bytes SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6; quatro ABIs.
+- PR #15 run #47544668982 falhou 1/84 instrumentados por tag ausente no FilterChip compacto; correção aff57d3 foi enviada e está em validação.
+- Plano P0-03D criado em docs/ANDROID_P0_03D_PROCESS_COMMAND_HANDLER_PLAN.md. É proposta não aprovada, para extração gradual de handlers process-scoped e separação entre comandos de domínio e eventos de UI. Não implementar até confirmação do usuário.
+- Regra operacional vigente: nunca parar por CI/branch ativa; preservar runs e trabalhar em branches independentes; evitar apenas push concorrente no mesmo head em validação.
