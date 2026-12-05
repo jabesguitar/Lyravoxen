@@ -1184,3 +1184,10 @@ Além dos cinco testes existentes de `LibraryBackupCodec`, acrescentar caso unit
 ## Auditoria preventiva da fila local — integridade do JSON — 05/12/2026
 
 Foi observado que `PreparedNextSongStore.readAll()` também usa `runCatching(...).getOrDefault(emptyList())`, e `enqueue/remove/move` fazem read-modify-write com essa leitura permissiva. Isso pode substituir uma fila local corrompida por uma fila nova ao ocorrer mutação. Não alterar durante a CI #435; registrar como endurecimento posterior de P1-05: adicionar leitura estrita para mutações `enqueue/remove/move`, manter leitura UI com erro explícito, e testes instrumentados garantindo que JSON inválido bloqueia as mutações e preserva o valor bruto byte a byte. Não misturar essa correção com o teste da fila em execução.
+
+
+## Gate #435 — P1-05 validado; P2-06 ainda bloqueado — 05/12/2026
+
+CI #435 run `47522971285` SUCCESS no SHA `8fb263225ab13ddbdd81bfe591d6b79596be2a48`. Testes: 165 unitários + 65 instrumentados = **230/230 PASS**, zero falhas/erros/ignorados. APK artifact ID `15934850109`; APK 17.699.274 bytes, SHA-256 `b78b84206ddb8785190682e2c43eb8d8c8a423108c33afa3b36ecfbca1b6a0ec`. Reports artifact ID `15934895099`; SHA-256 `8211cd0cc0e6725145f2fb5094f41c79e9ba0865d45bf25c2d4e1961f96ec227`.
+
+P1-05 fila local passa gate de UI e persistência: enfileirar, carregar, mover, remover, manter metadados manuais e ordem. Crédito aceito +1,50 p.p.; progresso global 59,75%; ganho nesta conversa +6,00 p.p., mínimo de +5,00 cumprido. P2-06 não creditar ainda: edição de música local sem URL pode criar novo ID e duplicar. Corrigir estado `editingSavedSongId`, botão Nova música e testes de edição com e sem URL. P2-05A backup permanece pendente: integração segura store/SAF. Endurecimento futuro também para leitura permissiva de `PreparedNextSongStore`.
