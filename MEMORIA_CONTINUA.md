@@ -4121,3 +4121,5 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - Cópia do relatório bruto foi substituída por builder allow-list; UI test lê clipboard e confirma ausência de identificadores/campos proibidos.
 - P0-03 desktop process-scoped audit branch até 9ada28300c2ae267cf72e135a773bc760656dc2f.
 - P2-11 sem peso/crédito; global 62,25%, conversa +2,50 p.p., faltam +2,50 p.p.
+
+- Gap de teste P0-03 detalhado: ExternalDesktopControllerInstrumentedTest cobre host background e continuidade/migração/fechamento, mas não finalização/destruição da MainActivity enquanto ExternalDesktopActivity permanece. Próximo teste deve finalizar MainActivity com display ativo, enviar comando pelo bus e confirmar consumo/ACK sem Activity principal; Presentation API23–25 deve fechar com segurança. Audit branch atualizado até `043ad399cc7f7fbb5e2edef2d5bd8a7ada3c9a3e`.
