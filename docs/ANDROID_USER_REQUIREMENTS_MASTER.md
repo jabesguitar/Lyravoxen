@@ -205,3 +205,8 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 - P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
 - P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
 - Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
+
+
+## Continuidade técnica — Guardian / 05-12-2026
+
+CI #444 validou o SHA fa40a469 com 179 unitários + 78 instrumentados = 257/257 e APK interno de 17.732.050 bytes (SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8). O commit 42aaaa6a integra o próximo lote Guardian: cancelamento cooperativo de ProcessExitDiagnostics, thresholds térmicos OEM API35, listener API36 isolado, status previsto e testes. A validação do novo SHA ainda é obrigatória. O runner #444 foi API35; não comprova execução do listener API36. Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para a meta mínima. P2-05B permanece aguardando aprovação explícita.
