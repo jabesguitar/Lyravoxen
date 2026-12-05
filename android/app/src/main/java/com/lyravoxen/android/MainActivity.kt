@@ -2593,6 +2593,15 @@ private fun HelpScreen(
     var receiverStatus by remember { mutableStateOf("Receptor desligado. A TV/TV Box deve estar na mesma rede Wi-Fi.") }
     var deviceReport by remember { mutableStateOf("") }
     var supportExportStatus by remember { mutableStateOf("O relatório exportado contém apenas métricas técnicas permitidas; não inclui letras, músicas, PIN, tokens, endereços de rede ou URIs.") }
+    suspend fun buildSafeSupportReport(): String {
+        val exits = ProcessExitDiagnostics.readLatest(context, maxEntries = 5)
+        return com.lyravoxen.android.data.AndroidSupportDiagnostics.createReport(
+            displayReportJson = deviceReport,
+            power = powerSnapshot,
+            frameHealth = frameHealthSnapshotProvider(),
+            processExits = exits
+        )
+    }
     val supportReportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -2602,13 +2611,7 @@ private fun HelpScreen(
             scope.launch {
                 supportExportStatus = "Preparando relatório técnico…"
                 try {
-                    val exits = ProcessExitDiagnostics.readLatest(context, maxEntries = 5)
-                    val safeReport = com.lyravoxen.android.data.AndroidSupportDiagnostics.createReport(
-                        displayReportJson = deviceReport,
-                        power = powerSnapshot,
-                        frameHealth = frameHealthSnapshotProvider(),
-                        processExits = exits
-                    )
+                    val safeReport = buildSafeSupportReport()
                     com.lyravoxen.android.data.AndroidSupportDiagnosticsWriter.write(safeReport) {
                         context.contentResolver.openOutputStream(uri, "w")
                     }
@@ -2636,8 +2639,19 @@ private fun HelpScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { refreshDeviceReport() }) { Text("Atualizar diagnóstico") }
                 OutlinedButton(onClick = {
-                    if (deviceReport.isNotBlank()) clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(deviceReport))
-                }, enabled = deviceReport.isNotBlank()) { Text("Copiar relatório") }
+                    scope.launch {
+                        supportExportStatus = "Preparando relatório seguro…"
+                        try {
+                            val safeReport = buildSafeSupportReport()
+                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(safeReport))
+                            supportExportStatus = "Diagnóstico seguro copiado."
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            supportExportStatus = "Falha ao preparar cópia segura: ${failure.message ?: "erro desconhecido"}"
+                        }
+                    }
+                }, enabled = deviceReport.startsWith("{")) { Text("Copiar diagnóstico seguro") }
                 OutlinedButton(onClick = {
                     supportReportLauncher.launch("lyravoxen-diagnostico.json")
                 }, enabled = deviceReport.startsWith("{")) { Text("Exportar diagnóstico seguro") }
