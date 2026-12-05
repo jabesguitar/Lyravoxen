@@ -474,3 +474,9 @@ A regra anterior que dizia “não enviar código enquanto qualquer CI Android e
 - PR #15 run #47544668982 falhou 1/84 instrumentados por tag ausente no FilterChip compacto; correção aff57d3 foi enviada e está em validação.
 - Plano P0-03D criado em docs/ANDROID_P0_03D_PROCESS_COMMAND_HANDLER_PLAN.md. É proposta não aprovada, para extração gradual de handlers process-scoped e separação entre comandos de domínio e eventos de UI. Não implementar até confirmação do usuário.
 - Regra operacional vigente: nunca parar por CI/branch ativa; preservar runs e trabalhar em branches independentes; evitar apenas push concorrente no mesmo head em validação.
+
+
+
+## Por que uma CI era interpretada como motivo de parada — correção definitiva
+
+A causa era o risco de concurrency antiga (grupo compartilhado por branch + cancel-in-progress=true), que podia cancelar o run anterior quando novo commit era enviado. Havia também o risco de o run antigo validar SHA anterior, sem validar o novo head. Isso não impede trabalho em paralelo. Os workflows atuais foram inspecionados: android-build.yml e android-api36-thermal.yml usam github.run_id no grupo e cancel-in-progress=false. Portanto, novo run não cancela o anterior. O run antigo permanece válido para seu SHA; commits novos são validados por runs próprios. Limite de tokens do chat exige apenas comando de retomada e não cancela CI do GitHub.
