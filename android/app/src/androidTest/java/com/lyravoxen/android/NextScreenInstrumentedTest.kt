@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -58,17 +60,22 @@ class NextScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("FILA LOCAL DE PRÓXIMAS MÚSICAS • 2").performScrollTo()
+        composeRule.onNodeWithTag("prepared-next-list")
+            .performScrollToNode(hasTestTag("prepared-next-move-down-0"))
         composeRule.onNodeWithTag("prepared-next-move-down-0")
-            .performScrollTo()
             .assertIsDisplayed()
             .assertIsEnabled()
             .performClick()
         composeRule.runOnIdle { assertEquals(Pair(0, 1), moved) }
 
-        composeRule.onNodeWithTag("prepared-next-load-1").performScrollTo().performClick()
+        composeRule.onNodeWithTag("prepared-next-list")
+            .performScrollToNode(hasTestTag("prepared-next-load-1"))
+        composeRule.onNodeWithTag("prepared-next-load-1").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(songs.last(), loaded) }
 
-        composeRule.onNodeWithTag("prepared-next-remove-0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("prepared-next-list")
+            .performScrollToNode(hasTestTag("prepared-next-remove-0"))
+        composeRule.onNodeWithTag("prepared-next-remove-0").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals("first", removedId) }
     }
 }
