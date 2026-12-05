@@ -59,3 +59,12 @@ P0-03D é proposta NÃO APROVADA: não implementar sem confirmação explícita.
 
 Continuar até o limite efetivo da conversa. Enquanto uma CI executa, preparar outra frente independente e a próxima já fica pronta. Atualizar os registros GitHub e deixar novo comando completo ao final.
 ```
+
+
+## Continuidade ampliada — revisão do backlog — 05/12/2026
+
+HEAD documental antes deste adendo: `c6942941b139b56091656b53c4c71a2711ecafc1`. O desenho de testes do primeiro lote P0-03D foi publicado em `docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md`. A revisão confirmou que P1-03/P1-04 já foram aceitos e creditados historicamente na CI #421; não reimplementar nem recontar. P2-05A e P2-06 também já estão aceitos. Métrica permanece 62,25%, crédito da conversa +2,50 p.p., faltam +2,50 p.p. para +5,00.
+
+PR #19 run #47547228903 SUCCESS 274/274; APK 17.748.451 bytes, SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`. PR #15 run #47546190506 SUCCESS 280/280; PR #18 run #47544997754 SUCCESS 273/273; PR #17 run #47543145556 SUCCESS 271/271. Todas permanecem draft; não mesclar.
+
+P0-03D continua não aprovado para código. P2-05B continua aguardando autorização. Próximo candidato técnico é P0-03D Lote A RefreshOfflineLibrary, com matriz de testes pronta. A observação sobre allStrict/ offlineUnavailableIds está documentada e deve ser verificada antes de qualquer refatoração.
