@@ -4213,3 +4213,16 @@ P0-03B PR #18 / run #47544149826 em andamento no SHA 3f31d5e3c1d68b59fbedb906bb0
 P2-11 PR #15 run #47543679587 falhou em um teste de UI: timeout de 10s esperando texto do botão Copiar diagnóstico seguro; 1/84 instrumentados falhou. O mesmo teste passou em #47542067340. Correção commit d62d073256e0274107034c2f6fc8b2211da9ae19 adiciona testTags estáveis para Help e botão, espera semântica por botão habilitado até 30s, e usa tags em vez de texto/scroll. CI #47544668982 em andamento. Nenhum teste/assertion removido.
 
 P0-03B PR #18 run #47544149826 falhou porque testes usavam `kotlinx-coroutines-test`, ausente nas dependências. Commit 45da1b2e7520619893490bb893d26ef2b3410ebc reescreveu testes com coroutines-core apenas. Commit 601dead5dc871ce8687654b9c07a7ea7e98b54ce adicionou teste explícito de reentrega após cancelamento do Job (Activity recreation). Runs #47544444827 e #47544480623 em andamento, um por SHA. Não cancelar.
+
+
+
+## Regra permanente de continuidade — sem bloqueio por CI/branch (05/12/2026)
+
+O usuário esclareceu que CI ativa não pode interromper a produção. Revogar a regra anterior “não enviar código enquanto qualquer CI estiver ativa”. A prática correta é manter a execução original intacta e avançar em paralelo em outra branch/PR independente. Nunca cancelar, sobrescrever ou descartar runs. Não empurrar commits na mesma branch/head em validação; usar branches separadas e fila de dependências. Quando o resultado de um run for necessário, preparar o restante em paralelo e retomar assim que terminar. Atualizar sempre a memória GitHub e deixar comando de novo chat no fim.
+
+### Runs e branches desta etapa
+- PR #15 P2-11: run #47537861565 SUCCESS no SHA 678d19c, 194 unit +83 instrumentados=277/277; APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs.
+- PR #15 novo SHA d62d073 falhou um teste UI porque workspace-help estava apenas no NavigationDrawer e faltava no FilterChip compacto. Corrigido no SHA aff57d3, agora em run #47546190506 IN_PROGRESS.
+- PR #18 P0-03B run #47544997754 SUCCESS no SHA 02489f7: 190 unit +83 instrumentados=273/273; APK 17.748.448 bytes, SHA eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90.
+- PR #19 P0-03C run #47546388367 IN_PROGRESS no SHA c4974a4: catches de recuperação restritos a Exception e teste de reentrega quando operação de UI falha.
+- Feature HEAD 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f.
