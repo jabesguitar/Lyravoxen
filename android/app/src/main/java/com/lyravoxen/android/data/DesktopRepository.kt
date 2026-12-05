@@ -90,6 +90,7 @@ object DesktopRepository {
         mutableState.update { current ->
             when (action) {
                 is ExternalDesktopAction.SelectWorkspace -> current.copy(section = action.section)
+                is ExternalDesktopAction.SetNextQuery -> current.copy(nextQuery = action.value.take(240))
                 is ExternalDesktopAction.StepLyricsBlock -> {
                     if (current.blocks.isEmpty()) current
                     else {
