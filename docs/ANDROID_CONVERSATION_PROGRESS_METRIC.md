@@ -1,3 +1,12 @@
+
+
+## Checkpoint 05/12/2026
+
+- Progresso global aceito: 58,25%.
+- Nesta conversa: +4,50 p.p. reais já validados em P1-03/P1-04 (#421). Faltam 0,50 p.p. para o mínimo solicitado de 5,00.
+- #431 está em andamento; não creditar P1-05/P2-06 até XMLs instrumentados e APK gerado.
+- P1-05 +1,50; P2-06 +1,00; P2-05A +1,50: potencial total +4,00 p.p., crédito atual 0.
+- Definição de avanço real: implementação funcional + commit na branch + CI integral verde + artefato verificável quando o pacote exigir APK. Não contar planejamento, commits isolados, runs canceladas, instrumentação parcial ou APK skipped.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD

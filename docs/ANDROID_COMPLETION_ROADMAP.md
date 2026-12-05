@@ -1,3 +1,13 @@
+
+
+## Checkpoint 05/12/2026 — fila local, pastas e backup
+
+- #421 permanece o último gate integral verde: 158 unitários + 64 instrumentados + APK artifact/hash registrados em RETOMADA_ATUAL.md.
+- #431 (run 47518560988) compilação principal e androidTest aprovadas; instrumentação em andamento. Só após conclusão decidir P1-05/P2-06.
+- P1-05: fila local com enqueue/load/move/remove; reordenação é gate principal. Peso +1,50 p.p., crédito 0.
+- P2-06: pastas e playlists, SavedSong.folder, filtros e compatibilidade de legado. Peso +1,00 p.p., crédito 0.
+- P2-05A: codec JSON v1 validado por 5 unitários em #430; falta merge atômico no store, SAF export/import e instrumentação. Peso +1,50 p.p., crédito 0.
+- Não parar no codec: finalizar o fluxo de usuário, mensagens de URI de áudio, integridade e merge sem perda.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD

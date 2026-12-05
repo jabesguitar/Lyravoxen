@@ -1,3 +1,11 @@
+
+
+## Checkpoint 05/12/2026 — latest test evidence
+
+- #430 report artifact `15916583057`: parsed 31 unit-test suites = 165 tests, 0 skipped, 0 failures, 0 errors. `LibraryBackupCodecTest` = 5/5 green. Instrumented compilation stopped at unresolved import `assertIsDisplayed`; no emulator tests ran and no APK was produced.
+- Commit c995b34 added the missing import. #431 app compile and AndroidTest compile are green; emulator instrumented step still running.
+- Queue UI test must prove enqueue, move-down first row (0 -> 1), load second row and remove first row; assertions remain strict. Use semantic tags, scroll into view, assert displayed/enabled, performClick, assert callback values.
+- Folder instrumented test and queue persistence tests are required; backup future tests include store merge, SAF export/import, malformed JSON rejection without partial mutation, audio URI warning.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD

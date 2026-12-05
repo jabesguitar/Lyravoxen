@@ -1,3 +1,11 @@
+
+
+## CI #431 — 05/12/2026
+
+- #430 run 47482400951: 165 unit tests, 0 failures/errors/skipped; 5 LibraryBackupCodec tests passed. AndroidTest compilation failed solely on missing import `assertIsDisplayed`; instrumentation never ran; APK skipped.
+- Commit fix: c995b34a4294296c733aac605b351c61e8d80ed8, adds `androidx.compose.ui.test.assertIsDisplayed` import without deleting assertions.
+- #431 run 47518560988: app Kotlin compile SUCCESS; androidTest Kotlin compile SUCCESS; instrumentation in progress at checkpoint. APK generation and upload pending.
+- Full test history and exact run IDs remain in RETOMADA_ATUAL.md. Last complete green gate is #421: 158 unit + 64 instrumented + APK artifact 15915189174 SHA256 736bd84e4166742aeaa065fa539927df4ccfa63282ecbc17e69493dde5183b03.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD

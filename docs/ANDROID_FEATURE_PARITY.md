@@ -1,3 +1,11 @@
+
+
+## Checkpoint 05/12/2026
+
+- P1-05 local next-song queue: UI has manual enqueue/load/move/remove and semantic tags; the reordering callback was the outstanding instrumented behavior. #431 is running the corrected test. Do not claim parity until it passes.
+- P2-06 library folders: folder metadata, filters and legacy compatibility are implemented; complete gate + APK still required for credit.
+- P2-05A backup: JSON codec v1 and 5 unit tests passed in #430. SAF and AndroidLibraryStore integration remain pending.
+- DeX-independent multi-display, device compatibility, audio continuity, Requests/offline and Guardian constraints remain as recorded in architecture/product vision docs.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD

@@ -1,3 +1,170 @@
+
+
+---
+## CHECKPOINT DE CONTINUIDADE — 05/12/2026 — CI #431
+
+### Repositório e regras imutáveis
+- Repositório: `jabesguitar/Lyravoxen`; branch exclusiva `feature/android-foundation`. Não alterar `main`, não fazer merge e não tocar no app/workflows Windows/PC.
+- Projeto desta trilha: APK Android, Kotlin + Jetpack Compose/Material3, JDK 17, Android SDK, Gradle, minSdk 23. Não elevar minSdk. Sem root, sem Shizuku, sem APIs/serviços pagos.
+- O usuário exige continuidade a partir do GitHub: ler os arquivos de retomada/memória/comando/roadmap/métrica/build/paridade/testes antes de alterar código; não recomeçar do zero; registrar ideias, decisões, commits, testes, erros e pendências; terminar cada conversa com comando completo para a próxima.
+- Meta solicitada: pelo menos +5,00 pontos percentuais **reais** por conversa. Só contar funcionalidade implementada, commit/push, testes e build aprovados e artefato verificável. Não contar planos, código não validado, CI cancelada ou APK não gerado. Não arredondar nem antecipar.
+
+### Estado real dos builds
+- Último gate integral verde ainda é #421, run `47478873731`, SHA `ec7835c216433cc6a02adbf626e49a4c2b400ffb`: 158 testes unitários + 64 instrumentados = 222/222; APK artifact `15915189174`, SHA-256 `736bd84e4166742aeaa065fa539927df4ccfa63282ecbc17e69493dde5183b03`.
+- #422 run `47479689626`: instrumentação não compilou por chamadas Compose inexistentes `onLast()/onFirst()`.
+- #423 run `47480130146`: 160 unitários passaram; 64/65 instrumentados; o callback de mover a fila local permaneceu null.
+- #424 run `47480952526`: compilação dos testes falhou por import ausente de `testTag`.
+- #425 run `47481214636`: compilação passou; 64/65 instrumentados; callback de mover ainda null.
+- #426 run `47481407035`: 160 unitários e compilação passaram; 64/65 instrumentados; mesma falha de mover; APK não gerado.
+- #427 run `47482180415`, #428 `47482254752` e #429 `47482370665`: canceladas por commits concorrentes na mesma branch; não são validação.
+- #430 run `47482400951`, SHA `522e9ed578b426f364b181ded3b8f87f84b21d1b`: relatório de testes baixado e inspecionado. 31 suítes, **165 unitários, 0 falhas, 0 erros, 0 ignorados**. Os cinco testes do `LibraryBackupCodecTest` passaram. O passo de testes instrumentados nem chegou a executar: `compileDebugAndroidTestKotlin` falhou por import ausente `assertIsDisplayed`. O APK foi skipped. Corrige-se aqui qualquer resumo anterior que tenha descrito #430 como uma falha de callback em runtime.
+- Correção commit `c995b34a4294296c733aac605b351c61e8d80ed8`: adiciona `import androidx.compose.ui.test.assertIsDisplayed` sem remover assertions.
+- **CI #431** run `47518560988`, SHA de código `c995b34a4294296c733aac605b351c61e8d80ed8`: compilação principal e compilação dos testes instrumentados concluídas com sucesso; etapa `1b - Run Android instrumentation tests on a secondary-display emulator` estava em execução na última consulta. APK ainda pendente. Acompanhar: https://github.com/jabesguitar/Lyravoxen/actions/runs/47518560988.
+- HEAD atual da branch pode incluir commits somente de documentação após o SHA de código acima; sempre consultar o ref real antes de fazer commit. A atualização deste checkpoint é apenas em Markdown e não altera o código submetido à #431.
+
+### Fila local e pastas de biblioteca
+- Implementado na UI da aba Próxima: título e intérprete manuais, enfileirar localmente, carregar em Letras, mover, remover; não depender dos comandos Windows para a fila local. Teste instrumentado `NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands` deve provar os callbacks.
+- Controles têm tags semânticas `prepared-next-enqueue`, `prepared-next-move-up-$index`, `prepared-next-move-down-$index`, `prepared-next-load-$index`, `prepared-next-remove-$index`.
+- O teste foi ajustado para clicar `prepared-next-move-down-0` (primeira linha, ação habilitada), com `performScrollTo()`, `assertIsDisplayed()`, `assertIsEnabled()`, `performClick()` e assertion `Pair(0,1)` preservada. #431 é a primeira execução que poderá validar essa versão completa; não declarar fila aprovada antes do XML instrumentado.
+- Pastas/playlists: campo Pasta/playlist, persistência em `SavedSong.folder`, filtros Todas/Sem pasta/pasta selecionada e compatibilidade de registros antigos sem campo. Testes de política e round-trip instrumentado passaram em execução anterior, mas P2-06 só recebe crédito após gate integral verde + APK.
+
+### P2-05A — backup/restauração (parcial, sem crédito)
+- Implementado `LibraryBackupCodec.kt` + `LibraryBackupCodecTest.kt`; schema `lyravoxen-library-backup`, versão 1, política `uri-references-only`. Preserva ID, título, intérprete, autor, URL, letra, updatedAt, referências de áudio, cues, antecipação e pasta.
+- Decode valida o documento inteiro antes de retornar registros: schema/versão/política, IDs, duplicatas, cues, antecipação e timestamps. Merge por ID mantém registro local em empate/mais recente e substitui somente se importado for mais novo. 5 testes unitários passaram em #430.
+- Não inclui bytes de áudio nem credenciais/PIN/tokens. Referências URI podem exigir nova seleção/permissão no aparelho de destino.
+- Pendente: método atômico `AndroidLibraryStore.mergeImported()` sob Mutex/Dispatchers.IO; SAF real com `CreateDocument("application/json")` e `OpenDocument()`; leitura/escrita em IO; UI de exportar/importar com estado e aviso de áudio por referência; testes instrumentados de merge e controles/UI SAF; CI integral + APK/hash.
+
+### Progresso oficial e crédito
+- Progresso global aceito: **58,25%**.
+- Nesta conversa já havia +4,50 p.p. validados por P1-03 e P1-04 em #421. Faltam +0,50 p.p. para o mínimo solicitado de +5,00 p.p. reais.
+- P1-05 fila local: +1,50 p.p. potencial, 0,00 creditado até instrumentação + APK.
+- P2-06 pastas: +1,00 p.p. potencial, 0,00 creditado até gate integral + APK.
+- P2-05A backup/restauração: +1,50 p.p. potencial, 0,00 creditado até integração SAF, testes e APK.
+- Se #431 passar integralmente, reavaliar P1-05/P2-06 com base nos testes efetivamente incluídos; não creditar P2-05A só porque o codec unitário passou.
+
+### Próximas ações obrigatórias
+1. Acompanhar #431 até estado final; obter XMLs, contar unitários/instrumentados, identificar cada falha e verificar se APK foi gerado. Não fazer push de código enquanto o run estiver em curso, para não cancelá-lo.
+2. Se #431 falhar na fila, ler stacktrace/XML; corrigir a causa real mantendo assertions de enqueue/load/move/remove. Não relaxar teste nem marcar funcionalidade pronta.
+3. Se #431 passar, baixar artifact APK, calcular/verificar SHA-256 e registrar o artifact ID; só então creditar os pacotes efetivamente cobertos.
+4. Prosseguir P2-05A: integração atômica no store, SAF export/import, feedback claro, merge seguro e instrumentação. Cada lote com CI própria.
+5. Atualizar todos os arquivos de continuidade e criar novo registro cronológico após cada gate importante.
+
+### Ideias e requisitos do usuário a preservar
+- APK Android gratuito, leve e adaptável a aparelhos antigos e modernos; exemplos de referência: Moto G7 Play, Moto G9 Play, Moto G32, Xiaomi Redmi Note 13 e Samsung antigo. Não afirmar compatibilidade física sem teste real.
+- Modo desktop DeX-like independente do Samsung DeX, Windows, Holyrics e Rollerix; saída externa por USB-C/HDMI/VGA/USB/Ethernet conforme hardware/Android suportar; celular deve continuar utilizável e áudio/sessão continuar quando suportado. Usar Android Presentation/multi-display e arquitetura própria; documentar limitações por aparelho/adaptador.
+- Preservar áudio Media3/MediaSession, fila, letras, pedidos, ACKs, offline library e sessão externa; Device Guardian e Freeze Guardian foram aprovados pelo usuário para evitar travamentos e proteger áudio/tela externa.
+- Letras: sincronização com áudio/vídeo, antecipação configurável, blocos/estrofes, preview, marcação manual e futura automação local; preservar exatamente título/autor/intérprete informados e nunca substituir metadados pelo título do YouTube.
+- Fila Próxima: link YouTube, pesquisa/preview interno, histórico/playlist, pastas de músicas, enfileirar/carregar/mover/remover offline sem PC. Usuário mencionou busca em múltiplas abas e limite diário de links; validar viabilidade/licença/termos antes de prometer.
+- Offline: pedidos podem ser salvos localmente com validade configurável 7/14/30 dias e limpeza automática; botão para salvar pedido offline; importar MP3/WAV local quando URL não for áudio direto; se houver internet, tocar online; sem internet, usar cópia local. Não afirmar que URLs de streaming/YouTube viram arquivos offline.
+- Usuário deseja ausência de anúncios e browser mais limpo; não prometer bloqueio de anúncios do player oficial do YouTube nem burlar restrições da plataforma. Player incorporado oficial não baixa nem extrai áudio.
+- Biblioteca: backup JSON exportável/importável, sem credenciais, áudio apenas por referência URI; merge seguro sem apagar biblioteca existente.
+- UI premium/moderna, cantos arredondados, botões neon discretos, tema claro/escuro, fontes legíveis, navegação responsiva; modo externo e telefone devem funcionar em conjunto.
+- Priorizar APIs e processamento local/gratuito; sem serviço pago ou API paga.
+
+### Comando para a próxima conversa
+```text
+CONTINUE LYRAVOXEN ANDROID A PARTIR DO ESTADO REAL DO GITHUB — NÃO RECOMECE.
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: feature/android-foundation. Não alterar main, não fazer merge, não tocar no app/workflows Windows/PC.
+Antes de qualquer alteração, leia: RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md e docs/ANDROID_USER_REQUIREMENTS_MASTER.md. Confira HEAD real e Actions atuais.
+CI #431: https://github.com/jabesguitar/Lyravoxen/actions/runs/47518560988 — run 47518560988, SHA c995b34a4294296c733aac605b351c61e8d80ed8. A compilação principal e a compilação AndroidTest passaram; na última consulta o emulador ainda executava os testes instrumentados. Não fazer push de código até o run terminar, para não cancelar.
+#430: 165/165 unitários, 0 falhas/erros/ignorados; cinco LibraryBackupCodecTest passaram. Falhou antes de instrumentação por import ausente assertIsDisplayed; corrigido no commit c995b34. #423/#426 tiveram 64/65 instrumentados, callback de mover da fila null. #428/#429 canceladas; não contam.
+A fila local foi ajustada para clicar prepared-next-move-down-0 com scrollTo, assertIsDisplayed, assertIsEnabled e performClick; manter assertion Pair(0,1), não relaxar. #431 deve validar.
+P2-06 pastas: campo Pasta/playlist, SavedSong.folder, filtros Todas/Sem pasta/pasta e legado. Crédito pendente até CI integral + APK.
+P2-05A: codec JSON v1 implementado e 5 testes unitários verdes; falta AndroidLibraryStore.mergeImported atômico, SAF CreateDocument/OpenDocument, I/O Dispatchers.IO, UI/avisos, testes instrumentados de import/export/merge, CI integral + APK. Áudio só por referência URI; sem bytes, PIN, token ou credenciais.
+Progresso global oficial 58,25%; +4,50 p.p. reais nesta conversa já validados em P1-03/P1-04. Mínimo exigido +5,00 p.p. reais; faltam +0,50. P1-05 +1,50, P2-06 +1,00 e P2-05A +1,50 continuam 0,00 creditados até os gates integrais e APK. Não arredondar, não contar planejamento/commit isolado/CI cancelada.
+Restrições: minSdk 23; sem root/Shizuku; sem APIs/serviços pagos; APK Android leve; não alterar Windows. Preservar DeX-like independente, multi-display, USB-C/HDMI/VGA/USB/Ethernet conforme hardware, áudio Media3, pedidos/ACK, offline, letras, fila e metadados manuais. Device Guardian e Freeze Guardian aprovados.
+Continue até o máximo possível: conclua #431, baixe XMLs/APK/hash, corrija falhas reais, avance P2-05A com commits pequenos e CI, registre tudo no GitHub. Atualize os arquivos de memória, roadmap, build, paridade, testes e comando de retomada. Ao final deixe novo comando completo para a conversa seguinte. Nunca diga que salvou se não fez commit.
+```
+# Lyravoxen Android — requisitos e ideias-mestre do usuário
+
+Este documento consolida requisitos explícitos e decisões do usuário para impedir perda de contexto entre conversas. Não transforma sugestões do assistente em decisões aprovadas. O estado de implementação é separado do desejo do produto.
+
+## 1. Escopo e limites obrigatórios
+
+- Produto desta trilha: **APK Android gratuito** do Lyravoxen. O usuário esclareceu que esta continuação não deve voltar a trabalhar no desktop Windows.
+- Repositório `jabesguitar/Lyravoxen`, branch `feature/android-foundation`. Não alterar `main`, não fazer merge, não tocar nos projetos/workflows Windows.
+- Kotlin + Jetpack Compose/Material3; JDK 17; minSdk 23 sem elevação. Sem root, sem Shizuku, sem APIs pagas ou serviços pagos.
+- Preservar todo o trabalho anterior: áudio Media3/MediaSession, fila, letras, pedidos/ACKs, biblioteca offline, controle remoto, projeção e sessão multi-display.
+- Toda conversa deve começar consultando GitHub/HEAD/Actions e arquivos de continuidade; toda conversa termina com novo comando pronto para colar em outro chat.
+- Meta de +5,00 p.p. reais por conversa. Crédito exige implementação, commit, testes/build aprovados e artefato quando aplicável. Não contar planos, testes cancelados ou código sem validação.
+
+## 2. Experiência e compatibilidade
+
+- Interface Android nativa/adaptativa, não uma cópia da interface desktop: fontes legíveis, navegação clara, cartões e cantos arredondados, botões modernos, tema claro/escuro, ícone visível ao instalar APK.
+- APK leve para aparelhos econômicos/antigos e atuais. Dispositivos de referência citados: Moto G7 Play, Moto G9 Play, Moto G32, Xiaomi Redmi Note 13 e Samsung antigo. Compatibilidade deve ser comprovada por testes reais; emulador não equivale a aparelho físico.
+- Modo desktop tipo DeX independente do Samsung DeX e do Windows, com saída externa USB-C e adaptadores HDMI/VGA/USB/Ethernet quando suportados pelo aparelho e Android.
+- Ao usar monitor/TV, o celular deve continuar utilizável e, quando o Android/hardware permitir, áudio e sessão devem permanecer ativos mesmo com outras atividades no telefone.
+- Arquitetura própria com Android Presentation/multi-display; documentar matriz de compatibilidade e limitações de cada aparelho/adaptador.
+
+## 3. Letras, áudio e sincronização
+
+- Cadastro e biblioteca locais de letras; sincronizar letra com áudio/vídeo, blocos/estrofes e marcação manual; prévia antecipada para o operador; controle de quantidade de linhas e proporção de projeção são requisitos de produto a preservar.
+- Preservar exatamente título, autor/compositor e intérprete digitados pelo usuário. Não substituir metadados manuais pelo título do vídeo YouTube.
+- Importar/selecionar áudio MP3/WAV e outros formatos Android compatíveis; guardar em biblioteca do app em vez de abrir externamente quando a ação for download/importação.
+- Player Media3, sessão persistente, fila de áudio, repetição, avanço automático e controles de sessão; não quebrar reprodução quando o telefone muda de atividade ou a tela externa é usada.
+- Reconhecimento/extração de letras e sincronização automática gratuita/local-first é uma meta; validar fontes, direitos autorais, disponibilidade e viabilidade técnica antes de afirmar que já existe.
+
+## 4. Próxima música e YouTube
+
+- Campo para link/pesquisa YouTube, busca e pré-visualização internas, histórico e fila local; adicionar, carregar em Letras, reordenar e remover sem depender de computador conectado.
+- Pastas/playlists de louvores para organizar conjuntos de músicas.
+- O usuário mencionou busca em múltiplas abas e limite diário de 15–20 links. Tratar como requisito de planejamento, sujeito a termos, cotas e limites técnicos.
+- Usuário deseja player/browser sem anúncios. Não prometer remoção de anúncios do player oficial, não baixar nem extrair áudio de YouTube, não contornar restrições da plataforma. O player incorporado oficial deve ser descrito corretamente.
+
+## 5. Pedidos e biblioteca offline
+
+- Site de pedidos já usado pelo projeto: `https://lyravoxen-pedidos.ferkt319.workers.dev/`. Manter fluxo de pedidos, sincronização e ACKs.
+- Botão para salvar pedido recebido na biblioteca offline do app; funcionar em eventos mesmo sem internet após baixar/importar.
+- Expiração configurável 7, 14 ou 30 dias, limpeza automática após vencimento.
+- Se URL for áudio direto, baixar com validação; se não for, permitir importar MP3/WAV local como alternativa. Não tratar links YouTube/streaming como arquivo baixável.
+- Quando houver internet, usar reprodução online; sem internet, usar cópia local quando existir.
+- Segurança e privacidade: não expor tokens/PINs; não exportar credenciais no backup.
+
+## 6. Backup e restauração
+
+- Backup da biblioteca em JSON versionado via Android Storage Access Framework (SAF), com exportação e importação.
+- Preservar músicas, IDs, título, intérprete, autor, URL, letra, timestamps, cues de sincronização, antecipação e pasta.
+- Validar backup inteiro antes de mutar biblioteca; rejeitar versão/schema/IDs duplicados/timing inválido; merge por ID sem apagar biblioteca local; manter registro local quando empate ou timestamp local mais novo.
+- Arquivos de áudio não são embutidos: exportar apenas referências URI e avisar que outro aparelho pode exigir selecionar/importar os arquivos novamente.
+
+## 7. Guardiões de desempenho e estabilidade
+
+- O usuário aprovou Device Guardian e Freeze Guardian para proteger aparelho, áudio e desktop externo de congelamentos.
+- Monitorar memória, carga, térmica, energia, taxa de quadros e estabilidade; reduzir carga quando necessário sem encerrar indevidamente a sessão de áudio/tela externa.
+- Preservar StrictMode de debug e operações de disco/rede em Dispatchers.IO; evitar trabalho pesado na main thread.
+
+## 8. Identidade visual
+
+- Visual premium, moderno, leve, cantos arredondados, ícones claros, botões com acento neon discreto, modo claro/escuro.
+- Ícone do aplicativo deve aparecer corretamente na instalação do APK.
+- Layout externo deve aproveitar monitor sem sacrificar legibilidade nem bloquear o uso do telefone.
+
+## 9. Estado de implementação conhecido em 05/12/2026
+
+### Validado integralmente
+- CI #421: 158 unitários + 64 instrumentados = 222/222; APK artifact `15915189174`, SHA-256 `736bd84e4166742aeaa065fa539927df4ccfa63282ecbc17e69493dde5183b03`.
+- P1-03 e P1-04: +4,50 p.p. aceitos no progresso oficial de 58,25%.
+
+### Implementado, mas gate completo ainda pendente
+- Fila local Próxima e teste de UI para enqueue/load/move/remove. Callback de mover falhou em #423/#426; #431 testa seletor semântico e clique real após corrigir imports.
+- Pastas/playlists em `SavedSong.folder`, filtro Todas/Sem pasta/pasta e compatibilidade com dados antigos. Crédito P2-06 ainda pendente de CI integral + APK.
+- Codec de backup JSON v1, com cinco testes unitários verdes em #430. Falta integrar SAF e merge no armazenamento Android. Crédito P2-05A ainda 0,00.
+
+### Última CI em execução
+- #431, run `47518560988`, commit `c995b34a4294296c733aac605b351c61e8d80ed8`. Compilação principal e compilação AndroidTest aprovadas; instrumentação em andamento na última consulta. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47518560988.
+
+## 10. Propostas do assistente que não são decisões do usuário
+
+- Qualquer escolha de biblioteca, algoritmo, formato adicional, estratégia de sincronização, provider ou implementação além dos itens explicitamente aprovados deve ser registrada como proposta até o usuário confirmar.
+- Não marcar uma proposta como aprovada só porque foi codificada ou discutida.
+
+## 11. Registros relacionados
+
+- `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`, `HISTORICO_LYRAVOXEN_8.md`.
+- `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_FEATURE_PARITY.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`.
+- Arquitetura e pesquisas: `docs/ANDROID_ARCHITECTURE.md`, `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`, `docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md`, `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`, `docs/ANDROID_DEX_TEST_CHECKLIST.md`, `docs/ANDROID_POWER_THERMAL_STRATEGY.md`, `docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md`.
+- Continuidade detalhada: todos os arquivos `docs/ANDROID_CONTINUITY_*` e `docs/LYRAVOXEN_CHECKPOINT_*` devem ser preservados; não apagar histórico antigo.
 ## CHECKPOINT DE RETOMADA — 05/12/2026 — progresso após CI #426 e início P2-05A
 
 ### Estado de builds e HEAD
