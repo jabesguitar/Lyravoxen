@@ -1230,3 +1230,23 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 - P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
 - P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
 - Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
+
+
+## Matriz adicional — Guardian térmico e encerramentos (05/12/2026)
+
+| ID | Plataforma/condição | Ação | Resultado esperado |
+|---|---|---|---|
+| EXIT-CANCEL-01 | Coroutine cancelada | cancelar consulta ApplicationExitInfo | propagar CancellationException; não converter em lista vazia |
+| EXIT-FALLBACK-01 | ActivityManager indisponível/erro comum | consultar histórico | fallback vazio sem crash |
+| THERMAL-23-28 | API 23–28 | iniciar/parar monitor | sem API térmica; bateria/saver preservados |
+| THERMAL-29 | API 29 | listener de status | status oficial + histerese de 30s |
+| THERMAL-30-34 | API 30–34 | leitura inicial única de headroom | fallback SEVERE 1.0; sem polling contínuo |
+| THERMAL-35 | API 35 | mapa OEM | thresholds do fabricante; fallback SEVERE se ausente |
+| THERMAL-36 | API 36+ | listener de headroom | headroom atual/previsão/thresholds; remover no stop |
+| THERMAL-INVALID | null, NaN, infinito, negativo | classificar | não produzir pressão falsa |
+| THERMAL-PARTIAL | mapa OEM parcial/inválido | classificar | preservar thresholds válidos e fallback SEVERE |
+| THERMAL-HYST-01 | aquecimento/resfriamento | entrar e resfriar | entrada MODERATE+; saída após cooldown completo |
+| THERMAL-LIFECYCLE | start/stop/restart | registrar listeners | sem duplicação/vazamento |
+| THERMAL-MINSDK | API 23 | construir monitor | não carregar tipo API36 no caminho antigo |
+
+CI #444 executou API35: 179 unitários + 78 instrumentados. API36 permanece sem prova de execução até runner API36.
