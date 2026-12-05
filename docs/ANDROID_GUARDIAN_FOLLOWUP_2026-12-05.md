@@ -49,3 +49,14 @@ Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta m
 ## Runner API36 separado — preparação
 
 Foi preparado no rascunho isolado draft/android-guardian-followup-2026-12-05 o workflow .github/workflows/android-api36-thermal.yml. Ele usa grupo de concorrência próprio (android-api36-thermal-{{ github.ref }}) para nunca cancelar a CI principal, compila o módulo e executa AndroidPowerMonitorInstrumentedTest em emulador API36. Inclui upload dos relatórios. O workflow ainda não foi integrado à branch principal; aguarda o fechamento da CI #445. A implementação do listener também foi ajustada no rascunho para degradar para o Thermal Status Listener quando o recurso opcional de headroom não estiver disponível, sem derrubar o monitor de bateria/status.
+
+
+## Validação concluída — 05/12/2026
+
+- Commit validado: `68e69510cef231c56919236535dcf4da5fdd669e`.
+- CI #446 run 47536014715 SUCCESS: 188/188 unitários + 81/81 instrumentados API35; zero failures/errors/skipped; APK artifact 15939930819.
+- APK interno 17.732.041 bytes; SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- API36 run 47536014906 SUCCESS: 4/4 instrumentados em Android 16/API36; reports artifact 15939573418.
+- Correção do teste de cooldown validada; listener API36 é opcional e falha de registro não derruba o monitor base.
+- Nota de cobertura: o teste API36 confirma execução da suíte e ausência de falha de lifecycle; não prova comportamento em cada OEM nem todos os eventos de callback em hardware físico.
+- Este hardening não tem peso funcional pré-registrado e não gera crédito adicional na métrica.
