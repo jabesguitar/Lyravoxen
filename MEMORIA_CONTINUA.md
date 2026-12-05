@@ -4009,3 +4009,12 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Revisão preventiva corrigiu imports de assertions e isolou símbolos API36 para preservar minSdk23. Nenhuma assertion anterior foi removida.
 - O SHA 42aaaa6a ainda precisa de CI própria. #444 não valida os arquivos adicionados depois. API36 segue sem prova até runner API36.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P2-05B (+2,50 propostos) aguarda aprovação explícita. Guardian sem peso pré-registrado recebe 0,00 p.p.
+
+
+## 05/12/2026 — CI #445 falhou e correção enviada
+
+- CI #445 / run 47535542970 / SHA 42aaaa6a2426a210a0531881eea0a6e491a4617a: Kotlin/Compose compilou; 188 unitários, 187 PASS e 1 FAIL. Instrumentação e APK skipped.
+- Única falha: ThermalHeadroomPolicyTest.predictionEntersImmediatelyAndUsesExistingCooldownToRecover. Cooldown começou em 50ms; assertion exigia saída em 100ms, mas só passaram 50ms do cooldown de 100ms.
+- Artifact de relatórios 15939461651, ZIP 84.668 bytes, SHA-256 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c.
+- Correção no commit 68e69510cef231c56919236535dcf4da5fdd669e: guard ativo em 149ms, saída somente em 150ms; nenhuma assertion removida. Adicionado fallback opcional do listener API36 para não derrubar o monitor principal e workflow isolado API36.
+- Aguardar CI do SHA 68e69510; não contar #445 como validação funcional. Progresso global 62,25%; crédito da conversa +2,50 p.p.; faltam +2,50. P2-05B ainda aguarda aprovação.
