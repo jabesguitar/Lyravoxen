@@ -1,0 +1,23 @@
+# P2-11 — hardening adicional de privacidade
+
+Data: 05/12/2026  
+Base: `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`  
+Branch: `draft/android-p2-11-privacy-hardening`  
+HEAD atual: `10dcd01ff932f175874a3394d68627350495076a`
+
+## Mudanças preparadas
+
+1. O campo `reason` no JSON não confia em `ProcessExitDiagnostic.reasonLabel` fornecido no objeto. Ele é reconstruído a partir do código numérico por `ProcessExitDiagnostics.reasonLabel(reasonCode)`, que retorna somente rótulos fixos conhecidos.
+2. Campos textuais de fabricante, marca, modelo, versão Android e categorias/estado de display passam por limpeza de caracteres de controle e limites de tamanho.
+3. Teste adicional cobre rótulo de saída malicioso, controle de newline, limite de tamanho do modelo e conversão de reasonCode para enum seguro.
+
+## Motivo
+
+O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo textual que entra nos campos permitidos. A mudança evita traces arbitrários dentro do rótulo de saída de processo e reduz risco de texto de diagnóstico excessivo/injetado.
+
+## Estado da validação
+
+- Run #447 / 47536818016 aprovou head anterior `b96fec81...`: 190 unitários + 82 instrumentados API35 = 272/272; APK SHA-256 `2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905`.
+- Run #448 / 47537861565 valida head `678d19c...` e estava em andamento na instrumentação API35 na última consulta.
+- Esta branch ainda não está no PR #15. Só aplicar após #448 terminar; depois rodar CI novamente.
+- Não creditar P2-11 nem integrar sem validação integral e aprovação do usuário.
