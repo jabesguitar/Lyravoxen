@@ -125,3 +125,18 @@ PRÓXIMA AÇÃO IMEDIATA:
 3. Só após gate integral, creditar P2-05A +1,50 p.p. e atualizar global para 62,25% (crédito desta conversa +2,50).
 4. Perguntar ao usuário se aprova P2-05B: arquivo ZIP portátil com manifesto + áudio real, deduplicação por SHA-256, SAF, staging/rollback e restauração de URIs locais; peso proposto +2,50 p.p., ainda 0,00.
 5. Manter o objetivo de +5,00 p.p. nesta conversa; não inventar pesos nem recontar pacotes históricos.
+
+
+
+## CI #443 SUCCESS — P2-05A aceito — 05/12/2026
+
+- CI #443 / run 47533063797 / SHA ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab: SUCCESS integral.
+- Relatórios auditados diretamente: 177/177 testes unitários (32 suítes) + 76/76 instrumentados (17 suítes) = **253/253**, zero failures/errors/skipped.
+- APK artifact 15938154594; ZIP 17.030.585 bytes; ZIP SHA-256 08689a8d2680e1918aedc625a84a1978a952f0240a4532bddb1267214d3025b0. APK interno 17.732.048 bytes; SHA-256 27da09d6c30a7f0ed88edb824074cae27ad747df34cb500110cdfe7d97ba3fa9. Manifest presente; ABIs arm64-v8a, armeabi-v7a, x86 e x86_64. Reports artifact 15938955224; ZIP 504.954 bytes; SHA-256 b756a7c88a246d4ec56e73b15281f83786fddd128a2398d778ec613e442c65f8.
+- P2-05A aprovado: leitura estrita da biblioteca, preservação byte a byte em corrupção, exportBackup/mergeBackup, validação estrita do JSON v1, merge por timestamp com local vencendo empate, SAF CreateDocument/OpenDocument, ContentResolver em IO, feedback de cancelamento/sucesso/erro, aviso URI-only e UI de backup. Testes de armazenamento, corrupção, merge, tipos inválidos e despacho dos botões passaram.
+- CI #442 / run 47532169385 falhou apenas na inicialização de PreparedNextSongStoreInstrumentedTest por três métodos retornarem Boolean em vez de Unit; correção aplicada no commit ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab sem remover assertions. CI #443 confirmou a correção.
+- P2-06 +1,00 p.p. (CI #441) e P2-05A +1,50 p.p. (CI #443) aprovados. Global oficial **62,25%**; crédito funcional desta conversa **+2,50 p.p.**; meta +5,00; faltam +2,50.
+- P1-03/P1-04 já creditados em #421 e P1-05 em #435; não recontar.
+- Proposta P2-05B registrada em docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md: backup ZIP portátil com manifesto + bytes de áudio, SHA-256, deduplicação, SAF, staging/rollback e remapeamento de URIs. Peso proposto +2,50 p.p.; aguarda aprovação explícita do usuário; crédito 0,00 e nenhuma implementação iniciada.
+- Próxima etapa: solicitar confirmação do usuário para P2-05B; se aprovada, implementar em dois lotes (formato/streaming e restauração/transação), validar ZIP seguro, integridade, rollback, cancelamento, mídia restaurada reproduzível pelo Media3 e APK do mesmo SHA.
+- Global permanece 62,25% até novo pacote aprovado e integralmente validado. Não inventar progresso.
