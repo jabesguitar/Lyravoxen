@@ -56,6 +56,11 @@ data class OfflineRequestCopy(
     val expiresAt: Long, val ttlDays: Int, val imported: Boolean = false
 )
 
+data class OfflineRequestRefreshResult(
+    val copies: List<OfflineRequestCopy>,
+    val expiredRemovedCount: Int
+)
+
 /** App-private storage. Inbox entries are deliberately kept in CloudRequestStore. */
 class OfflineRequestStore(context: Context) {
     private val appContext = context.applicationContext
@@ -159,10 +164,14 @@ class OfflineRequestStore(context: Context) {
      * Atomic strict refresh: cleanup and verified read share the same store lock so saves/imports
      * cannot interleave between expiry cleanup and snapshot creation.
      */
-    fun refreshStrict(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
-        purgeExpired(now)
-        allStrict(now)
+    fun refreshResult(now: Long = System.currentTimeMillis()): OfflineRequestRefreshResult = synchronized(lock) {
+        val removed = purgeExpired(now)
+        val copies = allStrict(now)
+        OfflineRequestRefreshResult(copies, removed)
     }
+
+    fun refreshStrict(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> =
+        refreshResult(now).copies
 
     /** Deletes expired copies only; it never removes inbox requests. */
     fun purgeExpired(now: Long = System.currentTimeMillis()): Int = synchronized(lock) {
