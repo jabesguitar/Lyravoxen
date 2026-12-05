@@ -140,3 +140,7 @@ Este documento consolida requisitos explícitos e decisões do usuário para imp
 - Moderação de pedidos: o usuário cogitou registrar IP/MAC para bloquear/desbloquear solicitações. Tratar como requisito ainda não implementado; Android moderno restringe acesso a MAC e a coleta de identificadores exige minimização, transparência e revisão de privacidade. Preferir controle por token/limite de taxa no serviço, sem rastreamento oculto.
 - Dados manuais: autor, intérprete e título devem permanecer exatamente como digitados; não substituir pelo título do vídeo.
 - Projeção: integração com Holyrics/Rollerix foi discutida historicamente, mas a meta Android atual é um modo externo próprio e independente; não modificar o app Windows nesta branch.
+
+
+## Execução #432 — status objetivo — 05/12/2026
+A fila local está implementada na experiência, mas a prova instrumentada ainda falha ao localizar o botão mover dentro de LazyColumn interna. Não considerar fila validada até novo teste verde e APK. Modo desktop externo passou no teste de lifecycle multi-display #432. Requisitos históricos anteriores permanecem preservados.
