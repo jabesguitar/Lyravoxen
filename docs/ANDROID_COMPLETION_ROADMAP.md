@@ -1286,3 +1286,9 @@ Auditoria em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, 
 - Limite de plataforma P0-03 documentado: API26+ pode manter ExternalDesktopActivity independente se FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e display elegível; API23–25 usa Presentation vinculada ao host e não deve ser descrita como sobrevivente à destruição da MainActivity. Em aparelhos sem display secundário, fallback seguro de telefone. Não inferir DP Alt Mode/HDMI/VGA/DisplayLink por USB-C. Auditoria atualizada até `9ada28300c2ae267cf72e135a773bc760656dc2f`.
 
 - Gap de teste P0-03 detalhado: ExternalDesktopControllerInstrumentedTest cobre host background e continuidade/migração/fechamento, mas não finalização/destruição da MainActivity enquanto ExternalDesktopActivity permanece. Próximo teste deve finalizar MainActivity com display ativo, enviar comando pelo bus e confirmar consumo/ACK sem Activity principal; Presentation API23–25 deve fechar com segurança. Audit branch atualizado até `043ad399cc7f7fbb5e2edef2d5bd8a7ada3c9a3e`.
+
+
+
+## Execução paralela e continuidade — política obrigatória (05/12/2026)
+
+Não tratar uma CI ativa como motivo para parar a conversa ou aguardar sem produzir. Criar/continuar lote independente em branch separada, revisar arquivos, preparar testes e documentação, e deixar a próxima execução pronta. Não cancelar, substituir ou apagar runs anteriores. Workflows Android usam chave de concorrência única por `github.run_id` e `cancel-in-progress: false`, evitando cancelamento de run ativo por novo push. Cada CI permanece vinculada ao SHA imutável que iniciou a execução. Auditar cada run por SHA, logs, XML, instrumentação e artefatos. Só há dependência serial quando houver conflito real de código/branch, requisito de integração ou dado produzido pelo lote anterior.

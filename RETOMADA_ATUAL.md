@@ -3039,3 +3039,9 @@ CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.4
 - Atualização incremental #451 / run 47540358905: checkout, JDK17, Android SDK, Gradle, compilação Kotlin/Compose e unitários passaram; etapa instrumentada API35 está em andamento. APK/relatórios pendentes. Não atualizar head do PR enquanto essa execução estiver ativa.
 
 - CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
+
+
+
+## Regra contínua sem bloqueio por CI
+
+Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar a execução ativa e continuar um lote independente em branch própria. Workflows Android usam github.run_id no concurrency group e cancel-in-progress false. Auditar cada execução pelo SHA imutável. Estado em 05/12: feature SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc; build #47541989216 e API36 #47541989252 em progresso; PR #15 corrigido no commit 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340 queued.

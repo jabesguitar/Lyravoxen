@@ -1044,3 +1044,9 @@ CI #449 / run 47538735229 / SHA f03651e30f27f1408bdae9ce6d61086df3ff497a: 195 un
 ## P2-11 — redaction URL/IPv4 aprovada; UI copy test em validação
 
 CI #450 / run 47539562744 / SHA d4d7d02e39db28d552750c76ac626907f5c52594 SUCCESS: 195 unitários +83 instrumentados API35 =278/278, zero failures/errors/skipped. APK 17.748.429 bytes, SHA-256 99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8. PR #15 head bb03a5f38895cf2504c98a1702922b1bf401a2d3 está sob CI #451 /47540358905 para validar cópia segura via clipboard UI. P2-11 sem peso/crédito; global 62,25%, conversa +2,50 p.p., faltam +2,50 p.p.
+
+
+
+## Registro desta etapa sem crédito funcional automático
+
+P2-11 CI #47537861565 passou com 194/194 unitários +83/83 instrumentados API35 e APK verificável. Isso confirma execução técnica, mas P2-11 ainda não tem peso funcional pré-registrado nem crédito. Run #47540358905 falhou ao compilar AndroidTest por import Compose waitUntil inválido; correção em 051aa896bc7acd16f332e073b5c31c4a8507c3fc e rerun #47542067340 pendente. Global permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para o piso de +5,00 p.p. Não inventar pontos.
