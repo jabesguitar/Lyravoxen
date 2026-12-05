@@ -418,3 +418,11 @@ O 62,25% continua sendo a métrica antiga do aplicativo Android geral e não foi
 
 ### Restrições mantidas
 minSdk 23; targetSdk 35 durante esta validação; targetSdk 36 somente em experimento isolado; uma sessão Media3; DesktopWorkspace canônico; sem root/Shizuku obrigatório, sem API paga, sem cópia GPL sem decisão de licença. PhoneBox Lite continua interno e leve; Expanded é opcional. Nenhuma PR mesclada automaticamente.
+
+
+## Correção de auditoria — integração do preflight DEX-PLATFORM-0b (05/12/2026)
+Na revisão de código após o run 47560396236, foi detectado que AndroidDisplayDiagnostics chamava DesktopCapabilityReportReader sem fornecer launchPreflightByDisplay. Portanto o relatório aparecia na UI e tinha 297 testes aprovados, mas a capacidade de iniciar Activity por display elegível permanecia UNKNOWN e o backend poderia cair em Presentation mesmo quando o preflight público pudesse ser consultado. Não considerar o DEX-PLATFORM-0b integralmente fechado nem creditar os 8 pontos propostos ainda.
+
+Correção publicada em PR30, branch feature/android-dex-0b-launch-preflight, SHA c392c0818d736ee572903312156697393c7a2675, run CI ainda aguardando. Agora enumera displays elegíveis e chama ActivityManager.isActivityStartAllowedOnDisplay via DesktopCapabilityReportReader; API 26–28 continua UNKNOWN; Secondary HOME continua UNKNOWN até observação confiável do sistema/OEM. Só após CI deste SHA e revisão dos relatórios reavaliar o gate 0b.
+
+Métrica: global Android 62,25% continua separada. Métrica oficial DeX continua NÃO CLASSIFICADA; matriz 100 pontos é proposta. O valor 8/100 não deve ser exibido como progresso validado até o PR30 passar. Não declarar 70%.

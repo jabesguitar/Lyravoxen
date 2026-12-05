@@ -47,3 +47,11 @@ Do not create private virtual displays for third-party task hosting.
 
 ## Validation result — 2026-12-05
 Status: CI-validated on exact SHA d23db57577a3ae39cfc844ddd03fe109b23eb169, run 47560396236 SUCCESS. Test reports manually inspected: 199 unit + 98 instrumented, zero failures/errors/skips. APK artifact 15950008500; ZIP SHA256 0fb671bd888620c933b6c559fd53793b1ecacf2afd4525bceebcc1ba4da486ec; extracted APK SHA256 f1862feceb8ada5a3b23dbe318d4dd0d097a285de2d8d8ee5ed56296b1f11ffe. The reader is integrated into AndroidDisplayDiagnostics and user-triggered HelpScreen report export. Physical OEM Secondary HOME remains UNKNOWN pending device homologation.
+
+
+## Correção de auditoria — integração do preflight DEX-PLATFORM-0b (05/12/2026)
+Na revisão de código após o run 47560396236, foi detectado que AndroidDisplayDiagnostics chamava DesktopCapabilityReportReader sem fornecer launchPreflightByDisplay. Portanto o relatório aparecia na UI e tinha 297 testes aprovados, mas a capacidade de iniciar Activity por display elegível permanecia UNKNOWN e o backend poderia cair em Presentation mesmo quando o preflight público pudesse ser consultado. Não considerar o DEX-PLATFORM-0b integralmente fechado nem creditar os 8 pontos propostos ainda.
+
+Correção publicada em PR30, branch feature/android-dex-0b-launch-preflight, SHA c392c0818d736ee572903312156697393c7a2675, run CI ainda aguardando. Agora enumera displays elegíveis e chama ActivityManager.isActivityStartAllowedOnDisplay via DesktopCapabilityReportReader; API 26–28 continua UNKNOWN; Secondary HOME continua UNKNOWN até observação confiável do sistema/OEM. Só após CI deste SHA e revisão dos relatórios reavaliar o gate 0b.
+
+Métrica: global Android 62,25% continua separada. Métrica oficial DeX continua NÃO CLASSIFICADA; matriz 100 pontos é proposta. O valor 8/100 não deve ser exibido como progresso validado até o PR30 passar. Não declarar 70%.
