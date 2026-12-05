@@ -2970,3 +2970,13 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Commit corretivo: 68e69510cef231c56919236535dcf4da5fdd669e. Inclui fallback quando listener API36 não é suportado e workflow API36 separado.
 - Próximo passo: verificar Actions para esse SHA e workflow API36. Se ativos, preparar próxima etapa sem push; após concluir, auditar XMLs, APK e hash.
 - Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B continua aguardando aprovação explícita.
+
+
+# Retomada — 05/12/2026 — #446/API36 aprovadas e P2-11 em draft
+
+- #446 run 47536014715 SUCCESS, SHA de código 68e69510cef231c56919236535dcf4da5fdd669e: 188 unitários + 81 instrumentados API35 = 269/269.
+- APK artifact 15939930819: 17.732.041 bytes, SHA-256 7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- API36 run 47536014906 SUCCESS: 4/4 instrumentados em Android 16/API36; reports artifact 15939573418.
+- Próximo lote: PR draft #15 https://github.com/jabesguitar/Lyravoxen/pull/15, branch draft/android-p2-11-diagnostics-export-2026-12-05, head b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82. Run PR #47536818016 ativo na última consulta; aguardar antes de atualizar branch.
+- Não mesclar PR #15 sem revisão de privacidade, teste SAF real e aprovação do escopo.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B continua aguardando aprovação explícita; P2-11 não tem peso/crédito.
