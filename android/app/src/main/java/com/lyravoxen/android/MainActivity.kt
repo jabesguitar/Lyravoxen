@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import com.lyravoxen.android.data.ExternalDesktopController
+import com.lyravoxen.android.data.PhoneBoxLocationMonitor
 import com.lyravoxen.android.data.DevicePowerPolicy
 import com.lyravoxen.android.data.DevicePowerRepository
 import com.lyravoxen.android.data.DevicePowerSnapshot
@@ -2755,11 +2756,16 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
-    var state by remember { mutableStateOf(store.current()) }
+    var state by remember { mutableStateOf(store.probe()) }
+    val monitor = remember(context) { PhoneBoxLocationMonitor(context) { state = it } }
+    DisposableEffect(monitor) {
+        monitor.start()
+        onDispose { monitor.close() }
+    }
     val treePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        if (uri != null) state = store.persistTree(uri) else state = store.current()
+        if (uri != null) state = store.persistTree(uri) else state = store.probe()
     }
 
     CardPanel(surface) {
@@ -2775,13 +2781,14 @@ private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
                 com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY -> "Somente armazenamento interno ativo."
                 com.lyravoxen.android.data.PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Pasta externa autorizada para leitura e gravação."
                 com.lyravoxen.android.data.PhoneBoxLocationStatus.READ_ONLY -> "Pasta externa autorizada somente para leitura."
-                com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED -> "A permissão da pasta foi revogada ou não pôde ser mantida. Selecione novamente."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED -> "A permissão da pasta foi revogada. Selecione novamente."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.TEMPORARILY_UNAVAILABLE -> "Unidade/provedor temporariamente indisponível. Reconecte o SD/USB; a permissão será preservada."
             },
-            color = if (state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else fg,
+            color = if (state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED || state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.TEMPORARILY_UNAVAILABLE) MaterialTheme.colorScheme.error else fg,
             fontSize = 11.sp
         )
         if (state.status != com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY) {
-            OutlinedButton(onClick = { store.clear(); state = store.current() }) {
+            OutlinedButton(onClick = { store.clear(); state = store.probe() }) {
                 Text("Desconectar pasta")
             }
         }
