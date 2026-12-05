@@ -41,3 +41,5 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - Test instrumentado de UI preparado: `AndroidSupportDiagnosticsUiInstrumentedTest` navega para Ajuda, aciona **Copiar diagnóstico seguro**, lê clipboard Android e verifica schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Head da branch foi atualizado com este teste; ainda não validado por CI.
 
 - Robustez do UI test: aguarda o botão **Copiar diagnóstico seguro** estar habilitado (diagnóstico carregado) antes de clicar, evitando race com o `LaunchedEffect` inicial. Commit `02c9d87f2fb876f7282da091a53e8403e116a152`; aguarda validação após #451.
+
+- Para reduzir fragilidade do UI test, foram adicionados tags semânticos estáveis `workspace-help` e `support-copy-safe`; o teste navega/aciona por tag em vez de texto localizado. A aba Ajuda usa `performScrollTo()` antes do clique. Commits `bab631697ca761b48346fc818a037bf5e3b2efa2`, `d9e37e732e98e6762c495a4d8e993bce139a5643`, `f8d00abf53f4ea0429dc33c6e759cd344bf5556d`. Ainda não validados; aplicar após #451.
