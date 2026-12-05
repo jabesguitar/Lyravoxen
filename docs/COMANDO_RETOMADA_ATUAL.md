@@ -354,3 +354,5 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - Próxima frente P0-03: `draft/android-p0-03-appscope-command-owner-audit`; último commit auditado `9ada28300c2ae267cf72e135a773bc760656dc2f`. Ver documento para AppGraph/Coordinator e limitações API23–25.
 
 - Atualização incremental #451 / run 47540358905: checkout, JDK17, Android SDK, Gradle, compilação Kotlin/Compose e unitários passaram; etapa instrumentada API35 está em andamento. APK/relatórios pendentes. Não atualizar head do PR enquanto essa execução estiver ativa.
+
+- CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
