@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +44,7 @@ class NextScreenInstrumentedTest {
                     preparedSongs = songs,
                     onEnqueuePreparedSong = { title, artist, url -> enqueued = Triple(title, artist, url) },
                     onRemovePreparedSong = { removedId = it },
-                    onMovePreparedSong = { from, to -> moved = from to to },
+                    onMovePreparedSong = { from, to -> moved = Pair(from, to) },
                     onLoadPreparedSong = { loaded = it }
                 )
             }
@@ -55,13 +57,17 @@ class NextScreenInstrumentedTest {
             assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
         }
 
-        composeRule.onNodeWithTag("prepared-next-move-up-1").assertIsEnabled().performClick()
-        composeRule.runOnIdle { assertEquals(1 to 0, moved) }
+        composeRule.onNodeWithTag("prepared-next-move-down-0")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performTouchInput { click() }
+        composeRule.runOnIdle { assertEquals(Pair(0, 1), moved) }
 
-        composeRule.onNodeWithTag("prepared-next-load-1").performClick()
+        composeRule.onNodeWithTag("prepared-next-load-1").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(songs.last(), loaded) }
 
-        composeRule.onNodeWithTag("prepared-next-remove-0").performClick()
+        composeRule.onNodeWithTag("prepared-next-remove-0").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals("first", removedId) }
     }
 }
