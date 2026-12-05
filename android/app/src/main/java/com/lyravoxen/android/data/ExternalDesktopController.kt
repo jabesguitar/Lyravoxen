@@ -561,10 +561,9 @@ internal fun DesktopWorkspace(
         Triple(section.section, section.symbol, section.label)
     }
     val normalizedStartQuery = appSearch.trim()
-    val matchingStartSections = remember(sections, normalizedStartQuery) {
-        if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
-            section.contains(normalizedStartQuery, ignoreCase = true) ||
-                label.contains(normalizedStartQuery, ignoreCase = true)
+    val matchingStartSections = remember(normalizedStartQuery) {
+        DesktopShellPolicy.filter(normalizedStartQuery).map { section ->
+            Triple(section.section, section.symbol, section.label)
         }
     }
     val matchingStartApps = remember(installedApps, normalizedStartQuery) {
