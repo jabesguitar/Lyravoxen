@@ -360,3 +360,6 @@ Ordem: DEX-PLATFORM-0b capability report; catálogo DEX-PLATFORM-1; DEX-INPUT-1 
 - PR #22 SHA `d4d69c11dd0aa6318519f240f850396840e7d094`, run `47556708848` SUCCESS: 191 unitários + 95 instrumentados, zero falhas/erros/ignorados; APK artifact `15947948272`, ZIP 17.056.345 bytes, SHA256 `284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b`.
 - #22 inclui 2 testes instrumentados Secondary HOME: alias resolvido e sem CATEGORY_HOME primário. Não é homologação física/OEM.
 - PRs #21/#22 permanecem draft e stacked; não mesclar automaticamente. Lote B não deve receber targetSdk36.
+
+### Ajuste técnico de áudio — Android público
+AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) podem inventariar/prever rotas. Não usar setCommunicationDevice para música: essa API é para comunicação/voz/vídeo. Não usar APIs @SystemApi/ocultas MODIFY_AUDIO_ROUTING. Avaliar MediaRouter/Media3 e comportamento real do player já único; se a escolha manual não puder ser garantida por APIs públicas, expor status/atalho de configuração do sistema em vez de prometer roteamento forçado.
