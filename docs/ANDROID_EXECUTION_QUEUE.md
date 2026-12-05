@@ -111,3 +111,9 @@ Próximo candidato de código: P0-03D Lote A RefreshOfflineLibrary; requer autor
 ### Correção do head P0-03D — 05/12/2026
 
 O head atual do PR #20 avançou para `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Novo run #47549874988 foi iniciado para esse SHA. Preservar runs anteriores #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013); nenhum deve ser cancelado. O commit cd2fa7f corrigiu a sinalização da falha de refresh: o Job entregue ao coordinator termina cancelado com causa, para `acknowledgeAfter()` não ACKar e liberar retry, evitando exceção de launch não tratada. PR #20 continua draft; CI integral pendente.
+
+
+
+### Teste adicional e head atualizado — 05/12/2026
+
+O PR #20 avançou para head `18843e2f954e121a4eae9a69db902fafad41fa38`. Foi acrescentada uma assertion instrumentada explícita: o dispatcher de I/O registra se executou na main thread e o teste exige que isso seja falso. Novo run #47549962870 valida esse SHA. Runs anteriores #47549547728, #47549593424, #47549603262 e #47549874988 permanecem ativos/registrados; não cancelar. No último polling, #47549603262 estava na instrumentação; #47549874988 compilando; #47549962870 configurando emulador.
