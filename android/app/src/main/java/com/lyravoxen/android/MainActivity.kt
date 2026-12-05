@@ -37,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +84,8 @@ import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.AudioQueueRestorePolicy
 import com.lyravoxen.android.data.LyricTimingPolicy
 import com.lyravoxen.android.data.LibraryFolderPolicy
+import com.lyravoxen.android.data.DesktopWorkspaceFieldInputPolicy
+import com.lyravoxen.android.data.DesktopWorkspaceTextField
 import com.lyravoxen.android.data.PreparedNextSong
 import com.lyravoxen.android.data.PreparedNextSongStore
 import com.lyravoxen.android.data.CloudRequestStore
@@ -2120,6 +2123,12 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     val folders = remember(songs) { LibraryFolderPolicy.folders(songs) }
     val visibleSongs = remember(songs, selectedFolder) { LibraryFolderPolicy.filter(songs, selectedFolder) }
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
+    // This screen is rendered only while the Lyravoxen Letras workspace is active.
+    var titleFieldFocused by remember { mutableStateOf(false) }
+    var artistFieldFocused by remember { mutableStateOf(false) }
+    var authorFieldFocused by remember { mutableStateOf(false) }
+    var sourceUrlFieldFocused by remember { mutableStateOf(false) }
+    var lyricBodyFieldFocused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -2175,15 +2184,25 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             Text(marked.toString() + "/" + blocks.size + " blocos com tempo marcado", color = Muted, fontSize = 10.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
-            OutlinedTextField(artist, onArtist, modifier = Modifier.weight(1f), label = { Text("Intérprete") }, singleLine = true)
+            OutlinedTextField(title, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.SONG_TITLE, true, titleFieldFocused, value)) onTitle(value)
+            }, modifier = Modifier.weight(1f).onFocusChanged { titleFieldFocused = it.isFocused }.testTag("lyrics-title-field"), label = { Text("Título") }, singleLine = true)
+            OutlinedTextField(artist, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.ARTIST, true, artistFieldFocused, value)) onArtist(value)
+            }, modifier = Modifier.weight(1f).onFocusChanged { artistFieldFocused = it.isFocused }.testTag("lyrics-artist-field"), label = { Text("Intérprete") }, singleLine = true)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(author, onAuthor, modifier = Modifier.weight(1f), label = { Text("Autor / compositor") }, singleLine = true)
+            OutlinedTextField(author, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.AUTHOR, true, authorFieldFocused, value)) onAuthor(value)
+            }, modifier = Modifier.weight(1f).onFocusChanged { authorFieldFocused = it.isFocused }.testTag("lyrics-author-field"), label = { Text("Autor / compositor") }, singleLine = true)
             OutlinedTextField(libraryFolder, onLibraryFolderChange, modifier = Modifier.weight(1f), label = { Text("Pasta / playlist") }, singleLine = true)
         }
-        OutlinedTextField(url, onUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Link do YouTube (opcional)") }, singleLine = true)
-        OutlinedTextField(lyrics, onLyrics, modifier = Modifier.fillMaxWidth().height(if (wide) 105.dp else 130.dp), label = { Text("Letra completa") })
+        OutlinedTextField(url, { value ->
+            if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.SOURCE_URL, true, sourceUrlFieldFocused, value)) onUrl(value)
+        }, modifier = Modifier.fillMaxWidth().onFocusChanged { sourceUrlFieldFocused = it.isFocused }.testTag("lyrics-source-url-field"), label = { Text("Link do YouTube (opcional)") }, singleLine = true)
+        OutlinedTextField(lyrics, { value ->
+            if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.LYRIC_BODY, true, lyricBodyFieldFocused, value)) onLyrics(value)
+        }, modifier = Modifier.fillMaxWidth().height(if (wide) 105.dp else 130.dp).onFocusChanged { lyricBodyFieldFocused = it.isFocused }.testTag("lyrics-body-field"), label = { Text("Letra completa") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onSave, modifier = Modifier.weight(1f)) { Text("Salvar no aparelho") }
             OutlinedButton(onClick = { onCommand("lyricsnext", lyrics) }, modifier = Modifier.weight(1f)) { Text("Enviar p/ próxima") }
