@@ -95,3 +95,8 @@ Manter Media3/MediaSession existentes, letras/cues, metadados manuais, pastas, f
 - `PreparedNextSongStore.readAll()` também mascara corrupção com `getOrDefault(emptyList())` e `mapNotNull`; manter como lote separado depois do P2-05A, protegendo enqueue/remove/move e preservando JSON corrompido.
 - Contabilidade permanece global 59,75%; crédito funcional desta conversa 0,00 p.p.; meta +5,00 p.p. reais. Esta auditoria/documentação não recebe crédito. Não contar até todos os testes integrais e APK do mesmo SHA estarem confirmados.
 - Decisão pendente sem autorização: separar fila global Media3 de áudio associado à música individual. Não limpar `localAudioUris`, não alterar `startNewSong()`, não parar/limpar player ou apagar arquivos sem confirmação do usuário.
+
+
+### HEAD documental consolidado desta atualização
+
+Os oito registros de continuidade e acompanhamento foram atualizados em commits documentais sequenciais. HEAD final confirmado da branch após essas atualizações: `b477237ad9914d7f2cf062319106411ab2122f9e`. A CI #440 continua vinculada ao SHA de código `9af9332a15699777b976c37425112c872bb1eff2`; os commits posteriores alteram somente documentação e não substituem nem validam esse SHA de código.
