@@ -257,3 +257,8 @@ Branch `draft/android-p2-11-live-frame-snapshot-fix`, HEAD `d1daaf77034322e3a879
 
 
 Atualização branch de correção P2-11: HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. Além do writer em IO e frame snapshot ao exportar, contém teste instrumentado real de gravação/leitura via ContentResolver + MediaStore.Downloads (API29+). CI PR #47536818016 ainda valida head antigo; aguardar e então atualizar PR #15 e executar CI novamente.
+
+
+## Run PR #15 — acompanhamento obrigatório
+
+Run `47536818016` continua `in_progress`; instrumentação API35 iniciou `2026-12-05T15:35:46Z`. Não cancelar. Não mover head do PR #15 até concluir. Última branch de correção preparada: `draft/android-p2-11-live-frame-snapshot-fix`, SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`; após conclusão, atualizar PR #15 para esse head e rodar CI novamente.
