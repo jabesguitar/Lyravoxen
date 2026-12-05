@@ -4396,3 +4396,9 @@ PBOX-1, PBOX-1B, PBOX-2, PBOX-3A e PBOX-3B passaram CI integral e geraram APK. P
 
 ## DEX-APP-1C — novo lote em CI (05/12/2026)
 PR33 aberto em draft: branch feature/android-dex-app1-favorites, SHA f2332aa4f2825d146eb19016c542ae6ef5996a84, run 47563461667 #560 em andamento. Inclui painel de favoritos no celular, busca MAIN/LAUNCHER, favoritos locais por pacote, prioridade favorites > recents > alphabetical e listener de SharedPreferences limitado ao lifecycle STARTED da ExternalDesktopActivity. Testes unitários e instrumentado adicionados. Não declarar validado até APK/relatórios do SHA atual. PR31 DEX-APP-1B continua em run #556; PR25 DEX-APP-1A passou #546.
+
+
+## Correção CI DEX-APP-1C — 05/12/2026
+O run #560 / 47563461667 do SHA f2332aa4f2825d146eb19016c542ae6ef5996a84 falhou em um teste unitário: a política adicionava novo favorito ao fim, enquanto a expectativa de prioridade recente era inserir no início. A implementação foi corrigida no SHA 793aefcb34d02543391db0895ecde3d1b72a087e para colocar o favorito recém-adicionado no início. Novo run #563 / 47563745611 está em andamento. Não creditar PR33 antes da validação integral deste novo SHA. O restante das assertions foi preservado.
+
+PR31 #556 e PR32 #558/#559/#562 permanecem em validação instrumentada. PR32 código atual ainda é o mesmo SHA aaa08838923bb983fe7d93605bb6c5c84c760d9b; commits posteriores são documentação e têm execuções próprias.
