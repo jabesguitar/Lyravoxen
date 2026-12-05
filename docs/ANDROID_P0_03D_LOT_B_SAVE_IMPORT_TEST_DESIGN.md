@@ -61,3 +61,9 @@ Mover Save e Import para o serviço process-scoped. A Activity só envia DTOs/va
 ## Dependências e risco
 
 O Lote A precisa publicar snapshot correto e não liberar readiness antes de refresh. O Lote B não pode reintroduzir leitura/atualização Compose como fonte canônica. A autorização deste Lote B será solicitada depois da conclusão técnica e revisão do Lote A.
+
+
+
+## Auditoria adicional SAF — 05/12/2026
+
+O picker atual de importação de pedido usa `ActivityResultContracts.OpenDocument()` com filtro `audio/*` e chama `contentResolver.takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)` antes de `onImportAudio`. A concessão persistível já está tentada, mas o resultado é envolvido em `runCatching` e ignorado. O Lote B deve tornar o resultado explícito: se o grant persistível falhar, não enviar a URI para uma operação que pode sobreviver à Activity sem garantia de leitura; mostrar erro claro ou usar uma política segura de cópia imediata enquanto a Activity ainda possui grant. Testes devem validar grant real de OpenDocument, Activity recreation e perda/negação do grant. Não solicitar permissão ampla de armazenamento.
