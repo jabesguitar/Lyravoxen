@@ -480,3 +480,11 @@ A regra anterior que dizia “não enviar código enquanto qualquer CI Android e
 ## Por que uma CI era interpretada como motivo de parada — correção definitiva
 
 A causa era o risco de concurrency antiga (grupo compartilhado por branch + cancel-in-progress=true), que podia cancelar o run anterior quando novo commit era enviado. Havia também o risco de o run antigo validar SHA anterior, sem validar o novo head. Isso não impede trabalho em paralelo. Os workflows atuais foram inspecionados: android-build.yml e android-api36-thermal.yml usam github.run_id no grupo e cancel-in-progress=false. Portanto, novo run não cancela o anterior. O run antigo permanece válido para seu SHA; commits novos são validados por runs próprios. Limite de tokens do chat exige apenas comando de retomada e não cancela CI do GitHub.
+
+
+
+## P2-11 reteste final do layout compacto — SUCCESS (05/12/2026)
+
+PR #15 run #47546190506 SUCCESS no SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac. XMLs auditados: 196/196 unitários +84/84 instrumentados API35 =280/280, zero failures/errors/skipped. A correção da tag workspace-help no FilterChip compacto validou o teste UI sem remover assertions. SAF ContentResolver/MediaStore test também está incluído no conjunto instrumentado.
+
+APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, SHA-256 2b824c39e70f4aa70ea9c908a64fa6443cdedfa6405a3b511f43dd0b827026d0. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15944026247. PR #15 continua draft e não deve ser mesclado sem aprovação explícita do escopo. P2-11 não tem peso funcional pré-registrado; crédito continua zero.
