@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import kotlin.math.max
 
 /**
  * Lifecycle-bound observer for battery saver, charge state and Android thermal status.
@@ -25,6 +26,8 @@ class AndroidPowerMonitor(context: Context) {
     private var batteryPercent: Int? = null
     private var charging = false
     private var thermalStatus = 0
+    private var thermalPredictionStatus: Int? = null
+    private var thermalThresholds: Map<Int, Float> = emptyMap()
     private var thermalGuardActive = false
     private var started = false
 
@@ -40,15 +43,18 @@ class AndroidPowerMonitor(context: Context) {
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
         thermalStatus = status
-        thermalGuardActive = thermalHysteresis.update(status, SystemClock.elapsedRealtime())
-        mainHandler.removeCallbacks(thermalCooldownRunnable)
-        if (thermalGuardActive && status in ThermalGuardHysteresis.EXIT_STATUS_RANGE) {
-            // Re-evaluate once after the cooldown; no polling loop and no sub-second sensor reads.
-            mainHandler.postDelayed(
-                thermalCooldownRunnable,
-                ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
-            )
-        }
+        updateThermalGuardAndCooldown()
+        publish()
+    }
+
+    @android.annotation.TargetApi(36)
+    private val thermalHeadroomListener = PowerManager.OnThermalHeadroomChangedListener {
+            headroom, forecastHeadroom, _, thresholds ->
+        thermalThresholds = thresholds.toMap()
+        val currentStatus = ThermalHeadroomPolicy.classify(headroom, thermalThresholds)
+        val forecastStatus = ThermalHeadroomPolicy.classify(forecastHeadroom, thermalThresholds)
+        thermalPredictionStatus = listOfNotNull(currentStatus, forecastStatus).maxOrNull()
+        updateThermalGuardAndCooldown()
         publish()
     }
 
@@ -61,6 +67,7 @@ class AndroidPowerMonitor(context: Context) {
 
         var receiverRegistrationAttempted = false
         var thermalRegistrationAttempted = false
+        var headroomRegistrationAttempted = false
         try {
             val batteryFilter = IntentFilter().apply {
                 addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -80,25 +87,32 @@ class AndroidPowerMonitor(context: Context) {
 
             if (Build.VERSION.SDK_INT >= 29) {
                 thermalStatus = powerManager.currentThermalStatus
-                thermalGuardActive = thermalHysteresis.update(
-                    thermalStatus,
-                    SystemClock.elapsedRealtime()
-                )
-                if (thermalGuardActive && thermalStatus in ThermalGuardHysteresis.EXIT_STATUS_RANGE) {
-                    // A monitor restart must not strand an active guard without its cooldown check.
-                    mainHandler.postDelayed(
-                        thermalCooldownRunnable,
-                        ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
-                    )
+                if (Build.VERSION.SDK_INT >= 35) {
+                    thermalThresholds = runCatching { powerManager.thermalHeadroomThresholds.toMap() }
+                        .getOrDefault(emptyMap())
                 }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val initialHeadroom = runCatching { powerManager.getThermalHeadroom(0) }.getOrNull()
+                    thermalPredictionStatus = ThermalHeadroomPolicy.classify(initialHeadroom, thermalThresholds)
+                }
+                updateThermalGuardAndCooldown()
+
                 thermalRegistrationAttempted = true
                 powerManager.addThermalStatusListener(appContext.mainExecutor, thermalListener)
+
+                if (Build.VERSION.SDK_INT >= 36) {
+                    headroomRegistrationAttempted = true
+                    powerManager.addThermalHeadroomListener(appContext.mainExecutor, thermalHeadroomListener)
+                }
             }
 
             // Publish the started state only after every platform listener is registered.
             started = true
         } catch (failure: Throwable) {
             mainHandler.removeCallbacks(thermalCooldownRunnable)
+            if (headroomRegistrationAttempted && Build.VERSION.SDK_INT >= 36) {
+                runCatching { powerManager.removeThermalHeadroomListener(thermalHeadroomListener) }
+            }
             if (thermalRegistrationAttempted && Build.VERSION.SDK_INT >= 29) {
                 runCatching { powerManager.removeThermalStatusListener(thermalListener) }
             }
@@ -122,6 +136,9 @@ class AndroidPowerMonitor(context: Context) {
         started = false
         mainHandler.removeCallbacks(thermalCooldownRunnable)
         runCatching { appContext.unregisterReceiver(receiver) }
+        if (Build.VERSION.SDK_INT >= 36) {
+            runCatching { powerManager.removeThermalHeadroomListener(thermalHeadroomListener) }
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             runCatching { powerManager.removeThermalStatusListener(thermalListener) }
         }
@@ -141,9 +158,22 @@ class AndroidPowerMonitor(context: Context) {
             status == BatteryManager.BATTERY_STATUS_FULL
     }
 
+    private fun updateThermalGuardAndCooldown() {
+        val effectiveStatus = max(thermalStatus, thermalPredictionStatus ?: 0)
+        thermalGuardActive = thermalHysteresis.update(effectiveStatus, SystemClock.elapsedRealtime())
+        mainHandler.removeCallbacks(thermalCooldownRunnable)
+        if (thermalGuardActive && effectiveStatus in ThermalGuardHysteresis.EXIT_STATUS_RANGE) {
+            // One delayed re-evaluation after the existing hysteresis window; no sensor polling.
+            mainHandler.postDelayed(
+                thermalCooldownRunnable,
+                ThermalGuardHysteresis.DEFAULT_COOLDOWN_MS
+            )
+        }
+    }
+
     private fun publish() {
         thermalGuardActive = thermalHysteresis.update(
-            thermalStatus,
+            max(thermalStatus, thermalPredictionStatus ?: 0),
             SystemClock.elapsedRealtime()
         )
         callback?.invoke(
@@ -152,6 +182,7 @@ class AndroidPowerMonitor(context: Context) {
                 isCharging = charging,
                 systemBatterySaver = powerManager.isPowerSaveMode,
                 thermalStatus = thermalStatus,
+                thermalPredictionStatus = thermalPredictionStatus,
                 thermalGuardActive = thermalGuardActive
             )
         )

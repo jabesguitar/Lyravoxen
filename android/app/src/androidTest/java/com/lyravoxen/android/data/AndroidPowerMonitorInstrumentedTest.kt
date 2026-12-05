@@ -17,6 +17,24 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class AndroidPowerMonitorInstrumentedTest {
     @Test
+    fun monitorPublishesApiGatedThermalPredictionAndCanRestart() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val monitor = AndroidPowerMonitor(context)
+        val snapshots = mutableListOf<DevicePowerSnapshot>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            monitor.start { snapshots += it }
+            monitor.stop()
+            monitor.start { snapshots += it }
+            monitor.stop()
+        }
+        assertTrue("The monitor should publish at least one snapshot per start", snapshots.size >= 2)
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            assertTrue(snapshots.all { it.thermalPredictionStatus == null })
+        }
+    }
+
+    @Test
     fun failedReceiverRegistrationRollsBackAndAllowsRetry() {
         val context = FailOnceRegisterContext(ApplicationProvider.getApplicationContext())
         val monitor = AndroidPowerMonitor(context)

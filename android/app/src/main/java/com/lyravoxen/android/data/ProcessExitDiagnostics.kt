@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -38,7 +39,7 @@ internal object ProcessExitDiagnostics {
         val limit = maxEntries.coerceIn(1, MAX_ENTRIES)
         val appContext = context.applicationContext
         return withContext(Dispatchers.IO) {
-            runCatching {
+            queryOrFallback(emptyList()) {
                 val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                 activityManager.getHistoricalProcessExitReasons(appContext.packageName, 0, limit)
                     .take(limit)
@@ -53,9 +54,18 @@ internal object ProcessExitDiagnostics {
                             importance = info.importance
                         )
                     }
-            }.getOrDefault(emptyList())
+            }
         }
     }
+
+    internal suspend fun <T> queryOrFallback(fallback: T, query: suspend () -> T): T =
+        try {
+            query()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            fallback
+        }
 
     internal fun reasonLabel(reason: Int): String = when (reason) {
         0 -> "unknown"
