@@ -462,3 +462,24 @@ PR #18 P0-03B / run #47544149826 está IN_PROGRESS no SHA `3f31d5e3c1d68b59fbedb
 PR #15 UI test falhou no run #47543679587 por timeout de 10s procurando botão via texto. Fix commit `d62d073256e0274107034c2f6fc8b2211da9ae19`: testTags semânticos workspace-help/support-copy-safe e espera de botão habilitado até 30s. Run #47544668982 IN_PROGRESS.
 
 PR #18 run #47544149826 falhou porque coroutines-test não existe no projeto. Fix commit `45da1b2e7520619893490bb893d26ef2b3410ebc` usa apenas coroutines-core; commit `601dead5dc871ce8687654b9c07a7ea7e98b54ce` adiciona teste de reentrega após cancelamento. Runs #47544444827 e #47544480623 IN_PROGRESS. Auditar cada SHA; preservar todos os runs.
+
+
+
+# ADENDO OBRIGATÓRIO — EXECUÇÃO PARALELA SEM PARALISAÇÃO (05/12/2026)
+
+A instrução antiga “não enviar código enquanto qualquer CI Android estiver ativa” está REVOGADA. Não interprete CI/branch ativa como motivo para parar. Preserve cada run e SHA; não cancele, sobrescreva ou substitua execuções. Enquanto um run estiver ativo na branch A, continue em branch B independente, com auditoria, implementação, testes e documentação. Não faça push concorrente na mesma branch/head que está sendo testada. Se houver dependência real, prepare tudo o que não depende dela e deixe a etapa dependente em fila; assim que o run terminar, retome-a. Use concurrency isolada por run_id e cancel-in-progress=false. Ao final de cada conversa, atualize os registros GitHub e gere comando de retomada integral.
+
+## Estado verificado no último ciclo
+- Feature HEAD: 7ff45bd97921d3e71c4f49a72cb7f6d3ac795c6f.
+- PR #15 P2-11 head aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac, run #47546190506 IN_PROGRESS.
+- PR #19 P0-03C head c4974a4aec33a500d31960efc03a06f0d895bdab, run #47546388367 IN_PROGRESS.
+- PR #15 run anterior #47537861565 SUCCESS no SHA 678d19c: 194 unit +83 instrumentados=277/277; APK 17.748.435 bytes SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, 4 ABIs.
+- PR #15 run #47544668982 falhou 1/84 instrumentados por testTag ausente no FilterChip compacto; corrigido no SHA aff57d3 sem remover teste.
+- PR #18 P0-03B run #47544997754 SUCCESS no SHA 02489f7: 190 unit +83 instrumentados=273/273; APK 17.748.448 bytes SHA eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90, 4 ABIs.
+- PR #19 P0-03C adiciona retry em falha da operação UI e limita catch a Exception para não engolir Error fatal.
+
+## Próximas ações em fila
+1. Acompanhar #47546190506 e #47546388367 sem interromper nenhum. Auditar XML, logs, APK e SHA de cada um.
+2. Em paralelo, preparar a próxima etapa independente do P0-03: revisão de ciclo de vida/ACK e migração gradual dos handlers de domínio para camada process-scoped, preservando UI e dados.
+3. Para P2-11, se #47546190506 falhar, corrigir a árvore semântica/visibilidade do FilterChip sem remover assertions; se passar, verificar SAF, relatório e APK.
+4. Continuar atualizando o ledger mestre, cronologia, checkpoint, métrica, roadmap e plano de testes. Não creditar CI/documentação/PR sem peso funcional aprovado e gates completos.
