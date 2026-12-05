@@ -1325,3 +1325,8 @@ P0-03C concluiu o gate técnico: 274/274 e APK do mesmo SHA. A sequência P0-03D
 ## Correção do próximo backlog — 05/12/2026
 
 A revisão da métrica confirmou que P1-03 e P1-04 já foram aceitos e creditados na CI #421 (+2,25 p.p. cada), assim como P1-05, P2-06 e P2-05A. Não listar esses itens como próximos pacotes. Global 62,25%; crédito da conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03C terminou SUCCESS no run #47547228903 (274/274 e APK/hash auditados), mas não tem peso funcional. Próximo pacote arquitetural candidato: P0-03D Lote A RefreshOfflineLibrary; proposta não aprovada, desenho de testes em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md. P2-05B aguarda aprovação explícita.
+
+
+## Atualização P0-03D — 05/12/2026
+
+P0-03D Lote A está implementado em PR draft #20, branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. CI #47549603262 valida o head atual; run #47549593424 valida um SHA anterior. Não considerar concluído até build, instrumentação, APK e SHA-256. O pacote é hardening e não gera pontos funcionais. Lote B Save/Import foi preparado apenas como desenho de testes em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; aguarda fechamento do Lote A e autorização antes de código.
