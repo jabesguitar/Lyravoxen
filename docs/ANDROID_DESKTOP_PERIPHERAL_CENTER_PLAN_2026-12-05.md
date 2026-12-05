@@ -151,3 +151,48 @@ Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK
 - Apps terceiros só via PackageManager/Intent/ActivityOptions se OS/OEM permitir; sem manipular seu layout interno.
 - TargetSdk36 é experimento isolado: Android 16 ignora orientation/resizability/aspect ratio em telas >=600dp por padrão; manter 35 até regressão.
 - Maximizar/minimizar/resize aproveitam o windowing nativo quando exposto pelo OS; em Presentation fallback só layout próprio, sem alegar mover apps terceiros.
+
+## Plano de lotes adicionais para ambiente multiaplicativo
+
+### DEX-APP-1 — catálogo universal e ciclo de vida
+- Inventário via PackageManager e respeitar package visibility; não assumir lista de todos os pacotes.
+- Abrir via launcher intent resolvido; distinguir sem intent, disabled, hidden e SecurityException/ActivityNotFound; comunicar fallback.
+- Favoritos e recentes internos do Lyravoxen guardam metadata local; não duplicar Android Recents nem afirmar controle dos processos terceiros.
+- Launch externo por ActivityOptions.setLaunchDisplayId só quando preflight confirma; fallback se OEM bloqueia. Intent emitido não prova que a task mudou de display.
+- Universal launcher significa todos os apps instalados com launcher intent visível e permitido; não inclui todo serviço/widget/work profile/hidden app.
+
+### DEX-APP-1 — testes
+1. Launcher intent ausente/disabled, SecurityException, ActivityNotFound e package visibility restrita.
+2. App lançável abre no display esperado quando preflight confirma; fallback sem crash.
+3. Favoritos e recentes persistem sem dados de conta ou hardware.
+4. Não usar killBackgroundProcesses, força de fechamento, APIs privadas de task stack.
+5. LITE respeita budgets de cache e lista abre antes de preload de ícones.
+
+### DEX-PLATFORM-3 — shell e workspaces
+- Start/taskbar próprios no display secundário só quando o sistema delega home stack; caso contrário DesktopWorkspace é shell interno, não HOME.
+- Favoritos e atalhos próprios; Android Recents continua sob controle do sistema.
+- Workspaces persistem layout e seção do Lyravoxen, não coordenadas internas de janelas de outros apps sem API pública.
+- Preservar wallpaper aprovado. Em displays múltiplos usar contexto daquele display; Display ID não é estável entre boots.
+
+### DEX-PLATFORM-4 — múltiplos monitores/reconexão
+- DisplayManager.DisplayListener e InputManager.InputDeviceListener lifecycle-bound, sem polling.
+- Sessões por displayId atual; fechar corretamente em disconnect e migrar apenas para display válido.
+- Não persistir display address sem justificativa/consentimento; IDs dinâmicos.
+- Reconexão revalida isValid/state/flags/preflight e reconecta DesktopRepository/SessionStore, sem player Media3 adicional.
+- Testes: remove/re-add, duas telas, ordem de reconexão diferente, perda de foco, Activity recreation e hotplug de teclado/mouse.
+
+### DEX-PLATFORM-5 — Web/PWA
+- Abrir PWA via intent/Custom Tabs/WebView apenas por ação do usuário; nenhuma instalação silenciosa.
+- Janela nativa depende de browser/Android; não forçar apps Web em janela flutuante.
+- Bridge com allowlist de origens HTTPS para abrir links/compartilhar arquivo/texto; não expor bridge JavaScript ampla a sites não confiáveis.
+
+### DEX-PLATFORM-6 — Linux gráfico experimental
+- Módulo opcional, disabled by default, separado do APK Lite; sem Termux/Proot/Wayland/X11 como dependência do Desktop base.
+- Auditar cada licença/distribuição/servidor; não copiar componentes GPL como closed-source sem decisão.
+- Começar apenas no perfil ARM64 de teste, validar GPU/ABI/armazenamento/thermal; sem promessa em SoCs modestos.
+- Download de imagem grande somente com consentimento, espaço e rede apropriados; sem root/Shizuku obrigatório.
+
+### DEX-PLATFORM-7 — matriz física
+- Dispositivos citados: Moto G32, Moto G9 Play, Moto G7 Play, Xiaomi Note 13, Samsung de 2018 (modelo pendente).
+- Por aparelho: fabricante/API/firmware, suporte real de vídeo USB-C/adapter, display enumerado, resolução, system decorations, Secondary HOME, Presentation, Activity launch, mouse/keyboard hotplug, Bluetooth audio, USB OTG, thermal/memória.
+- Resultado por feature WORKS / PARTIAL / UNSUPPORTED / NOT TESTED; não extrapolar para todos os Androids.
