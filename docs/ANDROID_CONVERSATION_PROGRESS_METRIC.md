@@ -995,3 +995,11 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Próximo lote Guardian integrado no SHA 42aaaa6a: CancellationException repropagada; thresholds OEM API35; listener API36 isolado; snapshot de status previsto; testes unitários/instrumentados. Crédito 0,00 p.p. até critério formal não sobreposto e gate completo.
 - P2-05B permanece proposta de backup ZIP portátil com bytes reais de áudio, peso proposto +2,50 p.p., aguardando aprovação explícita. Não implementar nem creditar antes da autorização.
 - API36 não foi exercitada em #444: o runner foi API35. Manter como pendência até executar em runner API36.
+
+
+## Resultado CI #445 e correção — 05/12/2026
+
+- CI #445 / run 47535542970 / SHA 42aaaa6a2426a210a0531881eea0a6e491a4617a: FAILURE em testDebugUnitTest. Compilação passou; 188 unitários, 187 PASS e 1 FAIL; instrumentação/APK não executados. Artifact reports 15939461651 (84.668 bytes, SHA-256 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c).
+- Causa: teste de cooldown começou em 50ms e exigiu saída em 100ms; o cooldown de 100ms só terminaria em 150ms. Nenhuma assertion foi removida. Commit 68e69510cef231c56919236535dcf4da5fdd669e corrige a fronteira para 149ms protegido / 150ms liberado.
+- O mesmo commit faz o listener API36 opcional degradar para o monitor térmico/bateria base se o serviço não suportar a extensão; adiciona workflow API36 separado com concorrência própria.
+- #445 vale 0,00 p.p.; progresso global continua 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 para +5,00. Guardian não possui peso pré-registrado. P2-05B (+2,50 propostos) segue aguardando aprovação explícita.
