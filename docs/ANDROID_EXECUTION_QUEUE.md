@@ -213,3 +213,9 @@ Run #47551428325 está em execução para head `3ecc4cc1f9cb3ffd6d18254480ee6820
 ### Diagnóstico seguro de retry Worker — head c489650
 
 O catch do WorkManager agora registra apenas classe e mensagem da exceção (sem conteúdo de áudio ou URL), mantendo Result.retry. Isso permite identificar o motivo caso o cast de Application ainda falhe. Head atual `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551428325 valida o commit anterior 3ecc4cc e #47551322481 valida 352acd2; aguardar novo run para c489650.
+
+
+
+### Relatório detalhado #47550686545 — 05/12/2026
+
+O run #47550686545 concluiu FAILURE na instrumentação API35: 87 testes executados, exatamente 2 falhas, ambas nos testes do OfflineRequestCleanupWorker (fresh install e remoção de expirado), porque Worker retornou Retry em vez de Success. As outras 85 verificações passaram; zero skipped. Causa provável isolada no acesso ao Application graph; corrigido o cast para `applicationContext.applicationContext` em 3ecc4cc. #47551428325 valida essa correção. O run #47551322481 testa o SHA anterior 352acd2. O head c489650 adiciona log seguro para esclarecer o tipo/mensagem de qualquer exceção remanescente.
