@@ -38,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -2714,7 +2716,7 @@ private fun PhoneInputControllerPanel(
     val context = androidx.compose.ui.platform.LocalContext.current
     val store = remember(context) { DesktopInputModeStore(context) }
     var mode by remember { mutableStateOf(store.read()) }
-    var focusedSection by rememberSaveable { mutableIntStateOf(0) }
+    var focusedSection by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     val sections = remember { listOf("Ao vivo", "Letras", "Próxima", "Bíblia", "Pedidos", "Biblioteca Offline", "Ajuda") }
     val hasKeyboard = physicalDevices.any { it.hasKeyboard }
