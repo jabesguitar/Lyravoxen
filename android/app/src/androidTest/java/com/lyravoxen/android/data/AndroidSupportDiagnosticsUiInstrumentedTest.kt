@@ -23,7 +23,7 @@ class AndroidSupportDiagnosticsUiInstrumentedTest {
 
     @Test
     fun helpClipboardActionCopiesOnlyThePrivacySafeReport() {
-        composeRule.onNodeWithTag("workspace-help").performClick()
+        composeRule.onNodeWithTag("workspace-help").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             runCatching {
                 composeRule.onNodeWithTag("support-copy-safe").assertIsEnabled()
