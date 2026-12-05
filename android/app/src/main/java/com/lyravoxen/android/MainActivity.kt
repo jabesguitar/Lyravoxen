@@ -1599,7 +1599,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                  onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
                                  onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
                                  backupStatus = libraryBackupStatus,
-                                 connectedInputDevices = connectedInputDevices
+                                 connectedInputDevices = connectedInputDevices,
+                                  availableAudioRoutes = availableAudioRoutes
                             
                             )
                         }
@@ -1881,7 +1882,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onNewSong = { startNewSong() },
                                  onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
                                  onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
-                                 backupStatus = libraryBackupStatus
+                                 backupStatus = libraryBackupStatus,
+                                  connectedInputDevices = connectedInputDevices,
+                                  availableAudioRoutes = availableAudioRoutes
                             )
                     }
                 }
@@ -2043,7 +2046,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     libraryFolder: String = "",
     onLibraryFolderChange: (String) -> Unit = {},
     onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "",
-    connectedInputDevices: List<ExternalInputDevice> = emptyList()) {
+    connectedInputDevices: List<ExternalInputDevice> = emptyList(), availableAudioRoutes: List<DesktopAudioRoute> = emptyList()) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
