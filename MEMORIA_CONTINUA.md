@@ -4047,3 +4047,8 @@ A revisão do SHA #446 confirmou que `PreparedNextSongStore.kt` já faz parse es
 ## Revisão estática P2-11 — correção enfileirada
 
 A primeira versão do PR #15 recebia FrameHealthSnapshot armazenado no último onStop, potencialmente defasado. Correção criada em branch separada `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`, para chamar FrameHealthMonitor.snapshot() no instante do export. Não atualizar branch do PR enquanto CI #47536818016 estiver ativa. Após finalizar, atualizar head e executar CI novamente.
+
+
+## Continuidade P2-11 — writer SAF e frame snapshot (05/12/2026)
+
+Branch isolada `draft/android-p2-11-live-frame-snapshot-fix` HEAD `d1daaf77034322e3a879dd3097768914757436a5`. O relatório consulta FrameHealthMonitor.snapshot() no instante da exportação. Escrita SAF foi extraída para `AndroidSupportDiagnosticsWriter`, que executa em Dispatchers.IO e propaga cancelamento/erros; testes unitários verificam UTF-8, fechamento, stream nulo, falha do provider e CancellationException. PR #15 run #47536818016 ainda em execução sobre head anterior; não atualizar até terminar.
