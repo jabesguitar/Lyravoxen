@@ -18,6 +18,10 @@ class DesktopAudioRoutePolicyTest {
             DesktopAudioRoutePolicy.category(AudioDeviceInfo.TYPE_HDMI))
     }
 
+    @Test fun builtInEarpieceIsClassifiedAsInternalOutput() {
+        assertEquals(DesktopAudioRouteCategory.BUILT_IN, DesktopAudioRoutePolicy.category(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
+    }
+
     @Test fun unknownOutputTypesRemainOther() {
         assertEquals(DesktopAudioRouteCategory.OTHER, DesktopAudioRoutePolicy.category(-100))
     }
