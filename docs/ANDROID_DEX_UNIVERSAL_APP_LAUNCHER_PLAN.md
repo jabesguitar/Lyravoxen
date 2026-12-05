@@ -143,3 +143,7 @@ DEX-PLATFORM-0b agora cumpre o lote de 8 pontos na matriz DeX proposta, após PR
 
 ### PhoneBox
 PBOX-1, PBOX-1B, PBOX-2, PBOX-3A e PBOX-3B passaram CI integral e geraram APK. PBOX-3C aguarda CI. Catálogo e política não autorizam ainda exclusão automática; falta integração end-to-end do copy transaction com TTL da OfflineLibrary. PBOX-4, PBOX-5 e PBOX-6 permanecem pendentes.
+
+
+## DEX-APP-1C — novo lote em CI (05/12/2026)
+PR33 aberto em draft: branch feature/android-dex-app1-favorites, SHA f2332aa4f2825d146eb19016c542ae6ef5996a84, run 47563461667 #560 em andamento. Inclui painel de favoritos no celular, busca MAIN/LAUNCHER, favoritos locais por pacote, prioridade favorites > recents > alphabetical e listener de SharedPreferences limitado ao lifecycle STARTED da ExternalDesktopActivity. Testes unitários e instrumentado adicionados. Não declarar validado até APK/relatórios do SHA atual. PR31 DEX-APP-1B continua em run #556; PR25 DEX-APP-1A passou #546.
