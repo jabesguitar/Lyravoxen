@@ -2642,3 +2642,9 @@ Corrigido o bypass: Worker não cria mais OfflineRequestStore independente. Usa 
 ### Run #47550293541 — SUCCESS — cf803e1
 
 191 unitários +87 instrumentados API35=278/278, zero falhas/erros/skipped. APK 17.748.456 bytes; SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`; quatro ABIs. Artifact APK #15944864251, reports #15944849433. SHA antecede a integração WorkManager, logo é build intermediário e não representa o head atual PR20.
+
+
+
+### Teste adicional Worker corrupt-catalog — head 352acd2
+
+Adicionado teste instrumentado que exige Result.retry e preservação byte a byte do áudio quando index.json está corrompido. Novo head `352acd2c680b890755044cea10076f8fd8456888`; aguardar Actions para esse SHA. Expectativa 191 unitários +88 instrumentados=279, não resultado confirmado.
