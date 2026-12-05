@@ -756,3 +756,29 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 ### Estado métrico
 - Global Android continua 62,25% até validar os novos gates e aplicar os pesos oficiais do roadmap. Não contabilizar documentação nem código ainda sem CI como progresso funcional.
 - PR21–PR55 seguem abertas e não mescladas. Não alterar main nem versão Windows/PC.
+
+
+## Novo lote PhoneBox e retomada do CI — 05/12/2026
+
+### PR56 — PBOX-6C-D copy-only authorization
+- Branch feature/android-phonebox-pbox6d-copy-only-policy; HEAD b65cc9b09ef0eb2f380df2d574361b6480d65c1c; base PR48.
+- Implementa PhoneBoxTransferAuthorizationPolicy: só autoriza COPY de APP_MANAGED_COPY, com consentimento explícito, sessão autenticada, permissão de escrita concedida e limite de 100 MiB. USER_ORIGINAL, PROVIDER_REFERENCE, MOVE e DELETE são sempre negados.
+- Cinco testes unitários cobrem consentimento, autenticação, destino, ownership, operação e limites.
+- Run #603 / 47575687996 em andamento. Não é transporte real: sem socket, SAF I/O ou listener; bloqueio de segurança PR52 continua valendo.
+
+### PR36 — correção de compile
+- Run #601 falhou em MainActivity.kt:2060 por availableAudioRoutes não propagado.
+- Corrigido no SHA 4061523de393b37f947e61fb5e42261ede99f4e4, propagando a lista do monitor a MainPanel e HelpScreen. Novo run #602 / 47575588683 em andamento. Gate #602 é push; pull_request não retornou execução associada.
+
+### Estado atualizado dos outros gates
+- PR50 #596 SUCCESS, 321/321, APK e SHA registrados acima.
+- PR51 #597: compile SUCCESS, instrumentação em andamento.
+- PR53 #598: compile SUCCESS, instrumentação em andamento.
+- PR54 #599: compile SUCCESS, instrumentação em andamento.
+- PR55 #600: compile SUCCESS, instrumentação em andamento.
+- PR36 #602: em andamento após correção.
+- PR56 #603: em preparação/início de build.
+- PR52 PBOX-6C-B auditoria ampliada commit 8eeb936bc70a5be3200a5c4188aa974b1d6c6dd5; sem runtime code e sem gate Android esperado.
+
+### Próxima ação
+Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, tamanhos e SHA-256; corrigir qualquer falha sem remover assertions. Manter PR21–PR56 abertas, sem merge e sem alterações em main/Windows.
