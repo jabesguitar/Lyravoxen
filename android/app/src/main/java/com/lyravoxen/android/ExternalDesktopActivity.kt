@@ -54,6 +54,7 @@ import com.lyravoxen.android.data.InstalledAppCatalog
 import com.lyravoxen.android.data.InstalledAppCatalogPolicy
 import com.lyravoxen.android.data.DesktopAppUsageStore
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
+import com.lyravoxen.android.data.ExternalDisplayFallbackPolicy
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import java.io.Closeable
 
