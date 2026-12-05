@@ -157,8 +157,8 @@ PR31 #556 e PR32 #558/#559/#562 permanecem em validação instrumentada. PR32 c�
 
 ## Evidência final adicional — PR31/PR32 (05/12/2026)
 - PR31 DEX-APP-1B recent apps: run #556 / 47562895138 SUCCESS no SHA 392fb7c7d99c98c03f157255a6df6c642ca305a3; 207 unitários + 100 instrumentados = 307, zero falhas/erros/ignorados. APK artifact 15950688606; ZIP SHA256 e0b6088c36556e6b2033d03653a1e9c58db42d063d3f47cbc6a37c450aedd4e3; APK SHA256 e95f07d3eb33112e36f6786327b2e562410d79b03a27914d3dc4db9e5fbe042d.
-- PR32 PBOX-3C catálogo atômico: run #558 / 47563087616 SUCCESS no SHA aaa08838923bb983fe7d93605bb6c61adc365440; 223 unitários + 104 instrumentados = 327, zero falhas/erros/ignorados. APK artifact 15950783434; ZIP SHA256 19aedc6fea6b10a026ee597d598388ed1b952472f6bb5ec564dca2e2e6ece06d; APK SHA256 1f604b201c3e8131ce58422dd0b6dcf3dd485526a12de8da77aaa8ce7e395f84.
-- PR32 HEAD documental atual é e4aa77e7650079dbe5f456452a775546b618f9e1; commits posteriores ao SHA aaa088 são apenas docs. Run #562 valida atualização de documentação; não altera o APK/código já validado.
+- PR32 PBOX-3C catálogo atômico: run #558 / 47563087616 SUCCESS no SHA aaa08838923bb983fe7d93605bb6c5c84c760d9b; 223 unitários + 104 instrumentados = 327, zero falhas/erros/ignorados. APK artifact 15950783434; ZIP SHA256 19aedc6fea6b10a026ee597d598388ed1b952472f6bb5ec564dca2e2e6ece06d; APK SHA256 1f604b201c3e8131ce58422dd0b6dcf3dd485526a12de8da77aaa8ce7e395f84.
+- PR32 HEAD documental atual é feac74cb0482327c3f8fdfba0fff96ebbc1af0a1; commits posteriores ao SHA aaa088 são apenas docs. Run #562 valida atualização de documentação; não altera o APK/código já validado.
 - PR33 DEX-APP-1C: run #560 falhou em um teste de ordenação de favorito recém-adicionado. Correção publicada em SHA 793aefcb34d02543391db0895ecde3d1b72a087e; run #563 em andamento. Não creditar PR33 ainda.
 
 Resumo dos lotes agora CI-validados: PR23, PR24, PR25, PR26, PR27, PR28, PR29, PR30, PR31 e PR32. PR33 segue pendente. Todos os 10 lotes concluídos tiveram APK e relatórios inspecionados; nenhuma PR foi mesclada.
