@@ -363,3 +363,22 @@ Ordem: DEX-PLATFORM-0b capability report; catálogo DEX-PLATFORM-1; DEX-INPUT-1 
 
 ### Ajuste técnico de áudio — Android público
 AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) podem inventariar/prever rotas. Não usar setCommunicationDevice para música: essa API é para comunicação/voz/vídeo. Não usar APIs @SystemApi/ocultas MODIFY_AUDIO_ROUTING. Avaliar MediaRouter/Media3 e comportamento real do player já único; se a escolha manual não puder ser garantida por APIs públicas, expor status/atalho de configuração do sistema em vez de prometer roteamento forçado.
+
+
+## Métrica DeX separada — critério de medição (05/12/2026)
+Não reutilizar global Android 62,25% como progresso da plataforma DeX. Uma matriz inicial com 10 frentes e pesos somando 100% foi proposta no final de `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; é proposta de medição, não percentual oficial até aprovação do denominador. CI #22 prova manifest/secondary-display emulator spike, não desktop completo ou OEM physical certification. #23 não recebe crédito até CI verde e revisão do APK.
+
+
+## Lote DEX-INPUT-1 e DEX-AUDIO-1 — matrizes prontas
+Especificações e testes foram adicionados em docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Preparação somente, sem implementação/crédito: modos AUTO/PHYSICAL/PHONE/MIXED, touchpad + IME/atalhos, token/pairing, lifecycle, testes; áudio lê rota MediaAttributes/AudioManager e respeita MediaRouter/Media3, mantendo única sessão. Nunca usar setCommunicationDevice para música. Enquanto CI #47558868487 valida o SHA anterior, não enviar código Android na branch ativa.
+## Fila multiapp — preparação concluída (05/12/2026)
+- DEX-APP-1 catálogo universal: PackageManager visibility, launcher intent, estados de erro, preflight para display, favoritos/recents Lyravoxen, sem prometer todos os componentes/perfis.
+- DEX-PLATFORM-3 shell/taskbar/workspaces: somente HOME quando system decorations/system HOME realmente delegarem; DesktopWorkspace continua interno/canônico; não alterar wallpaper aprovado.
+- DEX-PLATFORM-4 multi-display: DisplayManager/InputManager listeners lifecycle-bound, sessões separadas, validação/hotplug/reconnect, nunca assumir ID estável.
+- DEX-PLATFORM-5 Web/PWA: HTTPS/allowlist, user intent, sem instalação silenciosa/JS bridge ampla.
+- DEX-PLATFORM-6 Linux: opcional e desabilitado no Lite, módulo separado, ABI/GPU/thermal/licenças auditadas, no mandatory root/Shizuku.
+- DEX-PLATFORM-7 homologação física: Moto G32, G9 Play, G7 Play, Xiaomi Note13 e Samsung 2018 ainda a identificar. Resultado por capability WORKS/PARTIAL/UNSUPPORTED/NOT TESTED.
+- Matriz, arquitetura e testes nos documentos `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; proposta, não implementação, sem crédito.
+ 
+## PhoneBox lots added — 05/12/2026
+PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md. User-requested optional module for phone-as-resource/storage hub. PBOX-1 internal-only dashboard + quota; PBOX-2 SAF/document provider support and persistent URI grants; PBOX-3 streaming library catalog/expiry/dedup; PBOX-4 DesktopWorkspace handoff; PBOX-5 optional SD/USB status/hotplug; PBOX-6 secure local network transfer only after threat model. PhoneBox Lite stays small and no background scan. Storage is not magically expanded: actual capacity is internal + supported external sources. Preserve minSdk23 and single Media3 session. This commit is docs-only; Android code run 47559962646 is on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e and does not include this documentation commit.

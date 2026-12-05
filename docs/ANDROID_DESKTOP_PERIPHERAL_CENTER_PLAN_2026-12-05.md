@@ -91,3 +91,111 @@ The user explicitly approved using the phone itself as a keyboard and touchpad f
 - PR #22 HEAD d4d69c11dd0aa6318519f240f850396840e7d094, run 47556708848 SUCCESS: 191 unit + 95 instrumented tests, zero failures/errors/skips; APK artifact 15947948272, ZIP 17,056,345 bytes, SHA256 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b.
 - PR #22 instrumented two Secondary HOME checks: alias resolution and no primary CATEGORY_HOME. Does not prove physical OEM display-home selection.
 - Both PRs remain draft and stacked; do not merge automatically.
+
+
+## Métrica separada — Lyravoxen Android Desktop Platform (05/12/2026)
+
+Para evitar confusão com a métrica global do aplicativo Android (que em registros anteriores marcava 62,25%), foi criada uma escala separada para a plataforma DeX. Ela mede somente as 10 frentes desktop desta iniciativa; não converte automaticamente testes gerais do app em progresso DeX.
+
+| Frente DeX | Peso | Estado | Crédito atual |
+|---|---:|---|---:|
+| DEX-PLATFORM-0 — external display + Secondary HOME spike | 10% | Manifest + secondary-display emulator test passed; physical OEM HOME not homologated | 5% |
+| DEX-PLATFORM-0b — capability report/fallback | 8% | Code + unit/instrumented tests added; CI in progress, no credit until green | 0% |
+| DEX-APP-1 — universal app catalog/launch lifecycle | 15% | Existing partial catalog/launch groundwork; no complete dedicated DeX gate | 0% |
+| DEX-INPUT-1 — phone touchpad + keyboard | 15% | User-approved, plan only | 0% |
+| DEX-INPUT-2 — physical input auto-detection/mode choice | 8% | Existing physical input monitor partial; UI selection and integration pending | 0% |
+| DEX-AUDIO-1 — phone audio output routing | 8% | Research/plan only; Media3 single-session restriction | 0% |
+| DEX-WINDOWS-2 — horizontal/resizable/maximize/minimize/fallback | 12% | Research/plan only | 0% |
+| DEX-SHELL-3 — taskbar/start/favorites/recents/workspaces | 10% | Existing DesktopWorkspace only partial; no complete shell gate | 0% |
+| DEX-MULTI-4 — multiple displays/hotplug/input reconnection | 7% | Partial display controller; no full multi-display certification | 0% |
+| DEX-EXT-5 — Web/PWA/Linux experimental/peripheral extensions/device matrix | 7% | Research and requirements only | 0% |
+
+**Progresso DeX estimado por entregas comprovadas: 0,5%?** Não. Para não dar falsa precisão, o DEX-PLATFORM-0 ainda não possui um conjunto de aceitação completo com peso independente aprovado; therefore the official credited percentage at this checkpoint is **0% validated completion**. The 5% entry above is a provisional scope-completion estimate within the first workstream, not an earned project credit, and must not be added. The official project completion for DeX remains **not yet rated** pending approval of this denominator. CI #22 is evidence of a manifest spike, not a complete platform deliverable.
+
+Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK and device-specific claims are independently validated. Record code status separately from percentage.
+
+## Lotes prontos para preparar durante CI 47558868487 (sem alterar android/** na branch ativa)
+
+### DEX-INPUT-1 — especificação de teclado e touchpad no telefone
+- Modos AUTO, PHYSICAL, PHONE, MIXED; persistência local sem mascarar hotplug.
+- Touchpad: 1 dedo move ponteiro somente em superfícies Lyravoxen; toque curto clique primário; 2 dedos scroll; long-press secundário; drag; cancelar gesto em lifecycle; sensibilidade ajustável.
+- Teclado: entrada para foco do app com IME Android e barra Esc/Tab/Enter/Backspace/setas/atalhos internos. Não fabricar KeyEvent global.
+- Transporte inicial por ExternalDesktopActionBus e ações tipadas; eventual companion por rede local exige pairing, token com expiração e nonce. Sem root/Shizuku.
+- Limite: Activity comum não gera HID USB universal nem injeta input arbitrário em apps de terceiros. AccessibilityService só experimento futuro separado, com opt-in/disclosure.
+- Lifecycle: sem polling; encerrar stream em onStop/disconnect; limitar/cosear pointer moves; Lite reduz animações/atualizações.
+
+### DEX-INPUT-1 — testes propostos
+1. Auto usa teclado/mouse físico quando detectado; alterna para telefone após remoção.
+2. PHYSICAL ignora gestos virtuais como entrada primária; PHONE seleciona telefone; MIXED permite teclado virtual com mouse físico.
+3. Coalescência de movimento preserva último ponto; cancelamento não deixa botão/drag preso.
+4. Click/secondary/scroll/drag despacham somente ações do app, nunca input de terceiros.
+5. Teclado respeita foco Compose/IME/seleção; atalhos sem duplicação de repeat.
+6. Token ausente/expirado/sessão errada é rejeitado; reconexão exige pairing.
+7. UI se adapta a display externo e telefone; se duas Activities no mesmo aparelho não forem viáveis, oferecer troca explícita de modo.
+
+### DEX-AUDIO-1 — saída do fone do telefone
+- Inventariar AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes.USAGE_MEDIA); usar callback de add/remove quando disponível.
+- Exibir tipo/label/availability e rota de mídia prevista sem serial/address; desconhecido continua UNKNOWN.
+- Respeitar MediaRouter/Media3 e o seletor de áudio do Android. Se API pública não permitir troca explícita, oferecer caminho de configuração do sistema.
+- Não usar setCommunicationDevice como seletor de música. Preservar único LocalAudioService/ExoPlayer/MediaSession; não criar AudioTrack paralelo.
+
+### DEX-AUDIO-1 — testes
+- Built-in speaker/USB/Bluetooth/wired/HDMI só quando AudioDeviceInfo reportar tipos reais.
+- Bluetooth disconnect atualiza estado e não mantém rota stale.
+- Rota prevista consultada com AudioAttributes de mídia sem mutação indevida.
+- Identidade do único Media3 player/session permanece durante hotplug.
+- Lista vazia/unavailable é UNKNOWN; nunca crash.
+
+### DEX-PLATFORM-2 — janela horizontal e fallback
+- Não forçar orientação de aplicativos terceiros. Shell e painéis do Lyravoxen devem ser responsivos/resizáveis.
+- Apps terceiros só via PackageManager/Intent/ActivityOptions se OS/OEM permitir; sem manipular seu layout interno.
+- TargetSdk36 é experimento isolado: Android 16 ignora orientation/resizability/aspect ratio em telas >=600dp por padrão; manter 35 até regressão.
+- Maximizar/minimizar/resize aproveitam o windowing nativo quando exposto pelo OS; em Presentation fallback só layout próprio, sem alegar mover apps terceiros.
+
+## Plano de lotes adicionais para ambiente multiaplicativo
+
+### DEX-APP-1 — catálogo universal e ciclo de vida
+- Inventário via PackageManager e respeitar package visibility; não assumir lista de todos os pacotes.
+- Abrir via launcher intent resolvido; distinguir sem intent, disabled, hidden e SecurityException/ActivityNotFound; comunicar fallback.
+- Favoritos e recentes internos do Lyravoxen guardam metadata local; não duplicar Android Recents nem afirmar controle dos processos terceiros.
+- Launch externo por ActivityOptions.setLaunchDisplayId só quando preflight confirma; fallback se OEM bloqueia. Intent emitido não prova que a task mudou de display.
+- Universal launcher significa todos os apps instalados com launcher intent visível e permitido; não inclui todo serviço/widget/work profile/hidden app.
+
+### DEX-APP-1 — testes
+1. Launcher intent ausente/disabled, SecurityException, ActivityNotFound e package visibility restrita.
+2. App lançável abre no display esperado quando preflight confirma; fallback sem crash.
+3. Favoritos e recentes persistem sem dados de conta ou hardware.
+4. Não usar killBackgroundProcesses, força de fechamento, APIs privadas de task stack.
+5. LITE respeita budgets de cache e lista abre antes de preload de ícones.
+
+### DEX-PLATFORM-3 — shell e workspaces
+- Start/taskbar próprios no display secundário só quando o sistema delega home stack; caso contrário DesktopWorkspace é shell interno, não HOME.
+- Favoritos e atalhos próprios; Android Recents continua sob controle do sistema.
+- Workspaces persistem layout e seção do Lyravoxen, não coordenadas internas de janelas de outros apps sem API pública.
+- Preservar wallpaper aprovado. Em displays múltiplos usar contexto daquele display; Display ID não é estável entre boots.
+
+### DEX-PLATFORM-4 — múltiplos monitores/reconexão
+- DisplayManager.DisplayListener e InputManager.InputDeviceListener lifecycle-bound, sem polling.
+- Sessões por displayId atual; fechar corretamente em disconnect e migrar apenas para display válido.
+- Não persistir display address sem justificativa/consentimento; IDs dinâmicos.
+- Reconexão revalida isValid/state/flags/preflight e reconecta DesktopRepository/SessionStore, sem player Media3 adicional.
+- Testes: remove/re-add, duas telas, ordem de reconexão diferente, perda de foco, Activity recreation e hotplug de teclado/mouse.
+
+### DEX-PLATFORM-5 — Web/PWA
+- Abrir PWA via intent/Custom Tabs/WebView apenas por ação do usuário; nenhuma instalação silenciosa.
+- Janela nativa depende de browser/Android; não forçar apps Web em janela flutuante.
+- Bridge com allowlist de origens HTTPS para abrir links/compartilhar arquivo/texto; não expor bridge JavaScript ampla a sites não confiáveis.
+
+### DEX-PLATFORM-6 — Linux gráfico experimental
+- Módulo opcional, disabled by default, separado do APK Lite; sem Termux/Proot/Wayland/X11 como dependência do Desktop base.
+- Auditar cada licença/distribuição/servidor; não copiar componentes GPL como closed-source sem decisão.
+- Começar apenas no perfil ARM64 de teste, validar GPU/ABI/armazenamento/thermal; sem promessa em SoCs modestos.
+- Download de imagem grande somente com consentimento, espaço e rede apropriados; sem root/Shizuku obrigatório.
+
+### DEX-PLATFORM-7 — matriz física
+- Dispositivos citados: Moto G32, Moto G9 Play, Moto G7 Play, Xiaomi Note 13, Samsung de 2018 (modelo pendente).
+- Por aparelho: fabricante/API/firmware, suporte real de vídeo USB-C/adapter, display enumerado, resolução, system decorations, Secondary HOME, Presentation, Activity launch, mouse/keyboard hotplug, Bluetooth audio, USB OTG, thermal/memória.
+- Resultado por feature WORKS / PARTIAL / UNSUPPORTED / NOT TESTED; não extrapolar para todos os Androids.
+ 
+## PhoneBox module
+The user asked to add a PhoneBox option. The module is specified in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md; it is optional within Lyravoxen Desktop, not a separate heavyweight APK. PhoneBox Lite is internal-only by default; Desktop integrates with DesktopWorkspace; Expanded accepts only user-selected SAF/SD/USB/document providers actually available. It must not claim to create storage capacity, use all-files permission, auto-delete originals, duplicate large media, run continuous background scanning or require cloud/root/Shizuku. Use quota + existing OfflineLibrary TTL, URI-backed references, explicit imports/exports, and reuse the Peripheral Center/one Media3 session.

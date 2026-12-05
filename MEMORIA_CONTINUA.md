@@ -4277,3 +4277,20 @@ Não declarar qualquer capacidade universal até matriz física nos Moto G32/G9/
 
 ### Refinamento de áudio do telefone
 O plano de saída de áudio foi ajustado após consulta à API Android: AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) são úteis para inventário/rota prevista. setCommunicationDevice destina-se a chamadas/comunicação, não à reprodução musical genérica; APIs de estratégia @SystemApi/privileged não entram no APK normal. Rota musical deve permanecer em Media3/AudioAttributes/MediaRouter e no controle do sistema, preservando player/session únicos.
+
+
+## Métrica DeX — estado honesto (05/12/2026)
+O global 62,25% de arquivos antigos pertence ao aplicativo Android geral, não à plataforma Desktop DeX. Nenhum percentual DeX oficial foi anteriormente acordado. Foi acrescentada uma matriz proposta de pesos (100% agregado) em `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; ainda deve ser tratada como proposta, não como progresso aprovado. Até o momento, há um spike Secondary HOME validado por CI/emulador, mas não homologação OEM física; capability report #23 ainda está em CI. Portanto, apresentar “progresso DeX oficialmente creditado” como não apurado, em vez de inventar um número.
+
+
+## Fila multiapp — preparação concluída (05/12/2026)
+- DEX-APP-1 catálogo universal: PackageManager visibility, launcher intent, estados de erro, preflight para display, favoritos/recents Lyravoxen, sem prometer todos os componentes/perfis.
+- DEX-PLATFORM-3 shell/taskbar/workspaces: somente HOME quando system decorations/system HOME realmente delegarem; DesktopWorkspace continua interno/canônico; não alterar wallpaper aprovado.
+- DEX-PLATFORM-4 multi-display: DisplayManager/InputManager listeners lifecycle-bound, sessões separadas, validação/hotplug/reconnect, nunca assumir ID estável.
+- DEX-PLATFORM-5 Web/PWA: HTTPS/allowlist, user intent, sem instalação silenciosa/JS bridge ampla.
+- DEX-PLATFORM-6 Linux: opcional e desabilitado no Lite, módulo separado, ABI/GPU/thermal/licenças auditadas, no mandatory root/Shizuku.
+- DEX-PLATFORM-7 homologação física: Moto G32, G9 Play, G7 Play, Xiaomi Note13 e Samsung 2018 ainda a identificar. Resultado por capability WORKS/PARTIAL/UNSUPPORTED/NOT TESTED.
+- Matriz, arquitetura e testes nos documentos `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; proposta, não implementação, sem crédito.
+ 
+## PhoneBox proposal requested by user — 05/12/2026
+PhoneBox is added to Lyravoxen as an optional local resource/storage hub, not a new separate heavyweight app. Full design and acceptance tests in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md. Recommendation: Lite internal-only default; Desktop mode shares user-selected files into DesktopWorkspace; Expanded uses Storage Access Framework/document providers and compatible SD/USB sources. Actual storage equals physical internal plus supported added volumes; no software capacity creation. Keep app-private critical metadata; SAF URI references for user archives; quota based on available storage; streaming I/O; no full-volume scans, no all-files permission, no auto-deletion of originals, no mandatory cloud/root/Shizuku, no background daemon. Reuse OfflineLibrary TTL, Peripheral Center, and single Media3 player/session.

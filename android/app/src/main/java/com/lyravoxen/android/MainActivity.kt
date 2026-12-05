@@ -2616,7 +2616,9 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
     LaunchedEffect(title, artist, lyrics) {
         receiver.update(DesktopSnapshot(section = "Ajuda", title = title, artist = artist, lyrics = lyrics, status = "Receptor Lyravoxen ativo"))
     }
-    LaunchedEffect(Unit) { refreshDeviceReport() }
+    LaunchedEffect(Unit) {
+        deviceReport = "Toque em Atualizar diagnóstico para consultar displays, USB e capacidades DeX."
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardPanel(surface) {
             Text("DIAGNÓSTICO DO APARELHO", color = Cyan, fontWeight = FontWeight.Bold)
