@@ -122,6 +122,48 @@ class OfflineLibraryMutationServiceInstrumentedTest {
     }
 
     @Test
+    fun catalogReadbackFailureAfterCommitReturnsRecoveryRequiredAndPreservesAudio() = runBlocking {
+        val root = File(targetContext.filesDir, "offline-requests")
+        root.deleteRecursively()
+        val uri = fixtureUri()
+        val dispatchCount = java.util.concurrent.atomic.AtomicInteger()
+        val corruptBeforeReadbackDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                Thread({
+                    if (dispatchCount.incrementAndGet() == 2) {
+                        // First IO dispatch commits the audio and index. Corrupt only the primary
+                        // catalog immediately before the service's strict readback dispatch.
+                        File(root, "index.json").writeText("{ injected readback failure")
+                    }
+                    block.run()
+                }, "offline-readback-failure-test-io").apply {
+                    isDaemon = true
+                    start()
+                }
+            }
+        }
+        val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val service = OfflineLibraryRefreshService(
+            OfflineRequestStore(targetContext),
+            processScope,
+            corruptBeforeReadbackDispatcher
+        )
+        try {
+            val result = service.importAudio("readback-failure", "Bytes preservados", uri, 14)
+            assertTrue("A committed copy with failed readback must require recovery, got $result",
+                result is OfflineMutationResult.RecoveryRequired)
+            val audioFiles = root.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".json") && !it.name.endsWith(".bak") && !it.name.endsWith(".part") }
+            assertEquals("Committed audio bytes must remain on disk", 1, audioFiles.size)
+            assertTrue(audioFiles.single().length() > 0L)
+            assertTrue("No unverified copy may be published as successful", service.snapshots.value.copies.isEmpty())
+        } finally {
+            processScope.cancel()
+            providerContext.contentResolver.call(uri, OfflineTestAudioProvider.METHOD_CLEAR_FIXTURE, null, null)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun cancellingActivityWaiterDoesNotCancelProcessOwnedImport() = runBlocking {
         val root = File(targetContext.filesDir, "offline-requests")
         root.deleteRecursively()
