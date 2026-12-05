@@ -2666,3 +2666,36 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - A correção de display está validada em #417, mas o aceite final do conjunto de testes fica condicionado a #418. Não creditar pontos funcionais por correções de teste/CI.
 - Progresso funcional oficial permanece **53,75%**. Meta mínima desta conversa **56,50%**; faltam **2,75 p.p.**. P1-03 e P1-04 permanecem pré-registrados em +2,25 p.p. cada, ainda 0,00 creditado.
 - Próxima ação: fechar #418 e inspecionar XMLs/APK/hash. Só então integrar os blobs preparados de P1-03/P1-04 em um lote vertical.
+
+
+## CI #432 — resultado final auditado — 05/12/2026
+
+- Run 47519519150 / workflow Android APK #432: FAILURE. Código testado: 2c6628f3d063f0e53be1df7c36cc68a2d1cda82c.
+- HEAD da branch consultado depois do run: e76ab4a6b8c14d756f7c153a70e7510338e08afc (commit documental posterior; não confundir com o SHA que foi compilado/testado).
+- Compile Android Kotlin/Compose + task testDebugUnitTest: SUCCESS. 165 unitários em 31 suítes, 0 failures, 0 errors, 0 skipped.
+- Instrumentação no emulator-5554 / Android 15: 65 testes, 64 passed, 1 failure, 0 errors, 0 skipped. Total combinado: 230 testes; 229 aprovados e 1 falhou.
+- Única falha: NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands, NextScreenInstrumentedTest.kt:63. Assertion: TestTag prepared-next-move-down-0 is not displayed.
+- Teste de desktop externo ExternalDesktopControllerInstrumentedTest.externalDesktopFollowsSecondaryDisplayAndHostLifecycle PASSOU. AndroidLibraryStoreInstrumentedTest (2), AndroidPowerMonitorInstrumentedTest e demais suítes instrumentadas também passaram.
+- Diagnóstico provável: NextScreen em MainActivity.kt constrói Column.verticalScroll externo, Card da fila e LazyColumn interna com heightIn(max=260.dp/310.dp). O teste rola o cabeçalho externo e depois performScrollTo no botão filho; isso não garante exposição do item no viewport da LazyColumn aninhada. Falta controle explícito/sincronização da rolagem interna.
+- Correção NÃO aplicada nesta sessão. Clone direto falhou por DNS/network indisponível para github.com; APIs GitHub foram usadas para leitura. Não afirmar implementação ou push.
+- Preservar assertions de visibilidade, habilitação, clique e resultado Pair(0,1). Próxima correção deve usar LazyListState/semantics scroll interno ou remover scroll aninhado de forma estrutural; escolher após revisão e compilação.
+- Reports artifact ID 15932618858; ZIP 436799 bytes; SHA-256 ZIP verificado localmente c7ba760059f42786104b43586c9ee5e3fb9f4922ce5c14777277d4f610a576a8. APK artifact não foi criado; steps Generate debug APK e Upload APK = skipped.
+- CI #432: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150.
+- Não creditar progresso funcional por #432. Progresso permanece 58,25%; crédito previamente acumulado nesta conversa +4,50 p.p.; faltam +0,50 p.p. reais para a meta mínima +5,00. P1-05 fila local, P2-06 pastas e P2-05A SAF permanecem 0,00 p.p. creditados até gate integral verde e APK/hash.
+- Próximas tarefas: corrigir causa da rolagem interna sem relaxar assertions; manter teste de desktop externo aprovado; executar CI nova; inspecionar todos XMLs; APK do mesmo SHA; tamanho, SHA-256 e artifact ID; então revisar crédito. Depois P2-05A: AndroidLibraryStore.mergeImported atômico, SAF CreateDocument/OpenDocument, Dispatchers.IO, avisos URI-only e testes instrumentados.
+
+### Comando atualizado para a próxima conversa
+```text
+CONTINUE LYRAVOXEN ANDROID A PARTIR DO ESTADO REAL DO GITHUB — NÃO RECOMECE.
+Repo: https://github.com/jabesguitar/Lyravoxen
+Branch: feature/android-foundation. Trabalhar somente no APK Android. Não modificar main, não fazer merge, não tocar Windows/PC; minSdk 23; sem root/Shizuku; sem APIs pagas.
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md e docs/ANDROID_USER_REQUIREMENTS_MASTER.md. Consulte HEAD real e Actions.
+CI #432 run 47519519150 terminou FAILURE: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150. SHA testado 2c6628f3d063f0e53be1df7c36cc68a2d1cda82c; HEAD pós-run consultado e76ab4a6b8c14d756f7c153a70e7510338e08afc. 165/165 unitários verdes (31 suítes); 65 instrumentados: 64 PASS, 1 FAIL, 0 errors/skipped. Total: 230 testes, 229 PASS, 1 FAIL.
+Falha única: NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands, linha 63: prepared-next-move-down-0 not displayed. O desktop externo externalDesktopFollowsSecondaryDisplayAndHostLifecycle passou. Reports artifact 15932618858; ZIP 436799 bytes; SHA256 c7ba760059f42786104b43586c9ee5e3fb9f4922ce5c14777277d4f610a576a8. APK não gerado (skipped).
+Diagnóstico: NextScreen em android/app/src/main/java/com/lyravoxen/android/MainActivity.kt usa Column.verticalScroll externa envolvendo Card da fila e LazyColumn interna heightIn(max=260/310dp). O teste rola cabeçalho externo e depois botão filho; a fila interna não fica garantidamente rolada. Corrigir com LazyListState/semantics e sincronização interna ou simplificar hierarquia. NÃO remover assertions assertIsDisplayed/assertIsEnabled/performClick/Pair(0,1). Não repetir o mesmo performScrollTo sem controlar lista interna.
+Clone direto foi bloqueado por DNS nesta sessão; nenhuma correção nem push foi feito. Continuar via acesso GitHub, revisar o arquivo inteiro e aplicar patch real. Não dizer que patch está implementado.
+Progresso oficial 58,25%; crédito desta conversa +4,50 p.p. previamente registrado; faltam +0,50 p.p. para +5,00. Nada da #432 conta como avanço funcional. P1-05 fila, P2-06 pastas e P2-05A backup SAF continuam 0,00 crédito até CI integral verde e APK verificável.
+Próximo: corrigir causa da rolagem e preservar assertions; executar CI; baixar XMLs e conferir cada teste/contagem; APK do mesmo SHA; registrar tamanho, SHA-256 e artifact ID. Depois prosseguir P2-05A: merge atômico AndroidLibraryStore, SAF CreateDocument/OpenDocument, Dispatchers.IO, referências de áudio URI-only, avisos e testes instrumentados.
+Preservar requisitos de ANDROID_USER_REQUIREMENTS_MASTER.md: DeX-like independente/multi-display, USB-C/HDMI/VGA/USB/Ethernet quando suportado, Media3, letras/metadados manuais, fila local, Pedidos/ACK, biblioteca offline, Device Guardian e Freeze Guardian. Compatibilidade com aparelhos antigos deve ser comprovada; minSdk 23.
+Atualizar cada ação/erro/correção/teste nos documentos de continuidade. Não contar plano, commit isolado, CI cancelada, testes incompletos ou APK inexistente. Terminar com novo comando integral de retomada.
+```
