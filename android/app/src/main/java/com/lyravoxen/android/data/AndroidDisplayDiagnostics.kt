@@ -75,7 +75,37 @@ class AndroidDisplayDiagnostics(context: Context) {
                     hasStylus = device.supportsSource(android.view.InputDevice.SOURCE_STYLUS)
                 )
             }
-        val desktopCapabilities = capabilityReader.read(physicalInputs.toList())
+        val launchPreflightByDisplay = displayManager.displays.mapNotNull { display ->
+            val facts = runCatching { ExternalDisplayCapabilitiesReader.read(display) }.getOrNull()
+            if (facts != null && ExternalDisplayCapabilityPolicy.isEligible(facts)) {
+                display.displayId to capabilityReader.canLaunchActivityOnDisplay(display.displayId)
+            } else {
+                null
+            }
+        }.toMap()
+        // A manifest alias is not proof that the OEM selected Secondary HOME. Keep that value UNKNOWN.
+        val desktopCapabilities = capabilityReader.read(
+            inputDevices = physicalInputs.toList(),
+            resolvedSecondaryHome = null,
+            launchPreflightByDisplay = launchPreflightByDisplay
+        )
+        val displayLaunchPreflight = JSONArray().apply {
+            launchPreflightByDisplay.toSortedMap().forEach { (displayId, allowed) ->
+                put(
+                    JSONObject()
+                        .put("displayId", displayId)
+                        .put(
+                            "status",
+                            when {
+                                Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> CapabilityStatus.UNSUPPORTED.name
+                                allowed == true -> CapabilityStatus.SUPPORTED.name
+                                allowed == false -> CapabilityStatus.BLOCKED.name
+                                else -> CapabilityStatus.UNKNOWN.name
+                            }
+                        )
+                )
+            }
+        }
         val desktopCapabilityJson = JSONObject().apply {
             desktopCapabilities.toSafeSummary().forEach { (key, value) -> put(key, value) }
         }
@@ -111,6 +141,7 @@ class AndroidDisplayDiagnostics(context: Context) {
             )
             .put("displays", displays)
             .put("desktopCapabilities", desktopCapabilityJson)
+            .put("displayLaunchPreflight", displayLaunchPreflight)
             .put("capabilityWarnings", JSONArray()
                 .put("A presença de USB-C não comprova suporte a DisplayPort Alt Mode.")
                 .put("DP Alt Mode precisa ser confirmado pela especificação oficial do modelo/variante e por teste físico.")

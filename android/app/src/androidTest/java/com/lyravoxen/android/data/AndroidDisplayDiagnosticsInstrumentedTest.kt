@@ -18,6 +18,13 @@ class AndroidDisplayDiagnosticsInstrumentedTest {
         val capabilities = root.getJSONObject("desktopCapabilities")
 
         assertTrue(root.has("displays"))
+        val preflight = root.getJSONArray("displayLaunchPreflight")
+        assertEquals(capabilities.getInt("eligibleExternalDisplays"), preflight.length())
+        for (index in 0 until preflight.length()) {
+            val item = preflight.getJSONObject(index)
+            assertTrue(item.getInt("displayId") >= 0)
+            assertTrue(item.getString("status") in setOf("SUPPORTED", "BLOCKED", "UNKNOWN"))
+        }
         assertTrue(root.has("usb"))
         assertTrue(capabilities.getInt("apiLevel") >= 23)
         assertTrue(capabilities.getInt("eligibleExternalDisplays") >= 0)
@@ -25,6 +32,13 @@ class AndroidDisplayDiagnosticsInstrumentedTest {
         assertTrue(capabilities.getInt("physicalMouseCount") >= 0)
         assertTrue(capabilities.getInt("physicalTouchpadCount") >= 0)
         assertEquals("UNKNOWN", capabilities.getString("secondaryHomeResolution"))
+        assertTrue(capabilities.has("secondaryActivityLaunch"))
+        assertTrue(capabilities.has("selectedBackend"))
+        val launchStatus = capabilities.getString("secondaryActivityLaunch")
+        assertTrue(launchStatus in setOf("SUPPORTED", "UNSUPPORTED", "BLOCKED", "UNKNOWN"))
+        if (capabilities.getInt("eligibleExternalDisplays") > 0 && capabilities.getInt("apiLevel") >= 29) {
+            assertTrue(launchStatus == "SUPPORTED" || launchStatus == "BLOCKED")
+        }
         assertTrue(capabilities.has("fallbackReason"))
     }
 }
