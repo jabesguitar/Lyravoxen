@@ -244,3 +244,8 @@ Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (
 - PreparedNextSongStore já possui validação estrita e 4/4 testes instrumentados aprovados na #446. Não repetir esse lote.
 - Próxima ação: aguardar #47536818016; ler XMLs, conferir total, falhas, APK, hash e ABIs. Depois completar a matriz SAF real antes de propor merge.
 - Manter métrica: global 62,25%, conversa +2,50 p.p., faltam +2,50 p.p. P2-05B sem autorização; P2-11 sem peso/crédito.
+
+
+## Patch enfileirado para P2-11
+
+Revisão estática detectou snapshot de frames potencialmente defasado. Correção está pronta em branch separada `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`. Ela captura FrameHealthMonitor.snapshot() no momento do export, não de estado salvo no último onStop. A CI #47536818016 do PR #15 estava ativa; aguardar conclusão antes de atualizar head do PR.
