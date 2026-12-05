@@ -55,6 +55,6 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     // androidTest is a separate APK/process: include Kotlin runtime for test-only providers.
-    androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
     androidTestImplementation("androidx.work:work-testing:2.11.2")
 }
