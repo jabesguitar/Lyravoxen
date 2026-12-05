@@ -113,3 +113,41 @@ Para evitar confusão com a métrica global do aplicativo Android (que em regist
 **Progresso DeX estimado por entregas comprovadas: 0,5%?** Não. Para não dar falsa precisão, o DEX-PLATFORM-0 ainda não possui um conjunto de aceitação completo com peso independente aprovado; therefore the official credited percentage at this checkpoint is **0% validated completion**. The 5% entry above is a provisional scope-completion estimate within the first workstream, not an earned project credit, and must not be added. The official project completion for DeX remains **not yet rated** pending approval of this denominator. CI #22 is evidence of a manifest spike, not a complete platform deliverable.
 
 Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK and device-specific claims are independently validated. Record code status separately from percentage.
+
+## Lotes prontos para preparar durante CI 47558868487 (sem alterar android/** na branch ativa)
+
+### DEX-INPUT-1 — especificação de teclado e touchpad no telefone
+- Modos AUTO, PHYSICAL, PHONE, MIXED; persistência local sem mascarar hotplug.
+- Touchpad: 1 dedo move ponteiro somente em superfícies Lyravoxen; toque curto clique primário; 2 dedos scroll; long-press secundário; drag; cancelar gesto em lifecycle; sensibilidade ajustável.
+- Teclado: entrada para foco do app com IME Android e barra Esc/Tab/Enter/Backspace/setas/atalhos internos. Não fabricar KeyEvent global.
+- Transporte inicial por ExternalDesktopActionBus e ações tipadas; eventual companion por rede local exige pairing, token com expiração e nonce. Sem root/Shizuku.
+- Limite: Activity comum não gera HID USB universal nem injeta input arbitrário em apps de terceiros. AccessibilityService só experimento futuro separado, com opt-in/disclosure.
+- Lifecycle: sem polling; encerrar stream em onStop/disconnect; limitar/cosear pointer moves; Lite reduz animações/atualizações.
+
+### DEX-INPUT-1 — testes propostos
+1. Auto usa teclado/mouse físico quando detectado; alterna para telefone após remoção.
+2. PHYSICAL ignora gestos virtuais como entrada primária; PHONE seleciona telefone; MIXED permite teclado virtual com mouse físico.
+3. Coalescência de movimento preserva último ponto; cancelamento não deixa botão/drag preso.
+4. Click/secondary/scroll/drag despacham somente ações do app, nunca input de terceiros.
+5. Teclado respeita foco Compose/IME/seleção; atalhos sem duplicação de repeat.
+6. Token ausente/expirado/sessão errada é rejeitado; reconexão exige pairing.
+7. UI se adapta a display externo e telefone; se duas Activities no mesmo aparelho não forem viáveis, oferecer troca explícita de modo.
+
+### DEX-AUDIO-1 — saída do fone do telefone
+- Inventariar AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes.USAGE_MEDIA); usar callback de add/remove quando disponível.
+- Exibir tipo/label/availability e rota de mídia prevista sem serial/address; desconhecido continua UNKNOWN.
+- Respeitar MediaRouter/Media3 e o seletor de áudio do Android. Se API pública não permitir troca explícita, oferecer caminho de configuração do sistema.
+- Não usar setCommunicationDevice como seletor de música. Preservar único LocalAudioService/ExoPlayer/MediaSession; não criar AudioTrack paralelo.
+
+### DEX-AUDIO-1 — testes
+- Built-in speaker/USB/Bluetooth/wired/HDMI só quando AudioDeviceInfo reportar tipos reais.
+- Bluetooth disconnect atualiza estado e não mantém rota stale.
+- Rota prevista consultada com AudioAttributes de mídia sem mutação indevida.
+- Identidade do único Media3 player/session permanece durante hotplug.
+- Lista vazia/unavailable é UNKNOWN; nunca crash.
+
+### DEX-PLATFORM-2 — janela horizontal e fallback
+- Não forçar orientação de aplicativos terceiros. Shell e painéis do Lyravoxen devem ser responsivos/resizáveis.
+- Apps terceiros só via PackageManager/Intent/ActivityOptions se OS/OEM permitir; sem manipular seu layout interno.
+- TargetSdk36 é experimento isolado: Android 16 ignora orientation/resizability/aspect ratio em telas >=600dp por padrão; manter 35 até regressão.
+- Maximizar/minimizar/resize aproveitam o windowing nativo quando exposto pelo OS; em Presentation fallback só layout próprio, sem alegar mover apps terceiros.
