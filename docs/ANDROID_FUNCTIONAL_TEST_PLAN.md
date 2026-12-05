@@ -1298,3 +1298,11 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 - Testes unitários do writer cobrem UTF-8, fechamento, destino sem stream, IOException do provider e CancellationException.
 - #449 valida hardening posterior: reasonCode enum, Unicode invisível, limites de texto e indicação de disponibilidade/origem das métricas de frames.
 - Ainda faltam verificação manual da interface CreateDocument/cancelamento em provider alternativo e aprovação do escopo antes de merge.
+
+
+## P2-11 — CI #449 aprovada; redaction adicional em #450
+
+- #449 executou 195 unitários +83 instrumentados API35, 278/278, zero falhas/erros/skipped.
+- Teste unitário confirma remoção de reasonLabel arbitrário, caracteres Unicode invisíveis e limites de texto; snapshot de frames indica disponibilidade e fonte.
+- APK #449 SHA-256 `0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9`.
+- #450 valida remoção explícita de padrões URL HTTP(S) e IPv4 injetados em campos textuais, além de toda a suíte anterior.
