@@ -210,3 +210,11 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 ## Continuidade técnica — Guardian / 05-12-2026
 
 CI #444 validou o SHA fa40a469 com 179 unitários + 78 instrumentados = 257/257 e APK interno de 17.732.050 bytes (SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8). O commit 42aaaa6a integra o próximo lote Guardian: cancelamento cooperativo de ProcessExitDiagnostics, thresholds térmicos OEM API35, listener API36 isolado, status previsto e testes. A validação do novo SHA ainda é obrigatória. O runner #444 foi API35; não comprova execução do listener API36. Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para a meta mínima. P2-05B permanece aguardando aprovação explícita.
+
+
+## Atualização técnica — 05/12/2026
+
+- AndroidPowerMonitor com classificação por headroom e fallback API36 validado em CI #446 e API36 #1. Preservar minSdk23 e monitor base.
+- Exportação de diagnóstico P2-11 preparada em PR draft #15, com allow-list e SAF; não aprovada para merge nem contabilizada.
+- Relatório seguro exclui conteúdo do usuário, credenciais, rede, URIs e identificadores brutos; sem telemetria/upload automático.
+- CI #446: 269/269 e APK validado; API36: 4/4. SHA APK 7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928.
