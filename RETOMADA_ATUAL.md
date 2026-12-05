@@ -3286,3 +3286,26 @@ At this conversation close, update RETOMADA_ATUAL, MEMORIA_CONTINUA and ANDROID_
 ```
 
 Status no momento do checkpoint: PR23 HEAD `3c64e549349bad83c59c6253a63616cf29d504bc`; run `47558868487` in_progress no mesmo SHA. Run `47558687960` pertence a SHA anterior `fcfea4e77b1e7a0253dfa4eab03a39bdc2f15cac`; não usar como evidência do HEAD atual.
+
+
+## Fila multiapp — preparação concluída (05/12/2026)
+- DEX-APP-1 catálogo universal: PackageManager visibility, launcher intent, estados de erro, preflight para display, favoritos/recents Lyravoxen, sem prometer todos os componentes/perfis.
+- DEX-PLATFORM-3 shell/taskbar/workspaces: somente HOME quando system decorations/system HOME realmente delegarem; DesktopWorkspace continua interno/canônico; não alterar wallpaper aprovado.
+- DEX-PLATFORM-4 multi-display: DisplayManager/InputManager listeners lifecycle-bound, sessões separadas, validação/hotplug/reconnect, nunca assumir ID estável.
+- DEX-PLATFORM-5 Web/PWA: HTTPS/allowlist, user intent, sem instalação silenciosa/JS bridge ampla.
+- DEX-PLATFORM-6 Linux: opcional e desabilitado no Lite, módulo separado, ABI/GPU/thermal/licenças auditadas, no mandatory root/Shizuku.
+- DEX-PLATFORM-7 homologação física: Moto G32, G9 Play, G7 Play, Xiaomi Note13 e Samsung 2018 ainda a identificar. Resultado por capability WORKS/PARTIAL/UNSUPPORTED/NOT TESTED.
+- Matriz, arquitetura e testes nos documentos `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; proposta, não implementação, sem crédito.
+
+```text
+RETOMAR LYRAVOXEN ANDROID DESKTOP DeX. Repo https://github.com/jabesguitar/Lyravoxen
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md, docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md e docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md.
+PR21 draft/android-p0-03d-lot-b-save-import HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47, run47556493667 success, 191+93 tests, APK artifact15948387667, ZIP SHA256 b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 draft/android-desktop-platform-secondary-home, code run47556708848 success on d4d69c11..., 191+95 tests, APK artifact15947948272, ZIP SHA256 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b. Current HEAD at last check 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf; recheck.
+PR23 branch feature/android-dex-platform-0b-capabilities, draft, current code HEAD 3c64e549349bad83c59c6253a63616cf29d504bc, base PR22 SHA 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf, mergeable. Run47558868487 on SHA3c64... in_progress; older run47558687960 belongs fcfea4e... and still had instrumentation in progress last checked. Recheck both, don't confuse SHA; do not push code to PR23 until runs finish.
+PR23 implements report/policy/reader, hardware input categories, unit and instrumentation tests; no CI validated as of last checkpoint.
+New user-approved features and plans are recorded in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Phone touchpad/keyboard modes AUTO/PHYSICAL/PHONE/MIXED, optional headset route, mic/camera/sensors/battery/haptics/USB/file/clipboard. Only app-scoped inputs; no universal HID, no third-party arbitrary injection.
+Preserve minSdk23, targetSdk35 on lot B, DesktopWorkspace, wallpaper, single Media3 session/player. no mandatory root/Shizuku, no paid APIs; no GPL source without license decision. No automatic merge.
+Next: validate PR23 actual run, inspect XML tests + APK/SHA; then implement DEX-APP-1 + DEX-INPUT-1 in independent lots, then DEX-INPUT-2 / DEX-AUDIO-1 / windows / shell / multi-display / Web/PWA / isolated Linux / hardware matrix / targetSdk36 experiment.
+DeX-specific progress is not officially rated. Do not copy global Android app 62.25%. Weight matrix is a proposal; only credit after full end-to-end tests and APK/hardware evidence.
+```
