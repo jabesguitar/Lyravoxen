@@ -4694,3 +4694,26 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 
 ### Próxima ação
 Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, tamanhos e SHA-256; corrigir qualquer falha sem remover assertions. Manter PR21–PR56 abertas, sem merge e sem alterações em main/Windows.
+
+
+## Gates adicionais validados — PR51 e PR54 — 05/12/2026
+
+### PR51 DEX-INPUT-1C-B
+- Run #597 / 47574832449 SUCCESS no SHA 96dd0108d7246b0ac7518f7ae274b8d6eb3d448b.
+- XML: 214 unitários + 100 instrumentados = 314/314; zero failures, errors ou skipped.
+- APK debug 17.797.714 bytes; SHA-256 d11c00b9863c7d4a7a7caefac9df1213e85e5b581c963a530819ac7a8fe58adf.
+- Os cinco campos do editor de letras passaram compile/instrumentação. PR permanece draft e sem merge.
+
+### PR54 DEX-INPUT-1C-C
+- Run #599 / 47575031726 SUCCESS no SHA 5d04c07c30f1200f207bd193c1e1728d987825b3.
+- XML: 214 unitários + 100 instrumentados = 314/314; zero failures, errors ou skipped.
+- APK debug 17.797.717 bytes; SHA-256 540e00baa02a25030cb07fd9d6f99c8ae0cd2c7169b03e9031fa283f12452f21.
+- Bíblia/Referência e Próxima Música (pesquisa, título, intérprete) passaram compile/instrumentação. PR permanece draft e sem merge.
+
+### Gates restantes
+- PR53 #598 / 47574950297: compilação concluída, instrumentação em andamento.
+- PR55 #600 / 47575091577: compilação concluída, instrumentação em andamento.
+- PR36 #602 / 47575588683: compilação/instrumentação em andamento após correção availableAudioRoutes.
+- PR56 #603 / 47575687996: build em andamento para policy copy-only.
+- PR50 #596 e PR51 #597, PR54 #599 são gates verdes completos; APK/hash foram conferidos.
+- Progresso global permanece 62,25%: os novos lotes DeX/PhoneBox não têm peso individual pré-registrado e aprovado na métrica oficial. Não creditar retroativamente nem criar peso após implementação.
