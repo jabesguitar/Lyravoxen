@@ -1145,3 +1145,7 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - A correção de display está validada em #417, mas o aceite final do conjunto de testes fica condicionado a #418. Não creditar pontos funcionais por correções de teste/CI.
 - Progresso funcional oficial permanece **53,75%**. Meta mínima desta conversa **56,50%**; faltam **2,75 p.p.**. P1-03 e P1-04 permanecem pré-registrados em +2,25 p.p. cada, ainda 0,00 creditado.
 - Próxima ação: fechar #418 e inspecionar XMLs/APK/hash. Só então integrar os blobs preparados de P1-03/P1-04 em um lote vertical.
+
+
+## Atualização 05/12/2026 — gate #432
+P1-05 (fila local) permanece implementado parcialmente, mas não aceito: instrumentação 64/65, falha visual de scroll no botão mover; APK não gerado. P2-06 pastas/playlists segue sem crédito até gate integral + APK. P2-05A permanece parcial: codec JSON v1 e cinco unitários passam; integração SAF/merge atômico ainda pendente. Corrigir rolagem interna sem relaxar assertions. Sequência: fila -> CI verde/APK -> integração SAF -> CI verde/APK.
