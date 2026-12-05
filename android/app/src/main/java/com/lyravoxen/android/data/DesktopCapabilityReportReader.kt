@@ -60,6 +60,7 @@ class DesktopCapabilityReportReader(private val context: Context) {
             secondaryActivities = if (supportsActivities) CapabilityStatus.SUPPORTED
                 else CapabilityStatus.UNSUPPORTED,
             secondaryActivityLaunch = activityStatus,
+            secondaryHomeManifestEntry = statusForSecondaryHomeManifest(),
             secondaryHomeResolution = secondaryHomeStatus,
             eligibleExternalDisplays = eligible.size,
             physicalKeyboardCount = counts.count { it.hasKeyboard },
@@ -77,7 +78,7 @@ class DesktopCapabilityReportReader(private val context: Context) {
         )
     }
 
-    /** Checks whether our declared SECONDARY_HOME entry point is resolvable for the package. */
+    /** This reports app manifest visibility only; it does not claim OEM system selection. */
     fun isSecondaryHomeManifestEntryResolvable(): Boolean {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_SECONDARY_HOME)
@@ -85,6 +86,10 @@ class DesktopCapabilityReportReader(private val context: Context) {
         return appContext.packageManager.queryIntentActivities(intent, 0)
             .any { it.activityInfo?.name?.endsWith("ExternalDesktopSecondaryHome") == true }
     }
+
+    private fun statusForSecondaryHomeManifest(): CapabilityStatus =
+        if (isSecondaryHomeManifestEntryResolvable()) CapabilityStatus.SUPPORTED
+        else CapabilityStatus.UNSUPPORTED
 
     /**
      * Caller supplies the target display and ActivityManager because launch preflight can only
