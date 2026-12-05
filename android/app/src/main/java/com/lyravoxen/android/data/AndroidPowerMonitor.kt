@@ -104,7 +104,14 @@ class AndroidPowerMonitor(context: Context) {
                         publish()
                     }
                     thermalHeadroomRegistration = registration
-                    registration.register()
+                    try {
+                        registration.register()
+                    } catch (_: Exception) {
+                        // Headroom is an optional API/OEM capability. Keep battery and
+                        // thermal-status monitoring alive when the platform service rejects it.
+                        runCatching { registration.close() }
+                        thermalHeadroomRegistration = null
+                    }
                 }
             }
 

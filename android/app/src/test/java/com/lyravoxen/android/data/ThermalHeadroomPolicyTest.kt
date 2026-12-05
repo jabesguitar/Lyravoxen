@@ -44,7 +44,8 @@ class ThermalHeadroomPolicyTest {
         assertEquals(0, coolPrediction)
         assertTrue(guard.update(hotPrediction, 0L))
         assertTrue(guard.update(coolPrediction, 50L))
-        assertFalse(guard.update(coolPrediction, 100L))
+        assertTrue(guard.update(coolPrediction, 149L))
+        assertFalse(guard.update(coolPrediction, 150L))
     }
 
     @Test
