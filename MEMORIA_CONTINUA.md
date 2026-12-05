@@ -4188,3 +4188,8 @@ A rota Presentation de fallback ainda usa o conteúdo desktop fornecido por Main
 Estado conferido: PR #21 draft aberto/mergeable, base PR20, head documental `e7c1de5b741196095222a2908a0d231d0193b2a4`; código B mais recente `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI #47554080531 concluiu compilação Kotlin/Compose e estava executando instrumentação API35. Runs #47553953090, #47554011828 e #47554059189 foram preservados, também em instrumentação. Nenhum run verde completo ainda.
 
 A auditoria de UI identificou o layout canônico do app externo como DesktopWorkspace: topbar com logo/status, rail vertical, cabeçalho e cards de atalho, painel central contextual, painel direito Agora/Reprodução e dock inferior/menu Iniciar. O caminho Presentation fallback continua usando a composição MainPanel antiga; paridade visual deve ser tratada em lote próprio. Papéis de parede aprovados sem alterações; PNGs não foram incorporados como binários.
+
+
+### Registro de paleta desktop e último HEAD documental — 05/12/2026
+
+Documento visual DeX registra tokens atuais do DesktopWorkspace (fundo #071321, superfície #102338, elevada #18334D, ciano #55D9E8, texto #F2F7FC, secundário #A5B8CA). Não confundir esses valores de código com uma nova aprovação de skin; wallpapers aprovados são camada separada e os arquivos PNG não foram incorporados ao APK/Git. PR #21 head documental `251496885cd51e1a8da6e9038ddc0fb19028e73c`, código B `4b93e931c8c64378fcc303e48ae1d8021243f5a2`; quatro runs continuam em instrumentação API35.
