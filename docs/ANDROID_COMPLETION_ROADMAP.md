@@ -1321,3 +1321,7 @@ P0-03B: PR #18, CI #47544149826 IN_PROGRESS. Move o consumidor de ExternalDeskto
 ## Atualização do roadmap — P0-03C validado / P0-03D pendente — 05/12/2026
 
 P0-03C concluiu o gate técnico: 274/274 e APK do mesmo SHA. A sequência P0-03D propõe extrair handlers do MainActivity para serviços de processo em lotes pequenos, mantendo eventos de navegação na Activity, ACK após confirmação real, idempotência para efeitos colaterais, MediaSession única e testes de lifecycle. A proposta continua NÃO APROVADA; não implementar antes da confirmação explícita. P2-05B também aguarda aprovação explícita. P2-11 ainda requer homologação física SAF/privacy em aparelho/provider real; API35 não substitui esse teste. Ver docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md.
+
+## Correção do próximo backlog — 05/12/2026
+
+A revisão da métrica confirmou que P1-03 e P1-04 já foram aceitos e creditados na CI #421 (+2,25 p.p. cada), assim como P1-05, P2-06 e P2-05A. Não listar esses itens como próximos pacotes. Global 62,25%; crédito da conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03C terminou SUCCESS no run #47547228903 (274/274 e APK/hash auditados), mas não tem peso funcional. Próximo pacote arquitetural candidato: P0-03D Lote A RefreshOfflineLibrary; proposta não aprovada, desenho de testes em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md. P2-05B aguarda aprovação explícita.
