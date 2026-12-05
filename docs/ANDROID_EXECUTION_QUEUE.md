@@ -67,3 +67,19 @@ Após cada run, atualizar esta fila, docs/ANDROID_CHECKPOINT_ATUAL.md, docs/ANDR
 ## HEAD documental e situação de execução — 05/12/2026
 
 HEAD documental antes deste registro: `6116390db5e82ede4e3ad486aea32211a9578f42`. Foram atualizados checkpoint, ledger, comando, métrica, roadmap, plano de testes, build index, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md; criados o registro de sessão e inventário P0-03D. Os commits são apenas documentação, sem crédito funcional. A consulta Actions após as atualizações não mostrou novo run disparado pelos commits docs-only. PR #19 continua SUCCESS no SHA de código 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; PRs #15/#17/#18/#19 permanecem drafts. O HEAD desta branch deve sempre ser consultado novamente no início da próxima sessão.
+
+
+## Retomada operacional — backlog revisado e P0-03C fechado — 05/12/2026
+
+**Status autoritativo mais recente:** PR #19 run #47547228903 terminou SUCCESS no SHA `234dd229a3f04b7da0b7ca8fd4dc2138d894a68f`, 191 unitários +83 instrumentados API35=274/274, APK 17.748.451 bytes, SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`. A linha histórica acima que diz IN_PROGRESS está superada.
+
+P1-03 e P1-04 foram concluídos/creditados historicamente na CI #421 (+2,25 p.p. cada); não são backlog e não podem ser recontados. P1-05, P2-06 e P2-05A também já aceitos. Global oficial 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00.
+
+| Ordem | Frente | Situação | Próxima ação |
+|---|---|---|---|
+| 1 | PR #19 P0-03C | SUCCESS 274/274; draft | preservar; revisão e autorização antes de merge |
+| 2 | PR #15 P2-11 | SUCCESS 280/280; draft; sem peso funcional | homologação manual SAF/privacy em aparelho/provider físico e decisão do usuário sobre PR |
+| 3 | P0-03D Lote A — RefreshOfflineLibrary | proposta NÃO APROVADA; auditoria e matriz de testes prontas | aguardar autorização explícita para código; docs: `ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md` e `ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` |
+| 4 | P2-05B backup ZIP com bytes reais | aguarda aprovação explícita; +2,50 p.p. propostos | não implementar antes da autorização |
+
+PR #15/#17/#18/#19 permanecem OPEN/DRAFT. P0-03A/B/C e P2-11/Guardian são hardening sem peso funcional pré-registrado; não atribuir pontos. O HEAD da branch deve ser conferido no início de cada sessão.
