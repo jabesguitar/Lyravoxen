@@ -282,3 +282,10 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 ## P2-11 — teste ContentResolver real preparado (05/12/2026)
 
 A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. Foi adicionado teste instrumentado que grava e relê JSON por URI real de `MediaStore.Downloads`/ContentResolver em API29+, verificando bytes/conteúdo integral. Ainda aguarda execução no CI após atualização do PR #15; não alegar teste aprovado antes do XML.
+
+
+## Observação operacional — CI PR #15 (05/12/2026)
+
+- Run `47536818016` permanece `in_progress`; job `Build Android APK`, etapa de instrumentação API35 iniciada às `2026-12-05T15:35:46Z`, sem conclusão registrada na última consulta.
+- Não cancelar nem atualizar a branch head do PR enquanto a execução estiver ativa. Logs ainda não estavam disponíveis pelo endpoint de download; continuar monitorando e trabalhar somente em branches isoladas.
+- Patch mais recente enfileirado: branch `draft/android-p2-11-live-frame-snapshot-fix`, head `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`, incluindo writer SAF isolado e teste MediaStore real. Ainda não foi testado pelo CI.
