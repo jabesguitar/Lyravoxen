@@ -91,3 +91,11 @@ REGRAS:
 Head atual PR #20: `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Run novo #47549874988 em andamento para este SHA. Preservar também #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013), sem cancelar. Correção adicional: handler RefreshOfflineLibrary converte falha recuperável em Job cancelado com causa, permitindo ao coordinator verificar `isCancelled` e liberar retry sem exceção launch não tratada. O comando integral abaixo deve considerar cd2fa7f como head esperado.
 
 Comando curto corrigido: `CONTINUE LYRAVOXEN ANDROID. Confira PR #20 e branch draft/android-p0-03d-offline-refresh; head esperado cd2fa7fe8ca96f3041fa54495a3217236473ece2. Consulte runs #47549874988, #47549603262, #47549593424 e #47549547728 sem cancelar. Leia docs/ANDROID_EXECUTION_QUEUE.md, este registro, docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md e docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md. Concluir build/testes/APK/hash de Lote A; depois solicitar autorização para Lote B. Não recontar P1-03/P1-04/P1-05/P2-06/P2-05A; não alterar main/Windows.`
+
+
+
+## Último teste e HEAD corrigido — 05/12/2026
+
+Head atual PR #20: `18843e2f954e121a4eae9a69db902fafad41fa38`. Run #47549962870 foi iniciado para esse SHA. Teste instrumentado adicional afirma que o dispatcher do refresh executa fora da main thread. Runs anteriores: #47549547728 (eb11e75), #47549593424 (a846e9c), #47549603262 (ee9c013), #47549874988 (cd2fa7f); preservar todos.
+
+Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR #20 branch draft/android-p0-03d-offline-refresh; HEAD esperado 18843e2f954e121a4eae9a69db902fafad41fa38. Verificar run #47549962870 e anteriores #47549874988/#47549603262/#47549593424/#47549547728 sem cancelar. Ler docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md, docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md e demais registros de continuidade. Concluir CI integral e APK/hash do head atual; só então fechar Lote A e pedir autorização para Lote B. Não recontar pacotes concluídos, não alterar main/Windows.`
