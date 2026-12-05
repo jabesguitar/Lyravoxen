@@ -85,3 +85,7 @@ Direção técnica:
 - Manter requisito anterior sem root/Shizuku como dependência obrigatória.
 - Taskbar Apache-2.0 é candidato a estudo/reuso seletivo após auditoria. Dextop/Display Extend/MagicDesk/XDesk GPL-3.0 são referências de arquitetura/UX; não copiar código sem decisão formal de licenciamento. MagicDesk/Display Extend e outros recursos avançados dependem de privilégios que não serão requisito base.
 - Futuro Web/PWA e Linux GUI serão módulos separados; Linux não entra no APK Lite obrigatório.
+
+
+## DEX-APP-1A implementation checkpoint — 2026-12-05
+PR25 branch feature/android-dex-app1-catalog-refresh, current HEAD 4e4f159a4ca4145dd5da76f5dc247ed458c88a57. Package ADDED/REMOVED/CHANGED/REPLACED broadcasts refresh the catalog only while ExternalDesktopActivity is started; the receiver is lifecycle-bound, refresh bursts are debounced, stale loads are cancelled, disabled/non-exported components are filtered, and search policy matches label/package name. Unit and instrumentation catalog tests are present. Initial run 47561750489 failed on missing imports; corrected. Run 47561992204 #546 compiled successfully and instrumentation remains in progress. This is DEX-APP-1A only, not full DEX-APP-1: favorites/recents, phone fallback and physical OEM matrix remain pending.

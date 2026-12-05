@@ -3312,3 +3312,39 @@ DeX-specific progress is not officially rated. Do not copy global Android app 62
  
 ## PhoneBox direction — 05/12/2026
 User asked for a PhoneBox option. Recommended and recorded as optional module in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md, integrated with existing DesktopWorkspace/peripheral center rather than a separate app. Lite internal storage; Desktop handoff; Expanded SD/USB/SAF document providers only when user selects and Android exposes. No magic storage increase, broad all-files permission, automatic source deletion, paid cloud, root/Shizuku or always-on background. PBOX-1 through PBOX-6 execution queue added. This addition is docs-only; current Android validation remains run47559962646 on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e.
+
+
+## Rodada DeX + PhoneBox — checkpoint 05/12/2026 16:55 BRT
+
+### Preservação das frentes existentes
+- PR21 permanece draft: draft/android-p0-03d-lot-b-save-import.
+- PR22 permanece draft: draft/android-desktop-platform-secondary-home.
+- PR23 permanece draft: feature/android-dex-platform-0b-capabilities. Nenhum merge automático foi executado.
+
+### Evidência PR23 / DEX-PLATFORM-0b
+- SHA d23db57577a3ae39cfc844ddd03fe109b23eb169; run 47560396236 SUCCESS.
+- Relatórios conferidos: 199 unitários + 98 instrumentados = 297; 0 falhas, 0 erros, 0 ignorados.
+- APK artifact 15950008500; ZIP SHA256 0fb671bd888620c933b6c559fd53793b1ecacf2afd4525bceebcc1ba4da486ec; APK SHA256 f1862feceb8ada5a3b23dbe318d4dd0d097a285de2d8d8ee5ed56296b1f11ffe.
+- DEX-PLATFORM-0b tem código, relatório integrado em AndroidDisplayDiagnostics e HelpScreen com ação explícita, política e testes CI. Isso valida capability reporting/fallback em emulador, não seleção Secondary HOME por OEM nem compatibilidade universal.
+
+### Novos lotes publicados
+- PR24 PBOX-1 quota policy: branch feature/android-phonebox-pbox1, SHA 19c6a81445549f1ed8e0537d86c6b61adc365440, run 47561639538 SUCCESS. Relatórios: 208 unitários + 98 instrumentados = 306, zero falhas/erros/ignorados. APK artifact 15949559908, ZIP SHA256 4d64bb3b331a6590b0a36b9cc62576311231d5ab9f2eddc08734b5199b77099f; APK SHA256 2eb773f95ba33342eae97641ddbd8f2948ccd5b3c77067a4eb77237636c8b1be.
+- PR25 DEX-APP-1A catálogo: branch feature/android-dex-app1-catalog-refresh, HEAD 4e4f159a4ca4145dd5da76f5dc247ed458c88a57. Run 47561750489 falhou por imports ausentes (Intent/InstalledAppCatalogPolicy); correção publicada. Run 47561992204 #546 compilou com sucesso e instrumentação está em andamento. Não creditar ainda.
+- PR26 PBOX-1B dashboard: branch feature/android-phonebox-pbox1-dashboard, HEAD bff794d715cf2a86560700cec3d09f1fc1594a3b. Run 47561848258 falhou por função Compose local/escopo incorreto; estrutura corrigida. Run 47562102996 #547 compilou com sucesso e instrumentação está em andamento.
+- PR27 PBOX-2 SAF: branch feature/android-phonebox-pbox2-saf, HEAD c4e4a0ff9358cba9d1f7924cb40c523a9aba16e0; run 47562161893 #548 em andamento.
+- PR28 PBOX-3A streaming + SHA-256: branch feature/android-phonebox-pbox3-stream-integrity, HEAD 3ba8dbab745ddda023313c6dcf664b1ad639647a; run 47562232694 #549 em andamento.
+- PR29 PBOX-3B deduplicação/TTL policy: branch feature/android-phonebox-pbox3-catalog-expiry, HEAD da2a5bebdcabb5f8788c7360380ba754aa014ee5; run 47562311447 #550 em andamento.
+
+### Métrica separada
+O 62,25% continua sendo a métrica antiga do aplicativo Android geral e não foi reaproveitada como progresso DeX. A matriz DeX de 100 pontos permanece proposta. DEX-PLATFORM-0b passou CI e representa 8 pontos no denominador proposto; o projeto DeX não deve ser anunciado como 70% nem como 70% completo. Até aprovação explícita do denominador, progresso oficial DeX permanece “não classificado”; valor indicativo pela matriz proposta: 8/100 pontos validados, sem crédito OEM físico para DEX-PLATFORM-0.
+
+### Próximas ações
+1. Concluir instrumentação/APK/relatórios dos runs 546–550, corrigir qualquer falha sem remover assertions.
+2. Completar DEX-APP-1 com favoritos/recentes, fallback explícito para telefone e atualização de lifecycle.
+3. PBOX-3C: persistência do catálogo e integração com TTL já existente da OfflineLibrary; nunca expirar originais ou itens protegidos.
+4. PBOX-4: ações de arquivos no DesktopWorkspace canônico.
+5. DEX-INPUT-1/2, DEX-AUDIO-1, DEX-WINDOWS-2, DEX-SHELL-3, DEX-MULTI-4.
+6. Homologação física em Moto G32/G9/G7, Xiaomi Note 13 e Samsung 2018 (modelo a identificar).
+
+### Restrições mantidas
+minSdk 23; targetSdk 35 durante esta validação; targetSdk 36 somente em experimento isolado; uma sessão Media3; DesktopWorkspace canônico; sem root/Shizuku obrigatório, sem API paga, sem cópia GPL sem decisão de licença. PhoneBox Lite continua interno e leve; Expanded é opcional. Nenhuma PR mesclada automaticamente.
