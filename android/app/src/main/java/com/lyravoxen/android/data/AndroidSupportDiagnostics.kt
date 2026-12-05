@@ -15,11 +15,15 @@ internal object AndroidSupportDiagnostics {
 
     private val urlPattern = Regex("""(?i)https?://\S+""")
     private val ipv4Pattern = Regex("""(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)""")
+    private val ipv6Pattern = Regex("""(?i)(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])""")
+    private val macAddressPattern = Regex("""(?i)(?<![0-9a-f])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f])""")
 
     private fun safeLabel(value: String, maxLength: Int): String {
         val withoutUrls = urlPattern.replace(value, "")
-        val withoutAddresses = ipv4Pattern.replace(withoutUrls, "")
-        return withoutAddresses.filter { it.isLetterOrDigit() || it in " _+-()" }
+        val withoutIpv4 = ipv4Pattern.replace(withoutUrls, "")
+        val withoutIpv6 = ipv6Pattern.replace(withoutIpv4, "")
+        val withoutHardwareAddresses = macAddressPattern.replace(withoutIpv6, "")
+        return withoutHardwareAddresses.filter { it.isLetterOrDigit() || it in " _+-()" }
             .trim()
             .take(maxLength)
     }

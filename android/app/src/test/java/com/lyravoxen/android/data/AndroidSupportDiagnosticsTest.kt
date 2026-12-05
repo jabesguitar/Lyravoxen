@@ -121,6 +121,26 @@ class AndroidSupportDiagnosticsTest {
     }
 
     @Test
+    fun removesIpv6AndMacAddressesFromEveryExportedTextLabel() {
+        val privateIdentifiers = "Motorola 192.168.0.1 2001:db8::1 fe80::1 AA:BB:CC:DD:EE:FF AA-BB-CC-DD-EE-FF"
+        val source = JSONObject()
+            .put("device", JSONObject().put("manufacturer", privateIdentifiers))
+            .put("usb", JSONObject())
+            .put("displays", org.json.JSONArray())
+            .toString()
+        val report = AndroidSupportDiagnostics.createReport(
+            displayReportJson = source,
+            power = DevicePowerSnapshot(),
+            frameHealth = null,
+            processExits = emptyList()
+        )
+        val manufacturer = JSONObject(report).getJSONObject("device").getString("manufacturer")
+        assertTrue(manufacturer.contains("Motorola"))
+        listOf("192.168.0.1", "2001:db8", "fe80", "AABB", "AA-BB-CC-DD-EE-FF")
+            .forEach { assertFalse("must not export $it", manufacturer.contains(it)) }
+    }
+
+    @Test
     fun reportBoundsExitHistoryAndHandlesMissingOptionalSnapshots() {
         val exits = (0 until 20).map {
             ProcessExitDiagnostic(it.toLong(), 3, "low-memory", 0, 10, 20, 100)
