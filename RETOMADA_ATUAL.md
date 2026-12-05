@@ -3122,3 +3122,8 @@ PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f, run #47547228903 SUCCESS: 1
 ## Atualização de continuidade — 05/12/2026 — P0-03C SUCCESS e próximo lote preparado
 
 PR #19 run #47547228903 SUCCESS 274/274; APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P1-03/P1-04/P1-05/P2-06/P2-05A já foram aceitos/creditados; não recontar. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03D Lote A possui matriz de testes publicada, mas aguarda aprovação explícita para código. P2-05B também aguarda aprovação. Novo comando em docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md.
+
+
+## Atualização de retomada — P0-03D Lote A em validação — 05/12/2026
+
+PR #20 draft: https://github.com/jabesguitar/Lyravoxen/pull/20. Branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. Implementados serviço process-scoped, StateFlow, refresh atômico e integração de readiness/ACK. Testes instrumentados para concorrência, lifecycle, cancelamento do waiter e corrupção do catálogo. CI #47549603262 valida o head atual; #47549593424 valida SHA anterior. Ambas estavam em andamento no último check. Não contar como concluído nem gerar pontos ainda. Lote B Save/Import tem plano apenas em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`. Consulte `docs/ANDROID_EXECUTION_QUEUE.md` e `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md` para sequência e comando.
