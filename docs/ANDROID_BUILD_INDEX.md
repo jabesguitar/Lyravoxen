@@ -2606,3 +2606,9 @@ PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f / run #47547228903 SUCCESS: 
 ## PR #20 — P0-03D Lote A — CI pendente — 05/12/2026
 
 Head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, PR draft #20. Runs: #47549593424 no SHA `a846e9cd75d347ef15e4b01534b38c6240f694a6` e #47549603262 no SHA atual `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`; ambas in_progress no último polling, após setup Android SDK e Gradle, compilação em execução. Sem APK/hash para o head atual ainda. Tree contém 9 XMLs e PR não altera XML. Esperar o run do head atual para contar testes e coletar APK/relatórios.
+
+
+
+### Atualização PR #20 — novo head e run — 05/12/2026
+
+Head atual `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Novo run #47549874988 (in_progress) valida esse SHA. Runs anteriores preservados: #47549547728 SHA eb11e75, #47549593424 SHA a846e9c, #47549603262 SHA ee9c013. O run #47549603262 já havia compilado com sucesso e executava instrumentação quando foi atualizado o head. Nenhum APK/hash ainda confirmado para o SHA cd2fa7f.
