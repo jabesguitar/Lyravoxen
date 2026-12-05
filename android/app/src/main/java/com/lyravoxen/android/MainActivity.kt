@@ -92,6 +92,7 @@ import com.lyravoxen.android.data.SongRequest
 import com.lyravoxen.android.data.OfflineRequestStore
 import com.lyravoxen.android.data.OfflineRequestCleanupScheduler
 import com.lyravoxen.android.data.OfflineRequestCopy
+import com.lyravoxen.android.data.OfflineMutationResult
 import com.lyravoxen.android.data.OfflineRequestPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -1014,19 +1015,26 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             return@launch
         }
         offlineBusyId = item.id
+        requestStatus = "Salvando áudio no processo do aplicativo…"
         try {
-            val (saved, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val result = offlineRequestStore.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)
-                result to offlineRequestStore.allStrict()
+            when (val result = offlineLibraryRefreshService.saveDirectAudio(item.id, item.name, item.url, offlineTtlDays)) {
+                is OfflineMutationResult.Saved -> {
+                    applyOfflineSnapshot(result.snapshot)
+                    requestStatus = "Cópia offline confirmada; o pedido original foi mantido."
+                }
+                is OfflineMutationResult.Failed -> {
+                    offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning.orEmpty()
+                    requestStatus = result.reason
+                }
+                is OfflineMutationResult.RecoveryRequired -> {
+                    offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning ?: result.reason
+                    requestStatus = result.reason
+                }
             }
-            offlineCopies = records
-            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-            saved.onSuccess { requestStatus = "Cópia offline confirmada; o pedido original foi mantido." }
-                .onFailure { requestStatus = it.message ?: "Não foi possível salvar o pedido offline." }
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
-            requestStatus = "A gravação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+            offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning ?: error.message.orEmpty()
+            requestStatus = "A operação offline foi interrompida antes da confirmação. Atualize a biblioteca para verificar se a cópia foi concluída."
         } finally {
             offlineBusyId = ""
         }
@@ -1034,19 +1042,26 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     fun importRequestOffline(item: SongRequest, uri: Uri) = scope.launch {
         offlineBusyId = item.id
+        requestStatus = "Importando áudio no processo do aplicativo…"
         try {
-            val (imported, records) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val result = offlineRequestStore.importAudio(item.id, item.name, uri, offlineTtlDays)
-                result to offlineRequestStore.allStrict()
+            when (val result = offlineLibraryRefreshService.importAudio(item.id, item.name, uri, offlineTtlDays)) {
+                is OfflineMutationResult.Saved -> {
+                    applyOfflineSnapshot(result.snapshot)
+                    requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido."
+                }
+                is OfflineMutationResult.Failed -> {
+                    offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning.orEmpty()
+                    requestStatus = result.reason
+                }
+                is OfflineMutationResult.RecoveryRequired -> {
+                    offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning ?: result.reason
+                    requestStatus = result.reason
+                }
             }
-            offlineCopies = records
-            offlineStorageWarning = offlineRequestStore.storageWarning().orEmpty()
-            imported.onSuccess { requestStatus = "Áudio local copiado para a biblioteca offline. O pedido original foi mantido." }
-                .onFailure { requestStatus = it.message ?: "Não foi possível importar o áudio." }
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            offlineStorageWarning = offlineRequestStore.storageWarning() ?: error.message.orEmpty()
-            requestStatus = "A importação não pôde ser confirmada pela leitura estrita do catálogo. Os dados foram preservados para recuperação."
+            offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning ?: error.message.orEmpty()
+            requestStatus = "A operação offline foi interrompida antes da confirmação. Atualize a biblioteca para verificar se a cópia foi concluída."
         } finally {
             offlineBusyId = ""
         }
