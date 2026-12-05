@@ -25,6 +25,13 @@ class AndroidDisplayDiagnosticsInstrumentedTest {
         assertTrue(capabilities.getInt("physicalMouseCount") >= 0)
         assertTrue(capabilities.getInt("physicalTouchpadCount") >= 0)
         assertEquals("UNKNOWN", capabilities.getString("secondaryHomeResolution"))
+        assertTrue(capabilities.has("secondaryActivityLaunch"))
+        assertTrue(capabilities.has("selectedBackend"))
+        val launchStatus = capabilities.getString("secondaryActivityLaunch")
+        assertTrue(launchStatus in setOf("SUPPORTED", "UNSUPPORTED", "BLOCKED", "UNKNOWN"))
+        if (capabilities.getInt("eligibleExternalDisplays") > 0 && capabilities.getInt("apiLevel") >= 29) {
+            assertTrue(launchStatus == "SUPPORTED" || launchStatus == "BLOCKED")
+        }
         assertTrue(capabilities.has("fallbackReason"))
     }
 }
