@@ -70,3 +70,18 @@ Testar, quando disponíveis:
 - **DEX-APP-4 — refinamento visual:** biblioteca em grade com ícones e categorias, busca rápida, favoritos e recentes; respeitar tema e perfil LITE.
 
 Os lotes são sequência de trabalho proposta. Não declarar concluídos até implementação, CI, APK e validação física correspondente.
+
+
+## Expansão aprovada como direção de produto — plataforma desktop completa
+
+O requisito foi ampliado pelo usuário em 05/12/2026: não basta abrir aplicativos; pesquisar e preparar uma plataforma desktop Android com janelas horizontais, redimensionáveis e múltiplas, agrupamento de apps e futura integração de outras plataformas. A pesquisa consolidada, fontes oficiais, auditoria de licenças e plano DEX-PLATFORM-0..7 estão em `docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md`.
+
+Direção técnica:
+- Preferir o desktop windowing nativo Android 16 QPR3+ em aparelhos compatíveis.
+- Usar APIs públicas de displays/Activities quando suportadas.
+- Android 16/API36 com targetSdk36 deve ser avaliado em lote de compatibilidade; projeto hoje compila SDK37, minSdk23 e targetSdk35.
+- Não forçar orientação de apps terceiros em aparelhos antigos. Android desktop windowing pode redimensionar janelas portrait lock; apps non-resizable podem ser escalados mantendo proporção.
+- Lançamento em display virtual não concede permissão para executar arbitrary apps nesse display.
+- Manter requisito anterior sem root/Shizuku como dependência obrigatória.
+- Taskbar Apache-2.0 é candidato a estudo/reuso seletivo após auditoria. Dextop/Display Extend/MagicDesk/XDesk GPL-3.0 são referências de arquitetura/UX; não copiar código sem decisão formal de licenciamento. MagicDesk/Display Extend e outros recursos avançados dependem de privilégios que não serão requisito base.
+- Futuro Web/PWA e Linux GUI serão módulos separados; Linux não entra no APK Lite obrigatório.
