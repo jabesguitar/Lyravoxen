@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import android.content.Context
+import com.lyravoxen.android.LyravoxenApplication
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -8,8 +9,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
@@ -20,10 +19,13 @@ class OfflineRequestCleanupWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        try {
-            val removed = OfflineRequestStore(applicationContext).purgeExpired()
-            Result.success(workDataOf(KEY_REMOVED_COUNT to removed))
+    override suspend fun doWork(): Result {
+        return try {
+            // Reuse the Application-owned service/store so scheduled cleanup and UI refresh
+            // serialize through the same process scope, mutex and StateFlow snapshot.
+            val graph = (applicationContext as LyravoxenApplication).graph
+            val snapshot = graph.offlineLibraryRefreshService.refresh()
+            Result.success(workDataOf(KEY_REMOVED_COUNT to snapshot.expiredRemovedCount))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
