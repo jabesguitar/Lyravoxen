@@ -4167,3 +4167,10 @@ Implementações realizadas:
 Layout real DeX esclarecido com o usuário: os fundos/papéis de parede estão aprovados. A janela do app segue duas colunas: rail lateral esquerda com identidade/navegação/tema; painel principal à direita com Header + MainPanel contextual. Não existe painel direito permanente de fila; player/fila/prévia pertencem às seções que os usam. Compacto usa Header + chips horizontais. Registrado em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
 
 Estado no momento deste registro: código e testes foram escritos no branch B, mas CI ainda não foi iniciada/concluída. Próximo passo obrigatório: abrir PR draft empilhado sobre `draft/android-p0-03d-offline-refresh`, aguardar/inspecionar CI, corrigir eventuais falhas e registrar SHA, run ID, contagem de testes, APK e SHA-256. Não mesclar automaticamente.
+
+
+### Registro cronológico — CI Lote B e correção SAF compacta (05/12/2026)
+
+PR #21 foi criado draft, empilhado sobre PR #20. CI #47553953090 e #47554011828 foram confirmadas em execução, ambas chegando à compilação Kotlin no último poll. Após o primeiro PR, a auditoria encontrou que a segunda composição (compacta) de RequestsScreen não recebia `onImportRejected`; corrigido em commit `c9293fbfe951105cfc222a3677b59fd258a115fd`.
+
+O teste instrumentado foi ampliado com falha de leitura estrita após commit: dispatcher injeta corrupção do índice entre gravação e readback; aceite esperado é `RecoveryRequired`, bytes de áudio preservados e nenhuma cópia não verificada publicada. Commit `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI desse HEAD ainda precisa ser confirmada. PRs permanecem draft e não foram mesclados.
