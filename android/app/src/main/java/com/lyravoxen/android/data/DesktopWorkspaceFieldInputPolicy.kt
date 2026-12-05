@@ -12,7 +12,8 @@ enum class DesktopWorkspaceTextField(val maxCharacters: Int) {
     REQUEST_MESSAGE(2_000),
     BIBLE_REFERENCE(128),
     BIBLE_SEARCH(256),
-    LIBRARY_SEARCH(256)
+    LIBRARY_SEARCH(256),
+    LIBRARY_FOLDER(120)
 }
 
 /**
