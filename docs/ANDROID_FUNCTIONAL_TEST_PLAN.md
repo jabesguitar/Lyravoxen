@@ -1289,3 +1289,12 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 - Head atualizado com snapshot em tempo real e writer SAF isolado: SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e; run #448 47537861565 está validando esse head.
 - O head #448 inclui teste instrumentado real ContentResolver/MediaStore. Aguardar resultado antes de declarar cobertura real SAF.
 - Próxima melhoria de privacidade preparada separadamente em branch draft privacy-hardening; não integrar até #448 encerrar.
+
+
+## P2-11 — CI #448 comprovou writer SAF em URI real
+
+- 194 unitários +83 instrumentados API35 =277/277 aprovados em #448.
+- Instrumentado grava e relê conteúdo JSON integral por URI MediaStore Downloads via ContentResolver/openOutputStream.
+- Testes unitários do writer cobrem UTF-8, fechamento, destino sem stream, IOException do provider e CancellationException.
+- #449 valida hardening posterior: reasonCode enum, Unicode invisível, limites de texto e indicação de disponibilidade/origem das métricas de frames.
+- Ainda faltam verificação manual da interface CreateDocument/cancelamento em provider alternativo e aprovação do escopo antes de merge.
