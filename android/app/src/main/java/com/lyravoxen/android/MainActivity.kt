@@ -1827,7 +1827,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onPlayOffline = { playOfflineCopy(it) },
                                 onRemoveOffline = { removeOfflineCopy(it) },
                                 onRefreshOffline = { refreshOfflineLibrary() },
-                                onImportAudio = { item, uri -> importRequestOffline(item, uri) }
+                                onImportAudio = { item, uri -> importRequestOffline(item, uri) },
+                                onImportRejected = { requestStatus = it }
                             ) }
 
                                 ,
