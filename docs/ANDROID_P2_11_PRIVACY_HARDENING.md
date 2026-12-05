@@ -39,3 +39,5 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - Achado adicional de revisão: botão antigo **Copiar relatório** copiava JSON bruto de AndroidDisplayDiagnostics, que contém build ID, deviceName/serial USB e nomes de display. Foi substituído por **Copiar diagnóstico seguro**, reutilizando o mesmo builder allow-list usado no SAF; status/erros/cancelamento são tratados e CancellationException é repropagada. Commit `8a3d584691c2b2408cb6243101bb0feeda41574a`. Esta alteração ainda aguarda nova CI após #450.
 
 - Test instrumentado de UI preparado: `AndroidSupportDiagnosticsUiInstrumentedTest` navega para Ajuda, aciona **Copiar diagnóstico seguro**, lê clipboard Android e verifica schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Head da branch foi atualizado com este teste; ainda não validado por CI.
+
+- Robustez do UI test: aguarda o botão **Copiar diagnóstico seguro** estar habilitado (diagnóstico carregado) antes de clicar, evitando race com o `LaunchedEffect` inicial. Commit `02c9d87f2fb876f7282da091a53e8403e116a152`; aguarda validação após #451.
