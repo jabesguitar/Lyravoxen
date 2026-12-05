@@ -332,3 +332,6 @@ Sequência:
 - DEX-PLATFORM-7 certificação em emuladores e aparelhos reais.
 
 A pesquisa e o plano estão registrados. A implementação de código desses lotes fica para a etapa de execução solicitada pelo usuário ao final desta conversa, preservando o Lote B em execução e sem misturar mudanças não relacionadas no mesmo PR.
+
+
+Complemento: avaliar `libtaskbar` (Apache-2.0, leve, mas requer HOME role + Developer Options + permissões especiais) em spike isolado; não adicionar ao APK sem auditoria. Avaliar targetSdk36 em lote próprio devido às mudanças Android 16 para telas >=600dp; manter Lote B sem alteração de targetSdk enquanto CI está ativo.
