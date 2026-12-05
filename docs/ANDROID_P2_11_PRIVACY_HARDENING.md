@@ -43,3 +43,11 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - Robustez do UI test: aguarda o botão **Copiar diagnóstico seguro** estar habilitado (diagnóstico carregado) antes de clicar, evitando race com o `LaunchedEffect` inicial. Commit `02c9d87f2fb876f7282da091a53e8403e116a152`; aguarda validação após #451.
 
 - Para reduzir fragilidade do UI test, foram adicionados tags semânticos estáveis `workspace-help` e `support-copy-safe`; o teste navega/aciona por tag em vez de texto localizado. A aba Ajuda usa `performScrollTo()` antes do clique. Commits `bab631697ca761b48346fc818a037bf5e3b2efa2`, `d9e37e732e98e6762c495a4d8e993bce139a5643`, `f8d00abf53f4ea0429dc33c6e759cd344bf5556d`. Ainda não validados; aplicar após #451.
+
+
+## Resultado #451 e correção do teste de UI — 05/12/2026
+
+- Run #451 / `47540358905` / SHA `bb03a5f38895cf2504c98a1702922b1bf401a2d3` FAILURE durante `:app:compileDebugAndroidTestKotlin`; 195 unitários passaram, mas instrumentação nem iniciou e APK foi skipped.
+- Causa exata: import inválido `androidx.compose.ui.test.waitUntil`; `waitUntil` é método do `ComposeTestRule`, chamado como `composeRule.waitUntil`, sem import top-level.
+- Nenhuma assertion foi removida. Correção em commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removendo somente o import inválido. Tags semânticos `workspace-help` e `support-copy-safe` foram preparados para estabilidade do UI test.
+- Próximo passo: atualizar PR #15 para o head atual desta branch depois da CI #451 ter terminado e executar run #452. Aguardar 84 instrumentados ou contagem real, zero falhas/skipped e APK do mesmo SHA.
