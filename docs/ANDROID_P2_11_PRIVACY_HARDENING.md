@@ -21,3 +21,6 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - Run #448 / 47537861565 valida head `678d19c...` e estava em andamento na instrumentação API35 na última consulta.
 - Esta branch ainda não está no PR #15. Só aplicar após #448 terminar; depois rodar CI novamente.
 - Não creditar P2-11 nem integrar sem validação integral e aprovação do usuário.
+
+- Hardening extra: rótulos de fabricante/marca/modelo/Android e estado/categorias de display agora usam allow-list de caracteres imprimíveis (letras, dígitos e pontuação técnica limitada), removendo caracteres invisíveis/bidi; testes incluem U+202E e garantem remoção. 
+- O campo `reason` é derivado do `reasonCode` enum, nunca do texto arbitrário `reasonLabel` recebido.
