@@ -189,3 +189,21 @@ PRÓXIMA AÇÃO IMEDIATA:
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## Comando de retomada atualizado — 05/12/2026
+
+CONTINUE LYRAVOXEN ANDROID. Repositório jabesguitar/Lyravoxen; branch feature/android-foundation.
+
+Primeiro confira HEAD real e Actions. CI #444 (run 47534524271) terminou SUCCESS no SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb: 179 unitários + 78 instrumentados = 257/257; APK interno 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8.
+
+O lote Guardian está integrado no commit 42aaaa6a2426a210a0531881eea0a6e491a4617a. Confira se existe CI associada ao SHA. Se não existir, não inventar execução; use o workflow autorizado para validar o SHA atual sem empilhar commits.
+
+Lote A: ProcessExitDiagnostics deve propagar CancellationException; erros comuns usam fallback vazio; consulta permanece em Dispatchers.IO e limitada.
+Lote B: ThermalHeadroomPolicy usa thresholds OEM API35; fallback SEVERE 1.0 se ausente; listener API36 isolado em ThermalHeadroomRegistration; thermalPredictionStatus no snapshot; histerese 30s preservada. Manter minSdk23.
+
+Testar cancelamento, fallback, thresholds exatos/parciais/inválidos, NaN/Inf/negativo, previsão/cooldown e start/stop/restart. Rodar toda a suíte, auditar XMLs, APK do mesmo SHA, manifest, ABIs, tamanho e SHA-256. #444 usou API35; não declarar API36 testado sem runner API36.
+
+Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B (+2,50 propostos) aguarda aprovação explícita; não implementar antes da autorização. Não inventar pesos ou progresso.
+
+Executar em grupos de dois lotes. CI ativa significa preparar próximo lote sem push concorrente; depois auditar e avançar. Preservar assertions, não alterar main/Windows, não interromper Media3/MediaSession única, minSdk23, aparelhos modestos, sem APIs pagas/root/Shizuku. Atualizar documentos e deixar novo comando integral ao final.
