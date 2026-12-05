@@ -83,3 +83,11 @@ REGRAS:
 - Preservar todos os projetos e decisões anteriores.
 - Atualizar registros GitHub e gerar novo comando de retomada ao final.
 ```
+
+
+
+## Atualização do head — 05/12/2026
+
+Head atual PR #20: `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Run novo #47549874988 em andamento para este SHA. Preservar também #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013), sem cancelar. Correção adicional: handler RefreshOfflineLibrary converte falha recuperável em Job cancelado com causa, permitindo ao coordinator verificar `isCancelled` e liberar retry sem exceção launch não tratada. O comando integral abaixo deve considerar cd2fa7f como head esperado.
+
+Comando curto corrigido: `CONTINUE LYRAVOXEN ANDROID. Confira PR #20 e branch draft/android-p0-03d-offline-refresh; head esperado cd2fa7fe8ca96f3041fa54495a3217236473ece2. Consulte runs #47549874988, #47549603262, #47549593424 e #47549547728 sem cancelar. Leia docs/ANDROID_EXECUTION_QUEUE.md, este registro, docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md e docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md. Concluir build/testes/APK/hash de Lote A; depois solicitar autorização para Lote B. Não recontar P1-03/P1-04/P1-05/P2-06/P2-05A; não alterar main/Windows.`
