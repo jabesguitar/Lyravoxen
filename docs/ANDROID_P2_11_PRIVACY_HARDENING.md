@@ -26,3 +26,5 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - O campo `reason` é derivado do `reasonCode` enum, nunca do texto arbitrário `reasonLabel` recebido.
 
 - Métricas de frames agora incluem `available` e `source=main_activity_window`. MainActivity só entrega snapshot se `FrameHealthMonitor.start(window)` retornou sucesso ou se `stop()` confirmou amostra ativa; quando monitor indisponível, relatório declara `available=false` em vez de exportar zeros como se fossem medição real. Testes unitário e instrumentado cobrem origem e disponibilidade.
+
+- Última revisão: `safeLabel` remove também padrões explícitos de URL HTTP(S) e IPv4 antes da allow-list de caracteres. Fixture unitária injeta URL, IPv4 e U+202E em campo de fabricante e exige ausência no JSON exportado. Commits `eac67a1124d95fe4eb63db94c118386b2fbd28cb` e correção de regex `a302c440027d07f60ebef65a415bb595921c23ec`.
