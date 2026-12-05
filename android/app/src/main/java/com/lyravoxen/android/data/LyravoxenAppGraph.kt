@@ -24,6 +24,9 @@ class LyravoxenAppGraph(context: Context) {
     val cloudRequestStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { CloudRequestStore(appContext) }
     val preparedNextSongStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { PreparedNextSongStore(appContext) }
     val offlineRequestStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { OfflineRequestStore(appContext) }
+    val offlineLibraryRefreshService by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        OfflineLibraryRefreshService(offlineRequestStore, processScope)
+    }
     val cloudRequestsClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { CloudRequestsClient() }
     val bibleRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { BibleRepository(appContext) }
     val remoteControlClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { RemoteControlClient() }
