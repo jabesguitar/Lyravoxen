@@ -1956,3 +1956,10 @@ ENDURECIMENTO FUTURO P1-05: PreparedNextSongStore.readAll também usa fallback e
 
 REGRAS: executar em lotes duplos de duas tarefas relacionadas; validar separadamente. Não modificar main, não fazer merge, não tocar Windows/PC; somente APK Android; minSdk 23; sem root/Shizuku e sem APIs pagas. Não fazer push enquanto CI da branch estiver ativa. Não contar plano/commit sem CI e APK como progresso. Atualizar GitHub com commits confirmados e deixar novo comando de retomada no final.
 ```
+
+
+## CI #436 em andamento — identidade de edição P2-06 — 05/12/2026
+
+Commit de código `983cb7062a8ad25e85ec0b7793704ae3bb5140d3` adiciona `SavedSongIdentityPolicy`, estado `editingSavedSongId`, ação `Nova música`, quatro testes unitários de identidade e teste instrumentado que edita música local sem URL mantendo um único ID e atualizando pasta. CI #436 run `47524083268` está IN_PROGRESS no SHA acima; não fazer push de código até terminar.
+
+Auditoria pós-commit encontrou mais um caso que precisa ser coberto antes de aceitar P2-06: `loadPreparedNextSong(song)` (MainActivity.kt, perto da linha 1255) preenche uma nova música da fila, mas ainda não limpa `editingSavedSongId`. Se o usuário carregar uma música salva para edição e, em seguida, carregar outra da fila Próxima, o próximo salvamento pode sobrescrever a música antiga. Corrigir após #436 terminar, adicionando `editingSavedSongId = null` em `loadPreparedNextSong`, e teste que prova que carregar item preparado abandona o modo edição anterior. `startNewSong()` já limpa o ID explicitamente. Não creditar P2-06 até validar ambos os caminhos.
