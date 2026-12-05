@@ -3841,3 +3841,17 @@ Correção #435: commit `8fb263225ab13ddbdd81bfe591d6b79596be2a48`, somente test
 Diagnóstico da falha: a UI de Próxima usa Column verticalScroll externa envolvendo cartão da fila e LazyColumn interna limitada a 260/310dp. Rolagem da lista interna não garantia que o cartão/lista estivesse dentro do viewport externo. A correção testa os dois níveis.
 
 Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais para meta mínima +5,00. #434 não conta. Após #435, validar XMLs completos e APK do mesmo SHA. Depois executar lote duplo P2-05A: (1) merge atômico em AndroidLibraryStore, leitura estrita para mutações e proteção contra JSON local corrompido; (2) SAF CreateDocument/OpenDocument, I/O em Dispatchers.IO, aviso de áudio URI-only e testes instrumentados. Codec JSON v1 e cinco testes unitários já existem; pastas/playlists já implementadas, não recriar.
+
+
+## RESULTADO VALIDADO — CI #435 SUCCESS — 05/12/2026
+
+- Run #435: https://github.com/jabesguitar/Lyravoxen/actions/runs/47522971285 — SUCCESS integral.
+- SHA efetivamente testado: `8fb263225ab13ddbdd81bfe591d6b79596be2a48` (branch `feature/android-foundation`). Commits documentais posteriores não alteraram o código testado.
+- XMLs: 31 suítes unitárias, **165/165 PASS**, 0 failures/errors/skipped; 16 suítes instrumentadas, **65/65 PASS**, 0 failures/errors/skipped. Total **230/230 PASS**.
+- `NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands`: 1/1 PASS. O teste primeiro traz `prepared-next-list` ao viewport externo com `performScrollTo()` e `assertIsDisplayed()`, depois rola a LazyColumn interna para mover/carregar/remover. A falha #434 foi corrigida sem remover assertions.
+- APK artifact ID `15934850109`; arquivo ZIP 17.004.000 bytes; digest SHA-256 do ZIP `a8f94bc36d2db6efdd2cffcdcd25422eea84dce2104e1e7aef77825182d53f46`. APK interno `app-debug.apk`: **17.699.274 bytes**, SHA-256 `b78b84206ddb8785190682e2c43eb8d8c8a423108c33afa3b36ecfbca1b6a0ec`.
+- Reports artifact ID `15934895099`; 554.220 bytes; SHA-256 `8211cd0cc0e6725145f2fb5094f41c79e9ba0865d45bf25c2d4e1961f96ec227`.
+- **P1-05 fila local aprovada e creditada: +1,50 p.p.** Enqueue/load/move/remove UI, metadados manuais, persistência e política passaram no gate integral + APK. Progresso global sobe de 58,25% para **59,75%**. Crédito nesta conversa passa de +4,50 para **+6,00 p.p.**, superando a meta mínima de +5,00 em +1,00 p.p.
+- **P2-06 pastas permanece 0,00 crédito** apesar de filtro/persistência passarem: auditoria encontrou que salvar música local sem URL após carregar pode criar ID novo e duplicar registro. Corrigir `editingSavedSongId`, oferecer ação explícita de nova música e testar edição com/sem URL antes de creditar +1,00.
+- **P2-05A backup/restore permanece 0,00**: codec JSON v1 e cinco unitários existem; falta integração segura no store, SAF e testes. Leitura permissiva atual precisa ser eliminada de todos os caminhos de mutação (`all/save/delete/mergeBackup`) ou substituída por erro explícito; JSON local corrompido não pode virar lista vazia nem ser sobrescrito.
+- Endurecimento adicional pendente: `PreparedNextSongStore.readAll()` também usa fallback `emptyList()` em mutações; criar leitura estrita e testes de preservação bruta em lote posterior, sem misturar com a CI já concluída.
