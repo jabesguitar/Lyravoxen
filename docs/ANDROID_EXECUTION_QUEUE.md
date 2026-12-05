@@ -83,3 +83,12 @@ P1-03 e P1-04 foram concluídos/creditados historicamente na CI #421 (+2,25 p.p.
 | 4 | P2-05B backup ZIP com bytes reais | aguarda aprovação explícita; +2,50 p.p. propostos | não implementar antes da autorização |
 
 PR #15/#17/#18/#19 permanecem OPEN/DRAFT. P0-03A/B/C e P2-11/Guardian são hardening sem peso funcional pré-registrado; não atribuir pontos. O HEAD da branch deve ser conferido no início de cada sessão.
+
+
+## HEAD documental após auditoria ampliada — 05/12/2026
+
+HEAD conferido: `b85e66fee36341e29b7d526297e3aa91870bee31`. Atualizados métrica, roadmap, checkpoint, ledger, comando de retomada, plano funcional, build index, RETOMADA_ATUAL e MEMORIA_CONTINUA. Criado desenho de testes P0-03D Lote A. Nenhuma alteração de código Android e nenhum ponto funcional novo nesta etapa.
+
+**Correção operacional:** PR #19 run #47547228903 está COMPLETED/SUCCESS, não IN_PROGRESS. PR #15 #47546190506 SUCCESS, PR #18 #47544997754 SUCCESS, PR #17 #47543145556 SUCCESS. Todos continuam OPEN/DRAFT.
+
+Próximo candidato de código: P0-03D Lote A RefreshOfflineLibrary; requer autorização explícita. P2-05B também requer autorização. P1-03/P1-04/P1-05/P2-06/P2-05A já concluídos e creditados; não repetir. Métrica global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00.
