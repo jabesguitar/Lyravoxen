@@ -305,3 +305,10 @@ HEAD DOCUMENTAL ATUAL: `6db9f812a32099d5cb5a47eb2143012b22ea024d`
 
 ## AO FINAL DO PRÓXIMO CICLO
 Auditar todas as execuções e artefatos, atualizar `docs/ANDROID_CHECKPOINT_ATUAL.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`. Confirmar HEAD real e entregar novo comando de retomada completo.
+
+
+## Atualização de continuidade — PR #15 (05/12/2026)
+
+- Run #447 / 47536818016 SUCCESS no SHA b96fec81...: 190 unit + 82 instrumentados API35 = 272/272, zero failures/errors/skipped. APK artifact 15939647794, interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905; reports artifact 15939813060.
+- PR #15 avançou para SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e. Run #448 / 47537861565 em andamento na instrumentação API35; aguardar.
+- Branch de hardening seguinte: `draft/android-p2-11-privacy-hardening`, head `10dcd01ff932f175874a3394d68627350495076a`; substitui reasonLabel por mapeamento reasonCode e sanitiza/bounds labels. Aplicar após #448 terminar e revalidar.
