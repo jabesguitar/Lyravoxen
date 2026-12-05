@@ -155,3 +155,25 @@ O formato atual de P2-05A permanece JSON v1 URI-only. P2-05B deve ser um artefat
 - Preservar P2-05A JSON v1 URI-only sem alterações incompatíveis.
 
 **Status:** matriz preparada; P2-05B continua aguardando aprovação explícita. Nenhuma implementação foi iniciada e crédito permanece 0,00 p.p.
+
+
+## Estrutura de implementação sugerida após autorização explícita
+
+### Lote A — codec e exportação (streaming)
+- Novo núcleo puro: LibraryMediaArchiveCodec.kt para schema/version, manifest, relações song-id/hash/path/MIME/size e validação de nomes internos.
+- Exporter: LibraryMediaArchiveExporter.kt com ContentResolver, ZipOutputStream, MessageDigest SHA-256 incremental e buffer limitado (64 KiB como ponto de partida a validar); sem ByteArray de áudio inteiro.
+- Entrada de mídia baseada em hash: media/<sha256>.bin; deduplicar pelo conteúdo, nunca por nome/título/URI.
+- Manifesto pode ser a última entrada lógica para registrar hashes/tamanhos conhecidos após o streaming. Validar todos os URIs antes de declarar sucesso.
+- SAF CreateDocument com feedback de progresso/cancelamento e limpeza do destino parcial quando o provider permitir.
+- Testes puros para manifest/schema, deduplicação, IDs, path canonicalization e hash; testes instrumentados com ContentResolver/SAF e streams que falham/cancelam.
+
+### Lote B — importação e publicação transacional
+- Importer: LibraryMediaArchiveImporter.kt com ZipInputStream, limite de manifesto/contagem/bytes expandidos, rejeição de entradas duplicadas/desconhecidas e caminhos perigosos.
+- Extrair somente para staging privado do app; calcular hash/tamanho durante a escrita; nunca confiar no nome ou tamanho declarado sem conferir bytes reais.
+- Validar manifesto e conjunto exato de entradas antes de mover qualquer arquivo para o diretório definitivo.
+- AndroidLibraryStore recebe operação transacional sob o Mutex existente: capturar JSON bruto anterior, mesclar por ID/timestamp, mover mídias verificadas, commit e readback estrito; em falha, restaurar JSON anterior e remover arquivos novos publicados.
+- Remapear todas as referências de áudio pelo AudioQueueStore.decode/encode; o formato é newline-delimited e não deve ser dividido manualmente.
+- Gerar URI privada persistente para cada hash restaurado; preservar metadados e ordem de áudio; Media3 existente deve abrir as URIs sem criar Player/MediaSession adicionais.
+- Testes instrumentados de rollback, armazenamento cheio, cancelamento, reinício após staging, readback, deduplicação de URIs e reprodução Media3.
+
+**Não alterar antes da autorização:** nenhuma dessas classes foi criada; este trecho é plano técnico. A fila global atual e localAudioUris permanecem intocados durante backup/restauração de SavedSong.
