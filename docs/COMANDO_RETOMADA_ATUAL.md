@@ -207,3 +207,14 @@ Testar cancelamento, fallback, thresholds exatos/parciais/inválidos, NaN/Inf/ne
 Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P2-05B (+2,50 propostos) aguarda aprovação explícita; não implementar antes da autorização. Não inventar pesos ou progresso.
 
 Executar em grupos de dois lotes. CI ativa significa preparar próximo lote sem push concorrente; depois auditar e avançar. Preservar assertions, não alterar main/Windows, não interromper Media3/MediaSession única, minSdk23, aparelhos modestos, sem APIs pagas/root/Shizuku. Atualizar documentos e deixar novo comando integral ao final.
+
+
+## Retomada após CI #445 — 05/12/2026
+
+HEAD de código corrigido: 68e69510cef231c56919236535dcf4da5fdd669e.
+
+CI #445 / run 47535542970 falhou apenas em ThermalHeadroomPolicyTest: cooldown começou aos 50ms, mas teste exigia saída aos 100ms. Corrigido sem remover assertion: permanece ativo aos 149ms e libera aos 150ms. A compilação do SHA #445 passou; 187/188 unitários passaram; sem instrumentação/APK.
+
+Também foi incluído fallback seguro se o listener API36 opcional não estiver disponível e um workflow isolado API36 com concurrency group próprio. Verifique a CI principal e o workflow API36 associados ao SHA 68e69510. Não envie código enquanto qualquer um estiver ativo. Depois audite todos os XMLs, APK e SHA do mesmo commit.
+
+Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (+2,50 propostos) aguarda aprovação explícita; não implementar sem autorização. Não inventar progresso.
