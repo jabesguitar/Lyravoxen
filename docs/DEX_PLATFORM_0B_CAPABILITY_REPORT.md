@@ -35,3 +35,11 @@ Do not create private virtual displays for third-party task hosting.
 - Pure unit tests for API, feature flag, preflight true/false/null, display validity, public/private, connection type unknown, input-source combinations, and truthful report statuses.
 - Instrumented test collects a report on emulator and verifies no unique-device-identifier keys; `secondaryHomeManifestEntry` is distinguished from actual OEM system selection, which stays UNKNOWN unless observed.
 - Existing assertions are additive; never remove or weaken.
+
+## Integration gate — required before DEX-PLATFORM-0b can be marked complete
+- `DesktopCapabilityReportReader` exists and has unit/instrumented coverage, but currently is not yet wired into `ExternalDesktopActivity` or the in-app diagnostic export/report surface. This is an intentional gate: the UI/diagnostic must expose API/display counts/backend/fallback reason with user-triggered export; do not mark deliverable complete based on data classes alone.
+- Wiring must be read-only and lifecycle-safe: collect current `ExternalInputDeviceMonitor` snapshot, provide display-specific Activity launch preflight only for eligible displays/API29+, keep `resolvedSecondaryHome` UNKNOWN until the app can observe actual system HOME selection through a reliable public signal. Do not set it true from own manifest query.
+- Avoid collecting raw MAC/IP/serial/display address/build fingerprint in shareable output. Manufacturer/model visible only in local report; export action explicit and includes privacy warning.
+- Existing in-app diagnostics/diagnostic export may have been introduced in P2-11. Reuse its collector and redaction path; no second diagnostics exporter.
+- UI must distinguish `secondaryHomeManifestEntry=SUPPORTED` from `secondaryHomeResolution=UNKNOWN`; no green 'DeX supported' badge unless hardware/system proves it.
+- Add instrumented tests to exercise the Activity path and assert the report shown corresponds to display/session; preserve all existing test assertions.
