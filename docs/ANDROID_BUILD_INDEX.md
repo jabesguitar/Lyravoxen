@@ -2330,3 +2330,8 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 ## Regra de execução adicionada — lotes duplos — 05/12/2026
 
 Agrupar a evolução em lotes duplos sempre que seguro: duas tarefas relacionadas, implementação e validação independentes, registro explícito do estado de cada uma. Não contabilizar planejamento ou commit sem testes como progresso concluído. Não enviar código enquanto CI da branch estiver ativa (`cancel-in-progress: true`); aproveitar a espera para auditoria somente leitura. As duas tarefas podem ser registradas como um lote, mas nunca devem ser marcadas como aprovadas sem evidência.
+
+
+## Atualização CI #434 / correção #435 — 05/12/2026
+
+#434 run 47522225981 terminou FAILURE: 165/165 testes unitários verdes (31 suítes); 64/65 instrumentados verdes; uma falha na visibilidade de `prepared-next-move-down-0` em `NextScreenInstrumentedTest`. Total 229/230 aprovados. Reports artifact ID `15933008958`, 426390 bytes, SHA-256 `dbfdb0b0a0a4e4db448393bc6708b0ee6707547c881adeff1fa36f1733f673d4`. APK não foi publicado; etapa oficial assemble/upload skipped. #435 commit `8fb263225ab13ddbdd81bfe591d6b79596be2a48` corrige o teste para primeiro trazer a LazyColumn `prepared-next-list` ao viewport externo com `performScrollTo()` e `assertIsDisplayed()`, depois rolar internamente até os botões. CI #435 run `47522971285` estava IN_PROGRESS; consultar antes de novos pushes. Progresso continua 58,25%, +4,50 p.p. prévios e +0,50 p.p. pendente para meta mínima; #434 não credita progresso funcional.
