@@ -2682,11 +2682,39 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        DesktopAudioRoutesPanel(fg = fg, surface = surface, routes = availableAudioRoutes)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
 
     }
 }
 
+
+
+@Composable
+private fun DesktopAudioRoutesPanel(fg: Color, surface: Color, routes: List<DesktopAudioRoute>) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    CardPanel(surface) {
+        Text("SAÍDAS DE ÁUDIO DO ANDROID", color = Cyan, fontWeight = FontWeight.Bold)
+        Text("Inventário das saídas que o Android informa para mídia. A lista não afirma qual rota está selecionada e não força a troca: o sistema operacional continua controlando a seleção.", color = fg, fontSize = 12.sp)
+        if (routes.isEmpty()) {
+            Text("Nenhuma saída de áudio adicional foi reportada. O alto-falante interno pode não aparecer em todos os fabricantes.", color = Muted, fontSize = 11.sp)
+        } else {
+            routes.forEach { route ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(route.label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(route.category.label, color = Muted, fontSize = 10.sp)
+                    }
+                    Text("Disponível", color = Cyan, fontSize = 10.sp)
+                }
+            }
+        }
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }) { Text("Abrir configurações de som do Android") }
+        Text("O Lyravoxen mantém uma única sessão Media3. Fones com fio, Bluetooth, USB e HDMI aparecem somente quando o Android os expõe; desconexões e mudanças de rota continuam sob controle do sistema.", color = Muted, fontSize = 10.sp)
+    }
+}
 
 @Composable
 private fun DesktopAppFavoritesPanel(fg: Color, surface: Color) {
