@@ -69,3 +69,39 @@ Esta auditoria é baseada nos arquivos Android acima. O código servidor Windows
 - [ ] Desenhar protocolo de pareamento autenticado e compatível.
 - [ ] Adicionar testes de regressão para cliente Android e servidor Windows.
 - [ ] Só então remover ou restringir cleartext e liberar implementação de transporte.
+
+
+## Auditoria complementar — servidor Windows (somente leitura)
+
+Arquivo inspecionado: src/Lyravoxen.Desktop/Services/RemoteControlServer.cs, incluindo Start, LocalUrls, HandleAsync e o JavaScript da página móvel.
+
+### Achados confirmados
+- O servidor abre TcpListener em IPAddress.Any, portanto escuta em todas as interfaces disponíveis, não somente loopback ou uma interface escolhida.
+- LocalUrls anuncia endereços IPv4 com esquema http:// e a porta ativa (padrão 5280, com tentativa de até dez portas).
+- O servidor implementa HTTP diretamente sobre NetworkStream; não há TLS neste caminho.
+- A rota /api exige PIN, mas o lê da query string; o browser cliente chama /api?pin=...&c=...&a=....
+- As rotas /audio e /qr.png também recebem PIN na query string.
+- O PIN é armazenado no localStorage da página móvel.
+- As páginas / e /pedido são servidas sem PIN. /pedido/enviar não exige PIN; aplica limite de seis envios por minuto por IP e passa payload e IP ao RequestHandler.
+- O controle usa GET para comandos e argumentos, inclusive textos que podem ser longos. O parser do servidor aceita apenas GET e faz ParseQuery.
+- O servidor possui timeout de 45 segundos para as rotas comuns e streaming separado para /audio.
+- Não foi comprovada neste trecho autenticação de peer, criptografia de transporte, CSRF/origin binding ou isolamento de interface. Não assumir que a presença do PIN compensa a ausência de TLS.
+
+### Consequências e compatibilidade
+- Restringir somente o cliente Android não resolve a exposição: o servidor Windows continua oferecendo HTTP em todas as interfaces e os clientes web locais existentes dependem dessas rotas.
+- Mudar /api para cabeçalho ou POST exige atualização coordenada do RemoteControlClient Android e do JavaScript embutido no servidor Windows; não fazer migração unilateral.
+- /pedido e /pedido/enviar podem ser uma funcionalidade local deliberada de recebimento de pedidos, mas precisam ser consideradas no modelo de ameaça e na decisão de interface/consentimento.
+- Não modificar o servidor Windows nesta etapa; a auditoria apenas leu o código para evitar quebrar o protocolo existente.
+
+### Requisitos adicionais para a migração segura
+1. Inventariar quem inicia RemoteControlServer e em quais estados de tela/sessão; confirmar se ele pode ficar ativo sem o usuário abrir o controle.
+2. Definir binding configurável e explícito por interface, em vez de IPAddress.Any indiscriminado; preservar funcionalidade apenas quando o usuário optar por habilitar o controle.
+3. Criar pareamento explícito e de uso único; PIN curto não pode ser o único fator de confiança nem permanecer em query string.
+4. Projetar TLS com certificado/identidade estável ou chave efêmera pareada e fingerprint confirmada no Android e Windows. Considerar rotação/revogação e recuperação após reinstalação.
+5. Separar endpoints públicos de pedidos locais das rotas de controle autenticadas; exigir decisão explícita sobre exposição e rate limiting dos pedidos.
+6. Migrar em duas fases coordenadas: servidor Windows compatível com o protocolo novo e Android atualizado; só depois retirar protocolo legado e restringir cleartext.
+7. Testar rede local com captura de tráfego, credenciais em logs, replay, origem não autorizada, desconexão, revogação e dispositivos Android antigos.
+8. Manter a interface de controle Windows funcionando durante a transição, sem alterar a versão Windows nesta etapa sem aprovação específica.
+
+## Estado da auditoria
+A auditoria agora cobre o cliente Android e o servidor Windows de controle remoto. Ainda não é um inventário completo de toda a rede do produto (por exemplo, todos os serviços e endpoints auxiliares). PBOX-6C-B continua sendo bloqueio preventivo e documentação; nenhum listener PhoneBox foi criado.
