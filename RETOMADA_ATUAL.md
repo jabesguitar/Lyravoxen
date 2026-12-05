@@ -3153,3 +3153,6 @@ Pesquisa técnica:
 
 Lotes propostos DEX-PLATFORM-0..7:
 0 capability report/policy; 1 catálogo universal; 2 horizontal windows/fallback; 3 shell/taskbar/workspaces; 4 displays/input; 5 Web/PWA; 6 Linux experimental isolado; 7 certificação física. No final desta conversa, iniciar execução de código por lotes após preservar o Lote B e verificar CI. Não declarar suporte sem prova.
+
+
+Complemento da pesquisa: `libtaskbar` (Apache-2.0, <0,5 MB declarado) existe para integração em launchers de terceiros, mas exige launcher padrão + opções de desenvolvedor Force desktop mode/Enable freeform windows, reboot e adiciona SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS. Não adicionar automaticamente; criar spike isolado e avaliar permissões/UX/compatibilidade. Android 16 targetSdk36 ignora restrições de orientação/aspect ratio/resizability em telas >=600dp, com exceções e impactos na UI própria. Fazer lote isolado de targetSdk36, não alterar o Lote B em andamento.
