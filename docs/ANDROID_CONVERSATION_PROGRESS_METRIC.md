@@ -1110,3 +1110,8 @@ P0-03C foi validado no run #47547228903 com 191/191 unitários +83/83 instrument
 ## Correção de backlog e checkpoint desta conversa — 05/12/2026
 
 Global oficial permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P1-03 e P1-04 já foram aceitos e creditados historicamente na CI #421 (+2,25 p.p. cada); P1-05, P2-06 e P2-05A também já aceitos. Não reimplementar/recontar. P0-03C, P0-03A/B, P2-11 e Guardian são hardening sem peso funcional pré-registrado. PR #19 run #47547228903 SUCCESS 274/274, APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P0-03D Lote A tem auditoria e matriz em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, mas segue não aprovado; P2-05B também aguarda aprovação explícita. Nenhum crédito novo nesta etapa documental.
+
+
+## Checkpoint P0-03D Lote A — 05/12/2026
+
+O P0-03D Lote A foi implementado em PR draft #20, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. A validação integral está pendente: runs #47549593424 (SHA `a846e9c`) e #47549603262 (SHA `ee9c013`) estavam em andamento; o segundo cobre o head atual. Nenhum crédito funcional atribuído; este pacote é hardening arquitetural. Global permanece 62,25%; crédito funcional já aceito nesta conversa +2,50 p.p.; faltam +2,50 p.p. para a meta de +5,00. Lote B Save/Import tem apenas plano de testes, sem código e sem autorização adicional nesta etapa.
