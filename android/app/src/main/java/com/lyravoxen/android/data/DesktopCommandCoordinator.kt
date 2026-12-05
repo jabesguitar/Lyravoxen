@@ -67,7 +67,7 @@ class DesktopCommandCoordinator(
                 failures = if (acknowledged) 0 else failures + 1
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
                 failures += 1
             } finally {
                 mutablePending.resetReplayCache()

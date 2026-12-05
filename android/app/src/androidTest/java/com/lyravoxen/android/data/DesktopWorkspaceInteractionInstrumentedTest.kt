@@ -22,10 +22,13 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import com.lyravoxen.android.LyravoxenApplication
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -309,14 +312,20 @@ class DesktopWorkspaceInteractionInstrumentedTest {
     }
 
     @Test
-    fun offlineSaveCommandSurvivesUntilTheProcessConsumerStarts() = runTest {
+    fun offlineSaveCommandIsDeliveredToTheProcessConsumerAndAcknowledged() = runBlocking {
+        val application = ApplicationProvider.getApplicationContext<LyravoxenApplication>()
+        val graph = application.graph
+        graph.desktopCommandReadiness.markRequestsReady()
+        graph.desktopCommandCoordinator.start()
         val command = ExternalDesktopCommand.SaveRequestOffline("request-1")
 
         assertEquals(true, ExternalDesktopActionBus.dispatch(command))
-        val envelope = withTimeout(1_000) { ExternalDesktopActionBus.receive() }
+        val pending = withTimeout(2_000L) {
+            graph.desktopCommandCoordinator.pendingCommands.first { it.command == command }
+        }
 
-        assertEquals(command, envelope.command)
-        assertEquals(true, ExternalDesktopActionBus.complete(envelope))
+        assertEquals(command, pending.command)
+        assertEquals(true, pending.respond(null))
     }
 
     @Test

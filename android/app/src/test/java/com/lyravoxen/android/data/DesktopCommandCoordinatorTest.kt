@@ -94,6 +94,51 @@ class DesktopCommandCoordinatorTest {
     }
 
     @Test
+    fun failedUiOperationIsReleasedAndDeliveredAgain() = runBlocking {
+        val initialCount = ExternalDesktopActionBus.pendingCountForTest()
+        val readiness = ExternalDesktopCommandReadiness().apply {
+            markRequestsReady()
+            markOfflineReady()
+            markRemoteReady()
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val coordinator = DesktopCommandCoordinator(readiness, scope)
+        val deliveries = ArrayList<PendingDesktopCommand>()
+        val collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            coordinator.pendingCommands.collect { pending ->
+                if (deliveries.size < 2) deliveries.add(pending)
+            }
+        }
+        coordinator.start()
+
+        try {
+            ExternalDesktopActionBus.dispatch(ExternalDesktopCommand.OpenRequest("retry-after-handler-failure"))
+            withTimeout(2_000L) {
+                while (deliveries.isEmpty()) delay(10L)
+            }
+            val first = deliveries.first()
+            val failedOperation = Job()
+            failedOperation.completeExceptionally(IllegalStateException("handler failed"))
+            assertTrue(first.respond(failedOperation))
+
+            withTimeout(3_000L) {
+                while (deliveries.size < 2) delay(10L)
+            }
+            val retry = deliveries[1]
+            assertEquals(first.command, retry.command)
+            assertEquals(initialCount + 1, ExternalDesktopActionBus.pendingCountForTest())
+            assertTrue(retry.respond(null))
+
+            withTimeout(2_000L) {
+                while (ExternalDesktopActionBus.pendingCountForTest() != initialCount) delay(10L)
+            }
+        } finally {
+            collector.cancel()
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun commandRemainsClaimedUntilUiOperationCompletes() = runBlocking {
         val initialCount = ExternalDesktopActionBus.pendingCountForTest()
         val readiness = ExternalDesktopCommandReadiness().apply {
