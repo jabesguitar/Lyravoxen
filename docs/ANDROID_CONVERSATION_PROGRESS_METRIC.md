@@ -1420,3 +1420,12 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - PR58 #606 / 47576508362: build/compilação em andamento.
 - PR59 #608 / 47576862574: em andamento.
 - Main CI #1651 / 47576862208: execução automática disparada pelo commit de remoção; aguardar término e registrar, sem tocar na branch.
+
+
+## Resultado do CI automático da main após restauração — 05/12/2026
+
+- Main workflow #1651 / run 47576862208 terminou FAILURE na etapa dotnet publish do Windows.
+- Erros observados: AudioMonitorService.cs(200,35) e RemoteControlServer.cs(22,17), ambos CS0246: tipo Stream não encontrado (using/assembly reference ausente).
+- Esses arquivos são do cliente Windows e não foram alterados na ocorrência de branch. A execução foi disparada pelo commit que removeu o único arquivo de teste acidentalmente adicionado e não está relacionada ao Android/PhoneBox.
+- Não corrigir esses erros nesta continuidade: o usuário determinou não alterar a versão Windows/PC. Registrar como falha preexistente/independente até confirmação por uma execução baseline anterior.
+- Estado da árvore main: o caminho android/app/src/test/java/com/lyravoxen/android/data/PhoneBoxStagingIntegrityPolicyTest.kt retorna NOT_FOUND. Os únicos commits desta ocorrência foram inclusão e remoção desse arquivo. Não fazer novos commits em main.
