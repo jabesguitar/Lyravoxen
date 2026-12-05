@@ -2699,3 +2699,21 @@ Próximo: corrigir causa da rolagem e preservar assertions; executar CI; baixar 
 Preservar requisitos de ANDROID_USER_REQUIREMENTS_MASTER.md: DeX-like independente/multi-display, USB-C/HDMI/VGA/USB/Ethernet quando suportado, Media3, letras/metadados manuais, fila local, Pedidos/ACK, biblioteca offline, Device Guardian e Freeze Guardian. Compatibilidade com aparelhos antigos deve ser comprovada; minSdk 23.
 Atualizar cada ação/erro/correção/teste nos documentos de continuidade. Não contar plano, commit isolado, CI cancelada, testes incompletos ou APK inexistente. Terminar com novo comando integral de retomada.
 ```
+
+
+## Continuidade operacional — lotes duplos — 05/12/2026
+
+Regra permanente solicitada pelo usuário: trabalhar em **lotes duplos** sempre que houver duas tarefas relacionadas que possam avançar com segurança. Cada lote deve conter duas entregas concretas, seguidas de validação; agrupar documentação em commits/lotes coerentes; não criar commits de código enquanto uma CI da mesma branch estiver ativa, pois o workflow cancela execuções anteriores. Não confundir duas tarefas planejadas com duas tarefas concluídas. Registrar cada uma como implementada, testada, aprovada ou pendente.
+
+### CI #434 — estado consultado nesta retomada
+- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/47522225981
+- SHA testado: `eee1c30b1012573cf1d059b543c0a31cfa643646`.
+- Compilação Android/layout/Kotlin e testes unitários: SUCCESS.
+- Emulador/instrumentação: em andamento na última consulta. APK e upload ainda pendentes. Não creditar P1-05 nem iniciar push de código até resultado final.
+- Commits da correção da fila local: `6dc510521e46293bee9a277759005cb732abe95e` e `eee1c30b1012573cf1d059b543c0a31cfa643646`.
+
+### Próximo lote duplo planejado (não implementado)
+1. Adicionar merge/importação atômica em `AndroidLibraryStore`, protegido por Mutex e IO, preservando dados locais em empate/mais recentes.
+2. Conectar exportação/importação JSON v1 aos seletores SAF `CreateDocument`/`OpenDocument`, com validação antes de gravar, aviso de referências de áudio e testes instrumentados.
+
+O codec `LibraryBackupCodec.kt` e cinco testes unitários já existem; não refazer essa base. Pastas/playlists e seus testes também já existem; não recriar. Progresso oficial permanece 58,25%, crédito histórico +4,50 p.p.; não declarar o mínimo de +5,00 atingido até existir +0,50 p.p. adicional validado por testes completos e APK verificável.
