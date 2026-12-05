@@ -20,3 +20,33 @@ object SavedSongIdentityPolicy {
     fun afterSongDeleted(editingId: String?, deletedSongId: String): String? =
         editingId?.takeUnless { it == deletedSongId }
 }
+
+
+/** Immutable values captured from the active Compose draft before asynchronous persistence. */
+data class SavedSongDraftSnapshot(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val url: String,
+    val lyrics: String,
+    val updatedAt: Long,
+    val audioUris: String,
+    val author: String,
+    val timingCuesMs: List<Long>,
+    val leadOffsetMs: Long,
+    val folder: String
+) {
+    fun toSavedSong(): SavedSong = SavedSong(
+        id = id,
+        title = title,
+        artist = artist,
+        url = url,
+        lyrics = lyrics,
+        updatedAt = updatedAt,
+        audioUris = audioUris,
+        author = author,
+        timingCuesMs = timingCuesMs.toList(),
+        leadOffsetMs = leadOffsetMs,
+        folder = folder
+    )
+}

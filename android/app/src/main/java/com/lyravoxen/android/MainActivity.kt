@@ -1213,20 +1213,30 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
             return
         }
         val generationAtStart = songDraftGeneration
-        val id = SavedSongIdentityPolicy.resolve(editingSavedSongId, extractVideoId(url), System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val generationAtStart = songDraftGeneration
+        val id = SavedSongIdentityPolicy.resolve(editingSavedSongId, extractVideoId(url), now)
+        // Capture every editable field before launching: later Compose state changes must not
+        // alter the record associated with this save operation.
+        val snapshot = SavedSong(
+            id = id,
+            title = title,
+            artist = artist,
+            url = url.trim(),
+            lyrics = lyrics,
+            updatedAt = now,
+            audioUris = audioUris,
+            author = author,
+            timingCuesMs = LyricTimingPolicy.normalize(lyricCueTimesMs.toList(), splitStanzas(lyrics).size),
+            leadOffsetMs = LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs),
+            folder = libraryFolder.trim()
+        )
         // Reserve the stable ID synchronously so rapid taps cannot create timestamp-based duplicates.
         editingSavedSongId = id
         isSavingSong = true
         scope.launch {
             val result = runCatching {
-                store.save(
-                    SavedSong(
-                        id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author,
-                        LyricTimingPolicy.normalize(lyricCueTimesMs, splitStanzas(lyrics).size),
-                        LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs),
-                        folder = libraryFolder.trim()
-                    )
-                )
+                store.save(snapshot)
                 store.all()
             }
             result.onSuccess { refreshedSongs ->
@@ -1347,7 +1357,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         projectedText = splitStanzas(value).firstOrNull().orEmpty()
                                     }
                                 },
-                                { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                                { saveSong(localAudioUris) },
                                 savedSongs, { song -> loadSavedSong(song) },
                                 { song -> deleteSavedSong(song) },
                                 search, { search = it },
@@ -1640,7 +1650,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         currentBlock = 0
                                         projectedText = splitStanzas(value).firstOrNull().orEmpty()
                                     }
-                                }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                                }, { saveSong(localAudioUris) },
                             savedSongs, { song -> loadSavedSong(song) },
                             { song -> deleteSavedSong(song) }, search, { search = it },
                             currentBlock, { idx, block -> currentBlock = idx; projectedText = block;  },
@@ -1757,7 +1767,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         currentBlock = 0
                                         projectedText = splitStanzas(value).firstOrNull().orEmpty()
                                     }
-                                }, { saveSong(localAudioUris); remoteStatus = "Música salva na biblioteca local." },
+                                }, { saveSong(localAudioUris) },
                         savedSongs, { song -> loadSavedSong(song) },
                         { song -> deleteSavedSong(song) }, search, { search = it },
                         currentBlock, { idx, block -> currentBlock = idx; projectedText = block }, projectedText,
