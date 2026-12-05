@@ -2717,3 +2717,8 @@ Regra permanente solicitada pelo usuário: trabalhar em **lotes duplos** sempre 
 2. Conectar exportação/importação JSON v1 aos seletores SAF `CreateDocument`/`OpenDocument`, com validação antes de gravar, aviso de referências de áudio e testes instrumentados.
 
 O codec `LibraryBackupCodec.kt` e cinco testes unitários já existem; não refazer essa base. Pastas/playlists e seus testes também já existem; não recriar. Progresso oficial permanece 58,25%, crédito histórico +4,50 p.p.; não declarar o mínimo de +5,00 atingido até existir +0,50 p.p. adicional validado por testes completos e APK verificável.
+
+
+## Auditoria de segurança do backup — ponto de bloqueio contra perda de dados — 05/12/2026
+
+Na revisão de `AndroidLibraryStore.kt`, foi identificado que `readAll()` usa `runCatching(...).getOrDefault(emptyList())`. Isso é aceitável apenas como fallback de leitura da UI; não pode ser usado por importação/mesclagem de backup, pois um JSON local corrompido seria interpretado como biblioteca vazia e uma gravação posterior poderia substituir os dados existentes. Antes de implementar `mergeImported`, criar caminho estrito de leitura para mutações: falha de parse deve abortar, preservar exatamente o valor persistido e devolver erro ao usuário. Teste instrumentado obrigatório: gravar JSON local inválido/conhecido, tentar importar backup válido, confirmar erro e confirmar que a string original da biblioteca permanece byte a byte inalterada. Também testar merge local mais recente, importado mais recente, novo ID, empate (local vence) e preservação de pasta/cues/URI de áudio.
