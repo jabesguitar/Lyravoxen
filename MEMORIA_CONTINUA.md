@@ -4230,3 +4230,6 @@ Conclusões:
 
 
 Complemento de pesquisa: libtaskbar Apache-2.0 declara menos de 0,5 MB, mas requer launcher padrão, opções de desenvolvedor Force desktop mode/Enable freeform windows e reboot, além de permissões especiais SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS. Estudar em spike isolado, não integrar automaticamente. Android 16 targetSdk36 remove restrições de orientação/aspect ratio/resizability em telas >=600dp (com exceções e opt-out temporário); testar UI própria em lote separado, não alterar targetSdk do Lote B.
+
+
+Descoberta AOSP adicional: `CATEGORY_SECONDARY_HOME` permite launcher dedicado em displays externos com system decorations; Activity deve aceitar múltiplas instâncias e não usar singleTask/singleInstance. É uma rota importante a prototipar para que o Lyravoxen seja a Home do monitor e o Android controle tasks/janelas. Depende do OEM e não funciona em displays virtuais privados; manter Presentation/ExternalDesktopActivity como fallback. Referência registrada no documento de pesquisa.
