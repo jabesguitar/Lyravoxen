@@ -3259,3 +3259,10 @@ PR22 draft/android-desktop-platform-secondary-home HEAD d4d69c11dd0aa6318519f240
 New approved features: phone keyboard/touchpad, Auto/Physical/Phone/Mixed, phone headphone/audio route when supported, optional mic/camera/sensors/haptics/battery/USB OTG/file/clipboard. Plan in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Reuse ExternalInputDeviceMonitor; unique Media3 session. Audio route query via AudioManager public APIs; setCommunicationDevice is communication-only; no system APIs, no forced universal media routing.
 Next implement DEX-PLATFORM-0b capability report/policy matrix on independent branch, then DEX-PLATFORM-1 catalog and DEX-INPUT-1 phone touchpad/keyboard. Keep minSdk23, targetSdk35 for B, Lite lightweight, no root/Shizuku or paid services. GPL reference projects no code copy without license decision. Never claim physical/OEM compatibility without tests. Update memory and queue each lot.
 ```
+
+
+## Métrica DeX — estado honesto (05/12/2026)
+O global 62,25% de arquivos antigos pertence ao aplicativo Android geral, não à plataforma Desktop DeX. Nenhum percentual DeX oficial foi anteriormente acordado. Foi acrescentada uma matriz proposta de pesos (100% agregado) em `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; ainda deve ser tratada como proposta, não como progresso aprovado. Até o momento, há um spike Secondary HOME validado por CI/emulador, mas não homologação OEM física; capability report #23 ainda está em CI. Portanto, apresentar “progresso DeX oficialmente creditado” como não apurado, em vez de inventar um número.
+
+
+COMANDO DE RETOMADA: veja o bloco mais recente nesta seção de `RETOMADA_ATUAL.md`; confirmar o HEAD das PRs #21, #22, #23 e o run 47558687960 antes de avançar. Não reutilizar 62,25% geral como DeX.
