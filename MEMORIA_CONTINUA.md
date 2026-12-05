@@ -4309,3 +4309,9 @@ P0-03C run #47547228903 SUCCESS 274/274; APK SHA-256 adce3873e46cff5de3a488c36e3
 ## Registro cronológico — P0-03D Lote A aplicado — 05/12/2026
 
 PR #20 draft, branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. Código novo: OfflineLibraryRefreshService process-scoped, StateFlow, Mutex, Dispatchers.IO, refreshStrict atômico, readiness e ACK sem sucesso falso. Testes de Activity recreation, concorrência, cancelamento do waiter, catálogo corrompido e instalação nova. CI #47549603262 em andamento para head atual; #47549593424 em andamento para SHA anterior. Sem crédito funcional até validação. Lote B Save/Import: plano de teste em docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md, sem implementação.
+
+
+
+### Registro — 05/12/2026 — teste off-main PR #20
+
+PR #20 head `18843e2f954e121a4eae9a69db902fafad41fa38`; run #47549962870 em andamento. Adicionado teste que verifica que o I/O do serviço não executa na main thread. Runs anteriores de PR20 continuam preservados. Sem resultado integral ou crédito funcional ainda.
