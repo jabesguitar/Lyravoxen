@@ -2096,7 +2096,7 @@ internal fun NextScreen(
             if (preparedSongs.isEmpty()) {
                 Text("Nenhuma música preparada. Cole um link do YouTube, informe o título e salve na fila.", color = Muted, fontSize = 12.sp)
             } else {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (wide) 310.dp else 260.dp)) {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (wide) 310.dp else 260.dp).testTag("prepared-next-list")) {
                     itemsIndexed(preparedSongs, key = { _, song -> song.id }) { index, song ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                             Text(song.title, color = fg, fontWeight = FontWeight.SemiBold)
