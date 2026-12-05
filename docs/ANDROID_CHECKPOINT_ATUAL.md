@@ -328,3 +328,5 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - P2-11 continua sem peso pré-registrado/crédito; aguardar #449 e revisão/consentimento antes de merge.
 
 - Confirmação do Manifest: `android/app/src/main/AndroidManifest.xml` não declara `android:name` em `<application>` e não foi encontrada classe Application customizada na árvore atual. O próximo AppGraph provavelmente exigirá `LyravoxenApplication : Application` e registro no Manifest; confirmar novamente todos os source sets/flavors antes de implementar. Inicialização deve ser idempotente e sem Activity/UI/SAF/player.
+
+- Auditoria P0-03 refinada: dependências criadas via `remember` em MainActivity incluem CloudRequestStore, PreparedNextSongStore, OfflineRequestStore, CloudRequestsClient, BibleRepository, RemoteControlClient/Executor, readiness/consumer e vaults. Handlers a extrair: open/prepare/add/save Request, play/remove/refresh Offline, load Bible books/chapter/version e sendRemote. Readiness atual depende de leitura estrita de requests/offline e carregamento settings/PIN. Documento isolado atualizado até `471b1881456e28a0f357d7134bea50da0502dd27`.
