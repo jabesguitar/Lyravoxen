@@ -1034,3 +1034,8 @@ Run #447 / 47536818016 no SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82: 190 unit
 ## P2-11 — atualização de validação 05/12/2026
 
 CI #448 / run 47537861565 no SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194 unitários +83 instrumentados API35 =277/277, zero failures/errors/skipped. APK 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. Teste real ContentResolver/MediaStore passou. PR head atual f03651e30f27f1408bdae9ce6d61086df3ff497a está sob CI #449; pacote P2-11 ainda não está integralmente concluído, sem peso/crédito. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p.
+
+
+## P2-11 — terceiro gate verde e novo hardening em validação
+
+CI #449 / run 47538735229 / SHA f03651e30f27f1408bdae9ce6d61086df3ff497a: 195 unitários +83 instrumentados API35 =278/278, zero failures/errors/skipped. APK interno 17.748.434 bytes, SHA-256 0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9. PR #15 foi atualizado ao SHA d4d7d02e39db28d552750c76ac626907f5c52594 para acrescentar redaction URL/IPv4; CI #450 /47539562744 está em execução. P2-11 continua sem peso pré-registrado/crédito. Global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
