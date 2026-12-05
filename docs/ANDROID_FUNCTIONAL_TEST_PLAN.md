@@ -1269,3 +1269,10 @@ CI #444 executou API35: 179 unitários + 78 instrumentados. API36 permanece sem 
 | DIAG-EXPORT-01 | Arquivo exportado | parse JSON, schema correto e tamanho limitado |
 
 P2-11 é preparação de requisito existente; nenhum peso individual foi pré-registrado e não há crédito funcional neste momento.
+
+
+## Resultado de validação — Guardian térmico (05/12/2026)
+
+- CI #446: 188 unitários + 81 instrumentados API35, 269/269 aprovados.
+- API36 #1: 4/4 instrumentados Android 16/API36. Inclui monitor start/stop/restart, falha de registro do receiver e falha opcional do listener. O teste não prova comportamento térmico de todo hardware OEM.
+- P2-11 agora possui testes unitários e instrumentado em PR draft #15; aguardar CI e complementar SAF real: cancelamento, destino sem output stream, erro de escrita e JSON íntegro. Sem crédito até gates completos e aprovação de escopo.
