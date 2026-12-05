@@ -4277,3 +4277,7 @@ Não declarar qualquer capacidade universal até matriz física nos Moto G32/G9/
 
 ### Refinamento de áudio do telefone
 O plano de saída de áudio foi ajustado após consulta à API Android: AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) são úteis para inventário/rota prevista. setCommunicationDevice destina-se a chamadas/comunicação, não à reprodução musical genérica; APIs de estratégia @SystemApi/privileged não entram no APK normal. Rota musical deve permanecer em Media3/AudioAttributes/MediaRouter e no controle do sistema, preservando player/session únicos.
+
+
+## Métrica DeX — estado honesto (05/12/2026)
+O global 62,25% de arquivos antigos pertence ao aplicativo Android geral, não à plataforma Desktop DeX. Nenhum percentual DeX oficial foi anteriormente acordado. Foi acrescentada uma matriz proposta de pesos (100% agregado) em `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; ainda deve ser tratada como proposta, não como progresso aprovado. Até o momento, há um spike Secondary HOME validado por CI/emulador, mas não homologação OEM física; capability report #23 ainda está em CI. Portanto, apresentar “progresso DeX oficialmente creditado” como não apurado, em vez de inventar um número.
