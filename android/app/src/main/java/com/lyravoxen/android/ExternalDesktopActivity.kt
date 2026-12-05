@@ -54,6 +54,7 @@ import com.lyravoxen.android.data.InstalledAppCatalog
 import com.lyravoxen.android.data.InstalledAppCatalogPolicy
 import com.lyravoxen.android.data.DesktopAppUsageStore
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
+import com.lyravoxen.android.data.ExternalDisplayFallbackPolicy
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import java.io.Closeable
 
@@ -118,6 +119,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
     private var appsLoading by mutableStateOf(false)
     private var appsLoaded = false
     private var appLaunchStatus by mutableStateOf("")
+    private var fallbackApp by mutableStateOf<DesktopLaunchableApp?>(null)
 
     private val packageChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -352,6 +354,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                     onAudioNext = { externalAudioController?.seekToNextMediaItem() },
                     installedApps = installedApps,
                     launchStatus = appLaunchStatus,
+                    fallbackApp = fallbackApp,
                     showAppLauncher = true,
                     appsLoading = appsLoading,
                     onRequestApps = ::loadInstalledAppsIfNeeded,
@@ -367,18 +370,33 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
                         !profile.memoryPressure && !profile.thermalPressure
                     } == true,
                     onLaunchApp = { app ->
-                        appLaunchStatus = when (ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)) {
+                        val result = ExternalDisplayAppLauncher.launch(this, app, externalDisplayId)
+                        fallbackApp = if (ExternalDisplayFallbackPolicy.shouldOfferPhoneFallback(result)) app else null
+                        appLaunchStatus = when (result) {
                             ExternalDisplayLaunchResult.LAUNCHED -> {
                                 appUsageStore.recordLaunch(app.packageName)
                                 installedApps = appUsageStore.orderByRecency(installedApps)
-                                "Abrindo ${app.label}. O Android controla as janelas e a alternância entre aplicativos."
+                                "Abrindo " + app.label + ". O Android controla as janelas e a alternância entre aplicativos."
                             }
                             ExternalDisplayLaunchResult.UNSUPPORTED ->
-                                "Este aparelho não oferece lançamento de aplicativos em tela externa. O modo de apresentação continua disponível."
+                                "O Android não permite este lançamento no monitor. Você pode tentar abrir no celular."
                             ExternalDisplayLaunchResult.BLOCKED ->
-                                "O Android bloqueou a abertura deste aplicativo neste monitor."
+                                "O Android bloqueou este aplicativo neste monitor. Você pode tentar abrir no celular."
                             ExternalDisplayLaunchResult.APP_NOT_FOUND ->
                                 "O aplicativo não está mais instalado ou não oferece uma tela inicial."
+                        }
+                    },
+                    onLaunchAppOnPhone = { app ->
+                        val result = ExternalDisplayAppLauncher.launchOnDefaultDisplay(this, app)
+                        fallbackApp = null
+                        appLaunchStatus = when (result) {
+                            ExternalDisplayLaunchResult.LAUNCHED -> {
+                                appUsageStore.recordLaunch(app.packageName)
+                                installedApps = appUsageStore.orderByRecency(installedApps)
+                                "Abrindo " + app.label + " na tela principal do celular."
+                            }
+                            ExternalDisplayLaunchResult.APP_NOT_FOUND -> "O aplicativo não está mais instalado."
+                            else -> "O Android também bloqueou a abertura na tela principal."
                         }
                     }
                 )

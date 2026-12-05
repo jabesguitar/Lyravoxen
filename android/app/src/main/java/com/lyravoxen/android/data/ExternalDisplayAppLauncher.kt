@@ -9,12 +9,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.view.Display
 
 enum class ExternalDisplayLaunchResult {
     LAUNCHED,
     UNSUPPORTED,
     BLOCKED,
     APP_NOT_FOUND
+}
+
+object ExternalDisplayFallbackPolicy {
+    fun shouldOfferPhoneFallback(result: ExternalDisplayLaunchResult): Boolean =
+        result == ExternalDisplayLaunchResult.UNSUPPORTED || result == ExternalDisplayLaunchResult.BLOCKED
 }
 
 /**
@@ -66,6 +72,33 @@ object ExternalDisplayAppLauncher {
         return try {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
             activity.startActivity(intent, options.toBundle())
+            ExternalDisplayLaunchResult.LAUNCHED
+        } catch (_: ActivityNotFoundException) {
+            ExternalDisplayLaunchResult.APP_NOT_FOUND
+        } catch (_: SecurityException) {
+            ExternalDisplayLaunchResult.BLOCKED
+        } catch (_: IllegalArgumentException) {
+            ExternalDisplayLaunchResult.BLOCKED
+        }
+    }
+
+
+    /** Explicit fallback to Android's primary display after secondary launch is denied/unsupported. */
+    fun launchOnDefaultDisplay(
+        activity: Activity,
+        app: DesktopLaunchableApp
+    ): ExternalDisplayLaunchResult {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(ComponentName(app.packageName, app.activityName))
+        if (!isLaunchableNow(activity, app, intent)) return ExternalDisplayLaunchResult.APP_NOT_FOUND
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
+                activity.startActivity(intent, options.toBundle())
+            } else {
+                activity.startActivity(intent)
+            }
             ExternalDisplayLaunchResult.LAUNCHED
         } catch (_: ActivityNotFoundException) {
             ExternalDisplayLaunchResult.APP_NOT_FOUND

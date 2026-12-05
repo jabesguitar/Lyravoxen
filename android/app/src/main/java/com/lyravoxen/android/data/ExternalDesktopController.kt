@@ -539,6 +539,8 @@ internal fun DesktopWorkspace(
     installedApps: List<DesktopLaunchableApp> = emptyList(),
     onLaunchApp: (DesktopLaunchableApp) -> Unit = {},
     launchStatus: String = "",
+    fallbackApp: DesktopLaunchableApp? = null,
+    onLaunchAppOnPhone: (DesktopLaunchableApp) -> Unit = {},
     showAppLauncher: Boolean = false,
     appsLoading: Boolean = false,
     onRequestApps: () -> Unit = {},
@@ -755,6 +757,11 @@ internal fun DesktopWorkspace(
                             }
                         }
                         if (launchStatus.isNotBlank()) Text(launchStatus, color = accent, fontSize = 10.sp, maxLines = 2)
+                        fallbackApp?.let { app ->
+                            TextButton(onClick = { onLaunchAppOnPhone(app) }, modifier = Modifier.fillMaxWidth().testTag("desktop-launch-app-on-phone")) {
+                                Text("Abrir " + app.label + " no celular", color = accent, fontSize = 10.sp)
+                            }
+                        }
                     }
                 } else {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
