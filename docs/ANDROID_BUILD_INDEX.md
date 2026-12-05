@@ -2395,3 +2395,24 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 - Proposta P2-05B registrada em docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md: backup ZIP portátil com manifesto + bytes de áudio, SHA-256, deduplicação, SAF, staging/rollback e remapeamento de URIs. Peso proposto +2,50 p.p.; aguarda aprovação explícita do usuário; crédito 0,00 e nenhuma implementação iniciada.
 - Próxima etapa: solicitar confirmação do usuário para P2-05B; se aprovada, implementar em dois lotes (formato/streaming e restauração/transação), validar ZIP seguro, integridade, rollback, cancelamento, mídia restaurada reproduzível pelo Media3 e APK do mesmo SHA.
 - Global permanece 62,25% até novo pacote aprovado e integralmente validado. Não inventar progresso.
+
+
+## CI #444 — 05/12/2026
+
+| Campo | Resultado |
+|---|---|
+| Run | https://github.com/jabesguitar/Lyravoxen/actions/runs/47534524271 |
+| SHA | fa40a46907dcad17cc8b4f3aba686f3607bfbfdb |
+| Resultado | SUCCESS integral |
+| Unitários | 179/179 (33 XMLs) |
+| Instrumentados | 78/78 (1 XML) |
+| Total | 257/257; 0 failures, 0 errors, 0 skipped |
+| APK artifact | 15939286646; ZIP 17.033.114 bytes |
+| APK interno | 17.732.050 bytes |
+| APK SHA-256 | ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8 |
+| ABIs | arm64-v8a, armeabi-v7a, x86, x86_64 |
+| Reports artifact | 15938818052; ZIP 381.672 bytes |
+| Reports SHA-256 | b5175319fbe9d8d1d40b0366eee2fa1c8d25aae21c6c15079f82fe1b3c131101 |
+| Emulator | API 35, Google APIs, x86_64, Pixel 6 profile |
+
+Esta execução valida apenas o SHA indicado, não o lote Guardian posterior.
