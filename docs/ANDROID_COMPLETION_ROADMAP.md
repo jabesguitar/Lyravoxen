@@ -1308,3 +1308,11 @@ P0-03A AppGraph foi preparado em branch `draft/android-p0-03-appgraph-process-sc
 P0-03A AppGraph process-scoped: PR #17, CI #47543145556 SUCCESS, 271/271 testes, AppGraph instrumentation 2/2 incluindo ActivityScenario.recreate. APK SHA 8bf60c39... . O grafo estabiliza stores/vaults/repositories/executor/readiness; não guarda Activity/Context de UI/Intent/callback.
 
 P0-03B: PR #18, CI #47544149826 IN_PROGRESS. Move o consumidor de ExternalDesktopActionBus para DesktopCommandCoordinator na Application processScope; MainActivity vira subscriber que responde com Job; ACK só após conclusão; readiness por geração previne snapshots vazios após recriação. Limite: handlers ainda executam na Activity e o bus não sobrevive process death. Não marcar P0-03 completo até mover operações de domínio e testar reentrega real.
+
+
+
+## Lotes paralelos adicionais — P2-11 navegação compacta / P0-03C erro recuperável
+
+- P2-11: PR #15 precisa confirmar que Ajuda é alcançável tanto pelo NavigationDrawer (layout amplo) quanto pelo FilterChip (layout compacto). A falha #47544668982 demonstrou que tag apenas no Drawer não serve em telefones. Correção aff57d3 aplicada e CI #47546190506 em execução. Critério: teste UI deve clicar em Ajuda no layout compacto e validar cópia segura sem conteúdo sensível.
+- P0-03C: PR #19, branch draft/android-p0-03-command-error-boundary, SHA c4974a4aec33a500d31960efc03a06f0d895bdab. Catches de recuperação limitados a Exception; Error fatal não deve ser absorvido. Teste deve demonstrar reentrega após Job de UI terminar excepcionalmente e ausência de ACK. CI #47546388367 em execução.
+- Ambos são lotes de confiabilidade, sem peso funcional pré-registrado e sem crédito percentual automático.
