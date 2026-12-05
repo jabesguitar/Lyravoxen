@@ -2086,7 +2086,7 @@ internal fun NextScreen(
             Button(
                 onClick = { onEnqueuePreparedSong(preparedTitle, preparedArtist, search) },
                 enabled = preparedTitle.isNotBlank() && extractVideoId(search).isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().testTag("prepared-next-enqueue")
             ) { Text("Salvar próxima música neste aparelho") }
             Text("A fila local funciona sem computador conectado. Título e intérprete são preservados exatamente como informados.", color = Muted, fontSize = 10.sp)
         }
@@ -2103,13 +2103,13 @@ internal fun NextScreen(
                             Text(song.url, color = Muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Button(onClick = { openVideo(song.url, true) }, modifier = Modifier.weight(1f)) { Text("Tocar") }
-                                OutlinedButton(onClick = { onLoadPreparedSong(song) }, modifier = Modifier.weight(1f)) { Text("Abrir em Letras") }
+                                OutlinedButton(onClick = { onLoadPreparedSong(song) }, modifier = Modifier.weight(1f).testTag("prepared-next-load-$index")) { Text("Abrir em Letras") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(onClick = { onMovePreparedSong(index, index - 1) }, enabled = index > 0) { Text("Subir") }
-                                TextButton(onClick = { onMovePreparedSong(index, index + 1) }, enabled = index < preparedSongs.lastIndex) { Text("Descer") }
+                                TextButton(onClick = { onMovePreparedSong(index, index - 1) }, modifier = Modifier.testTag("prepared-next-move-up-$index"), enabled = index > 0) { Text("Subir") }
+                                TextButton(onClick = { onMovePreparedSong(index, index + 1) }, modifier = Modifier.testTag("prepared-next-move-down-$index"), enabled = index < preparedSongs.lastIndex) { Text("Descer") }
                                 Spacer(Modifier.weight(1f))
-                                TextButton(onClick = { onRemovePreparedSong(song.id) }) { Text("Remover") }
+                                TextButton(onClick = { onRemovePreparedSong(song.id) }, modifier = Modifier.testTag("prepared-next-remove-$index")) { Text("Remover") }
                             }
                             HorizontalDivider(color = Muted.copy(alpha = .15f))
                         }

@@ -4,7 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
@@ -48,18 +50,18 @@ class NextScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Título informado por você").performTextInput("  Louvor manual  ")
         composeRule.onNodeWithText("Intérprete (opcional)").performTextInput("Cantor informado")
-        composeRule.onNodeWithText("Salvar próxima música neste aparelho").performClick()
+        composeRule.onNodeWithTag("prepared-next-enqueue").performClick()
         composeRule.runOnIdle {
             assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
         }
 
-        composeRule.onAllNodesWithText("Subir").get(1).performClick()
+        composeRule.onNodeWithTag("prepared-next-move-up-1").assertIsEnabled().performClick()
         composeRule.runOnIdle { assertEquals(1 to 0, moved) }
 
-        composeRule.onAllNodesWithText("Abrir em Letras").get(1).performClick()
+        composeRule.onNodeWithTag("prepared-next-load-1").performClick()
         composeRule.runOnIdle { assertEquals(songs.last(), loaded) }
 
-        composeRule.onAllNodesWithText("Remover").get(0).performClick()
+        composeRule.onNodeWithTag("prepared-next-remove-0").performClick()
         composeRule.runOnIdle { assertEquals("first", removedId) }
     }
 }
