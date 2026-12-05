@@ -177,3 +177,13 @@ Comando corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d
 O head mais recente é `c4896501dc31ddde515871a852c3291b59e9a819`; catch do Worker registra classe/mensagem para diagnóstico sem logar URLs ou conteúdo de áudio. #47551428325 valida 3ecc4cc e #47551322481 valida 352acd2; preservar ambos. Aguardar CI do head c489650.
 
 Comando corrigido: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; HEAD c4896501dc31ddde515871a852c3291b59e9a819. Conferir Actions para esse SHA, além de #47551428325/#47551322481. Não cancelar. Analisar logs do Worker; se falhar, corrigir causa real e manter testes. Validar 191+88=279, zero failures/errors/skipped, APK e SHA do mesmo head. Lotes B/C/D apenas planos.`
+
+
+
+## Lote A validado no head final — 05/12/2026
+
+PR #20 draft, head `c4896501dc31ddde515871a852c3291b59e9a819`, run #47551640067 SUCCESS. Relatórios verificados: 191 unit +88 instrumentados API35=279/279, zero failures/errors/skipped. APK #15946530581: 17.748.456 bytes, SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports #15945608576. Lote A está tecnicamente validado; PR ainda draft, sem merge. Nenhum teste físico em aparelhos reais foi alegado.
+
+Lote B Save/Import está preparado em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; precisa de autorização explícita antes de código. Lote C/D: desenhos em `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md` e `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`. Métrica funcional permanece 62,25%; P0-03D hardening não recebe pontos.
+
+Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. Repo jabesguitar/Lyravoxen. PR20 https://github.com/jabesguitar/Lyravoxen/pull/20, branch draft/android-p0-03d-offline-refresh, head c4896501dc31ddde515871a852c3291b59e9a819. Lote A validado no run #47551640067: 279/279, APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770, quatro ABIs. PR continua draft, não mesclar sem autorização. Próximo: revisar Lote B Save/Import e solicitar autorização explícita antes de código. Consultar queue, build index, métrica, roadmap, ledger, desenhos A/B/C/D, RETOMADA_ATUAL e MEMORIA_CONTINUA. Não recontar P1-03/P1-04/P1-05/P2-06/P2-05A. Não alterar main/Windows; preservar CI ativa; atualizar todos os registros e novo comando ao final.`
