@@ -1,0 +1,98 @@
+package com.lyravoxen.android.data
+
+import org.json.JSONObject
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AndroidSupportDiagnosticsTest {
+    @Test
+    fun exportsAllowListedTechnicalFieldsAndExcludesIdentifiersAndUserContent() {
+        val rawDisplayReport = JSONObject()
+            .put("device", JSONObject()
+                .put("manufacturer", "Motorola")
+                .put("brand", "motorola")
+                .put("model", "Moto G32")
+                .put("androidRelease", "13")
+                .put("sdkInt", 33)
+                .put("buildId", "PRIVATE_BUILD_ID")
+                .put("device", "PRIVATE_DEVICE_CODE")
+            )
+            .put("usb", JSONObject()
+                .put("hostFeature", true)
+                .put("usbManagerAvailable", true)
+                .put("attachedDevices", org.json.JSONArray().put(JSONObject()
+                    .put("deviceName", "/dev/bus/usb/001/004")
+                    .put("vendorId", 1234)
+                    .put("productId", 5678)
+                    .put("serialNumber", "PRIVATE_USB_SERIAL")
+                ))
+            )
+            .put("displays", org.json.JSONArray().put(JSONObject()
+                .put("displayId", 2)
+                .put("name", "PRIVATE_TV_NAME")
+                .put("state", "on")
+                .put("valid", true)
+                .put("category", "secondary")
+                .put("presentationCategory", "presentation")
+                .put("widthPixels", 1920)
+                .put("heightPixels", 1080)
+                .put("densityDpi", 240)
+                .put("refreshRateHz", 60.0)
+                .put("rotation", 0)
+                .put("modeId", 1)
+            ))
+            .toString()
+
+        val report = AndroidSupportDiagnostics.createReport(
+            displayReportJson = rawDisplayReport,
+            power = DevicePowerSnapshot(
+                batteryPercent = 74,
+                isCharging = true,
+                systemBatterySaver = false,
+                thermalStatus = 1,
+                thermalPredictionStatus = 2,
+                thermalGuardActive = true
+            ),
+            frameHealth = FrameHealthSnapshot(100, 4, 1, 800_000_000L),
+            processExits = listOf(
+                ProcessExitDiagnostic(1234, 6, "anr", 0, 1024, 2048, 100)
+            )
+        )
+
+        listOf("Moto G32", "1920", "thermalStatus", "recentProcessExits", "containsCredentials")
+            .forEach { assertTrue("expected $it", report.contains(it)) }
+        listOf(
+            "PRIVATE_BUILD_ID",
+            "PRIVATE_DEVICE_CODE",
+            "PRIVATE_USB_SERIAL",
+            "/dev/bus/usb",
+            "PRIVATE_TV_NAME",
+            "serialNumber",
+            "token",
+            "PIN",
+            "lyrics",
+            "audioUris",
+            "requests",
+            "http://",
+            "https://"
+        ).forEach { assertFalse("must not export $it", report.contains(it)) }
+    }
+
+    @Test
+    fun reportBoundsExitHistoryAndHandlesMissingOptionalSnapshots() {
+        val exits = (0 until 20).map {
+            ProcessExitDiagnostic(it.toLong(), 3, "low-memory", 0, 10, 20, 100)
+        }
+        val report = AndroidSupportDiagnostics.createReport(
+            displayReportJson = "{}",
+            power = DevicePowerSnapshot(),
+            frameHealth = null,
+            processExits = exits
+        )
+        val root = JSONObject(report)
+        assertTrue(root.getJSONArray("recentProcessExits").length() <= ProcessExitDiagnostics.MAX_ENTRIES)
+        assertFalse(root.getJSONObject("frameHealth").optBoolean("available", true))
+        assertTrue(root.getJSONObject("privacy").getBoolean("containsUserContent").not())
+    }
+}
