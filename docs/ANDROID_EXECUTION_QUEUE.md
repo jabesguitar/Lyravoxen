@@ -92,3 +92,16 @@ HEAD conferido: `b85e66fee36341e29b7d526297e3aa91870bee31`. Atualizados métrica
 **Correção operacional:** PR #19 run #47547228903 está COMPLETED/SUCCESS, não IN_PROGRESS. PR #15 #47546190506 SUCCESS, PR #18 #47544997754 SUCCESS, PR #17 #47543145556 SUCCESS. Todos continuam OPEN/DRAFT.
 
 Próximo candidato de código: P0-03D Lote A RefreshOfflineLibrary; requer autorização explícita. P2-05B também requer autorização. P1-03/P1-04/P1-05/P2-06/P2-05A já concluídos e creditados; não repetir. Métrica global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00.
+
+
+
+## P0-03D Lote A aplicado — PR #20 em validação — 05/12/2026
+
+- PR #20: https://github.com/jabesguitar/Lyravoxen/pull/20 (draft), branch `draft/android-p0-03d-offline-refresh`, head atual `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, base `draft/android-p0-03-command-error-boundary`.
+- Implementação: `OfflineLibraryRefreshService` process-scoped + StateFlow; `OfflineRequestStore.refreshStrict()` com cleanup/readback e leitura estrita sob lock único; MainActivity observa snapshot e libera readiness somente após sucesso; falha de RefreshOfflineLibrary propaga para não ACKar comando; CancellationException continua propagando.
+- Testes novos: serviço publica snapshot e mantém identidade em Activity recreation; refreshes simultâneos; instalação nova sem catálogo; cancelamento do waiter da Activity não cancela refresh no processScope; catálogo corrompido preserva último snapshot e publica warning.
+- Commits principais: serviço `2ca1f9821e517d9c2da52cf629dfc6db5a48dc62`; atomic refresh `67e84915c1efd6f8b902bbb54a1574301fd04679`; integração UI `90b6a664b8bd4e37cdc6b9c3bf4627b3bdf304f2`; retry ACK `a846e9cd75d347ef15e4b01534b38c6240f694a6`; testes `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`.
+- CI #47549593424 (SHA a846e9c) e #47549603262 (SHA ee9c013) estavam IN_PROGRESS; ambos chegaram a compile step após setup Android SDK/Gradle. Não cancelar nem substituir histórico; #47549603262 valida o head atual.
+- XMLs no tree: 9, nenhum XML alterado. Aguardando compilação, instrumentação, APK e hash; não declarar sucesso antes do resultado.
+- Próxima preparação paralela: `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md` (somente plano, não implementado).
+- Métrica funcional permanece 62,25%; P0-03D é hardening e ainda não recebe pontos. Não atribuir crédito até CI integral e homologação/aceitação.
