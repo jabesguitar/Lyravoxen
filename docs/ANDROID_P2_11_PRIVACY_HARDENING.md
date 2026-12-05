@@ -28,3 +28,10 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - Métricas de frames agora incluem `available` e `source=main_activity_window`. MainActivity só entrega snapshot se `FrameHealthMonitor.start(window)` retornou sucesso ou se `stop()` confirmou amostra ativa; quando monitor indisponível, relatório declara `available=false` em vez de exportar zeros como se fossem medição real. Testes unitário e instrumentado cobrem origem e disponibilidade.
 
 - Última revisão: `safeLabel` remove também padrões explícitos de URL HTTP(S) e IPv4 antes da allow-list de caracteres. Fixture unitária injeta URL, IPv4 e U+202E em campo de fabricante e exige ausência no JSON exportado. Commits `eac67a1124d95fe4eb63db94c118386b2fbd28cb` e correção de regex `a302c440027d07f60ebef65a415bb595921c23ec`.
+
+
+## Validação do head anterior e fila atual — 05/12/2026
+
+- CI #449 / run `47538735229` / SHA `f03651e30f27f1408bdae9ce6d61086df3ff497a` SUCCESS: 195 unitários +83 instrumentados API35 =278/278, zero failures/errors/skipped. APK interno 17.748.434 bytes, SHA-256 `0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9`; artifacts APK `15940477629`, reports `15941200792`.
+- Depois do #449, foi acrescentado redaction de URL HTTP(S) e IPv4 nos campos textuais allow-listed, com fixture unitária; branch privacy hardening atual head `d4d7d02e39db28d552750c76ac626907f5c52594`.
+- PR #15 atualizado para esse head; CI #450 / run `47539562744` está em andamento. Aguardar XMLs/APK/hash antes de declarar o novo hardening aprovado.
