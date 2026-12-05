@@ -2276,6 +2276,9 @@ internal fun NextScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     var preparedTitle by rememberSaveable { mutableStateOf("") }
     var preparedArtist by rememberSaveable { mutableStateOf("") }
+    var nextSearchFocused by remember { mutableStateOf(false) }
+    var preparedTitleFocused by remember { mutableStateOf(false) }
+    var preparedArtistFocused by remember { mutableStateOf(false) }
     val webView = remember {
         WebView(context).apply {
             settings.javaScriptEnabled = true
@@ -2300,7 +2303,9 @@ internal fun NextScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("PRÓXIMA MÚSICA • FILA LOCAL E PLAYER", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         CardPanel(surface) {
-            OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), label = { Text("Pesquise ou cole um link do YouTube") }, singleLine = true)
+            OutlinedTextField(search, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.NEXT_SONG_QUERY, true, nextSearchFocused, value)) onSearch(value)
+            }, modifier = Modifier.fillMaxWidth().onFocusChanged { nextSearchFocused = it.isFocused }.testTag("next-song-query-field"), label = { Text("Pesquise ou cole um link do YouTube") }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     val id = extractVideoId(search)
@@ -2314,8 +2319,12 @@ internal fun NextScreen(
             Text("Player oficial incorporado do YouTube. Não baixa nem extrai áudio.", color = Muted, fontSize = 10.sp)
             HorizontalDivider(color = Muted.copy(alpha = .2f))
             Text("ADICIONAR À FILA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            OutlinedTextField(preparedTitle, { preparedTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Título informado por você") }, singleLine = true)
-            OutlinedTextField(preparedArtist, { preparedArtist = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Intérprete (opcional)") }, singleLine = true)
+            OutlinedTextField(preparedTitle, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.SONG_TITLE, true, preparedTitleFocused, value)) preparedTitle = value
+            }, modifier = Modifier.fillMaxWidth().onFocusChanged { preparedTitleFocused = it.isFocused }.testTag("next-song-title-field"), label = { Text("Título informado por você") }, singleLine = true)
+            OutlinedTextField(preparedArtist, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.ARTIST, true, preparedArtistFocused, value)) preparedArtist = value
+            }, modifier = Modifier.fillMaxWidth().onFocusChanged { preparedArtistFocused = it.isFocused }.testTag("next-song-artist-field"), label = { Text("Intérprete (opcional)") }, singleLine = true)
             Button(
                 onClick = { onEnqueuePreparedSong(preparedTitle, preparedArtist, search) },
                 enabled = preparedTitle.isNotBlank() && extractVideoId(search).isNotBlank(),
@@ -2376,10 +2385,13 @@ private fun BibleScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     chapter: BibleChapterData?, status: String, onLoadBooks: () -> Unit, onLoadChapter: (BibleBookItem, Int) -> Unit,
     bookIndex: Int, chapterNumber: Int, onBookStep: (Int) -> Unit, onChapterStep: (Int) -> Unit,
     onCommand: (String, String) -> Unit) {
+    var bibleReferenceFocused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CENTRAL BÍBLICA • LEITURA COM CACHE", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            OutlinedTextField(reference, onReference, modifier = Modifier.weight(1f), label = { Text("Referência") }, singleLine = true)
+            OutlinedTextField(reference, { value ->
+                if (DesktopWorkspaceFieldInputPolicy.accepts(DesktopWorkspaceTextField.BIBLE_REFERENCE, true, bibleReferenceFocused, value)) onReference(value)
+            }, modifier = Modifier.weight(1f).onFocusChanged { bibleReferenceFocused = it.isFocused }.testTag("bible-reference-field"), label = { Text("Referência") }, singleLine = true)
             Button(onClick = {
                 val match = Regex("^(.+?)\\s+(\\d+)(?::(\\d+))?$").find(reference.trim())
                 val book = books.firstOrNull { b -> match?.groupValues?.get(1)?.let { b.name.equals(it, true) || b.name.startsWith(it, true) } == true }
