@@ -102,3 +102,56 @@ O peso de +2,50 p.p. é uma proposta para pacote funcional distinto do P2-05A; n
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## Matriz de aceitação detalhada — preparação sem autorização de implementação
+
+O formato atual de P2-05A permanece JSON v1 URI-only. P2-05B deve ser um artefato separado ZIP v1 e não pode mudar o comportamento do backup JSON existente.
+
+### Lote A — exportação/streaming
+
+| ID | Cenário | Resultado obrigatório |
+|---|---|---|
+| EXP-ROUNDTRIP-01 | Uma música com um áudio | manifesto e bytes conferem; metadados/cues preservados |
+| EXP-ROUNDTRIP-02 | Várias músicas e áudios | todas as relações SavedSong-audio preservadas |
+| EXP-DEDUP-01 | Duas músicas referenciam bytes idênticos | uma entrada física por SHA-256; múltiplas referências no manifesto |
+| EXP-URI-01 | URI sem grant persistente ou revogada | falha explícita antes de publicar backup parcial |
+| EXP-URI-02 | ContentResolver retorna null/IOException | abortar, limpar staging e informar item |
+| EXP-STREAM-01 | Áudio grande | copiar em blocos limitados; memória não cresce com tamanho total |
+| EXP-CANCEL-01 | Cancelamento entre faixas/durante streaming | fechar streams, limpar temporários e não declarar sucesso |
+| EXP-SPACE-01 | Espaço temporário insuficiente | abortar com mensagem clara e sem corromper biblioteca |
+| EXP-SAF-01 | Usuário cancela CreateDocument | nenhuma gravação/estado de biblioteca |
+| EXP-SAF-02 | Provider falha no meio da escrita | tentar excluir documento parcial e reportar falha |
+| EXP-META-01 | Autor, intérprete, título, letras, cues, leadOffset e pasta | preservar valores exatos, sem substituir por título do arquivo |
+
+### Lote B — importação/transação
+
+| ID | Cenário | Resultado obrigatório |
+|---|---|---|
+| IMP-ROUNDTRIP-01 | ZIP válido exportado pelo app | mídia restaurada em URI privada nova e tocável |
+| IMP-HASH-01 | SHA-256 divergente | rejeitar antes de alterar catálogo |
+| IMP-SIZE-01 | tamanho declarado diferente do real | rejeitar e limpar staging |
+| IMP-TRUNC-01 | ZIP truncado/central directory ausente | rejeitar e preservar catálogo/arquivos existentes |
+| IMP-VERSION-01 | schema/versão desconhecida | rejeitar sem mutação |
+| IMP-ZIPSLIP-01 | caminhos ../, absolutos, barra invertida ou NUL | rejeitar; nenhum arquivo sai do staging |
+| IMP-DUP-01 | entradas ZIP duplicadas, manifesto duplicado ou IDs duplicados | rejeitar arquivo inteiro |
+| IMP-UNKNOWN-01 | entradas não listadas no manifesto | rejeitar arquivo inteiro |
+| IMP-BOMB-01 | excesso de entradas, bytes expandidos ou tamanho por arquivo | interromper dentro de limites configurados |
+| IMP-CANCEL-01 | cancelamento durante extração/cópia | limpar staging e não publicar catálogo parcial |
+| IMP-SPACE-01 | armazenamento cheio durante staging/finalização | rollback; biblioteca anterior permanece byte a byte |
+| IMP-ROLLBACK-01 | falha no commit/readback do catálogo | restaurar JSON anterior e remover mídia nova publicada |
+| IMP-URI-01 | várias referências para o mesmo hash | remapear todas para uma URI privada deduplicada |
+| IMP-MEDIA3-01 | reproduzir áudio restaurado | Media3 existente abre URI nova sem criar outro player/MediaSession |
+| IMP-QUEUE-01 | fila atual está tocando durante importação | não parar player, não limpar localAudioUris nem alterar fila global |
+
+### Regras de implementação e limites
+
+- SavedSong.audioUris é uma lista serializada por AudioQueueStore, separada por newline; usar AudioQueueStore.decode/encode em vez de split improvisado.
+- ZIP deve usar nomes internos gerados pelo app a partir de SHA-256, não nomes de arquivo externos fornecidos pelo usuário.
+- Manifesto pode ser gravado como última entrada lógica depois que hashes/tamanhos forem conhecidos; import deve aceitar somente o formato e conjunto de entradas declarados.
+- Limitar tamanho do manifesto, número de entradas, tamanho por mídia e bytes expandidos totais; não confiar apenas no tamanho comprimido do ZIP.
+- Importar primeiro para staging privado; validar manifesto, tamanhos e hashes; só depois mover mídia e efetuar commit/readback do catálogo sob o mesmo Mutex do store. Se falhar, restaurar JSON anterior e remover arquivos novos.
+- Não substituir áudio que já existe, não apagar mídia de origem e não alterar o estado do player. Deduplicação deve usar hash do conteúdo, não título/URI.
+- Preservar P2-05A JSON v1 URI-only sem alterações incompatíveis.
+
+**Status:** matriz preparada; P2-05B continua aguardando aprovação explícita. Nenhuma implementação foi iniciada e crédito permanece 0,00 p.p.
