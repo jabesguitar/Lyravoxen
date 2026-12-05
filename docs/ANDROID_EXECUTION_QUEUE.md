@@ -371,3 +371,7 @@ AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(Audi
 - Revisão: separar `secondaryHomeManifestEntry` (manifesto do APK) de `secondaryHomeResolution` (sistema/OEM realmente resolveu HOME nesse display). Monitor inclui gamepad/stylus e exclui virtual. Leitor usa APIs públicas DisplayManager/PackageManager/ActivityManager.
 - Próxima revisão técnica necessária: substituir Class.forName por referência direta ExternalDesktopActivity::class.java; adicionar instrumented test do leitor local e revisar API26–28. Ainda sem validação.
 - A métrica global antiga de todo o app Android não pode ser transplantada como percentual da plataforma DeX. Definir denominador/escopo DEX próprio e só pontuar gates validados.
+### DEX-PLATFORM-0b — reader instrumentation added; CI still pending
+- PR23 HEAD before doc-only sync is now advanced by Android code commit `3c4fa37cc80953839c64c1270f5362494502d8d9` (instrumented test) and `529e4c1a379e4941b935b68d16be84eb7b1dfd25` (typed Activity intent, no reflection). Recheck current PR HEAD before claiming.
+- Added `DesktopCapabilityReportInstrumentedTest`: collects local report from emulator, checks nonnegative display counts, input counts under empty device list, UNKNOWN OEM secondary-home selection, safe summary fields, and manifest declaration separate from system resolution.
+- PR23 Actions lookup at HEAD prior to latest commit returned zero runs/checks. Latest Android code push should trigger workflow paths `android/**`; verify new run by exact current HEAD. Do not mark green before reports/APK.
