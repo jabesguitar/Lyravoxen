@@ -90,3 +90,12 @@ PhoneBox is the resource container; the Peripheral Center is the input/output co
 - App-specific storage and free-space management: https://developer.android.com/training/data-storage/app-specific
 - Storage overview and storage-location tradeoffs: https://developer.android.com/training/data-storage
 - Android 11 scoped-storage restrictions: https://developer.android.com/about/versions/11/privacy/storage
+
+
+## Implementation checkpoint — 2026-12-05
+- PBOX-1 policy: PR24, CI run 47561639538 SUCCESS on SHA 19c6a81445549f1ed8e0537d86c6b61adc365440; 208 unit + 98 instrumented tests, zero failures/errors/skips; debug APK uploaded and SHA-256 verified. Conservative quota policy implemented.
+- PBOX-1B internal dashboard: PR26, current SHA bff794d715cf2a86560700cec3d09f1fc1594a3b; run 47562102996 in progress after earlier scope-placement correction. Reader uses StatFs on filesDir, displays total/free/reserve/recommended Lite quota; not an app-owned usage measurement.
+- PBOX-2 SAF: PR27, SHA c4e4a0ff9358cba9d1f7924cb40c523a9aba16e0; user-selected OpenDocumentTree URI and persisted grant state, run 47562161893 in progress. No file copying yet.
+- PBOX-3A stream core: PR28, SHA 3ba8dbab745ddda023313c6dcf664b1ad639647a; fixed 64 KiB buffer, SHA-256, size cap and cancellation, run 47562232694 in progress.
+- PBOX-3B catalog policy: PR29, SHA da2a5bebdcabb5f8788c7360380ba754aa014ee5; hash/size duplicate matching and expiry eligibility for unpinned app-managed copies only, run 47562311447 in progress.
+- PBOX-3 persistent catalog, copy transaction/readback and actual OfflineLibrary TTL integration remain incomplete. No cleanup worker added. Originals/provider references are protected by policy, but end-to-end cleanup is not yet implemented.

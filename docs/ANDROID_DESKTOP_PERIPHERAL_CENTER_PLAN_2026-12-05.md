@@ -199,3 +199,17 @@ Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK
  
 ## PhoneBox module
 The user asked to add a PhoneBox option. The module is specified in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md; it is optional within Lyravoxen Desktop, not a separate heavyweight APK. PhoneBox Lite is internal-only by default; Desktop integrates with DesktopWorkspace; Expanded accepts only user-selected SAF/SD/USB/document providers actually available. It must not claim to create storage capacity, use all-files permission, auto-delete originals, duplicate large media, run continuous background scanning or require cloud/root/Shizuku. Use quota + existing OfflineLibrary TTL, URI-backed references, explicit imports/exports, and reuse the Peripheral Center/one Media3 session.
+
+
+## DeX validation checkpoint — 2026-12-05
+DEX-PLATFORM-0b is CI-validated on SHA d23db57577a3ae39cfc844ddd03fe109b23eb169 (run 47560396236): 199 unit + 98 instrumented tests; APK hash evidence recorded in docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md. On the proposed 100-point DeX denominator this represents 8 points. The denominator remains a proposal, not an approved official metric. Keep the official DeX completion “not rated” until the user approves the denominator. Do not use the app-wide Android 62.25% figure. Physical OEM Secondary HOME and hardware matrix remain unvalidated.
+
+DEX-APP-1A: PR25 branch feature/android-dex-app1-catalog-refresh, current SHA 4e4f159a4ca4145dd5da76f5dc247ed458c88a57; package lifecycle refresh and launch catalog filtering implemented; run 47561992204 in progress after import fix. Favorites/recents and phone-display fallback remain pending.
+
+
+## Correção de auditoria — integração do preflight DEX-PLATFORM-0b (05/12/2026)
+Na revisão de código após o run 47560396236, foi detectado que AndroidDisplayDiagnostics chamava DesktopCapabilityReportReader sem fornecer launchPreflightByDisplay. Portanto o relatório aparecia na UI e tinha 297 testes aprovados, mas a capacidade de iniciar Activity por display elegível permanecia UNKNOWN e o backend poderia cair em Presentation mesmo quando o preflight público pudesse ser consultado. Não considerar o DEX-PLATFORM-0b integralmente fechado nem creditar os 8 pontos propostos ainda.
+
+Correção publicada em PR30, branch feature/android-dex-0b-launch-preflight, SHA c392c0818d736ee572903312156697393c7a2675, run CI ainda aguardando. Agora enumera displays elegíveis e chama ActivityManager.isActivityStartAllowedOnDisplay via DesktopCapabilityReportReader; API 26–28 continua UNKNOWN; Secondary HOME continua UNKNOWN até observação confiável do sistema/OEM. Só após CI deste SHA e revisão dos relatórios reavaliar o gate 0b.
+
+Métrica: global Android 62,25% continua separada. Métrica oficial DeX continua NÃO CLASSIFICADA; matriz 100 pontos é proposta. O valor 8/100 não deve ser exibido como progresso validado até o PR30 passar. Não declarar 70%.
