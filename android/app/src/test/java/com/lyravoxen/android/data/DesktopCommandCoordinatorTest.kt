@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -16,6 +17,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopCommandCoordinatorTest {
+    @Test
+    fun commandIsRetainedUntilAnActivityCollectorReturns() = runBlocking {
+        val initialCount = ExternalDesktopActionBus.pendingCountForTest()
+        val readiness = ExternalDesktopCommandReadiness().apply {
+            markRequestsReady()
+            markOfflineReady()
+            markRemoteReady()
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val coordinator = DesktopCommandCoordinator(readiness, scope)
+        coordinator.start()
+
+        try {
+            ExternalDesktopActionBus.dispatch(ExternalDesktopCommand.OpenRequest("wait-for-activity"))
+            withTimeout(2_000L) {
+                while (coordinator.pendingCommands.replayCache.isEmpty()) delay(10L)
+            }
+            assertEquals(initialCount + 1, ExternalDesktopActionBus.pendingCountForTest())
+
+            val pending = withTimeout(2_000L) { coordinator.pendingCommands.first() }
+            assertEquals(ExternalDesktopCommand.OpenRequest("wait-for-activity"), pending.command)
+            assertTrue(pending.respond(null))
+            withTimeout(2_000L) {
+                while (ExternalDesktopActionBus.pendingCountForTest() != initialCount) delay(10L)
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test
     fun cancelledUiOperationReleasesCommandForNextActivityCollector() = runBlocking {
         val initialCount = ExternalDesktopActionBus.pendingCountForTest()
