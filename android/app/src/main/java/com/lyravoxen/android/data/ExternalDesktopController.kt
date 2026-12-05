@@ -59,6 +59,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.Alignment
@@ -564,6 +566,7 @@ internal fun DesktopWorkspace(
         Triple("Bíblia", "✧", "Bíblia"),
         Triple("Pedidos", "⌁", "Pedidos"),
         Triple("Biblioteca Offline", "▤", "Offline"),
+        Triple("PhoneBox", "▣", "PhoneBox"),
         Triple("Ajuda", "?", "Ajuda")
     )
     val normalizedStartQuery = appSearch.trim()
@@ -586,6 +589,7 @@ internal fun DesktopWorkspace(
         "Próxima" -> snapshot.nextQuery.ifBlank { "Organize a próxima música da sua sequência." }
         "Pedidos" -> snapshot.requestStatus.ifBlank { "Os pedidos sincronizados aparecerão aqui." }
         "Biblioteca Offline" -> snapshot.offlineWarning.ifBlank { "Suas cópias locais e importadas aparecerão aqui." }
+        "PhoneBox" -> "Central de armazenamento PhoneBox. Consulte cota, catálogo e conexões autorizadas."
         else -> snapshot.lyrics.ifBlank { "Escolha uma ferramenta no dock para começar." }
     }
 
@@ -1044,6 +1048,9 @@ internal fun DesktopWorkspace(
                                             }
                                         }
                                     }
+                                    "PhoneBox" -> {
+                                        PhoneBoxDesktopPanel(primary = primary, muted = muted, accent = accent, surface = surface)
+                                    }
                                     "Biblioteca Offline" -> {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Text(snapshot.offlineWarning.ifBlank { "Validade padrão: " + snapshot.offlineTtlDays + " dias" },
@@ -1209,6 +1216,65 @@ internal fun DesktopWorkspace(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun PhoneBoxDesktopPanel(
+    primary: Color,
+    muted: Color,
+    accent: Color,
+    surface: Color
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reader = remember(context) { PhoneBoxDesktopSnapshotReader(context) }
+    val result by produceState<PhoneBoxDesktopSnapshot?>(initialValue = null, reader) {
+        value = withContext(Dispatchers.IO) { reader.read(PhoneBoxPerformanceTier.LITE) }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("PHONEBOX LITE", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text("Armazenamento interno com cota conservadora. O catálogo mostra metadados verificados; arquivos originais e permissões externas continuam protegidos.", color = muted, fontSize = 10.sp)
+        if (result == null) {
+            Text("Consultando armazenamento…", color = muted, fontSize = 12.sp)
+        } else {
+            val value = result!!
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).background(surface, RoundedCornerShape(12.dp)).padding(10.dp)) {
+                    Text("COTA RECOMENDADA", color = muted, fontSize = 8.sp)
+                    Text(android.text.format.Formatter.formatShortFileSize(context, value.recommendedQuotaBytes), color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f).background(surface, RoundedCornerShape(12.dp)).padding(10.dp)) {
+                    Text("CÓPIAS CATALOGADAS", color = muted, fontSize = 8.sp)
+                    Text(android.text.format.Formatter.formatShortFileSize(context, value.cataloguedManagedBytes), color = primary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("Volume interno: ${android.text.format.Formatter.formatShortFileSize(context, value.totalBytes)} · Livre: ${android.text.format.Formatter.formatShortFileSize(context, value.availableBytes)}", color = primary, fontSize = 10.sp)
+            Text("Reserva protegida: ${android.text.format.Formatter.formatShortFileSize(context, value.reservedFreeBytes)} · Itens no catálogo: ${value.catalogEntryCount}", color = muted, fontSize = 10.sp)
+            Text(
+                when (value.storageStatus) {
+                    PhoneBoxStorageStatus.LOW_SPACE -> "Espaço livre baixo: novas cópias devem aguardar."
+                    PhoneBoxStorageStatus.QUOTA_REACHED -> "A cota recomendada foi atingida."
+                    PhoneBoxStorageStatus.INTERNAL -> "Armazenamento interno dentro da reserva."
+                },
+                color = if (value.storageStatus == PhoneBoxStorageStatus.LOW_SPACE || value.storageStatus == PhoneBoxStorageStatus.QUOTA_REACHED) MaterialTheme.colorScheme.error else accent,
+                fontSize = 10.sp
+            )
+            Text(
+                when (value.locationStatus) {
+                    PhoneBoxLocationStatus.INTERNAL_ONLY -> "Conexões: somente armazenamento interno."
+                    PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Conexão externa: leitura e gravação autorizadas."
+                    PhoneBoxLocationStatus.READ_ONLY -> "Conexão externa: somente leitura."
+                    PhoneBoxLocationStatus.PERMISSION_REVOKED -> "Conexão externa perdeu a permissão; reconecte pelo celular."
+                },
+                color = if (value.locationStatus == PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else muted,
+                fontSize = 10.sp
+            )
+            if (!value.catalogValid) {
+                Text("Catálogo indisponível: ${value.catalogWarning ?: "erro de leitura"}. Nenhum arquivo foi removido.", color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+            }
+        }
+        Text("Ações de cópia, importação e exclusão continuam na Biblioteca Offline e no fluxo SAF do telefone. Esta área do DesktopWorkspace é somente de consulta nesta etapa.", color = muted, fontSize = 9.sp)
     }
 }
 
