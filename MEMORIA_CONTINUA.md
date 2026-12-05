@@ -3754,3 +3754,15 @@ Progresso global oficial 58,25%; +4,50 p.p. nesta conversa já creditados por P1
 Continue fazendo commits pequenos no GitHub, valide cada mudança, corrija falhas reais, finalize os pacotes, atualize os oito arquivos de memória/roadmap/build/progresso/testes e deixe comando pronto no fim. Preservar minSdk 23, Kotlin/Compose, JDK17, APIs gratuitas/local-first, sem root/Shizuku, compatibilidade com aparelhos antigos, não alterar app Windows nem main.
 ```
 
+
+
+## Complemento de requisitos históricos do usuário — 05/12/2026
+
+- Sincronização de letras: usuário pediu reconhecimento de músicas por link YouTube, antecipação/preview antes da voz, controle de quantidade de linhas (1–10; uso típico de 3–5), proporção de projeção 4:3 e sincronização por blocos/estrofes.
+- Fontes de letras consideradas pelo usuário: Cifra Club, letra.com e Harpa Cristã. Em uma revisão de UI, o usuário pediu remover botões/atalhos dessas fontes da interface; isso não apaga a ideia de ingestão/importação de letras por fontes compatíveis, mas qualquer integração deve respeitar direitos, termos e disponibilidade.
+- YouTube: busca interna, mais de uma aba, histórico e limite diário planejado de 15–20 links; player oficial incorporado, sem baixar/extrair áudio. Desejo de reduzir/remover anúncios foi expresso, mas não prometer bloqueio de anúncios do YouTube nem contornar controles do serviço.
+- Biblioteca e pedidos: guardar MP3/WAV offline; botão de download offline na aba Pedidos; importar arquivo local quando a URL recebida não for áudio direto; baixar para armazenamento do app (não abrir o arquivo por engano); reprodução online quando possível e cópia local quando offline; expiração 7/14/30 dias com remoção automática.
+- Compartilhamento do site de pedidos: tutorial simples para WhatsApp, link curto, nome de divulgação “Pedidos AD Comunidade Rafael” e QR code foram pedidos como materiais de apoio.
+- Moderação de pedidos: o usuário cogitou registrar IP/MAC para bloquear/desbloquear solicitações. Tratar como requisito ainda não implementado; Android moderno restringe acesso a MAC e a coleta de identificadores exige minimização, transparência e revisão de privacidade. Preferir controle por token/limite de taxa no serviço, sem rastreamento oculto.
+- Dados manuais: autor, intérprete e título devem permanecer exatamente como digitados; não substituir pelo título do vídeo.
+- Projeção: integração com Holyrics/Rollerix foi discutida historicamente, mas a meta Android atual é um modo externo próprio e independente; não modificar o app Windows nesta branch.

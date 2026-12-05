@@ -87,3 +87,15 @@ Este documento consolida requisitos explícitos e decisões do usuário para imp
 - `docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md`, `docs/ANDROID_COMPLETION_ROADMAP.md`, `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md`, `docs/ANDROID_BUILD_INDEX.md`, `docs/ANDROID_FEATURE_PARITY.md`, `docs/ANDROID_FUNCTIONAL_TEST_PLAN.md`.
 - Arquitetura e pesquisas: `docs/ANDROID_ARCHITECTURE.md`, `docs/ANDROID_ARCHITECTURE_OPEN_SOURCE_RESEARCH_2026-12-04.md`, `docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md`, `docs/ANDROID_DEVICE_COMPATIBILITY_MATRIX.md`, `docs/ANDROID_DEX_TEST_CHECKLIST.md`, `docs/ANDROID_POWER_THERMAL_STRATEGY.md`, `docs/LYRAVOXEN_DEVICE_GUARDIAN_AND_FREEZE_PROTECTION.md`.
 - Continuidade detalhada: todos os arquivos `docs/ANDROID_CONTINUITY_*` e `docs/LYRAVOXEN_CHECKPOINT_*` devem ser preservados; não apagar histórico antigo.
+
+
+## Complemento de requisitos históricos do usuário — 05/12/2026
+
+- Sincronização de letras: usuário pediu reconhecimento de músicas por link YouTube, antecipação/preview antes da voz, controle de quantidade de linhas (1–10; uso típico de 3–5), proporção de projeção 4:3 e sincronização por blocos/estrofes.
+- Fontes de letras consideradas pelo usuário: Cifra Club, letra.com e Harpa Cristã. Em uma revisão de UI, o usuário pediu remover botões/atalhos dessas fontes da interface; isso não apaga a ideia de ingestão/importação de letras por fontes compatíveis, mas qualquer integração deve respeitar direitos, termos e disponibilidade.
+- YouTube: busca interna, mais de uma aba, histórico e limite diário planejado de 15–20 links; player oficial incorporado, sem baixar/extrair áudio. Desejo de reduzir/remover anúncios foi expresso, mas não prometer bloqueio de anúncios do YouTube nem contornar controles do serviço.
+- Biblioteca e pedidos: guardar MP3/WAV offline; botão de download offline na aba Pedidos; importar arquivo local quando a URL recebida não for áudio direto; baixar para armazenamento do app (não abrir o arquivo por engano); reprodução online quando possível e cópia local quando offline; expiração 7/14/30 dias com remoção automática.
+- Compartilhamento do site de pedidos: tutorial simples para WhatsApp, link curto, nome de divulgação “Pedidos AD Comunidade Rafael” e QR code foram pedidos como materiais de apoio.
+- Moderação de pedidos: o usuário cogitou registrar IP/MAC para bloquear/desbloquear solicitações. Tratar como requisito ainda não implementado; Android moderno restringe acesso a MAC e a coleta de identificadores exige minimização, transparência e revisão de privacidade. Preferir controle por token/limite de taxa no serviço, sem rastreamento oculto.
+- Dados manuais: autor, intérprete e título devem permanecer exatamente como digitados; não substituir pelo título do vídeo.
+- Projeção: integração com Holyrics/Rollerix foi discutida historicamente, mas a meta Android atual é um modo externo próprio e independente; não modificar o app Windows nesta branch.
