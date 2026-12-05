@@ -155,6 +155,15 @@ class OfflineRequestStore(context: Context) {
             extension.takeIf { ext -> ext.matches(Regex("[a-z0-9]{2,5}")) } ?: extensionFor(mime, displayName), true) }
     }
 
+    /**
+     * Atomic strict refresh: cleanup and verified read share the same store lock so saves/imports
+     * cannot interleave between expiry cleanup and snapshot creation.
+     */
+    fun refreshStrict(now: Long = System.currentTimeMillis()): List<OfflineRequestCopy> = synchronized(lock) {
+        purgeExpired(now)
+        allStrict(now)
+    }
+
     /** Deletes expired copies only; it never removes inbox requests. */
     fun purgeExpired(now: Long = System.currentTimeMillis()): Int = synchronized(lock) {
         if (!root.exists()) {
