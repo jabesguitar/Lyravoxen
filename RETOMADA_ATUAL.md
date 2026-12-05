@@ -3259,3 +3259,24 @@ PR22 draft/android-desktop-platform-secondary-home HEAD d4d69c11dd0aa6318519f240
 New approved features: phone keyboard/touchpad, Auto/Physical/Phone/Mixed, phone headphone/audio route when supported, optional mic/camera/sensors/haptics/battery/USB OTG/file/clipboard. Plan in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Reuse ExternalInputDeviceMonitor; unique Media3 session. Audio route query via AudioManager public APIs; setCommunicationDevice is communication-only; no system APIs, no forced universal media routing.
 Next implement DEX-PLATFORM-0b capability report/policy matrix on independent branch, then DEX-PLATFORM-1 catalog and DEX-INPUT-1 phone touchpad/keyboard. Keep minSdk23, targetSdk35 for B, Lite lightweight, no root/Shizuku or paid services. GPL reference projects no code copy without license decision. Never claim physical/OEM compatibility without tests. Update memory and queue each lot.
 ```
+
+## DEX-PLATFORM-0b — sincronização de base e validação pendente (05/12/2026)
+- PR #23 branch `feature/android-dex-platform-0b-capabilities`; HEAD `fc1253152f7dec2a4120e9feef849108cbb6e9b1`.
+- Sincronizada com a base atual #22 `37e04089f44f4ded4ee6890c09ef2cb99bc61bdf` por merge commit; compare ahead=17 / behind=0. PR#23 permanece draft e não foi mesclada.
+- Run Actions não apareceu para os HEADs anteriores nem para o HEAD sincronizado; check-runs e status retornam zero. Apesar de o corpo inicial da PR dizer “CI iniciada”, o fato observado é que CI ainda não foi encontrada. Workflow active; pull_request trigger com paths android/**. Não declarar CI.
+- Revisão: separar `secondaryHomeManifestEntry` (manifesto do APK) de `secondaryHomeResolution` (sistema/OEM realmente resolveu HOME nesse display). Monitor inclui gamepad/stylus e exclui virtual. Leitor usa APIs públicas DisplayManager/PackageManager/ActivityManager.
+- Próxima revisão técnica necessária: substituir Class.forName por referência direta ExternalDesktopActivity::class.java; adicionar instrumented test do leitor local e revisar API26–28. Ainda sem validação.
+- A métrica global antiga de todo o app Android não pode ser transplantada como percentual da plataforma DeX. Definir denominador/escopo DEX próprio e só pontuar gates validados.
+
+```text
+CONTINUE LYRAVOXEN ANDROID DESKTOP PLATFORM.
+Repo https://github.com/jabesguitar/Lyravoxen.
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md, docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md e docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md.
+PR21 draft/android-p0-03d-lot-b-save-import HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47 CI 47556493667 SUCCESS, 191 unit +93 instrumented, APK artifact15948387667, ZIP SHA256 b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 draft/android-desktop-platform-secondary-home permanece draft/stacked; base da PR23 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf; run47556708848 SUCCESS no HEAD anterior d4d69c11..., 191 unit +95 instrumented, APK artifact15947948272, ZIP SHA256 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b. Reconsultar HEAD atual #22.
+PR23 draft/android-dex-platform-0b-capabilities HEAD fc1253152f7dec2a4120e9feef849108cbb6e9b1, synced with latest #22; compare 17 ahead, 0 behind. CI not yet found (zero workflow runs/checks). Do not claim green. Code capability report, policy fallback, InputDevice gamepad/stylus + unit tests. Fix direct Activity class ref instead of reflection, add instrumented test, check Actions.
+Requisito aprovado: celular como touchpad/teclado, modes Auto/Physical/Phone/Mixed; fone do celular e optional sensors/mic/camera/haptics/battery/USB/file/clipboard. Plano in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Reuse ExternalInputDeviceMonitor, one Media3 session, DesktopWorkspace. Never claim global HID/input injection into third-party apps.
+Preserve minSdk23, targetSdk35 on B, no root/Shizuku mandatory, no paid service. Do not copy GPL without licensing decision. No merge automatically.
+Next: audit/fix PR23, ensure CI triggers and inspect XML/APK; DEX-APP-1 catalog; DEX-INPUT-1 phone keyboard/touchpad; DEX-AUDIO-1 read-only media output route inventory; DEX-PLATFORM-2 windows/fallback; then taskbar/workspaces/multidisplay/Web/Linux experimental/physical devices/isolated targetSdk36.
+Do not reuse old app global progress % as DeX %; establish a DeX scope metric and only credit verified deliverables.
+```
