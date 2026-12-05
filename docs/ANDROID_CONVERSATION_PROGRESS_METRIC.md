@@ -1377,3 +1377,23 @@ Consulta individual ao GitHub confirmou que todos os PRs de #21 a #56 permanecem
 
 ### Métrica
 Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm pesos individuais pré-registrados e aprovados; não somar pontos retroativamente. A meta de 70% não deve ser declarada atingida sem reconciliação formal da matriz ponderada.
+
+
+## Lotes PR57–PR58 e compatibilidade TLS — 05/12/2026
+
+### PR57 PBOX-6C-E
+- Branch feature/android-phonebox-pbox6e-peer-trust-policy, HEAD 1ee1553a46d2c956e0650d3dc252f60ed306e7d5, run #604 / 47576327828.
+- Policy exige consentimento, confirmação do fingerprint SHA-256, igualdade do fingerprint, TLS mútuo 1.3, desafio one-time válido/não consumido e no máximo um peer ativo.
+- A policy não executa TLS, não valida certificado e não cria desafio; depende de resultados produzidos por implementação criptográfica separada. CI #604: compilação concluída, instrumentação em andamento.
+- Risco de compatibilidade: TLS 1.3 estrito pode não estar disponível em parte dos dispositivos Android antigos (API23–28). Não fazer downgrade automático para HTTP nem relaxar a policy sem revisão. Antes do transporte, medir suporte por API/dispositivo e decidir explicitamente se TLS 1.2 com allowlist moderna de ECDHE+AES-GCM e pinning mútuo é fallback aceitável. Nenhuma decisão de fallback foi aprovada.
+
+### PR58 DEX-INPUT-1C-E
+- Branch feature/android-dex-input1c-guarded-field-component, HEAD atual 715a0205ef46eb0065c3f1465e4ec7d1f23bb106, run #606 / 47576508362.
+- Extrai DesktopWorkspaceGuardedTextField para componente reutilizável, migra dez campos de Letras/Próxima/Bíblia e adiciona três testes Compose: Unicode/whitespace exato, bloqueio quando workspace inativo e limite de Pasta/playlist.
+- Correção pré-CI: teste usa maxCharacters, nome real da propriedade do enum. CI #606 ainda em build/início; não classificar como verde.
+
+### Estado final desta sequência
+- Gates verdes com XML/APK/hash: PR36 #602, PR45 #592, PR48 #593, PR49 #594, PR50 #596, PR51 #597, PR53 #598, PR54 #599, PR55 #600, PR56 #603.
+- PR57 #604 e PR58 #606 ainda em execução.
+- PR52 auditoria de segurança sem runtime code; não abre PhoneBox.
+- Global oficial permanece 62,25%; novos pacotes DeX/PhoneBox sem pesos individuais pré-registrados, portanto nenhum crédito percentual. Meta de 70% não será declarada sem reconciliação formal da métrica.
