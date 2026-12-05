@@ -3097,3 +3097,10 @@ O `DesktopLayoutProfile` principal usa compact abaixo de 900 dp de largura ou 54
 - Layout DeX corrigido após inspeção de `ExternalDesktopActivity` e `DesktopWorkspace`: canônico é topbar + rail esquerda + cabeçalho/atalhos + painel central contextual (peso 1,7) + painel Agora/Reprodução à direita (peso 1,0) + dock inferior/menu Iniciar. Presentation fallback ainda tem composição antiga; paridade é proposta de lote futuro, sem código aprovado.
 - Documentos visuais e fila atualizados no branch. Papéis de parede permanecem aprovados e sem alteração. PNGs não foram commitados como assets nesta atualização.
 - Próximo passo: aguardar runs do SHA 4b93e93, analisar relatório instrumentado, corrigir qualquer falha e só depois marcar B como validado. Em seguida solicitar aprovação específica para C/D ou paridade Presentation; não mesclar automaticamente.
+
+
+### Atualização documental final — 05/12/2026
+
+- PR #21 head documental: `251496885cd51e1a8da6e9038ddc0fb19028e73c`; último SHA de código B permanece `4b93e931c8c64378fcc303e48ae1d8021243f5a2`.
+- Documento DeX agora também registra paleta atual fonte-backed do DesktopWorkspace: fundo #071321, superfície #102338, elevada #18334D, acento #55D9E8, texto #F2F7FC e secundário #A5B8CA. Esses são valores atuais do código, não nova aprovação de cores. Papéis de parede aprovados permanecem separados e ainda não foram embutidos como PNGs.
+- Runs #47553953090, #47554011828, #47554059189 e #47554080531 continuam em instrumentação API35 no último poll; nenhum resultado final ainda.
