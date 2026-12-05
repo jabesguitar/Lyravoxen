@@ -218,3 +218,8 @@ CI #444 validou o SHA fa40a469 com 179 unitários + 78 instrumentados = 257/257 
 - Exportação de diagnóstico P2-11 preparada em PR draft #15, com allow-list e SAF; não aprovada para merge nem contabilizada.
 - Relatório seguro exclui conteúdo do usuário, credenciais, rede, URIs e identificadores brutos; sem telemetria/upload automático.
 - CI #446: 269/269 e APK validado; API36: 4/4. SHA APK 7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928.
+
+
+## Requisito DeX — independência da Activity principal (05/12/2026)
+
+Auditoria identificou que ExternalDesktopActivity já consome DesktopRepository e controla a sessão única via MediaController, mas comandos de Pedidos/Offline/Bíblia/remote ainda são processados por handlers no LaunchedEffect da MainActivity. Para cumprir independência real, mover ownership para AppGraph/DesktopCommandCoordinator de processo, sem Activity/Compose state. Plano e matriz em `docs/ANDROID_P0_03_APPSCOPE_COMMAND_OWNER_AUDIT.md` na branch `draft/android-p0-03-appscope-command-owner-audit`. Não declarar DeX completo até teste de destruição/recriação da MainActivity, comandos por domínio e homologação física.
