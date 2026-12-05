@@ -2490,3 +2490,13 @@ APK #449 SHA-256 `0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7
 | #451 / 47540358905 | bb03a5f... | IN_PROGRESS | pendente | pendente | pendente |
 
 APK #450 SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8`; artifacts APK `15940797761`, reports `15940747909`. XMLs 278/278, zero falhas/erros/skipped.
+
+
+
+## Build index — P2-11 (05/12/2026)
+
+| Run | SHA | Resultado | Unitários | Instrumentados API35 | APK |
+|---|---|---|---:|---:|---|
+| #47537861565 | 678d19c24d5fc116b0c1b2ca3442df60426c5c6e | SUCCESS | 194/194 | 83/83 | artifact 15939549853 |
+
+APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact 15940047651. Run #47540358905 falhou em AndroidTest compile por import waitUntil inválido; fix sem retirar teste em 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340.

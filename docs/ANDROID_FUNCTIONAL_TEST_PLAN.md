@@ -1326,3 +1326,9 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 - Estabilidade do teste de clipboard: MainActivity agora tem tags `workspace-${tab.name.lowercase()}` nos FilterChips do telefone e `support-copy-safe` no botão; UI test usa tags em vez de textos localizados e rola até Ajuda. Commits preparados na branch privacy-hardening até `be2332dd78781deceda618b7b304fee9feeece62`; aguardam integração/CI após #451.
 
 - CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
+
+
+
+## P2-11 test evidence — 05/12/2026
+
+Run #47537861565 validated SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: 194/194 unit tests and 83/83 API35 instrumented tests passed, zero failures/errors/skips. AndroidSupportDiagnosticsInstrumentedTest passed 2/2, including real ContentResolver/MediaStore write + read-back of complete JSON. APK generated and hash/ABIs recorded in build index. Later UI test compile failure (#47540358905) was an unresolved Compose waitUntil import only; fixed without removing tests/assertions in commit `051aa896bc7acd16f332e073b5c31c4a8507c3fc`; full rerun #47542067340 pending.

@@ -375,3 +375,13 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Estabilidade do teste de clipboard: MainActivity agora tem tags `workspace-${tab.name.lowercase()}` nos FilterChips do telefone e `support-copy-safe` no botão; UI test usa tags em vez de textos localizados e rola até Ajuda. Commits preparados na branch privacy-hardening até `be2332dd78781deceda618b7b304fee9feeece62`; aguardam integração/CI após #451.
 
 - CI #451 / run `47540358905` FAILED at `:app:compileDebugAndroidTestKotlin`; 195 unit tests passed, instrumented tests did not start, APK skipped. Exact cause: unresolved import `androidx.compose.ui.test.waitUntil`; this is a ComposeTestRule method, not top-level. No assertions removed. Fix prepared in privacy branch commit `9fce4e2ea33eacaf7909a1a0b657560cc70fc2c5`, removing only invalid import; PR head still old until next CI is launched. Next action after audit: update PR #15 to privacy branch latest and run #452.
+
+
+
+## Atualização contínua — P2-11, CI e política sem cancelamento (05/12/2026)
+
+P2-11 run #47537861565, SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: SUCCESS; 194/194 unitários e 83/83 instrumentados API35, zero falhas/erros/skips. AndroidSupportDiagnosticsInstrumentedTest 2/2, incluindo escrita/leitura JSON por URI real MediaStore/ContentResolver. APK artifact #15939549853: 17.748.435 bytes, SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`, ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15940047651, digest `96b83e489ed114ef99760313bdd6b3676a93df9d0f41c6cfc931f2a34727598d`.
+
+Run #47540358905 no SHA `bb03a5f38895cf2504c98a1702922b1bf401a2d3` falhou em compilação AndroidTest por import inexistente `androidx.compose.ui.test.waitUntil`. Corrigido sem remover teste/assertion no commit `051aa896bc7acd16f332e073b5c31c4a8507c3fc`; CI PR #15 #47542067340 estava QUEUED na última consulta.
+
+Política CI: commit `fc229d3f9142bc656ce821b221bc4b06bd371bbc` mudou workflows para concurrency key com github.run_id e cancel-in-progress false. Build #47541989216 e API36 #47541989252 foram iniciados em paralelo e estavam IN_PROGRESS. Continuar trabalhando em lote independente, sem aguardar passivamente.
