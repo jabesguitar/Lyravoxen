@@ -22,7 +22,8 @@ data class OfflineLibrarySnapshot(
     val copies: List<OfflineRequestCopy> = emptyList(),
     val unavailableIds: Set<String> = emptySet(),
     val storageWarning: String? = null,
-    val refreshedAtMillis: Long? = null
+    val refreshedAtMillis: Long? = null,
+    val expiredRemovedCount: Int = 0
 )
 
 class OfflineLibraryRefreshService(
@@ -41,13 +42,14 @@ class OfflineLibraryRefreshService(
     suspend fun refresh(): OfflineLibrarySnapshot = processScope.async {
         refreshMutex.withLock {
             try {
-                val copies = withContext(ioDispatcher) { store.refreshStrict() }
+                val refresh = withContext(ioDispatcher) { store.refreshResult() }
                 OfflineLibrarySnapshot(
-                    copies = copies.toList(),
+                    copies = refresh.copies.toList(),
                     // allStrict() only exposes files that passed existence/size/SHA-256 checks.
                     unavailableIds = emptySet(),
                     storageWarning = store.storageWarning(),
-                    refreshedAtMillis = System.currentTimeMillis()
+                    refreshedAtMillis = System.currentTimeMillis(),
+                    expiredRemovedCount = refresh.expiredRemovedCount
                 ).also { mutableSnapshots.value = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
