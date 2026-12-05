@@ -3159,3 +3159,16 @@ Complemento da pesquisa: `libtaskbar` (Apache-2.0, <0,5 MB declarado) existe par
 
 
 Nova descoberta de arquitetura: AOSP Android 10+ suporta `CATEGORY_SECONDARY_HOME` para um launcher dedicado em displays externos que tenham system decorations. Proposta prioritária: spike `LyravoxenSecondaryHomeActivity` (launchMode que permita múltiplas instâncias, nunca singleTask/singleInstance), mantendo ExternalDesktopActivity/Presentation como fallback. O OEM precisa habilitar home stack/system decorations; não funciona em todo display e não concede acesso a virtual displays privados. Fonte: https://source.android.com/docs/core/display/multi_display/system-decorations. Plano detalhado em ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md.
+
+
+## DEX-PLATFORM-0 — Secondary HOME spike iniciado
+
+- Nova branch: `draft/android-desktop-platform-secondary-home`.
+- PR #22 draft empilhado sobre PR #21 (não mesclar antes da base): https://github.com/jabesguitar/Lyravoxen/pull/22
+- Commit de código/teste: `e2491ad2eceb13d85d7da51d0f3c61ceeb6cd632`.
+- Manifest adiciona alias `.ExternalDesktopSecondaryHome` para `ExternalDesktopActivity`, ACTION_MAIN + CATEGORY_SECONDARY_HOME apenas; não registra CATEGORY_HOME, para não substituir launcher do telefone.
+- Target segue singleTop, não singleTask/singleInstance.
+- Teste instrumentado novo: `ExternalDesktopSecondaryHomeManifestTest`, verifica alias discoverable, target, exported, launchMode e ausência na categoria HOME primária.
+- Documento: `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`.
+- PR #22 ainda sem run reportado no primeiro poll; aguardar CI. A instrumentação física em OEM continua pendente.
+- PR #21 Run #47555903434: compilação/Kotlin concluída com sucesso; instrumentação em andamento; APK ainda pendente. Não declarar B verde.
