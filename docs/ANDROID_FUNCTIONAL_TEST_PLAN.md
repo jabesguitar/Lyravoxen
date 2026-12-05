@@ -1281,3 +1281,11 @@ P2-11 é preparação de requisito existente; nenhum peso individual foi pré-re
 ## Evidência adicional — fila de próximas músicas
 
 CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de metadados e ordem; corrupção bloqueia leitura e todas as mutações sem alterar bytes; IDs duplicados e raiz malformada são rejeitados sem reparo; registro legado sem `createdAt` continua legível e mutável. Não repetir esses testes/implementação. Nenhum ponto é atribuído sem peso pré-registrado.
+
+
+## P2-11 — resultado parcial e gates do head atualizado
+
+- Run #447 / SHA b96fec81... aprovado: 190 unitários + 82 instrumentados API35, 272/272. Teste instrumentado original de privacidade passou.
+- Head atualizado com snapshot em tempo real e writer SAF isolado: SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e; run #448 47537861565 está validando esse head.
+- O head #448 inclui teste instrumentado real ContentResolver/MediaStore. Aguardar resultado antes de declarar cobertura real SAF.
+- Próxima melhoria de privacidade preparada separadamente em branch draft privacy-hardening; não integrar até #448 encerrar.
