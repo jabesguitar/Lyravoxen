@@ -4018,3 +4018,12 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Artifact de relatórios 15939461651, ZIP 84.668 bytes, SHA-256 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c.
 - Correção no commit 68e69510cef231c56919236535dcf4da5fdd669e: guard ativo em 149ms, saída somente em 150ms; nenhuma assertion removida. Adicionado fallback opcional do listener API36 para não derrubar o monitor principal e workflow isolado API36.
 - Aguardar CI do SHA 68e69510; não contar #445 como validação funcional. Progresso global 62,25%; crédito da conversa +2,50 p.p.; faltam +2,50. P2-05B ainda aguarda aprovação.
+
+
+## 05/12/2026 — CIs simultâneas após correção #446
+
+- SHA de código: 68e69510cef231c56919236535dcf4da5fdd669e.
+- CI #446 APK completo / run 47536014715: IN_PROGRESS, compilação em execução na última consulta.
+- Workflow API36 Thermal / run 47536014906: IN_PROGRESS, compilação em execução na última consulta.
+- Concurrency groups separados; não enviar commits de código até ambos terminarem. Documentação atualizada sem alterar paths de workflow.
+- P2-11 diagnóstico local exportável foi preparado como próximo fluxo candidato em dois lotes, sem implementação nem peso individual/crédito. P2-05B matriz de backup com mídia real está detalhada, ainda aguardando aprovação explícita.
