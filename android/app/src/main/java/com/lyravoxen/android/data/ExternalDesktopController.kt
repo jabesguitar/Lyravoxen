@@ -557,15 +557,9 @@ internal fun DesktopWorkspace(
     val accent = Color(0xFF55D9E8)
     val primary = Color(0xFFF2F7FC)
     val muted = Color(0xFFA5B8CA)
-    val sections = listOf(
-        Triple("Ao vivo", "◉", "Palco"),
-        Triple("Letras", "♫", "Letras"),
-        Triple("Próxima", "▷", "Músicas"),
-        Triple("Bíblia", "✧", "Bíblia"),
-        Triple("Pedidos", "⌁", "Pedidos"),
-        Triple("Biblioteca Offline", "▤", "Offline"),
-        Triple("Ajuda", "?", "Ajuda")
-    )
+    val sections = DesktopShellPolicy.sections.map { section ->
+        Triple(section.section, section.symbol, section.label)
+    }
     val normalizedStartQuery = appSearch.trim()
     val matchingStartSections = remember(sections, normalizedStartQuery) {
         if (normalizedStartQuery.isBlank()) sections else sections.filter { (section, _, label) ->
