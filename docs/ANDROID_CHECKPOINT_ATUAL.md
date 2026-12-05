@@ -296,3 +296,14 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - HEAD documental atual após publicar o comando integral de retomada: `2fee33b15bfc92c7c32d8a063fa6f18584310488`.
 - PR #15 run `47536818016` permanece IN_PROGRESS na instrumentação API35 (última consulta); não cancelar nem atualizar o head do PR.
 - Próxima branch preparada para P2-11: `draft/android-p2-11-live-frame-snapshot-fix` HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`.
+
+
+## P2-11 — CI #447 / run 47536818016 aprovada e CI #448 em execução (05/12/2026)
+
+- Run #447: `47536818016`, SUCCESS, SHA `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`. Etapas concluídas: compile Kotlin/Compose, unitários, instrumentação API35, geração APK e upload de relatórios.
+- Relatórios artifact `15939813060` (455.611 bytes, digest SHA-256 `99926219b699a709cb5dc696a5f784e59348bc331addf87e9820220150859bba`). XMLs auditados: 190 unitários, 82 instrumentados API35; todos com failures=0, errors=0, skipped=0 (272/272).
+- APK artifact `15939647794` (ZIP 17.045.954 bytes, digest `992a74be040dcb0688dd22477fb13ff3407ea127d0229107f18043ad2078cd77`). APK interno 17.748.436 bytes, SHA-256 `2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905`. Manifest presente; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- Esse run valida o head original do PR; não cobre correções posteriores.
+- Head PR atualizado para `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`; CI #448 / run `47537861565` disparada e em execução na instrumentação API35 após compilação.
+- Enquanto #448 roda, pacote adicional de hardening preparado em branch isolada `draft/android-p2-11-privacy-hardening`, atual HEAD `10dcd01ff932f175874a3394d68627350495076a`. Ele substitui reasonLabel arbitrário por enum derivado de reasonCode e limita/limpa campos textuais do relatório. Ainda não integrar até #448 terminar.
+- P2-11 sem peso pré-registrado e sem crédito funcional; PR draft não deve ser mesclado sem revisão e autorização explícita.
