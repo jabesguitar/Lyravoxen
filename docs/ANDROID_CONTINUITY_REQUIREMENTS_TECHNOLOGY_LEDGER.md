@@ -258,3 +258,17 @@ Nova classe `OfflineLibraryRefreshService`: processScope do Application graph, M
 ## Lote A P0-03D validado — 05/12/2026
 
 Tecnologias e decisões validadas: Kotlin, CoroutineScope/SupervisorJob process-scoped, Mutex, StateFlow, Dispatchers.IO, WorkManager, Application Graph manual, Media3 existente preservado sem novo Player/MediaSession. Worker compartilha OfflineLibraryRefreshService; refreshResult fornece contagem de expirados e snapshot. Readiness e ACK protegidos; falha não confirma sucesso; waiter cancelado não cancela operação de processo. Testes API35 88 instrumentados +191 unitários, 279/279. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. Próxima tecnologia a avaliar no Lote B: SAF OpenDocument + grant persistível, ContentResolver streaming, persistência e recuperação. Não usar API paga/root/Shizuku.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### Registro — P0-03D A validado, B/C/D e prévia DeX
+
+**Confirmado no GitHub:** PR #20 draft, head c4896501dc31ddde515871a852c3291b59e9a819, CI #47551640067 SUCCESS 279/279, APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770, ABIs arm64-v8a/armeabi-v7a/x86/x86_64. Lote A validado tecnicamente sem merge.
+
+**Próximo B (plano, não implementação aprovada):** SaveRequestOffline/ImportRequestOffline process-scoped, streaming HTTPS limitado, redirects seguros, MIME sniff, SHA-256, TTL 7/14/30, persistência atômica, recuperação, idempotência, preservação de metadados/pedido original, SAF grant persistível com falha explícita, StateFlow snapshot, único OfflineRequestStore. Usuário ainda precisa autorizar início do código, conforme gate no desenho.
+
+**C/D (propostas já documentadas):** C RemoveOfflineCopy; D PlayOfflineCopy. Não criar ExoPlayer/MediaSession adicionais; gateway deve controlar a única LocalAudioService/MediaSession existente. Não converter streams do YouTube em downloads offline.
+
+**Prévia de desktop DeX:** mockup com ondas suavizadas azul-claro/verde-água, dock, navegação de funções e área de projeção. Direção de design pendente de aprovação do usuário. Não representa funcionalidade implementada. Preservar limites: API26+ Activity em display secundário elegível; API23–25 Presentation ligada ao host; suporte de saída vídeo depende do hardware e do adaptador.
