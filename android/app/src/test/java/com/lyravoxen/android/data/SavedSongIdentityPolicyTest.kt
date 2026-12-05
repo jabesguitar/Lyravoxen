@@ -38,4 +38,14 @@ class SavedSongIdentityPolicyTest {
         assertEquals("song-a", SavedSongIdentityPolicy.afterSongDeleted("song-a", "song-b"))
     }
 
+    @Test
+    fun saveCompletionAppliesToSameDraftGeneration() {
+        assertEquals(true, SavedSongIdentityPolicy.shouldApplySaveCompletion(4, 4))
+    }
+
+    @Test
+    fun saveCompletionDoesNotReplaceNewerDraftAfterUserSwitchesSongs() {
+        assertEquals(false, SavedSongIdentityPolicy.shouldApplySaveCompletion(4, 5))
+    }
+
 }

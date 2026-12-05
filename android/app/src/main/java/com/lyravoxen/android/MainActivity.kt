@@ -200,6 +200,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var projectedText by rememberSaveable { mutableStateOf("A prévia local aparecerá aqui") }
     var savedSongs by remember { mutableStateOf(emptyList<SavedSong>()) }
     var editingSavedSongId by rememberSaveable { mutableStateOf<String?>(null) }
+    var songDraftGeneration by remember { mutableIntStateOf(0) }
+    var isSavingSong by remember { mutableStateOf(false) }
     var preparedNextSongs by remember { mutableStateOf(emptyList<PreparedNextSong>()) }
     var busy by remember { mutableStateOf(false) }
     var bibleBooks by remember { mutableStateOf(emptyList<BibleBookItem>()) }
@@ -613,6 +615,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         scope.launch { settingsRepository.updateLocalAudioPlaybackSettings(audioAutoAdvance, audioRepeatMode) }
     }
     fun loadSavedSong(song: SavedSong) {
+        songDraftGeneration += 1
         editingSavedSongId = song.id
         title = song.title
         artist = song.artist
@@ -648,6 +651,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun startNewSong() {
+        songDraftGeneration += 1
         editingSavedSongId = null
         title = ""
         artist = ""
@@ -1204,9 +1208,17 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun saveSong(audioUris: String) {
+        if (isSavingSong) {
+            remoteStatus = "Aguarde a gravação atual terminar antes de salvar outra música."
+            return
+        }
+        val generationAtStart = songDraftGeneration
         val id = SavedSongIdentityPolicy.resolve(editingSavedSongId, extractVideoId(url), System.currentTimeMillis())
+        // Reserve the stable ID synchronously so rapid taps cannot create timestamp-based duplicates.
+        editingSavedSongId = id
+        isSavingSong = true
         scope.launch {
-            runCatching {
+            val result = runCatching {
                 store.save(
                     SavedSong(
                         id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author,
@@ -1217,12 +1229,18 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                 )
                 store.all()
             }
-                .onSuccess { refreshedSongs ->
+            result.onSuccess { refreshedSongs ->
+                savedSongs = refreshedSongs
+                if (songDraftGeneration == generationAtStart) {
                     editingSavedSongId = id
-                    savedSongs = refreshedSongs
                     remoteStatus = "Música salva na biblioteca local."
                 }
-                .onFailure { remoteStatus = "Falha ao salvar música: ${it.message}" }
+            }.onFailure { error ->
+                if (songDraftGeneration == generationAtStart) {
+                    remoteStatus = "Falha ao salvar música: ${error.message}"
+                }
+            }
+            isSavingSong = false
         }
     }
     fun enqueuePreparedNextSong(songTitle: String, songArtist: String, videoUrl: String) {
@@ -1265,7 +1283,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     }
 
     fun loadPreparedNextSong(song: PreparedNextSong) {
+        songDraftGeneration += 1
         editingSavedSongId = SavedSongIdentityPolicy.afterPreparedNextSongLoaded()
+        libraryFolder = ""
         title = song.title
         artist = song.artist
         author = ""
