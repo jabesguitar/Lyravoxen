@@ -1336,3 +1336,15 @@ P0-03D Lote A está implementado em PR draft #20, branch `draft/android-p0-03d-o
 ## P0-03D Lote A concluído tecnicamente — 05/12/2026
 
 Serviço process-scoped de refresh e integração WorkManager validados no PR draft #20, SHA c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067, 279/279. APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770. PR não foi mesclado; sem hardware test. Próxima frente preparada: Lote B Save/Import Offline, aguardando autorização explícita. Lotes C/D preparados em docs específicos.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### P0-03D — status atualizado em 05/12/2026
+
+- Lote A RefreshOfflineLibrary: implementação validada no PR #20 (draft), SHA c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 279/279, APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770, quatro ABIs.
+- Lote B Save/Import Offline: desenho test-first pronto; execução de código depende de autorização explícita. Escopo inclui HTTPS redirect validation, bounded streaming, MIME/sniff, hash, TTL, atomic writes/recovery, idempotence, original request preservation, SAF persistable grant, process-scoped operation, StateFlow snapshot e um store singleton.
+- Lote C RemoveOfflineCopy: preparar remoção segura com proteção de mídia em reprodução; somente Media3/MediaSession existente.
+- Lote D PlayOfflineCopy: preparar playback por gateway da sessão existente; sem criar player/session adicional.
+- P0-03D é hardening arquitetural e não gera progresso funcional percentual sem peso previamente definido.
