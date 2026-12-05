@@ -2604,13 +2604,8 @@ private fun HelpScreen(
                         frameHealth = frameHealthSnapshotProvider(),
                         processExits = exits
                     )
-                    withContext(Dispatchers.IO) {
-                        val output = context.contentResolver.openOutputStream(uri, "w")
-                            ?: throw java.io.IOException("Não foi possível abrir o destino selecionado.")
-                        output.use { stream ->
-                            stream.write(safeReport.toByteArray(Charsets.UTF_8))
-                            stream.flush()
-                        }
+                    com.lyravoxen.android.data.AndroidSupportDiagnosticsWriter.write(safeReport) {
+                        context.contentResolver.openOutputStream(uri, "w")
                     }
                     supportExportStatus = "Relatório exportado com segurança."
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
