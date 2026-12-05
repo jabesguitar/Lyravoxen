@@ -820,3 +820,9 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## Checkpoint 04/12/2026 — Remote Control externo e lifecycle
+- Remote Control externo / DEX-030 validado em #411: 139 unitários + 60 instrumentados = 199/199; APK do mesmo SHA gerado e hash conferido. Funcionalidade aceita; não confundir com a linha P1-08 Metadados da tabela principal.
+- Desktop externo: #416 ainda falhou em um teste de lifecycle por comparar a sessão ativa (display ID 3) com o primeiro display enumerado (ID 2). #417 corrige o teste para seguir o ID efetivamente selecionado pelo controller. Até #417 concluir, lifecycle do display externo permanece sob validação; sem homologação física.
+- P1-03 (cues locais/antecipação) e P1-04 (restauração de fila) pré-registrados, ainda sem crédito funcional ou validação CI.

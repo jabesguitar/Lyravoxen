@@ -898,3 +898,14 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - Manter P0-03/P0-04 (independência, elegibilidade, recuperação, modo/densidade/hot-plug do display externo) na lista de bloqueadores. Não inventar peso numérico onde a métrica não o pré-registrou.
 - Não recontar P1-06, DesktopRepository, P0-05, P0-06 ou P1-07 já validados antes desta conversa.
 - Meta fixa: +5,00 p.p. líquidos e validados por conversa; continuar além dela sempre que houver capacidade. Atualizar estes oito documentos em cada checkpoint relevante e deixar novo comando integral de retomada.
+
+
+## Novos cenários preparados — não executados até CI do lote
+- LYRIC-TIMING-01: normalizar tempos por quantidade de blocos e preservar slots não marcados.
+- LYRIC-TIMING-02: selecionar o último cue aplicável ao relógio real do MediaController.
+- LYRIC-TIMING-03: aplicar antecipação 0–3 s somente à posição efetiva de exibição, sem regravar timestamps.
+- LYRIC-STORE-01: salvar/recarregar cues e antecipação; ler registros legados sem esses campos como lista vazia e offset zero.
+- AUDIO-RESTORE-01: restaurar fila ordenada, índice e posição; retomar somente quando a faixa persistida ainda existe e estava tocando.
+- AUDIO-RESTORE-02: fila vazia ou faixa removida resulta em plano nulo/fallback seguro, sem autoplay incorreto.
+- DISPLAY-LIFECYCLE-01: após abrir desktop externo, seguir o display ID real da Activity/controller, não o primeiro display da categoria.
+- Esses testes estão preparados em blobs, ainda não integrados à branch; não marcar como executados até relatório XML da CI.

@@ -59,3 +59,11 @@ Envie: modelo do celular, versão Android/One UI, modelo do dock/monitor, se uso
 ## Atualização de teste — responsividade e teclado
 
 O CI #81 passou com o novo modo compacto do desktop externo. Durante o teste, comparar 4:3 e 16:9, 720p e 1080p, incluindo escala de densidade diferente; verificar se a barra inferior, player, menu lateral e letra não se sobrepõem. Com teclado, setas simples devem mover foco entre controles; Ctrl+Setas e PageUp/PageDown devem avançar/retroceder blocos. Teclas multimídia controlam a fila de áudio.
+
+
+## Checklist de display externo — atualização 04/12/2026
+- [x] Identificar no relatório #416 a divergência entre display ativo ID 3 e ID esperado pelo teste ID 2.
+- [x] Corrigir o teste para capturar `ExternalDesktopSessionStore.activeDisplayId` depois da abertura e acompanhar esse display real (commit `02c89bc3aa5332eab4e0c64cd5572d408af2a4ba`).
+- [ ] Aguardar CI #417, run `47459288843`, e confirmar instrumentação completa sem falhas.
+- [ ] Testar hot-plug real, HDMI/DP Alt Mode, sleep/wake, mudança de resolução/densidade e teclado/mouse nos aparelhos físicos suportados.
+- Observação: emulador e teste de software não comprovam compatibilidade física universal.
