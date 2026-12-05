@@ -1141,10 +1141,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            val completed = desktopCommandConsumer.consumeNext { command ->
-                when (command) {
+    LaunchedEffect(appGraph.desktopCommandCoordinator) {
+        appGraph.desktopCommandCoordinator.pendingCommands.collect { pending ->
+            try {
+                val operation = when (val command = pending.command) {
                     is ExternalDesktopCommand.OpenRequest ->
                         requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
                             ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
@@ -1169,8 +1169,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     is ExternalDesktopCommand.SelectBibleVersion -> selectBibleVersion(command.versionId)
                     is ExternalDesktopCommand.RemoteControl -> sendRemote(command.action)
                 }
+                pending.respond(operation)
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                requestStatus = "Comando externo não concluído; será tentado novamente. ${error.message ?: "erro desconhecido"}"
+                pending.fail(error)
             }
-            if (!completed) delay(500L)
         }
     }
 

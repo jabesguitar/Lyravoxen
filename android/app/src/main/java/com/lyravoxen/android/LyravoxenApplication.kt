@@ -14,5 +14,6 @@ class LyravoxenApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = LyravoxenAppGraph(applicationContext)
+        graph.desktopCommandCoordinator.start()
     }
 }

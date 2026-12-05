@@ -1,6 +1,9 @@
 package com.lyravoxen.android.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
 
 /**
@@ -28,6 +31,11 @@ class LyravoxenAppGraph(context: Context) {
     val desktopCommandReadiness by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { ExternalDesktopCommandReadiness() }
     val desktopCommandConsumer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         ExternalDesktopCommandConsumer(desktopCommandReadiness)
+    }
+    private val processJob = SupervisorJob()
+    private val processScope = CoroutineScope(processJob + Dispatchers.Default)
+    val desktopCommandCoordinator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        DesktopCommandCoordinator(desktopCommandReadiness, processScope)
     }
     val requestSyncMutex = Mutex()
 }
