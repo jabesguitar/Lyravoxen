@@ -62,3 +62,8 @@ Após cada run, atualizar esta fila, docs/ANDROID_CHECKPOINT_ATUAL.md, docs/ANDR
 - Métrica: global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03C não tem peso funcional pré-registrado e não gera pontos.
 - Comando de retomada completo: `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md`.
 - Esta atualização prevalece sobre linhas históricas anteriores que ainda marcavam #47547228903 como IN_PROGRESS.
+
+
+## HEAD documental e situação de execução — 05/12/2026
+
+HEAD documental antes deste registro: `6116390db5e82ede4e3ad486aea32211a9578f42`. Foram atualizados checkpoint, ledger, comando, métrica, roadmap, plano de testes, build index, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md; criados o registro de sessão e inventário P0-03D. Os commits são apenas documentação, sem crédito funcional. A consulta Actions após as atualizações não mostrou novo run disparado pelos commits docs-only. PR #19 continua SUCCESS no SHA de código 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; PRs #15/#17/#18/#19 permanecem drafts. O HEAD desta branch deve sempre ser consultado novamente no início da próxima sessão.
