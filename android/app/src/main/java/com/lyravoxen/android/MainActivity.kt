@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.os.Bundle
 import android.provider.Settings
+import android.view.InputDevice
 import android.util.Log
 import android.os.StrictMode
 import android.content.pm.ApplicationInfo
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1596,7 +1599,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onNewSong = { startNewSong() },
                                  onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
                                  onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
-                                 backupStatus = libraryBackupStatus
+                                 backupStatus = libraryBackupStatus,
+                                 connectedInputDevices = connectedInputDevices
                             
                             )
                         }
@@ -2039,7 +2043,8 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
     libraryFolder: String = "",
     onLibraryFolderChange: (String) -> Unit = {},
-    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "") {
+    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "",
+    connectedInputDevices: List<ExternalInputDevice> = emptyList()) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
@@ -2772,7 +2777,7 @@ private fun PhoneInputControllerPanel(
                 .pointerInput(mode, focusedSection) {
                     var totalX = 0f
                     var totalY = 0f
-                    androidx.compose.foundation.gestures.detectDragGestures(
+                    detectDragGestures(
                         onDragEnd = {
                             when (TouchpadGesturePolicy.resolve(totalX, totalY)) {
                                 TouchpadGesturePolicy.Action.NEXT_SECTION -> focusedSection = (focusedSection + 1) % sections.size
