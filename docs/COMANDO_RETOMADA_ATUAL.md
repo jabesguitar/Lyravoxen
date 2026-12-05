@@ -226,3 +226,12 @@ Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (
 - CI #446 APK completo: https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014715
 - API36 Thermal Guardian: https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014906
 - Ambas estavam IN_PROGRESS na etapa de compilação. Não enviar código nem cancelar. Enquanto aguardam, continuar revisão do P2-11 e matriz P2-05B; após concluir, auditar cada run/artifact e avançar.
+
+
+## Atualização de retomada — 05/12/2026
+
+- #446 run 47536014715 SUCCESS: SHA `68e69510cef231c56919236535dcf4da5fdd669e`, 188 unit + 81 instrumentados API35 = 269/269. APK 17.732.041 bytes, SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`, quatro ABIs.
+- API36 #1 run 47536014906 SUCCESS: 4/4 instrumentados Android 16/API36. Não afirmar cobertura de hardware OEM físico.
+- PR draft #15: `https://github.com/jabesguitar/Lyravoxen/pull/15`; branch `draft/android-p2-11-diagnostics-export-2026-12-05`; head `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`; CI PR #47536818016 estava IN_PROGRESS. Não atualizar essa branch até o run encerrar. Não mesclar sem revisão/consentimento.
+- HEAD documental da feature antes deste registro: `64a15e7f92cd110f42026ca83243f0ee9f902267`.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P2-05B aguarda aprovação explícita; P2-11 sem peso/crédito.
