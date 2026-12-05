@@ -13,6 +13,7 @@ class DesktopCapabilityReportTest {
             model = "Phone",
             secondaryActivities = CapabilityStatus.SUPPORTED,
             secondaryActivityLaunch = CapabilityStatus.UNKNOWN,
+            secondaryHomeManifestEntry = CapabilityStatus.SUPPORTED,
             secondaryHomeResolution = CapabilityStatus.UNKNOWN,
             eligibleExternalDisplays = 1,
             physicalKeyboardCount = 1,
