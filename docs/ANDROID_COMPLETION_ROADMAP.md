@@ -1258,3 +1258,8 @@ Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. G
 ## P2-11 — implementação preliminar em PR draft (05/12/2026)
 
 O candidato está agora implementado preliminarmente em branch isolada e PR draft #15. Ver `docs/ANDROID_P2_11_DIAGNOSTICS_EXPORT_DRAFT.md` nessa branch para arquitetura, allow-list e matriz de aceitação. Aguardam-se CI #47536818016, testes SAF reais de cancelamento/destino inválido/falha de escrita/JSON íntegro e revisão de privacidade. Não há peso pré-registrado nem crédito; não integrar sem aprovação do usuário.
+
+
+## Auditoria — PreparedNextSongStore já endurecido (05/12/2026)
+
+O código validado em `68e69510cef231c56919236535dcf4da5fdd669e` já contém leitura estrita e bloqueio de mutações em caso de corrupção em `PreparedNextSongStore.kt`. A CI #446 executou os quatro testes instrumentados da classe `PreparedNextSongStoreInstrumentedTest`, todos aprovados: persistência/ordem, corrupção sem mutação e preservação byte a byte, duplicidade/raiz inválida e compatibilidade legada. Não recriar este lote. Sem peso pré-registrado e sem crédito funcional até revisão explícita da métrica.
