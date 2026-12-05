@@ -252,12 +252,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var requestStatus by remember { mutableStateOf("Carregando configuração segura de pedidos…") }
     var requestBusy by remember { mutableStateOf(false) }
     var projectionStatus by remember { mutableStateOf("Tela externa ainda não aberta.") }
+    fun applyOfflineSnapshot(snapshot: com.lyravoxen.android.data.OfflineLibrarySnapshot) {
+        offlineCopies = snapshot.copies
+        offlineUnavailableIds = snapshot.unavailableIds
+        offlineStorageWarning = snapshot.storageWarning.orEmpty()
+    }
     LaunchedEffect(offlineLibraryRefreshService) {
-        offlineLibraryRefreshService.snapshots.collect { snapshot ->
-            offlineCopies = snapshot.copies
-            offlineUnavailableIds = snapshot.unavailableIds
-            offlineStorageWarning = snapshot.storageWarning.orEmpty()
-        }
+        offlineLibraryRefreshService.snapshots.collect { snapshot -> applyOfflineSnapshot(snapshot) }
     }
     LaunchedEffect(selected, title, artist, author, lyrics, projectedText, remoteStatus) {
         val section = runCatching { Workspace.valueOf(selected).label }.getOrDefault("Ao vivo")
@@ -1055,7 +1056,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         try {
             // The service owns the actual work in the Application process scope. This UI Job only
             // waits for the result so the command coordinator ACKs after a confirmed refresh.
-            offlineLibraryRefreshService.refresh()
+            applyOfflineSnapshot(offlineLibraryRefreshService.refresh())
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             offlineStorageWarning = offlineLibraryRefreshService.snapshots.value.storageWarning
@@ -1191,7 +1192,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         while (!offlineLoaded) {
             try {
                 // Readiness is released only after a process-owned strict refresh succeeds.
-                offlineLibraryRefreshService.refresh()
+                val snapshot = offlineLibraryRefreshService.refresh()
+                applyOfflineSnapshot(snapshot)
                 desktopCommandReadiness.markOfflineReady()
                 offlineLoaded = true
             } catch (error: Exception) {
