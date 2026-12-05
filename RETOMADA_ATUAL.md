@@ -3118,3 +3118,7 @@ Antes de escolher o próximo lote, consultar docs/ANDROID_EXECUTION_QUEUE.md. Es
 ## Adendo de retomada — 05/12/2026 — PR #19 SUCCESS
 
 PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f, run #47547228903 SUCCESS: 191 unit +83 instrumentados API35=274/274, zero failures/errors/skips. APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs; artifacts #15944717623/#15944252607. PR #15/#18 também verdes; PRs continuam draft. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P0-03D não aprovado; P2-05B aguarda aprovação. Comando completo e inventário: docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md e docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md. Este adendo prevalece sobre status históricos que marcam #19 em execução.
+
+## Atualização de continuidade — 05/12/2026 — P0-03C SUCCESS e próximo lote preparado
+
+PR #19 run #47547228903 SUCCESS 274/274; APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P1-03/P1-04/P1-05/P2-06/P2-05A já foram aceitos/creditados; não recontar. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03D Lote A possui matriz de testes publicada, mas aguarda aprovação explícita para código. P2-05B também aguarda aprovação. Novo comando em docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md.
