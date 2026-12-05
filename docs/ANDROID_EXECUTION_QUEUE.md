@@ -348,3 +348,10 @@ Prioridade técnica adicional: avaliar Activity `CATEGORY_SECONDARY_HOME` para o
 - Teste instrumentado de Manifest cobre descoberta/target/exported/launchMode/isolamento do HOME primário.
 - Documento de spike: `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`.
 - Aguardar CI, emulador secundário com system decorations e aparelhos físicos antes de expandir.
+
+## Trabalho DEX-PLATFORM-0b — branch independente (05/12/2026)
+- Branch `feature/android-dex-platform-0b-capabilities`, iniciada a partir do HEAD validado da PR22 `d4d69c11dd0aa6318519f240f850396840e7d094`; PR21/22 não foram alteradas.
+- Adicionados DesktopCapabilityReport / DesktopCapabilityPolicy, reader baseado em DisplayManager, manifest SECONDARY_HOME read-only, preflight de Activity por display (API29+) e contagem de teclado/mouse/touchpad/gamepad/stylus.
+- Reutiliza ExternalDisplayCapabilitiesReader e ExternalInputDeviceMonitor; classificação de gamepad/caneta adicionada sem polling. Mantém minSdk23/targetSdk35.
+- Testes criados para backend fallback e relatório local/privacidade; aguardando compile/CI. Não creditar progresso funcional ainda.
+- Arquivo de plano: `docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md`.
