@@ -152,7 +152,12 @@ class ExternalDesktopControllerInstrumentedTest {
                 awaitExternalSurface(controller, instrumentation) { opened -> opened }
             )
 
-            val activityPath = ExternalDesktopSessionStore.activeDisplayId != null
+            val activeExternalDisplayId = ExternalDesktopSessionStore.activeDisplayId
+            val activityPath = activeExternalDisplayId != null
+            // The controller may select a different presentation display than the first
+            // display returned by DISPLAY_CATEGORY_PRESENTATION. Follow the Activity's
+            // actual display ID, not an assumed first entry.
+            val expectedExternalDisplayId = activeExternalDisplayId ?: testDisplayId
             if (activityPath) {
                 assertTrue(
                     "External Activity did not start frame monitoring",
@@ -168,10 +173,10 @@ class ExternalDesktopControllerInstrumentedTest {
             }
             if (activityPath) {
                 val lifecycleSettled = awaitCondition(timeoutMs = 3_000) {
-                    val liveDisplay = displayManager.getDisplay(testDisplayId)
+                    val liveDisplay = displayManager.getDisplay(expectedExternalDisplayId)
                     val displayLost = liveDisplay == null || !liveDisplay.isValid ||
                         liveDisplay.state != android.view.Display.STATE_ON
-                    ExternalDesktopSessionStore.activeDisplayId == testDisplayId || displayLost
+                    ExternalDesktopSessionStore.activeDisplayId == expectedExternalDisplayId || displayLost
                 }
                 assertTrue("External Activity/display lifecycle did not settle after host backgrounding", lifecycleSettled)
                 val liveDisplay = displayManager.getDisplay(testDisplayId)
@@ -186,7 +191,7 @@ class ExternalDesktopControllerInstrumentedTest {
                     assertTrue(
                         "External Activity session was not released after the simulated display disappeared " +
                             "(activeDisplay=${ExternalDesktopSessionStore.activeDisplayId}, " +
-                            "frameMonitoring=${ExternalDesktopSessionStore.frameMonitoringActive}, expectedDisplay=$testDisplayId)",
+                            "frameMonitoring=${ExternalDesktopSessionStore.frameMonitoringActive}, expectedDisplay=$expectedExternalDisplayId)",
                         awaitCondition(timeoutMs = 3_000) {
                             ExternalDesktopSessionStore.activeDisplayId == null &&
                                 !ExternalDesktopSessionStore.frameMonitoringActive
