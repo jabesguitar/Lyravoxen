@@ -30,7 +30,8 @@ class OfflineLibraryRefreshServiceInstrumentedTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun cancellingActivityWaiterDoesNotCancelProcessOwnedRefresh() = runBlocking {
+    fun cancellingActivityWaiterDoesNotCancelProcessOwnedRefresh() {
+        runBlocking {
         val root = File(context.filesDir, "offline-requests")
         root.deleteRecursively()
         val enteredIo = CountDownLatch(1)
@@ -75,10 +76,12 @@ class OfflineLibraryRefreshServiceInstrumentedTest {
             processScope.cancel()
             root.deleteRecursively()
         }
+        }
     }
 
     @Test
-    fun failedCatalogRefreshPreservesLastKnownGoodSnapshotAndPublishesWarning() = runBlocking {
+    fun failedCatalogRefreshPreservesLastKnownGoodSnapshotAndPublishesWarning() {
+        runBlocking {
         val root = File(context.filesDir, "offline-requests")
         root.deleteRecursively()
         val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -102,6 +105,7 @@ class OfflineLibraryRefreshServiceInstrumentedTest {
         } finally {
             processScope.cancel()
             root.deleteRecursively()
+        }
         }
     }
 }
