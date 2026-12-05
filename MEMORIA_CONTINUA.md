@@ -4304,3 +4304,8 @@ PR #19 / run #47547228903 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f SUCCESS
 ## Registro cronológico — 05/12/2026 — revisão do backlog
 
 P0-03C run #47547228903 SUCCESS 274/274; APK SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P1-03 e P1-04 já aceitos/creditados na CI #421; P1-05/P2-06/P2-05A também aceitos. Não reimplementar/recontar. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Próximo candidato P0-03D Lote A RefreshOfflineLibrary, documentado em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, ainda não aprovado para implementação. P2-05B aguarda autorização.
+
+
+## Registro cronológico — P0-03D Lote A aplicado — 05/12/2026
+
+PR #20 draft, branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`. Código novo: OfflineLibraryRefreshService process-scoped, StateFlow, Mutex, Dispatchers.IO, refreshStrict atômico, readiness e ACK sem sucesso falso. Testes de Activity recreation, concorrência, cancelamento do waiter, catálogo corrompido e instalação nova. CI #47549603262 em andamento para head atual; #47549593424 em andamento para SHA anterior. Sem crédito funcional até validação. Lote B Save/Import: plano de teste em docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md, sem implementação.
