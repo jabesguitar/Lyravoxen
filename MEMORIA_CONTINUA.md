@@ -3855,3 +3855,14 @@ Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais 
 - **P2-06 pastas permanece 0,00 crédito** apesar de filtro/persistência passarem: auditoria encontrou que salvar música local sem URL após carregar pode criar ID novo e duplicar registro. Corrigir `editingSavedSongId`, oferecer ação explícita de nova música e testar edição com/sem URL antes de creditar +1,00.
 - **P2-05A backup/restore permanece 0,00**: codec JSON v1 e cinco unitários existem; falta integração segura no store, SAF e testes. Leitura permissiva atual precisa ser eliminada de todos os caminhos de mutação (`all/save/delete/mergeBackup`) ou substituída por erro explícito; JSON local corrompido não pode virar lista vazia nem ser sobrescrito.
 - Endurecimento adicional pendente: `PreparedNextSongStore.readAll()` também usa fallback `emptyList()` em mutações; criar leitura estrita e testes de preservação bruta em lote posterior, sem misturar com a CI já concluída.
+
+
+
+
+## Continuidade 05/12/2026 — CI #437 e CI #438
+CI #437 SUCCESS (run 47527424315, SHA 9a12ade710e89c0f5585eda660916b5553b65ec7): 172 unitários + 68 instrumentados = 240/240. APK 17.715.672 bytes, SHA-256 2c0fffb05c59efde0ce539da4d6cbacf70ca7cbd2a60ca56b4e525fede2be76f. Artefato ID 15936066592; relatórios ID 15936226159.
+CI #438 (run 47528324754, SHA a2b87a3e51ca87e9d8866a18194b4743696bd2f9) valida reserva síncrona de ID, trava de save concorrente, geração do rascunho para descartar callbacks obsoletos e limpeza de pasta ao carregar item preparado. No momento do registro, QUEUED; aguardar antes de novo código.
+Risco de áudio ainda não resolvido: localAudioUris é usado como fila Media3 e também como SavedSong.audioUris; evitar herança entre músicas sem apagar fila global/arquivos ou interromper reprodução sem decisão arquitetural.
+P2-05A: LibraryBackupCodec JSON v1 e cinco testes existem; AndroidLibraryStore.readAll ainda usa fallback emptyList permissivo. Próximo lote deve implementar readAllStrict, exportBackup/mergeBackup, preservação byte a byte do JSON corrompido e SAF CreateDocument/OpenDocument com testes completos. Empate de timestamp preserva local. PreparedNextSongStore permissivo fica em lote separado.
+Global oficial 59,75%; crédito desta conversa 0,00 p.p. até novo pacote funcional aprovado. Meta mínima desta conversa +5,00 p.p. reais; não creditar planejamento, documentação ou CI parcial.
+Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.md e docs/COMANDO_RETOMADA_ATUAL.md.

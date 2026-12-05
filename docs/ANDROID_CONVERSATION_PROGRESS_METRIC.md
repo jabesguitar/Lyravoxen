@@ -856,3 +856,14 @@ Trabalhar em lotes duplos sempre que duas tarefas relacionadas puderem avançar 
 Run https://github.com/jabesguitar/Lyravoxen/actions/runs/47522971285 — SUCCESS, SHA `8fb263225ab13ddbdd81bfe591d6b79596be2a48`. XMLs confirm 165/165 unitários (31 suítes) e 65/65 instrumentados (16 suítes), total 230/230 PASS, 0 failures/errors/skipped. `NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands` passou. APK artifact `15934850109`, ZIP 17.004.000 bytes, ZIP SHA-256 `a8f94bc36d2db6efdd2cffcdcd25422eea84dce2104e1e7aef77825182d53f46`; APK `app-debug.apk` 17.699.274 bytes, SHA-256 `b78b84206ddb8785190682e2c43eb8d8c8a423108c33afa3b36ecfbca1b6a0ec`. Reports artifact `15934895099`, 554.220 bytes, SHA-256 `8211cd0cc0e6725145f2fb5094f41c79e9ba0865d45bf25c2d4e1961f96ec227`.
 
 **P1-05 aprovado: +1,50 p.p.** Progresso global atualizado 58,25% -> **59,75%**. Crédito da conversa 4,50 -> **6,00 p.p.**, meta mínima +5,00 cumprida e superada em +1,00. P2-06 ainda 0,00 por lacuna de identidade ao editar música sem URL (pode duplicar); manter +1,00 potencial até `editingSavedSongId`, ação Nova música e teste instrumentado. P2-05A permanece 0,00; faltam merge seguro no store, SAF CreateDocument/OpenDocument e instrumentação. Não creditar documentação/planejamento.
+
+
+
+
+## Continuidade 05/12/2026 — CI #437 e CI #438
+CI #437 SUCCESS (run 47527424315, SHA 9a12ade710e89c0f5585eda660916b5553b65ec7): 172 unitários + 68 instrumentados = 240/240. APK 17.715.672 bytes, SHA-256 2c0fffb05c59efde0ce539da4d6cbacf70ca7cbd2a60ca56b4e525fede2be76f. Artefato ID 15936066592; relatórios ID 15936226159.
+CI #438 (run 47528324754, SHA a2b87a3e51ca87e9d8866a18194b4743696bd2f9) valida reserva síncrona de ID, trava de save concorrente, geração do rascunho para descartar callbacks obsoletos e limpeza de pasta ao carregar item preparado. No momento do registro, QUEUED; aguardar antes de novo código.
+Risco de áudio ainda não resolvido: localAudioUris é usado como fila Media3 e também como SavedSong.audioUris; evitar herança entre músicas sem apagar fila global/arquivos ou interromper reprodução sem decisão arquitetural.
+P2-05A: LibraryBackupCodec JSON v1 e cinco testes existem; AndroidLibraryStore.readAll ainda usa fallback emptyList permissivo. Próximo lote deve implementar readAllStrict, exportBackup/mergeBackup, preservação byte a byte do JSON corrompido e SAF CreateDocument/OpenDocument com testes completos. Empate de timestamp preserva local. PreparedNextSongStore permissivo fica em lote separado.
+Global oficial 59,75%; crédito desta conversa 0,00 p.p. até novo pacote funcional aprovado. Meta mínima desta conversa +5,00 p.p. reais; não creditar planejamento, documentação ou CI parcial.
+Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.md e docs/COMANDO_RETOMADA_ATUAL.md.
