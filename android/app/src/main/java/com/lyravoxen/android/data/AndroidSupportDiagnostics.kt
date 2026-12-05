@@ -13,6 +13,9 @@ import org.json.JSONObject
 internal object AndroidSupportDiagnostics {
     const val SCHEMA_VERSION = 1
 
+    private fun safeLabel(value: String, maxLength: Int): String =
+        value.filter { it.code >= 0x20 && it.code != 0x7f }.take(maxLength)
+
     fun createReport(
         displayReportJson: String,
         power: DevicePowerSnapshot,
@@ -29,10 +32,10 @@ internal object AndroidSupportDiagnostics {
             safeDisplays.put(
                 JSONObject()
                     .put("displayId", display.optInt("displayId", -1))
-                    .put("state", display.optString("state", "unknown"))
+                    .put("state", safeLabel(display.optString("state", "unknown"), 40))
                     .put("valid", display.optBoolean("valid", false))
-                    .put("category", display.optString("category", "unknown"))
-                    .put("presentationCategory", display.optString("presentationCategory", "unknown"))
+                    .put("category", safeLabel(display.optString("category", "unknown"), 40))
+                    .put("presentationCategory", safeLabel(display.optString("presentationCategory", "unknown"), 40))
                     .put("widthPixels", display.optInt("widthPixels", 0).coerceAtLeast(0))
                     .put("heightPixels", display.optInt("heightPixels", 0).coerceAtLeast(0))
                     .put("densityDpi", display.optInt("densityDpi", 0).coerceAtLeast(0))
@@ -47,7 +50,7 @@ internal object AndroidSupportDiagnostics {
             safeExits.put(
                 JSONObject()
                     .put("timestampMs", exit.timestampMs.coerceAtLeast(0L))
-                    .put("reason", exit.reasonLabel.take(48))
+                    .put("reason", ProcessExitDiagnostics.reasonLabel(exit.reasonCode))
                     .put("status", exit.status)
                     .put("pssKb", exit.pssKb.coerceAtLeast(0L))
                     .put("rssKb", exit.rssKb.coerceAtLeast(0L))
@@ -69,10 +72,10 @@ internal object AndroidSupportDiagnostics {
             .put(
                 "device",
                 JSONObject()
-                    .put("manufacturer", sourceDevice.optString("manufacturer", ""))
-                    .put("brand", sourceDevice.optString("brand", ""))
-                    .put("model", sourceDevice.optString("model", ""))
-                    .put("androidRelease", sourceDevice.optString("androidRelease", ""))
+                    .put("manufacturer", safeLabel(sourceDevice.optString("manufacturer", ""), 64))
+                    .put("brand", safeLabel(sourceDevice.optString("brand", ""), 64))
+                    .put("model", safeLabel(sourceDevice.optString("model", ""), 128))
+                    .put("androidRelease", safeLabel(sourceDevice.optString("androidRelease", ""), 32))
                     .put("sdkInt", sourceDevice.optInt("sdkInt", 0))
             )
             .put(

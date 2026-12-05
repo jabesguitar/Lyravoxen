@@ -62,6 +62,8 @@ class AndroidSupportDiagnosticsTest {
 
         listOf("Moto G32", "1920", "thermalStatus", "recentProcessExits", "containsCredentials")
             .forEach { assertTrue("expected $it", report.contains(it)) }
+        assertTrue(JSONObject(report).getJSONArray("recentProcessExits")
+            .getJSONObject(0).getString("reason") == "anr")
         listOf(
             "PRIVATE_BUILD_ID",
             "PRIVATE_DEVICE_CODE",
@@ -77,6 +79,38 @@ class AndroidSupportDiagnosticsTest {
             "http://",
             "https://"
         ).forEach { assertFalse("must not export $it", report.contains(it)) }
+    }
+
+    @Test
+    fun untrustedDiagnosticLabelsAreReplacedByStableReasonCodesAndSanitized() {
+        val source = JSONObject()
+            .put("device", JSONObject()
+                .put("manufacturer", "Motorola\\nPRIVATE_TOKEN")
+                .put("brand", "motorola")
+                .put("model", "Model".repeat(80))
+                .put("androidRelease", "15")
+            )
+            .put("displays", org.json.JSONArray().put(JSONObject()
+                .put("state", "on\\nPRIVATE_IP_192.0.2.1")
+                .put("category", "secondary")
+                .put("presentationCategory", "presentation")
+            ))
+            .toString()
+        val report = JSONObject(AndroidSupportDiagnostics.createReport(
+            displayReportJson = source,
+            power = DevicePowerSnapshot(),
+            frameHealth = null,
+            processExits = listOf(ProcessExitDiagnostic(
+                1L, 4, "PRIVATE_TOKEN_AND_TRACE", 0, 0L, 0L, 100
+            ))
+        ))
+        val serialized = report.toString()
+        assertFalse(serialized.contains("PRIVATE_TOKEN"))
+        assertFalse(serialized.contains("PRIVATE_IP"))
+        assertTrue(report.getJSONObject("device").getString("manufacturer") == "MotorolaPRIVATE_TOKEN")
+        assertTrue(report.getJSONObject("device").getString("model").length <= 128)
+        assertTrue(report.getJSONArray("displays").getJSONObject(0).getString("state").length <= 40)
+        assertTrue(report.getJSONArray("recentProcessExits").getJSONObject(0).getString("reason") == "crash")
     }
 
     @Test
