@@ -4112,3 +4112,12 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - Limite de plataforma P0-03 documentado: API26+ pode manter ExternalDesktopActivity independente se FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e display elegível; API23–25 usa Presentation vinculada ao host e não deve ser descrita como sobrevivente à destruição da MainActivity. Em aparelhos sem display secundário, fallback seguro de telefone. Não inferir DP Alt Mode/HDMI/VGA/DisplayLink por USB-C. Auditoria atualizada até `9ada28300c2ae267cf72e135a773bc760656dc2f`.
 
 - Teste instrumentado de UI preparado em branch privacy-hardening: `AndroidSupportDiagnosticsUiInstrumentedTest` abre Ajuda, aciona Copiar diagnóstico seguro, lê clipboard do Android e exige schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Commit `8cbec4b3ee3329b75f904a4f7aa9d7f984b5eb5f` (branch head após docs `bb03a5f38895cf2504c98a1702922b1bf401a2d3`). Ainda não executado; aguardar CI #450 e integrar em próxima execução.
+
+
+## Registro de continuidade — P2-11 #450 aprovada / #451 ativa
+
+- #450 SUCCESS, SHA d4d7d02e39db28d552750c76ac626907f5c52594: 195 unitários +83 instrumentados API35 =278/278. APK 17.748.429 bytes, SHA-256 99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8; artifacts APK 15940797761 / reports 15940747909.
+- PR #15 head bb03a5f38895cf2504c98a1702922b1bf401a2d3, run #451 /47540358905 em andamento para testar clipboard seguro.
+- Cópia do relatório bruto foi substituída por builder allow-list; UI test lê clipboard e confirma ausência de identificadores/campos proibidos.
+- P0-03 desktop process-scoped audit branch até 9ada28300c2ae267cf72e135a773bc760656dc2f.
+- P2-11 sem peso/crédito; global 62,25%, conversa +2,50 p.p., faltam +2,50 p.p.
