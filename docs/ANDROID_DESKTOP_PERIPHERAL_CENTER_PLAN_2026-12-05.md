@@ -91,3 +91,25 @@ The user explicitly approved using the phone itself as a keyboard and touchpad f
 - PR #22 HEAD d4d69c11dd0aa6318519f240f850396840e7d094, run 47556708848 SUCCESS: 191 unit + 95 instrumented tests, zero failures/errors/skips; APK artifact 15947948272, ZIP 17,056,345 bytes, SHA256 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b.
 - PR #22 instrumented two Secondary HOME checks: alias resolution and no primary CATEGORY_HOME. Does not prove physical OEM display-home selection.
 - Both PRs remain draft and stacked; do not merge automatically.
+
+
+## Métrica separada — Lyravoxen Android Desktop Platform (05/12/2026)
+
+Para evitar confusão com a métrica global do aplicativo Android (que em registros anteriores marcava 62,25%), foi criada uma escala separada para a plataforma DeX. Ela mede somente as 10 frentes desktop desta iniciativa; não converte automaticamente testes gerais do app em progresso DeX.
+
+| Frente DeX | Peso | Estado | Crédito atual |
+|---|---:|---|---:|
+| DEX-PLATFORM-0 — external display + Secondary HOME spike | 10% | Manifest + secondary-display emulator test passed; physical OEM HOME not homologated | 5% |
+| DEX-PLATFORM-0b — capability report/fallback | 8% | Code + unit/instrumented tests added; CI in progress, no credit until green | 0% |
+| DEX-APP-1 — universal app catalog/launch lifecycle | 15% | Existing partial catalog/launch groundwork; no complete dedicated DeX gate | 0% |
+| DEX-INPUT-1 — phone touchpad + keyboard | 15% | User-approved, plan only | 0% |
+| DEX-INPUT-2 — physical input auto-detection/mode choice | 8% | Existing physical input monitor partial; UI selection and integration pending | 0% |
+| DEX-AUDIO-1 — phone audio output routing | 8% | Research/plan only; Media3 single-session restriction | 0% |
+| DEX-WINDOWS-2 — horizontal/resizable/maximize/minimize/fallback | 12% | Research/plan only | 0% |
+| DEX-SHELL-3 — taskbar/start/favorites/recents/workspaces | 10% | Existing DesktopWorkspace only partial; no complete shell gate | 0% |
+| DEX-MULTI-4 — multiple displays/hotplug/input reconnection | 7% | Partial display controller; no full multi-display certification | 0% |
+| DEX-EXT-5 — Web/PWA/Linux experimental/peripheral extensions/device matrix | 7% | Research and requirements only | 0% |
+
+**Progresso DeX estimado por entregas comprovadas: 0,5%?** Não. Para não dar falsa precisão, o DEX-PLATFORM-0 ainda não possui um conjunto de aceitação completo com peso independente aprovado; therefore the official credited percentage at this checkpoint is **0% validated completion**. The 5% entry above is a provisional scope-completion estimate within the first workstream, not an earned project credit, and must not be added. The official project completion for DeX remains **not yet rated** pending approval of this denominator. CI #22 is evidence of a manifest spike, not a complete platform deliverable.
+
+Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK and device-specific claims are independently validated. Record code status separately from percentage.
