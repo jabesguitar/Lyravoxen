@@ -2636,3 +2636,9 @@ Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`. Adicionada prova instrume
 ### Worker WorkManager compartilhando o serviço — PR #20
 
 Corrigido o bypass: Worker não cria mais OfflineRequestStore independente. Usa Application graph/OfflineLibraryRefreshService, com snapshot e contagem `expiredRemovedCount`. Testes de Worker verificam 0 na instalação nova, 1 na limpeza de expirado e snapshot atualizado. Runs #47550658081 (94add91) e #47550665793 (06a597b); head atual 6c6151cc150a85e76ed8bb46eab387a147f06b81. Ainda pendente CI integral/APK/hash.
+
+
+
+### Run #47550293541 — SUCCESS — cf803e1
+
+191 unitários +87 instrumentados API35=278/278, zero falhas/erros/skipped. APK 17.748.456 bytes; SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`; quatro ABIs. Artifact APK #15944864251, reports #15944849433. SHA antecede a integração WorkManager, logo é build intermediário e não representa o head atual PR20.
