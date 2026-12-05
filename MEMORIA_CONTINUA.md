@@ -3807,3 +3807,21 @@ Continue fazendo commits pequenos no GitHub, valide cada mudança, corrija falha
 - Moderação de pedidos: o usuário cogitou registrar IP/MAC para bloquear/desbloquear solicitações. Tratar como requisito ainda não implementado; Android moderno restringe acesso a MAC e a coleta de identificadores exige minimização, transparência e revisão de privacidade. Preferir controle por token/limite de taxa no serviço, sem rastreamento oculto.
 - Dados manuais: autor, intérprete e título devem permanecer exatamente como digitados; não substituir pelo título do vídeo.
 - Projeção: integração com Holyrics/Rollerix foi discutida historicamente, mas a meta Android atual é um modo externo próprio e independente; não modificar o app Windows nesta branch.
+
+
+## CI #432 — resultado final auditado — 05/12/2026
+
+- Run 47519519150 / workflow Android APK #432: FAILURE. Código testado: 2c6628f3d063f0e53be1df7c36cc68a2d1cda82c.
+- HEAD da branch consultado depois do run: e76ab4a6b8c14d756f7c153a70e7510338e08afc (commit documental posterior; não confundir com o SHA que foi compilado/testado).
+- Compile Android Kotlin/Compose + task testDebugUnitTest: SUCCESS. 165 unitários em 31 suítes, 0 failures, 0 errors, 0 skipped.
+- Instrumentação no emulator-5554 / Android 15: 65 testes, 64 passed, 1 failure, 0 errors, 0 skipped. Total combinado: 230 testes; 229 aprovados e 1 falhou.
+- Única falha: NextScreenInstrumentedTest.localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands, NextScreenInstrumentedTest.kt:63. Assertion: TestTag prepared-next-move-down-0 is not displayed.
+- Teste de desktop externo ExternalDesktopControllerInstrumentedTest.externalDesktopFollowsSecondaryDisplayAndHostLifecycle PASSOU. AndroidLibraryStoreInstrumentedTest (2), AndroidPowerMonitorInstrumentedTest e demais suítes instrumentadas também passaram.
+- Diagnóstico provável: NextScreen em MainActivity.kt constrói Column.verticalScroll externo, Card da fila e LazyColumn interna com heightIn(max=260.dp/310.dp). O teste rola o cabeçalho externo e depois performScrollTo no botão filho; isso não garante exposição do item no viewport da LazyColumn aninhada. Falta controle explícito/sincronização da rolagem interna.
+- Correção NÃO aplicada nesta sessão. Clone direto falhou por DNS/network indisponível para github.com; APIs GitHub foram usadas para leitura. Não afirmar implementação ou push.
+- Preservar assertions de visibilidade, habilitação, clique e resultado Pair(0,1). Próxima correção deve usar LazyListState/semantics scroll interno ou remover scroll aninhado de forma estrutural; escolher após revisão e compilação.
+- Reports artifact ID 15932618858; ZIP 436799 bytes; SHA-256 ZIP verificado localmente c7ba760059f42786104b43586c9ee5e3fb9f4922ce5c14777277d4f610a576a8. APK artifact não foi criado; steps Generate debug APK e Upload APK = skipped.
+- CI #432: https://github.com/jabesguitar/Lyravoxen/actions/runs/47519519150.
+- Não creditar progresso funcional por #432. Progresso permanece 58,25%; crédito previamente acumulado nesta conversa +4,50 p.p.; faltam +0,50 p.p. reais para a meta mínima +5,00. P1-05 fila local, P2-06 pastas e P2-05A SAF permanecem 0,00 p.p. creditados até gate integral verde e APK/hash.
+- Próximas tarefas: corrigir causa da rolagem interna sem relaxar assertions; manter teste de desktop externo aprovado; executar CI nova; inspecionar todos XMLs; APK do mesmo SHA; tamanho, SHA-256 e artifact ID; então revisar crédito. Depois P2-05A: AndroidLibraryStore.mergeImported atômico, SAF CreateDocument/OpenDocument, Dispatchers.IO, avisos URI-only e testes instrumentados.
+
