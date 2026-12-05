@@ -3133,3 +3133,23 @@ O Desktop Space deve permitir abrir aplicativos Android externos (exemplos: YouT
 3. Fechar B somente após unitários + instrumentação + APK + hash verificável.
 4. Preparar DEX-APP-1 para testes do catálogo/launcher e DEX-APP-2 para fallback; pedir autorização específica antes do código desses lotes.
 5. Preservar a composição canônica DesktopWorkspace e a paridade Presentation como lote separado.
+
+
+## NOVA DIREÇÃO DE PRODUTO — Android Desktop Platform (05/12/2026)
+
+O usuário ampliou a proposta DeX: pesquisar e desenvolver o Lyravoxen como plataforma desktop Android capaz de abrir o maior número possível de apps, principalmente YouTube, Chrome, WhatsApp, mas sem catálogo limitado; favorecer janelas horizontais, livres/redimensionáveis e multitarefa; aceitar orientação vertical/letterbox somente quando o próprio app ou o sistema não permitir landscape; agregar futuramente Web/PWA e Linux como módulos opcionais.
+
+Documento principal: `docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md`. Plano anterior do launcher: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`.
+
+Pesquisa técnica:
+- Android 16 QPR3 connected display desktop windowing está disponível em aparelhos compatíveis com janelas livres/maximizadas, taskbar, mouse e teclado.
+- Projeto compila SDK 37, minSdk 23, targetSdk 35. Avaliar targetSdk 36 para comportamento Android 16 em telas >=600dp em lote dedicado e após regressão em API23+.
+- Android 17+ AOSP documenta desktop windowing por display, mas recursos WMShell/WindowManager são do sistema/OEM, não APIs de app comum.
+- `setLaunchDisplayId` API26+ é público, mas depende de suporte e permissão.
+- Apps de terceiros não podem ter orientação forçada universalmente por APK normal; desktop windowing Android 16 trata apps portrait lock via resize/compatibility; non-resizable podem ser escalados preservando proporção.
+- Presentation/virtual display não autoriza arbitrary app tasks; não vender espelhamento como multitarefa.
+- Preservar sem root/Shizuku obrigatório, sem APIs pagas. GPL-3.0 repos são referência, não código incorporado; Taskbar Apache-2.0 é candidato a estudo/reuso seletivo após revisão.
+- Repos estudados: farmerbb/Taskbar, NarYuki/Dextop, jqssun/android-display-extend, mekhontsev/magicdesk, n2ray/xdesk, bravoyush/FreeformShell, wochgn/FranCastLauncher, windows-ui/HyperDroid.
+
+Lotes propostos DEX-PLATFORM-0..7:
+0 capability report/policy; 1 catálogo universal; 2 horizontal windows/fallback; 3 shell/taskbar/workspaces; 4 displays/input; 5 Web/PWA; 6 Linux experimental isolado; 7 certificação física. No final desta conversa, iniciar execução de código por lotes após preservar o Lote B e verificar CI. Não declarar suporte sem prova.
