@@ -3280,3 +3280,19 @@ Preserve minSdk23, targetSdk35 on B, no root/Shizuku mandatory, no paid service.
 Next: audit/fix PR23, ensure CI triggers and inspect XML/APK; DEX-APP-1 catalog; DEX-INPUT-1 phone keyboard/touchpad; DEX-AUDIO-1 read-only media output route inventory; DEX-PLATFORM-2 windows/fallback; then taskbar/workspaces/multidisplay/Web/Linux experimental/physical devices/isolated targetSdk36.
 Do not reuse old app global progress % as DeX %; establish a DeX scope metric and only credit verified deliverables.
 ```
+### DEX-PLATFORM-0b — reader instrumentation added; CI still pending
+- PR23 HEAD before doc-only sync is now advanced by Android code commit `3c4fa37cc80953839c64c1270f5362494502d8d9` (instrumented test) and `529e4c1a379e4941b935b68d16be84eb7b1dfd25` (typed Activity intent, no reflection). Recheck current PR HEAD before claiming.
+- Added `DesktopCapabilityReportInstrumentedTest`: collects local report from emulator, checks nonnegative display counts, input counts under empty device list, UNKNOWN OEM secondary-home selection, safe summary fields, and manifest declaration separate from system resolution.
+- PR23 Actions lookup at HEAD prior to latest commit returned zero runs/checks. Latest Android code push should trigger workflow paths `android/**`; verify new run by exact current HEAD. Do not mark green before reports/APK.
+
+```text
+CONTINUE LYRAVOXEN ANDROID DESKTOP PLATFORM; no restart.
+Repo jabesguitar/Lyravoxen. Read required continuation docs including docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md and docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md.
+PR21 remains draft/open; current code head 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47; run47556493667 SUCCESS; 191 unit+93 instrumented; debug APK artifact15948387667.
+PR22 remains draft/open and stacked on PR21; verify its current HEAD (docs received several commits). Run47556708848 SUCCESS for d4d69c11... prior code HEAD; 191 unit+95 instrumentation; debug artifact15947948272. Do not merge.
+PR23 draft branch feature/android-dex-platform-0b-capabilities; verify latest HEAD; base currently sync to 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf. It has public DesktopCapabilityReport, fallback policy, reader, InputDevice gamepad/stylus plus unit tests and instrumented reader test. CI must be looked up by exact HEAD. Never say success without it.
+User-approved future: phone as keyboard/touchpad, Auto/Physical/Phone/Mixed, phone headset audio if Android media route supports it, optional mic/camera/sensors/haptics/battery/USB OTG/files/clipboard. Reuse one Media3 session, canonical DesktopWorkspace and existing InputDevice hotplug monitor.
+minSdk23, targetSdk35 unchanged in B, no root/Shizuku mandatory, no paid APIs, no GPL source copy without license decision. No global HID or third-party input injection claims.
+Next after PR23 tests green: DEX-APP-1 and DEX-INPUT-1 phone controller; then DEX-AUDIO-1, DEX-PLATFORM-2 windows/fallback, taskbar/workspaces/multidisplay, Web/PWA, experimental Linux isolated from Lite, physical matrix; targetSdk36 in a separate experiment.
+Separate DeX-specific percentage; old Android app global 62.25% metric is not DeX completion. Credit only scope-weighted functional gates verified. Update RETOMADA_ATUAL, MEMORIA_CONTINUA, ANDROID_EXECUTION_QUEUE at each checkpoint.
+```
