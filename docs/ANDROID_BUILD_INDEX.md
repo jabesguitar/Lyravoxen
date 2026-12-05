@@ -2416,3 +2416,21 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 | Emulator | API 35, Google APIs, x86_64, Pixel 6 profile |
 
 Esta execução valida apenas o SHA indicado, não o lote Guardian posterior.
+
+
+## CI #445 — 05/12/2026 — falha unitária
+
+| Campo | Resultado |
+|---|---|
+| Run | https://github.com/jabesguitar/Lyravoxen/actions/runs/47535542970 |
+| SHA | 42aaaa6a2426a210a0531881eea0a6e491a4617a |
+| Resultado | FAILURE em testDebugUnitTest |
+| Compilação | SUCCESS |
+| Unitários | 188 executados; 187 PASS / 1 FAIL |
+| Instrumentação | SKIPPED |
+| APK | Não gerado |
+| Reports artifact | 15939461651; ZIP 84.668 bytes |
+| Reports SHA-256 | 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c |
+| Falha | ThermalHeadroomPolicyTest cooldown: saída esperada aos 100ms, mas cooldown começou aos 50ms |
+
+Correção enviada em 68e69510cef231c56919236535dcf4da5fdd669e: manter guard aos 149ms e sair aos 150ms; assertion não removida. Incluído fallback se listener API36 opcional não estiver disponível e workflow separado de API36. Aguardar nova CI e auditar o SHA corrigido.
