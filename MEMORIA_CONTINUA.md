@@ -4052,3 +4052,8 @@ A primeira versão do PR #15 recebia FrameHealthSnapshot armazenado no último o
 ## Continuidade P2-11 — writer SAF e frame snapshot (05/12/2026)
 
 Branch isolada `draft/android-p2-11-live-frame-snapshot-fix` HEAD `d1daaf77034322e3a879dd3097768914757436a5`. O relatório consulta FrameHealthMonitor.snapshot() no instante da exportação. Escrita SAF foi extraída para `AndroidSupportDiagnosticsWriter`, que executa em Dispatchers.IO e propaga cancelamento/erros; testes unitários verificam UTF-8, fechamento, stream nulo, falha do provider e CancellationException. PR #15 run #47536818016 ainda em execução sobre head anterior; não atualizar até terminar.
+
+
+## P2-11 — cobertura ContentResolver preparada
+
+Commit `2e6c79e0955dd183f40e7704e7d7d4d57b023903` adiciona teste instrumentado para gravar e reler JSON integral via URI real de MediaStore.Downloads/ContentResolver em API29+. Branch de correção HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. O teste ainda não foi executado; atualizar PR #15 somente após a CI atual terminar e validar em novo run.
