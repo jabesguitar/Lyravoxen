@@ -1347,3 +1347,9 @@ Run #47537861565 validated SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: 194/1
 ## PR #16 — redaction de rede e hardware identifiers
 
 Run #47542367475 passou 196/196 unitários e 84/84 instrumentados API35. O novo teste verifica remoção de IPv6 comprimido/link-local e MAC nos formatos com ':' e '-'; os testes existentes continuam validando URL/IPv4, Unicode bidi invisível e allow-list. APK SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`. Isso valida emulador API35, não homologação física.
+
+
+
+## P0-03A — process-scoped dependency graph
+
+Run #47543145556 validated 188 unit tests +83 instrumented API35 tests, zero failures/errors/skips. AppGraph instrumentation 2/2 passed: manifest Application owns one graph, dependencies are stable, and ActivityScenario.recreate preserves AppGraph/AndroidLibraryStore identity. APK SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`. This does not yet prove that the command consumer survives Activity recreation; P0-03B is a separate draft.

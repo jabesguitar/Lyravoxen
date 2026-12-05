@@ -1300,3 +1300,11 @@ Não tratar uma CI ativa como motivo para parar a conversa ou aguardar sem produ
 P2-11 PR #15 passou no SHA 051aa896... com 195 unitários +84 instrumentados API35, UI clipboard e SAF real; APK SHA 932702c1... . PR #16 é lote stacked draft para redaction IPv6/MAC, run #47542367475 em andamento.
 
 P0-03A AppGraph foi preparado em branch `draft/android-p0-03-appgraph-process-scope`, PR draft #17. Introduz LyravoxenApplication + LyravoxenAppGraph manual com applicationContext, movendo stores/vaults/repositories, readiness/consumer wrapper e mutex de comandos para instâncias estáveis. O consumer loop e handlers continuam na MainActivity; P0-03 ainda não está concluído. PR #17 tem runs concorrentes #47542965994, #47543117160 e #47543145556 em andamento para SHAs distintos. Não mesclar.
+
+
+
+## P0-03A concluído em draft / P0-03B em validação (05/12/2026)
+
+P0-03A AppGraph process-scoped: PR #17, CI #47543145556 SUCCESS, 271/271 testes, AppGraph instrumentation 2/2 incluindo ActivityScenario.recreate. APK SHA 8bf60c39... . O grafo estabiliza stores/vaults/repositories/executor/readiness; não guarda Activity/Context de UI/Intent/callback.
+
+P0-03B: PR #18, CI #47544149826 IN_PROGRESS. Move o consumidor de ExternalDesktopActionBus para DesktopCommandCoordinator na Application processScope; MainActivity vira subscriber que responde com Job; ACK só após conclusão; readiness por geração previne snapshots vazios após recriação. Limite: handlers ainda executam na Activity e o bus não sobrevive process death. Não marcar P0-03 completo até mover operações de domínio e testar reentrega real.
