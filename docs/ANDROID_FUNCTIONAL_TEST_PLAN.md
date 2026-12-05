@@ -1341,3 +1341,9 @@ Run #47537861565 validated SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: 194/1
 - Feature run #47541989216 / SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc: 188 unitários +81 instrumentados API35 =269/269; APK 17.732.042 bytes, SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1.
 - API36 run #47541989252: 4/4 instrumentados Android 16/API36.
 - A alteração concurrency por github.run_id + cancel-in-progress false passou na CI. Múltiplos runs P0-03 no mesmo branch permaneceram simultaneamente ativos, sem cancelamento; registrar cada SHA separadamente.
+
+
+
+## PR #16 — redaction de rede e hardware identifiers
+
+Run #47542367475 passou 196/196 unitários e 84/84 instrumentados API35. O novo teste verifica remoção de IPv6 comprimido/link-local e MAC nos formatos com ':' e '-'; os testes existentes continuam validando URL/IPv4, Unicode bidi invisível e allow-list. APK SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`. Isso valida emulador API35, não homologação física.

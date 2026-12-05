@@ -2513,3 +2513,9 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 Run #47541989216 APK SHA-256 `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`; artifacts APK 15942306409 / reports 15942595583; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. API36 run #47541989252: 4/4 instrumentados API36; reports 15942227281.
 
 Run #47542067340 APK SHA-256 `932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23`; artifacts APK 15941414712 / reports 15941514183; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. UI clipboard safe test 1/1; MediaStore/ContentResolver SAF test 1/1 (AndroidSupportDiagnosticsInstrumentedTest total 2/2).
+
+
+
+## PR #16 — validação de redaction IPv6/MAC
+
+Run #47542367475 / SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: SUCCESS; 196/196 unitários +84/84 instrumentados API35 =280/280, zero failures/errors/skips. APK artifact 15942118892: 17.748.435 bytes, SHA-256 `1747e7f33e477df2c19e47456c4fe712067c9071a44752fb268aaf0b6418d0bd`; quatro ABIs. Reports artifact 15941619487.
