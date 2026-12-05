@@ -839,3 +839,8 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 
 ## Fechamento parcial da conversa — 05/12/2026 — CI #432
 Progresso oficial continua 58,25%. O crédito de +4,50 p.p. foi herdado; #432 não adiciona pontos: run failure com 1 falha instrumentada e sem APK. Faltam +0,50 p.p. reais para a meta mínima de +5,00 p.p. P1-05 = 0,00 crédito; P2-06 = 0,00; P2-05A = 0,00. Não arredondar nem antecipar. A meta só será considerada cumprida após pacote funcional validado por XML completo e APK do mesmo SHA.
+
+
+## Regra permanente de execução — lotes duplos — 05/12/2026
+
+Trabalhar em lotes duplos sempre que duas tarefas relacionadas puderem avançar com segurança. Cada tarefa deve ter estado próprio (planejada, implementada, testada, aprovada ou pendente); validar as duas e agrupar atualizações documentais. Não contar plano/commit como funcionalidade validada. Não enviar código enquanto CI da branch estiver ativa devido a `cancel-in-progress: true`; usar esse período para auditoria somente leitura.
