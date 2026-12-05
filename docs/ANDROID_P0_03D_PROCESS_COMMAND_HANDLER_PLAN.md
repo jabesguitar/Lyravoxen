@@ -64,3 +64,8 @@ Reduzir a dependência de MainActivity/Compose para executar comandos do desktop
 ## Aprovação e métrica
 
 Esta é uma proposta de arquitetura, não uma decisão aprovada. Não implementar, não mesclar e não atribuir peso funcional até confirmação do usuário e pré-registro de critérios/peso. P0-03A/B/C e este plano não geram pontos automaticamente por commits ou CI.
+
+
+## Inventário source-backed atualizado — 05/12/2026
+
+A leitura do código do PR #19 (SHA `234dd229a3f04b7da0b7ca8fd4dc2138d894a68f`) foi consolidada em `docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md`, incluindo handlers de Requests, Offline, Bíblia e Remote Control, dependências de Compose, limites Media3/SAF, riscos de ACK/idempotência e sequência incremental. Esse inventário é preparação documental. O status desta proposta permanece **NÃO APROVADA PARA IMPLEMENTAÇÃO**; aguardar confirmação explícita.
