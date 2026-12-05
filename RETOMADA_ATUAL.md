@@ -3133,3 +3133,9 @@ PR #20 draft: https://github.com/jabesguitar/Lyravoxen/pull/20. Branch `draft/an
 ### Último avanço PR #20 — 05/12/2026
 
 Head atual `18843e2f954e121a4eae9a69db902fafad41fa38`, run #47549962870 em andamento. Teste adicional confirma que o dispatcher de I/O do refresh não executa na main thread. Runs anteriores #47549547728/#47549593424/#47549603262/#47549874988 devem ser preservados. Consulte docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md para o comando atualizado.
+
+
+
+### Correção JUnit PR #20 — 05/12/2026
+
+Falhas em #47549547728 e #47549603262 identificaram método @Test com retorno não-void devido a expression-body `= runBlocking`. Corrigido para corpo explícito em dois arquivos de teste. Head atual `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 em andamento. Ver `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md`.
