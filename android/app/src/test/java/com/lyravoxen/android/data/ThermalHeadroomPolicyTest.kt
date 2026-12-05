@@ -1,6 +1,8 @@
 package com.lyravoxen.android.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -17,7 +19,7 @@ class ThermalHeadroomPolicyTest {
     }
 
     @Test
-    fun usesDefaultSevereBoundaryOnlyWhenNoUsableOemThresholdExists() {
+    fun usesDefaultSevereBoundaryWhenNoUsableOemSevereThresholdExists() {
         assertNull(ThermalHeadroomPolicy.classify(0.99f, emptyMap()))
         assertEquals(3, ThermalHeadroomPolicy.classify(1.0f, emptyMap()))
         assertEquals(3, ThermalHeadroomPolicy.classify(1.2f, mapOf(0 to 0.1f, 7 to 0.2f)))

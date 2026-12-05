@@ -28,6 +28,7 @@ class AndroidPowerMonitor(context: Context) {
     private var thermalStatus = 0
     private var thermalPredictionStatus: Int? = null
     private var thermalThresholds: Map<Int, Float> = emptyMap()
+    private var thermalHeadroomRegistration: ThermalHeadroomRegistration? = null
     private var thermalGuardActive = false
     private var started = false
 
@@ -43,17 +44,6 @@ class AndroidPowerMonitor(context: Context) {
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
         thermalStatus = status
-        updateThermalGuardAndCooldown()
-        publish()
-    }
-
-    @android.annotation.TargetApi(36)
-    private val thermalHeadroomListener = PowerManager.OnThermalHeadroomChangedListener {
-            headroom, forecastHeadroom, _, thresholds ->
-        thermalThresholds = thresholds.toMap()
-        val currentStatus = ThermalHeadroomPolicy.classify(headroom, thermalThresholds)
-        val forecastStatus = ThermalHeadroomPolicy.classify(forecastHeadroom, thermalThresholds)
-        thermalPredictionStatus = listOfNotNull(currentStatus, forecastStatus).maxOrNull()
         updateThermalGuardAndCooldown()
         publish()
     }
@@ -102,7 +92,19 @@ class AndroidPowerMonitor(context: Context) {
 
                 if (Build.VERSION.SDK_INT >= 36) {
                     headroomRegistrationAttempted = true
-                    powerManager.addThermalHeadroomListener(appContext.mainExecutor, thermalHeadroomListener)
+                    val registration = ThermalHeadroomRegistration(
+                        powerManager = powerManager,
+                        executor = appContext.mainExecutor
+                    ) { headroom, forecastHeadroom, thresholds ->
+                        thermalThresholds = thresholds
+                        val currentStatus = ThermalHeadroomPolicy.classify(headroom, thermalThresholds)
+                        val forecastStatus = ThermalHeadroomPolicy.classify(forecastHeadroom, thermalThresholds)
+                        thermalPredictionStatus = listOfNotNull(currentStatus, forecastStatus).maxOrNull()
+                        updateThermalGuardAndCooldown()
+                        publish()
+                    }
+                    thermalHeadroomRegistration = registration
+                    registration.register()
                 }
             }
 
@@ -111,7 +113,8 @@ class AndroidPowerMonitor(context: Context) {
         } catch (failure: Throwable) {
             mainHandler.removeCallbacks(thermalCooldownRunnable)
             if (headroomRegistrationAttempted && Build.VERSION.SDK_INT >= 36) {
-                runCatching { powerManager.removeThermalHeadroomListener(thermalHeadroomListener) }
+                runCatching { thermalHeadroomRegistration?.close() }
+                thermalHeadroomRegistration = null
             }
             if (thermalRegistrationAttempted && Build.VERSION.SDK_INT >= 29) {
                 runCatching { powerManager.removeThermalStatusListener(thermalListener) }
@@ -137,7 +140,8 @@ class AndroidPowerMonitor(context: Context) {
         mainHandler.removeCallbacks(thermalCooldownRunnable)
         runCatching { appContext.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= 36) {
-            runCatching { powerManager.removeThermalHeadroomListener(thermalHeadroomListener) }
+            runCatching { thermalHeadroomRegistration?.close() }
+            thermalHeadroomRegistration = null
         }
         if (Build.VERSION.SDK_INT >= 29) {
             runCatching { powerManager.removeThermalStatusListener(thermalListener) }
