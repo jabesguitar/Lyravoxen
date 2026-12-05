@@ -379,3 +379,6 @@ Especificações e testes foram adicionados em docs/ANDROID_DESKTOP_PERIPHERAL_C
 - DEX-PLATFORM-6 Linux: opcional e desabilitado no Lite, módulo separado, ABI/GPU/thermal/licenças auditadas, no mandatory root/Shizuku.
 - DEX-PLATFORM-7 homologação física: Moto G32, G9 Play, G7 Play, Xiaomi Note13 e Samsung 2018 ainda a identificar. Resultado por capability WORKS/PARTIAL/UNSUPPORTED/NOT TESTED.
 - Matriz, arquitetura e testes nos documentos `docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md`; proposta, não implementação, sem crédito.
+ 
+## PhoneBox lots added — 05/12/2026
+PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md. User-requested optional module for phone-as-resource/storage hub. PBOX-1 internal-only dashboard + quota; PBOX-2 SAF/document provider support and persistent URI grants; PBOX-3 streaming library catalog/expiry/dedup; PBOX-4 DesktopWorkspace handoff; PBOX-5 optional SD/USB status/hotplug; PBOX-6 secure local network transfer only after threat model. PhoneBox Lite stays small and no background scan. Storage is not magically expanded: actual capacity is internal + supported external sources. Preserve minSdk23 and single Media3 session. This commit is docs-only; Android code run 47559962646 is on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e and does not include this documentation commit.

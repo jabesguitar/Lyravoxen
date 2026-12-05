@@ -3309,3 +3309,6 @@ Preserve minSdk23, targetSdk35 on lot B, DesktopWorkspace, wallpaper, single Med
 Next: validate PR23 actual run, inspect XML tests + APK/SHA; then implement DEX-APP-1 + DEX-INPUT-1 in independent lots, then DEX-INPUT-2 / DEX-AUDIO-1 / windows / shell / multi-display / Web/PWA / isolated Linux / hardware matrix / targetSdk36 experiment.
 DeX-specific progress is not officially rated. Do not copy global Android app 62.25%. Weight matrix is a proposal; only credit after full end-to-end tests and APK/hardware evidence.
 ```
+ 
+## PhoneBox direction — 05/12/2026
+User asked for a PhoneBox option. Recommended and recorded as optional module in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md, integrated with existing DesktopWorkspace/peripheral center rather than a separate app. Lite internal storage; Desktop handoff; Expanded SD/USB/SAF document providers only when user selects and Android exposes. No magic storage increase, broad all-files permission, automatic source deletion, paid cloud, root/Shizuku or always-on background. PBOX-1 through PBOX-6 execution queue added. This addition is docs-only; current Android validation remains run47559962646 on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e.

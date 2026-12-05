@@ -1,0 +1,92 @@
+# Lyravoxen Android — PhoneBox Module
+Date: 2026-12-05
+Status: module direction requested by user; recommended as an optional feature within Android Desktop/DeX, not a separate heavyweight app. Implementation has not started.
+
+## Product definition
+PhoneBox is the phone's optional local resource hub for Lyravoxen Desktop Space. It centralizes the phone's own storage, user-selected external storage, media/files and peripheral capabilities, so the phone can replace some accessories and reduce dependence on hubs where hardware and Android expose the required APIs.
+
+It is NOT a way to manufacture storage capacity. Available space is limited by the handset's physical storage and any supported microSD, USB OTG flash drive/SSD, or document provider. USB-C alone does not prove OTG power, video output or DisplayPort Alt Mode.
+
+## Recommendation
+Build it as an optional module inside the existing Lyravoxen app and DesktopWorkspace, reusing the existing offline library, request storage, Media3 session, diagnostics and peripheral center. Do not create a separate APK, second media player, second workspace, mandatory daemon, Linux runtime or cloud account.
+
+The default experience should be useful with internal phone storage only. Add expanded storage sources only when the user selects a compatible provider or volume. Keep advanced options out of the Lite default UI.
+
+## Core modes
+1. **PhoneBox Lite (default)** — internal managed storage, file/media access through Android pickers, offline copies, quota, clear status and share-to-Desktop actions. Small footprint, no background service or continuous scanning.
+2. **PhoneBox Desktop** — the same managed files exposed inside the Lyravoxen Desktop Space and its own app surfaces; transfer/import/export by explicit user action, metadata and URI-backed references, previews as needed.
+3. **PhoneBox Expanded (optional)** — user-selected SD/USB storage, Android document providers (including available network/cloud providers if installed), and later secure local-network exchange. Only show a source when it is actually available and permissioned.
+
+## What belongs in the initial version
+- Storage dashboard: app-managed use, quota, free device storage estimate, cache size and connected external volumes.
+- User-set limit for PhoneBox-managed offline/cache storage; suggest an automatic budget derived from free space and the existing Lite/Balanced/Performance policy. Never consume all free space.
+- One managed folder/catalog for Lyravoxen data: offline audio, user-imported audio, documents, images, backups and temporary cache are clearly separated.
+- File actions: import, export, open, share to Lyravoxen workspace, move to a user-selected folder and delete app-managed copies.
+- Existing 7/14/30-day offline retention policy remains authoritative for eligible cached request copies; do not create a competing expiry system.
+- Storage status states: INTERNAL, SD/USB CONNECTED, PROVIDER AVAILABLE, DISCONNECTED, PERMISSION REVOKED, LOW SPACE, READ ONLY, UNKNOWN.
+- Explicit Protect this file / pin action that keeps a user-managed copy from cache cleanup, with clear space warnings.
+- Reuse existing ActivityResult/SAF picker flow and Storage/Power diagnostics. Do not scan file system automatically on app startup.
+
+## Storage architecture and privacy
+- Keep essential metadata/database/settings inside reliable app-private internal storage. Critical operation must not depend on a removable volume.
+- Large user files may live in a user-selected directory via Storage Access Framework (SAF). Store the content URI and persisted read/write URI grant where permitted; re-check permissions on resume/reconnect.
+- Support ACTION_OPEN_DOCUMENT, ACTION_CREATE_DOCUMENT and ACTION_OPEN_DOCUMENT_TREE where appropriate; do not assume root access to the entire SD card or USB device.
+- Use DocumentsContract/ContentResolver rather than hard-coded /sdcard, /storage/... or vendor-specific paths.
+- Prefer URI-backed references to duplicating large media. Copy only when the user explicitly imports into managed storage, requests offline availability, or needs an app-owned copy.
+- No MANAGE_EXTERNAL_STORAGE / all-files access permission for the base feature. Avoid broad storage grants; request only the access the user chooses. For media, use relevant Android media APIs/pickers.
+- App-specific external directories can disappear when removable storage is removed and are removed on uninstall. A user-selected SAF location is preferable for archives the user expects to keep independently of uninstall. Backups must remain exportable.
+- Never auto-delete original files in SD/USB/document providers. Cleanup only app-owned cache/temporary copies; keep existing offline TTL behavior and user protections.
+- Never upload or share files automatically. Any future LAN sharing requires explicit pairing, short-lived token, local-only binding, encryption/authentication, revocation and visible session status.
+
+## Storage sizing and low-end-device policy
+- Do not ship large bundled media, Linux images or giant asset packs in the APK.
+- Default quota should be automatic and conservative, based on available space and existing Lite/Performance policy; user can raise/lower it. Never present a fixed storage capacity as guaranteed.
+- Query available bytes safely (e.g. StatFs; use newer StorageManager allocation APIs only behind API guards). Re-check before long copies and handle no-space errors without corrupting existing content.
+- Stream large imports/exports; never read entire video/audio into RAM. Calculate hashes incrementally for optional duplicate detection. Avoid indexing full external volumes unless the user selects them.
+- Use temp-write/verify/finalize patterns where provider supports it; if storage is removed or full, preserve existing copy and report incomplete transfer for retry.
+- Lite mode: no polling, no thumbnail prefetch for all files, paginated list, bounded thumbnails, no constant background sync. Stop work on pause/low power/thermal/memory pressure.
+- Show actual free space and quota; do not label phone as large storage if device reports little capacity.
+
+## PhoneBox and peripheral center
+PhoneBox is the resource container; the Peripheral Center is the input/output control plane. Avoid duplicate settings:
+- Touchpad/keyboard virtual controller stays under Peripheral Center and can be launched from PhoneBox quick actions.
+- Physical keyboard/mouse/gamepad remain automatically discovered with manual source choices AUTO / PHYSICAL / PHONE / MIXED.
+- Audio route selection stays in DEX-AUDIO-1 and uses Android media routing / existing Media3 player; PhoneBox only shows selected output/status. setCommunicationDevice is not a generic music route.
+- Microphone/camera use requires runtime permission and clear activation state; never activate implicitly.
+- Sensors/haptics/battery/thermal stay optional and event-driven; no always-on gyro stream.
+- USB OTG/SD volume is a storage source only where the OS actually exposes a provider or host access. Do not promise every handset supports USB host or SSD power.
+
+## Future optional integrations
+- Android document providers (including Drive-like or network providers installed by the user) through SAF only; no first-party paid storage dependency.
+- Local network transfer between paired phone/Desktop clients, off by default.
+- SMB/WebDAV access only after separate threat-model, open-source/license review and authentication tests; not a first-release requirement.
+- Linux image/VM/container storage is not part of PhoneBox Lite and stays a separate experimental project.
+
+## Acceptance tests
+1. Install/run with internal storage only and no storage permission; library and Desktop still work.
+2. Quota at 0/low/full and storage fills during streaming import; existing files remain intact, UI gives retry/cleanup choices.
+3. User grants selected SAF directory; create/read/write/list; persisted grant works after process restart; revoked grant returns clear state without crash.
+4. USB/SD provider appears only when connected; remove while copying; copy stops safely, source marked disconnected, retry resumes or restarts without corruption.
+5. Uninstall/reinstall expectations are documented: private files removed, user-owned SAF archives remain in provider; backup can be exported/imported.
+6. Large audio/video transfer streams with bounded memory; no whole-file byte array; incremental checksum.
+7. Expiry removes only eligible app-managed cache files, never protected/pinned files or originals.
+8. Low-space device runs Lite with no preload; no background scan/service; battery and memory policy respected.
+9. Media3 player/session identity unchanged; no duplicate player.
+10. Sharing a file uses explicit Android picker/intent with content URI grants, not raw file paths or open network server.
+11. Security: URI permissions least privilege; no broad all-files permission; no automatic LAN listener; no cloud account or upload.
+
+## Execution lots
+- PBOX-0 — product/architecture and storage budget policy (this document).
+- PBOX-1 — storage model/status/quota and internal-only dashboard; integrate into current Help/PhoneBox UI without second file manager.
+- PBOX-2 — SAF tree/document providers and persisted grants; tests for revocation/removable storage.
+- PBOX-3 — content catalog, streaming copy, integrity/duplicate detection and expiry integration with OfflineLibrary.
+- PBOX-4 — DesktopWorkspace file actions and explicit handoff/share.
+- PBOX-5 — optional USB/SD source status and reconnection; hardware tests.
+- PBOX-6 — optional secure local transfer; only after security/licensing review.
+- PBOX-Linux remains isolated and not coupled to PhoneBox.
+
+## Android documentation references
+- Storage Access Framework: https://developer.android.com/training/data-storage/shared/documents-files
+- App-specific storage and free-space management: https://developer.android.com/training/data-storage/app-specific
+- Storage overview and storage-location tradeoffs: https://developer.android.com/training/data-storage
+- Android 11 scoped-storage restrictions: https://developer.android.com/about/versions/11/privacy/storage

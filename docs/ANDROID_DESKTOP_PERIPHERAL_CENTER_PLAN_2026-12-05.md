@@ -196,3 +196,6 @@ Rule: only increment the DeX percentage after end-to-end behavior, tests/CI, APK
 - Dispositivos citados: Moto G32, Moto G9 Play, Moto G7 Play, Xiaomi Note 13, Samsung de 2018 (modelo pendente).
 - Por aparelho: fabricante/API/firmware, suporte real de vídeo USB-C/adapter, display enumerado, resolução, system decorations, Secondary HOME, Presentation, Activity launch, mouse/keyboard hotplug, Bluetooth audio, USB OTG, thermal/memória.
 - Resultado por feature WORKS / PARTIAL / UNSUPPORTED / NOT TESTED; não extrapolar para todos os Androids.
+ 
+## PhoneBox module
+The user asked to add a PhoneBox option. The module is specified in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md; it is optional within Lyravoxen Desktop, not a separate heavyweight APK. PhoneBox Lite is internal-only by default; Desktop integrates with DesktopWorkspace; Expanded accepts only user-selected SAF/SD/USB/document providers actually available. It must not claim to create storage capacity, use all-files permission, auto-delete originals, duplicate large media, run continuous background scanning or require cloud/root/Shizuku. Use quota + existing OfflineLibrary TTL, URI-backed references, explicit imports/exports, and reuse the Peripheral Center/one Media3 session.
