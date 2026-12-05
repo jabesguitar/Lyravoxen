@@ -4565,3 +4565,25 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 - Último lote de código nesta rodada: PR48 PBOX-6C-A policy, PR49 DEX-INPUT-1C-A field policy, PR50 DEX-SHELL-3A navigation registry. Todos têm unit tests, ainda aguardam gate completo. PR45 é correção do teste de janelas; PR36 é ampliação de cobertura de áudio.
 - PR21–PR50 estão abertas e não mescladas, confirmado por consulta ao GitHub. Não alterar main nem fazer merge.
 - Progresso Android global 62,25%; métrica DeX sem classificação formal. Nenhum percentual novo atribuído.
+
+## Atualização de continuidade — auditoria dos gates #592–#596 — 05/12/2026
+
+### Gates concluídos e evidências
+- PR45 DEX-WINDOWS-2A: run #592 / 47570994340 SUCCESS no SHA a62035ad86269d64b41c1633510b245bd862865e. Relatórios XML: 216 unitários + 102 instrumentados = 318 testes; 0 failures, 0 errors, 0 skipped. APK debug: 17.814.096 bytes; SHA-256 f696b53cadd07c9e84a69be125bfc0351df7dfcde9a29da9e56ba6498966e441. minSdk=23 e targetSdk=35 confirmados em android/app/build.gradle.kts. PR permanece draft, sem merge.
+- PR48 PBOX-6C-A: run #593 / 47571028034 SUCCESS no SHA 7d09026336730e555cbcc74586ce7c01e8e66ff0. Relatórios XML: 230 unitários + 113 instrumentados = 343 testes; 0 failures, 0 errors, 0 skipped. APK debug: 17.830.480 bytes; SHA-256 a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c. Política local valida consentimento, Wi-Fi/interface, endereços privados e limites; não abre sockets nem transfere dados. PR permanece draft, sem merge.
+- PR49 DEX-INPUT-1C-A: run #594 / 47571115865 SUCCESS no SHA a04be95a53628ea88da14d610282f3ba196ded3e. Relatórios XML: 214 unitários + 100 instrumentados = 314 testes; 0 failures, 0 errors, 0 skipped. APK debug: 17.781.325 bytes; SHA-256 be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61. Política ainda precisa integração à UI Compose/IME real; não é input injection de terceiros. PR permanece draft, sem merge.
+
+### Falha encontrada e correção em andamento
+- PR50 DEX-SHELL-3A: run #595 / 47571288328 FAILURE; 219 unitários + 102 instrumentados = 321 testes, 1 falha, 0 errors, 0 skipped. Falha: DesktopWindowingCapabilityReaderInstrumentedTest.readerReportsPublicActivityStateAndStableDisplayId, porque ExternalDesktopActivity termina ao ser aberta no display principal e ActivityScenario.onActivity recebe Activity destruída. Não é falha da política de navegação; é teste instável herdado da base PR43.
+- Corrigido sem remover assertions: PR50 agora usa MainActivity, captura displayId/apiLevel/summary enquanto Activity está viva e faz assertions sobre valores imutáveis após fechar o scenario. Commit 78eedd3f12c55630d16c5e6de372c037fbfadccf. Nova execução #596 / 47574560366 estava IN_PROGRESS na última consulta. Aguardar relatório completo antes de validar PR50.
+
+### PR36 — DEX-AUDIO-1A
+- Branch feature/android-dex-audio1-route-inventory, HEAD atualizado 32081dadb9914a76f71889d6483d64cd7b8eba81. PR36 continua aberto/draft.
+- Nenhuma execução encontrada para o SHA em eventos pull_request ou push. O workflow atual restringe push a main e feature/android-foundation, mas o filtro de pull_request cobre android/**; portanto não atribuir causa definitiva sem consultar o evento/checks do PR. Não alterar workflow/main nem criar build manual sem confirmar o vínculo do PR e o mecanismo autorizado.
+
+### Estado e próxima sequência
+- PR45, PR48 e PR49 têm CI integral verde e APKs verificáveis, mas permanecem drafts; isso valida os respectivos gates, não a integração completa em hardware.
+- PR50 aguarda run #596. PR36 aguarda disparo/associação de CI.
+- PR21–PR50 continuam abertas e não mescladas; nenhuma alteração em main ou na versão Windows/PC.
+- Progresso Android global permanece 62,25%; não recalcular sem aplicar pesos/critério aprovado do roadmap. Métrica DeX continua sem classificação formal até aprovação da matriz de 100 pontos.
+- Pendências críticas: integrar DEX-INPUT-1C na UI/IME; taskbar/foco reais (se suportados pelas APIs públicas/OEM); auditoria de usesCleartextTraffic=true e endpoints antes de PBOX-6C-B; TLS mútuo e confirmação de fingerprint; reconexão/SAF export; homologação USB-C/HDMI, áudio e PhoneBox em dois dispositivos reais. Nunca apagar originais do usuário.
