@@ -22,10 +22,11 @@ on:
       - "android/app/build.gradle.kts"
       - ".github/workflows/android-api36-thermal.yml"
 
-# Separate concurrency group: this targeted API 36 run must never cancel the full APK workflow.
+# Preserve every started API 36 validation. Unique run IDs prevent a newer run
+# from cancelling an active emulator session; this group is also separate from APK CI.
 concurrency:
-  group: android-api36-thermal-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-api36-thermal-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

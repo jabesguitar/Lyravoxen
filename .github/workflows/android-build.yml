@@ -14,11 +14,12 @@ on:
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
-# Only the newest Android validation for each branch/ref is useful for rapid iteration.
-# This cancels obsolete in-flight runs while keeping main, feature branches and PRs isolated.
+# Preserve every started validation. Each run gets an independent concurrency key,
+# so a newer push/PR run cannot cancel an active build or instrumentation session.
+# Parallel branches and same-ref runs are allowed; inspect each result by its exact SHA.
 concurrency:
-  group: android-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-build-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
