@@ -90,6 +90,10 @@ class PhoneBoxLocationStore(context: Context) {
         return PhoneBoxLocationSnapshot(status, grant.isReadPermission, grant.isWritePermission)
     }
 
+    fun selectedTreeUri(): Uri? = preferences.getString(KEY_TREE_URI, null)?.let { raw ->
+        runCatching { Uri.parse(raw) }.getOrNull()
+    }
+
     fun clear() {
         val raw = preferences.getString(KEY_TREE_URI, null)
         val uri = raw?.let { runCatching { Uri.parse(it) }.getOrNull() }
