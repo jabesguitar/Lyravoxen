@@ -90,3 +90,9 @@ Este documento é auditoria/preparação do próximo fluxo, não implementação
 - `android/app/src/main/AndroidManifest.xml` não declara `android:name` no elemento `<application>`; não foi localizada classe Application customizada na árvore do projeto.
 - A proposta de AppGraph pode, portanto, adicionar `LyravoxenApplication : Application` e registrar `android:name=".LyravoxenApplication"`, desde que a inicialização seja idempotente e use somente `applicationContext`. Antes de adicionar, procurar novamente classe Application e flavors/manifests em todos os source sets.
 - O Application deve inicializar coordenador process-scoped; não deve abrir Activity, criar UI, chamar SAF picker, iniciar áudio automaticamente nem armazenar referências de Activity.
+
+## Dependências locais confirmadas para extração
+
+A composição da MainActivity cria com `remember`: `RemoteControlClient`, `RemoteControlCommandExecutor`, `CloudRequestStore`, `PreparedNextSongStore`, `ExternalDesktopCommandReadiness`, `ExternalDesktopCommandConsumer`, `OfflineRequestStore`, `CloudRequestsClient`, `BibleRepository`, além de mutexes/vaults e estados de UI. A prontidão de Requests é marcada após `requestStore.all()`; Offline após `purgeExpired()+allStrict()`; Remote após settings/PIN carregados. Essas condições devem migrar para repositories/coordinator de processo, não ser recriadas em cada composição.
+
+Handlers que precisam sair do escopo de UI: `openRequest`, `prepareRequestAsNext`, `addRequestToQueue`, `saveRequestOffline`, `playOfflineCopy`, `removeOfflineCopy`, `refreshOfflineLibrary`, `loadBibleBooks`, `loadBibleChapterBySlug`, `selectBibleVersion` e `sendRemote`. A implementação deve preservar os mesmos stores e políticas atuais, mas trocar callbacks de UI por resultados tipados/StateFlow.
