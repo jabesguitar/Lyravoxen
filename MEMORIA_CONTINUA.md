@@ -4102,3 +4102,5 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - PR #15 head d4d7d02e39db28d552750c76ac626907f5c52594; CI #450 run 47539562744 em execução. Inclui redaction URL/IPv4, Unicode invisível, reasonCode fixo, source/availability frame.
 - Próxima frente P0-03 audit isolado até 7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8. Sem código integrado.
 - P2-11 sem peso/crédito; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+- Checklist de homologação manual SAF/privacy preparado em `docs/ANDROID_P2_11_MANUAL_QA.md` na branch P2-11 privacy-hardening (commit `bea0b357fa550bb5e3886267ae0ef4508c22416f`). Não foi executado em hardware físico; pendente instalação, salvar/cancelar no picker, testar provider alternativo e inspecionar JSON. CI API35 não substitui esta homologação.
