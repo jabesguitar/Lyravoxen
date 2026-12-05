@@ -1019,3 +1019,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Guardian é hardening sem peso funcional pré-registrado: nenhum ponto adicional.
 - Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta mínima +5,00.
 - P2-11 sem peso/crédito, PR draft #15; P2-05B proposto +2,50 p.p. segue sem aprovação explícita. Não implementar/contabilizar P2-05B antes de confirmação.
+
+
+## Auditoria sem crédito adicional — fila preparada
+
+A CI #446 também validou `PreparedNextSongStoreInstrumentedTest` 4/4, incluindo corrupção sem mutação e preservação byte a byte. A implementação já existe no SHA validado. Como não havia peso pré-registrado, registrar como cobertura técnica, não como pontos retroativos. Métrica permanece global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
