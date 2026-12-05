@@ -37,3 +37,7 @@ Este checklist não foi executado em aparelho físico; marcar somente após test
 
 ## Estado
 Pendente até execução manual pelo usuário em aparelhos reais. CI API35 não substitui essa homologação. Não creditar P2-11 por este checklist.
+
+### Cópia para área de transferência
+- Usar **Copiar diagnóstico seguro** e colar em editor local; confirmar que o texto copiado é o mesmo schema allow-listed do arquivo exportado.
+- Não usar nem reintroduzir cópia direta do JSON bruto `AndroidDisplayDiagnostics`, pois contém build ID, deviceName/serial USB e nomes de display para diagnóstico local.
