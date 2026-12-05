@@ -244,3 +244,19 @@ O ledger consolidado de requisitos, ideias, tecnologias, decisões aprovadas ver
 P2-11 PR #15 validou 279/279 testes, incluindo UI clipboard seguro e SAF MediaStore real; APK SHA 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23. PR #16 acrescenta redaction IPv6/MAC em branch stacked, CI ainda em andamento.
 
 P0-03A PR draft #17 prepara AppGraph/Application process-scoped e migra instâncias de stores, vaults, repositories e serializadores de comando. Não é o coordinator completo: consumer loop/handlers ainda na Activity. Não declarar desktop independente concluído e não mesclar sem autorização.
+
+
+# REGRA SUPERSEDENTE — NÃO PARAR POR CI/BRANCH ATIVA (05/12/2026)
+
+As instruções históricas anteriores que mandavam aguardar CI, não empilhar lotes ou não enviar código enquanto uma execução estivesse ativa foram preservadas como histórico, mas estão SUPERSEDIDAS pela orientação mais recente do usuário. A regra vigente é:
+
+- Não parar o projeto nem a conversa por CI/build/branch ativa.
+- Preservar a execução original e seu SHA; não cancelar, sobrescrever nem atualizar o head em teste.
+- Continuar imediatamente em outra branch independente, preparando e implementando trabalho que não dependa do resultado ativo.
+- Manter fila de lotes com dependências, branches, PRs, SHAs, runs, critérios e próxima ação.
+- Não fazer push concorrente na mesma branch/head em validação; isso é proteção de integridade, não motivo para parar.
+- Quando um resultado necessário chegar, auditar e retomar a integração sem reiniciar o trabalho.
+- Concurrency deve ser por run_id e cancel-in-progress=false.
+- Ao limite da conversa, atualizar registros GitHub e entregar comando de retomada completo.
+
+Esta regra substitui todas as linhas antigas que interpretavam CI ativa como bloqueio global de produção. A cronologia antiga não deve ser apagada.
