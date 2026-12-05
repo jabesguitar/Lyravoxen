@@ -1151,3 +1151,11 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 | LYRIC-REWIND-01 | Rewind antes do primeiro cue | avançar para bloco posterior e voltar antes do primeiro cue | sincronização retorna ao bloco inicial, sem manter bloco obsoleto | Pendente de patch/teste |
 | AUDIO-RESTORE-01 | Restore determinístico | restaurar fila/índice/posição e estado de reprodução | só retomar se URI atual continuar na fila e estado salvo era playing | Preparado no commit 325; CI pendente |
 | DISPLAY-LEASE-01 | Activity antiga | iniciar sessão nova e finalizar lease da antiga | Activity antiga não desativa monitor da nova | Preparado no commit 325; CI pendente |
+
+
+## Resultado da execução #432 — 05/12/2026
+- Queue UI: FAIL em prepared-next-move-down-0 não exibido; próxima rodada deve rolar lista interna com LazyListState/semantics, mantendo assertions de visibilidade, habilitação, clique e callback.
+- External desktop lifecycle: PASS.
+- XML consolidado: 65 instrumentados, 64 pass, 1 fail, 0 error/skipped.
+- Unitários: 165, 0 fail/error/skipped.
+- Reports artifact ID 15932618858; SHA-256 c7ba760059f42786104b43586c9ee5e3fb9f4922ce5c14777277d4f610a576a8.
