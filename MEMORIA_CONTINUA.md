@@ -4321,3 +4321,9 @@ PR #20 head `18843e2f954e121a4eae9a69db902fafad41fa38`; run #47549962870 em anda
 ### Registro — correção JUnit P0-03D — 05/12/2026
 
 Instrumentação falhou porque método @Test com `= runBlocking` gerava retorno não-void. Corrigidos os métodos em LyravoxenAppGraphInstrumentedTest e OfflineLibraryRefreshServiceInstrumentedTest para block-body. Head cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5; run #47550293541 em validação. Nenhuma assertion removida.
+
+
+
+## Registro cronológico — 05/12/2026 — P0-03D Lote A validado
+
+PR #20 head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS 279/279 (191 unit +88 instrumentados, zero failures/errors/skipped). APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; 17.748.456 bytes; quatro ABIs. Worker WorkManager usa o mesmo serviço process-scoped, com retry seguro e preservação de bytes em catálogo corrompido. PR continua draft, sem merge. Próximo B Save/Import está documentado, aguarda autorização explícita.
