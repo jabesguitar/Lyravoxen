@@ -249,3 +249,8 @@ Manter global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. P2-05B (
 ## Patch enfileirado para P2-11
 
 Revisão estática detectou snapshot de frames potencialmente defasado. Correção está pronta em branch separada `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`. Ela captura FrameHealthMonitor.snapshot() no momento do export, não de estado salvo no último onStop. A CI #47536818016 do PR #15 estava ativa; aguardar conclusão antes de atualizar head do PR.
+
+
+## Correções P2-11 adicionais preparadas
+
+Branch `draft/android-p2-11-live-frame-snapshot-fix`, HEAD `d1daaf77034322e3a879dd3097768914757436a5`. Inclui captura de FrameHealthMonitor.snapshot() no instante do export e `AndroidSupportDiagnosticsWriter` com Dispatchers.IO e testes de UTF-8/close, stream nulo, erro do provider e CancellationException. PR #15 CI #47536818016 ainda estava ativa no head antigo; aguardar antes de atualizar PR.
