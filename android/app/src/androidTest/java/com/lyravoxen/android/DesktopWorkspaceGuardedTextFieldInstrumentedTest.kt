@@ -4,12 +4,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.lyravoxen.android.data.DesktopWorkspaceTextField
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,7 +39,8 @@ class DesktopWorkspaceGuardedTextFieldInstrumentedTest {
         field.performClick()
         field.performTextInput("  Música Á 🎵  ")
         composeRule.waitForIdle()
-        field.assertTextEquals("  Música Á 🎵  ")
+        field.assertIsFocused()
+        composeRule.runOnIdle { assertEquals("  Música Á 🎵  ", value) }
     }
 
     @Test
@@ -62,7 +64,8 @@ class DesktopWorkspaceGuardedTextFieldInstrumentedTest {
         field.performClick()
         field.performTextInput("não deve entrar")
         composeRule.waitForIdle()
-        field.assertTextEquals("")
+        field.assertIsFocused()
+        composeRule.runOnIdle { assertEquals("", value) }
     }
 
     @Test
@@ -86,6 +89,7 @@ class DesktopWorkspaceGuardedTextFieldInstrumentedTest {
         field.performClick()
         field.performTextInput("x".repeat(DesktopWorkspaceTextField.LIBRARY_FOLDER.maxCharacters + 1))
         composeRule.waitForIdle()
-        field.assertTextEquals("")
+        field.assertIsFocused()
+        composeRule.runOnIdle { assertEquals("", value) }
     }
 }
