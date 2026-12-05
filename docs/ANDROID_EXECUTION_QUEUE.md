@@ -1,0 +1,52 @@
+# Fila de execução contínua — Lyravoxen Android
+
+Última conferência: 05/12/2026. Esta fila organiza trabalho paralelo. Ela NÃO manda parar quando uma CI está ativa.
+
+## Regra operacional
+- Nunca cancelar, sobrescrever ou invalidar run existente.
+- Enquanto uma branch estiver em CI, continuar em outra branch independente.
+- Não fazer push concorrente no mesmo head em validação; criar branch separada.
+- Cada run valida apenas o SHA registrado no run.
+- Concurrency dos workflows atuais usa github.run_id e cancel-in-progress=false.
+- Limite do chat não interrompe GitHub Actions. Encerrar conversa exige apenas atualizar a fila e deixar comando de retomada.
+- Sugestões/planos continuam propostas até aprovação do usuário; não implementar pacote não aprovado nem atribuir pontos.
+
+## Fila prioritária
+
+| Ordem | Pacote | Branch / PR | SHA | Run | Estado | Próxima ação |
+|---|---|---|---|---|---|---|
+| 1 | P2-11 diagnóstico exportável | draft/android-p2-11-diagnostics-export-2026-12-05 / PR #15 | aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac | #47546190506 | SUCCESS, 280/280 | Manter draft; aguardar aprovação do usuário antes de merge |
+| 2 | P0-03C erro/retry do coordinator | draft/android-p0-03-command-error-boundary / PR #19 | 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f | #47547228903 | IN_PROGRESS | Auditar compile, unitários, instrumentação, APK/XML; corrigir falha real sem remover assertions |
+| 3 | P0-03D extração gradual dos handlers | plano docs/ANDROID_P0_03D_PROCESS_COMMAND_HANDLER_PLAN.md | na branch feature | — | PROPOSTA NÃO APROVADA | Solicitar aprovação antes de implementar; classificar handlers por domínio/UI |
+| 4 | P2-05B backup ZIP com bytes reais de áudio | docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md | — | — | AGUARDA APROVAÇÃO EXPLÍCITA | Não implementar até usuário aprovar o escopo e peso proposto +2,50 p.p. |
+
+## Evidências já auditadas
+
+### P2-11 — PR #15
+- Run #47546190506 SUCCESS no SHA aff57d3.
+- 196/196 unitários +84/84 instrumentados API35 =280/280; zero failures/errors/skipped.
+- APK artifact #15944650047; 17.748.429 bytes; SHA-256 2b824c39e70f4aa70ea9c908a64fa6443cdedfa6405a3b511f43dd0b827026d0.
+- ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- Reports artifact #15944026247.
+- PR continua draft, sem peso funcional pré-registrado/crédito.
+
+### P0-03B — PR #18
+- Run #47544997754 SUCCESS no SHA 02489f7cb6ba559b35f866a046a212eb1b2e743d.
+- 190/190 unitários +83/83 instrumentados API35 =273/273.
+- APK 17.748.448 bytes; SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; quatro ABIs.
+- PR continua draft; handler ainda parcialmente dependente de MainActivity.
+
+### P0-03C — PR #19
+- Run #47546388367 no SHA c4974a4 falhou: 191 unitários verdes; 82/83 instrumentados verdes; uma falha em teste legado que consumia diretamente o bus, ignorando o coordinator process-scoped.
+- Correção no SHA 234dd229: teste agora usa o coordinator real, readiness e timeout real; verifica comando e ACK. Nenhuma assertion removida.
+- Nova run #47547228903 em andamento na última conferência.
+
+## Métrica funcional
+- Global registrado: 62,25%.
+- Crédito desta conversa registrado: +2,50 p.p.
+- Piso solicitado: +5,00 p.p.; faltam +2,50 p.p.
+- P2-11 e P0-03C são validações técnicas sem peso funcional pré-registrado; não geram crédito automático.
+- P2-05B tem peso proposto +2,50 p.p., mas aguarda autorização explícita; não implementar/creditar sem aprovação.
+
+## Atualização obrigatória
+Após cada run, atualizar esta fila, docs/ANDROID_CHECKPOINT_ATUAL.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/COMANDO_RETOMADA_ATUAL.md, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md. No fim de cada conversa, gerar novo comando de retomada com branch, PR, SHA, runs, métricas e próxima ação.
