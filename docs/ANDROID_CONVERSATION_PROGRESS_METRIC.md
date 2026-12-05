@@ -1460,3 +1460,24 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - Confirmação: as duas execuções Windows disparadas pelos commits de restauração falharam nos mesmos arquivos C# inalterados; não é falha dos testes Android/PhoneBox nem da remoção dos arquivos de teste.
 - Não corrigir agora: escopo Windows/PC continua congelado por instrução do usuário. Registrar para retomada somente se o usuário autorizar trabalho Windows.
 - Ambos os arquivos de teste acidentais foram removidos de main; caminhos verificados com NOT_FOUND. Nenhum novo commit em main após #1653.
+
+
+## PR57 validada e PR58 corrigida — 05/12/2026
+
+### PR57 PBOX-6C-E
+- Run #604 / 47576327828 SUCCESS no SHA 1ee1553a46d2c956e0650d3dc252f60ed306e7d5.
+- XML: 241 unitários + 113 instrumentados = 354/354; zero failures, errors e skipped.
+- APK debug 17.830.471 bytes; SHA-256 d70080359f3e1946af1a43e6560f776660fa233f9187690027c3ad0e60fbe06c.
+- A policy de peer trust passa nos testes, mas não realiza TLS/handshake; a compatibilidade TLS1.3 em API23–28 segue risco a medir.
+
+### PR58 DEX-INPUT-1C-E
+- Run #606 / 47576508362: compilação SUCCESS, mas 3 testes Compose falharam por assertTextEquals agregar o rótulo Material Text ao valor editável.
+- XML/logs mostraram que o campo preservou o texto Unicode e os espaços e que os valores recusados continuaram vazios; a asserção usava a propriedade semântica errada.
+- Corrigido sem remover verificações: teste agora compara o estado real recebido pelo callback com JUnit e mantém assertIsFocused. Novo HEAD 04d83cfb89dd502ec336fe92b1d1f0510af67e75, run #611 / 47577520877 QUEUED.
+- Não considerar PR58 validada até #611 concluir e seus XML/APK/hash serem verificados.
+
+### Outros gates em andamento
+- PR59 PBOX-6C-F #608 / 47576862574: compile passou; instrumentação em andamento.
+- PR60 PBOX-6C-G #610 / 47577181472: compile em andamento.
+- PR57 #604 está verde; PR58 #611 aguarda; PR59 #608 e PR60 #610 aguardam conclusão.
+- Main CI #1653 repetiu falha C# CS0246 Stream nos dois arquivos Windows já vistos em #1651; sem alteração adicional na main e sem autorização para corrigir Windows.
