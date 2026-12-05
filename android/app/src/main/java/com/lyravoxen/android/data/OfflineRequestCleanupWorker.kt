@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import android.content.Context
+import android.util.Log
 import com.lyravoxen.android.LyravoxenApplication
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -28,13 +29,16 @@ class OfflineRequestCleanupWorker(
             Result.success(workDataOf(KEY_REMOVED_COUNT to snapshot.expiredRemovedCount))
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            // Keep diagnostics actionable without logging file contents or request URLs.
+            Log.w(TAG, "Offline cleanup failed; WorkManager will retry (${error.javaClass.simpleName}): ${error.message}")
             // Storage may be temporarily unavailable. Keep the catalog and retry safely.
             Result.retry()
         }
     }
 
     companion object {
+        private const val TAG = "OfflineRequestCleanupWorker"
         const val WORK_NAME = "lyravoxen_offline_request_cleanup"
         const val KEY_REMOVED_COUNT = "removed_count"
         const val REPEAT_INTERVAL_HOURS = 24L
