@@ -179,13 +179,13 @@ class ExternalDesktopControllerInstrumentedTest {
                     ExternalDesktopSessionStore.activeDisplayId == expectedExternalDisplayId || displayLost
                 }
                 assertTrue("External Activity/display lifecycle did not settle after host backgrounding", lifecycleSettled)
-                val liveDisplay = displayManager.getDisplay(testDisplayId)
+                val liveDisplay = displayManager.getDisplay(expectedExternalDisplayId)
                 val displayStillOn = liveDisplay?.isValid == true &&
                     liveDisplay.state == android.view.Display.STATE_ON
                 if (displayStillOn) {
                     assertTrue(
                         "External Activity was destroyed while its secondary display remained available",
-                        ExternalDesktopSessionStore.activeDisplayId == testDisplayId
+                        ExternalDesktopSessionStore.activeDisplayId == expectedExternalDisplayId
                     )
                 } else {
                     assertTrue(
@@ -209,11 +209,11 @@ class ExternalDesktopControllerInstrumentedTest {
 
             hostTask?.moveToFront()
             if (activityPath) {
-                val liveDisplay = displayManager.getDisplay(testDisplayId)
+                val liveDisplay = displayManager.getDisplay(expectedExternalDisplayId)
                 if (liveDisplay?.isValid == true && liveDisplay.state == android.view.Display.STATE_ON) {
                     assertTrue(
                         "External Activity did not remain attached after the host resumed",
-                        awaitCondition { ExternalDesktopSessionStore.activeDisplayId == testDisplayId }
+                        awaitCondition { ExternalDesktopSessionStore.activeDisplayId == expectedExternalDisplayId }
                     )
                 } else {
                     assertTrue(
