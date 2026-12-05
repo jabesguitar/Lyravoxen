@@ -4327,3 +4327,17 @@ Instrumentação falhou porque método @Test com `= runBlocking` gerava retorno 
 ## Registro cronológico — 05/12/2026 — P0-03D Lote A validado
 
 PR #20 head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS 279/279 (191 unit +88 instrumentados, zero failures/errors/skipped). APK SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; 17.748.456 bytes; quatro ABIs. Worker WorkManager usa o mesmo serviço process-scoped, com retry seguro e preservação de bytes em catálogo corrompido. PR continua draft, sem merge. Próximo B Save/Import está documentado, aguarda autorização explícita.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+## Registro cronológico — 05/12/2026 — P0-03D Lote A validado e direção visual DeX
+
+PR #20 draft, branch draft/android-p0-03d-offline-refresh, head c4896501dc31ddde515871a852c3291b59e9a819; run #47551640067 SUCCESS: 191 unit +88 instrumentados=279/279, zero failures/errors/skipped. APK 17.748.456 bytes, SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; quatro ABIs; APK artifact 15946530581, reports 15945608576. PR continua draft e sem merge.
+
+Lote B Save/Import foi preparado em desenho test-first e revisado; código depende de autorização explícita. Preservar HTTPS/redirect validation, bounded streaming, MIME/sniff, SHA-256, TTL 7/14/30, atomic replacement/recovery, idempotência, metadados/pedido original, SAF persistable grant com falha explícita, snapshot StateFlow e único OfflineRequestStore. C RemoveOfflineCopy e D PlayOfflineCopy permanecem desenhos preparatórios; reutilizar única sessão Media3/MediaSession, sem segundo ExoPlayer. Não recontar pontos de hardening nem declarar avanço funcional sem peso registrado.
+
+Prévia desktop DeX gerada: fundo de ondas suaves em azul-claro/verde-água, dock inferior, menu lateral e janela central Lyravoxen com preview de projeção. É um mockup visual para avaliação, não tela implementada. Limites de multi-display permanecem: API26+ display secundário elegível; API23–25 Presentation vinculada ao host; saída vídeo depende do suporte do telefone/adaptador.
+
+Nenhum teste físico foi realizado ou alegado nesta etapa. Manter PR #20 draft e atualizar branch documental apenas.
