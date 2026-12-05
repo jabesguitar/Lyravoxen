@@ -1545,7 +1545,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onPlayOffline = { playOfflineCopy(it) },
                                 onRemoveOffline = { removeOfflineCopy(it) },
                                 onRefreshOffline = { refreshOfflineLibrary() },
-                                onImportAudio = { item, uri -> importRequestOffline(item, uri) }
+                                onImportAudio = { item, uri -> importRequestOffline(item, uri) },
+                                onImportRejected = { requestStatus = it }
                             ) }
 
                                 ,
@@ -2434,6 +2435,7 @@ private fun RequestsScreen(
     onOfflineTtlDays: (Int) -> Unit = {},
     onSaveOffline: (SongRequest) -> Unit = {},
     onImportAudio: (SongRequest, Uri) -> Unit = { _, _ -> },
+    onImportRejected: (String) -> Unit = {},
     onPlayOffline: (OfflineRequestCopy) -> Unit = {},
     onRemoveOffline: (OfflineRequestCopy) -> Unit = {},
     onRefreshOffline: () -> Unit = {}
@@ -2444,8 +2446,14 @@ private fun RequestsScreen(
     val audioImportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val target = importTarget
         if (uri != null && target != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            onImportAudio(target, uri)
+            val grant = runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            if (grant.isSuccess) {
+                onImportAudio(target, uri)
+            } else {
+                onImportRejected("O Android não concedeu acesso persistente ao arquivo escolhido. Selecione o áudio novamente em um provedor que permita acesso persistente; nenhum arquivo foi importado.")
+            }
         }
         importTarget = null
     }
