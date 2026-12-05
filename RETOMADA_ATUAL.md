@@ -3045,3 +3045,17 @@ CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.4
 ## Regra contínua sem bloqueio por CI
 
 Não parar nem ficar aguardando porque existe CI/branch em execução. Preservar a execução ativa e continuar um lote independente em branch própria. Workflows Android usam github.run_id no concurrency group e cancel-in-progress false. Auditar cada execução pelo SHA imutável. Estado em 05/12: feature SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc; build #47541989216 e API36 #47541989252 em progresso; PR #15 corrigido no commit 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340 queued.
+
+
+## Retomada imediata — P0-03D Lote B em implementação — 05/12/2026
+
+- O usuário confirmou explicitamente a implementação do Lote B (Save/Import Offline process-scoped), incluindo testes, correções e CI. Não aguardar nova autorização para este lote.
+- Branch B: `draft/android-p0-03d-lot-b-save-import`, criada a partir do SHA verde do Lote A `c4896501dc31ddde515871a852c3291b59e9a819`. PR20 permanece intacto/draft.
+- Código alterado:
+  - `OfflineLibraryRefreshService.kt`: mutações process-owned Save/Import com mutex compartilhado com refresh, IO dispatcher, resultado explícito Saved/Failed/RecoveryRequired e readback estrito antes de publicar sucesso.
+  - `MainActivity.kt`: Save/Import encaminhados pelo serviço; a Activity observa snapshots. SAF exige grant persistível confirmado antes de transferir URI ao serviço; falha não inicia importação.
+  - Novo teste `OfflineLibraryMutationServiceInstrumentedTest.kt`: readback/snapshot, cancelamento do waiter sem cancelar importação, rejeição de URL YouTube, concorrência de duas importações com mesmo requestId.
+- Docs copiados/atualizados no branch: `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`, `docs/ANDROID_EXECUTION_QUEUE.md`, `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+- Layout real da janela DeX definido pela implementação existente: rail de navegação vertical à esquerda; cabeçalho + MainPanel contextual à direita; não há painel direito fixo. Em telas compactas, navegação vira cabeçalho + chips. Fundos/papéis de parede estão aprovados e não devem ser reabertos. Documento visual registra a decisão.
+- Ainda não declarar CI verde nem lote B concluído. Próxima ação: criar PR draft B empilhado sobre PR20/branch `draft/android-p0-03d-offline-refresh`, rodar CI completa, corrigir falhas sem apagar assertions, auditar APK/relatórios e atualizar este registro com SHA e run IDs.
+- Não mesclar PR20 nem PR B automaticamente. Não alegar testes físicos.
