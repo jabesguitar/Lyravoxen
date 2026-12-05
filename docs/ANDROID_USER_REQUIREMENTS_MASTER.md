@@ -144,3 +144,8 @@ Este documento consolida requisitos explícitos e decisões do usuário para imp
 
 ## Execução #432 — status objetivo — 05/12/2026
 A fila local está implementada na experiência, mas a prova instrumentada ainda falha ao localizar o botão mover dentro de LazyColumn interna. Não considerar fila validada até novo teste verde e APK. Modo desktop externo passou no teste de lifecycle multi-display #432. Requisitos históricos anteriores permanecem preservados.
+
+
+## Regra operacional de continuidade — lotes duplos — 05/12/2026
+
+O usuário solicitou que o trabalho avance em **lotes duplos** sempre que for tecnicamente seguro: duas tarefas relacionadas por lote, implementação e validação de cada uma, estado individual de concluído/pendente e atualização documental agrupada. Isso é uma regra de fluxo de trabalho, não uma aprovação automática de propostas técnicas. Não fazer push de código enquanto uma CI da mesma branch estiver ativa, pois o workflow cancela a execução anterior. Usar o intervalo para auditoria somente leitura.
