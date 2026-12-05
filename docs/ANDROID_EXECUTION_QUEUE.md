@@ -50,3 +50,15 @@
 
 ## Atualização obrigatória
 Após cada run, atualizar esta fila, docs/ANDROID_CHECKPOINT_ATUAL.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/COMANDO_RETOMADA_ATUAL.md, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md. No fim de cada conversa, gerar novo comando de retomada com branch, PR, SHA, runs, métricas e próxima ação.
+
+
+## Atualização autoritativa — PR #19 P0-03C concluído — 05/12/2026
+
+- PR #19 / SHA `234dd229a3f04b7da0b7ca8fd4dc2138d894a68f` / run #47547228903: SUCCESS.
+- XMLs auditados diretamente: 191/191 unitários (35 XMLs) +83/83 instrumentados API35 =274/274; zero failures/errors/skipped.
+- APK interno 17.748.451 bytes; SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. APK artifact #15944717623; reports #15944252607.
+- PR #15 #47546190506 SUCCESS 280/280; PR #18 #47544997754 SUCCESS 273/273. PR #15/#17/#18/#19 continuam draft; não mesclar.
+- Próxima arquitetura P0-03D continua NÃO APROVADA; inventário documental em `docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md`. P2-05B continua aguardando aprovação explícita.
+- Métrica: global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03C não tem peso funcional pré-registrado e não gera pontos.
+- Comando de retomada completo: `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md`.
+- Esta atualização prevalece sobre linhas históricas anteriores que ainda marcavam #47547228903 como IN_PROGRESS.
