@@ -1879,3 +1879,14 @@ Progresso oficial 58,25%; crédito desta conversa +4,50 p.p. previamente registr
 Próximo: corrigir causa da rolagem e preservar assertions; executar CI; baixar XMLs e conferir cada teste/contagem; APK do mesmo SHA; registrar tamanho, SHA-256 e artifact ID. Depois prosseguir P2-05A: merge atômico AndroidLibraryStore, SAF CreateDocument/OpenDocument, Dispatchers.IO, referências de áudio URI-only, avisos e testes instrumentados.
 Preservar requisitos de ANDROID_USER_REQUIREMENTS_MASTER.md: DeX-like independente/multi-display, USB-C/HDMI/VGA/USB/Ethernet quando suportado, Media3, letras/metadados manuais, fila local, Pedidos/ACK, biblioteca offline, Device Guardian e Freeze Guardian. Compatibilidade com aparelhos antigos deve ser comprovada; minSdk 23.
 Atualizar cada ação/erro/correção/teste nos documentos de continuidade. Não contar plano, commit isolado, CI cancelada, testes incompletos ou APK inexistente. Terminar com novo comando integral de retomada.
+
+
+## Regra permanente — lotes duplos — 05/12/2026
+
+Em toda continuação, avançar em **lotes duplos**: escolher duas tarefas técnicas relacionadas, implementar ambas quando seguro, validar ambas, registrar separadamente o estado de cada uma e agrupar documentação em lote coerente. Não chamar planejamento de progresso. Não fazer push de código enquanto a CI da branch estiver em execução, porque `.github/workflows/android-build.yml` usa `cancel-in-progress: true`. Se uma tarefa depender do resultado da CI, usar o tempo de execução para auditoria somente leitura e preparar o próximo lote sem alterar código.
+
+Estado a consultar primeiro: CI #434 run `47522225981`, SHA `eee1c30b1012573cf1d059b543c0a31cfa643646`, https://github.com/jabesguitar/Lyravoxen/actions/runs/47522225981. Compilação principal/unitária passou; instrumentação estava em andamento; APK ainda não confirmado. Conferir o estado atual antes de qualquer ação.
+
+Próximo lote duplo planejado: (1) merge de backup atômico no `AndroidLibraryStore`; (2) SAF `CreateDocument`/`OpenDocument` com I/O em `Dispatchers.IO`, aviso de áudio URI-only e testes instrumentados. Codec JSON v1 e cinco testes unitários já existem. Pastas/playlists também já estão implementadas e testadas unitariamente; não refazer.
+
+Manter progresso global em 58,25% até validação adicional. Há +4,50 p.p. previamente creditados nesta conversa; faltam +0,50 p.p. reais para a meta mínima de +5,00. Nunca contar commit isolado, CI cancelada, instrumentação parcial, planejamento ou APK ausente.
