@@ -1925,3 +1925,34 @@ Antes de creditar pastas/coleções, corrigir identidade de edição: `saveSong(
 - **P2-06 pastas permanece 0,00 crédito** apesar de filtro/persistência passarem: auditoria encontrou que salvar música local sem URL após carregar pode criar ID novo e duplicar registro. Corrigir `editingSavedSongId`, oferecer ação explícita de nova música e testar edição com/sem URL antes de creditar +1,00.
 - **P2-05A backup/restore permanece 0,00**: codec JSON v1 e cinco unitários existem; falta integração segura no store, SAF e testes. Leitura permissiva atual precisa ser eliminada de todos os caminhos de mutação (`all/save/delete/mergeBackup`) ou substituída por erro explícito; JSON local corrompido não pode virar lista vazia nem ser sobrescrito.
 - Endurecimento adicional pendente: `PreparedNextSongStore.readAll()` também usa fallback `emptyList()` em mutações; criar leitura estrita e testes de preservação bruta em lote posterior, sem misturar com a CI já concluída.
+
+
+## COMANDO DE RETOMADA ATUAL — após CI #435 SUCCESS — 05/12/2026
+
+```text
+CONTINUE LYRAVOXEN ANDROID A PARTIR DO HEAD REAL DO GITHUB — NÃO RECOMECE.
+Repo: https://github.com/jabesguitar/Lyravoxen
+Branch: feature/android-foundation
+HEAD documental atual: f4101a3b8abdd2b6cc7817e9a235a91d30d75c1d
+Último SHA de código validado: 8fb263225ab13ddbdd81bfe591d6b79596be2a48
+
+PRIMEIRO: leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/COMANDO_RETOMADA_LYRAVOXEN_ANDROID.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md e docs/ANDROID_USER_REQUIREMENTS_MASTER.md. Confirme HEAD e Actions antes de qualquer alteração.
+
+CI #435 SUCCESS: https://github.com/jabesguitar/Lyravoxen/actions/runs/47522971285
+165/165 unitários + 65/65 instrumentados = 230/230 PASS, zero failures/errors/skipped. P1-05 fila local validada e creditada +1,50 p.p. APK artifact ID 15934850109; APK app-debug.apk 17.699.274 bytes; SHA256 b78b84206ddb8785190682e2c43eb8d8c8a423108c33afa3b36ecfbca1b6a0ec. Reports artifact ID 15934895099; SHA256 8211cd0cc0e6725145f2fb5094f41c79e9ba0865d45bf25c2d4e1961f96ec227. O APK contém classes.dex, Manifest, recursos e bibliotecas arm64-v8a/armeabi-v7a/x86/x86_64. O usuário recebeu link direto ao APK nesta conversa.
+
+PROGRESSO: global 59,75%; nesta conversa +6,00 p.p. (4,50 p.p. prévios +1,50 P1-05); meta mínima +5,00 p.p. cumprida e superada em 1,00. Não creditar P2-06 ou P2-05A ainda.
+
+PRÓXIMO LOTE DUPLO P2-06:
+1) Corrigir identidade da música carregada: `loadSavedSong(song)` deve guardar `editingSavedSongId`; `saveSong()` reutiliza esse ID mesmo quando URL está vazia ou muda. Adicionar ação explícita “Nova música” que limpa o ID e os campos necessários.
+2) Adicionar testes instrumentados para editar música local sem URL e com URL: mesmo ID, apenas um registro, pasta atualizada e metadados preservados. P2-06 vale +1,00 p.p. potencial, ainda 0,00 até CI integral + APK.
+
+PRÓXIMO LOTE DUPLO P2-05A:
+1) Integrar LibraryBackupCodec ao AndroidLibraryStore com `exportBackup`/`mergeBackup`, Mutex e Dispatchers.IO. Leitura estrita em all/save/delete/mergeBackup; nunca usar fallback `getOrDefault(emptyList())` para mutação. JSON local corrompido deve abortar e preservar conteúdo bruto byte a byte.
+2) Integrar SAF CreateDocument/OpenDocument, JSON MIME, leitura/escrita em IO, validação antes da gravação, UI de status, aviso de áudio somente por URI; testar cancelamento, arquivo inválido, merge e ausência de perda de dados.
+Codec JSON v1 e cinco unitários já existem. Acrescentar teste de timestamp igual (local vence) e instrumentados de store/SAF. P2-05A +1,50 p.p. potencial, 0,00 creditado.
+
+ENDURECIMENTO FUTURO P1-05: PreparedNextSongStore.readAll também usa fallback emptyList nas mutações enqueue/remove/move; adicionar leitura estrita e testes preservando JSON bruto corrompido, em lote separado.
+
+REGRAS: executar em lotes duplos de duas tarefas relacionadas; validar separadamente. Não modificar main, não fazer merge, não tocar Windows/PC; somente APK Android; minSdk 23; sem root/Shizuku e sem APIs pagas. Não fazer push enquanto CI da branch estiver ativa. Não contar plano/commit sem CI e APK como progresso. Atualizar GitHub com commits confirmados e deixar novo comando de retomada no final.
+```
