@@ -23,7 +23,7 @@ class OfflineRequestCleanupWorker(
         return try {
             // Reuse the Application-owned service/store so scheduled cleanup and UI refresh
             // serialize through the same process scope, mutex and StateFlow snapshot.
-            val graph = (applicationContext as LyravoxenApplication).graph
+            val graph = (applicationContext.applicationContext as LyravoxenApplication).graph
             val snapshot = graph.offlineLibraryRefreshService.refresh()
             Result.success(workDataOf(KEY_REMOVED_COUNT to snapshot.expiredRemovedCount))
         } catch (cancelled: CancellationException) {
