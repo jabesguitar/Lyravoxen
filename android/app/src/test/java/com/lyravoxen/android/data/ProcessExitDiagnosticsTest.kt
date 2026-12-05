@@ -1,5 +1,7 @@
 package com.lyravoxen.android.data
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,6 +31,24 @@ class ProcessExitDiagnosticsTest {
         }
         assertEquals("unrecognized", ProcessExitDiagnostics.reasonLabel(-1))
         assertEquals("unrecognized", ProcessExitDiagnostics.reasonLabel(99))
+    }
+
+    @Test
+    fun cancellationIsPropagatedInsteadOfConvertedToEmptyDiagnostics() = runBlocking {
+        val failure = runCatching {
+            ProcessExitDiagnostics.queryOrFallback(emptyList<Int>()) {
+                throw CancellationException("caller stopped collecting")
+            }
+        }.exceptionOrNull()
+        assertTrue(failure is CancellationException)
+    }
+
+    @Test
+    fun ordinaryQueryFailureUsesTheSafeFallback() = runBlocking {
+        val result = ProcessExitDiagnostics.queryOrFallback(listOf("fallback")) {
+            throw IllegalStateException("diagnostics unavailable")
+        }
+        assertEquals(listOf("fallback"), result)
     }
 
     @Test

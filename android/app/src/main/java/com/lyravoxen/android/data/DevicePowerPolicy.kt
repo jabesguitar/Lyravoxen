@@ -10,6 +10,8 @@ data class DevicePowerSnapshot(
     val systemBatterySaver: Boolean = false,
     /** Android PowerManager thermal status: NONE=0, LIGHT=1, MODERATE=2, SEVERE=3, CRITICAL=4+. */
     val thermalStatus: Int = 0,
+    /** Optional OEM-threshold interpretation of current/predicted headroom. */
+    val thermalPredictionStatus: Int? = null,
     /**
      * When supplied by AndroidPowerMonitor this is the hysteresis-filtered state.
      * Null preserves the direct status interpretation for pure callers and older tests.
@@ -91,7 +93,8 @@ object DevicePowerPolicy {
     const val THERMAL_GUARD_POLL_INTERVAL_MS = 90_000L
 
     fun resolve(snapshot: DevicePowerSnapshot): DeviceWorkloadPolicy {
-        val thermalGuard = snapshot.thermalGuardActive ?: (snapshot.thermalStatus >= 2)
+        val effectiveThermalStatus = maxOf(snapshot.thermalStatus, snapshot.thermalPredictionStatus ?: 0)
+        val thermalGuard = snapshot.thermalGuardActive ?: (effectiveThermalStatus >= 2)
         val lowBattery = !snapshot.isCharging &&
             snapshot.batteryPercent != null &&
             snapshot.batteryPercent <= LOW_BATTERY_THRESHOLD_PERCENT
