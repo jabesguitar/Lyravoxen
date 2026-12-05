@@ -119,3 +119,16 @@ Os fundos/papéis de parede do desktop estão aprovados e não serão reabertos.
 ### Escopo e validação
 
 A definição fixa a arquitetura visual real de referência, mas não significa que o shell foi redesenhado nesta PR de Save/Import. Ainda faltam testes físicos em HDMI/USB-C, teclado/mouse e hot-plug. O alinhamento do Presentation fallback será planejado como lote separado, sem bloquear a conclusão funcional do Lote B.
+
+
+### Paleta atual do DesktopWorkspace (fonte: código)
+
+A composição canônica atual usa estes tokens de cor em `ExternalDesktopController.kt`:
+- Fundo do shell: `#071321`
+- Superfície (topbar/rail/painéis): `#102338`
+- Superfície elevada/controles: `#18334D`
+- Destaque ciano: `#55D9E8`
+- Texto principal: `#F2F7FC`
+- Texto secundário: `#A5B8CA`
+
+Esses valores descrevem o código atual, não uma aprovação separada de cada tom. Os papéis de parede aprovados permanecem independentes e serão usados como fundo do ambiente na etapa de integração visual; não declarar os PNGs já embutidos no APK.
