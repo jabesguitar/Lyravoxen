@@ -1,8 +1,8 @@
 package com.lyravoxen.android.data
 
 import android.content.Context
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.rule.ActivityTestRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lyravoxen.android.LyravoxenApplication
 import com.lyravoxen.android.MainActivity
@@ -14,24 +14,23 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LyravoxenAppGraphInstrumentedTest {
 
-    @get:Rule
-    val activityRule = ActivityTestRule(MainActivity::class.java)
-
     @Test
     fun graphAndStoreInstancesSurviveMainActivityRecreation() {
-        lateinit var originalGraph: LyravoxenAppGraph
-        lateinit var originalLibraryStore: AndroidLibraryStore
-        activityRule.runOnUiThread {
-            originalGraph = (activityRule.activity.application as LyravoxenApplication).graph
-            originalLibraryStore = originalGraph.libraryStore
-        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var originalGraph: LyravoxenAppGraph
+            lateinit var originalLibraryStore: AndroidLibraryStore
+            scenario.onActivity { activity ->
+                originalGraph = (activity.application as LyravoxenApplication).graph
+                originalLibraryStore = originalGraph.libraryStore
+            }
 
-        activityRule.activity.recreate()
+            scenario.recreate()
 
-        activityRule.runOnUiThread {
-            val recreatedGraph = (activityRule.activity.application as LyravoxenApplication).graph
-            assertSame(originalGraph, recreatedGraph)
-            assertSame(originalLibraryStore, recreatedGraph.libraryStore)
+            scenario.onActivity { activity ->
+                val recreatedGraph = (activity.application as LyravoxenApplication).graph
+                assertSame(originalGraph, recreatedGraph)
+                assertSame(originalLibraryStore, recreatedGraph.libraryStore)
+            }
         }
     }
 
