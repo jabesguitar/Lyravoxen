@@ -17,6 +17,7 @@ import org.json.JSONObject
  */
 class AndroidDisplayDiagnostics(context: Context) {
     private val appContext = context.applicationContext
+    private val capabilityReader = DesktopCapabilityReportReader(appContext)
 
     fun createReport(): String {
         val displayManager = appContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
