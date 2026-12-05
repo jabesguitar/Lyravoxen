@@ -3177,3 +3177,9 @@ Nova descoberta de arquitetura: AOSP Android 10+ suporta `CATEGORY_SECONDARY_HOM
 ### CI — DEX-PLATFORM-0
 - PR #22 run `47556666817` está em andamento; checkout e setup JDK passaram, setup Android SDK ainda em execução no último poll. Compilação/instrumentação ainda não concluídas.
 - PR #21 run `47555903434` continua em andamento; compile/Kotlin passou, instrumentação do emulador secundário ainda em execução; APK ainda não iniciado.
+
+## Checkpoint — DEX-PLATFORM-0b iniciado (05/12/2026)
+Branch independente: `feature/android-dex-platform-0b-capabilities`, baseada no HEAD da PR22 `d4d69c11dd0aa6318519f240f850396840e7d094`. PR21 e PR22 preservadas.
+Implementação em progresso: DesktopCapabilityReport, CapabilityStatus (SUPPORTED/UNSUPPORTED/BLOCKED/UNKNOWN), backend policy Secondary HOME / Secondary Activity / Presentation / Phone only, reader com APIs públicas DisplayManager/PackageManager/ActivityManager, manifest resolution e inventário de inputs físicos.
+ExternalInputDeviceMonitor ampliado para gamepad e stylus, preservando keyboard/mouse/touchpad e hotplug. Testes unitários para fallback e privacidade adicionados. Ainda sem CI deste branch, sem crédito funcional.
+Plano: docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md; plano periféricos: docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
