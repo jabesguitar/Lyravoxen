@@ -100,3 +100,65 @@ PR25 branch feature/android-dex-app1-catalog-refresh, current HEAD 4e4f159a4ca41
 
 ### Critério de métrica atualizado
 DEX-PLATFORM-0b não deve receber ainda os 8 pontos propostos: a revisão encontrou ausência de launchPreflightByDisplay no caminho do diagnóstico. PR30 fecha essa lacuna com preflight público por display e JSON por display. Até o run #555 passar, DeX oficial permanece NÃO CLASSIFICADO e 70% não pode ser declarado. O 62,25% geral Android permanece separado.
+
+
+## Auditoria de lotes CI concluídos — 05/12/2026
+
+### APKs e relatórios conferidos manualmente
+- PR25 DEX-APP-1A, SHA 4e4f159a4ca4145dd5da76f5dc247ed458c88a57, run 47561992204 #546 SUCCESS: 203 unit + 99 instrumentados = 302, 0 falhas/erros/ignorados. APK artifact 15951156502, ZIP SHA256 3297e02464eaccd2be49bb7c7911b2f10077a78cdb3837e0956366da65c655b3, APK SHA256 29c08526921508d0d75218d6c32ad0047ac6409938bf475d2370ff242f8daa4e.
+- PR26 PBOX-1B, SHA bff794d715cf2a86560700cec3d09f1fc1594a3b, run 47562102996 #547 SUCCESS: 208 unit + 99 instrumentados = 307, 0 falhas/erros/ignorados. APK artifact 15951301289, ZIP SHA256 afa5099445b3f6d1ee725b59b26f751278e7fa64615899aae5250064ac2110a7, APK SHA256 d71f06c38c1c41c6218e4b1c1aebc996cf46d4fbace40493cc3ba106425ed6d0.
+- PR27 PBOX-2 SAF, SHA c4e4a0ff9358cba9d1f7924cb40c523a9aba16e0, run 47562161893 #548 SUCCESS: 212 unit + 100 instrumentados = 312, 0 falhas/erros/ignorados. APK artifact 15950642351, ZIP SHA256 64d097f01e1d928f64ce1a7fb3e17ce4833b16e9bc59d4f80166d9021d1cfb81, APK SHA256 8b1bcdf28ef6920987779d2e4ed6bd08241f370d36652b162885237be2f26589.
+- PR28 PBOX-3A stream + SHA256, SHA 3ba8dbab745ddda023313c6dcf664b1ad639647a, run 47562232694 #549 SUCCESS: 217 unit + 100 instrumentados = 317, 0 falhas/erros/ignorados. APK artifact 15950661765, ZIP SHA256 d5768ec8ee2cb06527184c55857996a02820a230cb6c9ab94e78538066bce208, APK SHA256 43c8c8132e100c5e51f47836aefc64673d237c549bea749aedb820a51770f62e.
+- PR29 PBOX-3B dedup/expiry policy, SHA da2a5bebdcabb5f8788c7360380ba754aa014ee5, run 47562311447 #550 SUCCESS: 223 unit + 100 instrumentados = 323, 0 falhas/erros/ignorados. APK artifact 15950198565, ZIP SHA256 2f07f2000be82eaafd9a78a2b2c01aeba084fff47045249dc68653cb03ee1f31, APK SHA256 c8f2e7896b1f9bed3a2a792800f14879afad495e23bb7a3e536548fe0319e164.
+
+### Lotes ainda em validação
+- PR30 DEX-PLATFORM-0b per-display launch preflight, HEAD 4cca419c480bfbdf35338cc03e12a168ac9b34bd, run 47562683907 #555 em andamento; versões anteriores c392 (#552) e df1509 (#554) também foram iniciadas. Somente o SHA mais novo poderá validar o HEAD atual.
+- PR31 DEX-APP-1B recent apps, HEAD 392fb7c7d99c98c03f157255a6df6c642ca305a3, run 47562895138 #556 em andamento.
+- PR32 PBOX-3C catálogo atômico, HEAD aaa08838923bb983fe7d93605bb6c5c84c760d9b, run 47563087616 #558 em andamento.
+- PR29 docs-only HEAD atual contém correções de continuidade; o run #550 valida o SHA de código da PR29 antes da atualização documental, sem alterações Kotlin depois dele.
+
+### Métrica
+O Android geral permanece com seu número histórico de 62,25%; ele não é uma métrica DeX. DeX continua oficialmente NÃO CLASSIFICADO porque a matriz de pesos é proposta e DEX-PLATFORM-0b ainda aguarda o preflight público por display no PR30. Não declarar 70% nem atribuir os 8 pontos propostos antes da CI do SHA 4cca419c.
+
+
+## Validação confirmada após conclusão dos runs — 05/12/2026
+
+### Lotes concluídos com APK + relatórios inspecionados
+- PR25 DEX-APP-1A — run #546 / 47561992204 SUCCESS; SHA 4e4f159a4ca4145dd5da76f5dc247ed458c88a57; 203 unit + 99 instrumentados = 302; APK SHA256 29c08526921508d0d75218d6c32ad0047ac6409938bf475d2370ff242f8daa4e.
+- PR26 PBOX-1B — run #547 / 47562102996 SUCCESS; SHA bff794d715cf2a86560700cec3d09f1fc1594a3b; 208 + 99 = 307; APK SHA256 d71f06c38c1c41c6218e4b1c1aebc996cf46d4fbace40493cc3ba106425ed6d0.
+- PR27 PBOX-2 — run #548 / 47562161893 SUCCESS; SHA c4e4a0ff9358cba9d1f7924cb40c523a9aba16e0; 212 + 100 = 312; APK SHA256 8b1bcdf28ef6920987779d2e4ed6bd08241f370d36652b162885237be2f26589.
+- PR28 PBOX-3A — run #549 / 47562232694 SUCCESS; SHA 3ba8dbab745ddda023313c6dcf664b1ad639647a; 217 + 100 = 317; APK SHA256 43c8c8132e100c5e51f47836aefc64673d237c549bea749aedb820a51770f62e.
+- PR29 PBOX-3B — run #550 / 47562311447 SUCCESS; SHA da2a5bebdcabb5f8788c7360380ba754aa014ee5; 223 + 100 = 323; APK SHA256 c8f2e7896b1f9bed3a2a792800f14879afad495e23bb7a3e536548fe0319e164.
+- PR30 DEX-PLATFORM-0b preflight — run #555 / 47562683907 SUCCESS; SHA 4cca419c480bfbdf35338cc03e12a168ac9b34bd; 199 + 98 = 297; APK SHA256 57f1da8343f7e887b4f1d5a9ac150abb897db126b71a59b670d1de2b9557b72b. Report JSON inclui resultado por display; API <26 UNSUPPORTED, API 26–28 UNKNOWN, API 29+ usa ActivityManager público. Secondary HOME continua UNKNOWN.
+
+Todos os resultados acima têm 0 falhas, 0 erros e 0 testes ignorados. Os APKs e relatórios foram baixados dos artefatos correspondentes e os hashes dos APKs extraídos foram calculados localmente.
+
+### Ainda em andamento
+- PR31 DEX-APP-1B recents: run #556 / 47562895138, SHA 392fb7c7d99c98c03f157255a6df6c642ca305a3.
+- PR32 PBOX-3C catálogo atômico: run #558 / 47563087616 valida SHA aaa08838923bb983fe7d93605bb6c5c84c760d9b; atualização documental HEAD 8f22dca856e2c4de5052fd8e152fd28427b91d37 em run #559 / 47563303030.
+- PR33 DEX-APP-1C favoritos: run #560 / 47563461667, SHA f2332aa4f2825d146eb19016c542ae6ef5996a84.
+
+### Métrica honesta
+DEX-PLATFORM-0b agora cumpre o lote de 8 pontos na matriz DeX proposta, após PR30 SUCCESS. Isso é 8/100 pontos propostos, não 70%. O progresso oficial DeX permanece não classificado até aprovação do denominador. O 62,25% Android geral continua isolado e não é reutilizado. Não houve homologação física de OEM, USB-C/HDMI, DeX-like behavior, multi-window ou third-party app windows.
+
+### PhoneBox
+PBOX-1, PBOX-1B, PBOX-2, PBOX-3A e PBOX-3B passaram CI integral e geraram APK. PBOX-3C aguarda CI. Catálogo e política não autorizam ainda exclusão automática; falta integração end-to-end do copy transaction com TTL da OfflineLibrary. PBOX-4, PBOX-5 e PBOX-6 permanecem pendentes.
+
+
+## DEX-APP-1C — novo lote em CI (05/12/2026)
+PR33 aberto em draft: branch feature/android-dex-app1-favorites, SHA f2332aa4f2825d146eb19016c542ae6ef5996a84, run 47563461667 #560 em andamento. Inclui painel de favoritos no celular, busca MAIN/LAUNCHER, favoritos locais por pacote, prioridade favorites > recents > alphabetical e listener de SharedPreferences limitado ao lifecycle STARTED da ExternalDesktopActivity. Testes unitários e instrumentado adicionados. Não declarar validado até APK/relatórios do SHA atual. PR31 DEX-APP-1B continua em run #556; PR25 DEX-APP-1A passou #546.
+
+
+## Correção CI DEX-APP-1C — 05/12/2026
+O run #560 / 47563461667 do SHA f2332aa4f2825d146eb19016c542ae6ef5996a84 falhou em um teste unitário: a política adicionava novo favorito ao fim, enquanto a expectativa de prioridade recente era inserir no início. A implementação foi corrigida no SHA 793aefcb34d02543391db0895ecde3d1b72a087e para colocar o favorito recém-adicionado no início. Novo run #563 / 47563745611 está em andamento. Não creditar PR33 antes da validação integral deste novo SHA. O restante das assertions foi preservado.
+
+PR31 #556 e PR32 #558/#559/#562 permanecem em validação instrumentada. PR32 código atual ainda é o mesmo SHA aaa08838923bb983fe7d93605bb6c5c84c760d9b; commits posteriores são documentação e têm execuções próprias.
+
+
+## Evidência final adicional — PR31/PR32 (05/12/2026)
+- PR31 DEX-APP-1B recent apps: run #556 / 47562895138 SUCCESS no SHA 392fb7c7d99c98c03f157255a6df6c642ca305a3; 207 unitários + 100 instrumentados = 307, zero falhas/erros/ignorados. APK artifact 15950688606; ZIP SHA256 e0b6088c36556e6b2033d03653a1e9c58db42d063d3f47cbc6a37c450aedd4e3; APK SHA256 e95f07d3eb33112e36f6786327b2e562410d79b03a27914d3dc4db9e5fbe042d.
+- PR32 PBOX-3C catálogo atômico: run #558 / 47563087616 SUCCESS no SHA aaa08838923bb983fe7d93605bb6c5c84c760d9b; 223 unitários + 104 instrumentados = 327, zero falhas/erros/ignorados. APK artifact 15950783434; ZIP SHA256 19aedc6fea6b10a026ee597d598388ed1b952472f6bb5ec564dca2e2e6ece06d; APK SHA256 1f604b201c3e8131ce58422dd0b6dcf3dd485526a12de8da77aaa8ce7e395f84.
+- PR32 HEAD documental atual é feac74cb0482327c3f8fdfba0fff96ebbc1af0a1; commits posteriores ao SHA aaa088 são apenas docs. Run #562 valida atualização de documentação; não altera o APK/código já validado.
+- PR33 DEX-APP-1C: run #560 falhou em um teste de ordenação de favorito recém-adicionado. Correção publicada em SHA 793aefcb34d02543391db0895ecde3d1b72a087e; run #563 em andamento. Não creditar PR33 ainda.
+
+Resumo dos lotes agora CI-validados: PR23, PR24, PR25, PR26, PR27, PR28, PR29, PR30, PR31 e PR32. PR33 segue pendente. Todos os 10 lotes concluídos tiveram APK e relatórios inspecionados; nenhuma PR foi mesclada.
