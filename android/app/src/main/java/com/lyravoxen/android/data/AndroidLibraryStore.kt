@@ -18,7 +18,8 @@ data class SavedSong(
     val audioUris: String = "",
     val author: String = "",
     val timingCuesMs: List<Long> = emptyList(),
-    val leadOffsetMs: Long = 0L
+    val leadOffsetMs: Long = 0L,
+    val folder: String = ""
 )
 
 /**
@@ -59,7 +60,8 @@ class AndroidLibraryStore(context: Context) {
                 (0 until cues.length()).map { index -> cues.optLong(index, -1L).takeIf { it >= 0L } ?: -1L }
             SavedSong(item.optString("id"), item.optString("title"), item.optString("artist"),
                 item.optString("url"), item.optString("lyrics"), item.optLong("updatedAt"), item.optString("audioUris"),
-                item.optString("author"), timingCues, item.optLong("leadOffsetMs", 0L).coerceIn(0L, 3_000L))
+                item.optString("author"), timingCues, item.optLong("leadOffsetMs", 0L).coerceIn(0L, 3_000L),
+                item.optString("folder"))
         }.sortedByDescending { it.updatedAt }
     }.getOrDefault(emptyList())
 
@@ -70,7 +72,8 @@ class AndroidLibraryStore(context: Context) {
                 .put("url", song.url).put("lyrics", song.lyrics).put("updatedAt", song.updatedAt)
                 .put("audioUris", song.audioUris).put("author", song.author)
                 .put("timingCuesMs", JSONArray().apply { song.timingCuesMs.forEach { put(it) } })
-                .put("leadOffsetMs", song.leadOffsetMs.coerceIn(0L, 3_000L)))
+                .put("leadOffsetMs", song.leadOffsetMs.coerceIn(0L, 3_000L))
+                .put("folder", song.folder))
         }
         // commit() is intentional here: the IO dispatcher and mutex make completion observable
         // before the next read-modify-write operation. This avoids apply() write races.

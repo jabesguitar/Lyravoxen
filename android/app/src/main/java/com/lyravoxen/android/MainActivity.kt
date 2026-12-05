@@ -79,6 +79,7 @@ import com.lyravoxen.android.data.SavedSong
 import com.lyravoxen.android.data.AudioQueueStore
 import com.lyravoxen.android.data.AudioQueueRestorePolicy
 import com.lyravoxen.android.data.LyricTimingPolicy
+import com.lyravoxen.android.data.LibraryFolderPolicy
 import com.lyravoxen.android.data.PreparedNextSong
 import com.lyravoxen.android.data.PreparedNextSongStore
 import com.lyravoxen.android.data.CloudRequestStore
@@ -186,6 +187,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var title by rememberSaveable { mutableStateOf("") }
     var artist by rememberSaveable { mutableStateOf("") }
     var author by rememberSaveable { mutableStateOf("") }
+    var libraryFolder by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var lyrics by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
@@ -611,6 +613,7 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         title = song.title
         artist = song.artist
         author = song.author
+        libraryFolder = song.folder
         url = song.url
         lyrics = song.lyrics
         val savedUris = AudioQueueStore.decode(song.audioUris)
@@ -1177,7 +1180,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     SavedSong(
                         id, title, artist, url.trim(), lyrics, System.currentTimeMillis(), audioUris, author,
                         LyricTimingPolicy.normalize(lyricCueTimesMs, splitStanzas(lyrics).size),
-                        LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs)
+                        LyricTimingPolicy.normalizeLeadOffset(lyricLeadOffsetMs),
+                        folder = libraryFolder.trim()
                     )
                 )
             }
@@ -1394,7 +1398,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
                                 onRemovePreparedSong = { removePreparedNextSong(it) },
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
-                                onLoadPreparedSong = { loadPreparedNextSong(it) }
+                                onLoadPreparedSong = { loadPreparedNextSong(it) },
+                                libraryFolder = libraryFolder,
+                                onLibraryFolderChange = { libraryFolder = it }
                             
                             )
                         }
@@ -1669,7 +1675,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
                                 onRemovePreparedSong = { removePreparedNextSong(it) },
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
-                                onLoadPreparedSong = { loadPreparedNextSong(it) }
+                                onLoadPreparedSong = { loadPreparedNextSong(it) },
+                                libraryFolder = libraryFolder,
+                                onLibraryFolderChange = { libraryFolder = it }
                             )
                     }
                 }
@@ -1767,7 +1775,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                 onEnqueuePreparedSong = { songTitle, songArtist, videoUrl -> enqueuePreparedNextSong(songTitle, songArtist, videoUrl) },
                                 onRemovePreparedSong = { removePreparedNextSong(it) },
                                 onMovePreparedSong = { from, to -> movePreparedNextSong(from, to) },
-                                onLoadPreparedSong = { loadPreparedNextSong(it) }
+                                onLoadPreparedSong = { loadPreparedNextSong(it) },
+                                libraryFolder = libraryFolder,
+                                onLibraryFolderChange = { libraryFolder = it }
                             )
                 }
             }
@@ -1821,13 +1831,16 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onEnqueuePreparedSong: (String, String, String) -> Unit = { _, _, _ -> },
     onRemovePreparedSong: (String) -> Unit = {},
     onMovePreparedSong: (Int, Int) -> Unit = { _, _ -> },
-    onLoadPreparedSong: (PreparedNextSong) -> Unit = {}) {
+    onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
+    libraryFolder: String = "",
+    onLibraryFolderChange: (String) -> Unit = {}) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
             onSave, songs, onLoadSong, onDeleteSong, currentBlock, onSelectBlock, preview, onCommand, onPickAudio, onToggleAudio, onPreviousAudio, onNextAudio, localAudioName, currentAudioTrack, audioPlaying, audioQueueCount,
             queueItems, onAddAudio, onRemoveAudio, onMoveAudio, audioRepeatMode, onCycleRepeatMode, audioAutoAdvance, onToggleAudioAutoAdvance, audioPlaybackStatus,
-            lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange)
+            lyricCueTimesMs, currentAudioPositionMs, lyricLeadOffsetMs, onMarkLyricCue, onClearLyricCues, onLyricLeadOffsetChange,
+            libraryFolder, onLibraryFolderChange)
         Workspace.NEXT -> NextScreen(
             wide, fg, surface, accent, search, onSearch, onCommand,
             preparedNextSongs, onEnqueuePreparedSong, onRemovePreparedSong, onMovePreparedSong, onLoadPreparedSong
@@ -1894,7 +1907,11 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
     onMoveAudio: (Int, Int) -> Unit, audioRepeatMode: Int, onCycleRepeatMode: () -> Unit,
     audioAutoAdvance: Boolean, onToggleAudioAutoAdvance: () -> Unit, audioPlaybackStatus: String,
     lyricCueTimesMs: List<Long>, currentAudioPositionMs: Long, lyricLeadOffsetMs: Long,
-    onMarkLyricCue: () -> Unit, onClearLyricCues: () -> Unit, onLyricLeadOffsetChange: (Long) -> Unit) {
+    onMarkLyricCue: () -> Unit, onClearLyricCues: () -> Unit, onLyricLeadOffsetChange: (Long) -> Unit,
+    libraryFolder: String, onLibraryFolderChange: (String) -> Unit) {
+    var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    val folders = remember(songs) { LibraryFolderPolicy.folders(songs) }
+    val visibleSongs = remember(songs, selectedFolder) { LibraryFolderPolicy.filter(songs, selectedFolder) }
     val blocks = remember(lyrics) { splitStanzas(lyrics) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1947,7 +1964,10 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             OutlinedTextField(title, onTitle, modifier = Modifier.weight(1f), label = { Text("Título") }, singleLine = true)
             OutlinedTextField(artist, onArtist, modifier = Modifier.weight(1f), label = { Text("Intérprete") }, singleLine = true)
         }
-        OutlinedTextField(author, onAuthor, modifier = Modifier.fillMaxWidth(), label = { Text("Autor / compositor") }, singleLine = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(author, onAuthor, modifier = Modifier.weight(1f), label = { Text("Autor / compositor") }, singleLine = true)
+            OutlinedTextField(libraryFolder, onLibraryFolderChange, modifier = Modifier.weight(1f), label = { Text("Pasta / playlist") }, singleLine = true)
+        }
         OutlinedTextField(url, onUrl, modifier = Modifier.fillMaxWidth(), label = { Text("Link do YouTube (opcional)") }, singleLine = true)
         OutlinedTextField(lyrics, onLyrics, modifier = Modifier.fillMaxWidth().height(if (wide) 105.dp else 130.dp), label = { Text("Letra completa") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1982,13 +2002,21 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             Text("A prévia local não é a saída do telão. Use Enviar p/ atual/próxima para transferir a letra ao computador conectado.", color = Muted, fontSize = 10.sp)
         }
         Text("MÚSICAS SALVAS NESTE CELULAR", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text("Todas") })
+            FilterChip(selected = selectedFolder == "", onClick = { selectedFolder = "" }, label = { Text("Sem pasta") })
+            folders.forEach { folder ->
+                FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = folder }, label = { Text(folder) })
+            }
+        }
         LazyColumn(Modifier.heightIn(max = 130.dp)) {
-            items(songs, key = { it.id }) { song ->
+            items(visibleSongs, key = { it.id }) { song ->
                 Row(Modifier.fillMaxWidth().clickable { onLoadSong(song) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(song.title.ifBlank { "Sem título" }, color = fg, fontWeight = FontWeight.SemiBold)
                         Text(song.artist, color = Muted, fontSize = 11.sp)
                         if (song.author.isNotBlank()) Text("Autor: ${song.author}", color = Muted, fontSize = 10.sp)
+                        if (song.folder.isNotBlank()) Text("Pasta: ${song.folder}", color = accent, fontSize = 10.sp)
                         val linkedAudioCount = AudioQueueStore.decode(song.audioUris).size
                         if (linkedAudioCount > 0) {
                             Text("$linkedAudioCount faixa(s) de áudio vinculadas", color = accent, fontSize = 10.sp)
@@ -2003,7 +2031,7 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
 }
 
 @Composable
-private fun NextScreen(
+internal fun NextScreen(
     wide: Boolean, fg: Color, surface: Color, accent: Color,
     search: String, onSearch: (String) -> Unit, onCommand: (String, String) -> Unit,
     preparedSongs: List<PreparedNextSong>,

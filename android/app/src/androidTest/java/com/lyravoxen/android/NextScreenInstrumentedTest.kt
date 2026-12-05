@@ -1,0 +1,65 @@
+package com.lyravoxen.android
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import com.lyravoxen.android.data.PreparedNextSong
+
+class NextScreenInstrumentedTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun localNextQueueUiSupportsManualEnqueueLoadMoveAndRemoveWithoutWindowsCommands() {
+        var enqueued: Triple<String, String, String>? = null
+        var removedId: String? = null
+        var moved: Pair<Int, Int>? = null
+        var loaded: PreparedNextSong? = null
+        val songs = listOf(
+            PreparedNextSong("first", "Primeira", "Intérprete 1", "https://youtu.be/abcdefghijk", 1L),
+            PreparedNextSong("second", "Segunda", "Intérprete 2", "https://youtu.be/lmnopqrstuv", 2L)
+        )
+
+        composeRule.setContent {
+            MaterialTheme {
+                NextScreen(
+                    wide = false,
+                    fg = Color.White,
+                    surface = Color.DarkGray,
+                    accent = Color.Cyan,
+                    search = "https://youtu.be/zzzzzzzzzzz",
+                    onSearch = {},
+                    onCommand = { _, _ -> throw AssertionError("A fila local não pode depender dos comandos Windows.") },
+                    preparedSongs = songs,
+                    onEnqueuePreparedSong = { title, artist, url -> enqueued = Triple(title, artist, url) },
+                    onRemovePreparedSong = { removedId = it },
+                    onMovePreparedSong = { from, to -> moved = from to to },
+                    onLoadPreparedSong = { loaded = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Título informado por você").performTextInput("  Louvor manual  ")
+        composeRule.onNodeWithText("Intérprete (opcional)").performTextInput("Cantor informado")
+        composeRule.onNodeWithText("Salvar próxima música neste aparelho").performClick()
+        composeRule.runOnIdle {
+            assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
+        }
+
+        composeRule.onAllNodesWithText("Subir").onLast().performClick()
+        composeRule.runOnIdle { assertEquals(1 to 0, moved) }
+
+        composeRule.onAllNodesWithText("Abrir em Letras").onLast().performClick()
+        composeRule.runOnIdle { assertEquals(songs.last(), loaded) }
+
+        composeRule.onAllNodesWithText("Remover").onFirst().performClick()
+        composeRule.runOnIdle { assertEquals("first", removedId) }
+    }
+}

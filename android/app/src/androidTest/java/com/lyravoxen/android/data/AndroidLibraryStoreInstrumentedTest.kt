@@ -39,7 +39,8 @@ class AndroidLibraryStoreInstrumentedTest {
             updatedAt = 1L,
             author = "Autor e compositor original",
             timingCuesMs = listOf(0L, 12_500L, -1L, 48_000L),
-            leadOffsetMs = 1_500L
+            leadOffsetMs = 1_500L,
+            folder = "Culto de domingo"
         )
 
         val store = AndroidLibraryStore(context)
@@ -53,6 +54,7 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals(original.lyrics, restored.lyrics)
         assertEquals(original.timingCuesMs, restored.timingCuesMs)
         assertEquals(original.leadOffsetMs, restored.leadOffsetMs)
+        assertEquals(original.folder, restored.folder)
     }
 
     @Test
@@ -68,5 +70,6 @@ class AndroidLibraryStoreInstrumentedTest {
         assertEquals("", restored.author)
         assertEquals(emptyList<Long>(), restored.timingCuesMs)
         assertEquals(0L, restored.leadOffsetMs)
+        assertEquals("", restored.folder)
     }
 }
