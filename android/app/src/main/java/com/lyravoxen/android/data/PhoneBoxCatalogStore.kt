@@ -90,6 +90,32 @@ class PhoneBoxCatalogStore(
         write(current.entries.filterNot { it.id == id })
     }
 
+
+    /**
+     * Replaces only entries owned by one app-defined namespace in a single atomic catalog write.
+     * Existing pin state is retained for matching IDs; unrelated PhoneBox entries are untouched.
+     */
+    @Synchronized
+    @Throws(IOException::class)
+    fun replaceEntriesByIdPrefix(prefix: String, replacements: List<PhoneBoxCatalogEntry>) {
+        require(prefix.isNotBlank()) { "Catalog namespace prefix must not be blank" }
+        require(replacements.all { it.id.startsWith(prefix) }) {
+            "Every replacement must belong to the requested catalog namespace"
+        }
+        replacements.forEach(::validate)
+        require(replacements.map { it.id }.distinct().size == replacements.size) {
+            "Duplicate replacement catalog id"
+        }
+        val current = read()
+        if (!current.isValid) throw IOException("PhoneBox catalog is corrupt; namespace replacement blocked")
+        val existingById = current.entries.associateBy { it.id }
+        val preserved = replacements.map { incoming ->
+            incoming.copy(pinned = existingById[incoming.id]?.pinned ?: incoming.pinned)
+        }
+        val updated = current.entries.filterNot { it.id.startsWith(prefix) } + preserved
+        write(updated)
+    }
+
     @Synchronized
     fun expiredManagedCopies(nowEpochMs: Long): List<PhoneBoxCatalogEntry> {
         val current = read()

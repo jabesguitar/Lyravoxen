@@ -47,7 +47,8 @@ sealed interface OfflineMutationResult {
 class OfflineLibraryRefreshService(
     private val store: OfflineRequestStore,
     private val processScope: CoroutineScope,
-    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    private val phoneBoxCatalogBridge: PhoneBoxOfflineLibraryCatalogBridge? = null
 ) {
     private val refreshMutex = Mutex()
     private val mutableSnapshots = MutableStateFlow(OfflineLibrarySnapshot())
@@ -60,7 +61,11 @@ class OfflineLibraryRefreshService(
     suspend fun refresh(): OfflineLibrarySnapshot = processScope.async {
         refreshMutex.withLock {
             try {
-                val refresh = withContext(ioDispatcher) { store.refreshResult() }
+                val refresh = withContext(ioDispatcher) {
+                    store.refreshResult().also { result ->
+                        phoneBoxCatalogBridge?.sync(result.copies)
+                    }
+                }
                 publish(refresh.copies, refresh.expiredRemovedCount)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -116,7 +121,11 @@ class OfflineLibraryRefreshService(
             }
 
             try {
-                val refresh = withContext(ioDispatcher) { store.refreshResult() }
+                val refresh = withContext(ioDispatcher) {
+                    store.refreshResult().also { result ->
+                        phoneBoxCatalogBridge?.sync(result.copies)
+                    }
+                }
                 val snapshot = publish(refresh.copies, refresh.expiredRemovedCount)
                 val visibleCopy = snapshot.copies.firstOrNull { it.requestId == saved.requestId }
                     ?: return@withLock OfflineMutationResult.RecoveryRequired(
