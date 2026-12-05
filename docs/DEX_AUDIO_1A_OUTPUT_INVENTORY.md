@@ -9,3 +9,6 @@
 
 
 CI checkpoint: audio inventory is intentionally read-only. The route list is a set of Android-reported outputs, not proof of the currently selected route. Keep this distinction in UI, tests and release notes.
+
+
+The phone-input base now includes the MainPanel parameter forwarding fix and removal of the unavailable pointer consume import. Re-run the full APK workflow on this stacked head before accepting the audio lot.
