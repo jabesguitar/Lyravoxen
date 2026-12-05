@@ -552,3 +552,8 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 
 ## Fila central de execução
 Antes de escolher o próximo lote, consultar docs/ANDROID_EXECUTION_QUEUE.md. Esse arquivo é a visão compacta de PRs, branches, SHAs, runs, status, dependências, aprovações pendentes e próxima ação. A fila nunca significa aguardar passivamente: preservar runs e avançar em branches independentes.
+
+
+## ADENDO VIGENTE — 05/12/2026 — P0-03C já terminou
+
+A atualização anterior de status de PR #19 está superada: run #47547228903 terminou SUCCESS no SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f. 191 unit +83 instrumentados API35=274/274; zero failures/errors/skipped. APK 17.748.451 bytes; SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs. Artifacts #15944717623/#15944252607. PR #15 run #47546190506 SUCCESS 280/280; PR #18 #47544997754 SUCCESS 273/273. Não mesclar PRs. Métrica global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03D é proposta não aprovada; P2-05B aguarda aprovação. Leia docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md para o comando integral e docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md para a preparação source-backed.
