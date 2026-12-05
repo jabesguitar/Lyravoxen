@@ -84,7 +84,7 @@ class DesktopWorkspaceGuardedTextFieldInstrumentedTest {
 
         val field = composeRule.onNodeWithTag("guarded-folder")
         field.performClick()
-        field.performTextInput("x".repeat(DesktopWorkspaceTextField.LIBRARY_FOLDER.maxChars + 1))
+        field.performTextInput("x".repeat(DesktopWorkspaceTextField.LIBRARY_FOLDER.maxCharacters + 1))
         composeRule.waitForIdle()
         field.assertTextEquals("")
     }
