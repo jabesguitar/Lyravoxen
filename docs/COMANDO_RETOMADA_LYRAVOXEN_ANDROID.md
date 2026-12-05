@@ -2067,3 +2067,19 @@ Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralm
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+# REGRA SUPERSEDENTE — NÃO PARAR POR CI/BRANCH ATIVA (05/12/2026)
+
+As instruções históricas anteriores que mandavam aguardar CI, não empilhar lotes ou não enviar código enquanto uma execução estivesse ativa foram preservadas como histórico, mas estão SUPERSEDIDAS pela orientação mais recente do usuário. A regra vigente é:
+
+- Não parar o projeto nem a conversa por CI/build/branch ativa.
+- Preservar a execução original e seu SHA; não cancelar, sobrescrever nem atualizar o head em teste.
+- Continuar imediatamente em outra branch independente, preparando e implementando trabalho que não dependa do resultado ativo.
+- Manter fila de lotes com dependências, branches, PRs, SHAs, runs, critérios e próxima ação.
+- Não fazer push concorrente na mesma branch/head em validação; isso é proteção de integridade, não motivo para parar.
+- Quando um resultado necessário chegar, auditar e retomar a integração sem reiniciar o trabalho.
+- Concurrency deve ser por run_id e cancel-in-progress=false.
+- Ao limite da conversa, atualizar registros GitHub e entregar comando de retomada completo.
+
+Esta regra substitui todas as linhas antigas que interpretavam CI ativa como bloqueio global de produção. A cronologia antiga não deve ser apagada.
