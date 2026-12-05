@@ -4084,3 +4084,5 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - Hardening preparado: reasonCode enum seguro, limpeza de Unicode invisível, limites de campos e disponibilidade/origem explícita do snapshot de frames.
 - Próxima frente P0-03 app-scoped command owner audit em branch draft, commit 24766dd41b2fcb664a60be2b45cb25ef7f044736.
 - P2-11 sem peso/crédito; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+- Confirmação do Manifest: `android/app/src/main/AndroidManifest.xml` não declara `android:name` em `<application>` e não foi encontrada classe Application customizada na árvore atual. O próximo AppGraph provavelmente exigirá `LyravoxenApplication : Application` e registro no Manifest; confirmar novamente todos os source sets/flavors antes de implementar. Inicialização deve ser idempotente e sem Activity/UI/SAF/player.
