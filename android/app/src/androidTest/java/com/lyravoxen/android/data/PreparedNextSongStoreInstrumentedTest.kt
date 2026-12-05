@@ -49,6 +49,7 @@ class PreparedNextSongStoreInstrumentedTest {
         assertTrue(runCatching { store.move(0, 1) }.isFailure)
         assertEquals(original, prefs.getString("songs", null))
         prefs.edit().clear().commit()
+        Unit
     }
 
     @Test
@@ -65,6 +66,7 @@ class PreparedNextSongStoreInstrumentedTest {
         assertTrue(runCatching { store.enqueue(PreparedNextSong("new", "Nova", "", "https://youtu.be/lmnopqrstuv", 3L)) }.isFailure)
         assertEquals(malformed, prefs.getString("songs", null))
         prefs.edit().clear().commit()
+        Unit
     }
 
     @Test
@@ -80,6 +82,7 @@ class PreparedNextSongStoreInstrumentedTest {
         assertEquals(listOf("legacy", "new"), updated.map { it.id })
         assertEquals(0L, updated.first().createdAt)
         prefs.edit().clear().commit()
+        Unit
     }
 
 }

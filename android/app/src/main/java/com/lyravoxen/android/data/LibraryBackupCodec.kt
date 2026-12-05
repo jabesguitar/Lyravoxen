@@ -13,6 +13,7 @@ import org.json.JSONObject
 object LibraryBackupCodec {
     const val SCHEMA = "lyravoxen-library-backup"
     const val CURRENT_VERSION = 1
+    private const val AUDIO_POLICY = "uri-references-only"
 
     fun encode(songs: List<SavedSong>, exportedAt: Long): String {
         require(exportedAt >= 0L) { "Data de exportação inválida." }
@@ -22,7 +23,7 @@ object LibraryBackupCodec {
             .put("schema", SCHEMA)
             .put("version", CURRENT_VERSION)
             .put("exportedAt", exportedAt)
-            .put("audioPolicy", "uri-references-only")
+            .put("audioPolicy", AUDIO_POLICY)
         val array = JSONArray()
         songs.forEach { song ->
             require(song.updatedAt >= 0L) { "Data de atualização inválida." }
@@ -52,45 +53,68 @@ object LibraryBackupCodec {
     fun decode(json: String): List<SavedSong> {
         val root = runCatching { JSONObject(json) }
             .getOrElse { throw IllegalArgumentException("Arquivo de backup JSON inválido.", it) }
-        require(root.optString("schema") == SCHEMA) { "Tipo de arquivo não reconhecido." }
-        require(root.optInt("version", -1) == CURRENT_VERSION) { "Versão de backup não suportada." }
-        require(root.optString("audioPolicy") == "uri-references-only") { "Política de mídia do backup não reconhecida." }
+        require(root.requiredString("schema") == SCHEMA) { "Tipo de arquivo não reconhecido." }
+        require(root.requiredLong("version") == CURRENT_VERSION.toLong()) { "Versão de backup não suportada." }
+        require(root.requiredLong("exportedAt") >= 0L) { "Data de exportação inválida." }
+        require(root.requiredString("audioPolicy") == AUDIO_POLICY) { "Política de mídia do backup não reconhecida." }
         val array = root.optJSONArray("songs") ?: throw IllegalArgumentException("Lista de músicas ausente.")
         val ids = HashSet<String>()
         return (0 until array.length()).map { index ->
             val item = array.optJSONObject(index)
                 ?: throw IllegalArgumentException("Registro de música inválido na posição $index.")
-            val id = item.optString("id")
+            val id = item.requiredString("id")
             require(id.isNotBlank()) { "Registro de música sem ID." }
             require(ids.add(id)) { "O backup contém IDs de música duplicados." }
             val cues = item.optJSONArray("timingCuesMs")
                 ?: throw IllegalArgumentException("Marcadores temporais ausentes para $id.")
             val cueValues = (0 until cues.length()).map { cueIndex ->
-                val cue = cues.optLong(cueIndex, Long.MIN_VALUE)
-                require(cue >= -1L) { "Marcador temporal inválido para $id." }
-                cue
+                val cue = cues.get(cueIndex) as? Number
+                    ?: throw IllegalArgumentException("Marcador temporal inválido para $id.")
+                val value = cue.toLong()
+                require(cue.toDouble() == value.toDouble() && value >= -1L) {
+                    "Marcador temporal inválido para $id."
+                }
+                value
             }
-            val leadOffset = item.optLong("leadOffsetMs", 0L)
+            val leadOffset = item.optionalLong("leadOffsetMs", 0L)
             require(leadOffset in 0L..LyricTimingPolicy.MAX_LEAD_OFFSET_MS) {
                 "Antecipação inválida para $id."
             }
-            val updatedAt = item.optLong("updatedAt", -1L)
+            val updatedAt = item.requiredLong("updatedAt")
             require(updatedAt >= 0L) { "Data de atualização inválida para $id." }
             SavedSong(
                 id = id,
-                title = item.optString("title"),
-                artist = item.optString("artist"),
-                url = item.optString("url"),
-                lyrics = item.optString("lyrics"),
+                title = item.optionalString("title"),
+                artist = item.optionalString("artist"),
+                url = item.optionalString("url"),
+                lyrics = item.optionalString("lyrics"),
                 updatedAt = updatedAt,
-                audioUris = item.optString("audioUris"),
-                author = item.optString("author"),
+                audioUris = item.optionalString("audioUris"),
+                author = item.optionalString("author"),
                 timingCuesMs = cueValues,
                 leadOffsetMs = leadOffset,
-                folder = item.optString("folder")
+                folder = item.optionalString("folder")
             )
         }
     }
+
+    private fun JSONObject.requiredString(key: String): String =
+        get(key) as? String ?: throw IllegalArgumentException("Campo '$key' inválido.")
+
+    private fun JSONObject.optionalString(key: String): String {
+        if (!has(key) || isNull(key)) return ""
+        return get(key) as? String ?: throw IllegalArgumentException("Campo '$key' inválido.")
+    }
+
+    private fun JSONObject.requiredLong(key: String): Long {
+        val value = get(key) as? Number ?: throw IllegalArgumentException("Campo '$key' inválido.")
+        val result = value.toLong()
+        require(value.toDouble() == result.toDouble()) { "Campo '$key' deve ser inteiro." }
+        return result
+    }
+
+    private fun JSONObject.optionalLong(key: String, default: Long): Long =
+        if (!has(key) || isNull(key)) default else requiredLong(key)
 
     /**
      * Merge by stable song ID. Existing local data wins ties and newer local timestamps;

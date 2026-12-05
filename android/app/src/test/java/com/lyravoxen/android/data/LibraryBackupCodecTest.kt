@@ -1,9 +1,11 @@
 package com.lyravoxen.android.data
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryBackupCodecTest {
@@ -86,6 +88,24 @@ class LibraryBackupCodecTest {
             listOf(song("same", updatedAt = 20L, title = "Backup"))
         )
         assertEquals("Local", merged.single().title)
+    }
+
+
+    @Test
+    fun rejectsWrongFieldTypesAndMissingExportTimestampBeforeReturningSongs() {
+        val valid = JSONObject(LibraryBackupCodec.encode(listOf(song("valid", updatedAt = 1L)), exportedAt = 10L))
+        val wrongId = JSONObject(valid.toString()).apply {
+            getJSONArray("songs").getJSONObject(0).put("id", 123)
+        }
+        assertTrue(runCatching { LibraryBackupCodec.decode(wrongId.toString()) }.isFailure)
+
+        val wrongCue = JSONObject(valid.toString()).apply {
+            getJSONArray("songs").getJSONObject(0).put("timingCuesMs", JSONArray().put("1500"))
+        }
+        assertTrue(runCatching { LibraryBackupCodec.decode(wrongCue.toString()) }.isFailure)
+
+        val missingExportedAt = JSONObject(valid.toString()).apply { remove("exportedAt") }
+        assertTrue(runCatching { LibraryBackupCodec.decode(missingExportedAt.toString()) }.isFailure)
     }
 
 }

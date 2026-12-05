@@ -1992,6 +1992,31 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     }
 }
 
+
+@Composable
+internal fun LibraryBackupControls(
+    fg: Color,
+    surface: Color,
+    accent: Color,
+    backupStatus: String,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit
+) {
+    CardPanel(surface) {
+        Text("BACKUP DA BIBLIOTECA", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f).testTag("library-backup-export")) {
+                Text("Exportar backup")
+            }
+            OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f).testTag("library-backup-import")) {
+                Text("Importar backup")
+            }
+        }
+        Text(backupStatus, color = fg, fontSize = 10.sp)
+        Text("O arquivo JSON preserva letras, autores, intérpretes, pastas e tempos. Áudios são referenciados por URI e precisam continuar acessíveis neste aparelho.", color = Muted, fontSize = 10.sp)
+    }
+}
+
 @Composable
 private fun LiveScreen(wide: Boolean, fg: Color, surface: Color, accent: Color,
     address: String, onAddress: (String) -> Unit, pin: String, onPin: (String) -> Unit,
@@ -2058,15 +2083,10 @@ private fun LyricsScreen(wide: Boolean, fg: Color, surface: Color, accent: Color
             Text("CADASTRO DE LETRAS • BIBLIOTECA LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = onNewSong, modifier = Modifier.testTag("saved-song-new")) { Text("Nova música") }
         }
-        CardPanel(surface) {
-            Text("BACKUP DA BIBLIOTECA", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f)) { Text("Exportar backup") }
-                OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f)) { Text("Importar backup") }
-            }
-            Text(backupStatus, color = fg, fontSize = 10.sp)
-            Text("O arquivo JSON preserva letras, autores, intérpretes, pastas e tempos. Áudios são referenciados por URI e precisam continuar acessíveis neste aparelho.", color = Muted, fontSize = 10.sp)
-        }
+        LibraryBackupControls(
+            fg = fg, surface = surface, accent = accent, backupStatus = backupStatus,
+            onExportBackup = onExportBackup, onImportBackup = onImportBackup
+        )
         CardPanel(surface) {
             Text("PLAYER DE ÁUDIO LOCAL", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(localAudioName.ifBlank { "Nenhum arquivo selecionado. Escolha arquivos MP3, WAV ou outros formatos de áudio compatíveis." }, color = fg, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
