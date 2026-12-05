@@ -1332,3 +1332,12 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 ## P2-11 test evidence — 05/12/2026
 
 Run #47537861565 validated SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: 194/194 unit tests and 83/83 API35 instrumented tests passed, zero failures/errors/skips. AndroidSupportDiagnosticsInstrumentedTest passed 2/2, including real ContentResolver/MediaStore write + read-back of complete JSON. APK generated and hash/ABIs recorded in build index. Later UI test compile failure (#47540358905) was an unresolved Compose waitUntil import only; fixed without removing tests/assertions in commit `051aa896bc7acd16f332e073b5c31c4a8507c3fc`; full rerun #47542067340 pending.
+
+
+
+## Evidência P2-11 e workflow sem cancelamento — 05/12/2026
+
+- PR #15 run #47542067340 / SHA 051aa896bc7acd16f332e073b5c31c4a8507c3fc: 195 unitários +84 instrumentados API35 =279/279, zero falhas/erros/skips. UI clipboard seguro 1/1; AndroidSupportDiagnosticsInstrumentedTest 2/2 com ContentResolver/MediaStore real. APK 17.748.432 bytes, SHA 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23.
+- Feature run #47541989216 / SHA fc229d3f9142bc656ce821b221bc4b06bd371bbc: 188 unitários +81 instrumentados API35 =269/269; APK 17.732.042 bytes, SHA f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1.
+- API36 run #47541989252: 4/4 instrumentados Android 16/API36.
+- A alteração concurrency por github.run_id + cancel-in-progress false passou na CI. Múltiplos runs P0-03 no mesmo branch permaneceram simultaneamente ativos, sem cancelamento; registrar cada SHA separadamente.

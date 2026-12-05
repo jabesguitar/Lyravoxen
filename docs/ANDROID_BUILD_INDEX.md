@@ -2500,3 +2500,16 @@ APK #450 SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398ce
 | #47537861565 | 678d19c24d5fc116b0c1b2ca3442df60426c5c6e | SUCCESS | 194/194 | 83/83 | artifact 15939549853 |
 
 APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact 15940047651. Run #47540358905 falhou em AndroidTest compile por import waitUntil inválido; fix sem retirar teste em 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340.
+
+
+
+## Build records — 05/12/2026 (runs #419–#420)
+
+| Run | SHA | Resultado | Unitários | Instrumentados | APK |
+|---|---|---|---:|---:|---|
+| #47541989216 | fc229d3f9142bc656ce821b221bc4b06bd371bbc | SUCCESS | 188/188 | 81/81 API35 | 17.732.042 bytes |
+| #47542067340 | 051aa896bc7acd16f332e073b5c31c4a8507c3fc | SUCCESS | 195/195 | 84/84 API35 | 17.748.432 bytes |
+
+Run #47541989216 APK SHA-256 `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`; artifacts APK 15942306409 / reports 15942595583; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. API36 run #47541989252: 4/4 instrumentados API36; reports 15942227281.
+
+Run #47542067340 APK SHA-256 `932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23`; artifacts APK 15941414712 / reports 15941514183; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. UI clipboard safe test 1/1; MediaStore/ContentResolver SAF test 1/1 (AndroidSupportDiagnosticsInstrumentedTest total 2/2).
