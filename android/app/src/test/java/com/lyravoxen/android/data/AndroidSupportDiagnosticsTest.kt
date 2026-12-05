@@ -64,6 +64,8 @@ class AndroidSupportDiagnosticsTest {
             .forEach { assertTrue("expected $it", report.contains(it)) }
         assertTrue(JSONObject(report).getJSONArray("recentProcessExits")
             .getJSONObject(0).getString("reason") == "anr")
+        assertTrue(JSONObject(report).getJSONObject("frameHealth").getBoolean("available"))
+        assertTrue(JSONObject(report).getJSONObject("frameHealth").getString("source") == "main_activity_window")
         listOf(
             "PRIVATE_BUILD_ID",
             "PRIVATE_DEVICE_CODE",

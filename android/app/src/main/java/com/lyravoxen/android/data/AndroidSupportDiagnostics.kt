@@ -60,6 +60,8 @@ internal object AndroidSupportDiagnostics {
 
         val frame = frameHealth?.let {
             JSONObject()
+                .put("available", true)
+                .put("source", "main_activity_window")
                 .put("totalFrames", it.totalFrames.coerceAtLeast(0L))
                 .put("jankFrames", it.jankFrames.coerceAtLeast(0L))
                 .put("frozenFrames", it.frozenFrames.coerceAtLeast(0L))

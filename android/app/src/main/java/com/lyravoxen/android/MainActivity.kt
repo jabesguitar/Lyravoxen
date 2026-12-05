@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
     private val powerRepository by lazy { DevicePowerRepository.get(applicationContext) }
     private var powerLease: Closeable? = null
     private val frameHealthMonitor by lazy { FrameHealthMonitor() }
+    private var frameHealthMonitoringAvailable = false
     private var powerSnapshot by mutableStateOf(DevicePowerSnapshot())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,17 +153,20 @@ class MainActivity : ComponentActivity() {
             }
         }
         runCatching { OfflineRequestCleanupScheduler.ensureScheduled(applicationContext) }
-        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) { frameHealthMonitor.snapshot() } }
+        setContent { LyravoxenWorkspace(AndroidLibraryStore(applicationContext), powerSnapshot) {
+            frameHealthMonitor.snapshot().takeIf { frameHealthMonitoringAvailable }
+        } }
     }
 
     override fun onStart() {
         super.onStart()
         if (powerLease == null) powerLease = powerRepository.acquire()
-        frameHealthMonitor.start(window)
+        frameHealthMonitoringAvailable = frameHealthMonitor.start(window)
     }
 
     override fun onStop() {
         val frameHealth = frameHealthMonitor.stop()
+        if (frameHealth != null) frameHealthMonitoringAvailable = true
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && frameHealth != null) {
             Log.d("LyravoxenFrameHealth", frameHealth.toDebugSummary())
         }
@@ -173,6 +177,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         frameHealthMonitor.close()
+        frameHealthMonitoringAvailable = false
         WebDesktopReceiverHolder.instance.stop()
         super.onDestroy()
     }
@@ -182,7 +187,7 @@ class MainActivity : ComponentActivity() {
 private fun LyravoxenWorkspace(
     store: AndroidLibraryStore,
     powerSnapshot: DevicePowerSnapshot,
-    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot?
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val workloadPolicy = remember(powerSnapshot) { DevicePowerPolicy.resolve(powerSnapshot) }
@@ -1989,7 +1994,7 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLibraryFolderChange: (String) -> Unit = {},
     onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "",
     powerSnapshot: DevicePowerSnapshot = DevicePowerSnapshot(),
-    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot = { com.lyravoxen.android.data.FrameHealthSnapshot(0L, 0L, 0L, 0L) }
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot? = { null }
 ) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
@@ -2577,7 +2582,7 @@ private fun HelpScreen(
     artist: String,
     lyrics: String,
     powerSnapshot: DevicePowerSnapshot,
-    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot
+    frameHealthSnapshotProvider: () -> com.lyravoxen.android.data.FrameHealthSnapshot?
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current

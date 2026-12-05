@@ -66,5 +66,7 @@ class AndroidSupportDiagnosticsInstrumentedTest {
         assertFalse(report.toString().contains("buildId"))
         assertTrue(report.has("power"))
         assertTrue(report.has("frameHealth"))
+        assertTrue(report.getJSONObject("frameHealth").getBoolean("available"))
+        assertTrue(report.getJSONObject("frameHealth").getString("source") == "main_activity_window")
     }
 }
