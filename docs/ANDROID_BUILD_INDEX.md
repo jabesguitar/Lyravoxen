@@ -2538,7 +2538,7 @@ Latest APK SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d355
 | Run | PR / SHA | Resultado | XMLs | APK |
 |---|---|---|---|---|
 | 47537861565 (#448) | PR #15, 678d19c24d5fc116b0c1b2ca83243f0ee9f902267 | SUCCESS | 194 unit +83 instrumentados =277/277 | 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6; 4 ABIs |
-| 47544668982 | PR #15, d62d073256e0274107034c2f6fc8b2211da9ae19 | FAILURE | 194? unit tests not re-counted for this run; 83/84 instrumentados, 1 falha | APK não gerado; falha no testTag workspace-help ausente no FilterChip compacto |
+| 47544668982 | PR #15, d62d073256e0274107034c2f6fc8b2211da9ae19 | FAILURE | 196 unit +84 instrumentados, 1 falha (83 passaram, 1 falhou, 0 skipped) | APK não gerado; falha no testTag workspace-help ausente no FilterChip compacto |
 | 47544997754 (#466) | PR #18, 02489f7cb6ba559b35f866a046a212eb1b2e743d | SUCCESS | 190 unit +83 instrumentados =273/273 | 17.748.448 bytes; SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; 4 ABIs |
 | 47546190506 | PR #15, aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac | IN_PROGRESS na última consulta | Pendente | Pendente |
 | 47546388367 | PR #19, c4974a4aec33a500d31960efc03a06f0d895bdab | IN_PROGRESS na última consulta | Pendente | Pendente |
