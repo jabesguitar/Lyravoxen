@@ -48,3 +48,5 @@ Não enviar código para `feature/android-foundation` enquanto qualquer CI Andro
 - Captura de frames agora usa provider `FrameHealthMonitor.snapshot()` no instante do export, evitando snapshot salvo no último `onStop`: commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`.
 - Escrita SAF extraída para `AndroidSupportDiagnosticsWriter`, sempre em `Dispatchers.IO`, com teste de UTF-8/fechamento, stream nulo, erro de provider e propagação de cancelamento: commit `c5513e52ba9cc78ee441b2b06965c35a724de192`.
 - Esta branch continua isolada; PR #15 ainda executa CI sobre head anterior `b96fec81...`. Aguardar run #47536818016 terminar antes de atualizar o PR.
+
+- Test instrumentado adicional: grava e relê JSON via URI real de `MediaStore.Downloads` usando `ContentResolver.openOutputStream` em API29+, verificando conteúdo integral; commit `2e6c79e0955dd183f40e7704e7d7d4d57b023903`.
