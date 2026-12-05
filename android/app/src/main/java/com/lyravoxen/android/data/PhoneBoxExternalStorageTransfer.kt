@@ -28,7 +28,7 @@ class PhoneBoxExternalStorageTransfer(context: Context) {
 
     fun exportManagedCopy(
         copy: OfflineRequestCopy,
-        maxBytes: Long = PhoneBoxSharePolicy.DEFAULT_MAX_SHARE_BYTES
+        maxBytes: Long = DEFAULT_MAX_EXPORT_BYTES
     ): Result<PhoneBoxExternalTransferResult> = runCatching {
         require(maxBytes > 0L)
         val source = File(copy.localPath).canonicalFile
@@ -117,5 +117,6 @@ class PhoneBoxExternalStorageTransfer(context: Context) {
 
     companion object {
         const val CATALOG_ID_PREFIX = "saf-copy:"
+        const val DEFAULT_MAX_EXPORT_BYTES = 100L * 1024L * 1024L
     }
 }
