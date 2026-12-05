@@ -12,7 +12,10 @@ data class PhoneBoxCatalogEntry(
     val sizeBytes: Long,
     val expiresAtEpochMs: Long,
     val pinned: Boolean,
-    val ownership: PhoneBoxContentOwnership
+    val ownership: PhoneBoxContentOwnership,
+    val contentUri: String = "",
+    val displayName: String = "",
+    val mimeType: String = ""
 )
 
 /**
