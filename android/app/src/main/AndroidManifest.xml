@@ -12,6 +12,7 @@
         </intent>
     </queries>
     <application
+        android:name=".LyravoxenApplication"
         android:allowBackup="true"
         android:label="Lyravoxen"
         android:icon="@mipmap/ic_launcher"
