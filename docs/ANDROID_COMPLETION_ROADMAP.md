@@ -1210,3 +1210,21 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 - P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
 - P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
 - Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
+
+
+## 05/12/2026 — Freeze/Thermal Guardian follow-up
+
+### CI #444 aprovada
+- Run 47534524271, SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb, SUCCESS integral.
+- 179/179 unitários e 78/78 instrumentados = 257/257, zero falhas/erros/ignorados.
+- APK interno 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8; ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+
+### Lote técnico Guardian integrado em 42aaaa6a — sem peso funcional pré-registrado
+1. ProcessExitDiagnostics repropaga CancellationException; falhas comuns usam fallback vazio.
+2. ThermalHeadroomPolicy usa thresholds OEM API35; se o fabricante omitir limiar SEVERE, mantém fallback 1.0 sem substituir limiares presentes.
+3. API36: listener de headroom atual/previsão/thresholds encapsulado em ThermalHeadroomRegistration e removido no stop.
+4. Reutilizar histerese de 30s; sem polling contínuo, chamadas excessivas a sensores ou alteração de clocks/governor/thermal daemon.
+5. Testes: cancelamento, fallback, thresholds exatos/parciais/inválidos, NaN/Inf/negativo, cooldown, policy prevista, start/stop/restart e caso condicionado API36.
+
+O SHA 42aaaa6a precisa de CI integral própria; #444 não valida esse lote. Runner #444 usa API35; API36 precisa de runner correspondente antes de declarar cobertura efetiva.
+Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Guardian recebe 0,00 p.p. até peso formal e gate. P2-05B (+2,50 p.p. propostos) aguarda autorização explícita.
