@@ -2,7 +2,7 @@ package com.lyravoxen.android.data
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lyravoxen.android.ExternalDesktopActivity
+import com.lyravoxen.android.MainActivity
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,7 +14,7 @@ class DesktopWindowingCapabilityReaderInstrumentedTest {
         var observedApiLevel = 0
         var observedSummary = ""
 
-        ActivityScenario.launch(ExternalDesktopActivity::class.java).use { scenario ->
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val result = DesktopWindowingCapabilityReader.read(activity, activity.display?.displayId ?: 0)
                 observedDisplayId = result.displayId
