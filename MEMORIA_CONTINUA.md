@@ -4094,3 +4094,11 @@ O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDeskt
 - Atualização incremental #449 / run 47538735229: checkout, JDK17, SDK/emulador, Gradle, compilação Kotlin/Compose e testDebugUnitTest terminaram SUCCESS. Etapa instrumentada API35 está em execução; APK e reports pendentes. Não declarar gate integral até conclusão e XMLs.
 
 - Tecnologias recomendadas para P0-03: Application + grafo manual (sem DI novo), CoroutineScope(SupervisorJob()+Dispatchers.Default) de processo, StateFlow para estado e SharedFlow/canal para efeitos de UI, MediaController com SessionToken(applicationContext) para a sessão única, stores/Keystore existentes; não usar WorkManager para comando interativo, nem prometer exactly-once/process-death sem persistência adicional. Documento P0-03 audit atualizado até `7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8`.
+
+
+## Continuidade 05/12/2026 — P2-11 CI #449 aprovada / #450 ativa
+
+- #449 / 47538735229 SUCCESS: 195 unitários +83 instrumentados API35 =278/278; zero failures/errors/skipped. APK 17.748.434 bytes, SHA-256 0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9. Artifacts APK 15940477629, reports 15941200792.
+- PR #15 head d4d7d02e39db28d552750c76ac626907f5c52594; CI #450 run 47539562744 em execução. Inclui redaction URL/IPv4, Unicode invisível, reasonCode fixo, source/availability frame.
+- Próxima frente P0-03 audit isolado até 7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8. Sem código integrado.
+- P2-11 sem peso/crédito; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
