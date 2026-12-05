@@ -346,3 +346,5 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - PR #15 atualizado para SHA `d4d7d02e39db28d552750c76ac626907f5c52594`; CI #450 / run `47539562744` em andamento.
 - #450 inclui remoção de padrões URL HTTP(S)/IPv4 e Unicode invisível em campos de diagnóstico, reasonCode enum estável, limites textuais e fonte/availability explícita do frame snapshot. Aguardar CI integral e auditar novo APK.
 - P2-11 sem peso/crédito pré-registrado; não mesclar PR draft sem revisão/consentimento.
+
+- Checklist de homologação manual SAF/privacy preparado em `docs/ANDROID_P2_11_MANUAL_QA.md` na branch P2-11 privacy-hardening (commit `bea0b357fa550bb5e3886267ae0ef4508c22416f`). Não foi executado em hardware físico; pendente instalação, salvar/cancelar no picker, testar provider alternativo e inspecionar JSON. CI API35 não substitui esta homologação.
