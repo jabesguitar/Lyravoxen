@@ -254,3 +254,6 @@ Revisão estática detectou snapshot de frames potencialmente defasado. Correç�
 ## Correções P2-11 adicionais preparadas
 
 Branch `draft/android-p2-11-live-frame-snapshot-fix`, HEAD `d1daaf77034322e3a879dd3097768914757436a5`. Inclui captura de FrameHealthMonitor.snapshot() no instante do export e `AndroidSupportDiagnosticsWriter` com Dispatchers.IO e testes de UTF-8/close, stream nulo, erro do provider e CancellationException. PR #15 CI #47536818016 ainda estava ativa no head antigo; aguardar antes de atualizar PR.
+
+
+Atualização branch de correção P2-11: HEAD `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`. Além do writer em IO e frame snapshot ao exportar, contém teste instrumentado real de gravação/leitura via ContentResolver + MediaStore.Downloads (API29+). CI PR #47536818016 ainda valida head antigo; aguardar e então atualizar PR #15 e executar CI novamente.
