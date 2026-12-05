@@ -3018,3 +3018,8 @@ Run #447 aprovado: 272/272 (190 unitários + 82 instrumentados API35) no SHA b96
 ## Próximo trabalho após P2-11
 
 P0-03 app-scoped command ownership foi auditado em branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. DesktopRepository e MediaController único já existem, mas o consumer de comandos ainda está na composição da MainActivity. Criar AppGraph + DesktopCommandCoordinator independente de Activity; migrar Pedidos/Offline/Bíblia/remote com testes de destruição da MainActivity mantendo ExternalDesktopActivity. Não misturar com PR #15.
+
+
+## Checkpoint atualizado — 05/12/2026
+
+CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. PR #15 agora head f03651e30f27f1408bdae9ce6d61086df3ff497a; CI #449 run 47538735229 em execução. Próxima frente preparada P0-03 app-scoped command owner na branch draft/android-p0-03-appscope-command-owner-audit, commit 24766dd41b2fcb664a60be2b45cb25ef7f044736. Não mesclar sem consentimento. Métrica permanece 62,25%, conversa +2,50 p.p.; faltam +2,50.
