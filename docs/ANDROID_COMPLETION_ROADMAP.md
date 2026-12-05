@@ -1149,3 +1149,8 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 
 ## Atualização 05/12/2026 — gate #432
 P1-05 (fila local) permanece implementado parcialmente, mas não aceito: instrumentação 64/65, falha visual de scroll no botão mover; APK não gerado. P2-06 pastas/playlists segue sem crédito até gate integral + APK. P2-05A permanece parcial: codec JSON v1 e cinco unitários passam; integração SAF/merge atômico ainda pendente. Corrigir rolagem interna sem relaxar assertions. Sequência: fila -> CI verde/APK -> integração SAF -> CI verde/APK.
+
+
+## Regra de execução adicionada — lotes duplos — 05/12/2026
+
+Agrupar a evolução em lotes duplos sempre que seguro: duas tarefas relacionadas, implementação e validação independentes, registro explícito do estado de cada uma. Não contabilizar planejamento ou commit sem testes como progresso concluído. Não enviar código enquanto CI da branch estiver ativa (`cancel-in-progress: true`); aproveitar a espera para auditoria somente leitura. As duas tarefas podem ser registradas como um lote, mas nunca devem ser marcadas como aprovadas sem evidência.
