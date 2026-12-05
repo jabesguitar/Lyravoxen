@@ -4193,3 +4193,18 @@ A auditoria de UI identificou o layout canônico do app externo como DesktopWork
 ### Registro de paleta desktop e último HEAD documental — 05/12/2026
 
 Documento visual DeX registra tokens atuais do DesktopWorkspace (fundo #071321, superfície #102338, elevada #18334D, ciano #55D9E8, texto #F2F7FC, secundário #A5B8CA). Não confundir esses valores de código com uma nova aprovação de skin; wallpapers aprovados são camada separada e os arquivos PNG não foram incorporados ao APK/Git. PR #21 head documental `251496885cd51e1a8da6e9038ddc0fb19028e73c`, código B `4b93e931c8c64378fcc303e48ae1d8021243f5a2`; quatro runs continuam em instrumentação API35.
+
+
+## Continuidade — DeX universal app launcher + correção Lote B — 05/12/2026
+
+O usuário pediu que o DeX próprio do Lyravoxen abra aplicativos externos (exemplos: YouTube, Chrome/navegador Google e WhatsApp) e que a intenção seja permitir todos os aplicativos possíveis, não apenas os exemplos. Requisito confirmado; a biblioteca deve listar apps lançáveis dinamicamente, permitir busca, ícones, categorias, favoritos/recentes como expansão, e tentar abrir no monitor externo.
+
+Auditoria do código no branch `draft/android-p0-03d-lot-b-save-import`:
+- `InstalledAppCatalog.kt`: consulta MAIN/LAUNCHER, exclui o próprio app, remove duplicados, ordena por label; Manifest usa `<queries><intent>MAIN/LAUNCHER</intent></queries>`, sem QUERY_ALL_PACKAGES.
+- `ExternalDisplayAppLauncher.kt`: valida se Activity ainda existe, verifica FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS, preflight `isActivityStartAllowedOnDisplay` e lança via `ActivityOptions.setLaunchDisplayId`; retorna LAUNCHED/UNSUPPORTED/BLOCKED/APP_NOT_FOUND.
+- `ExternalDesktopActivity.kt`: catálogo carregado em IO, UI recebe catálogo antes do preload de ícones, cache adaptado ao perfil LITE/BALANCED/PREMIUM e integração de launchStatus.
+- `ExternalDesktopController.kt` / `DesktopWorkspace`: rail Apps, menu Iniciar, busca, biblioteca e resultados de apps.
+- Limitação: janelas externas e troca de tarefas pertencem ao Android WindowManager. Não se pode embutir arbitrariamente qualquer app de terceiros no Compose. Abertura no display externo depende do suporte Android/OEM; fallback integrado ao display principal ainda falta.
+- Documento detalhado: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`; direção visual atualizada em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+
+Lote B: run #47554080531 falhou em dexBuilderDebugAndroidTest por filename too long de classe synthetic derivada do método de teste `catalogReadbackFailureAfterCommitReturnsRecoveryRequiredAndPreservesAudio`; compile/Kotlin principal passou. Correção commit `8f4cf0c7393d20fbb4bcdeb0e3bcf2ab5088cc98` encurtou nome do método e dispatcher. CI para esse SHA ainda não confirmada no momento deste registro. Relatório artifact #15947116888, ZIP SHA-256 `95525bcdc6adde52226249b2835e366fc9de967fde5c412ffe1ced79cee50ccd`; sem APK.
