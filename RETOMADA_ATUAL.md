@@ -3109,3 +3109,7 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 - Nova CI PR #19 #47547228903 agora IN_PROGRESS, inicialmente na compilação Kotlin/Compose/unitários; aguardar resultado sem parar as outras frentes.
 - O teste atualizado agora observa o DesktopCommandCoordinator process-scoped, em vez de competir diretamente pelo ExternalDesktopActionBus; timeout é real e o ACK continua explicitamente verificado.
 - PR #19 segue draft; não mesclar sem CI integral verde, auditoria de XMLs/APK e revisão do escopo.
+
+
+## Fila central de execução
+Antes de escolher o próximo lote, consultar docs/ANDROID_EXECUTION_QUEUE.md. Esse arquivo é a visão compacta de PRs, branches, SHAs, runs, status, dependências, aprovações pendentes e próxima ação. A fila nunca significa aguardar passivamente: preservar runs e avançar em branches independentes.
