@@ -2530,3 +2530,20 @@ Run #47542367475 / SHA `57a8c39caaafeb4a959d1f621656a22efbe10eec`: SUCCESS; 196/
 | #47543145556 | 4b4e8c041326c460db2ba7cc69d791e96488e91e | SUCCESS | 188/188 | 83/83 | 17.748.453 bytes |
 
 Latest APK SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`; artifact APK 15943145551; reports 15942558187; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. AppGraph test 2/2 including ActivityScenario recreation. Intermediate run #47543117160 failed only because ActivityTestRule dependency was absent; corrected latest SHA uses ActivityScenario.
+
+
+
+## Builds auditados nesta etapa — 05/12/2026
+
+| Run | PR / SHA | Resultado | XMLs | APK |
+|---|---|---|---|---|
+| 47537861565 (#448) | PR #15, 678d19c24d5fc116b0c1b2ca83243f0ee9f902267 | SUCCESS | 194 unit +83 instrumentados =277/277 | 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6; 4 ABIs |
+| 47544668982 | PR #15, d62d073256e0274107034c2f6fc8b2211da9ae19 | FAILURE | 194? unit tests not re-counted for this run; 83/84 instrumentados, 1 falha | APK não gerado; falha no testTag workspace-help ausente no FilterChip compacto |
+| 47544997754 (#466) | PR #18, 02489f7cb6ba559b35f866a046a212eb1b2e743d | SUCCESS | 190 unit +83 instrumentados =273/273 | 17.748.448 bytes; SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; 4 ABIs |
+| 47546190506 | PR #15, aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac | IN_PROGRESS na última consulta | Pendente | Pendente |
+| 47546388367 | PR #19, c4974a4aec33a500d31960efc03a06f0d895bdab | IN_PROGRESS na última consulta | Pendente | Pendente |
+
+Artifact IDs:
+- #448 APK 15939549853; reports 15940047651.
+- #466 APK 15943417194; reports 15942534563.
+- Não contar artefatos de SHA diferente como validação do head mais recente.
