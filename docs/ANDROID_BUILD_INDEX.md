@@ -2601,3 +2601,8 @@ Artifacts baixados; XMLs somados diretamente; manifest presente; quatro ABIs con
 ## Estado final PR #19 e fila preparada — 05/12/2026
 
 PR #19 SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f / run #47547228903 SUCCESS: 191 unit +83 instrumentados API35=274/274; APK 17.748.451 bytes; SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs. PR #15 280/280, PR #18 273/273 e PR #17 271/271 também SUCCESS. Todos draft. P0-03D Lote A ainda sem código e sem CI; matriz de teste preparada em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md.
+
+
+## PR #20 — P0-03D Lote A — CI pendente — 05/12/2026
+
+Head `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, PR draft #20. Runs: #47549593424 no SHA `a846e9cd75d347ef15e4b01534b38c6240f694a6` e #47549603262 no SHA atual `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`; ambas in_progress no último polling, após setup Android SDK e Gradle, compilação em execução. Sem APK/hash para o head atual ainda. Tree contém 9 XMLs e PR não altera XML. Esperar o run do head atual para contar testes e coletar APK/relatórios.
