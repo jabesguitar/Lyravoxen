@@ -1906,3 +1906,8 @@ Progresso oficial 58,25%; crédito anterior +4,50 p.p.; faltam +0,50 p.p. reais 
 ## Integridade obrigatória da biblioteca — 05/12/2026
 
 Antes de concluir backup/restore, tornar `all()`, `save()`, `delete()` e `mergeBackup()` estritos diante de JSON local corrompido. Nenhuma mutação pode usar fallback `getOrDefault(emptyList())`. Erro de parse/estrutura/IDs duplicados deve interromper operação e ser mostrado na UI, preservando a string local byte a byte. Testes instrumentados devem provar que salvar, excluir e importar falham sem alterar conteúdo local corrompido; backup inválido também não pode produzir mutação parcial.
+
+
+## P2-06 — bloqueio de edição sem duplicação — 05/12/2026
+
+Antes de creditar pastas/coleções, corrigir identidade de edição: `saveSong()` hoje deriva ID do videoId ou cria `local-${System.currentTimeMillis()}`; ao carregar uma música sem URL e salvá-la após editar a pasta, pode criar duplicata. Guardar ID da música carregada (`editingSavedSongId`), reutilizar ao salvar, e limpar apenas ao iniciar explicitamente uma música nova. Adicionar instrumentado que carrega música sem URL, altera pasta, salva, reabre store e confirma mesmo ID, um único registro e pasta atualizada; também cobrir música com URL. Política/filtros de pastas existentes não devem ser refeitos. P2-06 permanece sem crédito até esse critério e CI/APK verdes.
