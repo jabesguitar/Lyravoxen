@@ -77,6 +77,51 @@ class OfflineLibraryMutationServiceInstrumentedTest {
     }
 
     @Test
+    fun rejectedYoutubeSaveDoesNotPublishOfflineCopy() = runBlocking {
+        val root = File(targetContext.filesDir, "offline-requests")
+        root.deleteRecursively()
+        val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val service = OfflineLibraryRefreshService(OfflineRequestStore(targetContext), processScope)
+        try {
+            val result = service.saveDirectAudio(
+                "youtube-request",
+                "YouTube não é arquivo direto",
+                "https://www.youtube.com/watch?v=abcdefghijk",
+                14
+            )
+            assertTrue("YouTube page must be rejected, got $result", result is OfflineMutationResult.Failed)
+            assertTrue(service.snapshots.value.copies.isEmpty())
+            assertFalse(root.exists())
+        } finally {
+            processScope.cancel()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun concurrentImportsForSameRequestAreSerializedAndRemainSingleCatalogEntry() = runBlocking {
+        val root = File(targetContext.filesDir, "offline-requests")
+        root.deleteRecursively()
+        val uri = fixtureUri()
+        val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val service = OfflineLibraryRefreshService(OfflineRequestStore(targetContext), processScope)
+        try {
+            val first = launch { service.importAudio("same-request", "Primeira cópia", uri, 14) }
+            val second = launch { service.importAudio("same-request", "Segunda cópia", uri, 14) }
+            first.join()
+            second.join()
+            val snapshot = service.refresh()
+            assertEquals(1, snapshot.copies.size)
+            assertEquals("same-request", snapshot.copies.single().requestId)
+            assertTrue(File(snapshot.copies.single().localPath).isFile)
+        } finally {
+            processScope.cancel()
+            providerContext.contentResolver.call(uri, OfflineTestAudioProvider.METHOD_CLEAR_FIXTURE, null, null)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun cancellingActivityWaiterDoesNotCancelProcessOwnedImport() = runBlocking {
         val root = File(targetContext.filesDir, "offline-requests")
         root.deleteRecursively()
