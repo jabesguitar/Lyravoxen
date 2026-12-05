@@ -1250,3 +1250,22 @@ Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.
 | THERMAL-MINSDK | API 23 | construir monitor | não carregar tipo API36 no caminho antigo |
 
 CI #444 executou API35: 179 unitários + 78 instrumentados. API36 permanece sem prova de execução até runner API36.
+
+
+## Matriz candidata P2-11 — diagnóstico local exportável (sem peso/crédito ainda)
+
+| ID | Cenário | Resultado obrigatório |
+|---|---|---|
+| DIAG-SCHEMA-01 | Criar relatório | schemaVersion e timestamp presentes; JSON válido |
+| DIAG-PRIVACY-01 | Dados de configuração/contas | sem PIN, tokens, IP/endereço remoto, URL de pedidos ou credenciais |
+| DIAG-PRIVACY-02 | Biblioteca/player/letras | sem títulos, intérpretes, letras, cues, audioUris, pedidos ou nomes de mídia |
+| DIAG-API-01 | API sem ApplicationExitInfo | seção marcada indisponível/não suportada, sem crash |
+| DIAG-API-02 | API30+ | somente campos resumidos e seguros de exit reasons; sem traces/descrições |
+| DIAG-DISPLAY-01 | USB/DisplayLink/DP Alt Mode | manter avisos; não declarar vídeo compatível sem evidência |
+| DIAG-SAF-01 | Usuário cancela CreateDocument | nenhuma escrita/arquivo parcial |
+| DIAG-SAF-02 | Provider abre stream | JSON gravado em Dispatchers.IO e stream fechado |
+| DIAG-SAF-03 | Provider retorna null/IOException | erro visível; sem sucesso falso |
+| DIAG-LIFECYCLE-01 | Activity recriada durante seletor | sem duplicar launcher/callback nem perder resultado silenciosamente |
+| DIAG-EXPORT-01 | Arquivo exportado | parse JSON, schema correto e tamanho limitado |
+
+P2-11 é preparação de requisito existente; nenhum peso individual foi pré-registrado e não há crédito funcional neste momento.
