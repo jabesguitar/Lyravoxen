@@ -119,3 +119,10 @@ Handlers que precisam sair do escopo de UI: `openRequest`, `prepareRequestAsNext
 ## Cobertura de bus existente — não duplicar testes
 
 A suíte `ExternalDesktopActionBusTest` já cobre cinco casos: release/reentrega após recriação, claim sem entrega concorrente, ACK somente após Job completar, falha de Job sem ACK e cancelamento do consumidor liberando envelope para recriação. O lote P0-03 deve estender esta suíte com inicialização idempotente do coordenador process-scoped, owner Application, destruição da MainActivity com Activity externa ativa, ausência de dois consumidores e nenhum ACK duplicado; preservar os cinco testes existentes.
+
+## Limite de compatibilidade por API — não prometer paridade falsa
+
+- API26+ pode usar `ExternalDesktopActivity` em display secundário quando o aparelho expõe `FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS` e o display passa a policy de elegibilidade. É o caminho que pode manter uma Activity externa independente da MainActivity.
+- API23–25 usa `Presentation` como fallback. Ela é hospedada/gerenciada pelo host Activity; não deve ser descrita como Activity externa autônoma nem como garantia de sobrevivência à destruição do host. Se MainActivity for destruída, o fallback Presentation deve fechar com segurança e o telefone mantém a UI principal.
+- Em todos os níveis, não inferir DP Alt Mode/HDMI/VGA/DisplayLink apenas de USB-C/USB Host; a saída física depende de hardware/driver/variante e exige homologação.
+- A meta de compatibilidade deve distinguir: (A) modo externo independente API26+ quando o hardware/feature permite; (B) apresentação espelhada/fallback API23–25, vinculada ao host; (C) aparelhos sem display secundário, experiência de telefone sem falha.
