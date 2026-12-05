@@ -260,3 +260,9 @@ As instruções históricas anteriores que mandavam aguardar CI, não empilhar l
 - Ao limite da conversa, atualizar registros GitHub e entregar comando de retomada completo.
 
 Esta regra substitui todas as linhas antigas que interpretavam CI ativa como bloqueio global de produção. A cronologia antiga não deve ser apagada.
+
+
+
+## Por que uma CI era interpretada como motivo de parada — correção definitiva
+
+A causa era o risco de concurrency antiga (grupo compartilhado por branch + cancel-in-progress=true), que podia cancelar o run anterior quando novo commit era enviado. Havia também o risco de o run antigo validar SHA anterior, sem validar o novo head. Isso não impede trabalho em paralelo. Os workflows atuais foram inspecionados: android-build.yml e android-api36-thermal.yml usam github.run_id no grupo e cancel-in-progress=false. Portanto, novo run não cancela o anterior. O run antigo permanece válido para seu SHA; commits novos são validados por runs próprios. Limite de tokens do chat exige apenas comando de retomada e não cancela CI do GitHub.
