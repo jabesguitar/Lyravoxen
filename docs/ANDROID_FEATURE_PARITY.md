@@ -1065,3 +1065,7 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - P1-03: UI de marcação temporal, cues por estrofe, antecipação 0–3 s, persistência e atualização de display externo preparados no commit 3259778. Pendências de hardening identificadas: sincronizar posição quando pausado/seek e resetar para bloco inicial no rewind anterior ao primeiro cue. Não marcar como concluído.
 - P1-04: add/remove/reorder, anterior/próxima, repeat, auto-advance e restore policy preparados. Não marcar como concluído até CI integral e APK do mesmo SHA.
 - Lifecycle de monitor: lease por display ID impede Activity antiga de desativar monitor de sessão nova; teste adicional preparado.
+
+
+## Atualização de validação — 05/12/2026 — #432
+Fila local Próxima: implementação existe (enqueue/load/move/remove e persistência), mas o teste integrado falhou na visibilidade do botão mover devido à rolagem aninhada; status = implementação parcial, validação bloqueada. Não declarar paridade concluída. Pastas/playlists continuam sem crédito. Desktop externo multi-display: teste de lifecycle passou em #432; isso valida o cenário de emulador, não compatibilidade universal com hardware físico.
