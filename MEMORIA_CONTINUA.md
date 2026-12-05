@@ -4227,3 +4227,6 @@ Conclusões:
 - Taskbar (Apache-2.0) candidato a estudo/reuso seletivo; Dextop, Display Extend, MagicDesk e XDesk (GPL-3.0) como referências de arquitetura/UX; FreeformShell (Apache-2.0 experimental e privilegiado), FranCastLauncher (Apache-2.0 com Shizuku) como referências, sem dependência privilegiada.
 - Web/PWA e Linux GUI são módulos futuros separados; Linux experimental não pode pesar no APK Lite.
 - Sequência DEX-PLATFORM-0..7 documentada: capabilities, catálogo, janelas horizontais/fallback, shell, multi-display/input, Web/PWA, Linux experimental, certificação física.
+
+
+Complemento de pesquisa: libtaskbar Apache-2.0 declara menos de 0,5 MB, mas requer launcher padrão, opções de desenvolvedor Force desktop mode/Enable freeform windows e reboot, além de permissões especiais SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS. Estudar em spike isolado, não integrar automaticamente. Android 16 targetSdk36 remove restrições de orientação/aspect ratio/resizability em telas >=600dp (com exceções e opt-out temporário); testar UI própria em lote separado, não alterar targetSdk do Lote B.
