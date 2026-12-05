@@ -307,3 +307,12 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Head PR atualizado para `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`; CI #448 / run `47537861565` disparada e em execução na instrumentação API35 após compilação.
 - Enquanto #448 roda, pacote adicional de hardening preparado em branch isolada `draft/android-p2-11-privacy-hardening`, atual HEAD `10dcd01ff932f175874a3394d68627350495076a`. Ele substitui reasonLabel arbitrário por enum derivado de reasonCode e limita/limpa campos textuais do relatório. Ainda não integrar até #448 terminar.
 - P2-11 sem peso pré-registrado e sem crédito funcional; PR draft não deve ser mesclado sem revisão e autorização explícita.
+
+
+## Próximo fluxo preparado — P0-03 independência da Activity externa (05/12/2026)
+
+- Auditoria isolada em `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`.
+- Confirmações: DesktopRepository e StateFlow process-scoped já existem; ExternalDesktopActivity usa MediaController da única LocalAudioService/MediaSession; bus já tem comandos para Pedidos, Offline, Bíblia e remoto.
+- Bloqueador identificado: consumidor/handlers ainda vivem no LaunchedEffect da MainActivity e consultam estados Compose locais. STOPPED não equivale a destruída; se MainActivity for destruída, processamento externo não está comprovadamente independente.
+- Próximo caminho: AppGraph de processo com applicationContext + DesktopCommandCoordinator independente de Activity; migrar handlers por domínio, manter readiness estrita/ACK/at-least-once e SAF pickers nas Activities. Matriz completa no documento isolado.
+- Este é preparação técnica sem implementação, peso ou crédito; manter P2-11 como PR corrente e não misturar escopos.
