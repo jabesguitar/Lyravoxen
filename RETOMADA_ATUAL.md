@@ -3735,3 +3735,19 @@ Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, t
 - PR56 #603 / 47575687996: build em andamento para policy copy-only.
 - PR50 #596 e PR51 #597, PR54 #599 são gates verdes completos; APK/hash foram conferidos.
 - Progresso global permanece 62,25%: os novos lotes DeX/PhoneBox não têm peso individual pré-registrado e aprovado na métrica oficial. Não creditar retroativamente nem criar peso após implementação.
+
+
+## Gate #598 aprovado — PR53 DEX-SHELL-3B — 05/12/2026
+
+- PR53 run #598 / 47574950297 SUCCESS no SHA 3db3d32160158051256b50ae61c812edebb568ea.
+- XML: 219 unitários + 102 instrumentados = 321/321; zero failures, errors e skipped.
+- APK debug 17.814.107 bytes; SHA-256 0b073a326172ff2819e38494c9757a578ee29d845f3d21e07c4e29e3d47b5df9.
+- DesktopShellPolicy.filter agora é a fonte compartilhada para filtrar as sete áreas internas do menu. Busca de apps instalados continua fluxo separado. Isso não cria taskbar real nem window manager; janelas continuam sob controle do Android/OEM.
+- PR53 segue draft e sem merge.
+
+### Estado ativo após #598
+- PR55 #600: compile SUCCESS, instrumentação ainda em andamento.
+- PR36 #602: compile SUCCESS, instrumentação ainda em andamento após propagação de availableAudioRoutes.
+- PR56 #603: compile SUCCESS, instrumentação ainda em andamento.
+- PR51 #597 e PR54 #599 concluídos com XML/APK/hash já registrados; PR50 #596 e PR53 #598 concluídos.
+- Progresso global segue 62,25%; sem pesos pré-registrados para os novos lotes DeX/PhoneBox, não atribuir pontos por analogia.
