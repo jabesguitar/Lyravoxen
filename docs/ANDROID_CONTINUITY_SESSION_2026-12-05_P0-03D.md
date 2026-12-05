@@ -99,3 +99,9 @@ Comando curto corrigido: `CONTINUE LYRAVOXEN ANDROID. Confira PR #20 e branch dr
 Head atual PR #20: `18843e2f954e121a4eae9a69db902fafad41fa38`. Run #47549962870 foi iniciado para esse SHA. Teste instrumentado adicional afirma que o dispatcher do refresh executa fora da main thread. Runs anteriores: #47549547728 (eb11e75), #47549593424 (a846e9c), #47549603262 (ee9c013), #47549874988 (cd2fa7f); preservar todos.
 
 Comando de retomada corrigido: `CONTINUE LYRAVOXEN ANDROID. PR #20 branch draft/android-p0-03d-offline-refresh; HEAD esperado 18843e2f954e121a4eae9a69db902fafad41fa38. Verificar run #47549962870 e anteriores #47549874988/#47549603262/#47549593424/#47549547728 sem cancelar. Ler docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03D.md, docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md e demais registros de continuidade. Concluir CI integral e APK/hash do head atual; só então fechar Lote A e pedir autorização para Lote B. Não recontar pacotes concluídos, não alterar main/Windows.`
+
+
+
+### Preparação Lote C
+
+Também publicado `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md`: arquitetura e 12 testes para remover cópias offline sem apagar arquivo enquanto faixa toca e sem criar segundo ExoPlayer/MediaSession. É somente preparação; Lote C depende de A/B e autorização explícita.
