@@ -244,6 +244,8 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     var offlineTtlDays by remember { mutableIntStateOf(14) }
     var offlineBusyId by remember { mutableStateOf("") }
     var offlinePlayingPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var phoneBoxExportStatus by remember { mutableStateOf("") }
+    var phoneBoxExportBusyId by remember { mutableStateOf("") }
     val requestClient = appGraph.cloudRequestsClient
     val requestSyncMutex = appGraph.requestSyncMutex
     var requestUrl by rememberSaveable { mutableStateOf(CloudRequestsClient.DEFAULT_BASE_URL) }
@@ -1068,6 +1070,28 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
+    fun exportOfflineCopyToPhoneBox(copy: OfflineRequestCopy) {
+        if (phoneBoxExportBusyId.isNotBlank()) return
+        scope.launch {
+            phoneBoxExportBusyId = copy.requestId
+            phoneBoxExportStatus = "Exportando cópia verificada para a pasta autorizada…"
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    com.lyravoxen.android.data.PhoneBoxExternalStorageTransfer(context).exportManagedCopy(copy)
+                }
+                phoneBoxExportStatus = result.fold(
+                    onSuccess = { exported ->
+                        if (exported.reusedExisting) "A cópia já estava presente no SD/USB e foi conferida."
+                        else "Exportação concluída: ${exported.displayName} (${exported.bytesCopied / 1024L} KB). A origem interna foi preservada."
+                    },
+                    onFailure = { "Falha na exportação: ${it.message ?: "erro desconhecido"}. A origem interna foi preservada." }
+                )
+            } finally {
+                phoneBoxExportBusyId = ""
+            }
+        }
+    }
+
     fun refreshOfflineLibrary() = scope.launch {
         try {
             // The service owns the actual work in the Application process scope. This UI Job only
@@ -1559,7 +1583,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         playingPath = offlinePlayingPath,
                                         onPlay = { playOfflineCopy(it) },
                                         onRemove = { removeOfflineCopy(it) },
-                                        onRefresh = { refreshOfflineLibrary() }
+                                        onRefresh = { refreshOfflineLibrary() },
+                                        onExportToPhoneBox = { exportOfflineCopyToPhoneBox(it) },
+                                        exportingRequestId = phoneBoxExportBusyId,
+                                        exportStatus = phoneBoxExportStatus
                                     )
                                 },
                                 preparedNextSongs = preparedNextSongs,
@@ -1841,7 +1868,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         playingPath = offlinePlayingPath,
                                         onPlay = { playOfflineCopy(it) },
                                         onRemove = { removeOfflineCopy(it) },
-                                        onRefresh = { refreshOfflineLibrary() }
+                                        onRefresh = { refreshOfflineLibrary() },
+                                        onExportToPhoneBox = { exportOfflineCopyToPhoneBox(it) },
+                                        exportingRequestId = phoneBoxExportBusyId,
+                                        exportStatus = phoneBoxExportStatus
                                     )
                                 },
                                 preparedNextSongs = preparedNextSongs,
@@ -1945,7 +1975,10 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                                         playingPath = offlinePlayingPath,
                                         onPlay = { playOfflineCopy(it) },
                                         onRemove = { removeOfflineCopy(it) },
-                                        onRefresh = { refreshOfflineLibrary() }
+                                        onRefresh = { refreshOfflineLibrary() },
+                                        onExportToPhoneBox = { exportOfflineCopyToPhoneBox(it) },
+                                        exportingRequestId = phoneBoxExportBusyId,
+                                        exportStatus = phoneBoxExportStatus
                                     )
                                 },
                                 preparedNextSongs = preparedNextSongs,
