@@ -4037,3 +4037,8 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Guardian técnico não tem peso funcional pré-registrado; sem crédito adicional.
 - P2-11 em PR draft #15, branch isolada, allow-list + SAF; run #47536818016 ativa na última consulta. Sem merge/crédito.
 - Global 62,25%; conversa +2,50 p.p.; restam +2,50 p.p. P2-05B continua sem aprovação explícita.
+
+
+## Nota de continuidade — auditoria PreparedNextSongStore (05/12/2026)
+
+A revisão do SHA #446 confirmou que `PreparedNextSongStore.kt` já faz parse estrito e bloqueia all/enqueue/remove/move quando encontra JSON inválido, registros inválidos, IDs duplicados ou dados inconsistentes, preservando os bytes originais. A suíte instrumentada possui quatro testes e todos passaram na #446. Não repetir esse trabalho nem atribuir pontos sem peso pré-registrado. HEAD documental feature após esta anotação: `e4f8561a6124fa2d03f36d20a0a1669e78020b93`. PR #15 P2-11 permanece em CI #47536818016.
