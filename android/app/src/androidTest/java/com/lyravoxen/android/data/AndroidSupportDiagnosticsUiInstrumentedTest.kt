@@ -2,6 +2,7 @@ package com.lyravoxen.android.data
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -25,7 +26,10 @@ class AndroidSupportDiagnosticsUiInstrumentedTest {
     fun helpClipboardActionCopiesOnlyThePrivacySafeReport() {
         composeRule.onNodeWithText("Ajuda").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Copiar diagnóstico seguro").fetchSemanticsNodes().isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithText("Copiar diagnóstico seguro").assertIsEnabled()
+                true
+            }.getOrDefault(false)
         }
         composeRule.onNodeWithText("Copiar diagnóstico seguro").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
