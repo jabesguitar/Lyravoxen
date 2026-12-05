@@ -4075,3 +4075,12 @@ Comando integral para novo chat publicado em `docs/COMANDO_RETOMADA_ATUAL.md`. H
 ## Continuidade do requisito DeX — auditoria P0-03 (05/12/2026)
 
 O estado atual já tem DesktopRepository/StateFlow process-scoped, ExternalDesktopActivity independente e MediaController para a única LocalAudioService/MediaSession. Porém, o consumer dos comandos e handlers ainda estão dentro do LaunchedEffect da MainActivity, usando estados Compose locais. O modo externo não está comprovado independente se MainActivity for destruída. Auditoria detalhada e plano de lotes em branch `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Próxima arquitetura proposta: AppGraph process-scoped com applicationContext + DesktopCommandCoordinator, migrar handlers por domínio e manter pickers SAF nas Activities. Não duplicar player/session. Sem peso/crédito até pré-registro e gates.
+
+
+## Continuidade 05/12/2026 — P2-11 CI #448 e hardening #449
+
+- #448 SUCCESS no SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194 unitários +83 instrumentados API35 =277/277, zero failures/errors/skipped. Teste ContentResolver/MediaStore real passou. APK 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. Artifacts 15939549853 APK / 15940047651 reports.
+- PR #15 head f03651e30f27f1408bdae9ce6d61086df3ff497a sob CI #449 run 47538735229.
+- Hardening preparado: reasonCode enum seguro, limpeza de Unicode invisível, limites de campos e disponibilidade/origem explícita do snapshot de frames.
+- Próxima frente P0-03 app-scoped command owner audit em branch draft, commit 24766dd41b2fcb664a60be2b45cb25ef7f044736.
+- P2-11 sem peso/crédito; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
