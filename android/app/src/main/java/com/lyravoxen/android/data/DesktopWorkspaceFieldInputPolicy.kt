@@ -30,6 +30,14 @@ object DesktopWorkspaceFieldInputPolicy {
         return text.length <= field.maxCharacters
     }
 
+    /** Returns the exact supplied value when accepted; no trimming or metadata rewriting. */
+    fun acceptedText(
+        field: DesktopWorkspaceTextField,
+        workspaceActive: Boolean,
+        fieldFocused: Boolean,
+        text: CharSequence
+    ): String? = if (accepts(field, workspaceActive, fieldFocused, text)) text.toString() else null
+
     /** Composition is allowed only while the exact destination remains focused and active. */
     fun acceptsComposition(
         field: DesktopWorkspaceTextField,
