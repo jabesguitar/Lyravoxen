@@ -3030,3 +3030,8 @@ CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.4
 ## Atualização de CI — 05/12/2026
 
 #449 SUCCESS: 195 unitários +83 instrumentados API35 =278/278. APK 17.748.434 bytes, SHA-256 0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9. PR #15 avançou para SHA d4d7d02e39db28d552750c76ac626907f5c52594; run #450 / 47539562744 em execução com redaction URL/IPv4. P0-03 app-scoped command owner audit branch está pronta em 7ec25a7a73dbffecd0b5396d9aa6c0076c60beb8. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p.
+
+
+## Checkpoint #450/#451
+
+#450 SUCCESS: 195 unitários +83 instrumentados API35 =278/278. APK 17.748.429 bytes; SHA-256 99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8. PR #15 head bb03a5f38895cf2504c98a1702922b1bf401a2d3; CI #451 /47540358905 valida teste de cópia segura no clipboard. Não atualizar branch até finalizar. P0-03 audit preparado em branch draft; último commit 9ada28300c2ae267cf72e135a773bc760656dc2f.
