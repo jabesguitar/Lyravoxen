@@ -1306,3 +1306,5 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 - Teste unitário confirma remoção de reasonLabel arbitrário, caracteres Unicode invisíveis e limites de texto; snapshot de frames indica disponibilidade e fonte.
 - APK #449 SHA-256 `0ab653b9db89d8f1cb61f209de4f5f0563bea18c9083f4bcb6c12b41286ee7f9`.
 - #450 valida remoção explícita de padrões URL HTTP(S) e IPv4 injetados em campos textuais, além de toda a suíte anterior.
+
+- Checklist de homologação manual SAF/privacy preparado em `docs/ANDROID_P2_11_MANUAL_QA.md` na branch P2-11 privacy-hardening (commit `bea0b357fa550bb5e3886267ae0ef4508c22416f`). Não foi executado em hardware físico; pendente instalação, salvar/cancelar no picker, testar provider alternativo e inspecionar JSON. CI API35 não substitui esta homologação.
