@@ -119,3 +119,9 @@ Publicado também `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`: repro
 Runs #47549547728 (eb11e75) e #47549603262 (ee9c013) falharam na etapa instrumentada com `InvalidTestClassError: Method ... should be void`. O teste Graph e os dois testes do novo service usavam expression-body `= runBlocking { }`; a assinatura JVM não atendia ao contrato JUnit. Corrigido para métodos @Test com corpo explícito e runBlocking interno. Head corrigido `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`; run #47550293541 em andamento. Preservar runs anteriores; não cancelar.
 
 Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; HEAD cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5. Conferir run #47550293541 e anteriores. Corrigir qualquer falha nova; não cancelar CI. Ler queue/session e desenhos A/B/C/D. Não declarar Lote A concluído até CI integral e APK/hash do mesmo SHA. Depois preparar próxima etapa com autorização explícita.`
+
+
+
+### Runs JUnit históricos encerrados
+
+#47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013) encerraram FAILURE na instrumentação pela assinatura JVM não-void do método @Test expression-body runBlocking. Correção aplicada nos dois arquivos de teste em head cf803e1. #47549874988 (cd2fa7f) e #47549962870 (18843e2) ainda em andamento no último polling. #47550293541 valida head corrigido.
