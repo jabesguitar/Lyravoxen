@@ -37,3 +37,5 @@ O relatório é allow-list, mas uma allow-list ainda deve normalizar conteúdo t
 - PR #15 atualizado para esse head; CI #450 / run `47539562744` está em andamento. Aguardar XMLs/APK/hash antes de declarar o novo hardening aprovado.
 
 - Achado adicional de revisão: botão antigo **Copiar relatório** copiava JSON bruto de AndroidDisplayDiagnostics, que contém build ID, deviceName/serial USB e nomes de display. Foi substituído por **Copiar diagnóstico seguro**, reutilizando o mesmo builder allow-list usado no SAF; status/erros/cancelamento são tratados e CancellationException é repropagada. Commit `8a3d584691c2b2408cb6243101bb0feeda41574a`. Esta alteração ainda aguarda nova CI após #450.
+
+- Test instrumentado de UI preparado: `AndroidSupportDiagnosticsUiInstrumentedTest` navega para Ajuda, aciona **Copiar diagnóstico seguro**, lê clipboard Android e verifica schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Head da branch foi atualizado com este teste; ainda não validado por CI.
