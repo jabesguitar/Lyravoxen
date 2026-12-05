@@ -1387,3 +1387,7 @@ Run #47543145556 validated 188 unit tests +83 instrumented API35 tests, zero fai
 ## P0-03C — resultado final auditado — 05/12/2026
 
 Run #47547228903 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f SUCCESS: 191/191 unitários +83/83 instrumentados API35=274/274, zero falhas/erros/skips. Teste de comando observa DesktopCommandCoordinator process-scoped, aguarda readiness, usa timeout real, verifica payload e ACK; nenhuma assertion removida. APK do mesmo SHA: 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb; quatro ABIs. Próxima matriz P0-03D (proposta não aprovada): Activity destruction/recreation com display ativo, coordinator único, handler sem Activity, ACK após conclusão, retry/idempotência, MediaSession única, Presentation API23–25 cleanup e segredos fora do estado público. Não implementar sem autorização.
+
+## Matriz preparada P0-03D Lote A — 05/12/2026
+
+A matriz source-backed de RefreshOfflineLibrary está em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md: catálogo íntegro, expiração com commit/readback, idempotência, áudio corrompido preservado, JSON inválido, instalação nova, arquivos ausentes, refresh concorrente, ActivityScenario.recreate, cancelamento/retry, I/O fora da main thread e API23/API35. A matriz é preparação; P0-03D não foi aprovado para implementação. P1-03/P1-04 já foram aceitos historicamente; não duplicar cobertura nem pontos.
