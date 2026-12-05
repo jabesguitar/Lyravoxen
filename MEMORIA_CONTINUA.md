@@ -4238,3 +4238,6 @@ Descoberta AOSP adicional: `CATEGORY_SECONDARY_HOME` permite launcher dedicado e
 ## DEX-PLATFORM-0 iniciado — 05/12/2026
 
 Foi criada branch separada `draft/android-desktop-platform-secondary-home` e PR #22 draft, empilhado sobre PR #21. Manifest publica alias `CATEGORY_SECONDARY_HOME` apontando para ExternalDesktopActivity, sem CATEGORY_HOME, para não substituir o launcher principal do telefone. Target é singleTop. Novo teste instrumentado verifica descoberta do alias, destino, exported, launchMode e ausência de HOME primário. Código commit `e2491ad2eceb13d85d7da51d0f3c61ceeb6cd632`. Doc `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`. Aguardando CI e validação em display secundário/OEM; não declarar feature concluída.
+
+
+CI do spike DEX-PLATFORM-0: PR #22 run `47556666817` em andamento (último poll: setup Android SDK). PR #21 run `47555903434` também em andamento, compile/Kotlin aprovado, instrumentação ainda rodando. Sem APK ou conclusão final confirmados.
