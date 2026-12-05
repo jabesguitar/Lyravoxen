@@ -836,3 +836,8 @@ Concluir #597–#600, #602 e #603; baixar XML e APKs, validar manifest/minSdk, t
 - PR56 #603 / 47575687996: compilação passou, instrumentação em andamento.
 - PR53 #598, PR54 #599 e PR55 #600 já têm XML/APK/hash validados.
 - PR51 #597 já tem XML/APK/hash validados.
+
+
+## Auditoria de integridade dos PRs — 05/12/2026
+
+Consulta individual ao GitHub confirmou que todos os PRs de #21 a #56 permanecem OPEN, DRAFT e MERGED=false. Nenhum merge foi realizado nesta continuidade. PR36 HEAD atual 4061523de393b37f947e61fb5e42261ede99f4e4; PR52 HEAD 8eeb936bc70a5be3200a5c4188aa974b1d6c6dd5; PRs novos #51, #53, #54, #55 e #56 permanecem em branches independentes/empilhadas conforme seus PRs. Manter a regra de não mesclar e não alterar main/Windows.
