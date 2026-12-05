@@ -244,3 +244,15 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Workflow independente API36 / run 47536014906: IN_PROGRESS; setup concluído, etapa compile Android/unitários em execução na última consulta.
 - Os workflows usam concurrency groups diferentes. Nenhum push de código deve ocorrer enquanto ambos estiverem ativos. Atualizações apenas documentais não alteram os paths de disparo.
 - A API36 deve executar AndroidPowerMonitorInstrumentedTest; a CI principal deve completar unitários, instrumentação API35, APK e relatórios.
+
+
+## Atualização de checkpoint — CI #446 e API36 #1 aprovadas (05/12/2026)
+
+- Código validado: `68e69510cef231c56919236535dcf4da5fdd669e`.
+- CI #446 run 47536014715 SUCCESS: 188/188 unitários + 81/81 instrumentados API35 = 269/269; zero falhas/erros/skipped. https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014715
+- APK artifact 15939930819: ZIP 17.036.674 bytes, SHA-256 `96b17e0242f4906a596955249e1dd2169cc21dc5e1e557ea5d49261be053546a`; APK interno 17.732.041 bytes, SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports 15939821199.
+- API36 #1 run 47536014906 SUCCESS: 4/4 instrumentados Android 16/API36; reports artifact 15939573418. Comprova execução da suíte API36, não todos os eventos térmicos em hardware OEM físico. https://github.com/jabesguitar/Lyravoxen/actions/runs/47536014906
+- Correção de cooldown: guard permanece ativo aos 149ms e libera aos 150ms; assertions preservadas. Falha do listener headroom API36 opcional não derruba monitor base.
+- HEAD documental antes deste registro: `64a15e7f92cd110f42026ca83243f0ee9f902267`; código testado é `68e69510...`.
+- Próximo lote P2-11 isolado no PR draft #15, branch `draft/android-p2-11-diagnostics-export-2026-12-05`, head `b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82`; run PR #47536818016 estava IN_PROGRESS. Não tocar na branch draft enquanto esse run estiver ativo e não mesclar sem revisão/consentimento.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para o mínimo +5,00. Guardian sem crédito adicional; P2-11 sem peso/crédito; P2-05B aguarda aprovação explícita.
