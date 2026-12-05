@@ -57,6 +57,26 @@ class AndroidDisplayDiagnostics(context: Context) {
                 )
             }
 
+        val inputManager = appContext.getSystemService(Context.INPUT_SERVICE) as android.hardware.input.InputManager
+        val physicalInputs = inputManager.inputDeviceIds.mapNotNull { inputManager.getInputDevice(it) }
+            .filterNot { it.isVirtual }
+            .map { device ->
+                ExternalInputDevice(
+                    id = device.id,
+                    name = device.name.orEmpty(),
+                    hasKeyboard = device.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD),
+                    hasMouse = device.supportsSource(android.view.InputDevice.SOURCE_MOUSE),
+                    hasTrackpad = device.supportsSource(android.view.InputDevice.SOURCE_TOUCHPAD),
+                    isVirtual = device.isVirtual,
+                    isExternal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) device.isExternal else null,
+                    hasGamepad = device.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD),
+                    hasStylus = device.supportsSource(android.view.InputDevice.SOURCE_STYLUS)
+                )
+            }
+        val desktopCapabilities = capabilityReader.read(physicalInputs)
+        val desktopCapabilityJson = JSONObject().apply {
+            desktopCapabilities.toSafeSummary().forEach { (key, value) -> put(key, value) }
+        }
         val usbHostAvailable = appContext.packageManager.hasSystemFeature("android.hardware.usb.host")
         val usbHostManagerPresent = appContext.getSystemService(Context.USB_SERVICE) != null
 
@@ -88,6 +108,7 @@ class AndroidDisplayDiagnostics(context: Context) {
                 )
             )
             .put("displays", displays)
+            .put("desktopCapabilities", desktopCapabilityJson)
             .put("capabilityWarnings", JSONArray()
                 .put("A presença de USB-C não comprova suporte a DisplayPort Alt Mode.")
                 .put("DP Alt Mode precisa ser confirmado pela especificação oficial do modelo/variante e por teste físico.")
