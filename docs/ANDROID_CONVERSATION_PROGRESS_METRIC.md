@@ -1132,3 +1132,22 @@ P2-11 CI #47537861565 passou com 194/194 unitários +83/83 instrumentados API35 
 4. PBOX-6C-B só depois de auditoria dos endpoints cleartext e TLS mútuo com confirmação de fingerprint nos dois dispositivos.
 5. DEX-INPUT-1C-B integrar política aos campos reais Compose e IME com testTags/foco e instrumentação; manter sem input injection de terceiros.
 6. Próximos lotes: DEX-SHELL-3 barra de tarefas e gestão de foco; DEX-MULTI-4 múltiplos displays/reconexão; homologação física USB-C/HDMI, áudio Bluetooth/USB/HDMI e dois aparelhos PhoneBox.
+---
+
+## Atualização incremental — lote DEX-SHELL-3A — 05/12/2026
+
+- PR50 criada: `feature/android-dex-shell3-navigation-registry`, base PR43 HEAD `1ae18e52afa9a4f7907a9f218ba076100e950a41`, HEAD `d320a8f46eeb18738258c87b9db35a5702ad301d`.
+- Implementação: `DesktopShellPolicy` centraliza allow-list dos sete workspaces existentes (Ao vivo, Letras, Próxima, Bíblia, Pedidos, Biblioteca Offline, Ajuda), resolve destinos internos e filtra por nome/label. `ExternalDesktopController.kt` usa o registry compartilhado. Testes verificam nomes, unicidade, resolução e filtro.
+- Limite declarado: este lote não cria taskbar real nem window manager; gerenciamento de janelas continua sob Android/OEM. CI ainda não apareceu na consulta inicial; não atribuir aprovação.
+- PR50 permanece draft e sem merge. PR21–PR50 seguem abertas e não mescladas.
+
+### Runs a acompanhar
+- PR45 #592 / 47570994340 — test fix now targets MainActivity because ExternalDesktopActivity finishes on default display; IN_PROGRESS na última consulta.
+- PR48 #593 / 47571028034 — PBOX-6C-A policy tests; IN_PROGRESS na última consulta.
+- PR49 #594 / 47571115865 — DEX-INPUT-1C-A field policy tests; IN_PROGRESS na última consulta.
+- PR50 DEX-SHELL-3A — verificar se o pull_request workflow foi disparado; sem run ID confirmado ainda.
+- PR36 DEX-AUDIO-1A — test coverage updated at 32081dadb9914a76f71889d6483d64cd7b8eba81, but no workflow run was returned for pull_request or push. Check Actions/workflow filters and do not call it validated.
+
+### Progresso sem crédito artificial
+- Global Android aceito: 62,25%. DeX remains unclassified until the 100-point matrix is formally approved. PR48/49/50 implementation code and unit tests are not credited until complete CI and applicable approved weights.
+- Physical validation still pending: HDMI/USB-C external display, Bluetooth/USB/HDMI audio route behavior, reconnect, OEM windowing and two-device PhoneBox transfer.
