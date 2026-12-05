@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        (application as LyravoxenApplication).graph.desktopCommandReadiness.beginActivitySession()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 powerRepository.snapshot.collect { powerSnapshot = it }
@@ -233,7 +234,6 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
     val requestStore = appGraph.cloudRequestStore
     val preparedNextStore = appGraph.preparedNextSongStore
     val desktopCommandReadiness = appGraph.desktopCommandReadiness
-    val desktopCommandConsumer = appGraph.desktopCommandConsumer
     val offlineRequestStore = appGraph.offlineRequestStore
     var offlineCopies by remember { mutableStateOf(emptyList<OfflineRequestCopy>()) }
     var offlineStorageWarning by remember { mutableStateOf(offlineRequestStore.storageWarning().orEmpty()) }
@@ -1141,10 +1141,12 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
         }
     }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            val completed = desktopCommandConsumer.consumeNext { command ->
-                when (command) {
+    LaunchedEffect(appGraph.desktopCommandCoordinator) {
+        appGraph.desktopCommandCoordinator.pendingCommands.collect { pending ->
+            var responded = false
+            try {
+                appGraph.desktopCommandReadiness.await(pending.command)
+                val operation = when (val command = pending.command) {
                     is ExternalDesktopCommand.OpenRequest ->
                         requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
                             ?: run { requestStatus = "O pedido selecionado não está mais disponível."; null }
@@ -1169,8 +1171,14 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     is ExternalDesktopCommand.SelectBibleVersion -> selectBibleVersion(command.versionId)
                     is ExternalDesktopCommand.RemoteControl -> sendRemote(command.action)
                 }
+                responded = pending.respond(operation)
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                requestStatus = "Comando externo não concluído; será tentado novamente. ${error.message ?: "erro desconhecido"}"
+                responded = pending.fail(error)
+            } finally {
+                if (!responded) pending.fail(IllegalStateException("A sessão de interface foi encerrada antes do ACK."))
             }
-            if (!completed) delay(500L)
         }
     }
 
