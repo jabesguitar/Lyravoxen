@@ -58,8 +58,9 @@ class AndroidDisplayDiagnostics(context: Context) {
             }
 
         val inputManager = appContext.getSystemService(Context.INPUT_SERVICE) as android.hardware.input.InputManager
-        val physicalInputs = inputManager.inputDeviceIds.mapNotNull { inputManager.getInputDevice(it) }
-            .filterNot { it.isVirtual }
+        val physicalInputs = inputManager.inputDeviceIds.asSequence()
+            .mapNotNull { deviceId -> inputManager.getInputDevice(deviceId) }
+            .filterNot { device -> device.isVirtual }
             .map { device ->
                 ExternalInputDevice(
                     id = device.id,
