@@ -3996,3 +3996,16 @@ Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralm
 
 ### Instrução direta ao próximo chat
 Não responder apenas com diagnóstico, planejamento ou pedido para o usuário repetir o comando. Começar verificando GitHub e Actions; continuar a execução em lotes. CI ativa = preparar próximo lote e testes, aguardar conclusão, auditar, então enviar o próximo commit. Nunca cancelar uma CI verde-em-potencial por push concorrente. Manter progresso real e deixar novo comando integral no final.
+
+
+## 05/12/2026 — CI #444 e lote Guardian integrado
+
+- CI #444 / run 47534524271 terminou SUCCESS no SHA fa40a46907dcad17cc8b4f3aba686f3607bfbfdb.
+- Relatórios: 33 XMLs unitários = 179 testes; 1 XML instrumentado = 78; total 257/257, zero falhas/erros/ignorados.
+- APK artifact 15939286646; APK interno 17.732.050 bytes; SHA-256 ce63dfb0b0bec7e57402af6ba3b97e9603811b2fe6856d05e78850251db601a8. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Manifest presente.
+- ZIP APK 17.033.114 bytes, SHA-256 dc6ab33549207aba8b0cf3b36dbb9007e02bb06b03e8b66502125bb86274d092. Reports artifact 15938818052, ZIP 381.672 bytes, SHA-256 b5175319fbe9d8d1d40b0366eee2fa1c8d25aae21c6c15079f82fe1b3c131101.
+- Runner #444: API35, Google APIs, x86_64, Pixel 6 profile.
+- Rascunho Guardian foi integrado ao branch principal em 42aaaa6a2426a210a0531881eea0a6e491a4617a: correção de cancelamento cooperativo em ProcessExitDiagnostics; thresholds OEM API35 e fallback SEVERE; listener API36 isolado em ThermalHeadroomRegistration; thermalPredictionStatus no snapshot; histerese 30s preservada; testes de cancelamento, fallback, thresholds exatos/parciais/inválidos, cooldown e lifecycle.
+- Revisão preventiva corrigiu imports de assertions e isolou símbolos API36 para preservar minSdk23. Nenhuma assertion anterior foi removida.
+- O SHA 42aaaa6a ainda precisa de CI própria. #444 não valida os arquivos adicionados depois. API36 segue sem prova até runner API36.
+- Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. P2-05B (+2,50 propostos) aguarda aprovação explícita. Guardian sem peso pré-registrado recebe 0,00 p.p.
