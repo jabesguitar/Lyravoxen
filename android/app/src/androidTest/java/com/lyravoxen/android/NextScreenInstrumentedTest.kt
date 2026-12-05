@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +60,7 @@ class NextScreenInstrumentedTest {
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsEnabled()
-            .performTouchInput { click() }
+            .performClick()
         composeRule.runOnIdle { assertEquals(Pair(0, 1), moved) }
 
         composeRule.onNodeWithTag("prepared-next-load-1").performScrollTo().performClick()
