@@ -317,3 +317,11 @@ Auditar todas as execuções e artefatos, atualizar `docs/ANDROID_CHECKPOINT_ATU
 ## Próximo fluxo P0-03 já auditado
 
 Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Ver `docs/ANDROID_P0_03_APPSCOPE_COMMAND_OWNER_AUDIT.md`. Bloqueador: comandos externos ainda dependem do LaunchedEffect/handlers da MainActivity e estado Compose local. Próximo fluxo após P2-11: criar AppGraph e DesktopCommandCoordinator process-scoped sem Activity, migrar comandos por domínio, preservar única MediaSession, ACK at-least-once e readiness estrita. Não integrar enquanto P2-11 CI estiver ativa; sem peso/crédito pré-registrado.
+
+
+## Estado mais recente — CI #448 e #449
+
+- #448 / 47537861565 SUCCESS, SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e: 194 unit +83 instrumentados API35 =277/277. APK 17.748.435 bytes, SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. Artifacts APK 15939549853 e reports 15940047651.
+- PR #15 head atual f03651e30f27f1408bdae9ce6d61086df3ff497a; CI #449 / run 47538735229 em andamento. Aguardar e auditar XML/APK/hash.
+- Branch seguinte P0-03 app-scoped command owner: `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Ver documento de auditoria; não misturar com P2-11.
+- P2-11 sem peso/crédito pré-registrado; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
