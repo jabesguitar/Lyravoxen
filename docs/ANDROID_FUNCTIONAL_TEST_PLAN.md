@@ -1312,3 +1312,11 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 - Revisão de privacidade adicional preparada em branch `draft/android-p2-11-privacy-hardening`: o botão de cópia antigo copiava JSON bruto com build ID, nome/serial USB e nome de display. Foi substituído por **Copiar diagnóstico seguro**, que usa o mesmo `AndroidSupportDiagnostics` allow-list e leitura limitada de ProcessExitDiagnostics que a exportação SAF. Commit `8a3d584691c2b2408cb6243101bb0feeda41574a`. Não atualizar PR #15 enquanto CI #450 estiver ativa; aplicar após conclusão e rodar CI nova.
 
 - Teste instrumentado de UI preparado em branch privacy-hardening: `AndroidSupportDiagnosticsUiInstrumentedTest` abre Ajuda, aciona Copiar diagnóstico seguro, lê clipboard do Android e exige schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Commit `8cbec4b3ee3329b75f904a4f7aa9d7f984b5eb5f` (branch head após docs `bb03a5f38895cf2504c98a1702922b1bf401a2d3`). Ainda não executado; aguardar CI #450 e integrar em próxima execução.
+
+
+## P2-11 — #450 aprovou redaction; #451 testa cópia via UI
+
+- #450 aprovou 195 unitários +83 instrumentados API35 =278/278.
+- APK #450 SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8`.
+- O PR #15 agora usa **Copiar diagnóstico seguro** em vez do antigo copy do JSON bruto.
+- Novo instrumentado `AndroidSupportDiagnosticsUiInstrumentedTest` navega à Ajuda, aciona o botão, lê clipboard do sistema e verifica schemaVersion/privacy e ausência de buildId/deviceName/serialNumber/PRIVATE/URL. CI #451 /47540358905 está executando; aguardar resultado.
