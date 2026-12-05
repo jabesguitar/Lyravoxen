@@ -3509,3 +3509,47 @@ Nenhuma PR foi mesclada automaticamente. PR21, PR22, PR23 e PR24–PR42 permanec
 4. PR46 permanece planejamento; auditar cleartext endpoints antes de qualquer socket PBOX-6C.
 5. Executar DEX-INPUT-1C com comandos tipados/foco/IME apenas em campos Lyravoxen, mantendo proibido input injection em apps terceiros.
 6. Atualizar os quatro arquivos novamente após cada CI e manter PR21–PR47 intactas, sem merge.
+---
+
+## Continuidade adicional — 05/12/2026 — execução ampliada (PR45–PR49)
+
+### Correção PR45 — segunda causa identificada e novo gate
+- A tentativa anterior #591 attempt 2 completou FAILURE. A instrumentação compilou e 101/102 testes passaram; o teste de janela falhou porque `ExternalDesktopActivity` encerra imediatamente quando iniciada no display principal (ela exige display externo válido).
+- Corrigido o alvo do teste para `MainActivity`, uma Activity estável no display padrão, mantendo leitura pública `DesktopWindowingCapabilityReader` e as três assertions de API level, summary e displayId. Commit a62035ad86269d64b41c1633510b245bd862865e.
+- Novo run #592 / 47570994340, SHA a62035ad86269d64b41c1633510b245bd862865e, estava IN_PROGRESS na última consulta. Acompanhar XML, APK e SHA; não declarar sucesso antecipado.
+
+### DEX-AUDIO-1A — cobertura unitária ampliada no PR36
+- PR36 branch `feature/android-dex-audio1-route-inventory`, HEAD atualizado para 32081dadb9914a76f71889d6483d64cd7b8eba81.
+- Acrescentados testes para todas as variantes públicas de saída com fio, Bluetooth SCO/A2DP, USB device/accessory/headset, HDMI/ARC e built-in speaker/earpiece. Assertions existentes preservadas.
+- Nenhum run foi localizado para o HEAD original nem para o novo commit, em eventos pull_request ou push. Não considerar validado. Verificar configuração/ativação de Actions e obter gate dedicado sem mexer em main.
+
+### PBOX-6C-A — política de transporte local implementada
+- PR48, branch `feature/android-phonebox-pbox6c-policy`, base PR46, HEAD 7d09026336730e555cbcc74586ce7c01e8e66ff0.
+- Implementada `PhoneBoxLocalTransportPolicy`: consentimento explícito, contexto Wi-Fi, rejeição de VPN, interface nomeada, IPv4 RFC1918/IPv6 ULA unicast privado, bloqueio de wildcard/loopback/link-local/multicast/IP público; frames até 1 MiB (64 KiB default), transferências até 100 MiB, timeouts limitados.
+- Quatro testes unitários de contexto, endereços permitidos/rejeitados, limites e timeouts. Não cria sockets/listener/discovery; não autentica peer e não valida Network/NetworkInterface sozinho. CI #593 / 47571028034 estava IN_PROGRESS na última consulta.
+- Cleartext global do Manifest permanece bloqueio para PBOX-6C-B. PR48 é somente etapa de política, não transporte concluído.
+
+### DEX-INPUT-1C-A — política de campo implementada
+- PR49, branch `feature/android-dex-input1c-field-policy`, base PR47, HEAD a04be95a53628ea88da14d610282f3ba196ded3e.
+- Enum de destinos app-owned: título, artista, autor, URL, letra, busca de próxima música, nome/mensagem de pedido, referência/pesquisa bíblica e busca de biblioteca. Entrada exige workspace ativo + foco explícito; limites por campo; preservação literal do texto; composição IME sujeita aos mesmos gates.
+- Cinco testes unitários para foco/atividade, limites, Unicode/metadados exatos, composição e fail-closed. CI #594 / 47571115865 estava IN_PROGRESS na última consulta. Ainda não existe integração de UI/IME completa; nenhum input em apps terceiros.
+
+### Gates correntes na última consulta
+- #592 PR45: IN_PROGRESS.
+- #593 PR48: IN_PROGRESS.
+- #594 PR49: IN_PROGRESS.
+- PR36: sem workflow encontrado para HEAD atual.
+
+### Métrica e guardrails
+- Global Android permanece 62,25%. Nenhum dos novos PRs recebe crédito percentual sem matriz/pesos aprovados e evidência de gate completo.
+- DeX continua NÃO CLASSIFICADO; documentação, unit tests isolados e CI parcial não equivalem a homologação física.
+- PR21–PR49 permanecem abertas e não mescladas. Não tocar em main. Nenhum lote Windows/PC, ArteMica ou quizzes.
+- PhoneBox nunca apaga automaticamente originais. Lite continua leve; Expanded permanece opcional.
+
+### Próximas ações
+1. Fechar #592: revisar a falha do run anterior foi causada por Activity de display errado; confirmar novo gate completo, XML, APK, Manifest, tamanho e SHA-256.
+2. Fechar #593 e #594: revisar unitários + instrumentados, zero ignorados, artifacts e hashes de APK quando aplicável.
+3. Desbloquear CI do PR36 sem mudar `main`; se workflow estiver desabilitado ou com filtro, registrar causa e habilitar apenas pela configuração correta da branch/repo autorizada.
+4. PBOX-6C-B só depois de auditoria dos endpoints cleartext e TLS mútuo com confirmação de fingerprint nos dois dispositivos.
+5. DEX-INPUT-1C-B integrar política aos campos reais Compose e IME com testTags/foco e instrumentação; manter sem input injection de terceiros.
+6. Próximos lotes: DEX-SHELL-3 barra de tarefas e gestão de foco; DEX-MULTI-4 múltiplos displays/reconexão; homologação física USB-C/HDMI, áudio Bluetooth/USB/HDMI e dois aparelhos PhoneBox.
