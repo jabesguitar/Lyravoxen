@@ -2998,3 +2998,8 @@ Correções adicionais estão na branch isolada `draft/android-p2-11-live-frame-
 
 
 Branch de correção P2-11 atualizada até `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`, com teste instrumentado de URI real MediaStore/ContentResolver. O PR #15 ainda está em CI sobre head anterior; não integrar nem alegar teste aprovado até nova execução após atualização do PR.
+
+
+## CI de fila — situação no momento do checkpoint
+
+PR #15 run 47536818016 segue em andamento na etapa instrumentada API35, iniciada 2026-12-05T15:35:46Z. Preservar a execução, sem cancelamento ou push no head atual. Correção adicional pronta em branch isolada até 678d19c24d5fc116b0c1b2ca3442df60426c5c6e; aplicar ao PR apenas depois da conclusão do run atual.
