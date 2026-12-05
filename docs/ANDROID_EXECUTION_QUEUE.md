@@ -285,3 +285,12 @@ Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destin
 - Runs iniciais CI do PR #21: #47553953090 (SHA inicial) e #47554011828 (SHA após ajuste SAF) em execução no último checkpoint; commits posteriores também aguardam associação de run. Não declarar verde até run do HEAD final concluir.
 - Layout real da janela desktop: rail lateral esquerda + Header/MainPanel contextual à direita; compact usa Header + chips. Fundos aprovados e não reabrir. Documento `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
 - Próxima ação: acompanhar run do SHA HEAD, corrigir compile/instrumentation sem remover assertions; validar APK e relatórios. Depois fechar B tecnicamente e preparar Lote C em branch independente, sem aguardar passivamente nem mesclar PRs sem confirmação.
+
+
+## Próxima sequência preparada após B — sem autorização de código antecipada
+
+1. **P0-03D C — RemoveOfflineCopy + Media3:** gateway seguro para a mesma LocalAudioService/MediaSession; nunca criar ExoPlayer ou MediaSession paralelos. Remoção deve consultar estado real de reprodução, remover da fila antes dos bytes e falhar de modo recuperável se controller estiver indisponível. Plano detalhado já existente em `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md`.
+2. **P0-03D D — PlayOfflineCopy:** validar arquivo/TTL/SHA em IO e enviar MediaItem local idempotente para a mesma sessão. Preservar fila/repeat/auto-advance; plano em `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`.
+3. **P0-04 — DesktopWorkspace / Presentation parity:** a Activity secundária usa o DesktopWorkspace canônico (topbar, rail de ícones, painel central, painel Agora/Reprodução à direita e dock inferior). A Presentation fallback ainda recebe MainPanel legado de MainActivity. Unificar ambas as rotas em uma única composição/state source, preservar wallpapers aprovados, manter fallback API23–25 e validar teclado/mouse/hot-plug. Este lote é uma proposta técnica para preparar; não alterar código até autorização específica.
+
+Não começar C/D/P0-04 enquanto B não estiver tecnicamente validado; preparar auditorias independentes em paralelo, sem interromper CI. Sugestões continuam pendentes de aprovação do usuário.
