@@ -3902,3 +3902,28 @@ Global Android continua 62,25%. Os novos lotes DeX/PhoneBox ainda não têm peso
 - PR60 PBOX-6C-G #610 / 47577181472: compile em andamento.
 - PR57 #604 está verde; PR58 #611 aguarda; PR59 #608 e PR60 #610 aguardam conclusão.
 - Main CI #1653 repetiu falha C# CS0246 Stream nos dois arquivos Windows já vistos em #1651; sem alteração adicional na main e sem autorização para corrigir Windows.
+
+
+## Checkpoint de encerramento desta rodada — 05/12/2026
+
+### Gates verdes com evidência completa nesta rodada
+PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/314), PR50 #596 (321/321), PR51 #597 (314/314), PR53 #598 (321/321), PR54 #599 (314/314), PR55 #600 (314/314), PR56 #603 (348/348), PR57 #604 (354/354). Para cada gate foram baixados XMLs e APKs e calculado SHA-256; detalhes e hashes estão nos registros cronológicos acima. PR52 é auditoria documental, não gate de runtime.
+
+### Últimos gates ainda pendentes
+- PR58 DEX-INPUT-1C-E: run #606 falhou apenas por assertions Compose incluindo rótulo; corrigido no HEAD 04d83cfb89dd502ec336fe92b1d1f0510af67e75. Novo run #611 / 47577520877 QUEUED.
+- PR59 PBOX-6C-F: run #608 / 47576862574 — compilação SUCCESS, instrumentação ainda em execução.
+- PR60 PBOX-6C-G: run #610 / 47577181472 — compilação SUCCESS, instrumentação ainda em execução.
+- Main workflows #1651 e #1653 falharam no publish Windows por CS0246 Stream ausente nos arquivos AudioMonitorService.cs e RemoteControlServer.cs; não corrigir sem autorização Windows.
+- Os dois arquivos de teste criados acidentalmente em main foram removidos; os caminhos foram confirmados ausentes. Os commits add/remove permanecem no histórico e estão documentados. Não fazer novas operações na main.
+
+### Próxima ação exata
+1. Poll #608, #610 e #611 até conclusão.
+2. Para cada gate verde: baixar XML/APK, somar unitários + instrumentados, confirmar zero failures/errors/skipped, verificar minSdk 23/targetSdk 35 e SHA-256.
+3. Se #611 falhar, corrigir o teste sem retirar assertIsFocused nem os asserts de estado do callback.
+4. Reconciliar PR21–PR60; todos permanecem abertos/draft e sem merge na última verificação.
+5. Resolver homologação física de áudio/USB-C/HDMI e multi-display.
+6. Para PhoneBox, inspecionar o protocolo legado e planejar migração Android+Windows coordenada; não abrir listener enquanto HTTP/PIN em query string permanecer. TLS1.3 estrito precisa teste de compatibilidade em API23–28; não fazer downgrade silencioso.
+7. Não alterar main/Windows/PC, não usar create_file sem branch explícita, não force-push e não reescrever histórico.
+
+### Métrica oficial
+62,25% global Android continua sendo o último percentual validado. Os lotes DeX/PhoneBox desta rodada não têm pesos individuais pré-registrados e aprovados, então não atribuir pontos retroativamente. A meta de 70% permanece pendente de critérios ponderados aprovados; não declarar 70% por contagem de PRs ou testes.
