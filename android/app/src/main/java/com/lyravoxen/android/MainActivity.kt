@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        (application as LyravoxenApplication).graph.desktopCommandReadiness.beginActivitySession()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 powerRepository.snapshot.collect { powerSnapshot = it }
@@ -1143,7 +1144,9 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
 
     LaunchedEffect(appGraph.desktopCommandCoordinator) {
         appGraph.desktopCommandCoordinator.pendingCommands.collect { pending ->
+            var responded = false
             try {
+                appGraph.desktopCommandReadiness.await(pending.command)
                 val operation = when (val command = pending.command) {
                     is ExternalDesktopCommand.OpenRequest ->
                         requests.firstOrNull { it.id == command.requestId }?.let(::openRequest)
@@ -1169,11 +1172,13 @@ private fun LyravoxenWorkspace(store: AndroidLibraryStore, powerSnapshot: Device
                     is ExternalDesktopCommand.SelectBibleVersion -> selectBibleVersion(command.versionId)
                     is ExternalDesktopCommand.RemoteControl -> sendRemote(command.action)
                 }
-                pending.respond(operation)
+                responded = pending.respond(operation)
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 requestStatus = "Comando externo não concluído; será tentado novamente. ${error.message ?: "erro desconhecido"}"
-                pending.fail(error)
+                responded = pending.fail(error)
+            } finally {
+                if (!responded) pending.fail(IllegalStateException("A sessão de interface foi encerrada antes do ACK."))
             }
         }
     }

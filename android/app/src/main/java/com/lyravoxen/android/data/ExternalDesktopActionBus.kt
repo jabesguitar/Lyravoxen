@@ -106,28 +106,57 @@ object ExternalDesktopActionBus {
 }
 
 class ExternalDesktopCommandReadiness {
-    private val requestsReady = CompletableDeferred<Unit>()
-    private val offlineReady = CompletableDeferred<Unit>()
-    private val remoteReady = CompletableDeferred<Unit>()
-    fun markRequestsReady() { requestsReady.complete(Unit) }
-    fun markOfflineReady() { offlineReady.complete(Unit) }
-    fun markRemoteReady() { remoteReady.complete(Unit) }
+    private val lock = Any()
+    private var generation = 0L
+    private var requestsReady = CompletableDeferred<Unit>()
+    private var offlineReady = CompletableDeferred<Unit>()
+    private var remoteReady = CompletableDeferred<Unit>()
+
+    /** Start a fresh Activity data-loading session without stranding existing waiters. */
+    fun beginActivitySession() {
+        synchronized(lock) {
+            generation += 1L
+            requestsReady.complete(Unit)
+            offlineReady.complete(Unit)
+            remoteReady.complete(Unit)
+            requestsReady = CompletableDeferred()
+            offlineReady = CompletableDeferred()
+            remoteReady = CompletableDeferred()
+        }
+    }
+
+    fun markRequestsReady() { synchronized(lock) { requestsReady.complete(Unit) } }
+    fun markOfflineReady() { synchronized(lock) { offlineReady.complete(Unit) } }
+    fun markRemoteReady() { synchronized(lock) { remoteReady.complete(Unit) } }
 
     suspend fun await(command: ExternalDesktopCommand) {
-        when (command) {
+        val gate = when (command) {
             is ExternalDesktopCommand.OpenRequest,
             is ExternalDesktopCommand.PrepareRequestAsNext,
             is ExternalDesktopCommand.AddRequestToQueue,
-            is ExternalDesktopCommand.SaveRequestOffline -> requestsReady.await()
+            is ExternalDesktopCommand.SaveRequestOffline -> Gate.REQUESTS
             is ExternalDesktopCommand.PlayOfflineCopy,
             is ExternalDesktopCommand.RemoveOfflineCopy,
-            ExternalDesktopCommand.RefreshOfflineLibrary -> offlineReady.await()
+            ExternalDesktopCommand.RefreshOfflineLibrary -> Gate.OFFLINE
             ExternalDesktopCommand.LoadBibleBooks,
             is ExternalDesktopCommand.LoadBibleChapter,
-            is ExternalDesktopCommand.SelectBibleVersion -> Unit
-            is ExternalDesktopCommand.RemoteControl -> remoteReady.await()
+            is ExternalDesktopCommand.SelectBibleVersion -> return
+            is ExternalDesktopCommand.RemoteControl -> Gate.REMOTE
+        }
+        while (true) {
+            val (observedGeneration, deferred) = synchronized(lock) {
+                generation to when (gate) {
+                    Gate.REQUESTS -> requestsReady
+                    Gate.OFFLINE -> offlineReady
+                    Gate.REMOTE -> remoteReady
+                }
+            }
+            deferred.await()
+            if (synchronized(lock) { generation == observedGeneration }) return
         }
     }
+
+    private enum class Gate { REQUESTS, OFFLINE, REMOTE }
 }
 
 
