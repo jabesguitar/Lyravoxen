@@ -335,3 +335,6 @@ A pesquisa e o plano estão registrados. A implementação de código desses lot
 
 
 Complemento: avaliar `libtaskbar` (Apache-2.0, leve, mas requer HOME role + Developer Options + permissões especiais) em spike isolado; não adicionar ao APK sem auditoria. Avaliar targetSdk36 em lote próprio devido às mudanças Android 16 para telas >=600dp; manter Lote B sem alteração de targetSdk enquanto CI está ativo.
+
+
+Prioridade técnica adicional: avaliar Activity `CATEGORY_SECONDARY_HOME` para o DesktopWorkspace como launcher secundário nativo por display (Android 10+, quando OEM habilita system decorations). Prototipar separado e preservar fallback Presentation/ExternalDesktopActivity. Activity precisa permitir múltiplas instâncias; sistema/OEM controla seleção e elegibilidade. Referência AOSP no documento de pesquisa.
