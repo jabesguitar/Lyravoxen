@@ -152,7 +152,7 @@ class OfflineLibraryMutationServiceInstrumentedTest {
             val result = service.importAudio("readback-failure", "Bytes preservados", uri, 14)
             assertTrue("A committed copy with failed readback must require recovery, got $result",
                 result is OfflineMutationResult.RecoveryRequired)
-            val audioFiles = root.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".json") && !it.name.endsWith(".bak") && !it.name.endsWith(".part") }
+            val audioFiles = root.listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in setOf("mp3", "wav", "m4a", "aac", "ogg", "flac", "audio") }
             assertEquals("Committed audio bytes must remain on disk", 1, audioFiles.size)
             assertTrue(audioFiles.single().length() > 0L)
             assertTrue("No unverified copy may be published as successful", service.snapshots.value.copies.isEmpty())
