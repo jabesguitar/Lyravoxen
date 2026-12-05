@@ -499,3 +499,13 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 - PR #19 atualizado para SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; nova CI #47547228903 QUEUED na última consulta.
 - O código catch Throwable -> Exception permanece; CancellationException propaga e Error fatal não é absorvido.
 - PR #19 continua draft. Nenhum crédito funcional atribuído.
+
+
+
+## Fila atualizada após correção do P0-03C — 05/12/2026
+
+- PR #15 P2-11 concluído tecnicamente no SHA aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac; run #47546190506 SUCCESS, 196 unit +84 instrumentados=280/280, APK 17.748.429 bytes, SHA 2b824c39e70f4aa70ea9c908a64fa6443cdedfa6405a3b511f43dd0b827026d0, quatro ABIs. PR permanece draft aguardando aprovação do escopo; sem peso/crédito.
+- PR #19 P0-03C run anterior #47546388367 falhou em 1 instrumentado (191 unit +82/83 instrumentados). Falha e causa estão registradas; fix no SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f.
+- Nova CI PR #19 #47547228903 agora IN_PROGRESS, inicialmente na compilação Kotlin/Compose/unitários; aguardar resultado sem parar as outras frentes.
+- O teste atualizado agora observa o DesktopCommandCoordinator process-scoped, em vez de competir diretamente pelo ExternalDesktopActionBus; timeout é real e o ACK continua explicitamente verificado.
+- PR #19 segue draft; não mesclar sem CI integral verde, auditoria de XMLs/APK e revisão do escopo.
