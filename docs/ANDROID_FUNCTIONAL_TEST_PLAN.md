@@ -1174,3 +1174,8 @@ CI #434 run 47522225981: 165/165 unitários passaram; 64/65 instrumentados passa
 ## Integridade obrigatória da biblioteca — 05/12/2026
 
 Antes de concluir backup/restore, tornar `all()`, `save()`, `delete()` e `mergeBackup()` estritos diante de JSON local corrompido. Nenhuma mutação pode usar fallback `getOrDefault(emptyList())`. Erro de parse/estrutura/IDs duplicados deve interromper operação e ser mostrado na UI, preservando a string local byte a byte. Testes instrumentados devem provar que salvar, excluir e importar falham sem alterar conteúdo local corrompido; backup inválido também não pode produzir mutação parcial.
+
+
+## Matriz de testes P2-05A refinada — 05/12/2026
+
+Além dos cinco testes existentes de `LibraryBackupCodec`, acrescentar caso unitário explícito de timestamps iguais (registro local vence). Para `AndroidLibraryStore`, testar: export round-trip; import acrescenta IDs novos; import mais recente atualiza; local mais recente permanece; empate mantém local; preserva título/intérprete/autor/letra/pasta/cues/leadOffset/audioUris; backup malformado não grava; JSON local corrompido interrompe export/merge/save/delete sem alterar o valor persistido byte a byte. Para SAF, testar cancelamento sem alteração, URI inválida com erro visível, stream inexistente/sem permissão, export com MIME JSON e import que atualiza a lista UI somente após commit confirmado. Não expor PIN/token/credenciais e não incorporar bytes de áudio.
