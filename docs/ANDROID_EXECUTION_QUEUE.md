@@ -363,3 +363,11 @@ Ordem: DEX-PLATFORM-0b capability report; catálogo DEX-PLATFORM-1; DEX-INPUT-1 
 
 ### Ajuste técnico de áudio — Android público
 AudioManager.getDevices(GET_DEVICES_OUTPUTS) e getAudioDevicesForAttributes(AudioAttributes de media) podem inventariar/prever rotas. Não usar setCommunicationDevice para música: essa API é para comunicação/voz/vídeo. Não usar APIs @SystemApi/ocultas MODIFY_AUDIO_ROUTING. Avaliar MediaRouter/Media3 e comportamento real do player já único; se a escolha manual não puder ser garantida por APIs públicas, expor status/atalho de configuração do sistema em vez de prometer roteamento forçado.
+
+## DEX-PLATFORM-0b — sincronização de base e validação pendente (05/12/2026)
+- PR #23 branch `feature/android-dex-platform-0b-capabilities`; HEAD `fc1253152f7dec2a4120e9feef849108cbb6e9b1`.
+- Sincronizada com a base atual #22 `37e04089f44f4ded4ee6890c09ef2cb99bc61bdf` por merge commit; compare ahead=17 / behind=0. PR#23 permanece draft e não foi mesclada.
+- Run Actions não apareceu para os HEADs anteriores nem para o HEAD sincronizado; check-runs e status retornam zero. Apesar de o corpo inicial da PR dizer “CI iniciada”, o fato observado é que CI ainda não foi encontrada. Workflow active; pull_request trigger com paths android/**. Não declarar CI.
+- Revisão: separar `secondaryHomeManifestEntry` (manifesto do APK) de `secondaryHomeResolution` (sistema/OEM realmente resolveu HOME nesse display). Monitor inclui gamepad/stylus e exclui virtual. Leitor usa APIs públicas DisplayManager/PackageManager/ActivityManager.
+- Próxima revisão técnica necessária: substituir Class.forName por referência direta ExternalDesktopActivity::class.java; adicionar instrumented test do leitor local e revisar API26–28. Ainda sem validação.
+- A métrica global antiga de todo o app Android não pode ser transplantada como percentual da plataforma DeX. Definir denominador/escopo DEX próprio e só pontuar gates validados.
