@@ -3825,3 +3825,8 @@ Continue fazendo commits pequenos no GitHub, valide cada mudança, corrija falha
 - Não creditar progresso funcional por #432. Progresso permanece 58,25%; crédito previamente acumulado nesta conversa +4,50 p.p.; faltam +0,50 p.p. reais para a meta mínima +5,00. P1-05 fila local, P2-06 pastas e P2-05A SAF permanecem 0,00 p.p. creditados até gate integral verde e APK/hash.
 - Próximas tarefas: corrigir causa da rolagem interna sem relaxar assertions; manter teste de desktop externo aprovado; executar CI nova; inspecionar todos XMLs; APK do mesmo SHA; tamanho, SHA-256 e artifact ID; então revisar crédito. Depois P2-05A: AndroidLibraryStore.mergeImported atômico, SAF CreateDocument/OpenDocument, Dispatchers.IO, avisos URI-only e testes instrumentados.
 
+
+
+## Regra permanente de execução — lotes duplos — 05/12/2026
+
+Trabalhar em lotes duplos sempre que duas tarefas relacionadas puderem avançar com segurança. Cada tarefa deve ter estado próprio (planejada, implementada, testada, aprovada ou pendente); validar as duas e agrupar atualizações documentais. Não contar plano/commit como funcionalidade validada. Não enviar código enquanto CI da branch estiver ativa devido a `cancel-in-progress: true`; usar esse período para auditoria somente leitura.
