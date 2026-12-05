@@ -1990,3 +1990,20 @@ Risco adicional: saveSong constrói SavedSong dentro da coroutine; ao trocar ras
 Risco áudio: localAudioUris é compartilhado por fila Media3 e SavedSong.audioUris; precisa separar fila global da associação por música ou obter decisão explícita antes de limpar/parar fila. Risco de pasta ao carregar item preparado corrigido no commit #438.
 P2-05A: AndroidLibraryStore.readAll permissivo com fallback emptyList pode sobrescrever biblioteca corrompida. Implementar readAllStrict, exportBackup/mergeBackup, preservação raw byte a byte, contagem added/updated/unchanged, Mutex/IO, commit verificado e SAF. Codec JSON v1 e cinco testes existentes. PreparedNextSongStore permissivo será endurecido em lote separado.
 Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralmente validado; piso +5,00 p.p. permanece aberto. Comando atual: docs/COMANDO_RETOMADA_ATUAL.md; checkpoint: docs/ANDROID_CHECKPOINT_ATUAL.md.
+
+
+
+## Continuidade 05/12/2026 — CI #440–#443 / progresso funcional
+
+- Global oficial 60,75%; crédito desta conversa +1,00 p.p. por P2-06 aceito na CI #441. Meta +5,00 p.p.; faltam +4,00 p.p.
+- CI #440 SUCCESS: 175 unitários + 68 instrumentados = 243/243; APK SHA-256 3b89ca6b11725f6b2883edb9e4dead33f5436d99271cd07ac62c93ba18988c0f.
+- CI #441 SUCCESS: 176 unitários + 71 instrumentados = 247/247; APK SHA-256 44c6cbdc066f942fc32c1dff2124e1b1141c09f526e8c868ee39483704c5fd56. P2-06 (+1,00) aprovado.
+- CI #442 FAILURE: 176/176 unitários verdes; instrumentação teve 1 falha de inicialização em PreparedNextSongStoreInstrumentedTest porque três métodos retornavam Boolean, não Unit/void. Nenhuma assertion funcional falhou; APK skipped. Reports artifact 15937672944.
+- Commit ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab corrige os três retornos sem retirar testes, integra SAF CreateDocument/OpenDocument, validação estrita do codec JSON, UI de backup, testes e endurecimento da fila local.
+- CI #443 / run 47533063797 / SHA ec0eb1b1c7c19c87f2f815bdede88c1467ac6dab: IN_PROGRESS na última consulta; compile em andamento. Não enviar código Android enquanto ativa.
+- P2-05A +1,50 p.p. continua 0,00 até CI integral + APK do mesmo SHA. PreparedNextSongStore strict-read é endurecimento de integridade adicional, sem peso independente.
+- P1-03 e P1-04 já foram creditados em #421 (+2,25 cada); P1-05 já creditado em #435 (+1,50). Não recontar.
+- Proposta P2-05B está registrada em docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md: ZIP portátil com manifesto e bytes reais de áudio, SHA-256, deduplicação, SAF, staging/rollback e remapeamento de URIs. Peso proposto +2,50, aguarda aprovação do usuário, ainda 0,00. Não implementar antes da aprovação.
+- Tecnologias mantidas: Kotlin, Compose/Material 3, JDK17, minSdk23, Media3/MediaSession única, SAF, ContentResolver/Dispatchers.IO, Mutex, SharedPreferences commit verificado, JSON v1; sem APIs pagas/root/Shizuku.
+- Decisão pendente: separar fila global Media3 do áudio individual SavedSong. Não limpar localAudioUris nem interromper player sem autorização.
+- Próxima ação: concluir #443, auditar XMLs e APK/hash; se falhar, corrigir causa sem reduzir assertions. Se passar, creditar P2-05A +1,50 e global 62,25%; depois solicitar confirmação de P2-05B para completar a meta de +5,00 p.p. sem recontar pacotes.
