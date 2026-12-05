@@ -304,3 +304,31 @@ Não começar C/D/P0-04 enquanto B não estiver tecnicamente validado; preparar 
 - Plano: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`.
 - Lotes propostos: DEX-APP-1 cobertura/testes; DEX-APP-2 fallback/multitarefa; DEX-APP-3 homologação multi-OEM; DEX-APP-4 refinamento da biblioteca.
 - Não iniciar pacote de código DEX-APP sem autorização específica; o pedido atual confirma o requisito e autoriza preparar a proposta, não autoriza presumir todas as decisões de fallback.
+
+
+## Frente ampliada — Lyravoxen Android Desktop Platform — 05/12/2026
+
+Pesquisa registrada em `docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md`. A meta passa a ser um ambiente desktop Android mais completo, não apenas um launcher que dispara apps.
+
+Fatos verificados:
+- O projeto compila SDK 37, minSdk 23, targetSdk 35 neste momento.
+- Android 16 QPR3 oferece connected-display desktop windowing em dispositivos compatíveis; targetSdk36 e telas >=600dp precisam de avaliação para overrides de orientação/resizability.
+- Android 17+ documenta elegibilidade desktop por display no AOSP, mas WMShell/WindowManager são infraestrutura do sistema, não APIs comuns de um APK.
+- API pública `setLaunchDisplayId` começa na API 26 e depende de display/feature/política.
+- Não existe API pública universal para forçar a orientação de outro app; usar compatibilidade nativa, letterbox/escala e fallback.
+- Virtual display não autoriza automaticamente executar apps terceiros nele.
+- Preservar sem root/Shizuku obrigatório e sem serviços pagos.
+
+Projetos auditados: Taskbar (Apache-2.0; candidato a estudo/reuso), Dextop (GPL-3.0-or-later), Display Extend (GPL-3.0), MagicDesk (GPL-3.0), XDesk (GPL-3.0), FreeformShell (Apache-2.0, experimental/privilegiado), FranCastLauncher (Apache-2.0, Shizuku). Não incorporar GPL sem decisão de licença; não tornar Shizuku/root requisito.
+
+Sequência:
+- DEX-PLATFORM-0 capabilities report e policy matrix.
+- DEX-PLATFORM-1 catálogo universal e testes.
+- DEX-PLATFORM-2 janela horizontal e fallback.
+- DEX-PLATFORM-3 shell desktop, Start/taskbar/recentes/favoritos e atalhos.
+- DEX-PLATFORM-4 multi-display, hot-plug, teclado/mouse/touchpad.
+- DEX-PLATFORM-5 Web/PWA e integração de intents/arquivos/clipboard.
+- DEX-PLATFORM-6 Linux GUI experimental e isolado, não obrigatório no Lite.
+- DEX-PLATFORM-7 certificação em emuladores e aparelhos reais.
+
+A pesquisa e o plano estão registrados. A implementação de código desses lotes fica para a etapa de execução solicitada pelo usuário ao final desta conversa, preservando o Lote B em execução e sem misturar mudanças não relacionadas no mesmo PR.
