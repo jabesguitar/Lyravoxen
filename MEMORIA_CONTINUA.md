@@ -4241,3 +4241,6 @@ Foi criada branch separada `draft/android-desktop-platform-secondary-home` e PR 
 
 
 CI do spike DEX-PLATFORM-0: PR #22 run `47556666817` em andamento (último poll: setup Android SDK). PR #21 run `47555903434` também em andamento, compile/Kotlin aprovado, instrumentação ainda rodando. Sem APK ou conclusão final confirmados.
+
+### DEX-PLATFORM-0b — trabalho de código iniciado
+Criada branch independente `feature/android-dex-platform-0b-capabilities` sobre PR22 validada. Novos arquivos: `DesktopCapabilityReport.kt`, `DesktopCapabilityReportReader.kt`, `DesktopCapabilityPolicyTest.kt`, `DesktopCapabilityReportTest.kt`, `DEX_PLATFORM_0B_CAPABILITY_REPORT.md`. InputDevice monitor agora classifica gamepad e stylus além de keyboard/mouse/touchpad. Aguardando CI/compilação e correções. Nenhum progresso funcional creditado ainda.
