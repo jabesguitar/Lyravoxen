@@ -84,3 +84,9 @@ Criar um grafo manual de dependências no escopo do processo usando apenas `appl
 
 ## Estado e autorização
 Este documento é auditoria/preparação do próximo fluxo, não implementação nem aprovação de merge. Não tem peso percentual pré-registrado e não recebe crédito. O PR #15/P2-11 permanece a etapa em andamento; não misturar os dois escopos no mesmo PR.
+
+## Confirmação adicional do ponto de entrada Android
+
+- `android/app/src/main/AndroidManifest.xml` não declara `android:name` no elemento `<application>`; não foi localizada classe Application customizada na árvore do projeto.
+- A proposta de AppGraph pode, portanto, adicionar `LyravoxenApplication : Application` e registrar `android:name=".LyravoxenApplication"`, desde que a inicialização seja idempotente e use somente `applicationContext`. Antes de adicionar, procurar novamente classe Application e flavors/manifests em todos os source sets.
+- O Application deve inicializar coordenador process-scoped; não deve abrir Activity, criar UI, chamar SAF picker, iniciar áudio automaticamente nem armazenar referências de Activity.
