@@ -921,3 +921,13 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - A correção de display está validada em #417, mas o aceite final do conjunto de testes fica condicionado a #418. Não creditar pontos funcionais por correções de teste/CI.
 - Progresso funcional oficial permanece **53,75%**. Meta mínima desta conversa **56,50%**; faltam **2,75 p.p.**. P1-03 e P1-04 permanecem pré-registrados em +2,25 p.p. cada, ainda 0,00 creditado.
 - Próxima ação: fechar #418 e inspecionar XMLs/APK/hash. Só então integrar os blobs preparados de P1-03/P1-04 em um lote vertical.
+
+
+## 05/12/2026 — Novos gates antes do aceite P1-03/P1-04
+
+| ID | Caso | Procedimento | Saída esperada | Estado |
+|---|---|---|---|---|
+| LYRIC-PAUSE-SEEK-01 | Posição pausada | restaurar fila pausada em posição salva e fazer seek pausado | UI e marcação usam posição atual do MediaController | Pendente de patch/teste |
+| LYRIC-REWIND-01 | Rewind antes do primeiro cue | avançar para bloco posterior e voltar antes do primeiro cue | sincronização retorna ao bloco inicial, sem manter bloco obsoleto | Pendente de patch/teste |
+| AUDIO-RESTORE-01 | Restore determinístico | restaurar fila/índice/posição e estado de reprodução | só retomar se URI atual continuar na fila e estado salvo era playing | Preparado no commit 325; CI pendente |
+| DISPLAY-LEASE-01 | Activity antiga | iniciar sessão nova e finalizar lease da antiga | Activity antiga não desativa monitor da nova | Preparado no commit 325; CI pendente |

@@ -838,3 +838,10 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 - A correção de display está validada em #417, mas o aceite final do conjunto de testes fica condicionado a #418. Não creditar pontos funcionais por correções de teste/CI.
 - Progresso funcional oficial permanece **53,75%**. Meta mínima desta conversa **56,50%**; faltam **2,75 p.p.**. P1-03 e P1-04 permanecem pré-registrados em +2,25 p.p. cada, ainda 0,00 creditado.
 - Próxima ação: fechar #418 e inspecionar XMLs/APK/hash. Só então integrar os blobs preparados de P1-03/P1-04 em um lote vertical.
+
+
+## 05/12/2026 — P1-03/P1-04 preparados; aceitação pendente
+
+- P1-03: UI de marcação temporal, cues por estrofe, antecipação 0–3 s, persistência e atualização de display externo preparados no commit 3259778. Pendências de hardening identificadas: sincronizar posição quando pausado/seek e resetar para bloco inicial no rewind anterior ao primeiro cue. Não marcar como concluído.
+- P1-04: add/remove/reorder, anterior/próxima, repeat, auto-advance e restore policy preparados. Não marcar como concluído até CI integral e APK do mesmo SHA.
+- Lifecycle de monitor: lease por display ID impede Activity antiga de desativar monitor de sessão nova; teste adicional preparado.

@@ -1,5 +1,13 @@
 
 
+## 05/12/2026 — CI #418 FAILURE / CI #419 em execução
+
+- #418 run 47460285870, SHA 6e53234f6b7f5e65dd96e036431a1b213ddcd07e: 144 unitários +63 instrumentados =207; 206/207, uma falha instrumentada, zero errors/skipped. XMLs inspecionados. Sem APK, pois a etapa de instrumentação falhou.
+- Falha: `externalDesktopFollowsSecondaryDisplayAndHostLifecycle`; duas assertions voltaram a consultar `testDisplayId` em vez de `expectedExternalDisplayId`, apesar do controller selecionar display diferente. Correção de teste: commit a251297e4c3b7a7bc3757bdf90dab26cd9c36d90.
+- #419 run 47477497858, SHA a251297e4c3b7a7bc3757bdf90dab26cd9c36d90: compile Kotlin/Compose SUCCESS; KVM SUCCESS; instrumentação em andamento na última consulta. APK/artifacts pendentes.
+- Não creditar funcionalidades por correção de teste. Próximo lote funcional #325 ainda não integrado até #419 fechar.
+
+
 ## 04/12/2026 — Build #336 SUCCESS / patches de domínio aprovados
 
 - #336 / run 47276418819 / SHA `c0cd3245b3ea9e1186e716f00ce8acfed21c752d`: SUCCESS. XMLs: 100 unitários +25 instrumentados =125/125; zero falhas/erros/ignorados.
