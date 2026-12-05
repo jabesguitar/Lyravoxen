@@ -2434,3 +2434,13 @@ Esta execução valida apenas o SHA indicado, não o lote Guardian posterior.
 | Falha | ThermalHeadroomPolicyTest cooldown: saída esperada aos 100ms, mas cooldown começou aos 50ms |
 
 Correção enviada em 68e69510cef231c56919236535dcf4da5fdd669e: manter guard aos 149ms e sair aos 150ms; assertion não removida. Incluído fallback se listener API36 opcional não estiver disponível e workflow separado de API36. Aguardar nova CI e auditar o SHA corrigido.
+
+
+## Build #446 + API36 #1 — 05/12/2026
+
+| Run | SHA | Resultado | Testes | Artefatos |
+|---|---|---|---|---|
+| #446 / 47536014715 | 68e69510cef231c56919236535dcf4da5fdd669e | SUCCESS | 188 unit + 81 API35 = 269/269 | APK 15939930819; reports 15939821199 |
+| API36 #1 / 47536014906 | 68e69510cef231c56919236535dcf4da5fdd669e | SUCCESS | 4/4 Android 16/API36 | reports 15939573418 |
+
+APK ZIP: 17.036.674 bytes, SHA-256 `96b17e0242f4906a596955249e1dd2169cc21dc5e1e557ea5d49261be053546a`. APK interno: 17.732.041 bytes, SHA-256 `7b8c54d813c808ca8649f07a12f76b854e0aea89264b45cbbe60997f0e76a928`. ABIs arm64-v8a, armeabi-v7a, x86, x86_64. XMLs auditados: zero failures/errors/skipped.
