@@ -3172,3 +3172,8 @@ Nova descoberta de arquitetura: AOSP Android 10+ suporta `CATEGORY_SECONDARY_HOM
 - Documento: `docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md`.
 - PR #22 ainda sem run reportado no primeiro poll; aguardar CI. A instrumentação física em OEM continua pendente.
 - PR #21 Run #47555903434: compilação/Kotlin concluída com sucesso; instrumentação em andamento; APK ainda pendente. Não declarar B verde.
+
+
+### CI — DEX-PLATFORM-0
+- PR #22 run `47556666817` está em andamento; checkout e setup JDK passaram, setup Android SDK ainda em execução no último poll. Compilação/instrumentação ainda não concluídas.
+- PR #21 run `47555903434` continua em andamento; compile/Kotlin passou, instrumentação do emulador secundário ainda em execução; APK ainda não iniciado.
