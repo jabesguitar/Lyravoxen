@@ -3,8 +3,8 @@ package com.lyravoxen.android.data
 /**
  * Interprets Android thermal headroom without assuming a universal OEM threshold.
  *
- * API 35+ may expose per-device thresholds. When no usable threshold map is available,
- * retain Android's documented 1.0 severe-throttling boundary as a conservative fallback.
+ * API 35+ may expose per-device thresholds. When the OEM omits a severe threshold, retain Android's documented 1.0 severe-throttling
+ * boundary as a conservative fallback while preserving every threshold the manufacturer supplies.
  */
 internal object ThermalHeadroomPolicy {
     const val THERMAL_STATUS_LIGHT = 1
@@ -19,7 +19,7 @@ internal object ThermalHeadroomPolicy {
             status in THERMAL_STATUS_LIGHT..THERMAL_STATUS_SHUTDOWN &&
                 threshold.isFinite() && threshold >= 0f
         }
-        if (validThresholds.keys.none { it >= THERMAL_STATUS_SEVERE }) {
+        if (THERMAL_STATUS_SEVERE !in validThresholds) {
             // Some OEMs expose only a subset of status thresholds. Keep the documented
             // severe boundary as a fallback without replacing manufacturer-provided values.
             return (validThresholds + (THERMAL_STATUS_SEVERE to DEFAULT_SEVERE_HEADROOM))

@@ -28,6 +28,7 @@ class ThermalHeadroomPolicyTest {
         val partial = mapOf(1 to 0.4f, 2 to 0.7f)
         assertEquals(2, ThermalHeadroomPolicy.classify(0.95f, partial))
         assertEquals(3, ThermalHeadroomPolicy.classify(1.0f, partial))
+        assertEquals(3, ThermalHeadroomPolicy.classify(1.0f, mapOf(4 to 1.4f)))
     }
 
     @Test
