@@ -2,6 +2,7 @@ package com.lyravoxen.android
 
 import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -49,6 +50,7 @@ import com.lyravoxen.android.data.DesktopPerformanceProfile
 import com.lyravoxen.android.data.DesktopPerformanceTier
 import com.lyravoxen.android.data.DesktopLaunchableApp
 import com.lyravoxen.android.data.InstalledAppCatalog
+import com.lyravoxen.android.data.InstalledAppCatalogPolicy
 import com.lyravoxen.android.data.ExternalDisplayAppLauncher
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import java.io.Closeable
