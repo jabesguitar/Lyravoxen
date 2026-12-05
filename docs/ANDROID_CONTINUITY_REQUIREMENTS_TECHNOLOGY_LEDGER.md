@@ -134,3 +134,11 @@ P2-11 PR #15 / run #47542067340 passou 195/195 unitários +84/84 instrumentados 
 Workflow no-cancel passou em #47541989216 (269/269, APK SHA `f50759d01c94f52a98e0b8de0da76ed794f3f3e6115b5a71edd0ac1221ed90c1`) e API36 #47541989252 (4/4). PR #16 testa redaction IPv6/MAC (run #47542367475).
 
 P0-03A PR draft #17 adiciona LyravoxenApplication e LyravoxenAppGraph process-scoped; move stores, vaults, repositories, readiness/consumer wrapper e RemoteControlCommandExecutor para o grafo. Testes instrumentados verificam identidade estável e recriação de MainActivity. O loop de consumo/handlers ainda está na Activity; P0-03 não concluído. Runs #47542965994, #47543117160 e #47543145556 são execuções distintas no mesmo branch, não cancelar nenhuma; cada SHA precisa de auditoria individual.
+
+
+
+## P0-03 — atualização de continuidade (05/12/2026)
+
+P0-03A: PR #17, SHA `4b4e8c041326c460db2ba7cc69d791e96488e91e`, CI #47543145556 SUCCESS, 188 unitários +83 instrumentados API35 =271/271; AppGraph instrumentation 2/2 inclui ActivityScenario.recreate e identidade estável do grafo/stores. APK 17.748.453 bytes, SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`, quatro ABIs.
+
+P0-03B: PR #18, branch `draft/android-p0-03-command-coordinator`, head `3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4`, run #47544149826 IN_PROGRESS. Consumidor do bus foi movido para coordinator de processo; Activity recebe pending command e responde com Job; readiness é renovada por sessão e impede handler com snapshots Compose vazios após Activity recreation. Ainda não moveu operações de domínio para fora da Activity; não declarar P0-03 completo. P0-03A/B sem peso/crédito funcional pré-registrado.

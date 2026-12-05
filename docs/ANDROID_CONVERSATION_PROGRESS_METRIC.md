@@ -1056,3 +1056,9 @@ P2-11 CI #47537861565 passou com 194/194 unitários +83/83 instrumentados API35 
 ## Atualização após P2-11 UI/SAF e política CI
 
 P2-11 run #47542067340 passou 195 unitários +84 instrumentados =279/279 e gerou APK SHA 932702c189b5c310f6f7c15a060249b43433d310299953d7bd2e9ad3381d6e23. Isso aumenta evidência técnica, mas P2-11 não tem peso funcional pré-registrado e continua sem crédito. Workflow feature #47541989216 e API36 #47541989252 também passaram, mas CI/infra não geram pontos funcionais. Global permanece 62,25%; crédito da conversa +2,50 p.p.; faltam +2,50 p.p. para meta mínima +5,00 p.p. Não inventar crédito.
+
+
+
+## P0-03A/P0-03B — evidência técnica sem crédito funcional
+
+P0-03A AppGraph passou em #47543145556 (188 unitários +83 instrumentados =271/271, APK SHA 8bf60c39...). P0-03B command coordinator está em draft/CI #47544149826. Nenhum dos dois pacotes possui peso individual pré-registrado nesta métrica; não creditar pontos. Global 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00 p.p. P2-11 também sem peso/crédito. P2-05B aguarda aprovação explícita.

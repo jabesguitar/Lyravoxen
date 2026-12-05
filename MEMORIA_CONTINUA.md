@@ -4197,3 +4197,11 @@ PR #17 run #47543145556 SUCCESS no SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e:
 Run #47542965994 no SHA inicial 5b146... também SUCCESS 270/270, APK SHA e950acd802b06041ccd8f7111d5abc6a7d7ef4bdf3dc07f9f286183c93d020b6. Run #47543117160 falhou em compilação por ActivityTestRule ausente; correção para ActivityScenario no SHA 4b4e passou.
 
 PR #18 P0-03B run #47544149826 IN_PROGRESS no SHA 3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4: consumer de comandos process-scoped e readiness generation. PR #15 P2-11 run #47543679587 IN_PROGRESS no SHA 57a8c39... .
+
+
+
+## Continuidade P0-03 — etapa A verde e etapa B em CI (05/12/2026)
+
+P0-03A AppGraph validado por CI #47543145556 no SHA 4b4e8c041326c460db2ba7cc69d791e96488e91e: 188 unitários +83 instrumentados API35 =271/271, zero falhas/erros/skips. AppGraph instrumented 2/2, inclusive ActivityScenario.recreate e identidade estável do graph/library store. APK SHA 8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8, 17.748.453 bytes, quatro ABIs.
+
+P0-03B PR #18 / run #47544149826 em andamento no SHA 3f31d5e3c1d68b59fbedb906bb0eb69b44c11ef4: process-owned command coordinator, pending command SharedFlow replay=1, ACK após Job join, release em cancelamento, readiness por geração Activity e testes unitários. Handler continua em MainActivity; bus é process-scoped, não durable após process death. Não creditar P0-03A/B: peso não pré-registrado.
