@@ -37,6 +37,7 @@ class DesktopCommandCoordinatorTest {
             }
         }
         coordinator.start()
+        coordinator.start() // Repeated startup must not create a second bus consumer.
 
         try {
             ExternalDesktopActionBus.dispatch(ExternalDesktopCommand.OpenRequest("retry-after-activity-recreate"))
