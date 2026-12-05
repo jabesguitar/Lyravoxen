@@ -274,3 +274,14 @@ Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destin
 - Novos cenários a acrescentar: .part órfão após process death; MIME audio/* com payload inválido/extensão desconhecida; Save/Import cancelados pelo waiter UI mas concluídos no processo; corridas por requestId; pós-commit/readback falho; redirects maliciosos e streams truncados/sem Content-Length.
 - Cobertura já existente foi inventariada: integridade SHA/tamanho, backup/catálogo corrompido, falhas de commit mantendo áudio, purge/remove idempotentes, path externo e ContentResolver test provider. Preservar todas as assertions.
 - Próxima etapa permanece aguardando autorização explícita para código B. DeX: documento visual `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`; três alternativas e primeira direção aprovada como referência-base, seleção final pendente. PNGs não foram commitados; não afirmar que assets binários estão no repositório.
+
+
+## Estado atual — P0-03D Lote B — 05/12/2026
+
+- Usuário autorizou explicitamente implementação. PR #21 draft: https://github.com/jabesguitar/Lyravoxen/pull/21; branch `draft/android-p0-03d-lot-b-save-import`, base empilhada em PR #20 / `draft/android-p0-03d-offline-refresh`.
+- Base do lote: SHA verde do Lote A `c4896501dc31ddde515871a852c3291b59e9a819`. PR #20 preservado; nenhum merge automático.
+- Código inicial B implementado: Save/Import process-scoped via `OfflineLibraryRefreshService`, Mutex compartilhado com refresh, IO dispatcher, readback estrito e resultado Saved/Failed/RecoveryRequired. MainActivity delega mutações e SAF grant persistível é obrigatório.
+- Testes novos cobrem import/readback, waiter cancellation, rejeição YouTube, concorrência por requestId e falha de readback pós-commit com preservação dos bytes.
+- Runs iniciais CI do PR #21: #47553953090 (SHA inicial) e #47554011828 (SHA após ajuste SAF) em execução no último checkpoint; commits posteriores também aguardam associação de run. Não declarar verde até run do HEAD final concluir.
+- Layout real da janela desktop: rail lateral esquerda + Header/MainPanel contextual à direita; compact usa Header + chips. Fundos aprovados e não reabrir. Documento `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+- Próxima ação: acompanhar run do SHA HEAD, corrigir compile/instrumentation sem remover assertions; validar APK e relatórios. Depois fechar B tecnicamente e preparar Lote C em branch independente, sem aguardar passivamente nem mesclar PRs sem confirmação.
