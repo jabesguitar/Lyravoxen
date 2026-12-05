@@ -3266,3 +3266,23 @@ O global 62,25% de arquivos antigos pertence ao aplicativo Android geral, não �
 
 
 COMANDO DE RETOMADA: veja o bloco mais recente nesta seção de `RETOMADA_ATUAL.md`; confirmar o HEAD das PRs #21, #22, #23 e o run 47558687960 antes de avançar. Não reutilizar 62,25% geral como DeX.
+
+
+## Comando de retomada atualizado — PR23 CI (05/12/2026)
+```text
+RETOMAR LYRAVOXEN ANDROID DESKTOP DeX — ESTADO 05/12/2026.
+Repo https://github.com/jabesguitar/Lyravoxen
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md, docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md, docs/DEX_PLATFORM_0B_CAPABILITY_REPORT.md.
+PR21 draft/android-p0-03d-lot-b-save-import: HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47, run47556493667 SUCCESS, 191 unit+93 instrumentation, APK artifact15948387667 ZIP hash b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 draft/android-desktop-platform-secondary-home: still draft stacked over #21. Run47556708848 SUCCESS for code SHA d4d69c11dd0aa6318519f240f850396840e7d094, 191 unit+95 instrumentation, APK artifact15947948272 ZIP hash 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b. Current PR22 HEAD is 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf (documentation checkpoint).
+PR23 draft branch feature/android-dex-platform-0b-capabilities, current HEAD 3c64e549349bad83c59c6253a63616cf29d504bc, base PR22 current HEAD 37e04089f44f4ded4ee6890c09ef2cb99bc61bdf; PR mergeable true. Check run 47558868487 is currently associated with this exact HEAD and is in_progress. Older run47558687960 belongs to prior SHA fcfea4e... and must not be confused with current validation.
+PR23 code: DesktopCapabilityReport + public API reader + fallback policy Secondary HOME / secondary Activity / Presentation / phone only; InputDevice monitor now includes gamepad and stylus. Unit tests and instrumentation test `DesktopCapabilityReportInstrumentedTest` verify local reader, privacy-safe report, and separate manifest declaration from system/OEM HOME resolution. It uses typed ExternalDesktopActivity::class.java.
+Do not push code to PR23 while its matching run47558868487 remains active. Inspect jobs/logs; wait for conclusion; if compile/test fails, correct without removing assertions and send a new run. Documentation-only updates okay only if they do not change android/** paths; avoid PR head movement while its CI validates.
+User-approved features: use phone as touchpad + keyboard; select Auto / Physical / Phone / Mixed; preserve real keyboards/mice with hotplug; phone wired/Bluetooth headset as media output if Android route allows; optional mic/camera/sensors/haptics/battery/USB OTG/files/clipboard. Plan already saved in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
+Constraints: minSdk23, targetSdk35 in lot B, one canonical DesktopWorkspace and one Media3 player/session. No mandatory root/Shizuku, no paid APIs. Do not claim universal USB HID or arbitrary third-party input injection; AccessibilityService only separate transparent opt-in. Do not copy GPL source without licensing decision. Keep Linux experiment isolated from Lite.
+Next lots: DEX-APP-1 universal app catalog lifecycle; DEX-INPUT-1 phone touchpad/keyboard and action bridge; DEX-INPUT-2 physical input selection; DEX-AUDIO-1 public media route report and system/MediaRouter behavior, never setCommunicationDevice as generic music route; DEX-PLATFORM-2 horizontal windows/fallback; taskbar/start/favorites/recents/workspaces; multi-display/hotplug; Web/PWA; Linux experimental; device matrix; targetSdk36 isolated.
+Global app Android old metric 62.25% is NOT DeX progress. DeX-specific progress has its own proposed denominator in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md; not official/approved until scope weights are approved. Do not invent progress percentage.
+At this conversation close, update RETOMADA_ATUAL, MEMORIA_CONTINUA and ANDROID_EXECUTION_QUEUE with exact run/HEAD/test/artifact evidence, then provide a next-chat command based on actual latest refs. No merge of #21/#22/#23.
+```
+
+Status no momento do checkpoint: PR23 HEAD `3c64e549349bad83c59c6253a63616cf29d504bc`; run `47558868487` in_progress no mesmo SHA. Run `47558687960` pertence a SHA anterior `fcfea4e77b1e7a0253dfa4eab03a39bdc2f15cac`; não usar como evidência do HEAD atual.
