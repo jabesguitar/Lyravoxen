@@ -4151,3 +4151,85 @@ O usuário esclareceu a regra de execução: não parar quando CI/branch estiver
 Estado conferido: feature docs HEAD `b5dfdea707066529c120b1f780b765f96a0f1cf4`; runs #47541989216 (APK) e #47541989252 (API36) sobre SHA fc229d3... IN_PROGRESS; PR #15 run #47542067340 sobre SHA 051aa896... IN_PROGRESS; PR #16 run #47542367475 sobre SHA 57a8c39... IN_PROGRESS. PR #16 é stacked draft sobre PR #15, sem merge automático.
 
 P2-11 run #47537861565 continua evidência verde no SHA 678d19c...: 194 unitários +83 instrumentados, APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou somente na compilação AndroidTest pelo import Compose waitUntil inexistente; commit 051aa896... removeu somente o import inválido, sem remover teste/assertions. PR #16 acrescenta remoção de IPv6 e MAC dos rótulos; aguardando CI. Global 62,25%, crédito funcional conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito, P2-05B aguarda aprovação.
+
+
+## Registro cronológico — confirmação e implementação Lote B + layout real DeX (05/12/2026)
+
+O usuário confirmou a implementação do P0-03D Lote B (Save/Import Offline process-scoped). A execução foi iniciada em branch independente `draft/android-p0-03d-lot-b-save-import`, baseada no SHA validado do Lote A `c4896501dc31ddde515871a852c3291b59e9a819`, preservando PR20.
+
+Implementações realizadas:
+- Serviço process-scoped `OfflineLibraryRefreshService` agora recebe Save/Import no mesmo `refreshMutex` usado por refresh, reutiliza `OfflineRequestStore`, executa IO no dispatcher IO e publica sucesso somente após refresh/readback estrito.
+- Contrato de resultado: `Saved`, `Failed`, `RecoveryRequired`. Pós-commit com readback falho preserva bytes e não deve provocar retry cego.
+- MainActivity deixou de realizar diretamente Save/Import; chama o serviço e aplica snapshots.
+- Importação SAF agora exige sucesso de `takePersistableUriPermission`; se falhar, mostra mensagem e não entrega URI a trabalho que sobrevive à Activity.
+- Testes instrumentados novos cobrem readback e snapshot, cancelamento do waiter com import continuando no processScope, rejeição de URL YouTube e duas importações concorrentes com o mesmo requestId sem duplicação no catálogo.
+
+Layout real DeX esclarecido com o usuário: os fundos/papéis de parede estão aprovados. A janela do app segue duas colunas: rail lateral esquerda com identidade/navegação/tema; painel principal à direita com Header + MainPanel contextual. Não existe painel direito permanente de fila; player/fila/prévia pertencem às seções que os usam. Compacto usa Header + chips horizontais. Registrado em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+
+Estado no momento deste registro: código e testes foram escritos no branch B, mas CI ainda não foi iniciada/concluída. Próximo passo obrigatório: abrir PR draft empilhado sobre `draft/android-p0-03d-offline-refresh`, aguardar/inspecionar CI, corrigir eventuais falhas e registrar SHA, run ID, contagem de testes, APK e SHA-256. Não mesclar automaticamente.
+
+
+### Registro cronológico — CI Lote B e correção SAF compacta (05/12/2026)
+
+PR #21 foi criado draft, empilhado sobre PR #20. CI #47553953090 e #47554011828 foram confirmadas em execução, ambas chegando à compilação Kotlin no último poll. Após o primeiro PR, a auditoria encontrou que a segunda composição (compacta) de RequestsScreen não recebia `onImportRejected`; corrigido em commit `c9293fbfe951105cfc222a3677b59fd258a115fd`.
+
+O teste instrumentado foi ampliado com falha de leitura estrita após commit: dispatcher injeta corrupção do índice entre gravação e readback; aceite esperado é `RecoveryRequired`, bytes de áudio preservados e nenhuma cópia não verificada publicada. Commit `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI desse HEAD ainda precisa ser confirmada. PRs permanecem draft e não foram mesclados.
+
+
+### Registro cronológico — auditoria final da tela externa DeX (05/12/2026)
+
+Foi corrigida a interpretação inicial de que a tela externa seria somente rail esquerda + painel principal. A rota preferencial em aparelhos que aceitam Activity independente usa `ExternalDesktopActivity` e renderiza `DesktopWorkspace` definido em `data/ExternalDesktopController.kt`: barra superior Lyravoxen/Desktop Space/status, rail esquerda de ícones (Início/Apps/seções), cabeçalho e atalhos rápidos, painel principal contextual com peso 1,7, painel direito permanente Agora/Reprodução com peso 1,0 e dock inferior com menu Iniciar/atalhos/status. O launcher de apps abre a biblioteca de aplicativos instalados.
+
+A rota Presentation de fallback ainda usa o conteúdo desktop fornecido por MainActivity (rail larga + Header/MainPanel), diferente do DesktopWorkspace. Decisão: DesktopWorkspace é o layout canônico e Presentation deverá ganhar paridade visual em lote futuro. Não alegar que já estão iguais. O documento `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` foi corrigido com esquema, breakpoints e a diferença real entre as rotas. Os papéis de parede aprovados permanecem sem alteração.
+
+
+### Registro de checkpoint — PR #21 e layout DesktopWorkspace (05/12/2026)
+
+Estado conferido: PR #21 draft aberto/mergeable, base PR20, head documental `e7c1de5b741196095222a2908a0d231d0193b2a4`; código B mais recente `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI #47554080531 concluiu compilação Kotlin/Compose e estava executando instrumentação API35. Runs #47553953090, #47554011828 e #47554059189 foram preservados, também em instrumentação. Nenhum run verde completo ainda.
+
+A auditoria de UI identificou o layout canônico do app externo como DesktopWorkspace: topbar com logo/status, rail vertical, cabeçalho e cards de atalho, painel central contextual, painel direito Agora/Reprodução e dock inferior/menu Iniciar. O caminho Presentation fallback continua usando a composição MainPanel antiga; paridade visual deve ser tratada em lote próprio. Papéis de parede aprovados sem alterações; PNGs não foram incorporados como binários.
+
+
+### Registro de paleta desktop e último HEAD documental — 05/12/2026
+
+Documento visual DeX registra tokens atuais do DesktopWorkspace (fundo #071321, superfície #102338, elevada #18334D, ciano #55D9E8, texto #F2F7FC, secundário #A5B8CA). Não confundir esses valores de código com uma nova aprovação de skin; wallpapers aprovados são camada separada e os arquivos PNG não foram incorporados ao APK/Git. PR #21 head documental `251496885cd51e1a8da6e9038ddc0fb19028e73c`, código B `4b93e931c8c64378fcc303e48ae1d8021243f5a2`; quatro runs continuam em instrumentação API35.
+
+
+## Continuidade — DeX universal app launcher + correção Lote B — 05/12/2026
+
+O usuário pediu que o DeX próprio do Lyravoxen abra aplicativos externos (exemplos: YouTube, Chrome/navegador Google e WhatsApp) e que a intenção seja permitir todos os aplicativos possíveis, não apenas os exemplos. Requisito confirmado; a biblioteca deve listar apps lançáveis dinamicamente, permitir busca, ícones, categorias, favoritos/recentes como expansão, e tentar abrir no monitor externo.
+
+Auditoria do código no branch `draft/android-p0-03d-lot-b-save-import`:
+- `InstalledAppCatalog.kt`: consulta MAIN/LAUNCHER, exclui o próprio app, remove duplicados, ordena por label; Manifest usa `<queries><intent>MAIN/LAUNCHER</intent></queries>`, sem QUERY_ALL_PACKAGES.
+- `ExternalDisplayAppLauncher.kt`: valida se Activity ainda existe, verifica FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS, preflight `isActivityStartAllowedOnDisplay` e lança via `ActivityOptions.setLaunchDisplayId`; retorna LAUNCHED/UNSUPPORTED/BLOCKED/APP_NOT_FOUND.
+- `ExternalDesktopActivity.kt`: catálogo carregado em IO, UI recebe catálogo antes do preload de ícones, cache adaptado ao perfil LITE/BALANCED/PREMIUM e integração de launchStatus.
+- `ExternalDesktopController.kt` / `DesktopWorkspace`: rail Apps, menu Iniciar, busca, biblioteca e resultados de apps.
+- Limitação: janelas externas e troca de tarefas pertencem ao Android WindowManager. Não se pode embutir arbitrariamente qualquer app de terceiros no Compose. Abertura no display externo depende do suporte Android/OEM; fallback integrado ao display principal ainda falta.
+- Documento detalhado: `docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md`; direção visual atualizada em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+
+Lote B: run #47554080531 falhou em dexBuilderDebugAndroidTest por filename too long de classe synthetic derivada do método de teste `catalogReadbackFailureAfterCommitReturnsRecoveryRequiredAndPreservesAudio`; compile/Kotlin principal passou. Correção commit `8f4cf0c7393d20fbb4bcdeb0e3bcf2ab5088cc98` encurtou nome do método e dispatcher. CI para esse SHA ainda não confirmada no momento deste registro. Relatório artifact #15947116888, ZIP SHA-256 `95525bcdc6adde52226249b2835e366fc9de967fde5c412ffe1ced79cee50ccd`; sem APK.
+
+
+## 05/12/2026 — Expansão para plataforma Android Desktop
+
+O usuário pediu pesquisa ampla de tecnologias e repositórios open source para transformar o Desktop Space em plataforma Android desktop: abrir muitos aplicativos, com YouTube/Chrome/WhatsApp como exemplos, sem limitar catálogo; janelas horizontais, livres/redimensionáveis e multitarefa; permitir orientação vertical quando o app/sistema não permitir landscape; integrar outras plataformas no futuro; sugestões de melhorias de engenharia podem ser propostas e aplicadas. O usuário pediu que a execução dos lotes de código desta expansão seja iniciada ao final desta conversa, preservando a execução do Lote B.
+
+Pesquisa completa: `docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md`.
+
+Dados atuais do build.gradle: compileSdk 37, minSdk 23, targetSdk 35.
+
+Conclusões:
+- Android 16 QPR3 tem connected-display desktop windowing em aparelhos compatíveis (janelas redimensionáveis, maximizar, taskbar, mouse/teclado); Android 16 API36 muda comportamento de orientação/resizability em telas >=600dp para apps target36.
+- Android 17+ AOSP tem desktop windowing per-display, dependente do WindowManager/Shell e configuração OEM.
+- API pública setLaunchDisplayId desde API26, sujeita a suporte/segurança. APK comum não consegue forçar orientação de apps terceiros nem iniciar arbitrariamente qualquer Activity em display virtual.
+- Aplicativos portrait lock podem ser redimensionados pelo sistema desktop windowing Android 16; non-resizable podem ser escalados mantendo proporção. Em aparelhos antigos, aceitar letterbox/vertical.
+- Sem root/Shizuku como requisito e sem serviços pagos. Não copiar código GPL sem decisão formal.
+- Taskbar (Apache-2.0) candidato a estudo/reuso seletivo; Dextop, Display Extend, MagicDesk e XDesk (GPL-3.0) como referências de arquitetura/UX; FreeformShell (Apache-2.0 experimental e privilegiado), FranCastLauncher (Apache-2.0 com Shizuku) como referências, sem dependência privilegiada.
+- Web/PWA e Linux GUI são módulos futuros separados; Linux experimental não pode pesar no APK Lite.
+- Sequência DEX-PLATFORM-0..7 documentada: capabilities, catálogo, janelas horizontais/fallback, shell, multi-display/input, Web/PWA, Linux experimental, certificação física.
+
+
+Complemento de pesquisa: libtaskbar Apache-2.0 declara menos de 0,5 MB, mas requer launcher padrão, opções de desenvolvedor Force desktop mode/Enable freeform windows e reboot, além de permissões especiais SYSTEM_ALERT_WINDOW/PACKAGE_USAGE_STATS. Estudar em spike isolado, não integrar automaticamente. Android 16 targetSdk36 remove restrições de orientação/aspect ratio/resizability em telas >=600dp (com exceções e opt-out temporário); testar UI própria em lote separado, não alterar targetSdk do Lote B.
+
+
+Descoberta AOSP adicional: `CATEGORY_SECONDARY_HOME` permite launcher dedicado em displays externos com system decorations; Activity deve aceitar múltiplas instâncias e não usar singleTask/singleInstance. É uma rota importante a prototipar para que o Lyravoxen seja a Home do monitor e o Android controle tasks/janelas. Depende do OEM e não funciona em displays virtuais privados; manter Presentation/ExternalDesktopActivity como fallback. Referência registrada no documento de pesquisa.
