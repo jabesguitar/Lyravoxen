@@ -35,6 +35,19 @@ class AndroidPowerMonitorInstrumentedTest {
     }
 
     @Test
+    fun api36HeadroomListenerRegistrationIsLifecycleBoundWhenAvailable() {
+        if (android.os.Build.VERSION.SDK_INT < 36) return
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val monitor = AndroidPowerMonitor(context)
+        val snapshots = AtomicInteger()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            monitor.start { snapshots.incrementAndGet() }
+            monitor.stop()
+        }
+        assertTrue("API 36+ monitor should publish before stopping", snapshots.get() > 0)
+    }
+
+    @Test
     fun failedReceiverRegistrationRollsBackAndAllowsRetry() {
         val context = FailOnceRegisterContext(ApplicationProvider.getApplicationContext())
         val monitor = AndroidPowerMonitor(context)
