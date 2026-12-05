@@ -1826,7 +1826,9 @@ private fun LyravoxenWorkspace(
                                 onNewSong = { startNewSong() },
                                  onExportBackup = { exportLibraryBackup.launch("lyravoxen-backup.json") },
                                  onImportBackup = { importLibraryBackup.launch(arrayOf("application/json")) },
-                                 backupStatus = libraryBackupStatus
+                                 backupStatus = libraryBackupStatus,
+                                 powerSnapshot = powerSnapshot,
+                                 frameHealthSnapshot = frameHealthSnapshot
                             )
                     }
                 }
@@ -1987,7 +1989,10 @@ private fun MainPanel(selected: String, wide: Boolean, fg: Color, surface: Color
     onLoadPreparedSong: (PreparedNextSong) -> Unit = {},
     libraryFolder: String = "",
     onLibraryFolderChange: (String) -> Unit = {},
-    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "") {
+    onNewSong: () -> Unit = {}, onExportBackup: () -> Unit = {}, onImportBackup: () -> Unit = {}, backupStatus: String = "",
+    powerSnapshot: DevicePowerSnapshot = DevicePowerSnapshot(),
+    frameHealthSnapshot: com.lyravoxen.android.data.FrameHealthSnapshot? = null
+) {
     when (Workspace.valueOf(selected)) {
         Workspace.LIVE -> LiveScreen(wide, fg, surface, accent, address, onAddress, pin, onPin, status, busy, onConnect, onRefresh, onCommand, onOpenProjection, projectionStatus)
         Workspace.LYRICS -> LyricsScreen(wide, fg, surface, accent, title, onTitle, artist, onArtist, author, onAuthor, url, onUrl, lyrics, onLyrics,
