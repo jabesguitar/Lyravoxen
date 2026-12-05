@@ -2821,3 +2821,14 @@ Risco de áudio ainda não resolvido: localAudioUris é usado como fila Media3 e
 P2-05A: LibraryBackupCodec JSON v1 e cinco testes existem; AndroidLibraryStore.readAll ainda usa fallback emptyList permissivo. Próximo lote deve implementar readAllStrict, exportBackup/mergeBackup, preservação byte a byte do JSON corrompido e SAF CreateDocument/OpenDocument com testes completos. Empate de timestamp preserva local. PreparedNextSongStore permissivo fica em lote separado.
 Global oficial 59,75%; crédito desta conversa 0,00 p.p. até novo pacote funcional aprovado. Meta mínima desta conversa +5,00 p.p. reais; não creditar planejamento, documentação ou CI parcial.
 Checkpoint compacto e comando de retomada atuais: docs/ANDROID_CHECKPOINT_ATUAL.md e docs/COMANDO_RETOMADA_ATUAL.md.
+
+
+
+
+## Auditoria final de continuidade — CI #437/#438 e save snapshot — 05/12/2026
+CI #437 run 47527424315 SUCCESS: 172 unitários + 68 instrumentados = 240/240. APK SHA-256 2c0fffb05c59efde0ce539da4d6cbacf70ca7cbd2a60ca56b4e525fede2be76f; tamanho 17.715.672 bytes; artifact ID 15936066592.
+CI #438 run 47528324754 valida o commit a2b87a3e51ca87e9d8866a18194b4743696bd2f9. No checkpoint, instrumentação no emulador secundário ainda estava em execução. Não enviar código até terminar.
+Risco adicional: saveSong constrói SavedSong dentro da coroutine; ao trocar rascunho durante a operação, pode ler campos Compose já alterados e gravar dados B sob ID A. Próximo código deve criar snapshot imutável de todos os campos antes de scope.launch. Remover três mensagens de sucesso imediatas após saveSong que mascaram erros/trava.
+Risco áudio: localAudioUris é compartilhado por fila Media3 e SavedSong.audioUris; precisa separar fila global da associação por música ou obter decisão explícita antes de limpar/parar fila. Risco de pasta ao carregar item preparado corrigido no commit #438.
+P2-05A: AndroidLibraryStore.readAll permissivo com fallback emptyList pode sobrescrever biblioteca corrompida. Implementar readAllStrict, exportBackup/mergeBackup, preservação raw byte a byte, contagem added/updated/unchanged, Mutex/IO, commit verificado e SAF. Codec JSON v1 e cinco testes existentes. PreparedNextSongStore permissivo será endurecido em lote separado.
+Global 59,75%; crédito desta conversa 0,00 p.p. até pacote funcional integralmente validado; piso +5,00 p.p. permanece aberto. Comando atual: docs/COMANDO_RETOMADA_ATUAL.md; checkpoint: docs/ANDROID_CHECKPOINT_ATUAL.md.
