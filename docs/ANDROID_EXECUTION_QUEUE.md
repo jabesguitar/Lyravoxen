@@ -219,3 +219,18 @@ O catch do WorkManager agora registra apenas classe e mensagem da exceção (sem
 ### Relatório detalhado #47550686545 — 05/12/2026
 
 O run #47550686545 concluiu FAILURE na instrumentação API35: 87 testes executados, exatamente 2 falhas, ambas nos testes do OfflineRequestCleanupWorker (fresh install e remoção de expirado), porque Worker retornou Retry em vez de Success. As outras 85 verificações passaram; zero skipped. Causa provável isolada no acesso ao Application graph; corrigido o cast para `applicationContext.applicationContext` em 3ecc4cc. #47551428325 valida essa correção. O run #47551322481 testa o SHA anterior 352acd2. O head c489650 adiciona log seguro para esclarecer o tipo/mensagem de qualquer exceção remanescente.
+
+
+
+## P0-03D Lote A — VALIDADO TECNICAMENTE — 05/12/2026
+
+PR #20 (draft): https://github.com/jabesguitar/Lyravoxen/pull/20
+Branch `draft/android-p0-03d-offline-refresh`; head `c4896501dc31ddde515871a852c3291b59e9a819`.
+
+Run final #47551640067 SUCCESS. Relatórios baixados e parseados: 191 unitários +88 instrumentados API35=279/279; failures=0, errors=0, skipped=0. APK artifact #15946530581, tamanho 17.748.456 bytes, SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15945608576. Run #47551428325 também SUCCESS 279/279 no SHA 3ecc4cc, mas o head final c489650 é o que inclui diagnóstico do Worker.
+
+Validações Lote A: serviço process-scoped/StateFlow/Mutex; refreshStrict com cleanup + readback sob lock; cancelamento do waiter sem cancelar trabalho do processo; readiness após refresh confirmado; falha de refresh não ACKada como sucesso; Worker WorkManager usa Application graph e atualiza snapshot; fresh install=0 expirados; remove 1 expirado; catálogo corrompido -> RETRY e preservação byte a byte; I/O fora da main thread; Activity recreation preserva identidade do serviço. Matriz 16 cenários. Nenhum XML alterado (9 XMLs auditados); build resource/Kotlin passou.
+
+**Status:** tecnicamente validado; PR continua draft e NÃO foi mesclado. Não alegar hardware físico testado. P0-03D é hardening, sem pontos funcionais. Métrica global permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta +5,00.
+
+**Próximo lote preparado:** P0-03D Lote B Save/Import Offline process-scoped. Plano em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; observação SAF: OpenDocument já tenta takePersistableUriPermission, mas ignora falha. Implementação do Lote B aguarda autorização explícita. Lote C/D também possuem planos; não implementar sem autorização.
