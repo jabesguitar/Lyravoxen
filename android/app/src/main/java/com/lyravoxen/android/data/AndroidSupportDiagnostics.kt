@@ -13,8 +13,16 @@ import org.json.JSONObject
 internal object AndroidSupportDiagnostics {
     const val SCHEMA_VERSION = 1
 
-    private fun safeLabel(value: String, maxLength: Int): String =
-        value.filter { it.isLetterOrDigit() || it in " ._+-()/:" }.take(maxLength)
+    private val urlPattern = Regex("""(?i)https?://\\S+""")
+    private val ipv4Pattern = Regex("""(?<!\\d)(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\d)""")
+
+    private fun safeLabel(value: String, maxLength: Int): String {
+        val withoutUrls = urlPattern.replace(value, "")
+        val withoutAddresses = ipv4Pattern.replace(withoutUrls, "")
+        return withoutAddresses.filter { it.isLetterOrDigit() || it in " _+-()" }
+            .trim()
+            .take(maxLength)
+    }
 
     fun createReport(
         displayReportJson: String,

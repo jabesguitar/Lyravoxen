@@ -87,7 +87,7 @@ class AndroidSupportDiagnosticsTest {
     fun untrustedDiagnosticLabelsAreReplacedByStableReasonCodesAndSanitized() {
         val source = JSONObject()
             .put("device", JSONObject()
-                .put("manufacturer", "Motorola" + 0x202E.toChar() + "Labs")
+                .put("manufacturer", "Motorola" + 0x202E.toChar() + "Labs 192.168.0.1 https://example.com")
                 .put("brand", "motorola")
                 .put("model", "Model".repeat(80))
                 .put("androidRelease", "15")
@@ -110,6 +110,9 @@ class AndroidSupportDiagnosticsTest {
         assertFalse(serialized.contains("PRIVATE_TOKEN"))
         assertFalse(serialized.contains("PRIVATE_IP"))
         assertFalse(serialized.contains(0x202E.toChar()))
+        assertFalse(serialized.contains("192.168.0.1"))
+        assertFalse(serialized.contains("https://"))
+        assertFalse(serialized.contains("example.com"))
         assertTrue(report.getJSONObject("device").getString("manufacturer") == "MotorolaLabs")
         assertTrue(report.getJSONObject("device").getString("model").length <= 128)
         assertTrue(report.getJSONArray("displays").getJSONObject(0).getString("state") == "onsecondary")
