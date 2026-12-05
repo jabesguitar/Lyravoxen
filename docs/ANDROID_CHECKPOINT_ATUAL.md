@@ -263,3 +263,10 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - A revisão do SHA validado `68e69510cef231c56919236535dcf4da5fdd669e` mostrou que o lote antes listado como pendente já está implementado em `PreparedNextSongStore.kt`: leitura JSON estrita, validação de raiz/registros/IDs duplicados/URL/timestamp, aborta all/enqueue/remove/move em corrupção e gravação com commit verificado.
 - A suíte `PreparedNextSongStoreInstrumentedTest` executou na CI #446: 4/4 aprovados — persistência/metadados/ordem, corrupção bloqueando todas as mutações com bytes originais preservados, IDs duplicados/raiz malformada e compatibilidade legada sem createdAt.
 - Não repetir implementação. Registrar como tecnicamente coberto pelo SHA #446. Nenhum peso individual foi pré-registrado para este pacote; não atribuir crédito retroativo sem revisão formal da métrica.
+
+
+## Revisão adicional do PR #15 — captura de frames em tempo real
+
+- A revisão estática do PR #15 identificou que a primeira versão passava para HelpScreen um snapshot armazenado em onStop; se o usuário exportar sem uma transição de lifecycle, o valor pode estar ausente ou defasado.
+- Correção preparada isoladamente em `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`: HelpScreen recebe provider e chama `FrameHealthMonitor.snapshot()` no instante do export. Não atualizar PR #15 enquanto sua CI #47536818016 estiver ativa.
+- Após #47536818016 terminar, atualizar o head do PR #15 com esse commit, executar novamente CI completa e auditar SAF. Não integrar à feature antes de validação.
