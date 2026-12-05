@@ -4174,3 +4174,10 @@ Estado no momento deste registro: código e testes foram escritos no branch B, m
 PR #21 foi criado draft, empilhado sobre PR #20. CI #47553953090 e #47554011828 foram confirmadas em execução, ambas chegando à compilação Kotlin no último poll. Após o primeiro PR, a auditoria encontrou que a segunda composição (compacta) de RequestsScreen não recebia `onImportRejected`; corrigido em commit `c9293fbfe951105cfc222a3677b59fd258a115fd`.
 
 O teste instrumentado foi ampliado com falha de leitura estrita após commit: dispatcher injeta corrupção do índice entre gravação e readback; aceite esperado é `RecoveryRequired`, bytes de áudio preservados e nenhuma cópia não verificada publicada. Commit `4b93e931c8c64378fcc303e48ae1d8021243f5a2`. CI desse HEAD ainda precisa ser confirmada. PRs permanecem draft e não foram mesclados.
+
+
+### Registro cronológico — auditoria final da tela externa DeX (05/12/2026)
+
+Foi corrigida a interpretação inicial de que a tela externa seria somente rail esquerda + painel principal. A rota preferencial em aparelhos que aceitam Activity independente usa `ExternalDesktopActivity` e renderiza `DesktopWorkspace` definido em `data/ExternalDesktopController.kt`: barra superior Lyravoxen/Desktop Space/status, rail esquerda de ícones (Início/Apps/seções), cabeçalho e atalhos rápidos, painel principal contextual com peso 1,7, painel direito permanente Agora/Reprodução com peso 1,0 e dock inferior com menu Iniciar/atalhos/status. O launcher de apps abre a biblioteca de aplicativos instalados.
+
+A rota Presentation de fallback ainda usa o conteúdo desktop fornecido por MainActivity (rail larga + Header/MainPanel), diferente do DesktopWorkspace. Decisão: DesktopWorkspace é o layout canônico e Presentation deverá ganhar paridade visual em lote futuro. Não alegar que já estão iguais. O documento `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` foi corrigido com esquema, breakpoints e a diferença real entre as rotas. Os papéis de parede aprovados permanecem sem alteração.
