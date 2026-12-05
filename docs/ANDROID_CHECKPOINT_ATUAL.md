@@ -509,3 +509,8 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 - Nova CI PR #19 #47547228903 agora IN_PROGRESS, inicialmente na compilação Kotlin/Compose/unitários; aguardar resultado sem parar as outras frentes.
 - O teste atualizado agora observa o DesktopCommandCoordinator process-scoped, em vez de competir diretamente pelo ExternalDesktopActionBus; timeout é real e o ACK continua explicitamente verificado.
 - PR #19 segue draft; não mesclar sem CI integral verde, auditoria de XMLs/APK e revisão do escopo.
+
+
+## Checkpoint atualizado — P0-03C SUCCESS — 05/12/2026
+
+PR #19 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f / run #47547228903 SUCCESS. XMLs: 191 unitários +83 instrumentados API35=274/274, zero falhas/erros/skips. APK interno 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb, quatro ABIs; artifacts #15944717623 e #15944252607. PR #15 e #18 também SUCCESS (280/280 e 273/273). Todas PRs permanecem draft. P0-03D continua não aprovada; P2-05B aguarda aprovação. Global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Não creditar hardening sem peso. Ver docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md.
