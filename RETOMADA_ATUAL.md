@@ -3008,3 +3008,8 @@ PR #15 run 47536818016 segue em andamento na etapa instrumentada API35, iniciada
 ## HEAD documental para retomada
 
 O comando integral foi atualizado em `docs/COMANDO_RETOMADA_ATUAL.md`; commit/HEAD da branch feature: `2fee33b15bfc92c7c32d8a063fa6f18584310488`. PR #15 run #47536818016 ainda em execução na última consulta. Não cancelar; seguir as instruções do comando.
+
+
+## Novo checkpoint PR #15
+
+Run #447 aprovado: 272/272 (190 unitários + 82 instrumentados API35) no SHA b96fec81ca5e1fc5ccb7334ed1ce0dee72744f82. APK interno 17.748.436 bytes; SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905; ABIs quatro. PR agora head 678d19c24d5fc116b0c1b2ca3442df60426c5c6e, run #448 / 47537861565 em andamento. Próxima branch isolada `draft/android-p2-11-privacy-hardening`, head 10dcd01ff932f175874a3394d68627350495076a; aguardar #448 antes de integrar.
