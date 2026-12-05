@@ -345,3 +345,10 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - Revisão de privacidade adicional preparada em branch `draft/android-p2-11-privacy-hardening`: o botão de cópia antigo copiava JSON bruto com build ID, nome/serial USB e nome de display. Foi substituído por **Copiar diagnóstico seguro**, que usa o mesmo `AndroidSupportDiagnostics` allow-list e leitura limitada de ProcessExitDiagnostics que a exportação SAF. Commit `8a3d584691c2b2408cb6243101bb0feeda41574a`. Não atualizar PR #15 enquanto CI #450 estiver ativa; aplicar após conclusão e rodar CI nova.
 
 - Teste instrumentado de UI preparado em branch privacy-hardening: `AndroidSupportDiagnosticsUiInstrumentedTest` abre Ajuda, aciona Copiar diagnóstico seguro, lê clipboard do Android e exige schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Commit `8cbec4b3ee3329b75f904a4f7aa9d7f984b5eb5f` (branch head após docs `bb03a5f38895cf2504c98a1702922b1bf401a2d3`). Ainda não executado; aguardar CI #450 e integrar em próxima execução.
+
+
+## Atualização de retomada — #450/#451
+
+- #450 / 47539562744 SUCCESS no SHA d4d7d02e39db28d552750c76ac626907f5c52594: 195 unit +83 instrumentados API35 =278/278. APK 17.748.429 bytes; SHA-256 99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8; artifacts APK 15940797761, reports 15940747909.
+- PR #15 head bb03a5f38895cf2504c98a1702922b1bf401a2d3; CI #451 /47540358905 em execução com teste instrumentado de clipboard UI. Não atualizar branch até concluir.
+- Próxima frente P0-03: `draft/android-p0-03-appscope-command-owner-audit`; último commit auditado `9ada28300c2ae267cf72e135a773bc760656dc2f`. Ver documento para AppGraph/Coordinator e limitações API23–25.
