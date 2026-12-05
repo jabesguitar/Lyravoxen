@@ -224,3 +224,14 @@ Não responder apenas com diagnóstico, planejamento ou pedido para o usuário r
 - Nenhuma assertion anterior foi removida. Revisão estática corrigiu imports de assertions e isolou símbolos API36 para preservar minSdk23.
 - Teste API36 é condicionado e ainda exige runner API36 para execução efetiva; não declarar essa cobertura com base no runner API35 de #444.
 - Progresso global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. Guardian não tem peso pré-registrado e recebe 0,00 p.p. P2-05B (+2,50 p.p. propostos) aguarda aprovação explícita.
+
+
+## CI #445 — falha de teste e correção #446 — 05/12/2026
+
+- CI #445 / run 47535542970 / SHA 42aaaa6a2426a210a0531881eea0a6e491a4617a terminou FAILURE em testDebugUnitTest. Compilação Kotlin/Compose passou; 188 unitários, 187 passaram, 1 falhou; instrumentação e APK ficaram skipped.
+- Única falha: ThermalHeadroomPolicyTest.predictionEntersImmediatelyAndUsesExistingCooldownToRecover, linha 47. O teste iniciou resfriamento aos 50ms, mas esperava saída aos 100ms; só haviam transcorrido 50ms do cooldown configurado de 100ms. A implementação não foi relaxada.
+- Correção commit 68e69510cef231c56919236535dcf4da5fdd669e: mantém proteção aos 149ms e exige saída somente aos 150ms; assertion adicional preservada. Também degrada opcionalmente se o listener API36 não estiver disponível, sem derrubar monitor de bateria/status.
+- Adicionado workflow separado .github/workflows/android-api36-thermal.yml com grupo de concorrência independente, para executar AndroidPowerMonitorInstrumentedTest em API36 sem cancelar a CI principal. O teste do listener é condicionado a API36; runner API35 não conta como cobertura efetiva.
+- Artifact #445 reports 15939461651, ZIP 84.668 bytes, SHA-256 24e75068abe7aef9b4fddaf58d9a3db4c769941d5ec6f9f42a9db66941490c4c. Não houve APK.
+- Novo SHA de código: 68e69510cef231c56919236535dcf4da5fdd669e. Consultar Actions para confirmar CI principal e workflow API36; não enviar outro código enquanto estiverem ativos.
+- Progresso permanece 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50. #445 não credita funcionalidade. Guardian permanece 0,00 p.p. sem peso pré-registrado.
