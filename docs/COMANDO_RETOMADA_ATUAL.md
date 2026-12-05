@@ -352,3 +352,5 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - #450 / 47539562744 SUCCESS no SHA d4d7d02e39db28d552750c76ac626907f5c52594: 195 unit +83 instrumentados API35 =278/278. APK 17.748.429 bytes; SHA-256 99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8; artifacts APK 15940797761, reports 15940747909.
 - PR #15 head bb03a5f38895cf2504c98a1702922b1bf401a2d3; CI #451 /47540358905 em execução com teste instrumentado de clipboard UI. Não atualizar branch até concluir.
 - Próxima frente P0-03: `draft/android-p0-03-appscope-command-owner-audit`; último commit auditado `9ada28300c2ae267cf72e135a773bc760656dc2f`. Ver documento para AppGraph/Coordinator e limitações API23–25.
+
+- Atualização incremental #451 / run 47540358905: checkout, JDK17, Android SDK, Gradle, compilação Kotlin/Compose e unitários passaram; etapa instrumentada API35 está em andamento. APK/relatórios pendentes. Não atualizar head do PR enquanto essa execução estiver ativa.
