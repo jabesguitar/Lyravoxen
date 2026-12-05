@@ -57,6 +57,7 @@ class NextScreenInstrumentedTest {
             assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
         }
 
+        composeRule.onNodeWithText("FILA LOCAL DE PRÓXIMAS MÚSICAS • 2").performScrollTo()
         composeRule.onNodeWithTag("prepared-next-move-down-0")
             .performScrollTo()
             .assertIsDisplayed()

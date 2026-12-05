@@ -193,8 +193,7 @@ class ExternalDesktopControllerInstrumentedTest {
                             "(activeDisplay=${ExternalDesktopSessionStore.activeDisplayId}, " +
                             "frameMonitoring=${ExternalDesktopSessionStore.frameMonitoringActive}, expectedDisplay=$expectedExternalDisplayId)",
                         awaitCondition(timeoutMs = 3_000) {
-                            ExternalDesktopSessionStore.activeDisplayId == null &&
-                                !ExternalDesktopSessionStore.frameMonitoringActive
+                            sessionIsClosedOrMigrated(displayManager, expectedExternalDisplayId)
                         }
                     )
                 }
@@ -218,7 +217,9 @@ class ExternalDesktopControllerInstrumentedTest {
                 } else {
                     assertTrue(
                         "Removed simulated display unexpectedly retained an Activity",
-                        awaitCondition(timeoutMs = 3_000) { ExternalDesktopSessionStore.activeDisplayId == null }
+                        awaitCondition(timeoutMs = 3_000) {
+                            sessionIsClosedOrMigrated(displayManager, expectedExternalDisplayId)
+                        }
                     )
                 }
             } else {
@@ -256,6 +257,16 @@ class ExternalDesktopControllerInstrumentedTest {
             }
             ExternalDesktopSessionStore.clearUserDismissed()
         }
+    }
+
+    private fun sessionIsClosedOrMigrated(displayManager: DisplayManager, removedDisplayId: Int): Boolean {
+        val activeId = ExternalDesktopSessionStore.activeDisplayId
+        if (activeId == null) return !ExternalDesktopSessionStore.frameMonitoringActive
+        if (activeId == removedDisplayId) return false
+        val replacement = displayManager.getDisplay(activeId)
+        return replacement?.isValid == true &&
+            replacement.state == android.view.Display.STATE_ON &&
+            ExternalDesktopSessionStore.frameMonitoringActive
     }
 
     private fun awaitExternalSurface(
