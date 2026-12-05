@@ -356,3 +356,12 @@ A branch isolada `draft/android-p2-11-live-frame-snapshot-fix` avançou até `67
 - Limite de plataforma P0-03 documentado: API26+ pode manter ExternalDesktopActivity independente se FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS e display elegível; API23–25 usa Presentation vinculada ao host e não deve ser descrita como sobrevivente à destruição da MainActivity. Em aparelhos sem display secundário, fallback seguro de telefone. Não inferir DP Alt Mode/HDMI/VGA/DisplayLink por USB-C. Auditoria atualizada até `9ada28300c2ae267cf72e135a773bc760656dc2f`.
 
 - Teste instrumentado de UI preparado em branch privacy-hardening: `AndroidSupportDiagnosticsUiInstrumentedTest` abre Ajuda, aciona Copiar diagnóstico seguro, lê clipboard do Android e exige schemaVersion/privacy sem buildId/deviceName/serialNumber/PRIVATE/URL. Commit `8cbec4b3ee3329b75f904a4f7aa9d7f984b5eb5f` (branch head após docs `bb03a5f38895cf2504c98a1702922b1bf401a2d3`). Ainda não executado; aguardar CI #450 e integrar em próxima execução.
+
+
+## P2-11 — CI #450 aprovada; #451 valida cópia segura (05/12/2026)
+
+- CI #450 / run `47539562744` / SHA `d4d7d02e39db28d552750c76ac626907f5c52594` SUCCESS: 195 unitários +83 instrumentados API35 =278/278; zero failures/errors/skipped; 37 XMLs.
+- APK interno 17.748.429 bytes, SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398cee8`; Manifest presente, ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- Artifacts: APK `15940797761`, ZIP 17.048.078 bytes, digest `9f1b7075d675065e78c1bb3d4ad7e6119cf16ca0284f0fe0a15e707285c0dd80`; reports `15940747909`, ZIP 407.717 bytes, digest `f46663f1005ca176d55a2999581cb34ea6dc1392cf18f9bd365fcafd237f29ea`.
+- PR #15 atualizado para `bb03a5f38895cf2504c98a1702922b1bf401a2d3`; CI #451 / run `47540358905` em execução. Inclui UI test que copia diagnóstico seguro e valida clipboard Android, sem campos brutos.
+- #451 ainda não validado; aguardar XMLs, APK e hash.
