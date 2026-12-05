@@ -115,3 +115,7 @@ Handlers que precisam sair do escopo de UI: `openRequest`, `prepareRequestAsNext
 - Manter stores de arquivo/SharedPreferences/Keystore existentes; não adicionar Room/DataStore só para mover handlers se os requisitos de consistência puderem ser atendidos pelas abstrações atuais. Se a fila de comandos precisar sobreviver a process death, aí sim avaliar persistência atômica (DataStore/Room) e pré-registrar novo escopo.
 - Não usar WorkManager para comandos interativos de UI/controle remoto: ele é adequado para trabalho deferido/garantido, não para ações que exigem resposta imediata do desktop externo.
 - Não prometer exactly-once. O bus atual é at-least-once dentro do processo; operações remotas precisam reconhecer ACK e deduplicação quando disponível. Persistência após process death é decisão separada.
+
+## Cobertura de bus existente — não duplicar testes
+
+A suíte `ExternalDesktopActionBusTest` já cobre cinco casos: release/reentrega após recriação, claim sem entrega concorrente, ACK somente após Job completar, falha de Job sem ACK e cancelamento do consumidor liberando envelope para recriação. O lote P0-03 deve estender esta suíte com inicialização idempotente do coordenador process-scoped, owner Application, destruição da MainActivity com Activity externa ativa, ausência de dois consumidores e nenhum ACK duplicado; preservar os cinco testes existentes.
