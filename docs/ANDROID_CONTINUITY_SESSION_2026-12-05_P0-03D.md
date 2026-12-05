@@ -125,3 +125,11 @@ Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03
 ### Runs JUnit históricos encerrados
 
 #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013) encerraram FAILURE na instrumentação pela assinatura JVM não-void do método @Test expression-body runBlocking. Correção aplicada nos dois arquivos de teste em head cf803e1. #47549874988 (cd2fa7f) e #47549962870 (18843e2) ainda em andamento no último polling. #47550293541 valida head corrigido.
+
+
+
+## Correção adicional: WorkManager usa o serviço único — 05/12/2026
+
+Auditoria detectou que `OfflineRequestCleanupWorker` criava um OfflineRequestStore separado, fora do AppGraph. Agora o Worker chama `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`; store expõe `refreshResult()` com contagem de removidos, e snapshot inclui `expiredRemovedCount`. Testes de Worker validam instalação nova, remoção de expirado e publicação no StateFlow. Head atual PR20 `6c6151cc150a85e76ed8bb46eab387a147f06b81`. Runs #47550658081 (94add91) e #47550665793 (06a597b) validam commits intermediários; preservar #47550293541 e os demais. Aguardar run para head 6c6151.
+
+Comando atualizado: `CONTINUE LYRAVOXEN ANDROID. PR20 branch draft/android-p0-03d-offline-refresh; head esperado 6c6151cc150a85e76ed8bb46eab387a147f06b81. Auditar runs #47550658081/#47550665793 e #47550293541, sem cancelar. Worker WorkManager agora usa o serviço process-scoped do Application graph. Ler docs/ANDROID_EXECUTION_QUEUE.md, esta sessão, desenhos Lot A/B/C/D. Corrigir falhas e validar CI integral, APK e SHA-256. Não alterar main/Windows; sem merge automático.`
