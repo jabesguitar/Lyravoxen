@@ -312,3 +312,8 @@ Auditar todas as execuções e artefatos, atualizar `docs/ANDROID_CHECKPOINT_ATU
 - Run #447 / 47536818016 SUCCESS no SHA b96fec81...: 190 unit + 82 instrumentados API35 = 272/272, zero failures/errors/skipped. APK artifact 15939647794, interno 17.748.436 bytes, SHA-256 2e0322888662cf6b70ef417d9a361e1848ed1df438637e93a2c6511709243905; reports artifact 15939813060.
 - PR #15 avançou para SHA 678d19c24d5fc116b0c1b2ca3442df60426c5c6e. Run #448 / 47537861565 em andamento na instrumentação API35; aguardar.
 - Branch de hardening seguinte: `draft/android-p2-11-privacy-hardening`, head `10dcd01ff932f175874a3394d68627350495076a`; substitui reasonLabel por mapeamento reasonCode e sanitiza/bounds labels. Aplicar após #448 terminar e revalidar.
+
+
+## Próximo fluxo P0-03 já auditado
+
+Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Ver `docs/ANDROID_P0_03_APPSCOPE_COMMAND_OWNER_AUDIT.md`. Bloqueador: comandos externos ainda dependem do LaunchedEffect/handlers da MainActivity e estado Compose local. Próximo fluxo após P2-11: criar AppGraph e DesktopCommandCoordinator process-scoped sem Activity, migrar comandos por domínio, preservar única MediaSession, ACK at-least-once e readiness estrita. Não integrar enquanto P2-11 CI estiver ativa; sem peso/crédito pré-registrado.
