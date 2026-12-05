@@ -2990,3 +2990,8 @@ A auditoria #446 confirmou que `PreparedNextSongStore` já tem leitura estrita e
 ## Patch P2-11 aguardando a CI atual
 
 Revisão estática encontrou risco de snapshot de frames defasado na primeira versão do PR #15. Correção em branch `draft/android-p2-11-live-frame-snapshot-fix`, commit `b773b8d33c904ba8ed52c2717815eb5212f42c6f`; usar como atualização do PR #15 somente depois que a CI #47536818016 terminar. A correção captura frames no momento do export.
+
+
+## Atualização de fila P2-11
+
+Correções adicionais estão na branch isolada `draft/android-p2-11-live-frame-snapshot-fix`, HEAD `d1daaf77034322e3a879dd3097768914757436a5`: snapshot de frames capturado no instante do export; writer SAF isolado em Dispatchers.IO; testes para UTF-8/fechamento, stream nulo, falha do provider e cancelamento. Não atualizar PR #15 até CI #47536818016 concluir.
