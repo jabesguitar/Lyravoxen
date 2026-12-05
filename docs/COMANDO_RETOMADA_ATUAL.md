@@ -325,3 +325,5 @@ Branch isolada `draft/android-p0-03-appscope-command-owner-audit`, commit `24766
 - PR #15 head atual f03651e30f27f1408bdae9ce6d61086df3ff497a; CI #449 / run 47538735229 em andamento. Aguardar e auditar XML/APK/hash.
 - Branch seguinte P0-03 app-scoped command owner: `draft/android-p0-03-appscope-command-owner-audit`, commit `24766dd41b2fcb664a60be2b45cb25ef7f044736`. Ver documento de auditoria; não misturar com P2-11.
 - P2-11 sem peso/crédito pré-registrado; global 62,25%; conversa +2,50 p.p.; faltam +2,50 p.p.
+
+- Confirmação do Manifest: `android/app/src/main/AndroidManifest.xml` não declara `android:name` em `<application>` e não foi encontrada classe Application customizada na árvore atual. O próximo AppGraph provavelmente exigirá `LyravoxenApplication : Application` e registro no Manifest; confirmar novamente todos os source sets/flavors antes de implementar. Inicialização deve ser idempotente e sem Activity/UI/SAF/player.
