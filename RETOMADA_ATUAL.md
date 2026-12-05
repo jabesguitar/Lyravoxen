@@ -3247,3 +3247,15 @@ Preservar minSdk23, targetSdk35 no lote B, DesktopWorkspace canônico, wallpaper
 Novo requisito aprovado: telefone como touchpad/teclado virtual, modos Auto/Físico/Telefone/Misto, áudio por fone do telefone quando suportado e recursos opcionais microfone/câmera/sensores/haptics/bateria/USB OTG/clipboard/files para reduzir hubs. Reusar ExternalInputDeviceMonitor. Não alegar HID global, controle universal de apps terceiros, compatibilidade de HDMI ou suporte de OEM sem testes; sem root/Shizuku/API paga. Licenças GPL só após decisão formal.
 Próximo lote independente: DEX-PLATFORM-0b capability report + policy matrix usando APIs públicas; depois DEX-PLATFORM-1, DEX-INPUT-1/2, DEX-AUDIO-1, janelas horizontais/fallback e taskbar/workspaces. Não misturar com Windows/PC/ArteMica/quizzes. Atualize docs e execute testes; não remova assertions. Confirmar percentual oficial pela métrica existente, sem inflar progresso por documentação ou testes duplicados.
 ```
+
+
+
+```text
+RETOMAR LYRAVOXEN ANDROID DESKTOP — CHECKPOINT 05/12/2026
+Repo https://github.com/jabesguitar/Lyravoxen
+Leia RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_DESKTOP_PLATFORM_RESEARCH_2026-12-05.md, docs/ANDROID_DEX_UNIVERSAL_APP_LAUNCHER_PLAN.md, docs/DEX_PLATFORM_0_SECONDARY_HOME_SPIKE.md e docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md.
+PR21 draft/android-p0-03d-lot-b-save-import HEAD 7cec0d5f3367e141010ec69e9fb5bafdd7a11a47 run47556493667 success, 191 unit+93 instrumentation, APK artifact15948387667; SHA256 ZIP b733239e481a68f85ef4d1cd0394f854d4580f221824595921a18e9fe678ee61.
+PR22 draft/android-desktop-platform-secondary-home HEAD d4d69c11dd0aa6318519f240f850396840e7d094 stacked on PR21; run47556708848 success, 191 unit+95 instrumentation, APK artifact15947948272; SHA256 ZIP 284b84d7e34fe8e622c0e109a36723ee44205ece534115a150c69cd2dcfe375b. Both draft/open, no merge.
+New approved features: phone keyboard/touchpad, Auto/Physical/Phone/Mixed, phone headphone/audio route when supported, optional mic/camera/sensors/haptics/battery/USB OTG/file/clipboard. Plan in docs/ANDROID_DESKTOP_PERIPHERAL_CENTER_PLAN_2026-12-05.md. Reuse ExternalInputDeviceMonitor; unique Media3 session. Audio route query via AudioManager public APIs; setCommunicationDevice is communication-only; no system APIs, no forced universal media routing.
+Next implement DEX-PLATFORM-0b capability report/policy matrix on independent branch, then DEX-PLATFORM-1 catalog and DEX-INPUT-1 phone touchpad/keyboard. Keep minSdk23, targetSdk35 for B, Lite lightweight, no root/Shizuku or paid services. GPL reference projects no code copy without license decision. Never claim physical/OEM compatibility without tests. Update memory and queue each lot.
+```
