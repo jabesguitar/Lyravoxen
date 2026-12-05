@@ -14,7 +14,7 @@ internal object AndroidSupportDiagnostics {
     const val SCHEMA_VERSION = 1
 
     private fun safeLabel(value: String, maxLength: Int): String =
-        value.filter { it.code >= 0x20 && it.code != 0x7f }.take(maxLength)
+        value.filter { it.isLetterOrDigit() || it in " ._+-()/:" }.take(maxLength)
 
     fun createReport(
         displayReportJson: String,
