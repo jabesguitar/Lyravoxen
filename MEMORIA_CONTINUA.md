@@ -4315,3 +4315,9 @@ PR #20 draft, branch `draft/android-p0-03d-offline-refresh`, head `ee9c0136351a5
 ### Registro — 05/12/2026 — teste off-main PR #20
 
 PR #20 head `18843e2f954e121a4eae9a69db902fafad41fa38`; run #47549962870 em andamento. Adicionado teste que verifica que o I/O do serviço não executa na main thread. Runs anteriores de PR20 continuam preservados. Sem resultado integral ou crédito funcional ainda.
+
+
+
+### Registro — correção JUnit P0-03D — 05/12/2026
+
+Instrumentação falhou porque método @Test com `= runBlocking` gerava retorno não-void. Corrigidos os métodos em LyravoxenAppGraphInstrumentedTest e OfflineLibraryRefreshServiceInstrumentedTest para block-body. Head cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5; run #47550293541 em validação. Nenhuma assertion removida.
