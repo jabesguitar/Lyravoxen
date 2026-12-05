@@ -34,7 +34,9 @@ class PhoneBoxCatalogStore(
 
     @Synchronized
     fun read(): PhoneBoxCatalogReadResult {
-        if (!atomicFile.baseFile.exists()) {
+        val baseFile = atomicFile.baseFile
+        val backupFile = File(baseFile.path + ".bak")
+        if (!baseFile.exists() && !backupFile.exists()) {
             return PhoneBoxCatalogReadResult(isValid = true, entries = emptyList())
         }
         return try {

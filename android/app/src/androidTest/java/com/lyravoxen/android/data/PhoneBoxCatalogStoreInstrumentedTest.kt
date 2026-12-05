@@ -56,6 +56,22 @@ class PhoneBoxCatalogStoreInstrumentedTest {
     }
 
     @Test
+    fun atomicBackupIsRecoveredWhenBaseFileIsMissing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val directory = File(context.filesDir, "phonebox")
+        directory.mkdirs()
+        val base = File(directory, "backup_test.json")
+        base.delete()
+        File(base.path + ".bak").writeText(
+            """{"schemaVersion":1,"entries":[{"id":"recovered","sha256":"","sizeBytes":0,"expiresAtEpochMs":0,"pinned":true,"ownership":"USER_ORIGINAL","contentUri":"","displayName":"Recovered","mimeType":""}]}"""
+        )
+        val result = PhoneBoxCatalogStore(context, "backup_test.json").read()
+        assertTrue(result.isValid)
+        assertEquals("recovered", result.entries.single().id)
+        assertTrue(base.exists())
+    }
+
+    @Test
     fun expiryQueryReturnsOnlyEligibleManagedCopies() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = store(context)
