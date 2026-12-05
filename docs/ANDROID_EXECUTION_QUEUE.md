@@ -177,3 +177,9 @@ Run #47550686545 iniciou para o head atual `6c6151cc150a85e76ed8bb46eab387a147f0
 ### Matriz Lote A ampliada para 16 cenários
 
 O documento `ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` agora inclui OFF-REFRESH-15/16 para WorkManager: instalação nova com removed_count=0 e remoção de expirado com removed_count=1, ambos publicando no mesmo StateFlow do Application graph. A matriz original de 14 cenários foi ampliada para 16 após encontrar o Worker que criava store independente.
+
+
+
+### CI integral verde — SHA cf803e1 — 05/12/2026
+
+Run #47550293541 terminou SUCCESS. Relatórios baixados e parseados: 191 unitários +87 instrumentados API35=278/278; failures=0, errors=0, skipped=0. APK artifact #15944864251, 17.748.456 bytes, SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15944849433. Este SHA `cf803e1` inclui correção JUnit, mas antecede integração final WorkManager. Resultado intermediário válido; não é ainda o head atual 6c6151c.
