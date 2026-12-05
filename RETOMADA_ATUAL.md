@@ -3023,3 +3023,5 @@ P0-03 app-scoped command ownership foi auditado em branch isolada `draft/android
 ## Checkpoint atualizado — 05/12/2026
 
 CI #448 aprovada: 194 unitários +83 instrumentados API35 =277/277. APK 17.748.435 bytes; SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6. PR #15 agora head f03651e30f27f1408bdae9ce6d61086df3ff497a; CI #449 run 47538735229 em execução. Próxima frente preparada P0-03 app-scoped command owner na branch draft/android-p0-03-appscope-command-owner-audit, commit 24766dd41b2fcb664a60be2b45cb25ef7f044736. Não mesclar sem consentimento. Métrica permanece 62,25%, conversa +2,50 p.p.; faltam +2,50.
+
+- Atualização incremental #449 / run 47538735229: checkout, JDK17, SDK/emulador, Gradle, compilação Kotlin/Compose e testDebugUnitTest terminaram SUCCESS. Etapa instrumentada API35 está em execução; APK e reports pendentes. Não declarar gate integral até conclusão e XMLs.
