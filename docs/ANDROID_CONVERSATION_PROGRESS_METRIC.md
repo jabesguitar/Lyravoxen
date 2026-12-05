@@ -1106,3 +1106,7 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 ## Atualização após PR #19 — sem crédito funcional — 05/12/2026
 
 P0-03C foi validado no run #47547228903 com 191/191 unitários +83/83 instrumentados=274/274 e APK do mesmo SHA (17.748.451 bytes; SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb). P0-03C é hardening técnico sem peso funcional pré-registrado: crédito adicional 0,00 p.p. Global continua 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. Não converter CI, contagem de testes, APK ou documentação em progresso funcional. P0-03D e P2-05B continuam sem autorização.
+
+## Correção de backlog e checkpoint desta conversa — 05/12/2026
+
+Global oficial permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P1-03 e P1-04 já foram aceitos e creditados historicamente na CI #421 (+2,25 p.p. cada); P1-05, P2-06 e P2-05A também já aceitos. Não reimplementar/recontar. P0-03C, P0-03A/B, P2-11 e Guardian são hardening sem peso funcional pré-registrado. PR #19 run #47547228903 SUCCESS 274/274, APK 17.748.451 bytes, SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb. P0-03D Lote A tem auditoria e matriz em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md, mas segue não aprovado; P2-05B também aguarda aprovação explícita. Nenhum crédito novo nesta etapa documental.
