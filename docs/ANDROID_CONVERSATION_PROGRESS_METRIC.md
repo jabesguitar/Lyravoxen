@@ -1062,3 +1062,13 @@ P2-11 run #47542067340 passou 195 unitários +84 instrumentados =279/279 e gerou
 ## P0-03A/P0-03B — evidência técnica sem crédito funcional
 
 P0-03A AppGraph passou em #47543145556 (188 unitários +83 instrumentados =271/271, APK SHA 8bf60c39...). P0-03B command coordinator está em draft/CI #47544149826. Nenhum dos dois pacotes possui peso individual pré-registrado nesta métrica; não creditar pontos. Global 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00 p.p. P2-11 também sem peso/crédito. P2-05B aguarda aprovação explícita.
+
+
+
+## Auditoria adicional sem crédito funcional automático — PR #15/#18/#19 (05/12/2026)
+
+- PR #15 P2-11 run #47537861565 SUCCESS: 194 unit +83 instrumentados=277/277, APK 17.748.435 bytes SHA-256 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. P2-11 sem peso pré-registrado/crédito.
+- PR #15 run #47544668982 falhou 1/84 instrumentados por testTag ausente no FilterChip compacto; correção aff57d3 em validação #47546190506.
+- PR #18 P0-03B run #47544997754 SUCCESS: 190 unit +83 instrumentados=273/273; APK 17.748.448 bytes SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90, quatro ABIs. Sem peso funcional pré-registrado.
+- PR #19 P0-03C run #47546388367 IN_PROGRESS. Sem crédito até critérios e peso aprovado.
+- Esta atualização não altera a métrica global nem o crédito da conversa. Não converter contagem de testes/CI em percentual funcional.
