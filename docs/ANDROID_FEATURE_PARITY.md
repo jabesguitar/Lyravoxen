@@ -1069,3 +1069,8 @@ CI #401 run ID confirmado pelo GitHub: 47416234180, SHA faf759d74e48fc7053eb93c9
 
 ## Atualização de validação — 05/12/2026 — #432
 Fila local Próxima: implementação existe (enqueue/load/move/remove e persistência), mas o teste integrado falhou na visibilidade do botão mover devido à rolagem aninhada; status = implementação parcial, validação bloqueada. Não declarar paridade concluída. Pastas/playlists continuam sem crédito. Desktop externo multi-display: teste de lifecycle passou em #432; isso valida o cenário de emulador, não compatibilidade universal com hardware físico.
+
+
+## Regra de execução adicionada — lotes duplos — 05/12/2026
+
+Agrupar a evolução em lotes duplos sempre que seguro: duas tarefas relacionadas, implementação e validação independentes, registro explícito do estado de cada uma. Não contabilizar planejamento ou commit sem testes como progresso concluído. Não enviar código enquanto CI da branch estiver ativa (`cancel-in-progress: true`); aproveitar a espera para auditoria somente leitura. As duas tarefas podem ser registradas como um lote, mas nunca devem ser marcadas como aprovadas sem evidência.
