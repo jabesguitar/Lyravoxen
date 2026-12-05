@@ -1353,3 +1353,21 @@ Run #47542367475 passou 196/196 unitários e 84/84 instrumentados API35. O novo 
 ## P0-03A — process-scoped dependency graph
 
 Run #47543145556 validated 188 unit tests +83 instrumented API35 tests, zero failures/errors/skips. AppGraph instrumentation 2/2 passed: manifest Application owns one graph, dependencies are stable, and ActivityScenario.recreate preserves AppGraph/AndroidLibraryStore identity. APK SHA-256 `8bf60c39c19d03b0c9884ea669a46b2bc425f1ee9039c78df1a16b15d3551ce8`. This does not yet prove that the command consumer survives Activity recreation; P0-03B is a separate draft.
+
+
+
+## Casos acrescentados à fila contínua (05/12/2026)
+
+### P2-11 — navegação responsiva e exportação
+- Layout compacto de telefone: FilterChip Ajuda recebe tag semântica estável e abre HelpScreen.
+- Layout largo: NavigationDrawer Ajuda usa a mesma tag.
+- Cópia do relatório seguro: validar habilitação, schemaVersion/privacy e ausência de buildId, USB serial, conteúdo do usuário, URLs e URIs.
+- SAF: ContentResolver/MediaStore grava e relê JSON integral; erros de provider, stream nulo e cancelamento são propagados.
+- Não remover o teste que falhou em #47544668982; corrigir o seletor para refletir os dois layouts.
+
+### P0-03C — falha de operação de comando
+- Operação UI que completa normalmente: ACK apenas após Job completar.
+- Operação cancelada: não ACK, liberar envelope e entregar novamente à próxima Activity.
+- Operação que completa excepcionalmente: não ACK, liberar envelope e entregar novamente.
+- Inicialização duplicada do coordinator não deve criar dois consumidores.
+- CancellationException deve propagar; Exception recuperável pode ser tratada; Error fatal não deve ser engolido.
