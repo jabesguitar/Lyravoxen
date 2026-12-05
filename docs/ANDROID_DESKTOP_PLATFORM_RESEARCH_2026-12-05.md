@@ -291,3 +291,23 @@ A documentação de comportamento do Android 16 esclarece que apps que target AP
 
 Plano: criar branch/lote isolado de compatibilidade targetSdk36. Não alterar targetSdk35 do Lote B enquanto o CI offline está em execução. Preservar minSdk23. Executar testes em emuladores sw600dp e phones <600dp, mais displays externos reais.
 Referência: https://developer.android.com/about/versions/16/behavior-changes-16
+
+
+## 13. Nova rota estratégica — SECONDARY_HOME (launcher nativo por display)
+
+A documentação AOSP do Android 10+ descreve uma pilha Home separada para displays configurados com system decorations. Um launcher pode declarar uma Activity com intent category `android.intent.category.SECONDARY_HOME`; o sistema usa uma instância por display elegível. O launchMode não pode ser `singleInstance` nem `singleTask`; a Activity deve suportar múltiplas instâncias e layout adaptável.
+
+Referências:
+- https://source.android.com/docs/core/display/multi_display/system-decorations
+- https://source.android.com/docs/core/display/multi_display/testing-dev-environment
+
+**Proposta prioritária para o Lyravoxen:** avaliar uma Activity própria `LyravoxenSecondaryHomeActivity`, separada do launcher principal do telefone, que hospede o DesktopWorkspace no display externo como home secundária quando o sistema OEM disponibilizar system decorations e resolver a categoria SECONDARY_HOME. Isso pode oferecer uma integração mais natural com tarefas e janelas nativas do que depender exclusivamente de uma Presentation ou iniciar manualmente uma Activity em display.
+
+Limites:
+- O OEM precisa habilitar system decorations/home stack no display.
+- O usuário/launcher selecionado e a política do sistema determinam qual secondary home é resolvida; o APK não pode impor a seleção em todo aparelho.
+- Display virtual privado criado por app não ganha home stack nem autorização para lançar apps terceiros.
+- Manter ExternalDesktopActivity + Presentation como fallback atual; não substituir até a nova rota passar instrumentação e aparelhos reais.
+- A Activity secundária deve permitir múltiplas instâncias (ex.: launchMode standard/singleTop), preservar estado compartilhado e não criar player/MediaSession paralelos.
+
+Esse backend deve entrar no DEX-PLATFORM-0/2 como uma das primeiras experiências de prova de conceito, antes de qualquer implementação de janelas próprias.
