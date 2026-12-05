@@ -1,0 +1,276 @@
+# Fila de execução contínua — Lyravoxen Android
+
+Última conferência: 05/12/2026. Esta fila organiza trabalho paralelo. Ela NÃO manda parar quando uma CI está ativa.
+
+## Regra operacional
+- Nunca cancelar, sobrescrever ou invalidar run existente.
+- Enquanto uma branch estiver em CI, continuar em outra branch independente.
+- Não fazer push concorrente no mesmo head em validação; criar branch separada.
+- Cada run valida apenas o SHA registrado no run.
+- Concurrency dos workflows atuais usa github.run_id e cancel-in-progress=false.
+- Limite do chat não interrompe GitHub Actions. Encerrar conversa exige apenas atualizar a fila e deixar comando de retomada.
+- Sugestões/planos continuam propostas até aprovação do usuário; não implementar pacote não aprovado nem atribuir pontos.
+
+## Fila prioritária
+
+| Ordem | Pacote | Branch / PR | SHA | Run | Estado | Próxima ação |
+|---|---|---|---|---|---|---|
+| 1 | P2-11 diagnóstico exportável | draft/android-p2-11-diagnostics-export-2026-12-05 / PR #15 | aff57d3f8ca776ae1f0d2ff0f65d85bc811bd2ac | #47546190506 | SUCCESS, 280/280 | Manter draft; aguardar aprovação do usuário antes de merge |
+| 2 | P0-03C erro/retry do coordinator | draft/android-p0-03-command-error-boundary / PR #19 | 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f | #47547228903 | IN_PROGRESS | Auditar compile, unitários, instrumentação, APK/XML; corrigir falha real sem remover assertions |
+| 3 | P0-03D extração gradual dos handlers | plano docs/ANDROID_P0_03D_PROCESS_COMMAND_HANDLER_PLAN.md | na branch feature | — | PROPOSTA NÃO APROVADA | Solicitar aprovação antes de implementar; classificar handlers por domínio/UI |
+| 4 | P2-05B backup ZIP com bytes reais de áudio | docs/ANDROID_BACKUP_MEDIA_ARCHIVE_PROPOSAL.md | — | — | AGUARDA APROVAÇÃO EXPLÍCITA | Não implementar até usuário aprovar o escopo e peso proposto +2,50 p.p. |
+
+## Evidências já auditadas
+
+### P2-11 — PR #15
+- Run #47546190506 SUCCESS no SHA aff57d3.
+- 196/196 unitários +84/84 instrumentados API35 =280/280; zero failures/errors/skipped.
+- APK artifact #15944650047; 17.748.429 bytes; SHA-256 2b824c39e70f4aa70ea9c908a64fa6443cdedfa6405a3b511f43dd0b827026d0.
+- ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+- Reports artifact #15944026247.
+- PR continua draft, sem peso funcional pré-registrado/crédito.
+
+### P0-03B — PR #18
+- Run #47544997754 SUCCESS no SHA 02489f7cb6ba559b35f866a046a212eb1b2e743d.
+- 190/190 unitários +83/83 instrumentados API35 =273/273.
+- APK 17.748.448 bytes; SHA-256 eaf5d3949f0a5c7c1b268b69ff1e1ce4836c39864d51204896378e60dc187d90; quatro ABIs.
+- PR continua draft; handler ainda parcialmente dependente de MainActivity.
+
+### P0-03C — PR #19
+- Run #47546388367 no SHA c4974a4 falhou: 191 unitários verdes; 82/83 instrumentados verdes; uma falha em teste legado que consumia diretamente o bus, ignorando o coordinator process-scoped.
+- Correção no SHA 234dd229: teste agora usa o coordinator real, readiness e timeout real; verifica comando e ACK. Nenhuma assertion removida.
+- Nova run #47547228903 em andamento na última conferência.
+
+## Métrica funcional
+- Global registrado: 62,25%.
+- Crédito desta conversa registrado: +2,50 p.p.
+- Piso solicitado: +5,00 p.p.; faltam +2,50 p.p.
+- P2-11 e P0-03C são validações técnicas sem peso funcional pré-registrado; não geram crédito automático.
+- P2-05B tem peso proposto +2,50 p.p., mas aguarda autorização explícita; não implementar/creditar sem aprovação.
+
+## Atualização obrigatória
+Após cada run, atualizar esta fila, docs/ANDROID_CHECKPOINT_ATUAL.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/COMANDO_RETOMADA_ATUAL.md, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md. No fim de cada conversa, gerar novo comando de retomada com branch, PR, SHA, runs, métricas e próxima ação.
+
+
+## Atualização autoritativa — PR #19 P0-03C concluído — 05/12/2026
+
+- PR #19 / SHA `234dd229a3f04b7da0b7ca8fd4dc2138d894a68f` / run #47547228903: SUCCESS.
+- XMLs auditados diretamente: 191/191 unitários (35 XMLs) +83/83 instrumentados API35 =274/274; zero failures/errors/skipped.
+- APK interno 17.748.451 bytes; SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. APK artifact #15944717623; reports #15944252607.
+- PR #15 #47546190506 SUCCESS 280/280; PR #18 #47544997754 SUCCESS 273/273. PR #15/#17/#18/#19 continuam draft; não mesclar.
+- Próxima arquitetura P0-03D continua NÃO APROVADA; inventário documental em `docs/ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md`. P2-05B continua aguardando aprovação explícita.
+- Métrica: global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. P0-03C não tem peso funcional pré-registrado e não gera pontos.
+- Comando de retomada completo: `docs/ANDROID_CONTINUITY_SESSION_2026-12-05_P0-03C.md`.
+- Esta atualização prevalece sobre linhas históricas anteriores que ainda marcavam #47547228903 como IN_PROGRESS.
+
+
+## HEAD documental e situação de execução — 05/12/2026
+
+HEAD documental antes deste registro: `6116390db5e82ede4e3ad486aea32211a9578f42`. Foram atualizados checkpoint, ledger, comando, métrica, roadmap, plano de testes, build index, RETOMADA_ATUAL.md e MEMORIA_CONTINUA.md; criados o registro de sessão e inventário P0-03D. Os commits são apenas documentação, sem crédito funcional. A consulta Actions após as atualizações não mostrou novo run disparado pelos commits docs-only. PR #19 continua SUCCESS no SHA de código 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f; PRs #15/#17/#18/#19 permanecem drafts. O HEAD desta branch deve sempre ser consultado novamente no início da próxima sessão.
+
+
+## Retomada operacional — backlog revisado e P0-03C fechado — 05/12/2026
+
+**Status autoritativo mais recente:** PR #19 run #47547228903 terminou SUCCESS no SHA `234dd229a3f04b7da0b7ca8fd4dc2138d894a68f`, 191 unitários +83 instrumentados API35=274/274, APK 17.748.451 bytes, SHA-256 `adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb`. A linha histórica acima que diz IN_PROGRESS está superada.
+
+P1-03 e P1-04 foram concluídos/creditados historicamente na CI #421 (+2,25 p.p. cada); não são backlog e não podem ser recontados. P1-05, P2-06 e P2-05A também já aceitos. Global oficial 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00.
+
+| Ordem | Frente | Situação | Próxima ação |
+|---|---|---|---|
+| 1 | PR #19 P0-03C | SUCCESS 274/274; draft | preservar; revisão e autorização antes de merge |
+| 2 | PR #15 P2-11 | SUCCESS 280/280; draft; sem peso funcional | homologação manual SAF/privacy em aparelho/provider físico e decisão do usuário sobre PR |
+| 3 | P0-03D Lote A — RefreshOfflineLibrary | proposta NÃO APROVADA; auditoria e matriz de testes prontas | aguardar autorização explícita para código; docs: `ANDROID_P0_03D_HANDLER_INVENTORY_AUDIT.md` e `ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` |
+| 4 | P2-05B backup ZIP com bytes reais | aguarda aprovação explícita; +2,50 p.p. propostos | não implementar antes da autorização |
+
+PR #15/#17/#18/#19 permanecem OPEN/DRAFT. P0-03A/B/C e P2-11/Guardian são hardening sem peso funcional pré-registrado; não atribuir pontos. O HEAD da branch deve ser conferido no início de cada sessão.
+
+
+## HEAD documental após auditoria ampliada — 05/12/2026
+
+HEAD conferido: `b85e66fee36341e29b7d526297e3aa91870bee31`. Atualizados métrica, roadmap, checkpoint, ledger, comando de retomada, plano funcional, build index, RETOMADA_ATUAL e MEMORIA_CONTINUA. Criado desenho de testes P0-03D Lote A. Nenhuma alteração de código Android e nenhum ponto funcional novo nesta etapa.
+
+**Correção operacional:** PR #19 run #47547228903 está COMPLETED/SUCCESS, não IN_PROGRESS. PR #15 #47546190506 SUCCESS, PR #18 #47544997754 SUCCESS, PR #17 #47543145556 SUCCESS. Todos continuam OPEN/DRAFT.
+
+Próximo candidato de código: P0-03D Lote A RefreshOfflineLibrary; requer autorização explícita. P2-05B também requer autorização. P1-03/P1-04/P1-05/P2-06/P2-05A já concluídos e creditados; não repetir. Métrica global 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00.
+
+
+
+## P0-03D Lote A aplicado — PR #20 em validação — 05/12/2026
+
+- PR #20: https://github.com/jabesguitar/Lyravoxen/pull/20 (draft), branch `draft/android-p0-03d-offline-refresh`, head atual `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`, base `draft/android-p0-03-command-error-boundary`.
+- Implementação: `OfflineLibraryRefreshService` process-scoped + StateFlow; `OfflineRequestStore.refreshStrict()` com cleanup/readback e leitura estrita sob lock único; MainActivity observa snapshot e libera readiness somente após sucesso; falha de RefreshOfflineLibrary propaga para não ACKar comando; CancellationException continua propagando.
+- Testes novos: serviço publica snapshot e mantém identidade em Activity recreation; refreshes simultâneos; instalação nova sem catálogo; cancelamento do waiter da Activity não cancela refresh no processScope; catálogo corrompido preserva último snapshot e publica warning.
+- Commits principais: serviço `2ca1f9821e517d9c2da52cf629dfc6db5a48dc62`; atomic refresh `67e84915c1efd6f8b902bbb54a1574301fd04679`; integração UI `90b6a664b8bd4e37cdc6b9c3bf4627b3bdf304f2`; retry ACK `a846e9cd75d347ef15e4b01534b38c6240f694a6`; testes `ee9c0136351a5e1313af8019d528c2bbef1c4ba2`.
+- CI #47549593424 (SHA a846e9c) e #47549603262 (SHA ee9c013) estavam IN_PROGRESS; ambos chegaram a compile step após setup Android SDK/Gradle. Não cancelar nem substituir histórico; #47549603262 valida o head atual.
+- XMLs no tree: 9, nenhum XML alterado. Aguardando compilação, instrumentação, APK e hash; não declarar sucesso antes do resultado.
+- Próxima preparação paralela: `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md` (somente plano, não implementado).
+- Métrica funcional permanece 62,25%; P0-03D é hardening e ainda não recebe pontos. Não atribuir crédito até CI integral e homologação/aceitação.
+
+
+
+### Correção do head P0-03D — 05/12/2026
+
+O head atual do PR #20 avançou para `cd2fa7fe8ca96f3041fa54495a3217236473ece2`. Novo run #47549874988 foi iniciado para esse SHA. Preservar runs anteriores #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013); nenhum deve ser cancelado. O commit cd2fa7f corrigiu a sinalização da falha de refresh: o Job entregue ao coordinator termina cancelado com causa, para `acknowledgeAfter()` não ACKar e liberar retry, evitando exceção de launch não tratada. PR #20 continua draft; CI integral pendente.
+
+
+
+### Teste adicional e head atualizado — 05/12/2026
+
+O PR #20 avançou para head `18843e2f954e121a4eae9a69db902fafad41fa38`. Foi acrescentada uma assertion instrumentada explícita: o dispatcher de I/O registra se executou na main thread e o teste exige que isso seja falso. Novo run #47549962870 valida esse SHA. Runs anteriores #47549547728, #47549593424, #47549603262 e #47549874988 permanecem ativos/registrados; não cancelar. No último polling, #47549603262 estava na instrumentação; #47549874988 compilando; #47549962870 configurando emulador.
+
+
+
+### Preparação adicional Lote C — RemoveOfflineCopy/Media3 — 05/12/2026
+
+Publicado `docs/ANDROID_P0_03D_LOT_C_REMOVE_MEDIA3_TEST_DESIGN.md`. Auditoria confirma que a Activity atual possui o MediaController, enquanto LocalAudioService detém o único ExoPlayer/MediaSession. A migração process-scoped não pode capturar o controller da Activity nem criar outro player/sessão; requer gateway lifecycle-safe para a sessão existente e testes com MediaController real. Documento é preparação apenas, sem código e sem autorização.
+
+
+
+### Preparação Lote D — PlayOfflineCopy/Media3 — 05/12/2026
+
+Publicado `docs/ANDROID_P0_03D_LOT_D_PLAY_OFFLINE_TEST_DESIGN.md`. Plano cobre verificação SHA/TTL, idempotência de mediaId, preservação da playlist, falha do controller, Activity recreation e prova de única MediaSession/ExoPlayer. Somente preparação; depende dos lotes A/B/C e autorização explícita.
+
+
+
+### Correção encontrada na instrumentação — 05/12/2026
+
+Runs #47549547728 (SHA eb11e75) e #47549603262 (SHA ee9c013) falharam na etapa instrumentada por causa de JUnit: `offlineRefreshServicePublishesVerifiedSnapshotAndSurvivesActivityRecreation()` foi declarado com `= runBlocking { }`, resultando em retorno JVM não-void; JUnit exige void. Correção aplicada: os métodos @Test agora usam corpo explícito e chamam `runBlocking { }` internamente. Arquivos corrigidos: `LyravoxenAppGraphInstrumentedTest.kt` e `OfflineLibraryRefreshServiceInstrumentedTest.kt`. Novo head `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`, run #47550293541 em andamento. Os testes de domínio executados antes da inicialização da classe não registraram falhas; a classe inválida abortou a suíte. Aguardando novo run para confirmar toda instrumentação.
+
+
+
+### Baseline de testes esperado após correção JUnit
+
+Baseline PR #19: 191 unitários +83 instrumentados=274. Lote A acrescenta 4 testes instrumentados (1 Graph/lifecycle, 1 Store/fresh install, 2 Service/cancelamento+corrupt catalog) sem novos unitários; expectativa após a correção JUnit: 191 unitários +87 instrumentados=278, zero failures/errors/skipped. A contagem efetiva será confirmada no run #47550293541 (SHA cf803e1); não usar expectativa como resultado.
+
+
+
+### Run anterior encerrado — 05/12/2026
+
+Run #47549593424 (SHA a846e9c) também terminou FAILURE na instrumentação, mesma causa JUnit não-void. Os runs #47549547728 (eb11e75), #47549593424 (a846e9c) e #47549603262 (ee9c013) são históricos encerrados com falha pela mesma assinatura de teste; as correções foram aplicadas em cf803e1. Runs #47549874988 (cd2fa7f) e #47549962870 (18843e2) ainda em andamento no último polling; o head corrigido é #47550293541 (cf803e1).
+
+
+
+### Build do head corrigido aprovado — 05/12/2026
+
+Run #47550293541 (SHA `cf803e1e08424d4f8ff7e7a3fa2da8a8b76206e5`) passou setup JDK17, Android SDK, Emulator package, Gradle e `processDebugResources + compileDebugKotlin + testDebugUnitTest`. Preparação KVM/TCG também passou. A etapa instrumentada em emulador API35 está em execução. A validação não está concluída até connectedDebugAndroidTest, assembleDebug, upload APK e hash.
+
+
+
+### Worker WorkManager integrado ao serviço único — 05/12/2026
+
+Auditoria encontrou que `OfflineRequestCleanupWorker` ainda instanciava `OfflineRequestStore(applicationContext)`, criando lock independente e não atualizando StateFlow. Corrigido no PR #20: Worker agora acessa `LyravoxenApplication.graph.offlineLibraryRefreshService.refresh()`; `OfflineRequestStore.refreshResult()` retorna cópias + contagem de expirados removidos na mesma transação; snapshot inclui `expiredRemovedCount`; Worker retorna essa contagem em outputData. Testes instrumentados confirmam instalação nova (0 removidos), remoção de expirado (1 removido) e snapshot do mesmo Application graph. Commits: Store `32d7957`, service `94add91`, worker `306a4f3`, worker tests `06a597b` + assertion fresh install `6c6151c`. Runs #47550658081 (94add91) e #47550665793 (06a597b) em andamento; head atual PR20 `6c6151cc150a85e76ed8bb46eab387a147f06b81`, aguardar run desse SHA.
+
+
+
+### CI do head integrado 6c6151c — 05/12/2026
+
+Run #47550686545 iniciou para o head atual `6c6151cc150a85e76ed8bb46eab387a147f06b81`, ainda em compilação no último polling. Runs #47550658081 (94add91) e #47550665793 (06a597b) validam commits intermediários e permanecem preservados. Run #47550293541 (cf803e1) ainda estava em instrumentação. Aguardar #47550686545 para resultado do Worker integrado.
+
+
+
+### Runs antigos encerrados após o JUnit fix parcial
+
+#47549874988 (cd2fa7f) e #47549962870 (18843e2) também terminaram FAILURE na instrumentação com o mesmo `InvalidTestClassError` de LyravoxenAppGraphInstrumentedTest; ambos foram gerados antes do commit de correção JUnit cf803e1. O run #47550293541 (cf803e1) valida a correção de assinatura; o Worker integrado está em commits seguintes e será validado no head 6c6151c pelo #47550686545. Não misturar resultados de SHA diferentes.
+
+
+
+### Matriz Lote A ampliada para 16 cenários
+
+O documento `ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md` agora inclui OFF-REFRESH-15/16 para WorkManager: instalação nova com removed_count=0 e remoção de expirado com removed_count=1, ambos publicando no mesmo StateFlow do Application graph. A matriz original de 14 cenários foi ampliada para 16 após encontrar o Worker que criava store independente.
+
+
+
+### CI integral verde — SHA cf803e1 — 05/12/2026
+
+Run #47550293541 terminou SUCCESS. Relatórios baixados e parseados: 191 unitários +87 instrumentados API35=278/278; failures=0, errors=0, skipped=0. APK artifact #15944864251, 17.748.456 bytes, SHA-256 `2834957f1b2a58b01159fc939dd282cafcdc5369318ee55b45ea3f38fa7ad792`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15944849433. Este SHA `cf803e1` inclui correção JUnit, mas antecede integração final WorkManager. Resultado intermediário válido; não é ainda o head atual 6c6151c.
+
+
+
+### Auditoria SAF Lote B
+
+Picker de importação já usa `OpenDocument()` e tenta `takePersistableUriPermission`, mas ignora falha via `runCatching`. Lote B precisa tornar grant explícito antes de mover leitura para processScope e testar Activity recreation/perda de grant. Detalhe em `ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
+
+
+
+### Teste de falha WorkManager adicionado — 05/12/2026
+
+Novo teste `workerRetriesCorruptCatalogAndPreservesRecoverableAudioBytes` no PR #20: com JSON de catálogo corrompido, o Worker deve retornar RETRY, preservar o arquivo de áudio byte a byte e manter o catálogo para recuperação. Novo head `352acd2c680b890755044cea10076f8fd8456888`; run correspondente ainda aguardando aparecer/ser validado. A expectativa passa a 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped; confirmar apenas pelo relatório real.
+
+
+
+### Correção WorkManager: resolver Application via applicationContext — 05/12/2026
+
+Run #47550686545 (SHA 6c6151c) compilou, mas dois testes Worker falharam porque `OfflineRequestCleanupWorker` fazia cast direto de `applicationContext` para `LyravoxenApplication`. O contexto fornecido pelo TestListenableWorkerBuilder pode ser um Context wrapper; corrigido para `applicationContext.applicationContext as LyravoxenApplication`. Novo head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`; aguardar Actions. Não relaxar testes: os dois casos devem retornar SUCCESS e contagem correta; o corrupt catalog deve retornar RETRY e preservar bytes.
+
+
+
+### Run da correção de contexto — #47551428325
+
+Run #47551428325 está em execução para head `3ecc4cc1f9cb3ffd6d18254480ee6820dfff45b4`. No último polling: setup JDK17/SDK/Gradle concluído; compilação em andamento. O run #47551322481 valida SHA anterior 352acd2, antes da correção de applicationContext; preservar ambos.
+
+
+
+### Diagnóstico seguro de retry Worker — head c489650
+
+O catch do WorkManager agora registra apenas classe e mensagem da exceção (sem conteúdo de áudio ou URL), mantendo Result.retry. Isso permite identificar o motivo caso o cast de Application ainda falhe. Head atual `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551428325 valida o commit anterior 3ecc4cc e #47551322481 valida 352acd2; aguardar novo run para c489650.
+
+
+
+### Relatório detalhado #47550686545 — 05/12/2026
+
+O run #47550686545 concluiu FAILURE na instrumentação API35: 87 testes executados, exatamente 2 falhas, ambas nos testes do OfflineRequestCleanupWorker (fresh install e remoção de expirado), porque Worker retornou Retry em vez de Success. As outras 85 verificações passaram; zero skipped. Causa provável isolada no acesso ao Application graph; corrigido o cast para `applicationContext.applicationContext` em 3ecc4cc. #47551428325 valida essa correção. O run #47551322481 testa o SHA anterior 352acd2. O head c489650 adiciona log seguro para esclarecer o tipo/mensagem de qualquer exceção remanescente.
+
+
+
+## P0-03D Lote A — VALIDADO TECNICAMENTE — 05/12/2026
+
+PR #20 (draft): https://github.com/jabesguitar/Lyravoxen/pull/20
+Branch `draft/android-p0-03d-offline-refresh`; head `c4896501dc31ddde515871a852c3291b59e9a819`.
+
+Run final #47551640067 SUCCESS. Relatórios baixados e parseados: 191 unitários +88 instrumentados API35=279/279; failures=0, errors=0, skipped=0. APK artifact #15946530581, tamanho 17.748.456 bytes, SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact #15945608576. Run #47551428325 também SUCCESS 279/279 no SHA 3ecc4cc, mas o head final c489650 é o que inclui diagnóstico do Worker.
+
+Validações Lote A: serviço process-scoped/StateFlow/Mutex; refreshStrict com cleanup + readback sob lock; cancelamento do waiter sem cancelar trabalho do processo; readiness após refresh confirmado; falha de refresh não ACKada como sucesso; Worker WorkManager usa Application graph e atualiza snapshot; fresh install=0 expirados; remove 1 expirado; catálogo corrompido -> RETRY e preservação byte a byte; I/O fora da main thread; Activity recreation preserva identidade do serviço. Matriz 16 cenários. Nenhum XML alterado (9 XMLs auditados); build resource/Kotlin passou.
+
+**Status:** tecnicamente validado; PR continua draft e NÃO foi mesclado. Não alegar hardware físico testado. P0-03D é hardening, sem pontos funcionais. Métrica global permanece 62,25%; crédito funcional desta conversa +2,50 p.p.; faltam +2,50 p.p. para meta +5,00.
+
+**Próximo lote preparado:** P0-03D Lote B Save/Import Offline process-scoped. Plano em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`; observação SAF: OpenDocument já tenta takePersistableUriPermission, mas ignora falha. Implementação do Lote B aguarda autorização explícita. Lote C/D também possuem planos; não implementar sem autorização.
+
+
+
+### Lote B — auditoria Store aprofundada
+
+Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destino; saveDirectAudio é idempotente para cópia íntegra não expirada; importAudio valida MIME/extensão e faz sniff, stream limitado, SHA-256, fsync e commit; falhas preservam cópia anterior. O plano B foi ampliado com testes de downgrade HTTPS→HTTP, host proibido, redirect loop, idempotência e recuperação da cópia antiga. SAF grant persistível continua risco explícito. Documento atualizado: `ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md`.
+
+
+
+## Checkpoint de continuidade — 2026-12-05
+
+### P0-03D Lote A — fechado tecnicamente / próximo gate B
+- PR #20 aberto e draft; branch `draft/android-p0-03d-offline-refresh`; HEAD `c4896501dc31ddde515871a852c3291b59e9a819`; base PR #19.
+- CI run `47551640067` SUCCESS: 191 unitários +88 instrumentados API35=279/279; 0 failures/errors/skipped. APK 17.748.456 bytes; SHA-256 `dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Artifacts APK `15946530581`, reports `15945608576`.
+- Preservar todos os runs anteriores do PR20. Não alterar head validado nem cancelar runs históricos. PR segue draft; sem merge automático.
+- Lote B: desenho test-first revisado; **código aguarda autorização explícita**. Próxima ação permitida: auditoria read-only do desenho/base; implementação somente após aprovação do usuário.
+- Lotes C/D permanecem desenhos preparatórios, dependentes da conclusão B e de autorização própria para cada mudança.
+- Não creditar pontos funcionais ao hardening P0-03D sem peso pré-registrado; manter métrica anterior sem incremento automático.
+- Prévia visual DeX gerada para discussão, não implementada no APK. Ver `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` e `docs/assets/lyravoxen_dex_preview.png` (asset pode ser adicionado em commit documental separado).
+
+
+## DeX visual direction e auditoria read-only do Lote B — 05/12/2026
+
+- Documento criado: `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md` (commit d4b6d283abad52a36189fc3d248b4b48151b5738). A primeira prévia azul-claro/verde-água foi aprovada pelo usuário como referência-base; não descartar. Três alternativas apresentadas: Azul profundo/Titanium, Cristal/Aqua e Aurora/Rose. Escolha final pendente.
+- As imagens PNG geradas nesta conversa permanecem no histórico, mas não foram commitadas como binários no Git. Não declarar que os PNGs já estão em docs/assets. O documento acima preserva as decisões e as paletas.
+- Auditoria read-only do Lote B: `LyravoxenAppGraph` possui uma única propriedade lazy `offlineRequestStore` e `offlineLibraryRefreshService` que reutiliza o store e `processScope`. O service do Lote A já tem Mutex, StateFlow e IO dispatcher.
+- `MainActivity.saveRequestOffline` e `importRequestOffline` ainda chamam o store diretamente em `Dispatchers.IO` e publicam listas locais; precisam migrar para mutações do serviço process-scoped no Lote B.
+- SAF: `OpenDocument()` chama `takePersistableUriPermission` dentro de `runCatching` e ignora a falha, tanto no picker de pedido quanto no picker de áudio. O plano B já identifica isso. Tratar explicitamente o grant ou copiar imediatamente enquanto a permissão temporária ainda estiver válida; não deixar operação process-scoped depender de URI sem grant.
+- `saveDirectAudio`/ `importAudio` já implementam streaming limitado, SHA-256, fsync, sniff de conteúdo, rename, readback do catálogo e preservação de cópia anterior em falha. `openConnection` limita redirects e revalida HTTPS a cada salto. Preservar esses contratos e expandir testes; não reescrever o store desnecessariamente.
+- Nenhum código do Lote B foi alterado nesta etapa; gate de autorização explícita permanece conforme o plano. Não declarar teste novo nem avanço de CI.
+
+
+### Auditoria de implementação do Lote B — 05/12/2026
+
+- Plano B aprofundado em `docs/ANDROID_P0_03D_LOT_B_SAVE_IMPORT_TEST_DESIGN.md` (commit `89b330b1543c09920e054c4b791e59a20252bd17`). Nenhum código B foi alterado.
+- Confirmado no SHA verde c489650: AppGraph possui exatamente um OfflineRequestStore e serviço A que reutiliza esse store/processScope; serviço tem Mutex + StateFlow + IO, mas atualmente só expõe refresh. MainActivity ainda executa Save/Import no scope da Activity e atualiza listas locais. B deve migrar ambas para o serviço existente.
+- Risco SAF source-backed: picker OpenDocument ignora falha de takePersistableUriPermission via runCatching antes de entregar URI. B deve exigir grant persistível confirmado ou capturar InputStream imediatamente, sem reter Activity.
+- Novos cenários a acrescentar: .part órfão após process death; MIME audio/* com payload inválido/extensão desconhecida; Save/Import cancelados pelo waiter UI mas concluídos no processo; corridas por requestId; pós-commit/readback falho; redirects maliciosos e streams truncados/sem Content-Length.
+- Cobertura já existente foi inventariada: integridade SHA/tamanho, backup/catálogo corrompido, falhas de commit mantendo áudio, purge/remove idempotentes, path externo e ContentResolver test provider. Preservar todas as assertions.
+- Próxima etapa permanece aguardando autorização explícita para código B. DeX: documento visual `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`; três alternativas e primeira direção aprovada como referência-base, seleção final pendente. PNGs não foram commitados; não afirmar que assets binários estão no repositório.
