@@ -1101,3 +1101,8 @@ APK artifact #15944650047: ZIP 17.049.689 bytes, APK interno 17.748.429 bytes, S
 - Nova CI PR #19 #47547228903 agora IN_PROGRESS, inicialmente na compilação Kotlin/Compose/unitários; aguardar resultado sem parar as outras frentes.
 - O teste atualizado agora observa o DesktopCommandCoordinator process-scoped, em vez de competir diretamente pelo ExternalDesktopActionBus; timeout é real e o ACK continua explicitamente verificado.
 - PR #19 segue draft; não mesclar sem CI integral verde, auditoria de XMLs/APK e revisão do escopo.
+
+
+## Atualização após PR #19 — sem crédito funcional — 05/12/2026
+
+P0-03C foi validado no run #47547228903 com 191/191 unitários +83/83 instrumentados=274/274 e APK do mesmo SHA (17.748.451 bytes; SHA-256 adce3873e46cff5de3a488c36e3dd92b79c88d72e8254270bc44b4445e859bfb). P0-03C é hardening técnico sem peso funcional pré-registrado: crédito adicional 0,00 p.p. Global continua 62,25%; crédito desta conversa +2,50 p.p.; faltam +2,50 p.p. para +5,00. Não converter CI, contagem de testes, APK ou documentação em progresso funcional. P0-03D e P2-05B continuam sem autorização.
