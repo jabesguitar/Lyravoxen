@@ -4151,3 +4151,19 @@ O usuário esclareceu a regra de execução: não parar quando CI/branch estiver
 Estado conferido: feature docs HEAD `b5dfdea707066529c120b1f780b765f96a0f1cf4`; runs #47541989216 (APK) e #47541989252 (API36) sobre SHA fc229d3... IN_PROGRESS; PR #15 run #47542067340 sobre SHA 051aa896... IN_PROGRESS; PR #16 run #47542367475 sobre SHA 57a8c39... IN_PROGRESS. PR #16 é stacked draft sobre PR #15, sem merge automático.
 
 P2-11 run #47537861565 continua evidência verde no SHA 678d19c...: 194 unitários +83 instrumentados, APK 17.748.435 bytes, SHA 87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6, quatro ABIs. Run #47540358905 falhou somente na compilação AndroidTest pelo import Compose waitUntil inexistente; commit 051aa896... removeu somente o import inválido, sem remover teste/assertions. PR #16 acrescenta remoção de IPv6 e MAC dos rótulos; aguardando CI. Global 62,25%, crédito funcional conversa +2,50 p.p., faltam +2,50 p.p.; P2-11 sem peso/crédito, P2-05B aguarda aprovação.
+
+
+## Registro cronológico — confirmação e implementação Lote B + layout real DeX (05/12/2026)
+
+O usuário confirmou a implementação do P0-03D Lote B (Save/Import Offline process-scoped). A execução foi iniciada em branch independente `draft/android-p0-03d-lot-b-save-import`, baseada no SHA validado do Lote A `c4896501dc31ddde515871a852c3291b59e9a819`, preservando PR20.
+
+Implementações realizadas:
+- Serviço process-scoped `OfflineLibraryRefreshService` agora recebe Save/Import no mesmo `refreshMutex` usado por refresh, reutiliza `OfflineRequestStore`, executa IO no dispatcher IO e publica sucesso somente após refresh/readback estrito.
+- Contrato de resultado: `Saved`, `Failed`, `RecoveryRequired`. Pós-commit com readback falho preserva bytes e não deve provocar retry cego.
+- MainActivity deixou de realizar diretamente Save/Import; chama o serviço e aplica snapshots.
+- Importação SAF agora exige sucesso de `takePersistableUriPermission`; se falhar, mostra mensagem e não entrega URI a trabalho que sobrevive à Activity.
+- Testes instrumentados novos cobrem readback e snapshot, cancelamento do waiter com import continuando no processScope, rejeição de URL YouTube e duas importações concorrentes com o mesmo requestId sem duplicação no catálogo.
+
+Layout real DeX esclarecido com o usuário: os fundos/papéis de parede estão aprovados. A janela do app segue duas colunas: rail lateral esquerda com identidade/navegação/tema; painel principal à direita com Header + MainPanel contextual. Não existe painel direito permanente de fila; player/fila/prévia pertencem às seções que os usam. Compacto usa Header + chips horizontais. Registrado em `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`.
+
+Estado no momento deste registro: código e testes foram escritos no branch B, mas CI ainda não foi iniciada/concluída. Próximo passo obrigatório: abrir PR draft empilhado sobre `draft/android-p0-03d-offline-refresh`, aguardar/inspecionar CI, corrigir eventuais falhas e registrar SHA, run ID, contagem de testes, APK e SHA-256. Não mesclar automaticamente.
