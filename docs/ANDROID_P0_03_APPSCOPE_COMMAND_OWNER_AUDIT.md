@@ -105,3 +105,13 @@ Handlers que precisam sair do escopo de UI: `openRequest`, `prepareRequestAsNext
 - `playOfflineCopy` e `removeOfflineCopy` acessam `audioController` da MainActivity. Criar gateway process-scoped para obter `MediaController` da mesma `LocalAudioService` via SessionToken; jamais criar ExoPlayer ou MediaSession adicional. A remoção deve preservar política de não remover faixa que está tocando sem pausa.
 - Bíblia é relativamente isolada: `BibleRepository` + estado version/book/chapter/busy devem migrar para repository de domínio, sem Activity.
 - ACK do bus deve aguardar Job real; efeitos de UI (abrir URL, abrir picker SAF, mensagens de tela) precisam ser separados de operações de domínio e publicados por canais/estado serializável.
+
+## Decisões tecnológicas recomendadas para implementação
+
+- Usar `Application` + grafo manual de dependências; evitar framework DI novo para este escopo e reutilizar stores já existentes.
+- Coordenador com `CoroutineScope(SupervisorJob() + Dispatchers.Default)` pertencente ao grafo de processo. Não usar `lifecycleScope` de Activity nem `ProcessLifecycleOwner` como owner do consumidor: o modo externo pode continuar quando a Activity principal não está visível.
+- `StateFlow` para estado persistente/atual; `SharedFlow` ou canal com replay/consumo definido para efeitos transitórios de UI (por exemplo abrir URL). Não colocar Intent, Activity, lambda ou PIN no estado público.
+- `MediaController` com `SessionToken(applicationContext, ComponentName(applicationContext, LocalAudioService::class.java))` para operações de áudio; o serviço atual continua único dono do ExoPlayer/MediaSession.
+- Manter stores de arquivo/SharedPreferences/Keystore existentes; não adicionar Room/DataStore só para mover handlers se os requisitos de consistência puderem ser atendidos pelas abstrações atuais. Se a fila de comandos precisar sobreviver a process death, aí sim avaliar persistência atômica (DataStore/Room) e pré-registrar novo escopo.
+- Não usar WorkManager para comandos interativos de UI/controle remoto: ele é adequado para trabalho deferido/garantido, não para ações que exigem resposta imediata do desktop externo.
+- Não prometer exactly-once. O bus atual é at-least-once dentro do processo; operações remotas precisam reconhecer ACK e deduplicação quando disponível. Persistência após process death é decisão separada.
