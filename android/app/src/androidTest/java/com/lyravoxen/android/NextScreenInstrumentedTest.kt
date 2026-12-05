@@ -59,7 +59,11 @@ class NextScreenInstrumentedTest {
             assertEquals(Triple("  Louvor manual  ", "Cantor informado", "https://youtu.be/zzzzzzzzzzz"), enqueued)
         }
 
-        composeRule.onNodeWithText("FILA LOCAL DE PRÓXIMAS MÚSICAS • 2").performScrollTo()
+        // Primeiro traz a LazyColumn inteira para dentro da janela da Column externa.
+        // Depois rola a lista interna até o controle da linha desejada.
+        composeRule.onNodeWithTag("prepared-next-list")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithTag("prepared-next-list")
             .performScrollToNode(hasTestTag("prepared-next-move-down-0"))
         composeRule.onNodeWithTag("prepared-next-move-down-0")
