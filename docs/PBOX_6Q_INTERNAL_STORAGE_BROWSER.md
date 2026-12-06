@@ -15,3 +15,8 @@ The internal receiver must use PhoneBoxInternalStorageCatalog.appPrivateRoot(con
 ## Validation
 - Unit tests cover hidden/partial filtering, safe rename/delete, overwrite rejection, symlink escape and canonical root.
 - Full Android CI/XML/APK required on this branch. Physical storage QA remains separate.
+
+
+## Symlink hardening
+- Catalog rejects all symlinks, including aliases that resolve to another regular file inside the PhoneBox root; canonical path must equal the lexical direct-child path.
+- Unit regression verifies internal and external symlink targets remain untouched.

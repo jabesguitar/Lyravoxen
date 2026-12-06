@@ -63,6 +63,17 @@ class PhoneBoxInternalStorageCatalogTest {
                 assertFalse(catalog.delete("linked.bin"))
                 assertTrue(outside.exists())
             }
+            val internalTarget = File(root, "internal-target.bin")
+            internalTarget.writeBytes(byteArrayOf(7))
+            val internalLink = File(root, "internal-link.bin")
+            val internalLinked = runCatching {
+                Files.createSymbolicLink(internalLink.toPath(), internalTarget.toPath())
+            }.isSuccess
+            if (internalLinked) {
+                assertFalse(catalog.list().any { it.name == "internal-link.bin" })
+                assertFalse(catalog.delete("internal-link.bin"))
+                assertTrue(internalTarget.exists())
+            }
             assertTrue(File(root, "target.bin").exists())
         } finally {
             root.deleteRecursively()
