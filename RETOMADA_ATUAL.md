@@ -5,12 +5,16 @@ Repositório: https://github.com/jabesguitar/Lyravoxen
 Branch exclusiva: `feature/ai-lyrics-sync-engine`
 Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `main`; não fazer merge; não tocar em Android/APK/DeX/PhoneBox. Independência de Holyrics/Rolyrics continua separada.
 
-## Estado confirmado
-- Último código funcional validado: `5730e9754f7bc4618997e44f0c16e6207a452988`, CI Windows #1846, Run `47688160561`, completed/success.
-- HEAD documental/atual após lote 31: consultar branch ao iniciar; não assumir SHA antigo.
-- Percentual ponderado: **92/100**. Checklist `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` é fonte única. Restam 6 pontos de validação musical real do WhisperX pt-BR e 2 pontos de aceite físico Windows/Holyrics/projeção.
-- CI associado ao HEAD de entrada documental #1861, Run `47688522958`, completed/success.
-- Lote 31 preparou protocolo, avaliador e documentação. Smoke test sintético passou, mas não comprova precisão musical.
+## Estado confirmado — atualização 2026-12-06
+
+- Branch exclusiva: feature/ai-lyrics-sync-engine; escopo Windows Desktop. Não alterar main, não fazer merge e não tocar em Android/APK/DeX/PhoneBox.
+- Progresso ponderado oficial: 92/100. A checklist ponderada é a fonte única.
+- Último código aprovado antes do lote 59: c5e12be21c51ac87e1851312fa6f70506b159f73, CI Windows #2259 / Run 47700139313, completed/success; executável, portable ZIP e instalador enviados.
+- Lote 59 em andamento: runner de validação musical endurecido contra path traversal, áudio duplicado, resposta worker inválida e falso pareamento de token vazio. Código do runner: f2759ea6f57862036c4b6000e2e1eb06e9484c0d; testes integrados: 6548700e582782b32f5163c5ed9b66191dd30125; correção de indentação do script Python embutido no teste: 9dce8e62acd41b4e21631c647c452938ac5fd71f. Consultar HEAD e CI atual antes de prosseguir.
+- Não aumentar a pontuação pelo hardening. Permanecem 6 pontos de validação acústica em três gravações reais distintas pt-BR, autorizadas e anotadas independentemente, e 2 pontos de aceite físico Windows/Holyrics/projeção.
+- CI #2259 validou código anterior ao lote 59 e não deve ser usado como evidência do lote 59.
+- main observada anteriormente: af1707305fc6851628fcf070f5a19b26b2471134; confirmar novamente, sem escrever nela.
+- A execução com áudio real e o aceite físico ainda não foram realizados. Não versionar áudio, letras protegidas ou dados pessoais.
 
 ## Arquivos centrais
 - `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`
