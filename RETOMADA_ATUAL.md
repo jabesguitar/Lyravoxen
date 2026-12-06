@@ -245,3 +245,10 @@ Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e 
 - Limite honesto: primeira preparação exige internet, espaço em disco e confirmação; usa WinGet para pré-requisitos, então Windows sem App Installer/WinGet ainda exigirá que esse componente do Windows seja disponibilizado. O modelo não é embutido/reempacotado. A preparação automatizada não prova precisão musical.
 - Checklist funcional permanece 92/100. Não conceder pontos de precisão nem aceite físico com base nessa automação.
 - Complemento do lote 44: o script grava o caminho absoluto de ffmpeg.exe em ffmpeg.path; WhisperXSetupService exige esse arquivo para marcar o ambiente como preparado e WhisperXForcedAlignmentClient injeta o diretório no PATH do processo worker. Assim o FFmpeg instalado via WinGet também é encontrado pelo Python iniciado pelo app.
+## CI #2180 — falha identificada e correção aplicada
+
+- Run 47695991895, checkout no SHA intermediário 13aa603b9b77fc11aec82b5ed5eff51bdcaa38c6, passou validação de sintaxe PowerShell e Restore.
+- Build falhou por dois nomes WPF/WinForms ambíguos em MainWindow.AiQuickPanel.cs: MessageBox e ProgressBar.
+- Correção aplicada no commit 35bcd4ee391c13d6d217a6b673e673911b26459e: MessageBox, MessageBoxButton, MessageBoxImage e ProgressBar foram qualificados explicitamente para WPF.
+- Depois foram adicionadas verificações de caminho absoluto do FFmpeg e injeção no PATH do worker (commits 11dac2..., b51b3f..., 4b5cde..., 6186d6..., e30a27...). O CI #2180 não contém essas últimas mudanças.
+- Não existe ainda CI terminal verde no HEAD atual; o ambiente local não possui dotnet. Não declarar build/teste/instalador concluídos. Próxima ação: executar CI Windows no HEAD atual e corrigir eventuais erros.
