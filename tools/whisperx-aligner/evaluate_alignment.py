@@ -30,7 +30,10 @@ def valid(items, label):
     for index, item in enumerate(items):
         if not isinstance(item, dict):
             raise ValueError(f"{label}[{index}] must be an object")
-        word = str(item.get("word", "")).strip()
+        raw_word = item.get("word")
+        if not isinstance(raw_word, str):
+            raise ValueError(f"{label}[{index}].word must be a string")
+        word = raw_word.strip()
         try:
             start, end = float(item.get("start")), float(item.get("end"))
         except (TypeError, ValueError) as exc:
