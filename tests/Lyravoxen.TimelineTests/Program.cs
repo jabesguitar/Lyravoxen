@@ -77,13 +77,16 @@ Check(holyricsUnsorted.Slides.Count == 0,
     "Holyrics: rejeita cues fora de ordem para preservar o mapeamento palavra-slide");
 
 var whisperXValidJson = """
-{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
+{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"resources":{"cpu_percent":32.5,"ram_mb":512.0,"elapsed_seconds":4.2},"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
 """;
 var whisperXParsed = WhisperXForcedAlignmentClient.ParseWorkerOutput(whisperXValidJson, "Jesus Cristo");
 Check(whisperXParsed.Words.Count == 2 &&
       whisperXParsed.LexicalCoverage == 1.0 &&
       whisperXParsed.Words[0].AlignmentScore == 0.96 &&
-      whisperXParsed.Words[0].Confidence == 1.0,
+      whisperXParsed.Words[0].Confidence == 1.0 &&
+      whisperXParsed.Resources?.CpuPercent == 32.5 &&
+      whisperXParsed.Resources.RamMb == 512.0 &&
+      whisperXParsed.Resources.ElapsedSeconds == 4.2,
     "WhisperX: valida protocolo v1 e mantém score acústico separado da cobertura lexical");
 var whisperXOverlapRejected = false;
 try
@@ -105,6 +108,18 @@ try
 catch (InvalidDataException) { whisperXProtocolRejected = true; }
 Check(whisperXProtocolRejected,
     "WhisperX: rejeita versão de protocolo desconhecida");
+
+var whisperXInvalidResourcesRejected = false;
+try
+{
+    WhisperXForcedAlignmentClient.ParseWorkerOutput("""
+    {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"resources":{"cpu_percent":-1},"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"Cristo"}]}
+    """, "Jesus Cristo");
+}
+catch (InvalidDataException) { whisperXInvalidResourcesRejected = true; }
+Check(whisperXInvalidResourcesRejected,
+    "WhisperX: rejeita métricas de recursos negativas ou inválidas");
+
 var whisperXPartial = WhisperXForcedAlignmentClient.ParseWorkerOutput("""
 {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"outro"}]}
 """, "Jesus Cristo");
