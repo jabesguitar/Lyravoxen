@@ -1501,7 +1501,7 @@ public partial class MainWindow : Window
             }
 
             var sampleWords = string.Join(" ", draft.Words.Take(20).Select(word => word.Text));
-            var confirmation = MessageBox.Show(
+            var confirmation = System.Windows.MessageBox.Show(
                 $"Rascunho de sincronização encontrado.\\n\\n" +
                 $"Palavras: {draft.Words.Count}\\nConfiança: {draft.Confidence:P0}\\n" +
                 $"Amostra: {sampleWords}\\n\\n" +
