@@ -1,0 +1,27 @@
+# DEX-MULTI-4A — display-session reconnect hardening
+
+Base: PR61 current reviewed head a82592f174c52d8e721e9025c0d14b0203e874d5. This branch is independent; it does not modify PR61 or main.
+
+## Existing functionality audited
+- ExternalDesktopController registers DisplayManager.DisplayListener, handles add/remove/change, preserves Android system presentation order, and falls back from secondary Activity to Presentation.
+- ExternalDesktopActivity registers its own display listener, closes on its active display removal/off state, and cleans frame monitor, input monitor, audio controller and session ownership on lifecycle teardown.
+- Existing emulator test creates virtual overlay display, opens Activity or Presentation, backgrounds/resumes host, removes display and verifies close/migration and frame monitor teardown.
+
+## New session policy slice in PR61 base
+- ExternalDisplaySessionPolicy models pending/active display, manual-dismiss state and frame-monitor ownership.
+- Session store is backed by that immutable reducer under synchronized transitions.
+- Unit coverage exists for duplicate launch, invalid IDs, stale callbacks, display-specific frame lease and explicit dismissal.
+
+## Remaining DEX-MULTI-4A acceptance
+1. Verify session handoff atomicity on display migration: old display close must not wipe pending/new active display.
+2. Verify closeRequests flow cannot deliver stale close to a new display due to conflated StateFlow semantics.
+3. Add tests for display ID reuse/replacement, Activity + Presentation race, lifecycle ON_STOP/ON_START duplicate notifications and manual dismissal during pending launch.
+4. Test physical HDMI / USB-C DisplayLink only where hardware and device support are available; no claims from virtual overlay alone.
+5. Re-run full connectedDebugAndroidTest and APK build after integration.
+
+## Safety / product constraints
+- Android only; minSdk 23; no main or Windows edits.
+- No new listener, no PhoneBox socket, no Manifest/network change.
+- Do not claim native DeX or OS-level app windowing. This is an Android-owned external desktop workspace.
+- Keep phone UI fallback and PhoneBox Lite memory footprint unchanged.
+- Never delete originals; no automatic file cleanup outside app-managed temp staging.
