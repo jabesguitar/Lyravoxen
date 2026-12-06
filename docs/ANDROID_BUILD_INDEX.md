@@ -3566,3 +3566,26 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - Portou do PR63 o ExternalDesktopSessionStore com métodos token-aware, ExternalDesktopActivity com token monotônico exclusivo por instância e testes ampliados de session store/display policy. Stale onDestroy/frame callbacks só afetam sessão quando display ID e owner token coincidem.
 - Preserva ExternalDesktopController/taskbar mais novos da PR92; não sobrescreve o shell. PR63 permanece preservada, PR118 é stack atual para validar integração.
 - Head 0a429371d239b084cbb3d07d275ce96b42098916; run #47619153821 IN_PROGRESS na última consulta. Aguardar compile/unit/instrumentação/APK.
+
+
+## RESULTADO PR117 + EXECUÇÃO PR118 — 06/12/2026
+
+### PR117 — PhoneBox internal receive/browser integration — PASS
+- Run #47618311457 SUCCESS integral no head 2e9f76bdfd669b6f8f7b4317d2e3f2e2c850d437.
+- XMLs: 448 unit +114 instrumented = **562/562**, zero failures/errors/skipped.
+- Sete testes novos PhoneBoxInternalStagingExporter PASS, incluindo receive via fake authenticated peer para filesDir/phonebox e visibilidade imediata no PhoneBoxInternalStorageCatalog; rejeição traversal/URI, hash mismatch, quota sem espaço e promoção dentro do diretório privado.
+- APK artifact 15973864512; app-debug.apk 17.945.985 bytes; SHA-256 f58c7d3d23ef699fe1582c2bc502cf640584ab475966d34acf6af51bde1b8886.
+- O gate valida o staging/storage/receiver com sessão já autenticada; não valida o handshake mTLS AndroidKeyStore real. PR117 permanece draft.
+
+### PR118 — DeX Multi-display owner-token — em execução
+- PR draft #118, branch feature/android-dex-multi4a-session-token-shell3d; head 0a429371d239b084cbb3d07d275ce96b42098916; run #47619153821 IN_PROGRESS.
+- Integra ExternalDesktopActivity com token único por instância e store token-aware, protegendo contra stale onDestroy/frame callbacks após reutilização de display ID. Testes unitários expandidos.
+- Baseia-se na taskbar Shell 3D já validada; não sobrescreve controller/taskbar atual. Aguardar compile/unit/instrumentação/APK.
+
+### PR113 — mTLS provider diagnostic
+- Software PKCS#12 controls PASS no mesmo harness; AndroidKeyStore alias-pinned matrix FAIL, trace mostra alias/key/chain disponíveis e conexão fecha antes do client trust callback. Suspeita agora restrita ao uso da chave AndroidKeyStore pelo provider TLS/Conscrypt, sem root cause final.
+- Novo commit 010bfb36979166d348787784ae8bfbbea3f644ae adiciona DIGEST_NONE/SHA384 e probes SHA256withECDSA/NONEwithECDSA; runs #47618848977 (Android) e #47618848967 (API36) IN_PROGRESS.
+- API36 thermal compatibility já passou 4/4 em runs #47617931642 e #47617940598.
+
+### Métrica
+- Global oficial permanece 62,25%; PR115/116/117 são gates técnicos e features adicionais sem peso funcional pré-registrado; não alterar métrica por testes/APK. P1-05/P2-06/P2-05A já aceitos, não recontar. Gap até 90% =27,75 p.p. sem crédito novo nesta etapa.
