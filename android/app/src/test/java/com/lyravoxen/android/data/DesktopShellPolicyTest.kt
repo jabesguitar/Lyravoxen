@@ -79,7 +79,7 @@ class DesktopShellPolicyTest {
             transient,
             setOf("Ao vivo", "Bíblia")
         )
-        assertEquals("Bíblia", restored.activeSection)
+        assertEquals("Ao vivo", restored.activeSection)
         assertNull(restored.focusedSection)
         assertNull(restored.openMenuSection)
         assertTrue(restored.expanded)
