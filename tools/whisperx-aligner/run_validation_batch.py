@@ -5,9 +5,78 @@ import csv
 import hashlib
 import json
 import re
+import statistics
+import unicodedata
+import math
 import subprocess
 import sys
 from pathlib import Path
+
+
+def normalize_word(value):
+    value = unicodedata.normalize("NFKD", str(value).casefold())
+    return "".join(char for char in value if not unicodedata.combining(char) and char.isalnum())
+
+
+def lcs_pairs(left, right):
+    a = [normalize_word(item.get("word", "")) for item in left]
+    b = [normalize_word(item.get("word", "")) for item in right]
+    rows, cols = len(a), len(b)
+    dp = [[0] * (cols + 1) for _ in range(rows + 1)]
+    for i in range(rows - 1, -1, -1):
+        for j in range(cols - 1, -1, -1):
+            dp[i][j] = 1 + dp[i + 1][j + 1] if a[i] == b[j] else max(dp[i + 1][j], dp[i][j + 1])
+    pairs, i, j = [], 0, 0
+    while i < rows and j < cols:
+        if a[i] == b[j]:
+            pairs.append((i, j))
+            i += 1
+            j += 1
+        elif dp[i + 1][j] >= dp[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return pairs
+
+
+def percentile(values, quantile):
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * quantile
+    lower, upper = math.floor(position), math.ceil(position)
+    return ordered[lower] if lower == upper else ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
+
+
+def summarize_jitter(values):
+    return {
+        "median_ms": round(statistics.median(values), 2) if values else None,
+        "p95_ms": round(percentile(values, 0.95), 2) if values else None,
+        "max_ms": round(max(values), 2) if values else None
+    }
+
+
+def compare_repeated_runs(reference_words, candidate_words):
+    pairs = lcs_pairs(reference_words, candidate_words)
+    start_jitter, end_jitter, midpoint_jitter = [], [], []
+    for left_index, right_index in pairs:
+        left, right = reference_words[left_index], candidate_words[right_index]
+        start_jitter.append(abs(float(right["start"]) - float(left["start"])) * 1000)
+        end_jitter.append(abs(float(right["end"]) - float(left["end"])) * 1000)
+        left_mid = (float(left["start"]) + float(left["end"])) / 2
+        right_mid = (float(right["start"]) + float(right["end"])) / 2
+        midpoint_jitter.append(abs(right_mid - left_mid) * 1000)
+    return {
+        "reference_words": len(reference_words),
+        "comparison_words": len(candidate_words),
+        "matched_words": len(pairs),
+        "omitted_reference_words": len(reference_words) - len(pairs),
+        "unmatched_comparison_words": len(candidate_words) - len(pairs),
+        "stable_word_sequence": len(pairs) == len(reference_words) == len(candidate_words),
+        "start_jitter": summarize_jitter(start_jitter),
+        "end_jitter": summarize_jitter(end_jitter),
+        "midpoint_jitter": summarize_jitter(midpoint_jitter)
+    }
 
 
 def sha256_file(path):
@@ -55,6 +124,7 @@ def main():
             raise ValueError("batch model directory differs from the offline-verified model directory")
         args.output_dir.mkdir(parents=True, exist_ok=True)
         results = []
+        repeatability = []
         seen = set()
         for case in manifest["cases"]:
             if not isinstance(case, dict):
@@ -74,6 +144,7 @@ def main():
             lyrics_sha256 = sha256_file(lyrics_file)
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
+            case_responses = []
             for run_index in range(1, args.runs_per_case + 1):
                 request = {
                     "protocolVersion": 1,
@@ -98,6 +169,7 @@ def main():
                 response = json.loads(completed.stdout)
                 if response.get("status") != "ok" or response.get("protocol_version") != 1:
                     raise RuntimeError(f"{case_id} run {run_index}: worker returned invalid protocol response")
+                case_responses.append(response)
                 run_dir = case_dir / f"run_{run_index:02d}"
                 run_dir.mkdir(parents=True, exist_ok=True)
                 (run_dir / "worker_response.json").write_text(
@@ -132,12 +204,26 @@ def main():
                 raise RuntimeError(f"{case_id}: audio file changed while batch runs were executing")
             if sha256_file(lyrics_file) != lyrics_sha256:
                 raise RuntimeError(f"{case_id}: lyrics file changed while batch runs were executing")
+            comparisons = [
+                {
+                    "baseline_run": 1,
+                    "comparison_run": index + 1,
+                    **compare_repeated_runs(case_responses[0].get("words", []), case_responses[index].get("words", []))
+                }
+                for index in range(1, len(case_responses))
+            ]
+            repeatability.append({
+                "case_id": case_id,
+                "status": "compared" if comparisons else "requires_multiple_runs",
+                "comparisons": comparisons
+            })
         summary = {
             "status": "completed",
             "runs_per_case": args.runs_per_case,
             "case_count": len(seen),
             "environment": environment,
             "results": results,
+            "repeatability": repeatability,
             "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
         }
         (args.output_dir / "batch_summary.json").write_text(
