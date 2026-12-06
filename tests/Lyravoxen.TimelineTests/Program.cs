@@ -1991,6 +1991,7 @@ try
     };
     convertedEvaluationStart.ArgumentList.Add(pythonScript);
     convertedEvaluationStart.ArgumentList.Add(convertedJson);
+    convertedEvaluationStart.ArgumentList.Add("--require-identities");
     using var convertedEvaluationProcess = Process.Start(convertedEvaluationStart);
     if (convertedEvaluationProcess is null)
         throw new InvalidOperationException("Não foi possível avaliar o JSON convertido.");
@@ -2005,6 +2006,36 @@ try
           convertedOutput.Contains("\"unmatched_predicted_words\": 1", StringComparison.Ordinal) &&
           convertedOutput.Contains("\"group_count\": 3", StringComparison.Ordinal),
         "WhisperX CSV-to-evaluator pipeline isolates chorus occurrences and backing vocals; " + convertedError);
+
+    var incompleteIdentityFixture = Path.Combine(evaluationRoot, "incomplete-identities.json");
+    await File.WriteAllTextAsync(incompleteIdentityFixture, """
+    {
+      "reference": [{ "word": "amém", "start": 1.0, "end": 1.4, "section_id": "chorus", "layer": "lead" }],
+      "predicted": [{ "word": "amém", "start": 1.0, "end": 1.4, "section_id": "chorus", "occurrence_id": "chorus_01", "layer": "lead" }]
+    }
+    """);
+    var strictIdentityStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    strictIdentityStart.ArgumentList.Add(pythonScript);
+    strictIdentityStart.ArgumentList.Add(incompleteIdentityFixture);
+    strictIdentityStart.ArgumentList.Add("--require-identities");
+    using var strictIdentityProcess = Process.Start(strictIdentityStart);
+    if (strictIdentityProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar o teste de identidade obrigatória.");
+    var strictIdentityOutputTask = strictIdentityProcess.StandardOutput.ReadToEndAsync();
+    var strictIdentityErrorTask = strictIdentityProcess.StandardError.ReadToEndAsync();
+    await strictIdentityProcess.WaitForExitAsync();
+    var strictIdentityOutput = await strictIdentityOutputTask;
+    var strictIdentityError = await strictIdentityErrorTask;
+    Check(strictIdentityProcess.ExitCode == 2 &&
+          strictIdentityError.Contains("occurrence_id", StringComparison.Ordinal),
+        "WhisperX strict evaluator rejects missing occurrence/layer identity instead of cross-matching repeated sections");
 
 }
 finally
