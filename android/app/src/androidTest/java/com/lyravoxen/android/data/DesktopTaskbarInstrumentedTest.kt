@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.pressKey
@@ -132,7 +132,7 @@ class DesktopTaskbarInstrumentedTest {
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { rightClick() }
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { click(button = MouseButton.Secondary) }
         compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
