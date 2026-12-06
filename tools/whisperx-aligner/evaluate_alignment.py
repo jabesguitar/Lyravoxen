@@ -222,7 +222,10 @@ def main():
 
         for group in groups:
             key = tuple(group["identity"].get(field) or "" for field in IDENTITY_FIELDS)
-            values = grouped_errors.get(key, {"start": [], "end": [], "midpoint": []})
+            values = grouped_errors.get(key, {
+                "start": [], "end": [], "midpoint": [],
+                "signed_midpoint": [], "reference_midpoints": []
+            })
             group["metrics"] = {
                 "start": summarize(values["start"]),
                 "end": summarize(values["end"]),
