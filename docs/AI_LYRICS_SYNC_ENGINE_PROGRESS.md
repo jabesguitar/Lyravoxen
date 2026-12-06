@@ -668,3 +668,14 @@ Testes cobrem zero duração, fim anterior ao início, intervalo positivo, peque
 CI #1727 passou build, suíte completa, pacote portátil e instalador. CI #1728 passou build e suíte completa; empacotamento estava em andamento.
 
 Checklist: **87% concluído / 13% restante**.
+
+
+## Lote 24 — retenção limitada do feed de status e diagnóstico CI (2026-12-06)
+
+- Diagnóstico dos runs #1735–#1738: Restore e Windows publish/build passaram; todos falharam na etapa `Test cue timeline`, impedindo criação dos ZIP/installer.
+- #1735 falhou em regressão de conversão WordCue→LyricCue; o teste expõe que as frases retornadas não correspondem à segmentação esperada.
+- #1736 e #1737 falharam por declaração local duplicada `boundedStatusFeed` no Programa de testes (CS0128); a falha ocorreu durante compilação do projeto de teste, depois do publish da aplicação.
+- #1738 compilou e falhou na asserção de retenção do status feed. A lista de testes já esperava limite de 200 itens, enquanto o feed mantinha 250; alinhado `MaxRetainedStatuses` a 200 e removida constante antiga não utilizada.
+- Commit corretivo: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`.
+- Próximo passo obrigatório: Windows CI deve confirmar a regressão de 200 itens e executar toda a suíte. Não declarar sucesso até o workflow terminar.
+- Percentual ponderado permanece **87/100**. Correção de teste/limite não acrescenta capacidade funcional; os 13 pontos restantes continuam dependentes de forced alignment musical verdadeiro, identidade completa de arranjo, aplicação segura para fontes externas/YouTube, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
