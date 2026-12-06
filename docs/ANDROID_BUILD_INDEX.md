@@ -3759,3 +3759,46 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 3. Avançar PBOX-6M sender receipt + PBOX-6N source staging para integração real com receiver; só declarar Delivered com receipt positiva vinculada ao transferId.
 4. Prosseguir DeX session token, input/pointer e multi-display; manter PRs draft e stacks corretos.
 5. Atualizar os seis registros de continuidade e este ledger após cada gate, sempre com SHA, run, XML, APK e hash.
+
+
+## CHECKPOINT DE EXECUÇÃO CONTÍNUA — 06/12/2026 — integração real sender/receiver + API23 TCG + SAF source lifecycle
+
+### PR #123 — PBOX-6M real sender → receiver mTLS E2E
+- PR: https://github.com/jabesguitar/Lyravoxen/pull/123; branch `feature/android-phonebox-pbox6m-mtls-e2e-validation`; head `0ee565ef6790ece302cb6ce9bf8ce1d4ffb68d29`; base PR95 sender/receipt.
+- Teste instrumentado `senderReportsDeliveredOnlyAfterPinnedReceiverPromotesSafFile` usa produção `PhoneBoxTransferSender`, `PhoneBoxMutualTlsConnector`, AndroidKeyStore identity, one-shot mTLS listener, receiver SAF e receipt real vinculada ao transferId.
+- Sender só pode retornar Delivered depois de receipt positiva; teste exige TLS1.2/1.3, bytes exatos e arquivo final promovido. Retry limitado a TCP connection-refused durante startup; erros TLS/auth propagam.
+- Run `47656954149` IN_PROGRESS na última consulta. Aguardar XML/APK; não contar como validado ainda.
+
+### PR #124 — PBOX-6L API23 runner TCG fallback
+- PR: https://github.com/jabesguitar/Lyravoxen/pull/124; branch `feature/android-phonebox-pbox6l-api23-tcg-fallback`; head `7d41ee4af9c837c72a2df17d29cc8a7766e47b3f`; base PR121.
+- Run API23 anterior `47655018577` passou compile/unit, mas emulador nunca iniciou. Log exato: `Software CPU emulation (-accel off) is not supported ... set ANDROID_I_WANT_MY_TCG=yes`. Nenhuma asserção AndroidTest foi executada; não é falha TLS/app.
+- Workflow agora exporta `ANDROID_I_WANT_MY_TCG=yes` antes do android-emulator-runner; mantém API23 AOSP x86, Pixel2, software rendering, 900s timeout e testes mTLS/KeyStore intactos.
+- Run `47657031168` IN_PROGRESS; aguardar boot + AndroidTest E2E.
+
+### PR #125 — PBOX-6O internal PhoneBox receive mTLS validation
+- PR: https://github.com/jabesguitar/Lyravoxen/pull/125; branch `feature/android-phonebox-pbox6o-mtls-internal-receive-validation`; head `c5ba739497ccd22f1c47b2ac5a813fe1add472dd`; base PR122.
+- Teste exige TLS1.2/1.3 no recebimento interno, identidade mútua/pins, consentimento, SHA-256, arquivo final visível no catálogo e ausência de .partial após promoção.
+- PR122 foi retargeted para PR117 browser integration porque seu base anterior não continha `PhoneBoxInternalStorageCatalog`; a falha anterior #47654840698 foi compile-only, não runtime.
+- Run `47657064997` IN_PROGRESS.
+
+### PR #126 — PBOX-6N SAF source stream lifecycle validation
+- PR: https://github.com/jabesguitar/Lyravoxen/pull/126; branch `feature/android-phonebox-pbox6n-source-close-validation`; head `417ce9f8da31fb96e5401a6a200c958e85e973c6`; base PR96.
+- Novo unit test comprova fechamento do InputStream SAF em sucesso e cancelamento cooperativo e ausência de arquivos .part/.ready remanescentes. Não altera documento original.
+- Run `47657150252` IN_PROGRESS.
+
+### Sender/receiver e storage — dependências
+- PR95 PBOX-6M implementa envio limitado, pré-verificação SHA-256/tamanho, consentimento, pin mTLS e Delivered apenas após receipt positiva do mesmo transferId; anterior CI falhou apenas pelo mTLS herdado, agora corrigido em PR89.
+- PR96 PBOX-6N copia InputStream SAF para cache privado com limite, SHA-256, sync, limpeza e sem alterar fonte; anterior CI falhou apenas no mTLS herdado. Os novos child PRs #123/#126 forçam revalidação com base atualizada.
+- PR117 PBOX-6O internal staging/browser fake peer está verde 448/448; PR122/125 trazem mTLS real para o mesmo destino interno. Não confundir validação de storage com validação do handshake.
+
+### Métrica e governança
+- Global oficial continua **62,25%**. P1-05/P2-06/P2-05A já foram creditados historicamente; não recontar. PR89, PR92, PR114–126 não têm pesos funcionais adicionais pré-registrados identificados no ledger; sem alterar global por testes/APK/branches. Meta 90%; gap aritmético 27,75 p.p.
+- Todas as PRs permanecem draft, sem merge automático; `main` e Windows/PC intactos. Android-only, minSdk23, leve, sem root/Shizuku e sem APIs pagas.
+- QA física permanece separada: Moto G7/G9 Play, Moto G32, Xiaomi Note 13, Samsung antigo; HDMI/USB-C/dock, mouse/teclado, áudio, hot-plug, SAF SD/USB e rede Wi-Fi/Ethernet.
+
+### Próximas ações
+1. Acompanhar #47656954149 (PR123), #47657031168 (PR124), #47657064997 (PR125), #47657150252 (PR126); auditar XMLs por categoria, APK e SHA-256.
+2. Se API23 TCG ainda não iniciar, inspecionar log do QEMU e ajustar apenas runner; não atribuir erro ao TLS sem AndroidTest executado.
+3. Quando #123 estiver verde, atualizar PR95/96 status e preparar integração de SAF source staging com sender (sem criar cópias externas desnecessárias; close limpa cache).
+4. Quando #125 estiver verde, validar fluxo de arquivo interno no browser via mTLS real; então ligar peer pairing PBOX-6P e UI sem pular confirmação de fingerprint/consentimento.
+5. Atualizar este checkpoint, RETOMADA_ATUAL, MEMORIA_CONTINUA, build index, queue, roadmap e métrica após cada gate.
