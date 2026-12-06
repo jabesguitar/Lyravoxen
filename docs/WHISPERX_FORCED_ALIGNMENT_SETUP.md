@@ -90,6 +90,14 @@ O worker local agora devolve `resources.cpu_percent`, `resources.ram_mb` e `reso
 Worker e verificador agora fixam o modelo de alinhamento português `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`, em vez de depender apenas do mapeamento padrão mutável do WhisperX. O repositório oficial WhisperX lista esse modelo para o código de idioma `pt`. A preparação deve registrar a versão/hash dos pesos realmente baixados, a licença e a data; a disponibilidade do modelo não é prova de qualidade em canto. Fonte de implementação: https://github.com/m-bain/whisperX/blob/main/whisperx/alignment.py
 
 O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
+## Fluxo recomendado atual — preparação pelo aplicativo
+
+O procedimento manual descrito nas seções históricas acima foi mantido apenas como referência técnica/diagnóstico. Para uso normal, NÃO é necessário abrir PowerShell, editar JSON nem executar comandos manualmente.
+
+Use Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. O app inicia o script incluído no pacote, instala Python 3.11/FFmpeg via WinGet quando necessário, prepara o ambiente virtual, instala PyTorch CPU/WhisperX/psutil, valida dependências com `pip check`, executa smoke import de torch/whisperx/psutil e confirma que PyTorch é CPU-only. Em seguida prepara o modelo pt fixado, gera o manifesto com hash e exige verificação offline antes de gravar `enabled=true`.
+
+A preparação pode exigir internet e vários GB livres na primeira execução. Se o processo for interrompido, o mesmo assistente pode ser executado novamente para reparar o ambiente virtual. O estado de prontidão rejeita manifesto ausente/malformado, idioma ou dispositivo incorretos, modelo diferente, cache divergente, modo não offline ou FFmpeg ausente. Todo alinhamento continua NeedsReview.
+
 ## Setup integrado no instalável e no portable (Lote 44)
 
 Não é mais necessário abrir PowerShell ou copiar comandos manualmente. Nos pacotes Windows, abra Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente e confirme a preparação. O aplicativo executa o script empacotado, exibe o andamento textual, permite cancelar e só habilita o worker após verificar o modelo em modo offline.
