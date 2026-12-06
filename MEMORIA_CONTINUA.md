@@ -4482,3 +4482,12 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 ### Métrica
 - Global oficial permanece 62,25%. Não há peso funcional novo pré-registrado no ledger para PR69/83/86/89/92/93; não creditar automaticamente contagem de testes, APK ou branches. Meta do usuário segue 90%; diferença contábil atual 27,75 p.p., sem inventar avanço.
 - Preservar minSdk 23, Android-only, sem root/Shizuku obrigatório, sem APIs pagas, sem tocar main ou Windows. Todas as PRs permanecem draft e sem merge automático.
+
+
+
+## LOTE ADICIONAL — 06/12/2026 — PHONEBOX-SAF-1 / PR94
+
+- PR94 criada draft: https://github.com/jabesguitar/Lyravoxen/pull/94.
+- Branch feature/android-phonebox-location-invalid-uri-test, base PR93 branch feature/android-phonebox-storage-saf-isolated at SHA d29efccbcc5af310407d01984b093fa7e7660311, head f8b16f3852fdd870668404e453a3386888c97cdb.
+- Adiciona teste instrumentado negativo: SAF document URI (content://.../document/...) deve ser rejeitada quando o método exige tree URI; resultado PERMISSION_REVOKED; nenhuma referência inválida fica persistida; estado interno continua INTERNAL_ONLY.
+- Código de produção não foi alterado; teste ainda aguarda run/CI, XML e APK. Não atribuir crédito antes do gate integral.
