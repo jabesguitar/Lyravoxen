@@ -545,3 +545,6 @@ Run `47692337700` / SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: Build, Test 
 
 ## CI #2000 / #2004 — estado
 #2000 `47692490019` completed/success com Build, suite, ZIP e installer. Artefatos app `16005364522`, ZIP `16005617799`, installer `16005961159`. #2004 `47692604985` passou Build e Test cue timeline, incluindo pipeline CSV->JSON->avaliador e separação de ocorrência/camada; installer ainda estava em andamento na última consulta. #2012 verifica correção do setup script. Sem gravações reais, 92/100.
+
+## Lotes 46–50 — modelo fixado e batch runner
+Modelo WhisperX pt fixado para `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; verificador cria manifesto e pode calcular hash do cache. Novo runner exige 3 gravações autorizadas, executa repetidamente em offline, grava CSV/JSON e SHA-256 de áudio/letra, e aborta se fontes mudarem. Teste C# usa worker fake e 3 casos. #2030 completed/success; #2037/#2038/#2039/#2041 passaram Build/Test; #2050 valida opções finais de manifesto. Confirmar runs terminais. Sem áudio real, 92/100.
