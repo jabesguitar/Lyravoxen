@@ -33,6 +33,7 @@
     <Content Include="../../tools/whisperx-aligner/evaluate_alignment.py" Link="tools/whisperx-aligner/evaluate_alignment.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/verify_model.py" Link="tools/whisperx-aligner/verify_model.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/align.py" Link="tools/whisperx-aligner/align.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../tools/whisperx-aligner/annotations_to_json.py" Link="tools/whisperx-aligner/annotations_to_json.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/prepare_whisperx_pt.ps1" Link="tools/whisperx-aligner/prepare_whisperx_pt.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncProfileStore.cs" Link="SyncProfileStore.cs" />
