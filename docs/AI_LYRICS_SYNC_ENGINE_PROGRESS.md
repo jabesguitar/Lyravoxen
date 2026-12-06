@@ -889,3 +889,13 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - Upload ZIP portátil: success; artifact ID `16004816769`.
 - Inno Setup: success; build do instalador estava em execução na última consulta. Confirmar upload/resultado final para declarar o workflow inteiro success.
 - O CI #1919 valida a árvore de código-testes, não executa WhisperX nem avalia canto. Checklist permanece 92/100.
+
+## CI #1919 — concluído com sucesso e artefatos completos (2026-12-06)
+
+- Run ID `47690435999`, run #1919, SHA de código `5385db378c033bd4ca79472ead1b321d9576ed20`.
+- Todas as etapas concluídas com success: Restore, Build, Test cue timeline, ZIP portátil, upload Windows x64, upload ZIP, instalação Inno Setup, Build Windows installer e upload do instalador.
+- Artefato app x64: ID `16005410631`, 75,76 MB, SHA256 `5c37fb9e2e7b07f3adfdeb73a3e6e969b7b6274412d761d818c9eb6d0989b174`.
+- Artefato ZIP portátil: ID `16004816769`, 75,80 MB, SHA256 `75b7f6ca7e70cfb739b75ae16c369ca5af351805f8b3bdcf59710d3671c8b9f5`.
+- Artefato instalador: ID `16004882335`, 53,28 MB, SHA256 `30f0d82de48987e7164547a41428797a5e6287d9e3e7f13fb62a94e17d0cc5b5`.
+- Esse CI valida a árvore de código/testes e pacote Windows. O teste do avaliador usa dados sintéticos e não executa WhisperX nem mede alinhamento acústico real.
+- Checklist ponderada permanece 92/100. Próximos 6 pontos precisam de pelo menos três gravações autorizadas pt-BR com anotação independente; 2 pontos finais dependem de teste físico Windows/Holyrics/projeção.
