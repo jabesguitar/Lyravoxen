@@ -31,6 +31,38 @@ internal class PhoneBoxPairedPeerTlsFactory(
         )
     }
 
+    fun createClientConnector(
+        localIdentityAlias: String,
+        pairedPeerFingerprint: String?,
+        connectTimeoutMs: Int = 5_000,
+        readTimeoutMs: Int = 10_000,
+        diagnostics: ((String) -> Unit)? = null
+    ): PhoneBoxMutualTlsConnector =
+        PhoneBoxMutualTlsConnector(
+            AndroidPhoneBoxTlsSocketFactory(
+                createClientSocketFactory(localIdentityAlias, pairedPeerFingerprint)
+            ),
+            connectTimeoutMs = connectTimeoutMs,
+            readTimeoutMs = readTimeoutMs,
+            diagnostics = diagnostics
+        )
+
+    fun createOneShotServer(
+        localIdentityAlias: String,
+        pairedPeerFingerprint: String?,
+        acceptTimeoutMs: Int = 15_000,
+        handshakeTimeoutMs: Int = 10_000,
+        transferReadTimeoutMs: Int = 30_000,
+        diagnostics: ((String) -> Unit)? = null
+    ): PhoneBoxMutualTlsServer =
+        PhoneBoxMutualTlsServer(
+            socketFactory = createServerSocketFactory(localIdentityAlias, pairedPeerFingerprint),
+            acceptTimeoutMs = acceptTimeoutMs,
+            handshakeTimeoutMs = handshakeTimeoutMs,
+            transferReadTimeoutMs = transferReadTimeoutMs,
+            diagnostics = diagnostics
+        )
+
     private fun requirePairedPeer(fingerprint: String?): PhoneBoxPeerIdentityBundle {
         require(!fingerprint.isNullOrBlank()) {
             "A confirmed paired PhoneBox peer is required"
