@@ -277,7 +277,7 @@ internal sealed class AiPreparationCoordinator
     private static LyricsPreview? FindLocalLibraryLyrics(Job job)
     {
         var video = job.LibrarySnapshot.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
-            .FirstOrDefault(item => !item.IsOffline &&
+            .FirstOrDefault(item =>
                 string.Equals(item.VideoId, job.VideoId, StringComparison.OrdinalIgnoreCase) &&
                 ((item.Cues?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(item.FullLyrics)));
         if (video is null) return null;
@@ -306,7 +306,7 @@ internal sealed class AiPreparationCoordinator
     private static async Task<IReadOnlyList<SyncProfile>> FindSavedProfilesAsync(Job job)
     {
         var sourceVideo = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
-            .FirstOrDefault(video => !video.IsOffline && string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal));
+            .FirstOrDefault(video => string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal));
         var track = string.IsNullOrWhiteSpace(sourceVideo?.TrackName) ? sourceVideo?.Title ?? "" : sourceVideo.TrackName;
         var key = SyncProfileStore.BuildCompositionKey(track, sourceVideo?.Artist, sourceVideo?.Composer);
         if (key.Length == 0) return Array.Empty<SyncProfile>();

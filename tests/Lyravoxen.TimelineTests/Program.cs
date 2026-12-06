@@ -694,7 +694,7 @@ try
             {
                 new()
                 {
-                    VideoId = "override-video", Title = "Louvor atualizado",
+                    VideoId = "override-video", IsOffline = true, Title = "Louvor atualizado",
                     TrackName = "Louvor atualizado", FullLyrics = "Nova letra salva na biblioteca"
                 }
             }
