@@ -436,6 +436,23 @@ Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalu
 
 
 
+var modelProbePath = Path.Combine(Path.GetTempPath(), "LyravoxenWhisperModelProbe-" + Guid.NewGuid().ToString("N") + ".bin");
+try
+{
+    await using (var modelProbe = new FileStream(modelProbePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        modelProbe.SetLength(WhisperModelManager.ExpectedBytes);
+    Check(WhisperModelManager.IsInstalled(modelProbePath),
+        "gerenciador Whisper: aceita somente o tamanho oficial do modelo");
+    Check(Math.Abs(WhisperModelManager.CalculatePercent(WhisperModelManager.ExpectedBytes / 2) - 50) < 0.01 &&
+          WhisperModelManager.CalculatePercent(0) == 0 &&
+          WhisperModelManager.CalculatePercent(WhisperModelManager.ExpectedBytes * 2) == 100,
+          "gerenciador Whisper: calcula progresso limitado entre 0 e 100 por cento");
+}
+finally
+{
+    if (File.Exists(modelProbePath)) File.Delete(modelProbePath);
+}
+
 var fingerprintRoot = Path.Combine(Path.GetTempPath(), "LyravoxenAudioFingerprintTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(fingerprintRoot);
 try

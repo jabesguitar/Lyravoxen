@@ -16,6 +16,9 @@ public static class WhisperModelManager
     public const string ModelUrl = "https://huggingface.co/sandrohanea/whisper.net/resolve/v4/classic/ggml-base.bin";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromHours(1) };
 
+    public static double CalculatePercent(long downloadedBytes) =>
+        Math.Clamp(downloadedBytes * 100d / ExpectedBytes, 0, 100);
+
     public static bool IsInstalled(string path) =>
         File.Exists(path) && new FileInfo(path).Length == ExpectedBytes;
 
@@ -85,7 +88,7 @@ public static class WhisperModelManager
                 if (downloaded - lastReport >= 512 * 1024)
                 {
                     lastReport = downloaded;
-                    var percent = Math.Clamp(downloaded * 100d / ExpectedBytes, 0, 100);
+                    var percent = CalculatePercent(downloaded);
                     progress?.Report(new WhisperModelDownloadProgress(downloaded, ExpectedBytes, percent,
                         "Baixando modelo Whisper..."));
                 }
