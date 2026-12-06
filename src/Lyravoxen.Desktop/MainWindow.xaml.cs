@@ -1579,6 +1579,9 @@ public partial class MainWindow : Window
 
             await SyncProfileStore.SaveAsync(draft);
             if (!ReferenceEquals(_currentVideo, targetVideo)) return;
+            targetVideo.FullLyrics = targetLyrics.Trim();
+            ManualLyricsBox.Text = targetVideo.FullLyrics;
+            SaveCurrentFullLyrics();
             _activeWordCues = draft.Words.ToList();
             SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, compatibilidade textual média {draft.Confidence:P0}.";
             PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil de sincronização revisado e validado pelo operador.");
