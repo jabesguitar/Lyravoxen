@@ -126,7 +126,7 @@ public static class WhisperXForcedAlignmentClient
         var stdout = await stdoutTask.ConfigureAwait(false);
         var stderr = await stderrTask.ConfigureAwait(false);
         if (process.ExitCode != 0)
-            throw new InvalidOperationException("Worker WhisperX falhou: " + Limit(stderr, 4000));
+            throw new InvalidOperationException("Worker WhisperX falhou: " + Limit(stderr + Environment.NewLine + stdout, 4000));
         return ParseWorkerOutput(stdout, referenceLyrics);
     }
 
