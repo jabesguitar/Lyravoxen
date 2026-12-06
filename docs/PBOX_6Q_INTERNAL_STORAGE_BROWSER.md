@@ -15,3 +15,10 @@ The internal receiver must use PhoneBoxInternalStorageCatalog.appPrivateRoot(con
 ## Validation
 - Unit tests cover hidden/partial filtering, safe rename/delete, overwrite rejection, symlink escape and canonical root.
 - Full Android CI/XML/APK required on this branch. Physical storage QA remains separate.
+
+
+## Compose UI regression
+- Tests a real app-private file through the rendered PhoneBox Lite panel.
+- Verifies rename occurs only after the rename dialog confirmation.
+- Verifies delete occurs only after the explicit delete confirmation.
+- Uses stable test tags and removes only its own test file in cleanup.
