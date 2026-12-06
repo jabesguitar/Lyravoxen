@@ -89,7 +89,7 @@ O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` já define Python 3.10/3.11 64-
 ## Próxima execução
 
 1. Conferir HEAD atual de `feature/ai-lyrics-sync-engine`, último CI, artefatos e se há regressões após o commit de código validado.
-2. Conferir que os documentos de continuidade refletem 92/100 e CI #1846.
+2. Conferir que os documentos de continuidade refletem 92/100, CI #1846 histórico e CI #1919 mais recente com completed/success.
 3. Avançar primeiro no teste real do backend WhisperX com modelo pt local e áudio autorizado. Se o ambiente/modelo ou a gravação não estiverem disponíveis, não simular validação: preparar roteiro, harness e pedir somente o insumo essencial ao usuário.
 4. Medir erro absoluto mediano/P95, palavras omitidas/duplicadas, deslocamento entre refrões, CPU/RAM e duração. Definir limiar de aceite com evidência, sem inventar.
 5. Corrigir os problemas encontrados sem substituir timestamps bons por alinhamento ruim; manter fallback ASR e NeedsReview.
