@@ -40,7 +40,7 @@ Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
 8. Physical devices remain a separate pending acceptance stage.
 
 ## Current status
-- Branch created from validated PR64 head. No source code changed in this branch yet.
-- No CI run has been published for the latest branch SHA `84829aa9578626871bc3c3b69462f18c81658c98` at the time of this update. Both pull_request and push workflow-run queries returned no runs. The Android workflow has pull_request path filtering for `android/**`, which this change satisfies; investigate GitHub Actions event delivery/branch policy before claiming validation.
+- Branch created from validated PR64 head. One Android instrumentation test was added in `DesktopTaskbarInstrumentedTest.kt`; production source remains unchanged.
+- No CI run has been published for the latest branch SHA `fdf83ee6801492e941124be2f9945a2ac94e7b3` at the time of this update. Both pull_request and push workflow-run queries returned no runs. The Android workflow has pull_request path filtering for `android/**`, which this change satisfies; investigate GitHub Actions event delivery/branch policy before claiming validation.
 - One new instrumentation test is committed, but no passing result, APK, or approval is claimed.
 - This branch is safe staging for the next code slice; do not merge automatically.
