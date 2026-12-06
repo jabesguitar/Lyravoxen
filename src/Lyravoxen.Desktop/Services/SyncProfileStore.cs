@@ -124,6 +124,119 @@ public static class SyncProfileStore
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// Finds a Validated profile for the same exact YouTube video ID and duration when no local audio hash exists.
+    /// This is a separate identity path; it never matches by title, artist or arrangement similarity.
+    /// </summary>
+    public static async Task<SyncProfile?> FindBestExactSourceVideoAsync(
+        string directory, string compositionKey, string sourceVideoId,
+        double sourceDurationSeconds, string lyricsRevision,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(sourceVideoId) || !double.IsFinite(sourceDurationSeconds) ||
+            sourceDurationSeconds <= 0 || string.IsNullOrWhiteSpace(lyricsRevision))
+            return null;
+        var candidates = await FindCandidatesAsync(directory, compositionKey, cancellationToken);
+        return candidates
+            .Where(profile => IsExactValidatedSourceVideoProfile(
+                profile, compositionKey, sourceVideoId, sourceDurationSeconds, lyricsRevision))
+            .OrderByDescending(profile => profile.Confidence)
+            .ThenByDescending(profile => profile.UpdatedAtUtc)
+            .FirstOrDefault();
+    }
+
+    public static bool CanValidateDraftForSourceVideo(
+        SyncProfile profile, string expectedCompositionKey, string expectedSourceVideoId,
+        double expectedDurationSeconds, string expectedLyricsRevision,
+        double minimumConfidence, out string reason)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.Status != SyncProfileStatus.NeedsReview)
+        {
+            reason = "Somente rascunhos NeedsReview podem ser aprovados.";
+            return false;
+        }
+        if (!MatchesSourceVideoIdentity(profile, expectedSourceVideoId, expectedDurationSeconds))
+        {
+            reason = "O ID e a duração do vídeo de origem não correspondem exatamente.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(expectedCompositionKey) ||
+            !string.Equals(BuildCompositionKey(profile.CompositionKey, ""), BuildCompositionKey(expectedCompositionKey, ""),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            reason = "A composição não corresponde à música atual.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(expectedLyricsRevision) ||
+            !string.Equals(profile.LyricsRevision, expectedLyricsRevision, StringComparison.Ordinal))
+        {
+            reason = "A revisão da letra mudou; gere um novo rascunho.";
+            return false;
+        }
+        if (!double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
+        {
+            reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
+            return false;
+        }
+        var words = profile.Words ?? new List<WordCue>();
+        if (words.Count == 0 || words.Any(word => word is null || !word.IsValid) ||
+            words.Any(word => word.Confidence < 0.82) || !WordCueTimelineValidator.IsValid(words))
+        {
+            reason = "O rascunho contém palavras inválidas, baixa similaridade textual ou tempos inconsistentes.";
+            return false;
+        }
+        reason = "Perfil elegível para revisão manual do mesmo vídeo de origem.";
+        return true;
+    }
+
+    public static bool TryValidateDraftForSourceVideo(
+        SyncProfile profile, string expectedCompositionKey, string expectedSourceVideoId,
+        double expectedDurationSeconds, string expectedLyricsRevision,
+        double minimumConfidence, out string reason)
+    {
+        if (!CanValidateDraftForSourceVideo(profile, expectedCompositionKey, expectedSourceVideoId,
+            expectedDurationSeconds, expectedLyricsRevision, minimumConfidence, out reason))
+            return false;
+        profile.Words = (profile.Words ?? new List<WordCue>())
+            .Where(word => word is not null && word.IsValid)
+            .OrderBy(word => word.StartSeconds)
+            .ToList();
+        profile.Status = SyncProfileStatus.Validated;
+        profile.ReferenceDescription = (profile.ReferenceDescription + " | Validado manualmente para o mesmo ID de vídeo e duração").Trim();
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+        reason = "Perfil validado para o mesmo vídeo de origem, duração e revisão da letra.";
+        return true;
+    }
+
+    public static bool IsExactValidatedSourceVideoProfile(
+        SyncProfile profile, string expectedCompositionKey, string expectedSourceVideoId,
+        double expectedDurationSeconds, string expectedLyricsRevision, double minimumConfidence = 0.90)
+    {
+        if (profile.Status != SyncProfileStatus.Validated ||
+            !MatchesSourceVideoIdentity(profile, expectedSourceVideoId, expectedDurationSeconds) ||
+            string.IsNullOrWhiteSpace(expectedCompositionKey) ||
+            !string.Equals(BuildCompositionKey(profile.CompositionKey, ""), BuildCompositionKey(expectedCompositionKey, ""),
+                StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(expectedLyricsRevision) ||
+            !string.Equals(profile.LyricsRevision, expectedLyricsRevision, StringComparison.Ordinal) ||
+            !double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
+            return false;
+        var words = profile.Words ?? new List<WordCue>();
+        return words.Count > 0 &&
+               words.All(word => word is not null && word.IsValid && word.Confidence >= 0.82) &&
+               WordCueTimelineValidator.IsValid(words);
+    }
+
+    private static bool MatchesSourceVideoIdentity(
+        SyncProfile profile, string expectedSourceVideoId, double expectedDurationSeconds) =>
+        !string.IsNullOrWhiteSpace(expectedSourceVideoId) &&
+        string.IsNullOrWhiteSpace(profile.ArrangementFingerprint) &&
+        string.Equals(profile.SourceVideoId, expectedSourceVideoId, StringComparison.Ordinal) &&
+        double.IsFinite(expectedDurationSeconds) && expectedDurationSeconds > 0 &&
+        double.IsFinite(profile.SourceDurationSeconds) && profile.SourceDurationSeconds > 0 &&
+        Math.Abs(profile.SourceDurationSeconds - expectedDurationSeconds) <= 0.5;
+
     public static bool CanValidateDraft(
         SyncProfile profile, string expectedCompositionKey, string expectedArrangementFingerprint,
         string expectedLyricsRevision, double minimumConfidence, out string reason)
