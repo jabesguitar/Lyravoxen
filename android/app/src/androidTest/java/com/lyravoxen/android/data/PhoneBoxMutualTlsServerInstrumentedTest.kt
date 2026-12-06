@@ -106,7 +106,13 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 ?: IllegalStateException("PhoneBox mTLS server did not become ready"))
             client = connected
 
-            val serverSession = future.get(15, TimeUnit.SECONDS)
+            val serverSession = try {
+                future.get(15, TimeUnit.SECONDS)
+            } catch (clientFailure: Exception) {
+                val serverFailure = runCatching { future.get(2, TimeUnit.SECONDS) }.exceptionOrNull()
+                if (serverFailure != null) clientFailure.addSuppressed(serverFailure)
+                throw clientFailure
+            }
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
             assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
