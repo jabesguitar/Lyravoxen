@@ -2702,6 +2702,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
         PhoneBoxStoragePanel(fg = fg, surface = surface)
+        PhoneBoxInternalFilesPanel(fg = fg, surface = surface)
         PhoneBoxPeerPairingPanel(fg = fg, surface = surface)
         PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
@@ -2945,6 +2946,149 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 }
 
 
+
+
+
+
+@Composable
+private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val root = remember(context) {
+        com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog.appPrivateRoot(context.filesDir)
+    }
+    val catalog = remember(root) { com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog(root) }
+    var files by remember { mutableStateOf<List<com.lyravoxen.android.data.PhoneBoxInternalStoredFile>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var renameTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
+    var deleteTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
+    var renameValue by rememberSaveable { mutableStateOf("") }
+
+    fun refresh() {
+        if (loading) return
+        scope.launch {
+            loading = true
+            try {
+                files = withContext(Dispatchers.IO) { catalog.list() }
+                status = ""
+            } catch (failure: Exception) {
+                status = "Não foi possível listar os arquivos internos: " + (failure.message ?: "erro desconhecido")
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(catalog) { refresh() }
+
+    CardPanel(surface) {
+        Text("PHONEBOX LITE • MEUS ARQUIVOS", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Arquivos recebidos para o armazenamento privado do PhoneBox aparecem aqui. Esta lista não varre o cartão SD, USB nem pastas pessoais do aparelho.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { refresh() }, enabled = !loading) {
+                Text(if (loading) "Atualizando…" else "Atualizar arquivos")
+            }
+            Text(files.size.toString() + " arquivo(s)", color = Muted, fontSize = 10.sp)
+        }
+        if (files.isEmpty() && !loading) {
+            Text("Nenhum arquivo recebido no PhoneBox Lite ainda.", color = Muted, fontSize = 11.sp)
+        }
+        files.forEach { file ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(file.name, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
+                        color = Muted,
+                        fontSize = 9.sp
+                    )
+                }
+                TextButton(onClick = {
+                    renameTarget = file
+                    renameValue = file.name
+                }) { Text("Renomear") }
+                TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+            }
+        }
+        if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+        Text(
+            "Renomear e excluir atuam somente em cópias privadas administradas pelo PhoneBox. Arquivos originais e destinos SAF externos não são alterados.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+
+    renameTarget?.let { file ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text("Renomear arquivo") },
+            text = {
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    singleLine = true,
+                    label = { Text("Novo nome") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val oldName = file.name
+                    val newName = renameValue.trim()
+                    renameTarget = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            val renamed = withContext(Dispatchers.IO) { catalog.rename(oldName, newName) }
+                            files = withContext(Dispatchers.IO) { catalog.list() }
+                            status = if (renamed) "Arquivo renomeado." else "Nome inválido, arquivo protegido ou destino já existente."
+                        } catch (failure: Exception) {
+                            status = "Falha ao renomear: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Salvar nome") }
+            },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancelar") } }
+        )
+    }
+
+    deleteTarget?.let { file ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Excluir cópia do PhoneBox?") },
+            text = { Text("Esta ação remove somente a cópia privada " + file.name + ". Não apaga o arquivo original.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = file.name
+                    deleteTarget = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            val deleted = withContext(Dispatchers.IO) { catalog.delete(name) }
+                            files = withContext(Dispatchers.IO) { catalog.list() }
+                            status = if (deleted) "Cópia removida do PhoneBox." else "Não foi possível remover esta cópia."
+                        } catch (failure: Exception) {
+                            status = "Falha ao excluir: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Excluir cópia") }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") } }
+        )
+    }
+}
 
 
 @Composable
