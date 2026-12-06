@@ -171,3 +171,21 @@ Não há gravações anexadas nesta conversa nem encontradas na Library. Para os
 
 ## Templates de entrada para a validação real
 Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
+## Continuidade — setup WhisperX embutido no instalável e portable (2026-12-06)
+
+Branch exclusiva: feature/ai-lyrics-sync-engine. Não alterar main, não fazer merge e não tocar em Android/APK/DeX/PhoneBox.
+
+O pedido do usuário foi eliminar a execução manual de comandos PowerShell para preparar WhisperX. Foi criado o fluxo Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente, com confirmação, status, cancelamento e habilitação do worker somente após verificação offline.
+
+Arquivos novos/alterados principais:
+- src/Lyravoxen.Desktop/Services/WhisperXSetupService.cs
+- src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs
+- src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs
+- src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj
+- tools/whisperx-aligner/prepare_whisperx_pt.ps1
+- .github/workflows/windows-build.yml
+
+Portable recebe lyravoxen.portable no estágio do ZIP e usa data/ai-runtime se gravável; instalável usa %LOCALAPPDATA%\Lyravoxen e %APPDATA%\Lyravoxen. O script usa WinGet para provisionar Python 3.11 e FFmpeg ausentes. Primeira instalação requer internet, espaço em disco e consentimento. Não alegar que o modelo está incluído no pacote.
+
+Próxima ação: confirmar CI terminal do HEAD mais recente, corrigir qualquer falha de compilação/testes/empacotamento e verificar os assets no instalador e no ZIP. Depois fazer teste real em Windows com e sem WinGet, testar cancelamento e reinstalação. Checklist ponderado continua 92/100; sem gravações pt-BR/referência manual e sem aceite físico não subir percentual.
+
