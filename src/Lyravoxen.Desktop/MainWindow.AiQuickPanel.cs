@@ -143,11 +143,11 @@ public partial class MainWindow
 
         setupButton.Click += async (_, _) =>
         {
-            var confirmation = MessageBox.Show(
+            var confirmation = System.Windows.MessageBox.Show(
                 "O Lyravoxen vai preparar o ambiente local de IA. Na primeira vez, o Windows poderá instalar Python e FFmpeg para o usuário e baixar PyTorch, WhisperX e o modelo de alinhamento em português. Isso pode consumir vários gigabytes e levar algum tempo. Deseja continuar?",
                 "Preparar IA de canto",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Information);
             if (confirmation != MessageBoxResult.Yes) return;
 
             using var setupCancellation = new CancellationTokenSource();
@@ -171,7 +171,7 @@ public partial class MainWindow
                 Foreground = Brushes.White,
                 Margin = new Thickness(0, 0, 0, 12)
             };
-            var setupBar = new ProgressBar
+            var setupBar = new System.Windows.Controls.ProgressBar
             {
                 Height = 12,
                 IsIndeterminate = true,
