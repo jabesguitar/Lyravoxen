@@ -24,6 +24,7 @@ jobs:
   api23:
     name: Android 6 / API 23 PhoneBox keystore and mTLS
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,7 +45,7 @@ jobs:
         run: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME}}"
           for attempt in 1 2 3; do
-            if sdkmanager --install "emulator" "system-images;android-23;google_apis;x86_64" --channel=0; then
+            if sdkmanager --install "emulator" "system-images;android-23;default;x86" --channel=0; then
               exit 0
             fi
             echo "API 23 image install attempt $attempt failed; retrying."
@@ -65,11 +66,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 23
-          target: google_apis
-          arch: x86_64
+          target: default
+          arch: x86
           profile: pixel_2
-          disable-linux-hw-accel: auto
-          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 900
           disable-animations: true
           working-directory: android
           script: >-
