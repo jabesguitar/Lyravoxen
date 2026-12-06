@@ -90,6 +90,14 @@ Next:
 8. Update F1 Help and test every route listed above.
 9. Run Windows build and test workflows on this branch; record actual results.
 
+## Validation status for this turn
+
+- Confirmed the Windows workflow `.github/workflows/windows-build.yml` runs on pushes to `main`, pull requests targeting `main`, or manual dispatch. It does not automatically run for pushes to this feature branch.
+- Queried workflow runs for the latest commit; none were associated with the feature branch commit.
+- The current execution environment does not have the .NET SDK, so a local Windows build/test could not be run here.
+- No pull request was opened and no merge was performed, to preserve the no-merge workflow. Build validation remains pending in the Windows GitHub Actions environment.
+- XAML/C# source was updated through GitHub file commits; do not label this build-verified until the Windows workflow succeeds.
+
 ## Safety / integrity
 
 - No direct changes to `main`.
