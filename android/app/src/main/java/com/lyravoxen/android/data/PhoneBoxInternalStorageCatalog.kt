@@ -35,6 +35,13 @@ internal class PhoneBoxInternalStorageCatalog(
             }
             .sortedWith(compareByDescending<PhoneBoxInternalStoredFile> { it.lastModifiedMillis }.thenBy { it.name })
 
+    /** Resolves only a final managed direct-child file; hidden partials and symlink aliases are rejected. */
+    fun resolveManagedFile(name: String): File? {
+        if (!isFinalManagedName(name)) return null
+        val file = safeChild(name) ?: return null
+        return file.takeIf { it.isFile }
+    }
+
     fun rename(currentName: String, newName: String): Boolean {
         if (!isFinalManagedName(currentName) || !isFinalManagedName(newName)) return false
         if (currentName == newName) return true
