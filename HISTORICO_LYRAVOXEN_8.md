@@ -352,3 +352,11 @@
 - Hardening adicional no script evaluator: verificar item como dict antes de usar .get e verificar objeto raiz JSON. Testes CI também cobrem raiz array, item null e timestamp não numérico.
 - Teste CLI do avaliador rodado localmente: fixture sintética, tolerância -1/NaN/Infinity, raiz array, item null e timestamp textual; todos com códigos esperados. Mediana 70 ms / P95 74,5 ms na fixture é sintético, não avaliação musical.
 - O novo Windows CI após a correção ainda precisa concluir. Nenhuma precisão musical foi declarada e checklist permanece 92/100.
+
+
+## Confirmação CI #1889 — testes e instalador verdes (2026-12-06)
+
+- Run ID `47689995404`, commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`.
+- Restore, Build, Test cue timeline, ZIP portátil, uploads executável/ZIP, instalação Inno Setup, build de instalador e upload do instalador concluíram com success nas etapas observadas.
+- A falha #1880 foi resolvida com import `System.Diagnostics`; avaliador hardening e casos sintéticos também passaram.
+- Não é evidência de precisão musical nem substitui gravações reais/ref manual. Peso continua 92/100.
