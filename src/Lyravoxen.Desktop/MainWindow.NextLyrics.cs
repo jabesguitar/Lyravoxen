@@ -38,7 +38,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
+            AiPreparationStatusText.Text = source + ": não foi possível concluir a consulta de letra.";\n            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))\n                LiveAiPreparationStatusText.Text = "IA: consulta de letra indisponível no momento.";\n            AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
         }
     }
 
@@ -91,7 +91,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Error("Prévia da letra da próxima música falhou", ex);
-            NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";
+            NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";\n            AiPreparationStatusText.Text = "Próxima música: consulta indisponível no momento.";
         }
     }
 
@@ -130,7 +130,7 @@ public partial class MainWindow
             }
             finally { _lyricsGate.Release(); }
         }
-        catch (Exception ex) { AppLog.Error("Verificação de letra do pedido falhou", ex); }
+        catch (Exception ex)\n        {\n            AiPreparationStatusText.Text = "Pedidos: não foi possível consultar a letra.";\n            AppLog.Error("Verificação de letra do pedido falhou", ex);\n        }
         finally { _lyricsQueued.Remove(videoId); }
         // O resultado (inclusive "erro", guardado por 2 minutos) já está no cache: redesenha sem repetir a consulta.
         RefreshRequestsWindow();
