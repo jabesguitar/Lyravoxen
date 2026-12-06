@@ -22,6 +22,7 @@ def main():
         model, metadata = whisperx.load_align_model(
             language_code="pt",
             device="cpu",
+            model_name="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
             model_dir=str(args.model_dir)
         )
         del model
@@ -29,6 +30,7 @@ def main():
             "status": "verified_offline" if args.offline else "prepared_or_verified",
             "language": "pt",
             "device": "cpu",
+            "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
             "torch_version": getattr(torch, "__version__", "unknown"),
             "whisperx_version": getattr(whisperx, "__version__", "unknown"),
             "model_directory": str(args.model_dir.resolve()),
