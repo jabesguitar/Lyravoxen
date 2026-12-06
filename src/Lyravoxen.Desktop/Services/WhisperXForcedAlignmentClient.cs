@@ -41,9 +41,7 @@ public static class WhisperXForcedAlignmentClient
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    public static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Lyravoxen", SettingsFileName);
+    public static string SettingsPath => WhisperXSetupService.SettingsPath;
 
     public static WhisperXAlignmentSettings? LoadSettings()
     {
