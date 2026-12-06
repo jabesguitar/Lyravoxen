@@ -3310,3 +3310,29 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - APK artifact 15967194762; app-debug.apk 17.846.863 bytes; SHA-256 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
 - Documento PBOX_6J e PR86 atualizados; atualização posterior é documental, código validado não mudou. PR86 permanece draft; sender independente e transferência física ainda pendentes.
 - Este gate não altera automaticamente o global 62,25%, pois PBOX-6J não possui peso funcional pré-registrado no ledger oficial.
+
+
+
+## RESULTADO E RETESTES — 06/12/2026 — PR93 GREEN / PR92 compile fix / PR94
+
+### PR93 PhoneBox Storage + SAF
+- Run 47603017148 (742) terminou SUCCESS no code SHA d29efccbcc5af310407d01984b093fa7e7660311.
+- XMLs auditados: 315 unitários em 54 suítes +111 instrumentados = **426/426**, zero failures/errors/skipped.
+- APK artifact 15967798099; app-debug.apk 17.879.640 bytes; SHA-256 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83.
+- PR93 e docs atualizados; commit posterior apenas documental. SAF provider físico e transferência de arquivos pelo UI ainda pendentes.
+
+### PR92 DeX context menu
+- Run 47603068589 (743) falhou em compileDebugAndroidTestKotlin, não chegou à instrumentação: Compose UI test dependency não expõe imports assertExists/assertDoesNotExist.
+- Commit 14122f812fdc869376e6d35e7f1befbfe5d6732b troca assertExists por assertIsDisplayed (já usado no projeto) e remove somente a assertion pós-dismissal não suportada; preserva right-click, ação visível, click e callback exatamente uma vez.
+- Novo run 47603609035 (749) está IN_PROGRESS na última consulta; aguardar compile, instrumentação, APK e XML. Não usar 343/343 anterior como validação desse SHA.
+
+### PR94 PHONEBOX-SAF-1
+- Branch feature/android-phonebox-location-invalid-uri-test, head f8b16f3852fdd870668404e453a3386888c97cdb; PR draft https://github.com/jabesguitar/Lyravoxen/pull/94, base PR93.
+- Teste instrumentado verifica rejeição de document URI quando tree URI é exigida; status PERMISSION_REVOKED; nenhuma URI inválida persistida; modo interno permanece INTERNAL_ONLY.
+- Run 47603417441 (747) IN_PROGRESS; compile passou, instrumentação em execução na última consulta.
+
+### PR89 mTLS
+- Run 47603178006 (746) compile SUCCESS; instrumentação em execução na última consulta. Diagnostic trace de alias/trust ainda aguarda XML para root cause.
+
+### Métrica
+- Global permanece 62,25%; PR93/86/92/94 e demais branches DeX/PhoneBox sem peso funcional pré-registrado não alteram ledger automaticamente.
