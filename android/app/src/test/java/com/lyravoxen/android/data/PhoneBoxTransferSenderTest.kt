@@ -19,7 +19,7 @@ class PhoneBoxTransferSenderTest {
         override val protocol: String,
         override val input: InputStream
     ) : PhoneBoxAuthenticatedPeerSession {
-        val output = ByteArrayOutputStream()
+        override val output = ByteArrayOutputStream()
         var closed = false
         override fun authorizationEvidence(expectedFingerprint: String?) =
             PhoneBoxTransferPeerEvidence(protocol, true, byteArrayOf(9, 8, 7, 6), expectedFingerprint)
