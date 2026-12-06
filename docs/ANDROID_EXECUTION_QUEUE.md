@@ -428,3 +428,7 @@ PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05
 
 ### Interpretação
 - A correção do snapshot capturado durante lifecycle ativo eliminou a falha do #595 e foi validada em dois gates completos independentes. Ambos os APKs foram publicados e os hashes acima são do APK extraído, não do ZIP.
+### Correção de contagem dos XMLs do gate #616
+- A conferência posterior do XML agregado em outputs/androidTest-results/connected/debug/ confirmou 102/102 testes instrumentados; o primeiro somatório automático havia contado só a suíte top-level e subestimou 100 casos.
+- Contagem correta do gate completo #616 / run 47589375093 / SHA e85f67f99f42e8c20f3065ddc890d87676dff452: 219 unitários + 102 instrumentados = 321/321, failures=0, errors=0, skipped=0.
+- O #612 / run 47589321251 foi reteste de lifecycle separado, com 219 unitários +2 instrumentados =221/221 e APK próprio. Para a aprovação ampla da PR50, usar #616 (321/321) como gate integral; reter #612 como evidência complementar de correção.
