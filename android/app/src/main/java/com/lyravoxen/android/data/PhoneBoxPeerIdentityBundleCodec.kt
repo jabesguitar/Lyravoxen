@@ -28,7 +28,6 @@ internal object PhoneBoxPeerIdentityBundleCodec {
     fun encode(certificateDer: ByteArray): String {
         require(certificateDer.size in 1..MAX_CERTIFICATE_BYTES) { "Peer certificate size is invalid" }
         val certificate = parseCertificate(certificateDer)
-        certificate.checkValidity()
         require(certificate.encoded.contentEquals(certificateDer)) { "Peer certificate must be canonical DER" }
         val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificateDer)
         val output = ByteArrayOutputStream(HEADER_BYTES + certificateDer.size)
@@ -65,7 +64,6 @@ internal object PhoneBoxPeerIdentityBundleCodec {
         val certificateDer = ByteArray(certificateLength)
         data.readFully(certificateDer)
         val certificate = parseCertificate(certificateDer)
-        certificate.checkValidity()
         if (!certificate.encoded.contentEquals(certificateDer)) {
             throw IOException("PhoneBox peer certificate is not canonical DER")
         }
