@@ -115,6 +115,33 @@ class PhoneBoxExternalFileExporterTest {
     }
 
     @Test
+    fun sourceMutationDuringStreamingIsRejectedBeforeSafPromotion() {
+        val root = temporaryFolder.newFolder("phonebox-source-mutation")
+        val original = ByteArray(96 * 1024) { (it % 241).toByte() }
+        val source = File(root, "mutable-audio.bin").apply { writeBytes(original) }
+        val provider = MemoryDocumentProvider()
+        var changed = false
+
+        val result = exporter(root, provider).exportManagedFile(
+            sourceName = source.name,
+            destinationTreeUri = "content://selected/tree",
+            onProgress = { copied, _ ->
+                if (!changed && copied >= 32 * 1024L) {
+                    changed = true
+                    source.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+                }
+            }
+        )
+
+        assertTrue(changed)
+        assertTrue(result is PhoneBoxStagingOutcome.IntegrityRejected)
+        assertTrue(provider.createdName?.endsWith(".partial") == true)
+        assertNull("A source changed after the preflight hash must never be promoted", provider.promotedName)
+        assertTrue(source.exists())
+        assertEquals(original.size, source.length().toInt())
+    }
+
+    @Test
     fun unavailableSafDestinationDoesNotMutateInternalSource() {
         val root = temporaryFolder.newFolder("phonebox-no-destination")
         val source = File(root, "document.txt").apply { writeText("keep me") }
