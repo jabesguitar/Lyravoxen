@@ -61,6 +61,20 @@ class PhoneBoxMutualTlsConnectorTest {
         assertTrue(socket.handshakeStarted)
         assertFalse(socket.closed)
         assertArrayEquals(byteArrayOf(1, 2, 3), connection.input.readBytes())
+        val evidence = connection.authorizationEvidence(fingerprint)
+        val request = PhoneBoxTransferRequest(
+            destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
+            finalName = "received.bin",
+            transferId = "tx_connector",
+            mimeType = "application/octet-stream",
+            expectedBytes = 0,
+            expectedSha256 = "0".repeat(64),
+            maxBytes = 1024
+        )
+        assertTrue(
+            PhoneBoxTransferAuthorizationPolicy.authorize(request, evidence, true)
+                is PhoneBoxTransferAuthorizationResult.Authorized
+        )
         connection.close()
         connection.close()
         assertTrue(socket.closed)
