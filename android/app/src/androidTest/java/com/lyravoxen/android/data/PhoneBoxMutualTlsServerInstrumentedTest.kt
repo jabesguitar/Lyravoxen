@@ -259,16 +259,17 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 expectedBytes = payload.size.toLong(),
                 expectedSha256 = digest
             )
-            sourceFile = File.createTempFile("phonebox-mtls-sender-", ".bin").apply {
+            val source = File.createTempFile("phonebox-mtls-sender-", ".bin").apply {
                 writeBytes(payload)
             }
+            sourceFile = source
 
             val sendOutcome = PhoneBoxTransferSender(retryingConnector, bufferSize = 7).send(
                 endpoint = endpoint,
                 expectedPeerFingerprint = serverIdentity.fingerprint,
                 userConsented = true,
                 manifest = manifest,
-                sourceFile = sourceFile,
+                sourceFile = source,
                 maxBytes = 4096
             )
             assertTrue("Sender must receive a positive receipt before reporting Delivered: $sendOutcome; $diagnostics",
