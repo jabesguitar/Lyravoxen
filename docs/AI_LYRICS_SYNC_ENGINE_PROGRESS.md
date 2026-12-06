@@ -258,3 +258,13 @@ A revisão encontrou literais de string multilinha inválidos em `MainWindow.Nex
 3. Criar persistência do resultado de preparação e política de cache local/online/offline explícita.
 4. Definir a representação de perfil por composição + arranjo + revisão da letra e proteger perfis validados.
 5. Começar o adaptador de alinhamento word-level, mantendo compatibilidade com `LyricCue`.
+
+
+### Follow-up corrections and documentation
+
+- Live preparation now waits until the current track metadata is resolved and includes that transient current-track record in the local profile candidate lookup, even when the track was not previously saved in the library (`4cd0093354bd3686f6bc9b52b81d96cf5aaac1cf`, `9d9fc0683bae050827b0098aae14333bc49670df`).
+- Request cards and remote next-song feedback also show when local profile candidates exist (`570514f2238fcc145259f26baf1379b24b0b160a`).
+- F1 help distinguishes the compact panel's local library search from the automatic coordinator's saved-profile candidate lookup (`7e396c0560ca8913ab0f8e23109cccde2ff7d759`).
+- An edit briefly landed on a duplicate legacy source path outside the approved Windows Desktop folder; it was immediately reverted in `c8b515e59f19f6045eeb6c55a9d7075730efc3c8`. No lasting change remains on that path. The approved implementation is in `src/Lyravoxen.Desktop`.
+- Static delimiter/string checks: balanced braces and no physical newlines inside normal C# string literals in the modified desktop sources. The console test file's only multiline raw-string cases are existing JSON fixtures.
+- Runtime status: `dotnet` is unavailable in the current execution environment, so neither the Windows build nor the console tests were executed. Workflow supports manual dispatch, but no workflow-dispatch action is available in this session; no CI run is claimed.
