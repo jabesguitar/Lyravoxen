@@ -55,6 +55,8 @@ public static class WhisperXForcedAlignmentClient
         if (string.IsNullOrWhiteSpace(settings.ModelDirectory) ||
             !Directory.Exists(settings.ModelDirectory))
             throw new DirectoryNotFoundException("A pasta local do modelo de alinhamento WhisperX não foi encontrada.");
+        if (!string.IsNullOrWhiteSpace(settings.FfmpegExecutable) && !File.Exists(settings.FfmpegExecutable))
+            throw new FileNotFoundException("FFmpeg configurado para WhisperX não foi encontrado.", settings.FfmpegExecutable);
         return settings;
     }
 
