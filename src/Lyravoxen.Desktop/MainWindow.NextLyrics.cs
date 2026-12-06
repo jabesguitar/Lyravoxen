@@ -116,6 +116,23 @@ public partial class MainWindow
         }
     }
 
+    private string PreparationStateText(string videoId)
+    {
+        if (!_aiPreparation.TryGetStatus(videoId, out var running, out var priority))
+            return "🔎 Verificando se tem letra…";
+
+        var label = priority switch
+        {
+            AiPreparationPriority.CurrentPlayback => "música atual",
+            AiPreparationPriority.NextTrack => "próxima música",
+            AiPreparationPriority.Request => "pedido",
+            _ => "biblioteca"
+        };
+        return running
+            ? "⏳ IA preparando agora (" + label + ")…"
+            : "🕒 Na fila inteligente (" + label + ")…";
+    }
+
     private string RequestLyricsLine(SongRequest request)
     {
         var videoId = YouTubeLink.TryGetVideoId(request.Url);
@@ -124,7 +141,7 @@ public partial class MainWindow
         if (cached is null)
         {
             QueueLyricsCheck(videoId);
-            return "🔎 Verificando se tem letra…";
+            return PreparationStateText(videoId);
         }
         return cached.Headline + (cached.Preview.Length > 0 ? "\n" + cached.Preview.Replace("\n", " / ") : "");
     }
