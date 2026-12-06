@@ -225,6 +225,11 @@
           <StackPanel>
            <TextBlock Text="◉ IA OFFLINE" Foreground="#67E4D2" FontSize="14" FontWeight="Bold"/>
            <TextBlock x:Name="AiModelStatusText" Text="Verificando modelo local..." Foreground="#EAF3F7" TextWrapping="Wrap" Margin="0,5,0,0"/>
+           <ProgressBar x:Name="AiModelDownloadProgressBar" Minimum="0" Maximum="100" Height="8" Margin="0,7,0,0" Visibility="Collapsed"/>
+           <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <Button x:Name="AiModelCancelButton" Content="Cancelar download" Click="CancelWhisperModelDownload_Click" Visibility="Collapsed" Padding="10,4" Margin="0,0,8,0"/>
+            <Button x:Name="AiModelRetryButton" Content="Tentar novamente" Click="RetryWhisperModelDownload_Click" Visibility="Collapsed" Padding="10,4"/>
+           </StackPanel>
            <TextBlock x:Name="AiPreparationStatusText" Text="Preparação automática: aguardando uma música." Foreground="#B8CAD5" TextWrapping="Wrap" Margin="0,7,0,0"/>
            <TextBlock Text="Biblioteca, letras e perfis salvos podem ser pesquisados sem conexão." Foreground="#B8CAD5" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
           </StackPanel>

@@ -4,7 +4,6 @@ using System.Text;
 using Lyravoxen.Models;
 using NAudio.Wave;
 using Whisper.net;
-using Whisper.net.Ggml;
 
 namespace Lyravoxen.Services;
 
@@ -22,7 +21,7 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Lyravoxen", "Models");
     internal static readonly string ModelPath = Path.Combine(ModelFolder, "ggml-base.bin");
-    public static bool IsModelInstalled => File.Exists(ModelPath) && new FileInfo(ModelPath).Length > 10_000_000;
+    public static bool IsModelInstalled => WhisperModelManager.IsInstalled(ModelPath);
 
     private readonly Func<double> _playbackSeconds;
     private readonly ConcurrentQueue<(short[] Samples, double Start)> _segments = new();
@@ -42,13 +41,15 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
 
     public LiveAudioTranscriptionService(Func<double> playbackSeconds) => _playbackSeconds = playbackSeconds;
 
-    public async Task StartAsync(CancellationToken cancellationToken = default)
+    public async Task StartAsync(
+        CancellationToken cancellationToken = default,
+        IProgress<WhisperModelDownloadProgress>? modelProgress = null)
     {
         if (_capture is not null) throw new InvalidOperationException("O reconhecimento já está ativo.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
 
         StatusChanged?.Invoke(this, "Verificando o modelo gratuito de reconhecimento local...");
-        await EnsureModelAsync(linked.Token);
+        await WhisperModelManager.EnsureInstalledAsync(ModelPath, modelProgress, linked.Token);
 
         _factory = WhisperDiagnostics.CreateFactory(ModelPath);
         _processor = _factory.CreateBuilder()
@@ -63,30 +64,6 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         _worker = ProcessSegmentsAsync(_stop.Token);
         _capture.StartRecording();
         StatusChanged?.Invoke(this, "Reconhecimento local ativo. O áudio permanece neste computador; não há API paga.");
-    }
-
-    private async Task EnsureModelAsync(CancellationToken cancellationToken)
-    {
-        if (File.Exists(ModelPath) && new FileInfo(ModelPath).Length > 10_000_000)
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(ModelFolder);
-        var temporaryPath = ModelPath + ".download";
-        try
-        {
-            using var modelStream = await WhisperGgmlDownloader.Default.GetGgmlModelAsync(GgmlType.Base);
-            await using (var output = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                await modelStream.CopyToAsync(output, cancellationToken);
-            File.Move(temporaryPath, ModelPath, true);
-            StatusChanged?.Invoke(this, "Modelo gratuito instalado. Próximas utilizações não precisarão baixá-lo novamente.");
-        }
-        catch
-        {
-            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
-            throw;
-        }
     }
 
     private void Capture_DataAvailable(object? sender, WaveInEventArgs e)

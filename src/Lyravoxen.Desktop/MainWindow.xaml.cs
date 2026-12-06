@@ -81,6 +81,8 @@ public partial class MainWindow : Window
     private readonly AiPreparationCoordinator _aiPreparation = new();
     private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
     private bool _loadingAiPreparationMode = true;
+    private CancellationTokenSource? _modelDownloadCts;
+    private bool _whisperModelConsentGranted;
 
     public MainWindow()
     {
@@ -1256,7 +1258,7 @@ public partial class MainWindow : Window
         }
 
         if (!LiveAudioTranscriptionService.IsModelInstalled &&
-            _aiPreparationMode != AiPreparationMode.Offline)
+            _aiPreparationMode != AiPreparationMode.Offline && !_whisperModelConsentGranted)
         {
             var consent = System.Windows.MessageBox.Show(
                 this,
@@ -1269,6 +1271,7 @@ public partial class MainWindow : Window
                 StatusText.Text = "Download do modelo cancelado pelo operador. A reprodução continua normalmente.";
                 return;
             }
+            _whisperModelConsentGranted = true;
         }
 
         var lines = ManualLyricsBox.Text
@@ -1304,25 +1307,67 @@ public partial class MainWindow : Window
         _ = ClearHolyricsForLiveDraftAsync();
 
         var service = new LiveAudioTranscriptionService(GetPlaybackSeconds);
+        _modelDownloadCts?.Dispose();
+        _modelDownloadCts = new CancellationTokenSource();
+        var modelProgress = new Progress<WhisperModelDownloadProgress>(progress =>
+        {
+            AiModelDownloadProgressBar.Visibility = Visibility.Visible;
+            AiModelCancelButton.Visibility = Visibility.Visible;
+            AiModelRetryButton.Visibility = Visibility.Collapsed;
+            AiModelDownloadProgressBar.IsIndeterminate = !progress.Percent.HasValue;
+            if (progress.Percent.HasValue) AiModelDownloadProgressBar.Value = progress.Percent.Value;
+            AiModelStatusText.Text = progress.Percent.HasValue
+                ? progress.Message + " " + progress.Percent.Value.ToString("0.0", CultureInfo.InvariantCulture) +
+                  "% (" + (progress.BytesDownloaded / 1048576d).ToString("0.0", CultureInfo.InvariantCulture) +
+                  " / " + (progress.TotalBytes / 1048576d).ToString("0.0", CultureInfo.InvariantCulture) + " MB)."
+                : progress.Message;
+        });
         service.TranscriptReceived += LiveRecognition_TranscriptReceived;
         service.StatusChanged += LiveRecognition_StatusChanged;
         _liveRecognition = service;
         AutoRecognitionButton.IsEnabled = false;
         try
         {
-            await service.StartAsync();
+            await service.StartAsync(_modelDownloadCts.Token, modelProgress);
             AutoRecognitionButton.Content = "Parar reconhecimento automático";
             StatusText.Text = "Reconhecimento ativo. O Lyravoxen está reconhecendo a música localmente, sem enviar áudio pela internet.";
+        }
+        catch (OperationCanceledException) when (_modelDownloadCts?.IsCancellationRequested == true)
+        {
+            await StopAutoRecognitionAsync(savePartial: false);
+            AiModelStatusText.Text = "Download do modelo cancelado. A reprodução não foi interrompida.";
+            StatusText.Text = "Instalação do modelo cancelada. Use Tentar novamente quando desejar.";
+            AiModelRetryButton.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
             await StopAutoRecognitionAsync(savePartial: false);
-            StatusText.Text = "Não foi possível iniciar o reconhecimento automático: " + ex.Message;
+            AiModelStatusText.Text = "Falha ao baixar/verificar o modelo: " + ex.Message;
+            StatusText.Text = "Não foi possível iniciar o reconhecimento automático. A reprodução continua disponível.";
+            AiModelRetryButton.Visibility = Visibility.Visible;
+            AppLog.Error("[Whisper model] Falha na instalação/verificação.", ex);
         }
         finally
         {
+            _modelDownloadCts?.Dispose();
+            _modelDownloadCts = null;
+            AiModelDownloadProgressBar.Visibility = Visibility.Collapsed;
+            AiModelCancelButton.Visibility = Visibility.Collapsed;
             AutoRecognitionButton.IsEnabled = true;
         }
+    }
+
+
+    private void CancelWhisperModelDownload_Click(object sender, RoutedEventArgs e)
+    {
+        _modelDownloadCts?.Cancel();
+        AiModelStatusText.Text = "Cancelando download do modelo Whisper...";
+    }
+
+    private async void RetryWhisperModelDownload_Click(object sender, RoutedEventArgs e)
+    {
+        AiModelRetryButton.Visibility = Visibility.Collapsed;
+        await StartAutoRecognitionAsync();
     }
 
     private void LiveRecognition_StatusChanged(object? sender, string message)
@@ -1331,7 +1376,7 @@ public partial class MainWindow : Window
         {
             if (_automaticLyricsActive)
                 StatusText.Text = message;
-            if (message.Contains("Modelo gratuito instalado", StringComparison.OrdinalIgnoreCase))
+            if (message.Contains("Modelo Whisper baixado e verificado", StringComparison.OrdinalIgnoreCase))
                 AiModelStatusText.Text = "Modelo Whisper local instalado e pronto para uso sem internet.";
         }));
     }
