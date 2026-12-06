@@ -69,3 +69,8 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 - CI #1889, Run `47689995404`, commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: todas as etapas de build, Test cue timeline, empacotamento ZIP, installer e uploads foram concluídas com sucesso.
 - O CI valida apenas ferramenta/testes sintéticos; não há medição real do WhisperX canto pt-BR.
 - Checklist segue 92/100. Próxima etapa: executar modelo pt local com três gravações autorizadas e referência independente, depois teste físico no PC/Holyrics.
+
+
+## CI #1905 — correção mais recente do teste CLI
+
+Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco que testa JSON malformado. Run #1905 / `47690228901` iniciado; confirmar resultado final em nova consulta. Não substituir a evidência verde #1889, que valida o commit anterior sem o bloco de JSON inválido adicional.
