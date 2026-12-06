@@ -70,3 +70,10 @@ A branch já contém modelos de palavra, perfil de sincronização, fingerprint,
 ## Próxima etapa
 
 Implementar o coordenador idempotente, ligar primeiro Ao Vivo e Próxima música, depois Pedidos e os demais caminhos, e validar que a reprodução nunca espera pela IA.
+
+
+## Implementado parcialmente na branch (2026-12-06)
+
+O Windows agora inicia a consulta de letra em segundo plano ao carregar uma faixa no Ao Vivo, ao preparar a próxima e ao verificar pedidos. Essas entradas reutilizam um coordenador compartilhado por ID de vídeo, com limite de duas consultas simultâneas. A subaba Assistente IA mostra a atividade mais recente.
+
+A implementação atual antecipa a identificação e descoberta da letra, mas ainda não gera novos tempos por palavra para uma gravação sem sincronismo. O indicador atual é global (última atividade), e não um painel independente de cada pedido. O player não aguarda a consulta. A compilação e o teste funcional Windows ainda estão pendentes.
