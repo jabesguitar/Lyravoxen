@@ -63,12 +63,42 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
         val executor = Executors.newSingleThreadExecutor()
         var server: PhoneBoxMutualTlsServer? = null
         var client: PhoneBoxMutualTlsConnection? = null
+        val peerStore = PhoneBoxPeerIdentityStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        var pairedFingerprints = emptyList<String>()
         try {
             val provider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
             val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
             val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
-            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded)
-            val clientFactory = provider.createPinnedSocketFactory(clientAlias, serverIdentity.fingerprint)
+
+            // The mTLS pins come from explicitly confirmed public PBOX1 identities, not raw
+            // caller-entered fingerprints. The private keys remain in AndroidKeyStore.
+            val serverBundle = PhoneBoxPeerIdentityBundle(
+                serverIdentity.fingerprint,
+                serverIdentity.certificate.encoded,
+                serverIdentity.certificate.subjectX500Principal.name
+            )
+            val clientBundle = PhoneBoxPeerIdentityBundle(
+                clientIdentity.fingerprint,
+                clientIdentity.certificate.encoded,
+                clientIdentity.certificate.subjectX500Principal.name
+            )
+            assertTrue(peerStore.save(serverBundle, userConfirmed = true))
+            assertTrue(peerStore.save(clientBundle, userConfirmed = true))
+            pairedFingerprints = listOf(serverBundle.fingerprint, clientBundle.fingerprint)
+            val confirmedServerPeer = peerStore.find(serverIdentity.fingerprint)
+                ?: error("Confirmed server peer identity was not found")
+            val confirmedClientPeer = peerStore.find(clientIdentity.fingerprint)
+                ?: error("Confirmed client peer identity was not found")
+
+            val serverFactory = provider.createPinnedServerSocketFactory(
+                serverAlias,
+                confirmedClientPeer.fingerprint,
+                confirmedClientPeer.certificateDer
+            )
+            val clientFactory = provider.createPinnedSocketFactory(
+                clientAlias,
+                confirmedServerPeer.fingerprint
+            )
 
             val host = privateIpv4()
             val address = InetAddress.getByName(host)
@@ -86,7 +116,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             )
             server = serverInstance
             val future = executor.submit<PhoneBoxServerPeerSession> {
-                serverInstance.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
+                serverInstance.acceptOne(endpoint, confirmedClientPeer.fingerprint, userConsented = true)
             }
 
             val connector = PhoneBoxMutualTlsConnector(
@@ -101,7 +131,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             while (clientConnection == null && System.currentTimeMillis() < connectDeadline) {
                 try {
                     clientConnection = connector.connect(
-                        endpoint, serverIdentity.fingerprint, userConsented = true
+                        endpoint, confirmedServerPeer.fingerprint, userConsented = true
                     )
                 } catch (error: java.net.ConnectException) {
                     lastConnectError = error
@@ -128,8 +158,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertTrue("Internal receive must negotiate TLS 1.2 or TLS 1.3: ${serverSession.protocol}",
                 serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
-            assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
-            assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
+            assertEquals(confirmedClientPeer.fingerprint, serverSession.peerFingerprint)
+            assertEquals(confirmedServerPeer.fingerprint, connected.peerFingerprint)
             assertTrue("Client identity alias was not selected: $diagnostics", diagnostics.any { it.startsWith("client-choose-client:") && it.endsWith("selected=true") })
             assertTrue("Server identity alias was not selected: $diagnostics", diagnostics.any { it.startsWith("server-choose-server-socket:") && it.endsWith("selected=true") })
             assertTrue("Server did not pin the client certificate: $diagnostics", diagnostics.contains("server-trust-client-ok"))
@@ -156,7 +186,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                     serverSession,
                     destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
                     maxBytes = 4096,
-                    expectedPeerFingerprint = clientIdentity.fingerprint,
+                    expectedPeerFingerprint = confirmedClientPeer.fingerprint,
                     userConsented = true
                 )
             assertTrue(outcome is PhoneBoxStagingOutcome.Promoted)
@@ -167,6 +197,9 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             runCatching { client?.close() }
             runCatching { server?.stop() }
             executor.shutdownNow()
+            pairedFingerprints.forEach { fingerprint ->
+                runCatching { peerStore.remove(fingerprint, userConfirmed = true) }
+            }
             clearTestIdentities()
         }
     }
