@@ -569,3 +569,6 @@ Falha identificada: grupo de backing vocal existente só na previsão não possu
 
 ## CI #2128 — drift fix
 Run `47694615848` / SHA `801853ab...`: Build/Test cue timeline passaram com grupo backing-only e drift sem correspondência; ZIP/app upload passaram, Inno Setup em progresso. #2135 testa a revisão mais recente do batch runner. Sem áudio real, 92/100.
+
+## CI #2135 — batch runner e drift
+Run `47694689019` / SHA `dea3099d...`: Build/Test passaram com batch de 3 casos/2 runs, manifesto offline, hashes áudio/letra e jitter; ZIP/app upload passaram, installer build em andamento. Não é medição acústica real. 92/100.
