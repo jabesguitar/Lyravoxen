@@ -186,3 +186,8 @@ Weighted checklist: 82% implementation coverage, 18% remaining. The checklist is
 ## Per-track stage publication clarification
 
 The live coordinator publishes `LookingUpProfile` before local profile lookup. `Saving` means writing the lyric-discovery cache only. The live Whisper word-matching path now publishes `Aligning`, then `SavingProfile` while persisting a `NeedsReview` WordCue draft, followed by `NeedsReview`. This is ASR-assisted timing, not true forced alignment; it is never auto-promoted to Validated.
+
+
+## Percentage calculation correction
+
+The prior 82% figure was superseded because its category weights totaled 108 rather than 100. The current official checklist now totals exactly 100 and reports **76% complete / 24% remaining**. This is a math correction, not a code rollback.

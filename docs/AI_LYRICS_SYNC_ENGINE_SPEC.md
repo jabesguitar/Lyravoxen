@@ -221,3 +221,8 @@ Do not silently switch the model revision or accept a file whose size/hash diffe
 - `SavingProfile`: a word-timing draft is being saved with status `NeedsReview`.
 - `NeedsReview`: the draft requires human review and an exact arrangement fingerprint before any safe reuse.
 - `Aligning` does not assert a music-aware forced alignment. It is the experimental ASR-assisted matcher.
+
+
+## Weighted progress calculation
+
+Use `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` as the single percentage source. Its category weights must total exactly 100. The superseded 82% value came from a 108-point table; the corrected current value is 76% complete and 24% remaining.

@@ -161,3 +161,6 @@ Progresso ponderado: 82% implementado; 18% restante.
 ## Estados por música — atualização
 
 A interface agora pode mostrar a consulta de perfil, a busca de letra, o alinhamento ASR de palavras e o salvamento do rascunho para revisão. O estado `Salvando` da descoberta significa cache de letra; `Salvando perfil` é o perfil WordCue `NeedsReview`. Nenhum dos dois significa perfil validado.
+
+
+**Correção do percentual:** a checklist anterior somava 108 pontos. O valor de 82% foi substituído pelo cálculo corrigido: **76% implementado e 24% restante**, com pesos que somam exatamente 100.

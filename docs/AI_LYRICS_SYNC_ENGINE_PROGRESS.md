@@ -520,3 +520,8 @@ O feed agora publica explicitamente:
 - `NeedsReview`: após salvar o rascunho; não significa sincronização validada.
 
 `Aligning` é um alinhamento ASR assistido e experimental, não forced alignment musical. O perfil continua sem fingerprint de arranjo quando não há identidade local exata e nunca é promovido automaticamente para Validated.
+
+
+## Correção matemática do percentual (2026-12-06)
+
+A auditoria encontrou que a versão anterior da checklist somava 108 pontos, não 100. O valor de 82% foi supersedido e não deve ser reutilizado. A nova checklist `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` redistribui os pesos para exatamente 100 e registra **76% concluído / 24% restante**. O ajuste não representa perda de código; corrige somente o cálculo.
