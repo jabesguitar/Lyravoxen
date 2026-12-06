@@ -3486,3 +3486,38 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
 - Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
 - Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
+## Atualização de continuidade — 06/12/2026 BRT — lotes 81–86 e evidências anteriores
+
+### DEX-APP-1D fallback universal
+- PR42 / run #589 / run ID 47568234048 / SHA `48982e936dd56081c5770a8f14ec331dd5204611`: SUCCESS; XML 209 unitários +100 instrumentados secundários =309/309; failures=0, errors=0, skipped=0. APK interno 17.781.330 bytes; SHA-256 `946feaae50dc6eb872ab21d0b418f325b2c22e3f2856598326f754761b8d8aff`. O gate valida fallback em emulador, não compatibilidade de todos os apps de terceiros/OEM.
+
+### Gates completos recentes e APKs extraídos
+- PR64 #688 / SHA `cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681`: 237 unit +105 instrumented =342/342; APK 17.814.103 bytes; SHA-256 `fe94ebbc29539696446b167988d1a3440d3f0e33cfa7b64a21bafa79962ad938`.
+- PR69 #683 / SHA `83c3ecc63782cb2531df74f3efc9ffdecfdb676b`: 230+114=344/344; APK 17.830.486 bytes; SHA-256 `d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698`.
+- PR77 #680 / SHA `83f1ae1042c24d03bdc145b288ec063685751dfc`: 239+114=353/353; APK 17.830.489 bytes; SHA-256 `1191fd6d1eafbeb60462ffa974ee3255149c143cf3855486fb5ad61701f0a144`.
+- PR78 #689 / SHA `c78c3997f2506b10624bbe220ad6bf9408bf3f88`: 250+106=356/356; APK 17.830.485 bytes; SHA-256 `d30a255a6ddc884cf190a6416dbd5e3d32a943ebfbb60187d126fcae588298d5`.
+- PR79 #691 / SHA `d6ff4ec138debb2184bf21405a4bccc747e9bb7e`: 244+114=358/358; APK 17.830.482 bytes; SHA-256 `ffbf20d41765f9a960be1c5064657868e779f4192c8f7fa223c1dd16ec05cc9e`.
+- PR80 #694 / SHA `51b49bccd8bd7f45252e1365c9306c3da6954733`: 255+106=361/361; APK 17.830.488 bytes; SHA-256 `f4452742193ca59173eda05b6802e74be360a022e20c0b742401db3dbb691f69`.
+- PR81 PBOX-5D #699 / SHA `e87f4d0781bfb3d659bc568ab97dd14c1f5ea96e`: 266+106=372/372; APK 17.830.483 bytes; SHA-256 `0d07bb2104e561ebea65d80f53e28b6d46a5d2026f8286be6c7db111f1f856d2`.
+- PR81 PBOX-5D #700 / SHA `654ffb2f6c15671c721fd6fcab3c4503a46be888`: 267+106=373/373; APK 17.830.478 bytes; SHA-256 `7bc42d73d3607091653c1bf05116f063930367884e2d05307cc5ab37031f618b`.
+- Todos os totais acima foram somados diretamente dos XMLs unitários e instrumentados; APK SHA-256 foi calculado do APK extraído do ZIP, não do ZIP.
+
+### PR81–PR86 em execução
+- PR81 PBOX-5D: gate #700 é integralmente verde 373/373 no SHA `654ffb2...`; o primeiro #698 falhou apenas por escape Kotlin inválido CRLF, corrigido antes dos gates #699/#700. PR81 permanece draft, sem merge.
+- PR82 PBOX-6H: #702 no SHA `6459784...` compilação SUCCESS; instrumentação secundária em andamento. #701 é run intermediário do SHA anterior.
+- PR83 PBOX-6I: #703 no SHA `7322393...` compilação SUCCESS; instrumentação em andamento.
+- PR84 ANDROID-INTEGRATION-3: #704 compilação SUCCESS; instrumentação em andamento.
+- PR85 ANDROID-INTEGRATION-4: #705 compilação SUCCESS; instrumentação em andamento.
+- PR86 PBOX-6J manifest: #706 compilação em andamento na última consulta.
+- Não declarar PR82–86 aprovadas até o gate do SHA atual concluir unit, instrumentação, APK, XML e SHA.
+
+### Segurança e plataforma
+- `minSdk 23`, `targetSdk 35`, `compileSdk 37` confirmados no branch integrado.
+- Manifest ainda contém uma ocorrência global `usesCleartextTraffic=true`. Não remover até migrar e testar RemoteControlClient e todos os endpoints legados; não criar listener adicional.
+- PBOX-6H é cliente mTLS, não servidor/listener. PBOX-6I/J definem recepção/manifest no lado Android, mas falta sender/servidor independente, provisioning/rotação de certificado, UI de consentimento/progresso e teste físico de rede.
+- SAF staging nunca apaga origem; cancelamento/integridade falha mantém staging parcial para inspeção; promoção apenas após SHA-256 correto.
+
+### DeX e métrica
+- PR75 DEX-MULTI-4G #675: 245 unit +105 instrumented =350/350; APK 17.814.107 bytes; SHA-256 `f5e51c439e1419c9448dfb93bd98f7449b3dbf3b77e655f57126891a9724976a`.
+- PR64/65/68/70 full gates validaram callback, foco, menu contextual e regressões de ponteiro em emulador; não substituem mouse/teclado físico.
+- Global Android permanece 62,25% até aprovação de matriz ponderada; DeX sem percentual próprio formal. Não converter número de PRs, commits ou testes em 90% funcional.
