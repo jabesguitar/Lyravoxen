@@ -448,6 +448,54 @@ var exactProfile = new SyncProfile
     var missingRevision = await SyncProfileStore.FindBestExactArrangementAsync(
         profileDirectory, "louvor exemplo|interprete", "arrangement-a", "");
     Check(missingRevision is null, "profile lookup fails closed when lyrics revision is missing");
+
+    var youtubeDraft = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = "louvor exemplo|interprete",
+        SourceVideoId = "abc123xyz00",
+        SourceDurationSeconds = 180.0,
+        LyricsRevision = "lyrics-youtube-v1",
+        Status = SyncProfileStatus.NeedsReview,
+        Confidence = 0.96,
+        Words = new List<WordCue>
+        {
+            new() { StartSeconds = 1.0, EndSeconds = 1.25, Text = "Jesus" },
+            new() { StartSeconds = 1.3, EndSeconds = 1.55, Text = "é" },
+            new() { StartSeconds = 1.6, EndSeconds = 1.95, Text = "fiel" }
+        }
+    };
+    Check(SyncProfileStore.CanValidateDraftForSourceVideo(
+              youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 180.0,
+              "lyrics-youtube-v1", 0.90, out _) &&
+          !SyncProfileStore.CanValidateDraftForSourceVideo(
+              youtubeDraft, "louvor exemplo|interprete", "different-video", 180.0,
+              "lyrics-youtube-v1", 0.90, out _) &&
+          !SyncProfileStore.CanValidateDraftForSourceVideo(
+              youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 181.0,
+              "lyrics-youtube-v1", 0.90, out _),
+        "YouTube profile: validation requires exact source ID and duration within 0.5s");
+    Check(SyncProfileStore.TryValidateDraftForSourceVideo(
+              youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 180.0,
+              "lyrics-youtube-v1", 0.90, out _) &&
+          youtubeDraft.Status == SyncProfileStatus.Validated,
+        "YouTube profile: operator approval validates the exact source-bound draft");
+    await SyncProfileStore.SaveAsync(profileDirectory, youtubeDraft);
+    var exactYouTubeProfile = await SyncProfileStore.FindBestExactSourceVideoAsync(
+        profileDirectory, "louvor exemplo|interprete", "abc123xyz00", 180.0, "lyrics-youtube-v1");
+    var wrongYouTubeProfile = await SyncProfileStore.FindBestExactSourceVideoAsync(
+        profileDirectory, "louvor exemplo|interprete", "different-video", 180.0, "lyrics-youtube-v1");
+    Check(exactYouTubeProfile?.ProfileId == youtubeDraft.ProfileId && wrongYouTubeProfile is null,
+        "YouTube profile lookup never falls back to title, artist or similar arrangement");
+    Check(ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
+              exactYouTubeProfile, "louvor exemplo|interprete", "abc123xyz00", 180.0,
+              "lyrics-youtube-v1", out var youtubePhraseCues) &&
+          youtubePhraseCues.Count > 0 &&
+          !ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
+              exactYouTubeProfile, "louvor exemplo|interprete", "different-video", 180.0,
+              "lyrics-youtube-v1", out _),
+        "YouTube profile applicator accepts only the same validated source ID and duration");
+
     Check(SyncProfileStore.BuildCompositionKey("Água Viva!", "Banda Exemplo") == "agua viva|banda exemplo", "composition identity normalizes accents and punctuation");
 }
 finally
