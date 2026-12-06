@@ -4945,3 +4945,13 @@ PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/31
 - Reports artifact id 15963960700; ZIP SHA-256 961f61ba4093a99f9b573bfba0ef6a56bc2093a56207b14b6781facc71e63526.
 - Manifest/build config inspected: minSdk=23, targetSdk=35; usesCleartextTraffic=true remains globally present and unchanged. This gate does not approve mTLS or PhoneBox transport.
 - PR69 still draft/open/unmerged. No physical Wi-Fi/TV test claimed. HTTP remains plaintext; only private IPv4 binding + bearer header/fragment token + bounded request handling were validated by CI.
+
+
+## PBOX-6C-E transfer integrity gate #680 — 05/12/2026 BRT
+
+- Run #680 / run_id 47594065201 / HEAD SHA 83f1ae1042c24d03bdc145b288ec063685751dfc — SUCCESS.
+- Unit XML: 239/239; connected instrumentation 114/114; total 353/353, failures=0, errors=0, skipped=0.
+- PhoneBoxTransferIntegrityVerifierTest passed all five cases: chunked SHA-256 verification, exact declared-size check, oversized payload rejection/locked failed state, short payload/hash mismatch rejection, and safe staging-name/traversal protection.
+- APK size 17,830,489 bytes; SHA-256 1191fd6d1eafbeb60462ffa974ee3255149c143cf3855486fb5ad61701f0a144.
+- This gate validates the streaming verifier and staging-name policy only. It does not yet create SAF staging documents, perform atomic promotion, transfer over mTLS, or delete any source. Originals remain untouched.
+- PR77 remains draft/open/unmerged.
