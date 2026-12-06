@@ -538,6 +538,10 @@ internal static class LyricsPreviewService
             FoundTrack = pick.Track,
             FoundArtist = pick.Artist,
             ArtistMatches = pick.ArtistOk,
+            MatchScore = pick.Score,
+            MatchMargin = margin,
+            CandidateCount = comparable.Count,
+            CatalogResults = best.Count,
             Preview = FirstLines(lines),
             Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
             PlainText = string.Join("\n", pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n')).Trim()
