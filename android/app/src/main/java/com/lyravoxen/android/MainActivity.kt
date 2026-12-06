@@ -2953,8 +2953,6 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 
 
 @Composable
-
-@Composable
 internal fun PhoneBoxExportProgressPanel(
     fileName: String,
     copiedBytes: Long,
