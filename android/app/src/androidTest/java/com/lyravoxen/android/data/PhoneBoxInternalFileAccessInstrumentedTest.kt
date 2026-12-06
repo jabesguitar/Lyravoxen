@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -60,6 +62,21 @@ class PhoneBoxInternalFileAccessInstrumentedTest {
 
             assertNull(PhoneBoxInternalFileAccess.createOpenIntent(context, catalog, "../outside.txt"))
             assertNull(PhoneBoxInternalFileAccess.createShareIntent(context, catalog, ".incoming.partial"))
+
+            // The provider XML must not expose sibling files elsewhere in filesDir.
+            val outside = File(context.filesDir, "phonebox-provider-scope-test.txt")
+            outside.writeText("must remain outside provider scope")
+            try {
+                runCatching {
+                    FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.phonebox.files",
+                        outside
+                    )
+                }.onSuccess { fail("FileProvider exposed a file outside filesDir/phonebox") }
+            } finally {
+                outside.delete()
+            }
         } finally {
             file.delete()
         }
