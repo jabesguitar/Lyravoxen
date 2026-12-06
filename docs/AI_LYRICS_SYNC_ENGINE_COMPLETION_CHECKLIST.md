@@ -12,21 +12,21 @@ This checklist is the calculation source for the engine's implementation percent
 | Offline/Hybrid/Online policy and local-first lyric discovery | 8 | 8 | Persisted mode and strict Offline path are implemented |
 | Persistent preparation cache and provenance | 8 | 8 | Atomic JSON cache keyed by video, mode and engine version |
 | Per-song status feed and Windows UI surfaces | 8 | 8 | Events feed Ao Vivo, Próxima Música and request-card refresh/state |
-| Local audio-content fingerprint | 12 | 7 | Decoded MP3/WAV fingerprint with gain normalization is persisted and used for local profile matching; tempo/key-invariant arrangement matching remains |
+| Local audio-content fingerprint | 12 | 8 | Decoded MP3/WAV fingerprint with RMS/gain normalization, file metadata invalidation and serialized worker is persisted and used for local profile matching; tempo/key-invariant arrangement matching remains |
 | Safe Validated profile application | 10 | 7 | Exact composition + local audio hash + lyrics revision + Validated + confidence gate; applies only when no existing cues would be overwritten |
-| Sung-word alignment | 20 | 6 | Whisper.net experimental token timestamps feed an ordered lyric-word matcher; drafts are saved as NeedsReview. True forced alignment against a supplied lyric and music-aware robustness remain |
+| Sung-word alignment | 20 | 8 | Whisper.net experimental token timestamps, ordered fuzzy word matching and NeedsReview draft persistence are implemented. True forced alignment against a supplied lyric and music-aware robustness remain |
 | Whisper model lifecycle manager | 7 | 7 | Explicit consent, byte/percent progress, cancellation, retry, pinned v4 source, exact size and SHA-256 verification |
 
 | All entry routes and remote/queue/history/library integration | 7 | 4 | Major Windows paths already route through preparation; complete route audit and local/remote parity remain |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 2 | Legacy cue projection adapter and exact local profile reuse exist; full word-cue playback clock integration remains |
-| Windows build, automated execution and acceptance matrix | 10 | 0 | Tests are added but no .NET build/test execution or Windows CI result is available |
-| **TOTAL** | **100** | **71** | **29 weighted points remain** |
+| Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, automated tests, portable ZIP and installer succeeded in CI run #1676; current code also passed build/tests in #1678, with latest fingerprint-worker commit #1679 still running. Two points reserved for manual live Windows/device acceptance |
+| **TOTAL** | **100** | **82** | **18 weighted points remain** |
 
 ## Current percentage
 
-- Implementation coverage: **71%**
-- Remaining implementation/validation work: **29%**
-- Windows build and test package: **0/10 points validated** (CI run #1660 was queued/in progress at this update; do not count until a final result is available)
+- Implementation coverage: **82%**
+- Remaining implementation/validation work: **18%**
+- Windows build, tests, portable ZIP and installer: **8/10 points**; run #1676 completed successfully. Latest commits continue through CI run #1679.
 - This is the weighted engine scope only, not the percentage of the entire Lyravoxen application.
 - Word-level draft timestamps are still not a validated forced alignment; all such profiles remain NeedsReview until reviewed and matched to an exact recording fingerprint.
 

@@ -146,3 +146,14 @@ Progresso ponderado atualizado: 66% implementado, 34% restante. Testes adicionad
 O download inicial do Whisper agora mostra percentual e MB baixados, permite cancelar e tentar novamente. O arquivo é baixado para temporário, verificado pelo tamanho e SHA-256 oficial, e só então instalado. Se for interrompido ou falhar, o arquivo parcial é descartado e a reprodução continua disponível.
 
 A instalação usa o artefato versionado do Whisper.net 1.9.1; não baixa modelos diferentes silenciosamente.
+
+
+## Atualização — proteção de cache e cancelamento
+
+- O fingerprint local é recalculado quando o arquivo muda de tamanho ou data de modificação.
+- Jobs de fingerprint são serializados para evitar sobrecarga de CPU e memória em PCs mais antigos.
+- Letras atuais da biblioteca, inclusive itens Offline, têm prioridade sobre cache remoto antigo.
+- Cancelar um pedido não cancela uma análise compartilhada por outra faixa/fila. Se o último solicitante cancelar antes de o trabalho começar, a tarefa sai da fila.
+- O histórico de estados mantém no máximo 250 faixas recentes.
+
+Progresso ponderado: 82% implementado; 18% restante.

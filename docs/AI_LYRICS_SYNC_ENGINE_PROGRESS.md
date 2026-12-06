@@ -476,3 +476,27 @@ Commit: `a9ecb44debd478f57c0ee83f654902690047c3f0`
 - GitHub Actions Windows build #1660 foi iniciado para o commit; resultado ainda estava em andamento na última consulta.
 
 Fonte do tamanho/hash: manifesto do modelo Whisper.net v4 no Hugging Face; detalhes registrados no checklist.
+
+
+## Lotes 12–14 — integridade do fingerprint, precedência Offline e cancelamento compartilhado (2026-12-06)
+
+Commits:
+- `dec3d4dea296a55ef1f5609734e26b45decc53e6` — invalidação do fingerprint quando o arquivo muda; build/test/portable/installer green.
+- `c7627cd76df656269022642109aa8139fce5a5a0` — letras atuais da biblioteca, inclusive itens offline, prevalecem sobre cache antigo.
+- `85ac179e5bd79accb1358b8be57acfe0664b8be0` — teste de cancelamento do último solicitante.
+- `17ff204432e17559afeb3107a1b94788833a21d5` — serialização de jobs pesados de fingerprint.
+
+Implementado:
+- Fingerprint salvo na biblioteca é invalidado se tamanho ou LastWriteTimeUtc do áudio mudar.
+- Fingerprint jobs são serializados por um semáforo global para evitar decodificação simultânea pesada em PCs antigos.
+- Letra atual salva na biblioteca tem precedência sobre cache remoto antigo, inclusive em item marcado Offline.
+- Consulta de perfil considera também mídia offline.
+- Coordenador mantém contagem de solicitantes: cancelar um solicitante não cancela tarefa compartilhada; quando o último solicitante sai antes do início, a tarefa é removida da fila e recebe estado Cancelled.
+- Feed limita retenção a 250 estados recentes.
+- Testes adicionais para invalidar fingerprint alterado, prioridade de letra Offline e cancelamento de tarefa sem solicitantes.
+
+Validação:
+- CI #1676 completou build, testes, pacote portátil e instalador com sucesso.
+- CI #1678 concluiu build e testes após o lote de cancelamento; empacotamento em andamento na última consulta.
+- CI #1679 verifica o commit mais recente que serializa fingerprint jobs.
+- Cobertura ponderada: **82% implementado; 18% restante**. Dois pontos da checklist ficam reservados para teste manual em PC Windows real e aceite do operador.

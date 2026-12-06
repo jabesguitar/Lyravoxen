@@ -156,3 +156,18 @@ Added `WhisperModelManager` for the pinned Whisper.net 1.9.1 base-model artifact
 - existing model is hash-checked before reuse; corrupt model is isolated.
 
 The Windows workflow now runs on pushes to this feature branch, in addition to its existing main/PR triggers. Run #1660 was started for this commit and was still in progress at handoff. No pass is claimed until the run finishes.
+
+
+## Batches 12–14 — fingerprint cache integrity, offline precedence and shared cancellation
+
+Commits:
+- `dec3d4dea296a55ef1f5609734e26b45decc53e6`
+- `c7627cd76df656269022642109aa8139fce5a5a0`
+- `85ac179e5bd79accb1358b8be57acfe0664b8be0`
+- `17ff204432e17559afeb3107a1b94788833a21d5`
+
+The local fingerprint cache now checks file length and last-write ticks before reuse and serializes fingerprint generation to one worker. Current local library lyrics, including Offline items, override stale discovery-cache results. The coordinator tracks waiter references: cancelling one waiter does not cancel shared work; a queued job is removed and marked Cancelled when its last waiter leaves before execution. Status history is bounded to 250 recent tracks.
+
+Regression cases cover fingerprint invalidation, offline library precedence, partial cancellation and last-waiter cancellation. CI #1676 passed build, tests, portable package and installer; #1678 passed build/tests after cancellation work; #1679 is validating the latest serialized fingerprint-worker commit.
+
+Weighted completion: 82%, 18% remaining. Manual Windows live/device acceptance is still reserved.

@@ -203,3 +203,12 @@ These results are saved only as `NeedsReview` profiles with lyrics revision and 
 The base model is downloaded from the versioned Whisper.net Hugging Face v4 artifact used by the pinned Whisper.net 1.9.1 downloader. The installer streams to a temporary file, reports percentage/bytes, accepts cancellation, cleans partial downloads, validates exact expected size and SHA-256, then atomically promotes the verified file. Existing model files are verified before reuse. UI exposes retry after a failed or cancelled download.
 
 Do not silently switch the model revision or accept a file whose size/hash differs from the pinned manifest.
+
+
+## Cache correctness and shared cancellation
+
+- A cached local audio fingerprint is valid only while the source file's size and last-write timestamp match the recorded metadata. Recompute when either changes.
+- Fingerprint generation is serialized to one worker to avoid multiple full-file decodes competing on older Windows PCs.
+- For Offline and Hybrid discovery, current lyrics already saved in the local library take precedence over an older preparation-cache entry. Offline library items are included.
+- A preparation job has waiter references. Cancelling one waiter leaves shared work active for other consumers. If the final waiter cancels while the job is still queued, remove it from the in-flight registry and publish Cancelled. Running shared jobs are allowed to finish rather than disrupting playback.
+- Status feed retains at most 250 recent track states.
