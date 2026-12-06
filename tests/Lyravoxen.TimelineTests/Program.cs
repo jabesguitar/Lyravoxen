@@ -1425,65 +1425,6 @@ finally
 }
 
 
-var evaluationRoot = Path.Combine(Path.GetTempPath(), "LyravoxenWhisperXEvaluation", Guid.NewGuid().ToString("N"));
-try
-{
-    Directory.CreateDirectory(evaluationRoot);
-    var pythonScript = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "tools",
-        "whisperx-aligner", "evaluate_alignment.py");
-    pythonScript = Path.GetFullPath(pythonScript);
-    if (File.Exists(pythonScript))
-    {
-        var fixturePath = Path.Combine(evaluationRoot, "synthetic.json");
-        var payload = """
-        {
-          "tolerance_ms": 150,
-          "reference": [
-            { "word": "glória", "start": 1.2, "end": 1.55 },
-            { "word": "a", "start": 1.6, "end": 1.7 },
-            { "word": "Deus", "start": 1.8, "end": 2.2 }
-          ],
-          "predicted": [
-            { "word": "Gloria", "start": 1.26, "end": 1.62 },
-            { "word": "Deus", "start": 1.9, "end": 2.25 }
-          ],
-          "resources": { "cpu_percent": 40, "ram_mb": 700, "elapsed_seconds": 12 }
-        }
-        """;
-        await File.WriteAllTextAsync(fixturePath, payload);
-        var evaluator = new ProcessStartInfo
-        {
-            FileName = "python",
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-        evaluator.ArgumentList.Add(pythonScript);
-        evaluator.ArgumentList.Add(fixturePath);
-        using var evaluatorProcess = Process.Start(evaluator);
-        if (evaluatorProcess is null)
-            throw new InvalidOperationException("Não foi possível iniciar o avaliador WhisperX.");
-        var evaluatorStdout = await evaluatorProcess.StandardOutput.ReadToEndAsync();
-        var evaluatorStderr = await evaluatorProcess.StandardError.ReadToEndAsync();
-        await evaluatorProcess.WaitForExitAsync();
-        Check(evaluatorProcess.ExitCode == 0 &&
-              evaluatorStdout.Contains("\"matched_words\": 2", StringComparison.Ordinal) &&
-              evaluatorStdout.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
-              evaluatorStdout.Contains("\"unmatched_predicted_words\": 0", StringComparison.Ordinal) &&
-              evaluatorStdout.Contains("\"median_absolute_midpoint_error_ms\": 70.0", StringComparison.Ordinal),
-              "WhisperX evaluation tool: synthetic deterministic metrics and CLI exit succeed; " + evaluatorStderr);
-    }
-    else
-    {
-        Check(false, "WhisperX evaluation tool is present beside the test project");
-    }
-}
-finally
-{
-    if (Directory.Exists(evaluationRoot)) Directory.Delete(evaluationRoot, recursive: true);
-}
-
 
 var evaluatorTestRoot = Path.Combine(Path.GetTempPath(), "LyravoxenWhisperXEval", Guid.NewGuid().ToString("N"));
 try
@@ -1558,6 +1499,81 @@ finally
 {
     if (Directory.Exists(evaluatorTestRoot))
         Directory.Delete(evaluatorTestRoot, recursive: true);
+}
+
+var evaluationRoot = Path.Combine(Path.GetTempPath(), "LyravoxenWhisperXEvaluation", Guid.NewGuid().ToString("N"));
+try
+{
+    Directory.CreateDirectory(evaluationRoot);
+    var pythonScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "evaluate_alignment.py");
+    var fixturePath = Path.Combine(evaluationRoot, "synthetic.json");
+    var payload = """
+    {
+      "tolerance_ms": 150,
+      "reference": [
+        { "word": "glória", "start": 1.2, "end": 1.55 },
+        { "word": "a", "start": 1.6, "end": 1.7 },
+        { "word": "Deus", "start": 1.8, "end": 2.2 }
+      ],
+      "predicted": [
+        { "word": "Gloria", "start": 1.26, "end": 1.62 },
+        { "word": "Deus", "start": 1.9, "end": 2.25 }
+      ],
+      "resources": { "cpu_percent": 40, "ram_mb": 700, "elapsed_seconds": 12 }
+    }
+    """;
+    await File.WriteAllTextAsync(fixturePath, payload);
+    var evaluator = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    evaluator.ArgumentList.Add(pythonScript);
+    evaluator.ArgumentList.Add(fixturePath);
+    using var evaluatorProcess = Process.Start(evaluator);
+    if (evaluatorProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar o avaliador WhisperX.");
+    var evaluatorStdoutTask = evaluatorProcess.StandardOutput.ReadToEndAsync();
+    var evaluatorStderrTask = evaluatorProcess.StandardError.ReadToEndAsync();
+    await evaluatorProcess.WaitForExitAsync();
+    var evaluatorStdout = await evaluatorStdoutTask;
+    var evaluatorStderr = await evaluatorStderrTask;
+    Check(evaluatorProcess.ExitCode == 0 &&
+          evaluatorStdout.Contains("\"matched_words\": 2", StringComparison.Ordinal) &&
+          evaluatorStdout.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
+          evaluatorStdout.Contains("\"unmatched_predicted_words\": 0", StringComparison.Ordinal) &&
+          evaluatorStdout.Contains("\"median_absolute_midpoint_error_ms\": 70.0", StringComparison.Ordinal),
+          "WhisperX evaluation tool: synthetic deterministic metrics and CLI exit succeed; " + evaluatorStderr);
+
+    foreach (var badTolerance in new[] { "-1", "NaN", "Infinity" })
+    {
+        var badFixture = Path.Combine(evaluationRoot, "invalid-" + badTolerance + ".json");
+        await File.WriteAllTextAsync(badFixture,
+            payload.Replace("\"tolerance_ms\": 150", "\"tolerance_ms\": " + badTolerance, StringComparison.Ordinal));
+        var badStart = new ProcessStartInfo
+        {
+            FileName = "python",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        badStart.ArgumentList.Add(pythonScript);
+        badStart.ArgumentList.Add(badFixture);
+        using var badProcess = Process.Start(badStart);
+        if (badProcess is null)
+            throw new InvalidOperationException("Não foi possível iniciar o teste de tolerância inválida.");
+        await badProcess.WaitForExitAsync();
+        Check(badProcess.ExitCode == 2, "WhisperX evaluator rejects invalid tolerance " + badTolerance);
+    }
+}
+finally
+{
+    if (Directory.Exists(evaluationRoot))
+        Directory.Delete(evaluationRoot, recursive: true);
 }
 
 Console.WriteLine("Todos os testes da linha do tempo, projeção, referências bíblicas, voz, cache de preparação e marcação por toque passaram.");
