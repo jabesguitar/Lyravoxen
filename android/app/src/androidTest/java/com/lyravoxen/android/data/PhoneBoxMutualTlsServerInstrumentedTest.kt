@@ -170,11 +170,20 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
     @Test fun listenerRequiresConsentBeforeCreatingAnyServerSocket() {
         val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
         val identity = provider.loadOrCreateIdentity(serverAlias)
+        val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
         val server = PhoneBoxMutualTlsServer(
-            socketFactory = provider.createPinnedServerSocketFactory(serverAlias, "a".repeat(64))
+            socketFactory = provider.createPinnedServerSocketFactory(
+                serverAlias,
+                clientIdentity.fingerprint,
+                clientIdentity.certificate.encoded
+            )
         )
         try {
-            server.acceptOne(PhoneBoxPeerEndpoint("192.168.1.20", 45678), "a".repeat(64), userConsented = false)
+            server.acceptOne(
+                PhoneBoxPeerEndpoint("192.168.1.20", 45678),
+                clientIdentity.fingerprint,
+                userConsented = false
+            )
             fail("Expected explicit consent requirement")
         } catch (_: IllegalStateException) {
             assertTrue(true)
