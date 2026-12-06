@@ -23,6 +23,7 @@ public sealed record WhisperXAlignmentResult(
     double LexicalCoverage, IReadOnlyList<WordCue> Words)
 {
     public WhisperXAlignmentResources? Resources { get; init; }
+    public string AlignmentModel { get; init; } = "";
 }
 
 /// <summary>
@@ -151,6 +152,7 @@ public static class WhisperXForcedAlignmentClient
             throw new InvalidDataException("O worker WhisperX não retornou um alinhamento válido.");
         var engine = root.TryGetProperty("engine", out var engineValue) ? engineValue.GetString() ?? "" : "";
         var language = root.TryGetProperty("language_code", out var languageValue) ? languageValue.GetString() ?? "" : "";
+        var alignmentModel = root.TryGetProperty("alignment_model", out var modelValue) ? modelValue.GetString() ?? "" : "";
         var duration = root.TryGetProperty("duration_seconds", out var durationValue) ? durationValue.GetDouble() : 0;
         if (engine.Length == 0 || language != "pt" || !double.IsFinite(duration) || duration <= 0)
             throw new InvalidDataException("Metadados de alinhamento WhisperX inválidos.");
@@ -212,7 +214,8 @@ public static class WhisperXForcedAlignmentClient
             throw new InvalidDataException("A timeline WhisperX foi rejeitada por ordem, duração ou sobreposição.");
         return new WhisperXAlignmentResult(engine, language, duration, lexicalCoverage, cues)
         {
-            Resources = resources
+            Resources = resources,
+            AlignmentModel = alignmentModel
         };
     }
 
