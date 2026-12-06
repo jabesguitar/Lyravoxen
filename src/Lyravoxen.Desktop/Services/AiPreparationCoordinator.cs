@@ -203,6 +203,7 @@ internal sealed class AiPreparationCoordinator
                     var libraryPreview = FindLocalLibraryLyrics(job);
                     if (libraryPreview is not null)
                     {
+                        Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var localProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
                         Publish(CreateStatus(job, AiPreparationStage.Ready, "Letra atual da biblioteca local prevaleceu sobre o cache."));
                         job.Completion.TrySetResult(libraryPreview with { SavedProfileCandidates = localProfiles.ToList() });

@@ -749,6 +749,35 @@ finally
     if (Directory.Exists(overrideCacheRoot)) Directory.Delete(overrideCacheRoot, recursive: true);
 }
 
+var lifecycleCacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenLifecycleCache", Guid.NewGuid().ToString("N"));
+try
+{
+    var lifecycleCache = new PreparationResultCache(lifecycleCacheRoot, "lifecycle-engine");
+    var lifecycleStages = new System.Collections.Concurrent.ConcurrentQueue<AiPreparationStage>();
+    var lifecycleCoordinator = new AiPreparationCoordinator(
+        1,
+        (videoId, _) => Task.FromResult(new LyricsPreview
+        {
+            Availability = LyricsAvailability.PlainOnly,
+            PlainText = "Letra para revisão"
+        }),
+        cache: lifecycleCache);
+    lifecycleCoordinator.StatusChanged += (_, args) => lifecycleStages.Enqueue(args.Status.Stage);
+    var lifecycleResult = await lifecycleCoordinator.PrepareLyricsAsync(
+        "lifecycle-video", noLibrary, mode: AiPreparationMode.Hybrid);
+    Check(lifecycleResult.Availability == LyricsAvailability.PlainOnly &&
+          lifecycleStages.Contains(AiPreparationStage.Identifying) &&
+          lifecycleStages.Contains(AiPreparationStage.LookingUpProfile) &&
+          lifecycleStages.Contains(AiPreparationStage.FindingLyrics) &&
+          lifecycleStages.Contains(AiPreparationStage.Saving) &&
+          lifecycleStages.Contains(AiPreparationStage.NeedsReview),
+          "coordenador: publica etapas reais de identificação, perfil, letra, cache e revisão");
+}
+finally
+{
+    if (Directory.Exists(lifecycleCacheRoot)) Directory.Delete(lifecycleCacheRoot, recursive: true);
+}
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {
