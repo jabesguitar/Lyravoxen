@@ -914,3 +914,30 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 4. Obter CI exata para PR63 e PR73; corrigir qualquer compile/test e auditar XML/APK.
 5. Manter PR111 como funcional validado no emulador; testar sharesheet/open-with em aparelho físico.
 6. Atualizar retomada, memória, fila, métrica, build index, roadmap e comando de retomada após cada gate.
+
+## CHECKPOINT — 06/12/2026 — AndroidKeyStore certificate-profile experiment opened
+
+### Evidence from software-key and default-manager controls
+- PR109 run 47611509126: 434 tests, 4 inherited AndroidKeyStore failures; all four software PKCS#12 tests passed (server-auth and mTLS, TLS1.2/TLS1.3).
+- PR110 run 47611513022: 436 tests, 4 inherited AndroidKeyStore failures; all four software PKCS#12 tests passed, including pinned alias manager and mTLS TLS1.2/TLS1.3.
+- PR112 run 47611735843: 438 tests, 6 failures; two new tests using platform default AndroidKeyStore KeyManagerFactory without PhoneBoxPinnedAliasKeyManager and without client-auth failed TLS1.2/TLS1.3. Therefore the custom alias wrapper is not the root cause.
+- PR112 added AndroidKeyStore RSA server-auth tests with certificate profile trace. Code SHA 23329dcb99d1abf5bd4619b5040e96bc9113d662, run 47612422706; compile SUCCESS, instrumentation IN_PROGRESS at last check. RSA result not yet known.
+- Official Android documentation states AndroidKeyStore keys remain non-exportable and their attached certificate can be replaced with a CA-signed certificate using KeyStore.setKeyEntry. This motivates PR113; see https://developer.android.com/privacy-and-security/keystore#generate-new-private-or-secret-key.
+
+### PR113 — issued certificate on AndroidKeyStore key
+- Branch feature/android-phonebox-mtls-keystore-issued-certificate-control; draft PR https://github.com/jabesguitar/Lyravoxen/pull/113.
+- Test-only BouncyCastle 1.87 dependency is androidTestImplementation only; not packaged in production APK.
+- Test generates a temporary CA in memory, issues a leaf certificate for the AndroidKeyStore public key with digitalSignature, serverAuth/clientAuth EKUs, SAN localhost/127.0.0.1, then calls setKeyEntry with the same AndroidKeyStore private-key object and alias plus leaf+CA chain.
+- Reload asserts the private key remains non-exportable (getEncoded()==null), public key is unchanged, and certificate chain is replaced; then raw TLS1.2/TLS1.3 server-auth handshakes run with exact SHA-256 leaf pinning.
+- Code SHA 16d1b792968e2b59c55288779b0c5e80fbe9b4e7; CI runs 47612806102 and 47612806123, with #47612806123 being the Android build/test workflow; both IN_PROGRESS at last check. Do not claim a result until exact-head XML.
+- No production TLS behavior changed; this is a diagnostic branch.
+
+### Other current work
+- PR111 PhoneBox Open/Share had 436/436 success on code SHA 638d58f3814152bbd204669734ad1a4abcfcad20, run 47611372131, APK SHA-256 b9727c45696fc315c961123689a897815782f74adf7d4d02626e50301d0fcb8b. Follow-up test commit 83fb987746e84c08322165ef9783404abe2a5fb9 adds rejection of files outside filesDir/phonebox; run 47612634541 is pending.
+- PR92 latest DeX taskbar code SHA b0524a11bc2b9cff55be0af549d78fda1c4f04ed, run 47603894118 SUCCESS, 343/343; context-menu action opens Letras callback exactly once; APK SHA-256 c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26.
+- PR63 same-display-ID Activity generation guard code SHA 21cd8046b23ef12da72044f54718461cb7c163f7; tests added but exact CI not yet surfaced.
+- PR73 primary/secondary mouse input test code SHA e77e984be0674895a0711fba7d19e906fa00ac50; exact CI not yet surfaced.
+
+### Metric / safety
+- Official global remains 62,25%; no new functional weight credit. Target 90%, arithmetic gap 27,75 p.p.; do not invent points.
+- No merge; do not touch main or Windows. Android-only, minSdk 23, lightweight production dependencies, test-only BouncyCastle.
