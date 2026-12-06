@@ -50,3 +50,9 @@ PR #113 is draft. Exact-head CI, XML and APK are pending. No production code or 
 - Every matrix case now records private-key implementation class/format, SSLContext provider, alias/key/chain callbacks, and performs direct SHA256withECDSA plus NONEwithECDSA sign/verify probes before the TLS handshake.
 - This tests whether Conscrypt is invoking a raw-digest AndroidKeyStore operation that the current key authorization profile does not permit, and records the provider identity. Software PKCS#12 controls in the same test run pass, while all previous AndroidKeyStore variants failed.
 - No production code or TLS policy changed. Await exact-head CI.
+
+
+## Minimal production profile check — 2026-12-06
+- Follow-up test commit `ab57730c50b7da2fd99a81932f458b5395b17e0d` adds TLS1.2 and TLS1.3 server-auth tests using exactly `DIGEST_NONE + DIGEST_SHA256`, matching the production KeyGenParameterSpec (PURPOSE_SIGN only).
+- Any matrix profile containing DIGEST_NONE now asserts the direct `NONEwithECDSA` sign/verify probe succeeds before attempting TLS. This ensures the test cannot pass merely because TLS selected an unrelated code path.
+- Await fresh Android CI before considering the minimal profile validated.
