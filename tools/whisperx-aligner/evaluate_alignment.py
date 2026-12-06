@@ -170,6 +170,7 @@ def main():
         matched_pred = {j for _, j in pairs}
         errors = []
         start_errors, end_errors, midpoint_errors = [], [], []
+        grouped_errors = defaultdict(lambda: {"start": [], "end": [], "midpoint": []})
         for i, j in pairs:
             start_error = (pred[j]["start"] - ref[i]["start"]) * 1000
             end_error = (pred[j]["end"] - ref[i]["end"]) * 1000
@@ -180,6 +181,10 @@ def main():
             start_errors.append(abs(start_error))
             end_errors.append(abs(end_error))
             midpoint_errors.append(midpoint_error)
+            group_error = grouped_errors[identity_key(ref[i])]
+            group_error["start"].append(abs(start_error))
+            group_error["end"].append(abs(end_error))
+            group_error["midpoint"].append(midpoint_error)
             errors.append({
                 "reference_index": i,
                 "predicted_index": j,
@@ -189,6 +194,16 @@ def main():
                 "end_error_ms": round(end_error, 2),
                 "midpoint_abs_error_ms": round(midpoint_error, 2)
             })
+
+        for group in groups:
+            key = tuple(group["identity"].get(field) or "" for field in IDENTITY_FIELDS)
+            values = grouped_errors.get(key, {"start": [], "end": [], "midpoint": []})
+            group["metrics"] = {
+                "start": summarize(values["start"]),
+                "end": summarize(values["end"]),
+                "midpoint": summarize(values["midpoint"]),
+                "within_tolerance_words": sum(value <= tolerance for value in values["midpoint"])
+            }
 
         report = {
             "status": "measured" if errors else "no_matches",
