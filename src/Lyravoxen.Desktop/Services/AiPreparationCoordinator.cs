@@ -96,7 +96,7 @@ internal sealed class AiPreparationCoordinator
                     Force = force,
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
-                _inFlight.Add(key, job);
+                _inFlight.Add(jobKey, job);
                 Enqueue(job);
                 sharedTask = job.Completion.Task;
             }
