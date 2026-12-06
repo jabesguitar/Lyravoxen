@@ -1490,6 +1490,19 @@ public partial class MainWindow : Window
             {
                 PublishLiveAiStatus(AiPreparationStage.SavingProfile,
                     "Salvando rascunho de sincronização por palavra para revisão.");
+                var arrangementFingerprint = "";
+                try
+                {
+                    var previousAudioHash = _currentVideo.AudioContentHash;
+                    arrangementFingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(_currentVideo);
+                    if (!string.Equals(previousAudioHash, arrangementFingerprint, StringComparison.Ordinal))
+                        SaveLibrary();
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("[IA word cues] Não foi possível anexar fingerprint do áudio local; rascunho continuará sem identidade exata.", ex);
+                }
+
                 var compositionKey = SyncProfileStore.BuildCompositionKey(
                     MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
                 var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
@@ -1498,10 +1511,12 @@ public partial class MainWindow : Window
                     var draftProfile = new SyncProfile
                     {
                         CompositionKey = compositionKey,
-                        ArrangementFingerprint = "",
+                        ArrangementFingerprint = arrangementFingerprint,
                         LyricsRevision = lyricsRevision,
                         EngineVersion = "whisper.net-1.9.1-token-timestamps",
-                        ReferenceDescription = "Rascunho ASR com timestamps experimentais por token; fingerprint de arranjo pendente e revisão humana obrigatória.",
+                        ReferenceDescription = string.IsNullOrWhiteSpace(arrangementFingerprint)
+                            ? "Rascunho ASR com timestamps experimentais por token; fingerprint local indisponível e revisão humana obrigatória."
+                            : "Rascunho ASR com fingerprint SHA-256 do áudio local; identidade exata do arquivo, não invariável a transposição/andamento; revisão humana obrigatória.",
                         Status = SyncProfileStatus.NeedsReview,
                         Confidence = _manualDraftWordAlignmentCount == 0 ? 0 :
                             _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount,
@@ -1516,7 +1531,9 @@ public partial class MainWindow : Window
                     {
                         await SyncProfileStore.SaveAsync(draftProfile);
                         PublishLiveAiStatus(AiPreparationStage.NeedsReview,
-                            "Rascunho por palavra salvo; fingerprint de arranjo e revisão humana ainda pendentes.");
+                            string.IsNullOrWhiteSpace(arrangementFingerprint)
+                                ? "Rascunho por palavra salvo; fingerprint local pendente."
+                                : "Rascunho por palavra salvo com fingerprint exato do áudio local; revisão humana obrigatória.");
                         AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count + " palavras.");
                     }
                     catch (Exception ex)

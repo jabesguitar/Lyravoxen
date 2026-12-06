@@ -24,6 +24,34 @@ public static class LocalAudioFingerprintService
         return info.Length == cachedLength && info.LastWriteTimeUtc.Ticks == cachedLastWriteUtcTicks;
     }
 
+    public static async Task<string> EnsureFingerprintAsync(
+        LibraryVideo video, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        if (string.IsNullOrWhiteSpace(video.LocalPath)) return video.AudioContentHash ?? "";
+        if (!File.Exists(video.LocalPath))
+            throw new FileNotFoundException("Arquivo de áudio local não encontrado.", video.LocalPath);
+
+        if (IsCacheValid(video.LocalPath, video.AudioContentHash,
+            video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks))
+            return video.AudioContentHash;
+
+        var before = new FileInfo(video.LocalPath);
+        var beforeLength = before.Length;
+        var beforeLastWriteTicks = before.LastWriteTimeUtc.Ticks;
+        var fingerprint = await CreateAsync(video.LocalPath,
+            string.IsNullOrWhiteSpace(video.TrackName) ? video.Title ?? "" : video.TrackName,
+            video.Artist ?? "", video.Composer ?? "", cancellationToken).ConfigureAwait(false);
+        var after = new FileInfo(video.LocalPath);
+        if (after.Length != beforeLength || after.LastWriteTimeUtc.Ticks != beforeLastWriteTicks)
+            throw new IOException("O arquivo de áudio foi alterado durante o cálculo do fingerprint; tente novamente.");
+
+        video.AudioContentHash = fingerprint.AudioContentHash;
+        video.AudioContentHashFileLength = beforeLength;
+        video.AudioContentHashLastWriteUtcTicks = beforeLastWriteTicks;
+        return video.AudioContentHash;
+    }
+
     public static async Task<MusicFingerprint> CreateAsync(
         string audioPath, string trackTitle = "", string artist = "", string composer = "",
         CancellationToken cancellationToken = default)

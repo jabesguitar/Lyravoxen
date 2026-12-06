@@ -217,21 +217,10 @@ public partial class MainWindow
         {
             _activeWordCues = Array.Empty<WordCue>();
             PublishLiveAiStatus(AiPreparationStage.Identifying, "Identificando gravação local...");
-            var audioHash = video.AudioContentHash;
-            if (!string.IsNullOrWhiteSpace(video.LocalPath) &&
-                !LocalAudioFingerprintService.IsCacheValid(
-                    video.LocalPath, audioHash, video.AudioContentHashFileLength,
-                    video.AudioContentHashLastWriteUtcTicks))
-            {
-                var fingerprint = await LocalAudioFingerprintService.CreateAsync(
-                    video.LocalPath, track, video.Artist, video.Composer);
-                audioHash = fingerprint.AudioContentHash;
-                var fileInfo = new FileInfo(video.LocalPath);
-                video.AudioContentHash = audioHash;
-                video.AudioContentHashFileLength = fileInfo.Length;
-                video.AudioContentHashLastWriteUtcTicks = fileInfo.LastWriteTimeUtc.Ticks;
+            var previousAudioHash = video.AudioContentHash;
+            var audioHash = await LocalAudioFingerprintService.EnsureFingerprintAsync(video);
+            if (!string.Equals(previousAudioHash, audioHash, StringComparison.Ordinal))
                 SaveLibrary();
-            }
 
             PublishLiveAiStatus(AiPreparationStage.LookingUpProfile, "Consultando perfis validados da gravação local...");
             var candidates = await SyncProfileStore.FindCandidatesAsync(

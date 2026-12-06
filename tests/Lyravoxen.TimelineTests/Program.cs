@@ -606,6 +606,15 @@ try
           "fingerprint local: áudio diferente gera identidade diferente");
     Check(fpA.DurationSeconds > 1.9 && fpA.DurationSeconds < 2.1,
           "fingerprint local: preserva duração aproximada");
+    var fingerprintLibraryVideo = new LibraryVideo
+    {
+        IsOffline = true, LocalPath = toneA, TrackName = "Teste", Artist = "Artista"
+    };
+    var ensuredHash = await LocalAudioFingerprintService.EnsureFingerprintAsync(fingerprintLibraryVideo);
+    Check(ensuredHash == fpA.AudioContentHash &&
+          fingerprintLibraryVideo.AudioContentHashFileLength == new FileInfo(toneA).Length &&
+          fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(toneA).LastWriteTimeUtc.Ticks,
+          "fingerprint local: grava hash e metadados no registro da biblioteca");
 }
 finally
 {
