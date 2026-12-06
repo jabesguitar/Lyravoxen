@@ -94,3 +94,8 @@ Os quatro runs falharam após o publish da aplicação, na etapa de testes: #173
 ## CI #1739 — regressão de retenção corrigida
 
 Run 47684066288 (#1739) validou com sucesso Restore, Windows publish, `Test cue timeline`, pacote portátil ZIP e uploads do executável e ZIP. O teste de retenção passou com limite de 200 entradas. Inno Setup foi instalado; no último acompanhamento, a etapa Build Windows installer ainda estava em andamento, portanto o resultado terminal/artefato do instalador não está confirmado. O percentual funcional permanece **87/100**; corrigir a regressão e passar CI valida estabilidade, não acrescenta escopo funcional.
+
+
+## CI #1739 — resultado final (2026-12-06)
+
+Run `47684066288` concluído com `success`. Windows Restore, publish/build, suíte `Test cue timeline`, pacote ZIP portátil, upload do executável, upload do ZIP, instalação do Inno Setup, geração do instalador Windows e upload do instalador passaram. A regressão de retenção do status feed em 200 entradas está validada. O percentual funcional permanece **87/100 (13 pontos restantes)**: correção de regressão e validação CI não acrescentam pontos funcionais. Aceite manual em PC/projeção continua pendente.
