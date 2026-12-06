@@ -120,3 +120,6 @@ FIM DO COMANDO.
 ## Retificação CI #1919
 
 Run #1919 / `47690435999` terminou `completed / success` em todas as etapas, inclusive installer upload. Artefatos: app `16005410631`, ZIP `16004816769`, installer `16004882335`. Não há precisão musical real comprovada; checklist fica 92/100.
+
+## Continuação dos Lotes 36–40
+O avaliador agora agrupa por section_id/occurrence_id/layer, calcula mediana/P95 de erro absoluto de início/fim/ponto médio e identifica grupos extras. Scripts `tools/whisperx-aligner/prepare_whisperx_pt.ps1` e `verify_model.py` automatizam setup CPU e verificação offline. Testes incluem refrão repetido e backing vocal. CI #1961 / Run `47691882283` no commit `c775c675306ec2b6608397dc27c2e7b5a62f7ccc` precisa de confirmação terminal. Pontuação permanece 92/100; não simular áudio real ou aceite físico.
