@@ -93,7 +93,7 @@ internal sealed class PreparationResultCache
                 CreatedAt = entry.PreviewCreatedAt,
                 PlainText = entry.PlainText,
                 Preview = entry.Preview,
-                Cues = entry.Cues.ToList(),
+                Cues = (entry.Cues ?? new List<LyricCue>()).ToList(),
                 ArtistMatches = entry.ArtistMatches
             };
         }

@@ -575,6 +575,11 @@ validatedProfile.Status = SyncProfileStatus.NeedsReview;
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: rejeita perfil que exige revisão");
+validatedProfile.Status = SyncProfileStatus.Validated;
+validatedProfile.Confidence = 0.89;
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: rejeita confiança abaixo do limite seguro");
 
 Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\r\\nlinha 2") ==
       SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2"),
@@ -603,6 +608,17 @@ try
           cacheHit.GuessTrack == "Canção de teste" && cacheHit.GuessArtist == "Artista" &&
           cacheHit.Cues.Count == 1 && cacheHit.Cues[0].Seconds == 12.5,
           "cache persistente: restaura texto e tempos");
+
+    var cachePath = Path.Combine(cacheRoot, PreparationResultCache.BuildKey(
+        "abcdefghijk", AiPreparationMode.Hybrid, "test-engine/1") + ".prep.json");
+    await File.WriteAllTextAsync(cachePath, "{broken-json");
+    Check(await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Hybrid) is null,
+          "cache persistente: ignora arquivo JSON danificado sem interromper a reprodução");
+
+    var expiredCache = new PreparationResultCache(cacheRoot, "expired-engine", TimeSpan.Zero);
+    await expiredCache.SaveAsync("expired-video", AiPreparationMode.Hybrid, cacheResult, "test");
+    Check(await expiredCache.TryGetAsync("expired-video", AiPreparationMode.Hybrid) is null,
+          "cache persistente: rejeita entrada expirada");
 
     Check(await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Offline) is null,
           "cache persistente: modo Offline não reutiliza resultado Híbrido");

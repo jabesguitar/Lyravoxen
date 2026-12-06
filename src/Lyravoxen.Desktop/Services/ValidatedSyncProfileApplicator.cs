@@ -20,7 +20,8 @@ public static class ValidatedSyncProfileApplicator
         if (profile is null ||
             profile.Status != SyncProfileStatus.Validated ||
             !double.IsFinite(profile.Confidence) ||
-            profile.Confidence < minimumConfidence ||
+            profile.Confidence < minimumConfidence || profile.Confidence > 1 ||
+            !double.IsFinite(minimumConfidence) || minimumConfidence < 0 || minimumConfidence > 1 ||
             string.IsNullOrWhiteSpace(arrangementFingerprint) ||
             string.IsNullOrWhiteSpace(lyricsRevision))
             return false;
