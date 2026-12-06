@@ -1410,3 +1410,13 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 ### Métrica
 - Global permanece **62,25%**. Não há peso funcional novo pré-registrado no ledger para PR83/86/89/92; portanto estes gates não recebem pontos automaticamente. O alvo 90% permanece meta do usuário, não status comprovado.
 - Próxima sequência: concluir CI #47602089442 e #47602600876; auditar XMLs/APKs; depois avançar a integração de UI de transferência/consentimento e homologação física sem quebrar fail-closed.
+
+
+## ADITIVO DE AUDITORIA — 06/12/2026 — PR69 web receiver e PBOX-6I
+
+- PR69 `PBOX-6C-C` head `83c3ecc63782cb2531df74f3efc9ffdecfdb676b`, run `47594171812` (workflow run number 683) SUCCESS; XMLs: 230 unitários em 45 suítes +114 instrumentados = **344/344**, zero failures/errors/skipped. APK artifact `15964456587`; app-debug.apk 17.830.486 bytes; SHA-256 `d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698`. PR description atualizada com auditoria.
+- Limite de escopo: PR69 é o espelhamento web opt-in Smart TV/TV Box, NÃO o protocolo PhoneBox mTLS de transferência de arquivos. HTTP permanece plaintext conforme documentado; não declarar segurança equivalente ao mTLS.
+- PR83 PBOX-6I run `47596949940` SUCCESS: 286 unitários +106 instrumentados =392/392, APK hash já registrado; implementação de stream bounded + staging SAF validada em CI/emulador.
+- PR86 PBOX-6J commit `fac86eaa1a49799f0b430a81597ad612f9cc1571`, run `47602600876` ainda IN_PROGRESS na última consulta; inclui dois novos casos negativos de manifesto (message type e limite negativo).
+- PR89 PBOX-6L commit `3c6f838cd3f1fcb00a4d47b00f2c61096941cc24`, run `47602089442` ainda IN_PROGRESS na última consulta; compilação principal passou, instrumentação pendente; não declarar handshake corrigido.
+- Percentual global permanece 62,25%; não atribuir crédito automático a PRs/CI sem peso funcional pré-registrado no ledger.
