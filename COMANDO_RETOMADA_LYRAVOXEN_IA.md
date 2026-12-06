@@ -141,3 +141,6 @@ Modelo alinhamento pt fixado em `jonatasgrosman/wav2vec2-large-xlsr-53-portugues
 
 ## Lote 51
 O worker informa `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; cliente C# valida ID, SyncProfile persiste `AlignmentModel`, MainWindow grava e loga. Testes cobrem modelo correto, rejeição de modelo inesperado e round-trip. CI #2069 / `47693779897` em andamento. Sem áudio real, 92/100.
+
+## Lote 52
+O runner em lote exige manifesto offline verificado e valida que idioma=pt, device=cpu, modelo fixado e caminho do cache correspondam ao usado. SyncProfile também guarda AlignmentModel. CI #2080 passou Build/Test; #2083 valida caminho do modelo. Sem áudio real, 92/100.
