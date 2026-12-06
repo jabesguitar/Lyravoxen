@@ -2935,3 +2935,11 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - PR95 head `b6bfccd167f0023dbc50698b06d8951aa161ee3b`, run `47604837565`: Kotlin/main + unit compilation SUCCESS; instrumentação secundária IN_PROGRESS.
 - PR96 head `409ea0bd84507465ae2591a3d9e53bda7a848dab`, run `47604846329`: Kotlin/main + unit compilation SUCCESS; instrumentação secundária IN_PROGRESS.
 - PR89 expanded mTLS diagnostics head `062632b8bc688f775d65b62a0629364717d2fb1f`, run `47604986549`: Gradle setup complete; main/Kotlin compilation IN_PROGRESS. No new handshake result yet.
+
+
+## PBOX-6O — destino interno PhoneBox Lite implementado em PR draft — 06/12/2026
+- PR97 https://github.com/jabesguitar/Lyravoxen/pull/97, branch `feature/android-phonebox-pbox6o-internal-receive`, head `da4b0c2a31f55243156ad4b867b196fcbb5cf977`, run `47605438893` IN_PROGRESS.
+- Implementa destino interno exato `phonebox-internal://default`, autorização fail-closed, contrato comum de staging SAF/interno, provider app-private com canonical path, controle de URI criado/aberto uma vez, bloqueio de traversal/overwrite, staging oculto e promoção após SHA-256.
+- Cota Lite: preserva 512 MiB livres, volume cap 20% e import individual máximo 512 MiB.
+- Testes cobrem marker, path traversal, URI externo, single-open, quota, promoção e receipt positivo do receiver.
+- Conteúdo interno ainda não tem file browser UI, ações de rename/delete e política de limpeza/retention; não anunciar como experiência completa até esses lotes e CI/hardware.
