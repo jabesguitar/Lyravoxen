@@ -536,3 +536,6 @@ Avaliador agora agrupa por seção/ocorrência/camada e mede erros absolutos de 
 
 ## Lotes 41–43 — telemetria de recursos
 Worker devolve elapsed, CPU média aproximada e RSS RAM ao final; C# mantém em Resources e valida finitude/não negatividade. psutil incluído no setup. Testes sintéticos cobrem parsing e rejeição de recurso negativo. RAM não é peak; campos nulos = não medido. Aguardar CI #1973 / `47692071078`. Sem áudio real: 92/100.
+
+## Lotes 44–45 — telemetria persistida
+O resultado WhisperX já era usado para substituir timestamps no rascunho, mas CPU/RAM/tempo não eram guardados. Agora SyncProfile armazena os três campos opcionais, MainWindow preenche ao salvar NeedsReview e loga resumo; teste cobre round-trip JSON. Run #1988 / `47692337700` aguarda conclusão. RAM é RSS final, não pico. Peso 92/100 até áudio real e aceite físico.
