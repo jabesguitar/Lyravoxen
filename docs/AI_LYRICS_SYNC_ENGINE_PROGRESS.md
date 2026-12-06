@@ -323,3 +323,15 @@ Validação: conferência estática dos arquivos e XAML; build e execução dos 
 - A identidade da fila combina modo + ID do vídeo. Assim, trabalhos Offline não se juntam a trabalhos Híbridos/Online, mesmo que a mesma faixa seja solicitada em paralelo.
 - O Online usa um método dedicado que consulta metadados e catálogo externo diretamente; o Híbrido usa a rotina local-primeiro; o Offline usa somente cache/biblioteca local.
 - A revisão final detectou que a remoção de jobs concluídos ainda usava a chave antiga (somente ID). Corrigido para remover pela chave composta modo+vídeo (`07207eed20701edacf7f88bea998d472ffb4cb39`), evitando retenção de jobs após a conclusão.
+
+
+### Offline manual lookup and cache refinements
+
+- The manual `Buscar letra` action now searches saved local lyrics when Offline is selected; it does not invoke online catalog APIs.
+- Remote next-song name lookup also stays local in Offline mode.
+- Added local title/artist search over saved library lyrics and regression tests for hit/miss behavior.
+- Explicit user-triggered actions labeled online (such as the compact panel's `Buscar online` and external-source lookup) remain online actions; the Offline selector governs automatic preparation and the `Buscar letra` path, not an explicit opt-in to external browsing.
+- Offline misses expire after 15 seconds so newly saved lyrics can become visible without restarting the app. Hybrid ignores OfflineNotFound cache entries and can still fall back to online sources.
+- Persisted mode values are validated; corrupt/unknown values safely fall back to Hybrid.
+
+Commits: `233b36c9184de2ca584fa61c4df061b6e0da37dc` (offline title/artist search), `0bcaafbb8eac434b1ed760d632d37ce421da9ced` (manual search offline path), `fb44d85e98454ddaea1bd37ed3226d36529c43da` (remote name lookup), `6c403779cb0d498aa8e21e5802572007f3868dbb` (offline search tests), `130aaeadcb14692589bfb81b586e2908cc661929` (help clarification), `44389079d0a1870180f65183bf313dc91414ad1e` (offline cache expiry), `38bd3c686da774e9ead5ab622035d0f9d90b0cee` (mode enum validation).
