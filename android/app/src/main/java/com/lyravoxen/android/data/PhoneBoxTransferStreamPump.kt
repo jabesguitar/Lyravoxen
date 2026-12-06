@@ -47,7 +47,7 @@ internal class PhoneBoxTransferStreamPump(
  * The peer pin must match the grant; the connection is always closed when the receive ends.
  */
 internal class PhoneBoxTransferReceiver(
-    private val exporter: PhoneBoxSafStagingExporter,
+    private val exporter: PhoneBoxTransferStagingExporter,
     private val pump: PhoneBoxTransferStreamPump = PhoneBoxTransferStreamPump()
 ) {
     fun receiveFromPeer(
