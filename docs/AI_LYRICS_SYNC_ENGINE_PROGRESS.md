@@ -966,3 +966,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - CI #2038 / `47693326691`, #2039 / `47693331343` e #2041 / `47693349412`: Build/Test cue timeline passaram com modelo pt fixado; empacotamento/installer em andamento.
 - CI #2050 / `47693476928` valida a última atualização de CLI do manifesto do modelo; confirmar conclusão.
 - O avaliador sintético, o worker fake e o CI não substituem gravações autorizadas. Pontuação ponderada permanece 92/100.
+
+## Lote 51 — identidade do modelo preservada por perfil (2026-12-06)
+
+- Worker inclui `alignment_model` no protocolo com o ID exato `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Cliente C# lê o ID e rejeita um modelo não aprovado; respostas antigas sem o campo continuam compatíveis com string vazia, mas não são consideradas evidência de modelo fixado.
+- `SyncProfile.AlignmentModel` persiste o identificador exato junto de CPU/RSS/duração e palavras; MainWindow preenche ao salvar NeedsReview e registra no log.
+- Testes verificam parse do ID, rejeição de modelo inesperado e persistência round-trip no perfil.
+- CI #2069 / Run `47693779897` foi iniciado para o commit de validação do modelo; aguardar Build/Test cue timeline e installer.
+- Sem execução de áudio cantado real; checklist continua 92/100.
