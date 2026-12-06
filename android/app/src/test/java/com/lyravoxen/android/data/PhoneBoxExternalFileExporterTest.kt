@@ -82,13 +82,34 @@ class PhoneBoxExternalFileExporterTest {
         val result = exporter(root, provider, maxBytes = 200_000L).exportManagedFile(
             sourceName = source.name,
             destinationTreeUri = "content://selected/tree",
-            isCancelled = { ++cancellationChecks > 1 }
+            isCancelled = { ++cancellationChecks > 7 }
         )
 
         assertTrue(result is PhoneBoxStagingOutcome.Cancelled)
         assertTrue(provider.createdName?.endsWith(".partial") == true)
         assertNull(provider.promotedName)
         assertEquals(32 * 1024, provider.output.size())
+        assertArrayEquals(payload, source.readBytes())
+    }
+
+    @Test
+    fun cancelledDuringPreflightHashDoesNotCreateSafStagingDocument() {
+        val root = temporaryFolder.newFolder("phonebox-preflight-cancel")
+        val payload = ByteArray(96 * 1024) { (it % 233).toByte() }
+        val source = File(root, "large-audio.bin").apply { writeBytes(payload) }
+        val provider = MemoryDocumentProvider()
+        var cancellationChecks = 0
+
+        val result = exporter(root, provider).exportManagedFile(
+            sourceName = source.name,
+            destinationTreeUri = "content://selected/tree",
+            isCancelled = { ++cancellationChecks > 1 }
+        )
+
+        assertEquals(PhoneBoxStagingOutcome.PreflightCancelled, result)
+        assertNull("No SAF staging document should exist when preflight is cancelled", provider.createdName)
+        assertNull(provider.promotedName)
+        assertEquals(0, provider.output.size())
         assertArrayEquals(payload, source.readBytes())
     }
 
