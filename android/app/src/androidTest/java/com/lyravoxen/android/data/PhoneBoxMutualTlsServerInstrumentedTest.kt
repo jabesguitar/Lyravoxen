@@ -108,7 +108,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val serverSession = future.get(15, TimeUnit.SECONDS)
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
-            assertEquals(serverIdentity.fingerprint, clientConnection.peerFingerprint)
+            assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
 
             val payload = "PhoneBox mTLS end-to-end transfer".toByteArray()
             val manifest = PhoneBoxTransferManifest(
@@ -122,8 +122,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val wire = ByteArrayOutputStream()
             PhoneBoxTransferManifestCodec.encode(manifest, wire)
             wire.write(payload)
-            clientConnection.output.write(wire.toByteArray())
-            clientConnection.output.flush()
+            connected.output.write(wire.toByteArray())
+            connected.output.flush()
 
             val providerDocuments = FakeProvider()
             val outcome = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(providerDocuments))
