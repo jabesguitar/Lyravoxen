@@ -598,4 +598,4 @@ Important limitations:
 - The bootstrap depends on WinGet/App Installer to provision missing Python/FFmpeg. If WinGet is absent or package installation is unavailable, the UI reports the failure; do not claim universal zero-touch setup until tested across supported Windows versions.
 - The UI setup path is not yet a substitute for real singing validation. Checklist remains 92/100.
 - CI #2180 began on an earlier intermediate commit; check the run triggered by the latest HEAD before claiming build/test/package success.
-
+Follow-up hardening: the setup script records the absolute ffmpeg.exe path in ffmpeg.path. WhisperXSetupService requires that executable before declaring setup ready, and WhisperXForcedAlignmentClient prepends its directory to the worker process PATH. This avoids relying on the parent app's stale PATH after WinGet installs FFmpeg.
