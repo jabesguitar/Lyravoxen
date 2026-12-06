@@ -52,3 +52,8 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 - Progress panel now distinguishes `Verificando integridade` (SHA-256 preflight, before copy progress starts) from `Copiando` (live byte/percent progress). This avoids presenting a large-file preflight as a stalled 0% copy.
 - Added Compose instrumented test for the preflight label and initial byte state; existing progress/cancel/clamp tests updated with the explicit phase parameter.
 - Code commits `b54d71cff7b4e1207558cbb1ceb4ddfafaeffc6a` and `fd5ce45d842526f42b18bbaea4399dade2e456ef`; exact-head CI pending.
+
+
+## Test label alignment — 2026-12-06
+- Updated the copy-stage assertion to expect `Copiando: louvor.mp3` after the explicit phase label was introduced; preflight test expects `Verificando integridade`.
+- Test commit `3720702604589df39ef712f38c86fa65963cdff1`; exact-head CI pending.
