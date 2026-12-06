@@ -179,4 +179,27 @@ class ExternalDisplaySessionPolicyTest {
         assertNull(opened.pendingDisplayId)
     }
 
+    @Test fun staleActivityCallbacksCannotCloseOrClearFrameLeaseAfterDisplayIdReuse() {
+        val first = ExternalDisplaySessionPolicy.activityOpened(
+            ExternalDisplaySessionState(), 73, sessionToken = 1001L
+        )
+        val firstClosed = ExternalDisplaySessionPolicy.activityClosed(first, 73, sessionToken = 1001L)
+        val second = ExternalDisplaySessionPolicy.activityOpened(firstClosed, 73, sessionToken = 1002L)
+        val secondWithFrameLease = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            second, 73, true, sessionToken = 1002L
+        )
+
+        val afterLateClose = ExternalDisplaySessionPolicy.activityClosed(
+            secondWithFrameLease, 73, sessionToken = 1001L
+        )
+        val afterLateFrameStop = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            afterLateClose, 73, false, sessionToken = 1001L
+        )
+
+        assertEquals(73, afterLateFrameStop.activeDisplayId)
+        assertEquals(1002L, afterLateFrameStop.activeSessionToken)
+        assertTrue(afterLateFrameStop.frameMonitoringActive)
+        assertEquals(secondWithFrameLease, afterLateFrameStop)
+    }
+
 }
