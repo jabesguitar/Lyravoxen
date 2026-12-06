@@ -216,6 +216,7 @@
           <StackPanel>
            <TextBlock Text="◉ IA OFFLINE" Foreground="#67E4D2" FontSize="14" FontWeight="Bold"/>
            <TextBlock x:Name="AiModelStatusText" Text="Verificando modelo local..." Foreground="#EAF3F7" TextWrapping="Wrap" Margin="0,5,0,0"/>
+           <TextBlock x:Name="AiPreparationStatusText" Text="Preparação automática: aguardando uma música." Foreground="#B8CAD5" TextWrapping="Wrap" Margin="0,7,0,0"/>
            <TextBlock Text="Biblioteca, letras e perfis salvos podem ser pesquisados sem conexão." Foreground="#B8CAD5" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
           </StackPanel>
          </Border>
