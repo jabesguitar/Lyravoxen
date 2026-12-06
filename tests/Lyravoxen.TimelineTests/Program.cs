@@ -1847,51 +1847,51 @@ try
     };
     batchGuardStart.ArgumentList.Add("-c");
     batchGuardStart.ArgumentList.Add("""
-import importlib.util, pathlib, sys, tempfile
-script = pathlib.Path(sys.argv[1])
-spec = importlib.util.spec_from_file_location("batch_runner", script)
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-root = pathlib.Path(tempfile.mkdtemp())
-(root / "audio.wav").write_bytes(b"audio")
-assert module.resolve_manifest_file(root, "audio.wav", "audio").is_file()
-for candidate in ("../outside.wav", str(root.parent / "absolute.wav")):
+    import importlib.util, pathlib, sys, tempfile
+    script = pathlib.Path(sys.argv[1])
+    spec = importlib.util.spec_from_file_location("batch_runner", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    root = pathlib.Path(tempfile.mkdtemp())
+    (root / "audio.wav").write_bytes(b"audio")
+    assert module.resolve_manifest_file(root, "audio.wav", "audio").is_file()
+    for candidate in ("../outside.wav", str(root.parent / "absolute.wav")):
+        try:
+            module.resolve_manifest_file(root, candidate, "audio")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("manifest path escape was accepted")
+    seen = {}
+    module.register_unique_audio_hash(seen, "same-hash", "case_01")
     try:
-        module.resolve_manifest_file(root, candidate, "audio")
+        module.register_unique_audio_hash(seen, "same-hash", "case_02")
     except ValueError:
         pass
     else:
-        raise AssertionError("manifest path escape was accepted")
-seen = {}
-module.register_unique_audio_hash(seen, "same-hash", "case_01")
-try:
-    module.register_unique_audio_hash(seen, "same-hash", "case_02")
-except ValueError:
-    pass
-else:
-    raise AssertionError("duplicate audio content was accepted")
-valid = {
-    "status": "ok", "protocol_version": 1, "engine": "whisperx",
-    "language_code": "pt",
-    "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
-    "duration_seconds": 3.0, "resources": {"cpu_percent": 12.0, "ram_mb": 128.0, "elapsed_seconds": 0.5},
-    "words": [{"word": "Aleluia", "start": 0.5, "end": 0.9}, {"word": "Senhor", "start": 1.0, "end": 1.4}]
-}
-assert len(module.validate_worker_response(valid, "case", 1)[1]) == 2
-for invalid in (
-    {**valid, "duration_seconds": float("nan")},
-    {**valid, "words": [{**valid["words"][0], "end": 4.0}, valid["words"][1]]},
-    {**valid, "alignment_model": "unexpected"},
-    {**valid, "words": [{**valid["words"][0], "score": 1.2}, valid["words"][1]]}
-):
-    try:
-        module.validate_worker_response(invalid, "case", 1)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("invalid worker response was accepted")
-assert module.lcs_pairs([{"word": "!!!"}], [{"word": "???"}]) == []
-print("batch input/output guards passed")
+        raise AssertionError("duplicate audio content was accepted")
+    valid = {
+        "status": "ok", "protocol_version": 1, "engine": "whisperx",
+        "language_code": "pt",
+        "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+        "duration_seconds": 3.0, "resources": {"cpu_percent": 12.0, "ram_mb": 128.0, "elapsed_seconds": 0.5},
+        "words": [{"word": "Aleluia", "start": 0.5, "end": 0.9}, {"word": "Senhor", "start": 1.0, "end": 1.4}]
+    }
+    assert len(module.validate_worker_response(valid, "case", 1)[1]) == 2
+    for invalid in (
+        {**valid, "duration_seconds": float("nan")},
+        {**valid, "words": [{**valid["words"][0], "end": 4.0}, valid["words"][1]]},
+        {**valid, "alignment_model": "unexpected"},
+        {**valid, "words": [{**valid["words"][0], "score": 1.2}, valid["words"][1]]}
+    ):
+        try:
+            module.validate_worker_response(invalid, "case", 1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid worker response was accepted")
+    assert module.lcs_pairs([{"word": "!!!"}], [{"word": "???"}]) == []
+    print("batch input/output guards passed")
 """);
     batchGuardStart.ArgumentList.Add(batchRunner);
     using var batchGuardProcess = Process.Start(batchGuardStart);
