@@ -107,13 +107,13 @@ internal class PhoneBoxMutualTlsServer(
                 ?: throw IllegalStateException("TLS provider accepted a non-SSL socket")
             val acceptedSocket = accepted ?: throw IllegalStateException("Accepted TLS socket is unavailable")
             check(activePeer.compareAndSet(null, acceptedSocket)) { "A PhoneBox peer session is already active" }
-            accepted.useClientMode = false
-            accepted.needClientAuth = true
-            accepted.enabledProtocols = server.enabledProtocols
-            accepted.soTimeout = handshakeTimeoutMs
-            accepted.startHandshake()
+            acceptedSocket.useClientMode = false
+            acceptedSocket.needClientAuth = true
+            acceptedSocket.enabledProtocols = server.enabledProtocols
+            acceptedSocket.soTimeout = handshakeTimeoutMs
+            acceptedSocket.startHandshake()
 
-            val session = accepted.session
+            val session = acceptedSocket.session
             check(session.protocol in server.enabledProtocols) { "Negotiated protocol is not TLS 1.2 or TLS 1.3" }
             check(!session.localCertificates.isNullOrEmpty()) { "PhoneBox server identity was not presented" }
             val peerCertificate = session.peerCertificates.firstOrNull() as? X509Certificate
@@ -122,9 +122,8 @@ internal class PhoneBoxMutualTlsServer(
             check(PhoneBoxTlsPolicy.matchesFingerprint(peerCertificate.encoded, normalizedPin)) {
                 "Client certificate fingerprint does not match the confirmed pin"
             }
-            accepted.soTimeout = transferReadTimeoutMs
+            acceptedSocket.soTimeout = transferReadTimeoutMs
 
-            val acceptedSocket = accepted ?: throw IllegalStateException("Accepted TLS socket is unavailable")
             val result = PhoneBoxServerPeerSession(
                 socket = acceptedSocket,
                 peerFingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(peerCertificate.encoded),
