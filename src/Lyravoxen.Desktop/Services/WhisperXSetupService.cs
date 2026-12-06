@@ -171,6 +171,11 @@ public static class WhisperXSetupService
         if (string.IsNullOrWhiteSpace(ffmpegExecutable) || !File.Exists(ffmpegExecutable))
             throw new InvalidDataException("FFmpeg não foi confirmado no caminho registrado pelo assistente.");
 
+        // Do not enable the backend merely because the installer exited successfully.
+        // Re-read and validate the complete offline manifest before writing enabled=true.
+        if (!IsPrepared)
+            throw new InvalidDataException("O manifesto WhisperX não corresponde ao modelo pt-BR CPU verificado no diretório de cache atual.");
+
         var settings = new
         {
             enabled = true,
