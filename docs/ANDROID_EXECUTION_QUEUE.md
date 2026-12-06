@@ -406,3 +406,23 @@ PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05
 5. PBOX-6C: auditoria de endpoints e cleartext primeiro; depois mTLS/cert pin/fingerprint e transporte opt-in em lotes isolados. Não fazer HTTP fallback.
 6. DEX-AUDIO-1A tem gate #602 verde segundo histórico ampliado na sequência; route selection e reconexão continuam pendentes de hardware físico.
 7. Percentual global Android 62,25% continua o último oficialmente aceito; DeX continua não classificado até aprovação formal da matriz ponderada. Não transformar número de PRs/testes em percentual. Meta 90% preparada não equivale a 90% funcional.
+
+
+## Execução parcial DEX-SHELL-3B-A — código e testes adicionados
+
+Branch `feature/android-dex-shell3b-taskbar-focus`, PR #61 (draft; sem merge).
+- `DesktopShellPolicy.kt`: adicionado `DesktopTaskbarState` e `DesktopTaskbarPolicy`, com seleção ativa allow-listed, foco, estado expandido/recolhido, menu contextual e restauração após recriação.
+- Testes `DesktopShellPolicyTest.kt`: 9 casos adicionais para workspace inicial, rejeição de ID externo, seleção, foco/menu, colapso/expansão e restauração de seção removida/ausente.
+- Commits: e1872620860f4d052fbcbcbeb0b0762a070bf53e (política); 3fd22a9ee74f62ca284406bd316f39b8b94503e (testes).
+- PR #61 renomeada para DEX-SHELL-3B-A. A integração visual Compose, teclado/mouse e instrumentação ainda não foi feita. Não declarar taskbar concluída nem creditar percentual antes de CI integral e artefato.
+- `minSdk=23` e `targetSdk=35` conferidos em `android/app/build.gradle.kts`. Sem alterações no Manifest.
+
+## PBOX-6C-B — auditoria de endpoints em PR #62
+
+Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
+- CloudRequestsClient exige HTTPS e envia token por Authorization Bearer, sem token na query.
+- RemoteControlClient legado aceita HTTP e HTTPS e envia PIN na query string `GET /api`; sem bloqueio explícito de redirecionamento.
+- Manifest ainda declara `usesCleartextTraffic=true` global.
+- Nenhum socket/listener criado. Não alterar Windows, não remover ainda cleartext global, não ativar transporte local até migração/testes compatíveis.
+- PR #62 e documento `docs/PHONEBOX_PBOX6B_ENDPOINT_CLEARTEXT_AUDIT.md`; commit inicial 94a6959d18b7100a3944e7a2ef04118783490eb5, revisão de detalhe dccda4fb3c18ef4b28afce9f1dd032ede1ec86f5.
+
