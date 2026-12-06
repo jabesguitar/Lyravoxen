@@ -952,3 +952,17 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - CI #2004 / Run `47692604985`, SHA `1a1d6cfd66d1090a27eef53f493ce8caecc1a415`: Build e Test cue timeline passaram, incluindo conversão CSV -> JSON -> avaliador com refrão repetido e camada backing. ZIP e uploads passaram; Inno Setup estava em execução na última leitura.
 - CI #2012 / Run `47692711113` valida ajuste do script PowerShell que limpa flags offline herdadas somente durante preparação explícita do modelo pt; aguardar resultado.
 - Nenhum áudio real processado. Checklist permanece 92/100.
+
+## Lotes 46–50 — preparação reproduzível e execução em lote (2026-12-06)
+
+- Modelo de alinhamento pt fixado explicitamente em worker e verificador: `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; não depende mais apenas do mapeamento padrão do WhisperX.
+- `verify_model.py` agora grava manifesto de ambiente com data UTC, Python, PyTorch, WhisperX, modelo, caminho e idioma; opção `--hash-model-files` calcula SHA-256 consolidado da pasta, quantidade de arquivos e bytes.
+- PowerShell `prepare_whisperx_pt.ps1` grava o manifesto durante `-OfflineVerify` e aceita `-HashModelFiles`; `-PreparePortugueseModel` remove temporariamente flags offline herdadas para permitir o download explícito e restaura as flags ao terminar.
+- Novo `run_validation_batch.py`: exige pelo menos três gravações autorizadas, roda cada faixa de 1 a 5 vezes, usa worker offline, salva resposta bruta/CSV e summary; registra SHA-256 de áudio e letra, duração, recursos e detecta alteração de arquivos entre repetições.
+- CSV de previsão fica com layer=lead inicial; anotador humano deve preencher section_id/occurrence_id e separar backing/ad-libs. Nenhuma classificação automática é inferida.
+- Testes C# usam worker Python simulado para executar o batch runner com três casos e duas repetições, sem alegar validação acústica.
+- CI #2030 / Run `47693066041` completed/success: build, Test cue timeline (inclui batch runner com worker fake), ZIP e installer upload.
+- CI #2037 / Run `47693291416`: Build/Test cue timeline passaram com regra de três gravações; instalador/upload estava em andamento na última consulta.
+- CI #2038 / `47693326691`, #2039 / `47693331343` e #2041 / `47693349412`: Build/Test cue timeline passaram com modelo pt fixado; empacotamento/installer em andamento.
+- CI #2050 / `47693476928` valida a última atualização de CLI do manifesto do modelo; confirmar conclusão.
+- O avaliador sintético, o worker fake e o CI não substituem gravações autorizadas. Pontuação ponderada permanece 92/100.
