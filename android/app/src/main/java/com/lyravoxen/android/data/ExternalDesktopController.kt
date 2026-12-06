@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -79,6 +80,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleRegistry
@@ -549,6 +553,25 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
+    var taskbarState by remember {
+        mutableStateOf(DesktopTaskbarPolicy.initialState(snapshot.section))
+    }
+    androidx.compose.runtime.LaunchedEffect(snapshot.section) {
+        if (DesktopShellPolicy.resolve(snapshot.section) != null &&
+            taskbarState.activeSection != snapshot.section
+        ) {
+            taskbarState = DesktopTaskbarPolicy.initialState(snapshot.section, taskbarState.expanded)
+        }
+    }
+    val activeTaskbarSection = taskbarState.activeSection
+    val selectTaskbarSection: (String) -> Unit = { target ->
+        DesktopTaskbarPolicy.select(taskbarState, target)?.let { next ->
+            taskbarState = next
+            showInstalledApps = false
+            showStartMenu = false
+            onSection(target)
+        }
+    }
     var showBibleVersionMenu by remember { mutableStateOf(false) }
     var showBibleBookMenu by remember { mutableStateOf(false) }
     val background = Color(0xFF071321)
@@ -626,10 +649,8 @@ internal fun DesktopWorkspace(
                     .background(surface, RoundedCornerShape(18.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
-                    DesktopRailItem("⌂", "Início", !showInstalledApps && snapshot.section == "Ao vivo", accent, primary, muted) {
-                        showInstalledApps = false
-                        showStartMenu = false
-                        onSection("Ao vivo")
+                    DesktopRailItem("⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo", accent, primary, muted) {
+                        selectTaskbarSection("Ao vivo")
                     }
                     if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
                         showInstalledApps = true
@@ -637,10 +658,8 @@ internal fun DesktopWorkspace(
                         onRequestApps()
                     }
                     sections.forEach { (section, glyph, label) ->
-                        DesktopRailItem(glyph, label, !showInstalledApps && snapshot.section == section, accent, primary, muted) {
-                            showInstalledApps = false
-                            showStartMenu = false
-                            onSection(section)
+                        DesktopRailItem(glyph, label, !showInstalledApps && activeTaskbarSection == section, accent, primary, muted) {
+                            selectTaskbarSection(section)
                         }
                     }
                     Spacer(Modifier.weight(1f))
@@ -768,8 +787,8 @@ internal fun DesktopWorkspace(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             sections.take(4).forEach { (section, glyph, label) ->
-                                Surface(color = if (snapshot.section == section) Color(0xFF17445A) else surface,
-                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { onSection(section) }) {
+                                Surface(color = if (activeTaskbarSection == section) Color(0xFF17445A) else surface,
+                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { selectTaskbarSection(section) }) {
                                     Column(Modifier.padding(vertical = if (compact) 8.dp else 12.dp, horizontal = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(glyph, color = accent, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Bold)
@@ -1117,9 +1136,9 @@ internal fun DesktopWorkspace(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                 }
                 sections.take(4).forEach { (section, glyph, _) ->
-                    Surface(color = if (snapshot.section == section && !showInstalledApps) Color(0xFF244A61) else Color.Transparent,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { showInstalledApps = false; onSection(section) }) {
-                        Text(glyph, color = if (snapshot.section == section) accent else muted, fontSize = 17.sp,
+                    Surface(color = if (activeTaskbarSection == section && !showInstalledApps) Color(0xFF244A61) else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { selectTaskbarSection(section) }) {
+                        Text(glyph, color = if (activeTaskbarSection == section) accent else muted, fontSize = 17.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                 }
@@ -1159,10 +1178,8 @@ internal fun DesktopWorkspace(
                             focusedBorderColor = accent, unfocusedBorderColor = muted, cursorColor = accent))
                     matchingStartSections.forEach { (section, glyph, label) ->
                         TextButton(onClick = {
-                            showStartMenu = false
-                            showInstalledApps = false
                             appSearch = ""
-                            onSection(section)
+                            selectTaskbarSection(section)
                         }, modifier = Modifier.fillMaxWidth().testTag("desktop-start-section-$section")) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(glyph, color = accent, fontSize = 18.sp)
@@ -1229,15 +1246,18 @@ private fun DesktopRailItem(
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    this.selected = selected
+                }
                 .testTag("desktop-rail-$label")
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
-                // The explicit focus node receives RequestFocus. Handle Enter on key-up here:
-                // the separate focusable node is not the clickable node, so clickable alone
-                // cannot activate it when a hardware keyboard sends Enter.
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyUp && event.key == Key.Enter) {
+                    if (event.type == KeyEventType.KeyUp &&
+                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                    ) {
                         onClick()
                         true
                     } else false
@@ -1246,8 +1266,12 @@ private fun DesktopRailItem(
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .onDesktopSecondaryClick { contextMenuOpen = true }
         ) {
-            Column(Modifier.padding(vertical = 7.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(vertical = 7.dp, horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(glyph, color = if (selected) accent else muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(label, color = if (selected) primary else muted, fontSize = 8.sp, maxLines = 1)
             }

@@ -34,3 +34,57 @@ object DesktopShellPolicy {
         }
     }
 }
+
+/** Focus and presentation state for the in-app taskbar, independent of Android's window manager. */
+data class DesktopTaskbarState(
+    val activeSection: String = DesktopShellPolicy.sections.first().section,
+    val focusedSection: String? = null,
+    val expanded: Boolean = true,
+    val openMenuSection: String? = null
+)
+
+/** Fail-closed state transitions shared by touch, mouse and hardware keyboard input. */
+object DesktopTaskbarPolicy {
+    fun initialState(preferredSection: String? = null, expanded: Boolean = true): DesktopTaskbarState {
+        val active = preferredSection?.takeIf { DesktopShellPolicy.resolve(it) != null }
+            ?: DesktopShellPolicy.sections.first().section
+        return DesktopTaskbarState(activeSection = active, expanded = expanded)
+    }
+
+    fun select(state: DesktopTaskbarState, section: String): DesktopTaskbarState? {
+        if (!state.expanded || DesktopShellPolicy.resolve(section) == null) return null
+        return state.copy(activeSection = section, focusedSection = section, openMenuSection = null)
+    }
+
+    fun focus(state: DesktopTaskbarState, section: String?): DesktopTaskbarState? {
+        if (section != null && (!state.expanded || DesktopShellPolicy.resolve(section) == null)) return null
+        return state.copy(focusedSection = section)
+    }
+
+    fun setExpanded(state: DesktopTaskbarState, expanded: Boolean): DesktopTaskbarState =
+        state.copy(
+            expanded = expanded,
+            focusedSection = if (expanded) state.focusedSection else null,
+            openMenuSection = null
+        )
+
+    fun openContextMenu(state: DesktopTaskbarState, section: String): DesktopTaskbarState? {
+        if (!state.expanded || DesktopShellPolicy.resolve(section) == null) return null
+        return state.copy(focusedSection = section, openMenuSection = section)
+    }
+
+    fun closeContextMenu(state: DesktopTaskbarState): DesktopTaskbarState =
+        state.copy(openMenuSection = null)
+
+    /** Restore only allow-listed workspaces; discard transient focus/menu after host recreation. */
+    fun restoreAfterRecreation(
+        state: DesktopTaskbarState,
+        availableSections: Set<String> = DesktopShellPolicy.sections.map { it.section }.toSet()
+    ): DesktopTaskbarState {
+        val valid = availableSections.intersect(DesktopShellPolicy.sections.map { it.section }.toSet())
+        val active = state.activeSection.takeIf { it in valid }
+            ?: DesktopShellPolicy.sections.firstOrNull { it.section in valid }?.section
+            ?: DesktopShellPolicy.sections.first().section
+        return DesktopTaskbarState(activeSection = active, expanded = state.expanded)
+    }
+}
