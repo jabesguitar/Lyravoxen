@@ -4945,3 +4945,13 @@ PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/31
 - Reports artifact id 15963960700; ZIP SHA-256 961f61ba4093a99f9b573bfba0ef6a56bc2093a56207b14b6781facc71e63526.
 - Manifest/build config inspected: minSdk=23, targetSdk=35; usesCleartextTraffic=true remains globally present and unchanged. This gate does not approve mTLS or PhoneBox transport.
 - PR69 still draft/open/unmerged. No physical Wi-Fi/TV test claimed. HTTP remains plaintext; only private IPv4 binding + bearer header/fragment token + bounded request handling were validated by CI.
+
+
+## PBOX-6C-D TLS/fingerprint policy gate #679 — 05/12/2026 BRT
+
+- Run #679 / run_id 47593722246 / HEAD SHA 7131fc139646a4ff9b344e057b07a77df309e6ec — SUCCESS.
+- Unit XML: 234/234, connected instrumentation 114/114, total 348/348; failures=0, errors=0, skipped=0.
+- The PhoneBoxTlsPolicyTest class passed all four cases: TLS 1.3 preference, TLS 1.2 fallback for API 23 compatibility, rejection of TLS 1.0/1.1-only, SHA-256 fingerprint exact match and constant-time compare, mutual-auth required/cleartext prohibited policy.
+- APK size 17,830,489 bytes; SHA-256 79a4efef0dc2e7fc988b2386c14881ceb6af84a4818355c96037d9f1cfdac73c.
+- This validates the policy class only; no SSLSocket/SSLServerSocket handshake, certificate provisioning, mutual certificate exchange or fingerprint confirmation UI is implemented yet. No listener or Manifest cleartext change.
+- PR76 remains draft/open/unmerged. This is not a completed PhoneBox mTLS transport.
