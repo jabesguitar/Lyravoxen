@@ -476,3 +476,11 @@ Próximo passo obrigatório no Windows autorizado:
 8. Depois entregar artefato Windows para os 2 pontos de aceite físico (Windows, Holyrics, projeção). Não declarar 100% sem aceite executado.
 
 Limites de acesso: esta sessão não dispõe do PC Windows do usuário, gravações de canto autorizadas nem ambiente WhisperX local. Nenhum dado de desempenho/acurácia foi inventado.
+
+
+## Lote 32 — teste do avaliador integrado ao CI Windows
+
+- O projeto de teste agora copia `tools/whisperx-aligner/evaluate_alignment.py` para a pasta de saída.
+- `tests/Lyravoxen.TimelineTests/Program.cs` executa o CLI Python com fixture sintética e confere contagens/mediana esperadas, além de exigir exit code 2 para tolerâncias inválidas (-1, NaN, Infinity).
+- O teste requer Python disponível no runner Windows; a disponibilidade precisa ser confirmada pelo CI. A validação não usa áudio/modelo nem pontua precisão musical.
+- Após o push deste lote, consultar o CI mais recente; não declarar o teste integrado verde antes do resultado.
