@@ -189,9 +189,8 @@ public static class WhisperXForcedAlignmentClient
             AlignmentScore = token.Score
         }).ToList();
 
-        var validation = WordCueTimelineValidator.Validate(cues);
-        if (!validation.IsValid)
-            throw new InvalidDataException("A timeline WhisperX foi rejeitada: " + validation.Message);
+        if (!WordCueTimelineValidator.IsValid(cues))
+            throw new InvalidDataException("A timeline WhisperX foi rejeitada por ordem, duração ou sobreposição.");
         return new WhisperXAlignmentResult(engine, language, duration, lexicalCoverage, cues);
     }
 
