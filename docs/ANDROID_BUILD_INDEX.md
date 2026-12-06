@@ -2683,3 +2683,10 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - PR92 test commit `84829aa9578626871bc3c3b69462f18c81658c98`; latest docs/head SHA observed `66efcfb3de576458af9902849f04e602bd0d76c3`. Runs 47601170856, 47601189390, 47601202753 were IN_PROGRESS at last poll. Do not claim the new secondary mouse instrumentation test passed until XMLs are available.
 - PR85 run 47597478607 SUCCESS on SHA `0111be4d1f58266502a169b2ac47f8b33108f087`; PR88 run 47597671487 SUCCESS on SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`.
 - PR89 run 47599167384 FAILURE on SHA `d62d65647f7d69bc92261893ea94384f302c0e8e`; PR90 run 47598725015 FAILURE on SHA `58e39ed33b68d17099cdd2553c59c870d0803465`; PR91 run 47599296994 FAILURE on SHA `41ca4daf774043fe59efca5f94b88ed27640f390`. Each failed the same mTLS E2E instrumentation test with `SSLHandshakeException: connection closed` / EOF; compile stages succeeded, APK skipped. Keep exact SHA/run mapping; investigate server/client handshake before rerun.
+
+### PR88 — Android integration 5 / PhoneBox identity + DeX Multi-display — auditoria de artefatos
+
+- Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`.
+- XMLs do artifact 15965982235 inspecionados: 302/302 unitários +109/109 instrumentados API35 = **411/411**, zero failures/errors/skipped.
+- APK artifact 15966141857; ZIP 17.154.639 bytes; APK interno 17.863.246 bytes; SHA-256 calculado diretamente no APK: `b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc`.
+- O hash é do APK interno extraído, não do ZIP. O run é válido somente para o SHA indicado; não equivale a homologação em dispositivo físico nem atribui pontos sem peso funcional pré-registrado.
