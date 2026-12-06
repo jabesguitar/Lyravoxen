@@ -52,3 +52,11 @@ Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
 - `secondaryMouseClickOpensContextMenuAndInvokesCallback`: PASS.
 - APK artifact `15966743168`; app-debug.apk 17.814.103 bytes; SHA-256 `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`.
 - Evidência do emulador; QA física continua pendente. PR permanece draft e sem merge automático.
+
+
+## Stronger context-menu action validated — 2026-12-06
+- Latest code SHA b0524a11bc2b9cff55be0af549d78fda1c4f04ed, run 47603894118: SUCCESS.
+- XMLs: 237 unit +106 instrumented =343/343, zero failures/errors/skipped.
+- The secondary-click test now verifies that the context menu action is displayed, clicks “Abrir seção: Letras”, and asserts the workspace-open callback fires exactly once.
+- APK artifact 15968815994; app-debug.apk 17,814,104 bytes; SHA-256 c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26.
+- Emulator only; physical HDMI/USB-C and mouse QA remain pending. PR92 remains draft/unmerged.
