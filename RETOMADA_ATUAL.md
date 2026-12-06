@@ -233,3 +233,15 @@ A busca da Library e dos anexos desta conversa não encontrou gravações de áu
 
 ## Templates de entrada para a validação real
 Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
+## Lote 44 — preparação WhisperX integrada ao instalável e portable (2026-12-06)
+
+- Criado Services/WhisperXSetupService.cs: o próprio aplicativo inicia o assistente PowerShell empacotado, transmite mensagens para a interface, permite cancelamento e só grava whisperx-alignment.json habilitado depois de confirmar ambiente, modelo e manifesto offline.
+- A aba Biblioteca offline do Assistente IA agora oferece Preparar IA de canto automaticamente; não é necessário abrir terminal nem copiar comandos.
+- O script prepare_whisperx_pt.ps1 tenta instalar Python 3.11 e FFmpeg em escopo do usuário via WinGet quando não os encontra; instala PyTorch CPU, WhisperX/psutil, prepara o modelo português e executa verificação offline com hash.
+- Lyravoxen.Desktop.csproj copia align.py, prepare_whisperx_pt.ps1 e verify_model.py para ai/whisperx-aligner no output publicado. O Inno Setup inclui os assets por seu wildcard existente.
+- O portable recebe lyravoxen.portable durante o empacotamento; seu runtime fica em data/ai-runtime quando a pasta for gravável. Instalável usa %LOCALAPPDATA%\Lyravoxen; configuração portátil fica junto dos dados portáteis.
+- Workflow agora valida sintaxe do PowerShell e confirma os três arquivos no output de publicação antes de empacotar.
+- CI #2180 iniciou no commit 0ce76ab38b424edcd70d18e5a701d0d24bafe56; commits posteriores do lote criaram nova execução. Conferir CI do HEAD atual antes de declarar sucesso.
+- Limite honesto: primeira preparação exige internet, espaço em disco e confirmação; usa WinGet para pré-requisitos, então Windows sem App Installer/WinGet ainda exigirá que esse componente do Windows seja disponibilizado. O modelo não é embutido/reempacotado. A preparação automatizada não prova precisão musical.
+- Checklist funcional permanece 92/100. Não conceder pontos de precisão nem aceite físico com base nessa automação.
+
