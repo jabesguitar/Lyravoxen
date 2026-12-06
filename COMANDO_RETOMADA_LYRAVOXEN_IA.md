@@ -138,3 +138,6 @@ CI #2000 / `47692490019` completed/success com artefatos app `16005364522`, ZIP 
 
 ## Lotes 46–50
 Modelo alinhamento pt fixado em `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`. `verify_model.py` cria manifesto de ambiente e hash opcional do cache; PowerShell prepara, baixa explicitamente e verifica offline. `run_validation_batch.py` exige 3 gravações autorizadas, roda repetidamente, grava CSV/JSON, hashes áudio/letra e métricas, e detecta alterações. Testes com fake worker em 3 casos; CI #2030 completed/success, #2037–#2041 Build/Test passed, #2050 em andamento. Sem áudio real, 92/100.
+
+## Lote 51
+O worker informa `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; cliente C# valida ID, SyncProfile persiste `AlignmentModel`, MainWindow grava e loga. Testes cobrem modelo correto, rejeição de modelo inesperado e round-trip. CI #2069 / `47693779897` em andamento. Sem áudio real, 92/100.
