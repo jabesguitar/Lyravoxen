@@ -1649,3 +1649,34 @@ Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação execut
 ### Metric / safety
 - Official global remains 62,25%; no new functional weight credit. Target 90%, arithmetic gap 27,75 p.p.; do not invent points.
 - No merge; do not touch main or Windows. Android-only, minSdk 23, lightweight production dependencies, test-only BouncyCastle.
+
+## ATUALIZAÇÃO DE CONTINUIDADE — 06/12/2026 — PhoneBox SAF export e TLS cert profile
+
+### PR111 — FileProvider scope gate concluído
+- Code SHA 83fb987746e84c08322165ef9783404abe2a5fb9; run 47612634541 SUCCESS.
+- Reports artifact 15972640495: 436/436, zero failures/errors/skipped.
+- APK artifact 15972386380; 17,929,610 bytes; SHA-256 e6b6fa5dadb5307bb3da37edca061d33c345c9fa5d7c3d1a701d5f44cf3d7024.
+- Além de abrir/compartilhar, o teste comprova que o FileProvider rejeita arquivo irmão em filesDir fora de phonebox/. Exported=false, read grant only, no write grant. QA física Sharesheet/Open-with pendente.
+
+### PR112 — RSA AndroidKeyStore não resolve
+- Run 47612422706: 440 testes, 8 falhas, zero errors/skipped; compile SUCCESS, instrumentação FAILURE, APK skipped.
+- Default KMF EC e RSA AndroidKeyStore falham TLS1.2/TLS1.3; os quatro controles PKCS#12 continuam verdes.
+- Certificado autogerado AndroidKeyStore, tanto EC quanto RSA: basicConstraints=-1, keyUsage digitalSignature apenas, EKU=null, SAN=null; chave e cadeia disponíveis, mas handshake fecha antes do trust callback. Falha não é específica de EC, nem do wrapper PhoneBoxPinnedAliasKeyManager.
+- Próxima hipótese a testar: perfil do certificado. Não usar PKCS#12 exportável como workaround de produção.
+
+### PR113 — CA-issued leaf no mesmo private key AndroidKeyStore
+- Primeiro run 47612806123: compilação Kotlin/unit SUCCESS, instrumentação não iniciou devido conflito de merge META-INF/LICENSE.md entre jars BouncyCastle (test-only). Nenhum resultado TLS foi produzido.
+- Correção de empacotamento em commit bfb5d2af295c6ac96e190994b0c395083b29f72a: excluir LICENSE.md/NOTICE.md duplicados no packaging resources. BouncyCastle permanece androidTestImplementation, não vai para o APK de produção.
+- Rerun após correção: #47613488783 IN_PROGRESS; aguardar os dois testes de certificate replacement TLS1.2/TLS1.3 e relatório integral.
+- O experimento mantém o mesmo AndroidKeyStore PrivateKey não exportável e substitui somente a cadeia X.509 via KeyStore.setKeyEntry; verifica getEncoded()==null e public key unchanged.
+
+### PR114 — exportação segura PhoneBox para SD/USB/SAF
+- PR draft https://github.com/jabesguitar/Lyravoxen/pull/114, branch feature/android-phonebox-pbox6q-export-saf, stacked em PR111.
+- Serviço copia somente arquivos gerenciados do filesDir/phonebox; destino exige árvore SAF selecionada e permissão persistida de escrita.
+- Streaming 32 KiB, limite 512 MiB, SHA-256 e tamanho verificados, staging temporário e promoção via SAF rename; original interno nunca é apagado. Cancelamento cooperativo; sem broad storage permission.
+- Testes unitários: cópia/sha/promoção, preservação da origem, cancelamento, traversal/oversize, destino indisponível.
+- Código final no momento do checkpoint: deb559aea9d8ca748f8fa07b32e0c2d80b0d12de; docs/head 622ff7c496b32f46c0db8ac1a37be073cbbbf89b. Run #47613358096 IN_PROGRESS; run anterior #47613278866 cobre código anterior. Não declarar aprovado até o run exato e XML/APK.
+
+### Métrica
+- Global oficial continua 62,25%; nenhuma nova pontuação sem peso funcional pré-registrado. Meta 90%; gap aritmético 27,75 p.p. Não converter testes, APK, CI ou docs em progresso funcional.
+- Preservar Android-only, minSdk 23, sem main/Windows, sem merge automático. Manter produção leve; BouncyCastle apenas no source set androidTest.
