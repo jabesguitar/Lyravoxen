@@ -548,3 +548,6 @@ Run `47692337700` / SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: Build, Test 
 
 ## Lotes 46–50 — modelo fixado e batch runner
 Modelo WhisperX pt fixado para `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; verificador cria manifesto e pode calcular hash do cache. Novo runner exige 3 gravações autorizadas, executa repetidamente em offline, grava CSV/JSON e SHA-256 de áudio/letra, e aborta se fontes mudarem. Teste C# usa worker fake e 3 casos. #2030 completed/success; #2037/#2038/#2039/#2041 passaram Build/Test; #2050 valida opções finais de manifesto. Confirmar runs terminais. Sem áudio real, 92/100.
+
+## Lote 51 — modelo identificado no perfil
+O worker agora informa ID exato do alinhador pt; cliente valida o modelo esperado e SyncProfile persiste AlignmentModel junto com CPU/RAM/duração. MainWindow grava e loga. Testes cobrem parse, rejeição de ID inesperado e round-trip. CI #2069 / `47693779897` em andamento. Sem áudio real, 92/100.
