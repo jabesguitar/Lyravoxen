@@ -638,10 +638,8 @@ internal fun DesktopWorkspace(
                     .background(surface, RoundedCornerShape(18.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
-                    DesktopRailItem("⌂", "Início", !showInstalledApps && snapshot.section == "Ao vivo", accent, primary, muted) {
-                        showInstalledApps = false
-                        showStartMenu = false
-                        onSection("Ao vivo")
+                    DesktopRailItem("⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo", accent, primary, muted) {
+                        selectTaskbarSection("Ao vivo")
                     }
                     if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
                         showInstalledApps = true
@@ -649,10 +647,8 @@ internal fun DesktopWorkspace(
                         onRequestApps()
                     }
                     sections.forEach { (section, glyph, label) ->
-                        DesktopRailItem(glyph, label, !showInstalledApps && snapshot.section == section, accent, primary, muted) {
-                            showInstalledApps = false
-                            showStartMenu = false
-                            onSection(section)
+                        DesktopRailItem(glyph, label, !showInstalledApps && activeTaskbarSection == section, accent, primary, muted) {
+                            selectTaskbarSection(section)
                         }
                     }
                     Spacer(Modifier.weight(1f))
@@ -780,8 +776,8 @@ internal fun DesktopWorkspace(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             sections.take(4).forEach { (section, glyph, label) ->
-                                Surface(color = if (snapshot.section == section) Color(0xFF17445A) else surface,
-                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { onSection(section) }) {
+                                Surface(color = if (activeTaskbarSection == section) Color(0xFF17445A) else surface,
+                                    shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { selectTaskbarSection(section) }) {
                                     Column(Modifier.padding(vertical = if (compact) 8.dp else 12.dp, horizontal = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(glyph, color = accent, fontSize = if (compact) 18.sp else 22.sp, fontWeight = FontWeight.Bold)
@@ -1129,9 +1125,9 @@ internal fun DesktopWorkspace(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                 }
                 sections.take(4).forEach { (section, glyph, _) ->
-                    Surface(color = if (snapshot.section == section && !showInstalledApps) Color(0xFF244A61) else Color.Transparent,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { showInstalledApps = false; onSection(section) }) {
-                        Text(glyph, color = if (snapshot.section == section) accent else muted, fontSize = 17.sp,
+                    Surface(color = if (activeTaskbarSection == section && !showInstalledApps) Color(0xFF244A61) else Color.Transparent,
+                        shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { selectTaskbarSection(section) }) {
+                        Text(glyph, color = if (activeTaskbarSection == section) accent else muted, fontSize = 17.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                 }
@@ -1171,10 +1167,8 @@ internal fun DesktopWorkspace(
                             focusedBorderColor = accent, unfocusedBorderColor = muted, cursorColor = accent))
                     matchingStartSections.forEach { (section, glyph, label) ->
                         TextButton(onClick = {
-                            showStartMenu = false
-                            showInstalledApps = false
                             appSearch = ""
-                            onSection(section)
+                            selectTaskbarSection(section)
                         }, modifier = Modifier.fillMaxWidth().testTag("desktop-start-section-$section")) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(glyph, color = accent, fontSize = 18.sp)
