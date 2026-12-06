@@ -2702,6 +2702,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
         PhoneBoxStoragePanel(fg = fg, surface = surface)
+        PhoneBoxPeerPairingPanel(fg = fg, surface = surface)
         PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
@@ -2939,6 +2940,187 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
             "Esta leitura não varre pastas nem altera arquivos. A pasta SD/USB pode ser selecionada opcionalmente via SAF; transferências seguras aguardam pareamento mTLS e confirmação do dispositivo.",
             color = Muted,
             fontSize = 10.sp
+        )
+    }
+}
+
+
+
+
+@Composable
+private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxPeerIdentityStore(context) }
+    var ownBundle by remember { mutableStateOf("") }
+    var ownFingerprint by remember { mutableStateOf("") }
+    var peerBundleInput by rememberSaveable { mutableStateOf("") }
+    var peers by remember { mutableStateOf<List<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle>>(emptyList()) }
+    var pendingPeer by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle?>(null) }
+    var pendingRemoval by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+
+    fun refreshPeers() {
+        scope.launch {
+            peers = withContext(Dispatchers.IO) { store.list() }
+        }
+    }
+
+    LaunchedEffect(store) {
+        loading = true
+        status = ""
+        try {
+            val identity = withContext(Dispatchers.IO) {
+                com.lyravoxen.android.data.PhoneBoxAndroidKeyStoreIdentityProvider().loadOrCreateIdentity()
+            }
+            ownFingerprint = identity.fingerprint
+            ownBundle = com.lyravoxen.android.data.PhoneBoxPeerIdentityBundleCodec.encode(identity.certificate.encoded)
+            peers = withContext(Dispatchers.IO) { store.list() }
+        } catch (failure: Exception) {
+            status = "Não foi possível preparar a identidade deste aparelho: " + (failure.message ?: "erro desconhecido")
+        } finally {
+            loading = false
+        }
+    }
+
+    CardPanel(surface) {
+        Text("PHONEBOX • PAREAMENTO DE DISPOSITIVOS", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Troque o código público PBOX1 entre os aparelhos. Antes de confirmar, compare o fingerprint SHA-256 por um canal confiável. A chave privada permanece protegida no AndroidKeyStore.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        if (loading) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text("Preparando identidade segura…", color = Muted, fontSize = 11.sp)
+            }
+        } else if (ownBundle.isNotBlank()) {
+            Text("Meu fingerprint SHA-256", color = Muted, fontSize = 10.sp)
+            Text(ownFingerprint.chunked(4).joinToString(":"), color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("PhoneBox PBOX1", ownBundle))
+                    status = if (clipboard != null) "Código público copiado. Compartilhe somente com o dispositivo escolhido." else "Não foi possível acessar a área de transferência."
+                },
+                modifier = Modifier.testTag("phonebox-copy-own-bundle")
+            ) { Text("Copiar meu código PBOX1") }
+        }
+
+        Text("Código PBOX1 recebido do outro aparelho", color = fg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        OutlinedTextField(
+            value = peerBundleInput,
+            onValueChange = { peerBundleInput = it },
+            modifier = Modifier.fillMaxWidth().testTag("phonebox-peer-bundle-input"),
+            minLines = 2,
+            maxLines = 4,
+            label = { Text("Cole o código público do outro aparelho") },
+            placeholder = { Text("PBOX1:…") }
+        )
+        Button(
+            onClick = {
+                try {
+                    val bundle = com.lyravoxen.android.data.PhoneBoxPeerIdentityBundleCodec.decode(peerBundleInput.trim())
+                    val certificate = java.security.cert.CertificateFactory.getInstance("X.509")
+                        .generateCertificate(java.io.ByteArrayInputStream(bundle.certificateDer)) as java.security.cert.X509Certificate
+                    certificate.checkValidity()
+                    require(bundle.fingerprint != ownFingerprint) { "Este código pertence a este mesmo aparelho" }
+                    pendingPeer = bundle
+                    status = ""
+                } catch (failure: Exception) {
+                    pendingPeer = null
+                    status = "Código recusado: " + (failure.message ?: "formato ou certificado inválido")
+                }
+            },
+            enabled = !loading && peerBundleInput.isNotBlank(),
+            modifier = Modifier.testTag("phonebox-validate-peer-bundle")
+        ) { Text("Validar código") }
+
+        if (peers.isEmpty()) {
+            Text("Nenhum dispositivo pareado ainda.", color = Muted, fontSize = 11.sp)
+        } else {
+            Text("DISPOSITIVOS CONFIRMADOS (" + peers.size + "/32)", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            peers.forEach { peer ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(peer.subject, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(peer.fingerprint.chunked(4).joinToString(":"), color = Muted, fontSize = 9.sp)
+                    }
+                    TextButton(onClick = { pendingRemoval = peer }) { Text("Remover") }
+                }
+            }
+        }
+        if (status.isNotBlank()) {
+            Text(status, color = if (status.startsWith("Código recusado")) MaterialTheme.colorScheme.error else fg, fontSize = 10.sp)
+        }
+        Text(
+            "O pareamento salva somente certificado público e fingerprint. Ainda não inicia transferência: cada envio exigirá destino, consentimento explícito e validação mTLS.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+
+    pendingPeer?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { pendingPeer = null },
+            title = { Text("Confirmar dispositivo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(peer.subject)
+                    Text("Fingerprint SHA-256:", fontWeight = FontWeight.Bold)
+                    Text(peer.fingerprint.chunked(4).joinToString(":"))
+                    Text("Confirme somente se esse fingerprint foi comparado com o outro aparelho por um canal confiável.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selected = peer
+                    pendingPeer = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            withContext(Dispatchers.IO) { store.save(selected, userConfirmed = true) }
+                            peers = withContext(Dispatchers.IO) { store.list() }
+                            status = "Dispositivo pareado. Nenhuma chave privada foi compartilhada."
+                        } catch (failure: Exception) {
+                            status = "Não foi possível salvar o pareamento: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Confirmar fingerprint") }
+            },
+            dismissButton = { TextButton(onClick = { pendingPeer = null }) { Text("Cancelar") } }
+        )
+    }
+
+    pendingRemoval?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text("Remover dispositivo pareado?") },
+            text = { Text(peer.subject + "\n" + peer.fingerprint.chunked(4).joinToString(":")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selected = peer
+                    pendingRemoval = null
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { store.remove(selected.fingerprint, userConfirmed = true) }
+                            peers = withContext(Dispatchers.IO) { store.list() }
+                            status = "Dispositivo removido deste aparelho."
+                        } catch (failure: Exception) {
+                            status = "Não foi possível remover o dispositivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }
+                }) { Text("Remover") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancelar") } }
         )
     }
 }
