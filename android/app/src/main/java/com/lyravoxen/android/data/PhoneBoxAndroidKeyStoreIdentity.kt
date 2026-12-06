@@ -3,13 +3,20 @@ package com.lyravoxen.android.data
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.math.BigInteger
+import java.net.Socket
+import java.security.Principal
+import java.security.PrivateKey
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Date
+import javax.net.ssl.KeyManager
 import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.X509ExtendedKeyManager
+import javax.net.ssl.X509KeyManager
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
@@ -77,11 +84,20 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
 
         val context = SSLContext.getInstance("TLS")
         context.init(
-            keyManagerFactory.keyManagers,
+            pinnedKeyManagers(keyManagerFactory.keyManagers, alias),
             arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin)),
             SecureRandom()
         )
         return context.serverSocketFactory
+    }
+
+    private fun pinnedKeyManagers(managers: Array<KeyManager>, alias: String): Array<KeyManager> {
+        val delegate = managers.filterIsInstance<X509KeyManager>().firstOrNull()
+            ?: throw IllegalStateException("AndroidKeyStore did not provide an X.509 key manager")
+        check(delegate.getPrivateKey(alias) != null && !delegate.getCertificateChain(alias).isNullOrEmpty()) {
+            "Requested PhoneBox identity alias is not available to the TLS key manager"
+        }
+        return arrayOf(PhoneBoxPinnedAliasKeyManager(delegate, alias))
     }
 
     private fun generateIdentity(alias: String) {
@@ -175,3 +191,54 @@ internal class PhoneBoxPinnedClientTrustManager(
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
+
+
+/** Forces the exact AndroidKeyStore alias so client and server identities cannot be confused. */
+private class PhoneBoxPinnedAliasKeyManager(
+    private val delegate: X509KeyManager,
+    private val pinnedAlias: String
+) : X509ExtendedKeyManager() {
+    private fun supports(keyType: String): Boolean {
+        val algorithm = delegate.getCertificateChain(pinnedAlias)?.firstOrNull()?.publicKey?.algorithm
+            ?: return false
+        return keyType.equals(algorithm, ignoreCase = true) ||
+            (algorithm.equals("EC", ignoreCase = true) && keyType.contains("EC", ignoreCase = true))
+    }
+
+    override fun getClientAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
+        if (supports(keyType)) arrayOf(pinnedAlias) else null
+
+    override fun chooseClientAlias(
+        keyType: Array<out String>,
+        issuers: Array<out Principal>?,
+        socket: Socket?
+    ): String? = if (keyType.any(::supports)) pinnedAlias else null
+
+    override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
+        if (supports(keyType)) arrayOf(pinnedAlias) else null
+
+    override fun chooseServerAlias(
+        keyType: String,
+        issuers: Array<out Principal>?,
+        socket: Socket?
+    ): String? = if (supports(keyType)) pinnedAlias else null
+
+    override fun chooseEngineClientAlias(
+        keyType: Array<out String>,
+        issuers: Array<out Principal>?,
+        engine: SSLEngine?
+    ): String? = if (keyType.any(::supports)) pinnedAlias else null
+
+    override fun chooseEngineServerAlias(
+        keyType: String,
+        issuers: Array<out Principal>?,
+        engine: SSLEngine?
+    ): String? = if (supports(keyType)) pinnedAlias else null
+
+    override fun getCertificateChain(alias: String): Array<X509Certificate>? =
+        if (alias == pinnedAlias) delegate.getCertificateChain(alias) else null
+
+    override fun getPrivateKey(alias: String): PrivateKey? =
+        if (alias == pinnedAlias) delegate.getPrivateKey(alias) else null
+}
+
