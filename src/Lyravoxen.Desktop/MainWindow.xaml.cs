@@ -76,10 +76,21 @@ public partial class MainWindow : Window
     private bool _loadingPreferences;
     private static readonly HttpClient MetadataHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
     private readonly AiPreparationCoordinator _aiPreparation = new();
+    private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
+    private bool _loadingAiPreparationMode = true;
 
     public MainWindow()
     {
         InitializeComponent();
+        _aiPreparationMode = AiPreparationModeStore.Load();
+        AiPreparationModeBox.SelectedIndex = _aiPreparationMode switch
+        {
+            AiPreparationMode.Offline => 0,
+            AiPreparationMode.Hybrid => 1,
+            AiPreparationMode.Online => 2,
+            _ => 1
+        };
+        _loadingAiPreparationMode = false;
         AiModelStatusText.Text = LiveAudioTranscriptionService.IsModelInstalled
             ? "Modelo Whisper local instalado e pronto para uso sem internet."
             : "Modelo local ainda não instalado. A primeira execução precisa de internet para baixar o modelo gratuito; depois o reconhecimento funciona offline.";
