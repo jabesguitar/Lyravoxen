@@ -123,3 +123,6 @@ Run #1919 / `47690435999` terminou `completed / success` em todas as etapas, inc
 
 ## Continuação dos Lotes 36–40
 O avaliador agora agrupa por section_id/occurrence_id/layer, calcula mediana/P95 de erro absoluto de início/fim/ponto médio e identifica grupos extras. Scripts `tools/whisperx-aligner/prepare_whisperx_pt.ps1` e `verify_model.py` automatizam setup CPU e verificação offline. Testes incluem refrão repetido e backing vocal. CI #1961 / Run `47691882283` no commit `c775c675306ec2b6608397dc27c2e7b5a62f7ccc` precisa de confirmação terminal. Pontuação permanece 92/100; não simular áudio real ou aceite físico.
+
+## Atualização Lotes 41–43
+Worker inclui CPU média estimada, RSS RAM final e elapsed_seconds; psutil instalado pelo setup. C# preserva em WhisperXAlignmentResult.Resources e valida. Testes sintéticos cobrem contrato. RAM não é pico. Verificar CI #1973 / `47692071078`. Sem gravações reais, checklist segue 92/100.
