@@ -118,7 +118,112 @@ public partial class MainWindow
             Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
             Margin = new Thickness(0, 0, 0, 8)
         };
-        offlineGrid.Children.Add(offlineStatus);
+        var setupButton = new Button
+        {
+            Content = WhisperXSetupService.IsPrepared ? "↻ Verificar / reparar IA de canto" : "⚙ Preparar IA de canto automaticamente",
+            MinHeight = 38,
+            Padding = new Thickness(14, 6, 14, 6),
+            HorizontalAlignment = WpfHorizontalAlignment.Left,
+            Background = new SolidColorBrush(Color.FromRgb(23, 110, 104))
+        };
+        var setupHint = new TextBlock
+        {
+            Text = WhisperXSetupService.IsPrepared
+                ? "Ambiente e modelo local encontrados. Você pode verificar novamente."
+                : "Prepara Python, FFmpeg, WhisperX e o modelo português. A primeira preparação exige internet.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(151, 176, 190)),
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        var setupPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        setupPanel.Children.Add(offlineStatus);
+        setupPanel.Children.Add(setupButton);
+        setupPanel.Children.Add(setupHint);
+        offlineGrid.Children.Add(setupPanel);
+
+        setupButton.Click += async (_, _) =>
+        {
+            var confirmation = MessageBox.Show(
+                "O Lyravoxen vai preparar o ambiente local de IA. Na primeira vez, o Windows poderá instalar Python e FFmpeg para o usuário e baixar PyTorch, WhisperX e o modelo de alinhamento em português. Isso pode consumir vários gigabytes e levar algum tempo. Deseja continuar?",
+                "Preparar IA de canto",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (confirmation != MessageBoxResult.Yes) return;
+
+            using var setupCancellation = new CancellationTokenSource();
+            var setupDialog = new Window
+            {
+                Title = "Preparação da IA de canto",
+                Owner = panel,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Width = 560,
+                Height = 230,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Background = background,
+                Foreground = Brushes.White
+            };
+            var setupRoot = new StackPanel { Margin = new Thickness(18) };
+            var setupStatus = new TextBlock
+            {
+                Text = "Iniciando preparação automática...",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brushes.White,
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            var setupBar = new ProgressBar
+            {
+                Height = 12,
+                IsIndeterminate = true,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            var cancelSetup = new Button
+            {
+                Content = "Cancelar preparação",
+                MinHeight = 36,
+                HorizontalAlignment = WpfHorizontalAlignment.Right
+            };
+            cancelSetup.Click += (_, _) => setupCancellation.Cancel();
+            setupRoot.Children.Add(setupStatus);
+            setupRoot.Children.Add(setupBar);
+            setupRoot.Children.Add(cancelSetup);
+            setupDialog.Content = setupRoot;
+            setupButton.IsEnabled = false;
+            setupDialog.Show();
+
+            var setupProgress = new Progress<string>(message => setupStatus.Text = message);
+            try
+            {
+                await WhisperXSetupService.PrepareAsync(setupProgress, setupCancellation.Token);
+                setupStatus.Text = "Concluído. Ambiente e modelo português verificados em modo offline.";
+                setupBar.IsIndeterminate = false;
+                setupBar.Value = 100;
+                offlineStatus.Text = "● IA de canto pronta: WhisperX pt-BR configurado para processamento local. Os resultados continuam NeedsReview.";
+                setupHint.Text = "Preparação concluída. Não será necessário abrir o PowerShell nas próximas utilizações.";
+                setupButton.Content = "↻ Verificar / reparar IA de canto";
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= (_, _) => setupCancellation.Cancel();
+                cancelSetup.Click += (_, _) => setupDialog.Close();
+            }
+            catch (OperationCanceledException)
+            {
+                setupStatus.Text = "Preparação cancelada. Execute novamente quando desejar; arquivos temporários incompletos serão descartados.";
+                setupBar.IsIndeterminate = false;
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click += (_, _) => setupDialog.Close();
+            }
+            catch (Exception ex)
+            {
+                setupStatus.Text = "Não foi possível concluir a preparação: " + ex.Message;
+                setupBar.IsIndeterminate = false;
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click += (_, _) => setupDialog.Close();
+            }
+            finally
+            {
+                setupButton.IsEnabled = true;
+            }
+        };
 
         var results = new ListBox
         {
