@@ -82,7 +82,7 @@ if (-not $ffmpeg -and $Install) {
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if ($winget) {
         Write-Host "Instalando FFmpeg automaticamente..."
-        & winget install --id Gyan.FFmpeg.Shared --exact --scope user --silent --accept-package-agreements --accept-source-agreements
+        & winget install --id Gyan.FFmpeg --exact --silent --accept-package-agreements --accept-source-agreements
         if ($LASTEXITCODE -eq 0) {
             Refresh-ProcessPath
             $ffmpeg = Get-Command ffmpeg -ErrorAction SilentlyContinue
