@@ -129,3 +129,6 @@ Worker inclui CPU média estimada, RSS RAM final e elapsed_seconds; psutil insta
 
 ## Lotes 44–45
 Telemetria do worker agora persiste em SyncProfile (CPU média, RSS RAM final, elapsed). MainWindow preenche campos ao salvar NeedsReview e escreve resumo no AppLog. Teste round-trip adicionado; CI #1988 / `47692337700` pendente de resultado. RAM não é pico. Progresso oficial continua 92/100.
+
+## Evidência CI e ferramentas novas
+CI #1988 / `47692337700` completed/success para SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`, incluindo teste de persistência CPU/RAM/duração e três artefatos Windows (app `16004858215`, ZIP `16004703680`, installer `16005222717`). Ferramentas atuais: `evaluate_alignment.py`, `annotations_to_json.py`, `verify_model.py`, `prepare_whisperx_pt.ps1`, `align.py`. Conversor CSV e teste de integração mais recente aguardam CI #2003+. Não aumentar 92/100 sem áudio autorizado e aceite físico.
