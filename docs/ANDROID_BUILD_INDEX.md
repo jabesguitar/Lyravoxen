@@ -3168,3 +3168,18 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - APK artifact 15969854530; app-debug.apk 17.928.786 bytes; SHA-256 0eb81283c3ddf6e3e57c9adb55c8a35d9dc27d18e264d85540d1b85872166079.
 - Teste cobre catalog app-private, filtragem de .partial/hidden, rename idempotente, overwrite rejection, traversal, symlink escape e delete seguro. O browser Compose compila e a suíte instrumentada existente passou.
 - Receiver PBOX-6O ainda deve ser integrado ao root canônico filesDir/phonebox; a lista pode permanecer vazia até receber arquivos. Gate não prova transferência real nem QA de hardware. PR104 draft, sem merge.
+
+
+## Interpretação atualizada do bloqueio TLS — 06/12/2026 — server-auth-only também falha
+
+- PR106 run 47609126731 FAILURE; XML artifact 15971025072: 315/315 unit +111/115 instrumented; quatro falhas: raw mTLS TLS1.2/TLS1.3 e server-auth-only TLS1.2/TLS1.3. APK skipped.
+- O controle server-auth-only usa needClientAuth=false e wantClientAuth=false, mas falha com o mesmo server-side Conscrypt Read error/client EOF. Logo, a falha não depende do pedido de certificado cliente.
+- Trace mostra server EC alias selecionado, private key disponível, cadeia com 1 cert; os probes ECDSA AndroidKeyStore passam. Mesmo assim o client trust callback não é invocado. O defeito ocorre durante ou antes da apresentação/validação do certificado do servidor, ou no processamento da assinatura TLS.
+- PR107 empty issuer hint segue como experimento secundário, não hipótese principal.
+- PR109 software PKCS12 control: head 07a137a8e7413294756c271f90c53fda0f51a3b4, run 47610095801 IN_PROGRESS. Usa chave EC P-256/certificado de teste com SAN, EKU serverAuth/clientAuth e CA capability, e testa server-auth-only + mTLS em TLS1.2/1.3 com KeyManagerFactory padrão.
+- PR110 software PKCS12 + PhoneBoxPinnedAliasKeyManager: head ffa44af8dec47f4a4ab0c466d898605f6c2af9e6, run 47610172108 IN_PROGRESS. Isola wrapper de alias em relação ao material AndroidKeyStore.
+- Nenhuma alteração de produção TLS até os controles indicarem qual camada falha.
+
+### Integridade de main — segunda reversão preventiva
+- Durante a criação da PR109, o documento docs/PHONEBOX_MTLS_SOFTWARE_KEY_CONTROL.md foi criado temporariamente em main por uma chamada create_file sem branch explícito; foi removido imediatamente pelo commit af1707305fc6851628fcf070f5a19b26b2471134.
+- Verificação posterior confirmou o caminho ausente em main; o documento está na branch PR109. Nenhum arquivo preexistente foi editado. Somado ao incidente PR103 já registrado, main teve apenas adições temporárias e remoções de reversão; a árvore de arquivos está restaurada. Não resetar nem reescrever main.
