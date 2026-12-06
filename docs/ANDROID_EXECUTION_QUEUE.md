@@ -291,3 +291,6 @@ As execuções PR89/90/91 falham na instrumentação `PhoneBoxMutualTlsServerIns
 ### Regra de métrica
 Global oficial continua 62,25% conforme ledger. PRs DeX/PhoneBox desta sequência não têm peso funcional oficial identificado neste ledger; sem pesos, não calcular contribuição ou anunciar 90%. CI, hardening, branches e documentação não contam como progresso funcional por si só.
 
+### PR88 — evidência adicional auditada em 06/12/2026
+
+Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs conferidos: 302 unitários +109 instrumentados=411/411, zero failures/errors/skipped. APK artifact 15966141857; APK interno 17.863.246 bytes; SHA-256 `b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc`. Esta evidência fortalece integração DeX/PhoneBox na SHA específica, mas não gera crédito funcional sem peso registrado e não substitui QA físico.
