@@ -16,7 +16,7 @@ public sealed class WordCue
         double.IsFinite(StartSeconds) &&
         double.IsFinite(EndSeconds) &&
         StartSeconds >= 0 &&
-        EndSeconds >= StartSeconds &&
+        EndSeconds > StartSeconds &&
         double.IsFinite(Confidence) && Confidence >= 0 && Confidence <= 1 &&
         !string.IsNullOrWhiteSpace(Text);
 }

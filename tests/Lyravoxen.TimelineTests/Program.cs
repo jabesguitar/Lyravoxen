@@ -8,6 +8,13 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
+Check(!new WordCue { StartSeconds = 1.0, EndSeconds = 1.0, Text = "Aleluia" }.IsValid,
+    "word cue: rejeita palavra sem duração temporal");
+Check(!new WordCue { StartSeconds = 2.0, EndSeconds = 1.0, Text = "Aleluia" }.IsValid,
+    "word cue: rejeita fim anterior ao início");
+Check(new WordCue { StartSeconds = 1.0, EndSeconds = 1.25, Text = "Aleluia" }.IsValid,
+    "word cue: aceita intervalo temporal positivo");
+
 using var strongMatchDocument = JsonDocument.Parse("""
 [
   {"trackName":"Aleluia","artistName":"Cantor X","syncedLyrics":"[00:01.00]Aleluia\n[00:02.00]Senhor"}
