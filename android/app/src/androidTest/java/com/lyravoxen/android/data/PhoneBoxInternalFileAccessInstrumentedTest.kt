@@ -2,6 +2,7 @@ package com.lyravoxen.android.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -43,6 +44,13 @@ class PhoneBoxInternalFileAccessInstrumentedTest {
             assertEquals("content", openUri?.scheme)
             assertEquals("content", shareUri?.scheme)
             assertEquals("${context.packageName}.phonebox.files", openUri?.authority)
+            val provider = context.packageManager.resolveContentProvider(
+                "${context.packageName}.phonebox.files",
+                PackageManager.GET_META_DATA
+            )
+            assertNotNull(provider)
+            assertFalse(provider!!.exported)
+            assertTrue(provider.grantUriPermissions)
             assertEquals(openUri, shareUri)
             assertTrue(open!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
             assertTrue(share!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
