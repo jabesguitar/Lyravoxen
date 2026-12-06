@@ -27,8 +27,13 @@ public partial class MainWindow
         try
         {
             AiPreparationStatusText.Text = source + ": identificando a música e procurando letra em segundo plano...";
+            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))
+                LiveAiPreparationStatusText.Text = "IA: identificando a música e procurando letra em segundo plano...";
             var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
             AiPreparationStatusText.Text = source + ": " + result.Headline;
+            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
+                string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                LiveAiPreparationStatusText.Text = "IA: " + result.Headline;
             AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
         }
         catch (Exception ex)
