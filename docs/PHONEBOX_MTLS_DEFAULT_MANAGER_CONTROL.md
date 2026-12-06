@@ -18,3 +18,11 @@ Does the AndroidKeyStore TLS server-certificate presentation failure come from P
 
 ## Validation
 PR #112 is draft. Exact-head run 47611735843 was IN_PROGRESS at the latest check. Await the two instrumented outcomes and full XML. The inherited raw mTLS tests are known to fail; interpret the two new server-auth-only tests independently and do not claim a full green PR until the whole gate passes.
+
+
+## First result — 2026-12-06
+- Run 47611735843: compile SUCCESS; reports 438 tests, 6 failures, 0 errors/skipped; APK skipped.
+- Both new default-KeyManagerFactory AndroidKeyStore server-auth controls failed (TLS1.2 and TLS1.3), without PhoneBoxPinnedAliasKeyManager and without client authentication.
+- Four inherited failures remain the same AndroidKeyStore raw mTLS/server-auth tests. Software PKCS#12 controls passed all TLS1.2/1.3 server-auth and mTLS cases in PR109/110.
+- This proves PhoneBoxPinnedAliasKeyManager is not the root cause. Failure is below that wrapper: AndroidKeyStore certificate/key presentation to Conscrypt, or the generated AndroidKeyStore certificate profile.
+- Next control: test an AndroidKeyStore RSA identity using the default KeyManagerFactory. If RSA passes, investigate EC-specific AndroidKeyStore/Conscrypt behavior; if RSA fails, investigate provider/certificate profile more generally.
