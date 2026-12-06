@@ -160,3 +160,6 @@ The offline guarantee applies to the automatic preparation coordinator. The sepa
 
 
 Offline guard: when Offline is selected and the Whisper model is missing, automatic recognition now stops before `EnsureModelAsync` and does not start a download. The operator is told to install the model once under Hybrid/Online with internet, then return to Offline. A consent-driven model manager with progress, cancellation, retry and integrity verification remains required.
+
+
+Validated profile protection: `SyncProfileStore.SaveAsync` now reads any existing profile with the same profile ID before writing. It rejects replacing a `Validated` profile with a non-validated state or lower confidence. The store also exposes overloads using the default Windows LocalAppData profile directory. Atomic temp-file replacement remains in place. Runtime alignment and fingerprint generation are still required before this persistence protection can be exercised by the full automatic engine.
