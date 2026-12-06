@@ -4,7 +4,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 import java.net.URI
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 
 /** PhoneBox Lite private-storage budget: keep at least 512 MiB free and cap imports at 512 MiB. */
 internal object PhoneBoxInternalStorageQuotaPolicy {
@@ -30,7 +30,7 @@ internal class PhoneBoxInternalDocumentProvider(
     rootDirectory: File
 ) : PhoneBoxDocumentProvider {
     private val root: File = rootDirectory.canonicalFile
-    private val createdStagingUris = ConcurrentHashMap.newKeySet<String>()
+    private val createdStagingUris = Collections.synchronizedSet(mutableSetOf<String>())
 
     init {
         if (!root.exists() && !root.mkdirs()) {
