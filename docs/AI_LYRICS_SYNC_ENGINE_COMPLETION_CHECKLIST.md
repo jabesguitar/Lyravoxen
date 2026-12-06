@@ -201,3 +201,11 @@ O avaliador rejeita elementos de referência/previsão malformados, timestamps n
 - O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` detalha Python 3.11, PyTorch CPU, WhisperX, FFmpeg, cache explícito do modelo `pt` e execução offline. O hook WhisperX é para áudio local; streams YouTube sem arquivo local continuam no caminho ASR/marcação.
 - CI #1905 / Run `47690228901` passou Build e estava em Test cue timeline na última consulta; confirmar resultado terminal.
 - A checklist continua em 92/100: 6 pontos musicais dependem de gravações autorizadas e referência manual independente; 2 pontos dependem de aceite físico.
+
+## HEAD corrigido e CI #1919 (2026-12-06)
+
+- O log #1905 referia-se a commit `90a9278...` anterior ao import de Diagnostics; foi verificado que a árvore posterior continha código com ordem de commits incorreta.
+- Corrigido diretamente no HEAD atual `5385db378c033bd4ca79472ead1b321d9576ed20`: `using System.Diagnostics;` no topo e uso de `pythonScript` em todos os casos malformados.
+- CI #1919 / Run `47690435999` foi iniciado especificamente no SHA `5385db3...`; confirmar estado final e logs dessa execução.
+- CI #1889 / Run `47689995404` permanece concluído com sucesso e artefatos; valida o código/teste anterior à extensão dos casos malformados.
+- Percentual ponderado permanece 92/100. Testes sintéticos não contam como validação musical e não concedem pontos.
