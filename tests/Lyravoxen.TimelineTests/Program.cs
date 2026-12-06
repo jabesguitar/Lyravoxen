@@ -1679,6 +1679,26 @@ try
           "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
 
 
+    var setupServiceSource = Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "src", "Lyravoxen.Desktop", "Services", "WhisperXSetupService.cs");
+    if (!File.Exists(setupServiceSource))
+    {
+        var candidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+            "src", "Lyravoxen.Desktop", "Services", "WhisperXSetupService.cs"));
+        if (File.Exists(candidate)) setupServiceSource = candidate;
+    }
+    Check(File.Exists(setupServiceSource), "WhisperX setup service source exists for readiness-gate contract test");
+    if (File.Exists(setupServiceSource))
+    {
+        var setupSource = await File.ReadAllTextAsync(setupServiceSource);
+        Check(setupSource.Contains("verified_offline", StringComparison.Ordinal) &&
+              setupSource.Contains("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", StringComparison.Ordinal) &&
+              setupSource.Contains("HasSamePath", StringComparison.Ordinal) &&
+              setupSource.Contains("HasBoolean(json, \"offline\", true)", StringComparison.Ordinal),
+              "WhisperX readiness gate requires verified offline Portuguese CPU model and exact cache directory");
+    }
+
     var modelVerifier = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "verify_model.py");
     var setupScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "prepare_whisperx_pt.ps1");
     Check(File.Exists(modelVerifier), "WhisperX Portuguese model verifier is copied to test output");
