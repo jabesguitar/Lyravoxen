@@ -91,6 +91,8 @@ class PresentationConnectionPolicyTest {
 }
 
 
+
+
 class ExternalDisplaySessionPolicyTest {
     @Test fun requestLaunchIsIdempotentForSamePendingOrActiveDisplay() {
         val pending = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
@@ -140,4 +142,69 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(second, ExternalDisplaySessionPolicy.launchFailed(second, 7))
         assertNull(ExternalDisplaySessionPolicy.launchFailed(first, 7).pendingDisplayId)
     }
+
+    @Test fun closeRequestDisablesFrameLeaseWithoutPrematurelyReleasingDisplayOwnership() {
+        val active = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 21),
+            21,
+            true
+        )
+        val requested = ExternalDisplaySessionPolicy.requestClose(active)
+        assertEquals(21, requested.activeDisplayId)
+        assertNull(requested.pendingDisplayId)
+        assertFalse(requested.frameMonitoringActive)
+        assertEquals(requested, ExternalDisplaySessionPolicy.requestClose(requested))
+    }
+
+    @Test fun staleLaunchFailureCannotClearDifferentPendingDisplay() {
+        val state = ExternalDisplaySessionState(pendingDisplayId = 31)
+        assertEquals(state, ExternalDisplaySessionPolicy.launchFailed(state, 32))
+        assertNull(ExternalDisplaySessionPolicy.launchFailed(state, 31).pendingDisplayId)
+    }
+
+    @Test fun explicitDismissalClearAllowsAUserInitiatedLaunchAgain() {
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(ExternalDisplaySessionState())
+        assertNull(ExternalDisplaySessionPolicy.requestLaunch(dismissed, 41).pendingDisplayId)
+
+        val cleared = ExternalDisplaySessionPolicy.clearDismissal(dismissed)
+        val launched = ExternalDisplaySessionPolicy.requestLaunch(cleared, 41)
+        assertEquals(41, launched.pendingDisplayId)
+        assertFalse(launched.userDismissed)
+    }
+
+    @Test fun duplicateOpenCallbackForSameDisplayIsIdempotent() {
+        val opened = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 42)
+        assertEquals(opened, ExternalDisplaySessionPolicy.activityOpened(opened, 42))
+        assertEquals(42, opened.activeDisplayId)
+        assertNull(opened.pendingDisplayId)
+    }
+
+    @Test fun staleActivityCallbacksCannotCloseOrClearFrameLeaseAfterDisplayIdReuse() {
+        val first = ExternalDisplaySessionPolicy.activityOpened(
+            ExternalDisplaySessionState(), 73, sessionToken = 1001L
+        )
+        val firstClosed = ExternalDisplaySessionPolicy.activityClosed(first, 73, sessionToken = 1001L)
+        val second = ExternalDisplaySessionPolicy.activityOpened(firstClosed, 73, sessionToken = 1002L)
+        val secondWithFrameLease = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            second, 73, true, sessionToken = 1002L
+        )
+
+        // Legacy tokenless callbacks are also prevented from mutating token-owned sessions.
+        val afterTokenlessClose = ExternalDisplaySessionPolicy.activityClosed(secondWithFrameLease, 73)
+        val afterTokenlessFrameStop = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            afterTokenlessClose, 73, false
+        )
+        val afterLateClose = ExternalDisplaySessionPolicy.activityClosed(
+            afterTokenlessFrameStop, 73, sessionToken = 1001L
+        )
+        val afterLateFrameStop = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            afterLateClose, 73, false, sessionToken = 1001L
+        )
+
+        assertEquals(73, afterLateFrameStop.activeDisplayId)
+        assertEquals(1002L, afterLateFrameStop.activeSessionToken)
+        assertTrue(afterLateFrameStop.frameMonitoringActive)
+        assertEquals(secondWithFrameLease, afterLateFrameStop)
+    }
+
 }
