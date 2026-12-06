@@ -3082,6 +3082,8 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                                 "A cópia externa ficou incompleta; o original foi preservado."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.ProtocolRejected ->
                                                 "O destino rejeitou a operação de exportação."
+                                            com.lyravoxen.android.data.PhoneBoxStagingOutcome.PreflightCancelled ->
+                                                "Exportação cancelada durante a verificação inicial; nenhum arquivo externo foi criado."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Cancelled ->
                                                 "Exportação cancelada; o original foi preservado."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.PeerRejected ->
