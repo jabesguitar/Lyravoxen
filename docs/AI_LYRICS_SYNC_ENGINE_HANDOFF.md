@@ -325,3 +325,12 @@ Independência Holyrics/Rolyrics a mapear e evoluir por módulos: projeção e c
 ## CI #1739 — validação parcial (2026-12-06)
 
 Run `47684066288`: regressão de retenção em 200 estados passou; publish e testes passaram; ZIP portátil e executável Windows foram gerados/enviados. O instalador ainda estava em construção na última verificação. Consultar o run antes de declarar CI totalmente verde.
+
+
+## CI #1739 — resultado final e retomada (2026-12-06)
+
+Run `47684066288` finalizou `completed / success`: Restore, Windows publish, testes completos, ZIP portátil, upload do executável, instalação Inno Setup, geração do instalador e upload do instalador passaram. A regressão do status feed (retenção 200) está validada. Não reexecutar os lotes de correção CS0128/retention como se estivessem pendentes.
+
+HEAD de código corretivo validado: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`. Commits posteriores de documentação preservam o resultado; o commit de estilo `6fd9edc7386c836cc3a431398cf6200513f4c69d` só normaliza indentação do campo de limite. Consultar sempre o HEAD real da branch antes do próximo lote.
+
+Percentual de sincronização IA: **87/100**, com pesos em `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Não elevar percentual por simples CI verde; atribuir pontos apenas a capacidades implementadas e validadas conforme a tabela.
