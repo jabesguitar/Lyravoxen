@@ -554,3 +554,18 @@ Checklist oficial: **79% concluído; 21% restante**.
 Foi ampliada a regressão do `WhisperModelManager`: além de verificar tamanho e cálculo de progresso, o teste cria um arquivo esparso com o tamanho nominal correto, mas conteúdo/hash incorreto. A chamada de instalação deve rejeitá-lo, isolá-lo com sufixo `.corrupt.*` e não tratá-lo como modelo válido. O teste não baixa o modelo nem depende de rede.
 
 O teste foi adicionado à suíte console. A execução será registrada pelo workflow Windows #1702. Não há aumento de percentual funcional por este teste isolado: a checklist ponderada permanece em 79% / 21% restante.
+
+## Lotes de áudio local — fingerprint em streaming e coordenador unificado (2026-12-06)
+
+- O fingerprint local foi refeito para decodificar e gravar amostras normalizadas em spool temporário, calcular SHA-256 incrementalmente e manter uso de memória constante em relação à duração da faixa.
+- A versão do fingerprint passou a `sha256:v2:`; caches antigos são invalidados e recalculados.
+- O cálculo continua serializado por semáforo e verifica tamanho/data antes e depois para detectar alteração do arquivo durante a leitura.
+- `AiPreparationCoordinator.PrepareLocalAudioAsync` agora concentra fingerprint, candidatos de composição, revisão da letra e busca de perfil Validated exato.
+- O fluxo local MP3/WAV consome o resultado do coordenador e mantém proteção contra conclusão atrasada de faixa anterior.
+- Testes adicionados para recuperação de perfil local exato e limpeza do spool após áudio inválido.
+
+Validação:
+- CI #1707 passou compilação, testes e pacote portátil; instalador Windows estava em execução.
+- A bateria inclui o teste de coordenador local, checksum do modelo Whisper e falha fechada sem revisão da letra.
+
+Checklist atual: **81% concluído / 19% restante**.

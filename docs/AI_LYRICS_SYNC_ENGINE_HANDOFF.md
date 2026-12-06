@@ -208,3 +208,9 @@ Added a deterministic no-network regression that creates a sparse file with the 
 ## Latest coordinator route — local audio preparation
 
 The newest branch commit routes local MP3/WAV preparation through `AiPreparationCoordinator.PrepareLocalAudioAsync`. The shared route computes/refreshes the local audio hash, finds composition candidates, computes the lyrics revision and returns only an exact Validated profile when all identity gates match. The live UI consumes this result and keeps the existing stale-track guard. A regression covers exact local-profile discovery through this coordinator.
+
+## Local audio route and streaming fingerprint update
+
+Local MP3/WAV preparation now runs through `AiPreparationCoordinator.PrepareLocalAudioAsync`, which centralizes streaming fingerprint generation, composition candidate lookup, exact lyrics revision and Validated profile lookup. The fingerprint implementation uses a temporary spool and incremental SHA-256 with constant memory, a versioned `sha256:v2:` prefix, serialized work and file-change checks before/after decoding. Invalid audio cleanup and local exact-profile reuse have regression coverage.
+
+CI #1707 passed build, tests and portable package; installer generation was in progress at the last check. Weighted checklist: 81% complete / 19% remaining.

@@ -179,3 +179,7 @@ A suíte automatizada verifica o caso de arquivo com tamanho correto, mas conte�
 ### Preparação de áudio local pelo coordenador compartilhado
 
 O fluxo de MP3/WAV local foi encaminhado ao mesmo coordenador de preparação. Ele calcula o fingerprint, consulta candidatos, calcula a revisão da letra e só retorna perfil Validated quando a composição, o áudio e a letra coincidem exatamente. A interface mantém a proteção contra conclusão atrasada de uma música anterior.
+
+## Preparação de MP3/WAV
+
+O fluxo de áudio local também utiliza o coordenador compartilhado. O fingerprint é calculado em streaming, sem manter a faixa inteira na memória, e o cache é renovado quando o arquivo muda. A preparação procura perfis locais exatos usando também a revisão da letra.

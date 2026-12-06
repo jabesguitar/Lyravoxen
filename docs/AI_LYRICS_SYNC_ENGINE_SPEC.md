@@ -241,3 +241,7 @@ The console suite verifies that a sparse, nominal-size but invalid-hash model is
 ## Shared local-audio preparation route
 
 Local MP3/WAV preparation now uses the shared coordinator to compute/refresh fingerprint, retrieve composition candidates, calculate lyrics revision and find an exact Validated profile. No candidate is applied unless all strict identity gates pass.
+
+## Local audio preparation route
+
+MP3/WAV fingerprinting and exact local profile lookup are now routed through the shared preparation coordinator. The local fingerprint is streamed through a temporary spool with incremental SHA-256 and constant memory; its versioned prefix invalidates older caches. File metadata is checked before and after decoding to reject files modified during fingerprinting. This remains an exact local-content identity, not a tempo/key-invariant arrangement fingerprint.
