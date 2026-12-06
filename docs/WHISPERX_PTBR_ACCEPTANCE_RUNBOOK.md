@@ -93,3 +93,6 @@ Este roteiro foi preparado e versionado. Nenhuma gravação real foi avaliada e 
 ## Hardening do runner de aceite — lote 59
 
 Antes de iniciar o modelo, o runner agora exige caminhos relativos que permaneçam dentro da pasta do manifesto (incluindo resolução de symlinks), rejeita conteúdo de áudio duplicado entre os três casos por SHA-256 e valida cada resposta do worker: protocolo v1, engine WhisperX, idioma pt, modelo português fixado, duração finita, pelo menos duas palavras, intervalos válidos dentro da duração, ordem temporal, score entre 0 e 1 quando presente e métricas de recursos finitas. A comparação de repetibilidade não pareia tokens vazios/pontuação isolada. Esses controles evitam aceitar um lote malformado ou três cópias da mesma gravação; não medem precisão acústica.
+
+
+Nota de integridade do conjunto: a checagem SHA-256 do runner rejeita duplicatas byte-a-byte, mas hashes diferentes não provam que gravações são musicalmente distintas (por exemplo, reencodificação da mesma faixa). A seleção de três gravações independentes continua exigindo confirmação humana e evidência de origem/autorização.
