@@ -331,5 +331,5 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - `evaluate_alignment.py` calcula drift linear assinado do erro de ponto médio em ms/min, global e por seção/ocorrência/camada; null quando não há duas palavras pareadas.
 - Teste com worker fake executa três casos e duas repetições idênticas, verifica sequência estável e jitter 0.
 - CI #2107 / Run `47694372578`: Build e Test cue timeline passaram; ZIP estava sendo gerado na última leitura.
-- CI #2110 / Run `476944...` será o run da métrica de drift; consultar lista de runs atual para ID exato e resultado.
+- A métrica de drift foi adicionada depois do run #2107 e aguarda a execução CI subsequente; consultar a lista atual de Actions para o ID e resultado exatos.
 - Repetibilidade não é precisão. Sem gravações autorizadas/referência independente, os 6 pontos musicais continuam pendentes; total 92/100.
