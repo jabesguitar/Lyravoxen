@@ -77,6 +77,19 @@ class PhoneBoxTransferManifestCodecTest {
         }
     }
 
+    @Test fun rejectsUnsupportedMessageTypeBeforeReadingPayload() {
+        val unsupportedType = encode().also { it[5] = 2 }
+        assertThrows(IOException::class.java) {
+            PhoneBoxTransferManifestCodec.decode(ByteArrayInputStream(unsupportedType), 4096)
+        }
+    }
+
+    @Test fun rejectsNegativeConfiguredTransferLimit() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PhoneBoxTransferManifestCodec.decode(ByteArrayInputStream(encode()), -1)
+        }
+    }
+
     @Test fun rejectsTruncatedManifest() {
         val truncated = encode().copyOf(24)
         assertThrows(IOException::class.java) {
