@@ -210,3 +210,11 @@ Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/suc
 - Artefatos parciais: app x64 ID `16006233132`, ZIP portátil ID `16006447318`; installer ainda não havia sido gerado nessa leitura.
 - CI #2135 / Run `47694689019` está validando a atualização de fingerprint exato dos bytes da letra e alterações documentais subsequentes.
 - Nenhuma gravação real foi processada; checklist permanece 92/100.
+
+## CI #2135 — batch runner com fingerprint exato e repetibilidade
+
+- Run `47694689019`, SHA testado `dea3099dcb647e3dcd579c1709fc42747c8b048b`: Build e Test cue timeline passaram, incluindo runner em lote com três casos, duas execuções, manifesto offline, worker fake, SHA-256 do áudio e dos bytes exatos da letra, e comparação de sequência/jitter.
+- ZIP portátil e uploads app/ZIP concluídos; Inno Setup passou; instalador estava em compilação na última consulta.
+- Artefatos parciais: app ID `16006786222`, ZIP ID `16007190349`.
+- O run também inclui correção do avaliador para drift por grupo vazio.
+- Sem áudio WhisperX real; 92/100.
