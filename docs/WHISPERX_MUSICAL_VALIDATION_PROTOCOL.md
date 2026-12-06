@@ -89,3 +89,8 @@ O avaliador calcula também o drift linear assinado do erro de ponto médio ao l
 ## Validação estrita de identidade no aceite final
 
 A execução final deve usar a opção --require-identities do evaluate_alignment.py. Nesse modo, toda palavra da referência e da previsão precisa conter section_id, occurrence_id e layer não vazios; previsão vazia também é rejeitada. Isso impede que a avaliação final produza métricas agregadas tratando refrões repetidos ou backing vocals como uma única sequência sem identidade. O modo legado permanece disponível para inspeções exploratórias, mas não deve aprovar a validação musical final.
+
+
+## Integridade do conjunto e contrato do worker — lote 59
+
+O runner de aceite deve rejeitar caminhos absolutos ou que escapem da pasta do manifesto, inclusive por resolução de symlinks. Os três casos precisam ter hashes SHA-256 de áudio distintos. Cada resposta do worker deve declarar protocolo v1, engine whisperx, language_code pt e o modelo português fixado; duração e intervalos devem ser finitos, positivos, ordenados e contidos na duração, com pelo menos duas palavras. Score opcional deve ficar em [0,1], e métricas de CPU/RAM/tempo devem ser finitas e não negativas. Tokens normalizados vazios não podem ser pareados na comparação de repetibilidade. Os testes usam worker fake para validar contrato; não substituem áudio real.
