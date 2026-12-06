@@ -649,18 +649,27 @@ internal fun DesktopWorkspace(
                     .background(surface, RoundedCornerShape(18.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
-                    DesktopRailItem("⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo", accent, primary, muted) {
-                        selectTaskbarSection("Ao vivo")
-                    }
-                    if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
-                        showInstalledApps = true
-                        showStartMenu = false
-                        onRequestApps()
+                    DesktopRailItem(
+                        "⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo",
+                        accent, primary, muted,
+                        onClick = { selectTaskbarSection("Ao vivo") }
+                    )
+                    if (showAppLauncher) {
+                        DesktopRailItem(
+                            "▦", "Apps", showInstalledApps, accent, primary, muted,
+                            onClick = {
+                                showInstalledApps = true
+                                showStartMenu = false
+                                onRequestApps()
+                            }
+                        )
                     }
                     sections.forEach { (section, glyph, label) ->
-                        DesktopRailItem(glyph, label, !showInstalledApps && activeTaskbarSection == section, accent, primary, muted) {
-                            selectTaskbarSection(section)
-                        }
+                        DesktopRailItem(
+                            glyph, label, !showInstalledApps && activeTaskbarSection == section,
+                            accent, primary, muted,
+                            onClick = { selectTaskbarSection(section) }
+                        )
                     }
                     Spacer(Modifier.weight(1f))
                     Text("●", color = accent, fontSize = 11.sp)
