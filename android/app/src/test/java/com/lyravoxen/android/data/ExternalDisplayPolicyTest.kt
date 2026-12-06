@@ -197,4 +197,19 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(state, ExternalDisplaySessionPolicy.activityClosed(state, -1))
     }
 
+
+    @Test fun manualDismissBlocksReconnectUntilExplicitlyCleared() {
+        val active = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 81)
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(active)
+        val closed = ExternalDisplaySessionPolicy.activityClosed(dismissed, 81)
+        val blocked = ExternalDisplaySessionPolicy.requestLaunch(closed, 82)
+        assertTrue(blocked.userDismissed)
+        assertNull(blocked.pendingDisplayId)
+
+        val retryAllowed = ExternalDisplaySessionPolicy.clearDismissal(blocked)
+        val retry = ExternalDisplaySessionPolicy.requestLaunch(retryAllowed, 82)
+        assertFalse(retry.userDismissed)
+        assertEquals(82, retry.pendingDisplayId)
+    }
+
 }
