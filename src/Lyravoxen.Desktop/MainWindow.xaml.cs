@@ -22,6 +22,10 @@ public partial class MainWindow : Window
     private int _maxProjectionLines = 4;
     private long _holyricsUpdateVersion;
     private readonly object _holyricsQueueSync = new();
+    private HolyricsWordSlideSequence? _holyricsWordSlideSequence;
+    private bool _holyricsWordSlidesActive;
+    private string _holyricsWordSlidesVideoId = "";
+    private int _lastHolyricsWordSlideIndex = -1;
     private Task _holyricsSendQueue = Task.CompletedTask;
     private readonly List<LyricCue> _cues = new();
     private List<string> _manualDraftLines = new();
@@ -2333,6 +2337,8 @@ public partial class MainWindow : Window
                     if (firstEnd) MaybeAutoAdvance();
                 });
             }
+            if (state == 1 && !_manualProjectionMode && !_automaticLyricsActive)
+                UpdateHolyricsWordSlide(seconds);
             if (state != 1 || _cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive) return;
             var cueIndex = FindActiveCue(seconds);
             if (cueIndex == _lastAutomaticCue) return;
@@ -2346,6 +2352,16 @@ public partial class MainWindow : Window
     private void QueueHolyricsUpdate(string text)
     {
         if (!_holyricsEnabled) return;
+        if (_holyricsWordSlidesActive)
+        {
+            if (!_manualProjectionMode &&
+                string.Equals(_holyricsWordSlidesVideoId, _currentVideo?.VideoId ?? "", StringComparison.Ordinal))
+                return;
+            _holyricsWordSlidesActive = false;
+            _holyricsWordSlideSequence = null;
+            _holyricsWordSlidesVideoId = "";
+            _lastHolyricsWordSlideIndex = -1;
+        }
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
         lock (_holyricsQueueSync)
         {
@@ -2355,6 +2371,89 @@ public partial class MainWindow : Window
                 await _holyrics.ShowTextAsync(text);
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
+        }
+    }
+
+    private async Task<bool> EnsureHolyricsWordSlidesAsync()
+    {
+        if (!_holyricsEnabled || _activeWordCues.Count < 2) return false;
+        var videoId = _currentVideo?.VideoId ?? "";
+        if (_holyricsWordSlidesActive &&
+            string.Equals(_holyricsWordSlidesVideoId, videoId, StringComparison.Ordinal))
+            return true;
+
+        try
+        {
+            if (!await _holyrics.SupportsWordCueSlidesAsync()) return false;
+            var sequence = HolyricsWordSlideBuilder.Build(_activeWordCues);
+            if (sequence.Slides.Count < 2) return false;
+            await QueueHolyricsWordSequenceAsync(sequence.Slides);
+            _holyricsWordSlideSequence = sequence;
+            _holyricsWordSlidesVideoId = videoId;
+            _holyricsWordSlidesActive = true;
+            _lastHolyricsWordSlideIndex = -1;
+            UpdateHolyricsWordSlide(_lastKnownPlaybackSeconds);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _holyricsWordSlidesActive = false;
+            _holyricsWordSlideSequence = null;
+            _holyricsWordSlidesVideoId = "";
+            _lastHolyricsWordSlideIndex = -1;
+            AppLog.Error("[Holyrics word projection] Não foi possível iniciar a sequência por palavra; mantendo projeção por frase.", ex);
+            Dispatcher.BeginInvoke(new Action(() =>
+                StatusText.Text = "Holyrics sem suporte à sequência por palavra; mantendo projeção por frase."));
+            return false;
+        }
+    }
+
+    private Task QueueHolyricsWordSequenceAsync(IReadOnlyList<string> slides)
+    {
+        var version = Interlocked.Increment(ref _holyricsUpdateVersion);
+        lock (_holyricsQueueSync)
+        {
+            _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
+            {
+                if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
+                await _holyrics.ShowWordCueSequenceAsync(slides, 0);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
+            return _holyricsSendQueue;
+        }
+    }
+
+    private void QueueHolyricsWordSlide(int wordIndex)
+    {
+        if (!_holyricsEnabled || !_holyricsWordSlidesActive || _holyricsWordSlideSequence is null ||
+            wordIndex < 0 || wordIndex >= _holyricsWordSlideSequence.WordToSlideIndex.Count)
+            return;
+        var slideIndex = _holyricsWordSlideSequence.WordToSlideIndex[wordIndex];
+        if (slideIndex == _lastHolyricsWordSlideIndex) return;
+        _lastHolyricsWordSlideIndex = slideIndex;
+        var version = Interlocked.Increment(ref _holyricsUpdateVersion);
+        lock (_holyricsQueueSync)
+        {
+            _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
+            {
+                if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
+                await _holyrics.GoToSlideAsync(slideIndex);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
+        }
+    }
+
+    private void UpdateHolyricsWordSlide(double seconds)
+    {
+        if (!_holyricsWordSlidesActive || _manualProjectionMode || !double.IsFinite(seconds)) return;
+        for (var index = 0; index < _activeWordCues.Count; index++)
+        {
+            var word = _activeWordCues[index];
+            if (seconds >= word.StartSeconds && seconds < word.EndSeconds)
+            {
+                QueueHolyricsWordSlide(index);
+                return;
+            }
         }
     }
 
@@ -3327,14 +3426,27 @@ public partial class MainWindow : Window
             PublishCueBlock(cueIndex);
         }
 
-        if (_activeWordCues.Count == 0 || _projection is null) return;
-        var activeWord = WordCuePlaybackClock.FindActiveWord(_activeWordCues, seconds);
-        if (activeWord is not null)
+        if (_activeWordCues.Count == 0) return;
+        var activeWordIndex = -1;
+        for (var index = 0; index < _activeWordCues.Count; index++)
         {
-            var block = CueTimeline.BuildProjectionBlock(_cues, cueIndex, _maxProjectionLines);
-            _projection.ShowLyricWithWordHighlight(block, activeWord.Text, _cues[cueIndex].Text);
+            var word = _activeWordCues[index];
+            if (seconds >= word.StartSeconds && seconds < word.EndSeconds)
+            {
+                activeWordIndex = index;
+                break;
+            }
         }
-        else if (_projection.HasWordHighlight)
+        if (activeWordIndex >= 0)
+        {
+            QueueHolyricsWordSlide(activeWordIndex);
+            if (_projection is not null)
+            {
+                var block = CueTimeline.BuildProjectionBlock(_cues, cueIndex, _maxProjectionLines);
+                _projection.ShowLyricWithWordHighlight(block, _activeWordCues[activeWordIndex].Text, _cues[cueIndex].Text);
+            }
+        }
+        else if (_projection?.HasWordHighlight == true)
         {
             _projection.ShowLyric(CueTimeline.BuildProjectionBlock(_cues, cueIndex, _maxProjectionLines));
         }
@@ -3353,6 +3465,10 @@ public partial class MainWindow : Window
         _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
+        _holyricsWordSlidesActive = false;
+        _holyricsWordSlideSequence = null;
+        _holyricsWordSlidesVideoId = "";
+        _lastHolyricsWordSlideIndex = -1;
         PublishProjectionOnly("");
         StatusText.Text = status;
         _ = CloseHolyricsQuickPresentationAsync();
