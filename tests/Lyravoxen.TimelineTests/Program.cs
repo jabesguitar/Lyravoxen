@@ -2034,6 +2034,7 @@ try
     var strictIdentityOutput = await strictIdentityOutputTask;
     var strictIdentityError = await strictIdentityErrorTask;
     Check(strictIdentityProcess.ExitCode == 2 &&
+          strictIdentityOutput.Length == 0 &&
           strictIdentityError.Contains("occurrence_id", StringComparison.Ordinal),
         "WhisperX strict evaluator rejects missing occurrence/layer identity instead of cross-matching repeated sections");
 
