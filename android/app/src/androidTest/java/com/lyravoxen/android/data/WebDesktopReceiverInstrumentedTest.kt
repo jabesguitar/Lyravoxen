@@ -40,9 +40,12 @@ class WebDesktopReceiverInstrumentedTest {
     private fun request(host: String, port: Int, token: String?): String {
         Socket(host, port).use { socket ->
             socket.soTimeout = 4000
-            val authorization = token?.let { "Authorization: Bearer $it\r\n" }.orEmpty()
-            val request = "GET /state HTTP/1.1\r\nHost: $host\r\n$authorizationConnection: close\r\n\r\n"
-                .replace("$authorizationConnection", "Connection")
+            val request = buildString {
+                append("GET /state HTTP/1.1\r\n")
+                append("Host: $host\r\n")
+                if (token != null) append("Authorization: Bearer $token\r\n")
+                append("Connection: close\r\n\r\n")
+            }
             socket.getOutputStream().apply {
                 write(request.toByteArray(StandardCharsets.UTF_8))
                 flush()
@@ -50,6 +53,4 @@ class WebDesktopReceiverInstrumentedTest {
             return socket.getInputStream().bufferedReader(StandardCharsets.UTF_8).readText()
         }
     }
-
-    private val authorizationConnection = "Connection"
 }
