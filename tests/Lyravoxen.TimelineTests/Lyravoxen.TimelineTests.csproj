@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LyricCue.cs" Link="LyricCue.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/CueTimeline.cs" Link="CueTimeline.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LiveLyricsMatcher.cs" Link="LiveLyricsMatcher.cs" />
@@ -16,6 +17,9 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LibraryFolder.cs" Link="LibraryFolder.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs" Link="AiPreparationCoordinator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/LocalAudioFingerprintService.cs" Link="LocalAudioFingerprintService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/ValidatedSyncProfileApplicator.cs" Link="ValidatedSyncProfileApplicator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/MusicFingerprint.cs" Link="MusicFingerprint.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationStatusFeed.cs" Link="AiPreparationStatusFeed.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/PreparationResultCache.cs" Link="PreparationResultCache.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />

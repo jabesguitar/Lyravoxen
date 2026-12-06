@@ -82,6 +82,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _aiPreparation.StatusChanged += AiPreparation_StatusChanged;
         _aiPreparationMode = AiPreparationModeStore.Load();
         AiPreparationModeBox.SelectedIndex = _aiPreparationMode switch
         {

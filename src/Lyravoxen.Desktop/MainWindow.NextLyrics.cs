@@ -15,6 +15,51 @@ public partial class MainWindow
     private string? _nextLyricsVideoId;
     private int _namesRev;
 
+
+    private void AiPreparation_StatusChanged(object? sender, AiPreparationStatusChangedEventArgs e)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(new Action(() => AiPreparation_StatusChanged(sender, e)));
+            return;
+        }
+
+        var status = e.Status;
+        var stage = status.Stage switch
+        {
+            AiPreparationStage.Received => "Recebida",
+            AiPreparationStage.Queued => "Na fila",
+            AiPreparationStage.Identifying => "Identificando música",
+            AiPreparationStage.LookingUpProfile => "Consultando perfis locais",
+            AiPreparationStage.FindingLyrics => "Procurando letra",
+            AiPreparationStage.Aligning => "Sincronizando palavras",
+            AiPreparationStage.Saving => "Salvando preparação local",
+            AiPreparationStage.Ready => "Preparação disponível",
+            AiPreparationStage.NeedsReview => "Precisa conferir",
+            AiPreparationStage.Failed => "Falha na preparação",
+            _ => "Preparação em andamento"
+        };
+        var priority = status.Priority switch
+        {
+            AiPreparationPriority.CurrentPlayback => "música atual",
+            AiPreparationPriority.NextTrack => "próxima música",
+            AiPreparationPriority.Request => "pedido",
+            _ => "biblioteca"
+        };
+        var message = "IA · " + stage + " · " + priority +
+            (string.IsNullOrWhiteSpace(status.Message) ? "" : " — " + status.Message);
+        AiPreparationStatusText.Text = message;
+
+        if (string.Equals(_currentVideo?.VideoId, status.VideoId, StringComparison.OrdinalIgnoreCase))
+            LiveAiPreparationStatusText.Text = message;
+        if (string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.OrdinalIgnoreCase) &&
+            status.Priority == AiPreparationPriority.NextTrack)
+            NextLyricsText.Text = message;
+
+        if (status.Priority == AiPreparationPriority.Request)
+            RefreshRequestsWindow();
+    }
+
     private void AiPreparationMode_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingAiPreparationMode) return;
@@ -173,6 +218,28 @@ public partial class MainWindow
 
     private string PreparationStateText(string videoId)
     {
+        var latest = _aiPreparation.StatusFeed.Snapshot().FirstOrDefault(item =>
+            string.Equals(item.VideoId, videoId, StringComparison.OrdinalIgnoreCase) &&
+            item.Mode == _aiPreparationMode);
+        if (latest is not null)
+        {
+            var stage = latest.Stage switch
+            {
+                AiPreparationStage.Received => "Recebida",
+                AiPreparationStage.Queued => "Na fila inteligente",
+                AiPreparationStage.Identifying => "Identificando música",
+                AiPreparationStage.LookingUpProfile => "Consultando perfis",
+                AiPreparationStage.FindingLyrics => "Procurando letra",
+                AiPreparationStage.Aligning => "Sincronizando",
+                AiPreparationStage.Saving => "Salvando preparação",
+                AiPreparationStage.Ready => "Preparação disponível",
+                AiPreparationStage.NeedsReview => "Precisa conferir",
+                AiPreparationStage.Failed => "Falha na preparação",
+                _ => "Preparando"
+            };
+            return "IA: " + stage;
+        }
+
         if (!_aiPreparation.TryGetStatus(videoId, _aiPreparationMode, out var running, out var priority))
             return "🔎 Verificando se tem letra…";
 

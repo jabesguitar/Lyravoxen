@@ -1,0 +1,47 @@
+using Lyravoxen.Models;
+
+namespace Lyravoxen.Services;
+
+/// <summary>
+/// Converts a saved profile to legacy projection cues only after all identity and validation gates pass.
+/// It does not mutate the profile or the active player.
+/// </summary>
+public static class ValidatedSyncProfileApplicator
+{
+    public static bool TryCreatePhraseCues(
+        SyncProfile? profile,
+        string compositionKey,
+        string arrangementFingerprint,
+        string lyricsRevision,
+        out IReadOnlyList<LyricCue> phraseCues,
+        double minimumConfidence = 0.90)
+    {
+        phraseCues = Array.Empty<LyricCue>();
+        if (profile is null ||
+            profile.Status != SyncProfileStatus.Validated ||
+            !double.IsFinite(profile.Confidence) ||
+            profile.Confidence < minimumConfidence ||
+            string.IsNullOrWhiteSpace(arrangementFingerprint) ||
+            string.IsNullOrWhiteSpace(lyricsRevision))
+            return false;
+
+        var expectedComposition = SyncProfileStore.BuildCompositionKey(compositionKey, "");
+        var actualComposition = SyncProfileStore.BuildCompositionKey(profile.CompositionKey, "");
+        if (expectedComposition.Length == 0 ||
+            !string.Equals(expectedComposition, actualComposition, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(profile.ArrangementFingerprint, arrangementFingerprint, StringComparison.Ordinal) ||
+            !string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal))
+            return false;
+
+        var words = (profile.Words ?? new List<WordCue>())
+            .Where(word => word is not null && word.IsValid)
+            .OrderBy(word => word.StartSeconds)
+            .ToList();
+        if (words.Count == 0) return false;
+
+        var cues = WordCueProjectionAdapter.ToPhraseCues(words);
+        if (cues.Count == 0) return false;
+        phraseCues = cues;
+        return true;
+    }
+}

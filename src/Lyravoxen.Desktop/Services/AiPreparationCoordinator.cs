@@ -163,6 +163,7 @@ internal sealed class AiPreparationCoordinator
                     var cached = await _cache.TryGetAsync(job.VideoId, job.Mode).ConfigureAwait(false);
                     if (cached is not null)
                     {
+                        Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var cachedProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
                         Publish(CreateStatus(job, AiPreparationStage.Ready, "Resultado recuperado do cache persistente."));
                         job.Completion.TrySetResult(cached with { SavedProfileCandidates = cachedProfiles.ToList() });
@@ -170,6 +171,7 @@ internal sealed class AiPreparationCoordinator
                     }
                 }
 
+                Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                 var profiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
                 Publish(CreateStatus(job, AiPreparationStage.FindingLyrics));
                 var result = job.Mode switch
@@ -190,6 +192,7 @@ internal sealed class AiPreparationCoordinator
                         AiPreparationMode.Online => "online-catalog",
                         _ => "hybrid-lookup"
                     };
+                    Publish(CreateStatus(job, AiPreparationStage.Saving, "Salvando resultado de preparação no cache local."));
                     await _cache.SaveAsync(job.VideoId, job.Mode, result, source).ConfigureAwait(false);
                 }
 

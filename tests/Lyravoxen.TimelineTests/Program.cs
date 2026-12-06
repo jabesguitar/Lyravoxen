@@ -435,6 +435,92 @@ Check(!VagalumeLyricsService.Parse("não é json", "x").Found && !VagalumeLyrics
 Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalume: chave só com letras, números, - e _");
 
 
+
+var fingerprintRoot = Path.Combine(Path.GetTempPath(), "LyravoxenAudioFingerprintTests", Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(fingerprintRoot);
+try
+{
+    static void WriteTestTone(string path, double frequency, double gain)
+    {
+        var format = new NAudio.Wave.WaveFormat(16000, 16, 1);
+        using var writer = new NAudio.Wave.WaveFileWriter(path, format);
+        var samples = new byte[16000 * 2 * 2];
+        for (var i = 0; i < 32000; i++)
+        {
+            var value = (short)Math.Clamp((int)Math.Round(Math.Sin(2 * Math.PI * frequency * i / 16000) * gain * short.MaxValue), short.MinValue, short.MaxValue);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(i * 2, 2), value);
+        }
+        writer.Write(samples, 0, samples.Length);
+        writer.Flush();
+    }
+
+    var toneA = Path.Combine(fingerprintRoot, "tone-a.wav");
+    var toneB = Path.Combine(fingerprintRoot, "tone-b.wav");
+    var toneDifferent = Path.Combine(fingerprintRoot, "tone-different.wav");
+    WriteTestTone(toneA, 440, 0.55);
+    WriteTestTone(toneB, 440, 0.9);
+    WriteTestTone(toneDifferent, 523.25, 0.55);
+    var fpA = await LocalAudioFingerprintService.CreateAsync(toneA, "Teste", "Artista");
+    var fpB = await LocalAudioFingerprintService.CreateAsync(toneB, "Teste", "Artista");
+    var fpDifferent = await LocalAudioFingerprintService.CreateAsync(toneDifferent);
+    Check(fpA.AudioContentHash.StartsWith("sha256:") &&
+          fpA.AudioContentHash == fpB.AudioContentHash,
+          "fingerprint local: normaliza ganho e identifica o mesmo conteúdo");
+    Check(fpA.AudioContentHash != fpDifferent.AudioContentHash,
+          "fingerprint local: áudio diferente gera identidade diferente");
+    Check(fpA.DurationSeconds > 1.9 && fpA.DurationSeconds < 2.1,
+          "fingerprint local: preserva duração aproximada");
+}
+finally
+{
+    if (Directory.Exists(fingerprintRoot)) Directory.Delete(fingerprintRoot, recursive: true);
+}
+
+var statusFeed = new AiPreparationStatusFeed();
+var statusEvents = new List<AiPreparationStatus>();
+statusFeed.Changed += (_, args) => statusEvents.Add(args.Status);
+var queuedStatus = new AiPreparationStatus(
+    "1:status-video", "status-video", AiPreparationMode.Hybrid,
+    AiPreparationPriority.NextTrack, AiPreparationStage.Queued, DateTime.UtcNow);
+var readyStatus = queuedStatus with { Stage = AiPreparationStage.Ready, UpdatedAtUtc = DateTime.UtcNow.AddSeconds(1) };
+statusFeed.Publish(queuedStatus);
+statusFeed.Publish(readyStatus);
+Check(statusEvents.Count == 2 && statusEvents[0].Stage == AiPreparationStage.Queued &&
+      statusEvents[1].Stage == AiPreparationStage.Ready,
+      "status feed: publica transições ordenadas");
+Check(statusFeed.Snapshot().Count == 1 && statusFeed.Snapshot()[0].Stage == AiPreparationStage.Ready,
+      "status feed: snapshot mantém o último estado");
+statusFeed.Remove("1:status-video");
+Check(statusFeed.Snapshot().Count == 0, "status feed: remove estado concluído");
+
+var validatedProfile = new SyncProfile
+{
+    CompositionKey = "louvor exemplo|interprete",
+    ArrangementFingerprint = "audio-hash-001",
+    LyricsRevision = "lyrics-v3",
+    Status = SyncProfileStatus.Validated,
+    Confidence = 0.98,
+    Words = new List<WordCue>
+    {
+        new() { StartSeconds = 1.0, EndSeconds = 1.3, Text = "Santo" },
+        new() { StartSeconds = 1.4, EndSeconds = 1.8, Text = "Senhor." }
+    }
+};
+var safeApply = ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out var appliedCues);
+Check(safeApply && appliedCues.Count == 1 && appliedCues[0].Text == "Santo Senhor.",
+    "perfil validado: aplica somente com composição, arranjo e revisão exatos");
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-002", "lyrics-v3", out _),
+    "perfil validado: rejeita fingerprint de outro arranjo");
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v4", out _),
+    "perfil validado: rejeita revisão diferente da letra");
+validatedProfile.Status = SyncProfileStatus.NeedsReview;
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: rejeita perfil que exige revisão");
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {

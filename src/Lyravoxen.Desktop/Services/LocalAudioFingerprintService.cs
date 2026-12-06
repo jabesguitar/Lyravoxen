@@ -1,0 +1,87 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using NAudio.Wave;
+using Lyravoxen.Models;
+
+namespace Lyravoxen.Services;
+
+/// <summary>
+/// Generates a deterministic fingerprint of locally supplied audio content.
+/// It is an exact-content identity signal, not a transposition/tempo-invariant arrangement matcher.
+/// Audio is decoded locally; no network or external service is used.
+/// </summary>
+public static class LocalAudioFingerprintService
+{
+    private const int FingerprintSampleRate = 11025;
+    private const int ReadBufferSamples = 8192;
+
+    public static Task<MusicFingerprint> CreateAsync(
+        string audioPath, string trackTitle = "", string artist = "", string composer = "",
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(audioPath);
+        if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
+        return Task.Run(() => Create(audioPath, trackTitle, artist, composer, cancellationToken), cancellationToken);
+    }
+
+    private static MusicFingerprint Create(
+        string audioPath, string trackTitle, string artist, string composer,
+        CancellationToken cancellationToken)
+    {
+        using var reader = new AudioFileReader(audioPath);
+        var format = reader.WaveFormat;
+        if (format.Channels < 1 || format.SampleRate < 8000)
+            throw new InvalidDataException("Formato de áudio não suportado para fingerprint local.");
+
+        var mono = new List<float>(Math.Max(1, (int)(reader.TotalTime.TotalSeconds * format.SampleRate)));
+        var interleaved = new float[ReadBufferSamples];
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var read = reader.Read(interleaved, 0, interleaved.Length);
+            if (read <= 0) break;
+            var frames = read / format.Channels;
+            for (var frame = 0; frame < frames; frame++)
+            {
+                var sum = 0f;
+                for (var channel = 0; channel < format.Channels; channel++)
+                    sum += interleaved[frame * format.Channels + channel];
+                mono.Add(sum / format.Channels);
+            }
+        }
+
+        if (mono.Count < format.SampleRate / 2)
+            throw new InvalidDataException("O áudio é curto demais para identificar a gravação.");
+
+        var peak = mono.Max(sample => Math.Abs(sample));
+        if (peak < 0.00001f)
+            throw new InvalidDataException("O áudio está silencioso; não é possível gerar fingerprint.");
+
+        var outputCount = Math.Max(1, (int)Math.Round(mono.Count * (double)FingerprintSampleRate / format.SampleRate));
+        var bytes = new byte[checked(outputCount * sizeof(short))];
+        for (var i = 0; i < outputCount; i++)
+        {
+            if ((i & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+            var sourcePosition = i * (double)format.SampleRate / FingerprintSampleRate;
+            var left = Math.Min((int)sourcePosition, mono.Count - 1);
+            var right = Math.Min(left + 1, mono.Count - 1);
+            var fraction = sourcePosition - left;
+            var normalized = Math.Clamp(
+                (mono[left] + (mono[right] - mono[left]) * fraction) / peak, -1f, 1f);
+            // Quantization removes insignificant floating-point differences between decoder paths.
+            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 2047f), -2047, 2047);
+            BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), quantized);
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        return new MusicFingerprint
+        {
+            TrackTitle = trackTitle.Trim(),
+            Artist = artist.Trim(),
+            Composer = composer.Trim(),
+            DurationSeconds = reader.TotalTime.TotalSeconds,
+            AudioContentHash = "sha256:" + hash,
+            CapturedAtUtc = DateTime.UtcNow
+        };
+    }
+}

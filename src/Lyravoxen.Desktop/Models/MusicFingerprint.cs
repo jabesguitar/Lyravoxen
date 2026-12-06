@@ -11,6 +11,8 @@ public sealed class MusicFingerprint
     public string Artist { get; set; } = "";
     public string Composer { get; set; } = "";
     public double? DurationSeconds { get; set; }
+    /// <summary>SHA-256 of normalized decoded local audio; exact-content identity only.</summary>
+    public string AudioContentHash { get; set; } = "";
     public string Chromaprint { get; set; } = "";
     public string ArrangementHash { get; set; } = "";
     public double? EstimatedTempoBpm { get; set; }
