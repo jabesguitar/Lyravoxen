@@ -41,3 +41,11 @@ PR #114 is draft and stacked on PR #111. Exact-head CI, XML and APK are pending.
 - XML audit: 441 unit +114 instrumented =555/555, zero failures/errors/skipped. The new sourceMutationDuringStreamingIsRejectedBeforeSafPromotion test passed.
 - APK artifact `15973663601`; 17,929,611 bytes; SHA-256 `a5ddccfc7e15ef159b4d7999726b10b82a36ec40d1c7cec90e5bb2fbab520e6c`.
 - Current PR head is docs-only descendant `cca19708343c0b2d532d68bda81aceb35b8239c3`; exact-head run `47616662973` is still in progress. Keep it open until final status.
+
+
+## Cooperative cancellation during preflight hash — 2026-12-06
+- Export now checks cancellation before hashing, between every 32 KiB SHA-256 read, and again before creating the SAF staging document.
+- Cancellation during this phase returns PreflightCancelled. No .partial document is created, no output stream is opened, and the internal source remains unchanged.
+- Cancellation after staging begins retains the existing Cancelled outcome and leaves the hidden partial for safe recovery; no source deletion occurs.
+- Tests cover both phases: cancellation during preflight creates no SAF document; cancellation during streaming leaves a partial and preserves the source. The existing source-mutation TOCTOU regression remains in place.
+- This avoids forcing users to wait for a full 512 MiB preflight hash after they cancel an export.
