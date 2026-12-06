@@ -1129,3 +1129,11 @@ PR #20 head c4896501dc31ddde515871a852c3291b59e9a819, run #47551640067 SUCCESS, 
 ### P0-03D Lote A — hardening técnico concluído, sem crédito funcional automático
 
 Run #47551640067 SUCCESS no HEAD c4896501dc31ddde515871a852c3291b59e9a819: 191 unitários +88 instrumentados=279/279, zero failures/errors/skipped. APK 17.748.456 bytes; SHA-256 dc8c5c7af2d38da15bf9868147b78acff6a4b832135b65bebf7e3e671caa8770; quatro ABIs; artifact APK 15946530581 e reports 15945608576. P0-03D hardening não recebe pontos funcionais porque não há peso funcional pré-registrado. Não alterar o valor global por este lote.
+
+## Auditoria DeX + PhoneBox — 06/12/2026 — sem crédito funcional adicional
+
+- PR92 `feature/android-dex-shell3d-next-taskbar-validation`: novo teste instrumentado de clique secundário na taskbar adicionado no commit `84829aa9578626871bc3c3b69462f18c81658c98`. Runs 47601170856, 47601189390 e 47601202753 estavam IN_PROGRESS na última consulta; resultado ainda não pode ser creditado.
+- PR85 run 47597478607 SUCCESS no SHA `0111be4d1f58266502a169b2ac47f8b33108f087`; PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. Evidência técnica positiva nas SHAs citadas, sem peso funcional pré-registrado neste ledger.
+- PR89 run 47599167384, PR90 run 47598725015 e PR91 run 47599296994 falharam na instrumentação pelo mesmo teste E2E mTLS: `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive`, `SSLHandshakeException: connection closed`/EOF. Compilação principal e AndroidTest concluíram; APK foi skipped. Causa TLS exata ainda não isolada. Próxima ação: diagnóstico seguro do handshake server/client; não remover pinning, mutual auth, teste ou fail-closed.
+- A métrica global permanece **62,25%**. Não há pesos funcionais pré-registrados identificados para as novas trilhas DeX/PhoneBox neste ledger. PRs, branches, commits, testes técnicos e hardening sem peso não alteram o percentual. 90% só poderá ser declarado após mapear entregas a pesos oficiais e cumprir gates/homologação.
+- Homologação física HDMI/USB-C, teclado/mouse, áudio, SAF e rede mTLS real segue pendente.
