@@ -15,6 +15,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/TapSyncPlanner.cs" Link="TapSyncPlanner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LibraryFolder.cs" Link="LibraryFolder.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs" Link="AiPreparationCoordinator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsTextCleaner.cs" Link="LyricsTextCleaner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VagalumeLyricsService.cs" Link="VagalumeLyricsService.cs" />
