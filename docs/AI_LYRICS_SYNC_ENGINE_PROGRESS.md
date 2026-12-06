@@ -747,7 +747,7 @@ Implementado e integrado:
 - AiPreparationCoordinator consulta perfis da mesma composição e mostra candidatos com score >= 0.75, desde que o SHA-256 exato seja diferente. Perfis legados ainda são considerados quando a assinatura antiga coincide exatamente.
 - WordCue drafts passam a guardar ArrangementFeatures; snapshots do coordenador copiam a nova propriedade.
 
-Testes Windows no run #1785 (47686193761): Restore, Build e Test cue timeline passaram. Os novos testes incluem transposição global, mudança local de andamento, remoção de uma seção intermediária e rejeição de progressão invertida. Empacotamento/instalador ainda estava em execução na última consulta. O run #1780 (47686005874) já terminou completamente com success, incluindo ZIP portátil, instalador e uploads, para a versão anterior do mesmo lote.
+Testes Windows no run #1785 (47686193761) e workflow completo passaram: Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads terminaram com success. Os testes incluem transposição global, mudança local de andamento, remoção de uma seção intermediária e rejeição de progressão invertida. O run #1786 também passou Restore, Build e Test cue timeline, incluindo a regressão de cópia de ArrangementFeatures no snapshot do coordenador; empacotamento/instalador ainda estava em execução na última consulta.
 
 Commits principais: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29.
 
