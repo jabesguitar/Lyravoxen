@@ -572,3 +572,6 @@ Run `47694615848` / SHA `801853ab...`: Build/Test cue timeline passaram com grup
 
 ## CI #2135 — batch runner e drift
 Run `47694689019` / SHA `dea3099d...`: Build/Test passaram com batch de 3 casos/2 runs, manifesto offline, hashes áudio/letra e jitter; ZIP/app upload passaram, installer build em andamento. Não é medição acústica real. 92/100.
+
+## CI #2135 — SUCCESS completo
+Run `47694689019` / SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: todas as etapas Windows passaram. Artefatos app `16006786222`, ZIP `16007190349`, instalador `16007245199`; hashes no progresso/checklist. Testes usam worker fake e fixtures sintéticas, não canto real. 92/100.
