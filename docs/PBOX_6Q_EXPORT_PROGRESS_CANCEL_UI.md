@@ -35,3 +35,8 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 ## Duplicate annotation correction — 2026-12-06
 - Run `47652922454` confirmed the first annotation fix had left two consecutive @Composable annotations on the new helper; Kotlin rejected the duplicate (not repeatable) annotation.
 - Removed only the duplicate annotation in code commit `29b19464e7adbda5d92029b9130c90e2ddca52a5`. The helper and PhoneBoxInternalFilesPanel each now have exactly one @Composable annotation. Fresh exact-head CI required.
+
+
+## Lifecycle cancellation preserved — 2026-12-06
+- User cancel remains cooperative through AtomicBoolean, and Activity/composition coroutine cancellation is also preserved by checking the owning export Job's isActive state. Navigating away/cancelling the parent scope therefore does not leave an unbounded SAF copy running.
+- Code commit `fc5068f37060f9c3fd32a2e667eee5f344287453`; exact-head CI required.
