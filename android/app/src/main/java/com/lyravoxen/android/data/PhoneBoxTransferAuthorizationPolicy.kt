@@ -54,10 +54,9 @@ internal object PhoneBoxTransferAuthorizationPolicy {
     ): PhoneBoxTransferAuthorizationResult {
         if (!userConsented) return reject(PhoneBoxTransferRejection.CONSENT_REQUIRED)
 
-        if (peer.negotiatedProtocol !in PhoneBoxTlsPolicy.requireEnabledProtocols(
-                listOf(peer.negotiatedProtocol)
-            )
-        ) return reject(PhoneBoxTransferRejection.TLS_12_OR_NEWER_REQUIRED)
+        if (PhoneBoxTlsPolicy.enabledProtocols(listOf(peer.negotiatedProtocol)).isEmpty()) {
+            return reject(PhoneBoxTransferRejection.TLS_12_OR_NEWER_REQUIRED)
+        }
 
         if (!peer.clientCertificatePresented) {
             return reject(PhoneBoxTransferRejection.MUTUAL_TLS_CLIENT_CERT_REQUIRED)
