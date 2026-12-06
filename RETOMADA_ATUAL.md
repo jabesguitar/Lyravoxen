@@ -3438,3 +3438,13 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - DeX: UNRATED até aprovação da matriz.
 - minSdk 23, targetSdk 35. Sem homologação física de HDMI/USB-C/DisplayLink nesta rodada.
 - Todas PRs 61–72 permanecem draft/abertas/não mescladas. PRs anteriores PR21–PR50 preservadas. Não alterar main/Windows.
+
+
+## Correções instrumentadas adicionais — 05/12/2026 BRT
+
+- #653 / run 47592302322 / PR68 falhou em compileDebugAndroidTestKotlin: `rightClick` não estava resolvido no helper Compose; #654 também mostrou `SemanticsActions.ClearFocus` inexistente. Nenhuma assertion foi removida.
+- Correção aplicada nos ramos PR68, PR70 e PR73: clique secundário agora usa `click(button = MouseButton.Secondary)`; foco perdido é comprovado transferindo o foco para um segundo item e verificando callback false no primeiro.
+- Commits corretivos: PR68 `e93890bb246480937be23be29ea31ec550e14094`; PR70 `159522761533eee19b075e292d20256e22b5ec90`; PR73 `9889f870cfc94b39c014fb9656e75b2c109ea281`.
+- Novos runs após correção: #662 (PR68), #663 (PR70) em andamento; #661 (PR73) ainda valida SHA anterior. Não declarar instrumentação aprovada.
+- #650 (PR69) compile SUCCESS e instrumentação IN_PROGRESS. #651/#652/#655 compile SUCCESS e instrumentação IN_PROGRESS. #657/#658/#659/#660 também em execução; sem APK/XML final na última consulta.
+- PR72 HEAD atualizado `babe854e3b3067107846f14373ae319f5e5f41a7` com teste de dismiss manual e reconexão; nenhum run associado observado até agora.
