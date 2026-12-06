@@ -164,4 +164,14 @@ class ExternalDisplaySessionPolicyTest {
         assertNull(ExternalDisplaySessionPolicy.launchFailed(state, 31).pendingDisplayId)
     }
 
+
+    @Test fun removedDisplayIdCanBeReusedAfterSessionOwnershipIsReleased() {
+        val opened = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 44)
+        val removed = ExternalDisplaySessionPolicy.activityClosed(opened, 44)
+        assertNull(removed.activeDisplayId)
+        val reconnect = ExternalDisplaySessionPolicy.requestLaunch(removed, 44)
+        assertEquals(44, reconnect.pendingDisplayId)
+        assertNull(reconnect.activeDisplayId)
+    }
+
 }
