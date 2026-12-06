@@ -1679,6 +1679,53 @@ try
           "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
 
 
+    var manifestTestRoot = Path.Combine(Path.GetTempPath(), "lyravoxen-manifest-tests-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(manifestTestRoot);
+    try
+    {
+        var manifestModelDir = Path.Combine(manifestTestRoot, "WhisperXModels");
+        Directory.CreateDirectory(manifestModelDir);
+        var manifestPath = Path.Combine(manifestTestRoot, "manifest.json");
+        var validManifest = new
+        {
+            status = "verified_offline",
+            offline = true,
+            language = "pt",
+            device = "cpu",
+            alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+            model_directory = manifestModelDir
+        };
+        await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(validManifest));
+        Check(WhisperXSetupService.IsValidOfflineManifest(manifestPath, manifestModelDir),
+            "WhisperX manifest accepts exact verified offline Portuguese CPU model");
+
+        var invalidManifests = new[]
+        {
+            new { status = "verified_offline", offline = false, language = "pt", device = "cpu", alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", model_directory = manifestModelDir },
+            new { status = "verified_offline", offline = true, language = "en", device = "cpu", alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", model_directory = manifestModelDir },
+            new { status = "verified_offline", offline = true, language = "pt", device = "cuda", alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", model_directory = manifestModelDir },
+            new { status = "verified_offline", offline = true, language = "pt", device = "cpu", alignment_model = "wrong/model", model_directory = manifestModelDir },
+            new { status = "verified_offline", offline = true, language = "pt", device = "cpu", alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", model_directory = Path.Combine(manifestTestRoot, "other-model") }
+        };
+        foreach (var invalid in invalidManifests)
+        {
+            await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(invalid));
+            Check(!WhisperXSetupService.IsValidOfflineManifest(manifestPath, manifestModelDir),
+                "WhisperX manifest rejects incorrect offline/model identity fields");
+        }
+        await File.WriteAllTextAsync(manifestPath, "{ malformed json");
+        Check(!WhisperXSetupService.IsValidOfflineManifest(manifestPath, manifestModelDir),
+            "WhisperX manifest rejects malformed JSON");
+        Check(!WhisperXSetupService.IsValidOfflineManifest(
+            Path.Combine(manifestTestRoot, "missing.json"), manifestModelDir),
+            "WhisperX manifest rejects missing file");
+    }
+    finally
+    {
+        if (Directory.Exists(manifestTestRoot))
+            Directory.Delete(manifestTestRoot, recursive: true);
+    }
+
     var setupServiceSource = Path.Combine(
         Directory.GetCurrentDirectory(),
         "src", "Lyravoxen.Desktop", "Services", "WhisperXSetupService.cs");
