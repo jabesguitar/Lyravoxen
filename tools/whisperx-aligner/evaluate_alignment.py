@@ -184,7 +184,8 @@ def main():
                 for index, item in enumerate(items):
                     missing = [field for field in IDENTITY_FIELDS if not item[field]]
                     if missing:
-                        raise ValueError(f"{label}[{index}] is missing required identity fields: {
+                        raise ValueError(label + "[" + str(index) + "] is missing required identity fields: " + ", ".join(missing))
+        try:
             tolerance = float(payload.get("tolerance_ms", 150))
         except (TypeError, ValueError) as exc:
             raise ValueError("tolerance_ms must be numeric") from exc
