@@ -137,11 +137,12 @@ def main():
             lyrics_file = (manifest_path.parent / str(case.get("lyrics_file", ""))).resolve()
             if not audio.is_file() or not lyrics_file.is_file():
                 raise ValueError(f"{case_id}: audio and lyrics_file must exist relative to manifest")
-            lyrics = lyrics_file.read_text(encoding="utf-8-sig").strip()
+            lyrics_bytes = lyrics_file.read_bytes()
+            lyrics_sha256 = hashlib.sha256(lyrics_bytes).hexdigest()
+            lyrics = lyrics_bytes.decode("utf-8-sig").strip()
             if not lyrics:
                 raise ValueError(f"{case_id}: lyrics file is empty")
             audio_sha256 = sha256_file(audio)
-            lyrics_sha256 = sha256_file(lyrics_file)
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
             case_responses = []
