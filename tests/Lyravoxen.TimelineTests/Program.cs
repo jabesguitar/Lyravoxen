@@ -798,6 +798,32 @@ try
         writer.Flush();
     }
 
+    static void WriteTestChordProgressionVariable(string path, double[][] chords, int[] secondsPerChord)
+    {
+        const int sampleRate = 16000;
+        if (chords.Length != secondsPerChord.Length) throw new ArgumentException("Chord durations must match the progression.");
+        var totalFrames = sampleRate * secondsPerChord.Sum();
+        var samples = new byte[totalFrames * 2];
+        using var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(sampleRate, 16, 1));
+        var frameOffset = 0;
+        for (var chordIndex = 0; chordIndex < chords.Length; chordIndex++)
+        {
+            var chordFrames = sampleRate * secondsPerChord[chordIndex];
+            for (var localFrame = 0; localFrame < chordFrames; localFrame++)
+            {
+                var frame = frameOffset + localFrame;
+                var signal = chords[chordIndex].Sum(frequency =>
+                    Math.Sin(2 * Math.PI * frequency * frame / sampleRate)) / Math.Max(1, chords[chordIndex].Length);
+                var value = (short)Math.Clamp((int)Math.Round(signal * 0.55 * short.MaxValue),
+                    short.MinValue, short.MaxValue);
+                System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(frame * 2, 2), value);
+            }
+            frameOffset += chordFrames;
+        }
+        writer.Write(samples, 0, samples.Length);
+        writer.Flush();
+    }
+
     static void WriteTestChord(string path, double[] frequencies)
     {
         var format = new NAudio.Wave.WaveFormat(16000, 16, 1);
@@ -834,6 +860,7 @@ try
     var progressionGToC = Path.Combine(fingerprintRoot, "progression-g-c.wav");
     var progressionFToC = Path.Combine(fingerprintRoot, "progression-f-c.wav");
     var progressionCToFSlow = Path.Combine(fingerprintRoot, "progression-c-f-slow.wav");
+    var progressionCToFTempoShift = Path.Combine(fingerprintRoot, "progression-c-f-tempo-shift.wav");
     WriteTestChordProgression(progressionCToF, new[]
     {
         new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
@@ -850,16 +877,30 @@ try
     {
         new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
     }, secondsPerChord: 7);
+    WriteTestChordProgressionVariable(progressionCToFTempoShift, new[]
+    {
+        new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
+    }, new[] { 3, 9 });
     var sequenceOriginal = await LocalAudioFingerprintService.CreateAsync(progressionCToF);
     var sequenceTransposed = await LocalAudioFingerprintService.CreateAsync(progressionGToC);
     var sequenceReversed = await LocalAudioFingerprintService.CreateAsync(progressionFToC);
     var sequenceSlower = await LocalAudioFingerprintService.CreateAsync(progressionCToFSlow);
+    var sequenceTempoShifted = await LocalAudioFingerprintService.CreateAsync(progressionCToFTempoShift);
     Check(sequenceOriginal.ArrangementHash == sequenceTransposed.ArrangementHash,
         "fingerprint temporal: mantém assinatura ao transpor progressão harmônica");
     Check(sequenceOriginal.ArrangementHash != sequenceReversed.ArrangementHash,
         "fingerprint temporal: distingue ordem diferente de acordes");
     Check(sequenceOriginal.ArrangementHash == sequenceSlower.ArrangementHash,
         "fingerprint temporal: tolera mudança uniforme de andamento/duração");
+    Check(LocalAudioFingerprintService.CompareArrangementFeatures(
+              sequenceOriginal.ArrangementFeatures, sequenceTransposed.ArrangementFeatures) >= 0.82,
+        "fingerprint DTW: reconhece progressão transposta como candidata de mesmo arranjo");
+    Check(LocalAudioFingerprintService.CompareArrangementFeatures(
+              sequenceOriginal.ArrangementFeatures, sequenceTempoShifted.ArrangementFeatures) >= 0.82,
+        "fingerprint DTW: tolera mudança local de andamento entre seções");
+    Check(LocalAudioFingerprintService.CompareArrangementFeatures(
+              sequenceOriginal.ArrangementFeatures, sequenceReversed.ArrangementFeatures) < 0.82,
+        "fingerprint DTW: rejeita ordem harmônica invertida como candidato forte");
     Check(!string.IsNullOrWhiteSpace(chromaCMajor.ArrangementHash) &&
           chromaCMajor.ArrangementHash == chromaGMajor.ArrangementHash,
           "fingerprint de arranjo: reconhece perfil harmônico equivalente transposto");
@@ -895,13 +936,14 @@ try
           "fingerprint local: preserva duração aproximada");
     var fingerprintLibraryVideo = new LibraryVideo
     {
-        IsOffline = true, LocalPath = toneA, TrackName = "Teste", Artist = "Artista"
+        IsOffline = true, LocalPath = progressionCToF, TrackName = "Teste", Artist = "Artista"
     };
     var ensuredHash = await LocalAudioFingerprintService.EnsureFingerprintAsync(fingerprintLibraryVideo);
-    Check(ensuredHash == fpA.AudioContentHash &&
-          fingerprintLibraryVideo.AudioContentHashFileLength == new FileInfo(toneA).Length &&
-          fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(toneA).LastWriteTimeUtc.Ticks &&
-          !string.IsNullOrWhiteSpace(fingerprintLibraryVideo.ArrangementHash),
+    Check(ensuredHash == sequenceOriginal.AudioContentHash &&
+          fingerprintLibraryVideo.AudioContentHashFileLength == new FileInfo(progressionCToF).Length &&
+          fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(progressionCToF).LastWriteTimeUtc.Ticks &&
+          !string.IsNullOrWhiteSpace(fingerprintLibraryVideo.ArrangementHash) &&
+          fingerprintLibraryVideo.ArrangementFeatures.StartsWith("chroma-features-v1:", StringComparison.Ordinal),
           "fingerprint local: grava hash e metadados no registro da biblioteca");
 
     var localProfileDirectory = Path.Combine(fingerprintRoot, "local-profiles");
@@ -912,7 +954,7 @@ try
         ProfileId = Guid.NewGuid().ToString("N"),
         CompositionKey = SyncProfileStore.BuildCompositionKey("Teste", "Artista", ""),
         ArrangementFingerprint = ensuredHash,
-        ArrangementSignature = fingerprintLibraryVideo.ArrangementHash,
+        ArrangementSignature = fingerprintLibraryVideo.ArrangementFeatures,
         LyricsRevision = SyncProfileStore.ComputeLyricsRevision(fingerprintLibraryVideo.FullLyrics),
         Status = SyncProfileStatus.Validated,
         Confidence = 0.97,
@@ -924,7 +966,7 @@ try
         ProfileId = Guid.NewGuid().ToString("N"),
         CompositionKey = localValidatedProfile.CompositionKey,
         ArrangementFingerprint = "sha256:different-exact-recording",
-        ArrangementSignature = fingerprintLibraryVideo.ArrangementHash,
+        ArrangementSignature = sequenceTransposed.ArrangementFeatures,
         LyricsRevision = localValidatedProfile.LyricsRevision,
         Status = SyncProfileStatus.NeedsReview,
         Confidence = 0.91,
