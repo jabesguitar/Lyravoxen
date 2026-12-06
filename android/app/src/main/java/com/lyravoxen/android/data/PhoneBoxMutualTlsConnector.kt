@@ -102,7 +102,8 @@ internal class PhoneBoxMutualTlsConnection internal constructor(
 internal class PhoneBoxMutualTlsConnector(
     private val socketFactory: PhoneBoxTlsSocketFactory,
     private val connectTimeoutMs: Int = 5_000,
-    private val readTimeoutMs: Int = 10_000
+    private val readTimeoutMs: Int = 10_000,
+    private val diagnostics: ((String) -> Unit)? = null
 ) {
     init {
         require(connectTimeoutMs in 1..30_000)
@@ -120,12 +121,17 @@ internal class PhoneBoxMutualTlsConnector(
         require(!expectedPeerFingerprint.isNullOrBlank()) { "A confirmed peer fingerprint is required" }
 
         val socket = socketFactory.create()
+        diagnostics?.invoke("client-socket-created")
         try {
             val protocols = PhoneBoxTlsPolicy.requireEnabledProtocols(socket.supportedProtocols())
             socket.enableProtocols(protocols)
+            diagnostics?.invoke("client-protocols-enabled:${protocols.joinToString(",")}")
             socket.connect(endpoint.host, endpoint.port, connectTimeoutMs)
+            diagnostics?.invoke("client-tcp-connected")
             socket.setReadTimeout(readTimeoutMs)
+            diagnostics?.invoke("client-handshake-start")
             socket.startHandshake()
+            diagnostics?.invoke("client-handshake-complete:${socket.negotiatedProtocol()}")
 
             val negotiated = socket.negotiatedProtocol()
             check(negotiated in protocols) { "Negotiated protocol is not TLS 1.2 or TLS 1.3" }
@@ -145,6 +151,7 @@ internal class PhoneBoxMutualTlsConnector(
                 peerCertificateDer = certificateDer.copyOf()
             )
         } catch (error: Throwable) {
+            diagnostics?.invoke("client-handshake-error:${error.javaClass.simpleName}:${error.message?.take(180)}")
             runCatching { socket.close() }
             throw error
         }
