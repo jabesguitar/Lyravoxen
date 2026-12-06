@@ -860,3 +860,11 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - CI #1905 / Run `47690228901` foi iniciado para o commit corrigido; no momento do registro estava em checkout. Não afirmar sucesso até terminar Restore, Build, Test cue timeline, ZIP e instalador.
 - CI #1889 / Run `47689995404` é evidência verde completa para o commit anterior `a89fbc9...`, com todos os passos inclusive installer upload e três artifacts disponíveis.
 - Peso permanece 92/100. Não houve áudio real de canto pt-BR nem aceite físico nesta sessão.
+
+## Verificação local do avaliador e preparação de modelo pt (2026-12-06)
+
+- `tools/whisperx-aligner/evaluate_alignment.py` foi executado localmente com fixture sintética: PASS; 2 pareadas, 1 omitida, 0 extras, mediana 70 ms e P95 74,5 ms. Esses valores são artificiais e não medem música nem WhisperX.
+- Foram rejeitadas seis entradas inválidas com exit code 2: tolerâncias -1/NaN/Infinity, raiz JSON array, elemento null e timestamp não numérico.
+- O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` detalha Python 3.11, PyTorch CPU, WhisperX, FFmpeg, cache explícito do modelo `pt` e execução offline. O hook WhisperX é para áudio local; streams YouTube sem arquivo local continuam no caminho ASR/marcação.
+- CI #1905 / Run `47690228901` passou Build e estava em Test cue timeline na última consulta; confirmar resultado terminal.
+- A checklist continua em 92/100: 6 pontos musicais dependem de gravações autorizadas e referência manual independente; 2 pontos dependem de aceite físico.
