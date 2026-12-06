@@ -871,6 +871,23 @@ Check(safeApply && appliedCues.Count == 1 && appliedCues[0].Text == "Santo Senho
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-002", "lyrics-v3", out _),
     "perfil validado: rejeita fingerprint de outro arranjo");
+var transposedValidatedCandidate = new SyncProfile
+{
+    CompositionKey = validatedProfile.CompositionKey,
+    ArrangementFingerprint = "audio-hash-002",
+    ArrangementSignature = "chroma-v1:similar-transposed-profile",
+    LyricsRevision = validatedProfile.LyricsRevision,
+    Status = SyncProfileStatus.Validated,
+    Confidence = 0.98,
+    Words = validatedProfile.Words.Select(word => new WordCue
+    {
+        StartSeconds = word.StartSeconds, EndSeconds = word.EndSeconds,
+        Text = word.Text, Confidence = word.Confidence
+    }).ToList()
+};
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    transposedValidatedCandidate, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: assinatura harmônica semelhante nunca substitui o fingerprint exato");
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v4", out _),
     "perfil validado: rejeita revisão diferente da letra");
