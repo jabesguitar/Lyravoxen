@@ -47,8 +47,19 @@ else { Write-Host "FFmpeg: $($ffmpeg.Source)" }
 
 if ($PreparePortugueseModel) {
     Write-Warning "Esta etapa pode acessar a internet para baixar o modelo pt. Verifique licença e espaço em disco."
-    & $python $verifier --model-dir $modelDir
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar/carregar modelo português." }
+    $oldHubOffline = $env:HF_HUB_OFFLINE
+    $oldTransformersOffline = $env:TRANSFORMERS_OFFLINE
+    try {
+        Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue
+        Remove-Item Env:TRANSFORMERS_OFFLINE -ErrorAction SilentlyContinue
+        & $python $verifier --model-dir $modelDir
+        if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar/carregar modelo português." }
+    } finally {
+        if ($null -eq $oldHubOffline) { Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue }
+        else { $env:HF_HUB_OFFLINE = $oldHubOffline }
+        if ($null -eq $oldTransformersOffline) { Remove-Item Env:TRANSFORMERS_OFFLINE -ErrorAction SilentlyContinue }
+        else { $env:TRANSFORMERS_OFFLINE = $oldTransformersOffline }
+    }
 }
 if ($OfflineVerify) {
     $oldHub = $env:HF_HUB_OFFLINE
