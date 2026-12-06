@@ -8,6 +8,7 @@ internal sealed class PhoneBoxTransferSendOutcome {
     data class Delivered(val bytesSent: Long, val protocol: String) : PhoneBoxTransferSendOutcome()
     data class Rejected(val reason: String) : PhoneBoxTransferSendOutcome()
     data class SourceIncomplete(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
+    data class SourceTooLong(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
     data class IntegrityMismatch(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
     data class Cancelled(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
     data class Failed(val reason: String) : PhoneBoxTransferSendOutcome()
@@ -50,18 +51,19 @@ internal class PhoneBoxTransferSender(
         var connection: PhoneBoxAuthenticatedPeerSession? = null
         var sent = 0L
         return try {
-            connection = connector.connect(endpoint, expectedPeerFingerprint, userConsented = true)
-            if (connection.protocol !in listOf("TLSv1.2", "TLSv1.3")) {
+            val connected = connector.connect(endpoint, expectedPeerFingerprint, userConsented = true)
+            connection = connected
+            if (connected.protocol !in listOf("TLSv1.2", "TLSv1.3")) {
                 return PhoneBoxTransferSendOutcome.Rejected("UNSUPPORTED_TLS_PROTOCOL")
             }
-            val evidence = connection.authorizationEvidence(expectedPeerFingerprint)
-            if (!connection.peerFingerprint.equals(expectedPeerFingerprint.replace(":", "").trim(), ignoreCase = true) ||
+            val evidence = connected.authorizationEvidence(expectedPeerFingerprint)
+            if (!connected.peerFingerprint.equals(expectedPeerFingerprint.replace(":", "").trim(), ignoreCase = true) ||
                 !PhoneBoxTlsPolicy.matchesFingerprint(evidence.peerCertificateDer, expectedPeerFingerprint)
             ) {
                 return PhoneBoxTransferSendOutcome.Rejected("PEER_PIN_MISMATCH")
             }
 
-            PhoneBoxTransferManifestCodec.encode(manifest, connection.output)
+            PhoneBoxTransferManifestCodec.encode(manifest, connected.output)
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(bufferSize)
             while (sent < manifest.expectedBytes) {
@@ -71,11 +73,12 @@ internal class PhoneBoxTransferSender(
                 if (count < 0) return PhoneBoxTransferSendOutcome.SourceIncomplete(sent)
                 if (count == 0) throw IOException("PhoneBox source stream made no progress")
                 digest.update(buffer, 0, count)
-                connection.output.write(buffer, 0, count)
+                connected.output.write(buffer, 0, count)
                 sent += count
                 onProgress(sent, manifest.expectedBytes)
             }
-            connection.output.flush()
+            if (source.read() >= 0) return PhoneBoxTransferSendOutcome.SourceTooLong(sent)
+            connected.output.flush()
 
             val localDigest = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
             val expectedDigest = manifest.expectedSha256.replace(":", "").trim()
@@ -83,10 +86,10 @@ internal class PhoneBoxTransferSender(
                 localDigest.lowercase().toByteArray(Charsets.US_ASCII),
                 expectedDigest.lowercase().toByteArray(Charsets.US_ASCII)
             )
-            val receipt = PhoneBoxTransferReceiptCodec.decode(connection.input, manifest.transferId)
+            val receipt = PhoneBoxTransferReceiptCodec.decode(connected.input, manifest.transferId)
             when {
                 !localIntegrityValid -> PhoneBoxTransferSendOutcome.IntegrityMismatch(sent)
-                receipt.accepted -> PhoneBoxTransferSendOutcome.Delivered(sent, connection.protocol)
+                receipt.accepted -> PhoneBoxTransferSendOutcome.Delivered(sent, connected.protocol)
                 else -> PhoneBoxTransferSendOutcome.Rejected(receipt.reason)
             }
         } catch (error: Exception) {
