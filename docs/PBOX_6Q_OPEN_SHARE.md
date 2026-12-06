@@ -33,3 +33,5 @@ PR #111 is draft. Exact-head Android CI, XML report audit and APK/hash are pendi
 - Reports artifact 15971438898: 436 tests, failures=0, errors=0, skipped=0.
 - APK artifact 15971797606; app-debug.apk 17,929,610 bytes; SHA-256 b9727c45696fc315c961123689a897815782f74adf7d4d02626e50301d0fcb8b.
 - This validates emulator build and intent/URI tests only. Actual Android Sharesheet/Open-with behavior remains a physical-device acceptance item. PR remains draft/unmerged.
+
+- Follow-up test commit 83fb987746e84c08322165ef9783404abe2a5fb9 adds a direct FileProvider scope assertion: a sibling file in filesDir outside phonebox/ must be rejected. The previous 436/436 result remains valid for SHA 638d58f; this new assertion requires its own exact-head CI before updated acceptance.
