@@ -1484,3 +1484,13 @@ A matriz source-backed de RefreshOfflineLibrary está em docs/ANDROID_P0_03D_LOT
 - Global oficial continua **62,25%**; diferença até 90% =27,75 p.p. Não há peso funcional novo pré-registrado para estes lotes. CI, APK e hardening não alteram métrica automaticamente.
 - Nenhuma PR mesclada; main e Windows/PC intactos. PRs permanecem draft até revisão e aceite explícitos.
 - Segurança mTLS preservada: sem trust-all, sem cleartext, sem downgrade, sem chave exportável e sem remover testes.
+
+
+## REVALIDAÇÃO DE STACKS — 06/12/2026
+
+- PR117 docs-head run `47652352381` SUCCESS: 334 unit +114 instrumented =448/448, zero failures/errors/skipped. APK artifact `15989536141`; app-debug.apk 17,945,984 bytes; SHA-256 `be0f4503f0947827a5f4557875decdccb600a6ae191ddcbb4b56eeb40ee8c560`.
+- PR118 retry run `47652345241` SUCCESS após erro transitório de resolução AGP: 246 unit +106 instrumented =352/352, zero failures/errors/skipped. APK artifact `15988884497`; app-debug.apk 17,830,481 bytes; SHA-256 `b25692867aa8eb4430ba8dce05e391ccbfdd3768497c64b2a29c74808ddbb31b`.
+- PR119 code run `47652449363` SUCCESS: 246 unit +110 instrumented =356/356, zero failures/errors/skipped; DesktopTaskbarInstrumentedTest 8/8. APK artifact `15989705219`; 17,830,480 bytes; SHA-256 `56b2a6a6c8d71b3532a4722df5da7f8b4ad3e7ca59f4a47f67f6d930131ba181`.
+- PR121 API23 first run failed only AVD profile selection (nexus_5 missing); updated to pixel_2; run `47653330187` in progress.
+- PR120 export progress/cancel code corrected for exactly one @Composable annotation per helper/panel; run `47653356798` in progress. Previous run `47653261925` failed before build due transient AGP 9.1.1 plugin resolution, not Kotlin source.
+- PR89 exact corrected source/test run `47652340756` SUCCESS 414/414 with AndroidKeyStore identity + real mTLS/SAF E2E. Docs descendant `47653193202` still in progress.
