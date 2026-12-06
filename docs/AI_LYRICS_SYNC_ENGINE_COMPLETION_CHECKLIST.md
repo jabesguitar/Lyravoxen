@@ -184,3 +184,12 @@ O avaliador rejeita elementos de referência/previsão malformados, timestamps n
 - Corrigida a falha do run #1880: import `System.Diagnostics` ausente nos testes. O avaliador também rejeita JSON malformado antes de acessar campos.
 - Este CI valida compilação/testes/empacotamento e a ferramenta de análise com entradas sintéticas. Não executa WhisperX nem mede áudio cantado.
 - A checklist permanece em **92/100**; os 6 pontos musicais dependem de gravações autorizadas e referência independente; os 2 pontos finais dependem de aceite físico Windows/Holyrics/projeção.
+
+
+## Correção CI #1891 e verificação pendente #1905 (2026-12-06)
+
+- CI #1891 / Run `47690075697` falhou em `Test cue timeline` porque o bloco para JSON malformado referenciava variável fora de escopo `evaluatorScript` em vez de `pythonScript`.
+- Corrigido em `90a927826a9df790265a814a376bd3c95395657b`. Casos continuam verificando item nulo, raiz array e tempo textual não numérico com exit code 2.
+- CI #1905 / Run `47690228901` foi iniciado para o commit corrigido; no momento do registro estava em checkout. Não afirmar sucesso até terminar Restore, Build, Test cue timeline, ZIP e instalador.
+- CI #1889 / Run `47689995404` é evidência verde completa para o commit anterior `a89fbc9...`, com todos os passos inclusive installer upload e três artifacts disponíveis.
+- Peso permanece 92/100. Não houve áudio real de canto pt-BR nem aceite físico nesta sessão.
