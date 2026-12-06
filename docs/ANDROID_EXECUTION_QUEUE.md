@@ -274,3 +274,20 @@ Confirmado que openConnection limita 5 redirects e revalida HTTPS em cada destin
 - Novos cenários a acrescentar: .part órfão após process death; MIME audio/* com payload inválido/extensão desconhecida; Save/Import cancelados pelo waiter UI mas concluídos no processo; corridas por requestId; pós-commit/readback falho; redirects maliciosos e streams truncados/sem Content-Length.
 - Cobertura já existente foi inventariada: integridade SHA/tamanho, backup/catálogo corrompido, falhas de commit mantendo áudio, purge/remove idempotentes, path externo e ContentResolver test provider. Preservar todas as assertions.
 - Próxima etapa permanece aguardando autorização explícita para código B. DeX: documento visual `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`; três alternativas e primeira direção aprovada como referência-base, seleção final pendente. PNGs não foram commitados; não afirmar que assets binários estão no repositório.
+
+## Atualização operacional — 06/12/2026 — DeX Shell / PhoneBox
+
+| Ordem | Frente | Branch/PR | Evidência mais recente | Estado / próxima ação |
+|---|---|---|---|---|
+| 1 | DeX Shell 3D taskbar | `feature/android-dex-shell3d-next-taskbar-validation` / PR92 | teste secundário de mouse adicionado; runs 47601170856, 47601189390, 47601202753 | IN_PROGRESS na última consulta; aguardar todos os resultados e auditar XMLs |
+| 2 | DeX Multi-display + PhoneBox integração | PR85 / PR88 | runs 47597478607 e 47597671487 SUCCESS em SHAs exatas | evidência positiva para as SHAs; não equivale a homologação física |
+| 3 | PhoneBox mTLS server E2E | PR89 / PR90 / PR91 | runs 47599167384, 47598725015, 47599296994 FAILURE | corrigir `SSLHandshakeException: connection closed` no teste E2E; não remover pinning/teste |
+| 4 | DeX Multi 4B–4G | PR66/67/71/72/74/75 | branches/PRs existentes | validar cada SHA e XML; não assumir aprovação pela existência |
+| 5 | DeX Input/Audio + PhoneBox4/5/6 | PR35–41, PR81–89 | branches/PRs existentes | validar gates individuais; separar implementação de homologação |
+
+### Bloqueio mTLS confirmado
+As execuções PR89/90/91 falham na instrumentação `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive`; stack aponta para `PhoneBoxMutualTlsConnector.connect` e `PhoneBoxMutualTlsServer.acceptOne` durante `startHandshake()`. Compilação principal e AndroidTest passam; APK não é gerado porque a instrumentação falha. A causa TLS exata ainda não foi isolada. Próximo passo é instrumentar erros de handshake em ambos os lados e corrigir preservando pinning, mutual auth e fail-closed.
+
+### Regra de métrica
+Global oficial continua 62,25% conforme ledger. PRs DeX/PhoneBox desta sequência não têm peso funcional oficial identificado neste ledger; sem pesos, não calcular contribuição ou anunciar 90%. CI, hardening, branches e documentação não contam como progresso funcional por si só.
+
