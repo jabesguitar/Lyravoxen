@@ -102,6 +102,43 @@ public sealed class HolyricsClient
             EnsureApiSuccess(responseBody);
     }
 
+    /// <summary>Starts one Quick Presentation containing a full-phrase slide for every active word.</summary>
+    public async Task ShowWordCueSequenceAsync(IReadOnlyList<string> styledSlides, int initialIndex = 0)
+    {
+        if (styledSlides is null || styledSlides.Count < 2)
+            throw new ArgumentException("A sequência precisa conter pelo menos duas palavras.", nameof(styledSlides));
+        if (styledSlides.Count > 1200)
+            throw new ArgumentOutOfRangeException(nameof(styledSlides), "Limite de 1200 slides por música.");
+        if (initialIndex < 0 || initialIndex >= styledSlides.Count)
+            throw new ArgumentOutOfRangeException(nameof(initialIndex));
+
+        var settings = Load();
+        if (settings is null) throw new InvalidOperationException("Holyrics ainda não foi configurado.");
+        var slides = styledSlides.Select(text => new { text }).ToArray();
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { slides, initial_index = initialIndex });
+        using var response = await SendJsonAsync(BuildUrl(settings, "ShowQuickPresentation"), body);
+        var responseBody = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw HttpFailure("ShowQuickPresentation", response.StatusCode, responseBody);
+        if (!string.IsNullOrWhiteSpace(responseBody))
+            EnsureApiSuccess(responseBody);
+    }
+
+    /// <summary>Moves the current Holyrics Quick Presentation to the indexed word slide.</summary>
+    public async Task GoToSlideAsync(int index)
+    {
+        if (index < 0) throw new ArgumentOutOfRangeException(nameof(index));
+        var settings = Load();
+        if (settings is null) throw new InvalidOperationException("Holyrics ainda não foi configurado.");
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { index });
+        using var response = await SendJsonAsync(BuildUrl(settings, "ActionGoToIndex"), body);
+        var responseBody = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw HttpFailure("ActionGoToIndex", response.StatusCode, responseBody);
+        if (!string.IsNullOrWhiteSpace(responseBody))
+            EnsureApiSuccess(responseBody);
+    }
+
     public async Task CloseQuickPresentationAsync()
     {
         var settings = Load();
@@ -191,7 +228,7 @@ public sealed class HolyricsClient
 
     private static readonly string[] RequiredActions =
     {
-        "ShowQuickPresentation", "CloseCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
+        "ShowQuickPresentation", "ActionGoToIndex", "CloseCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
     };
 
     /// <summary>Lê o retorno de CheckPermissions e devolve as ações que o token NÃO permite.</summary>
