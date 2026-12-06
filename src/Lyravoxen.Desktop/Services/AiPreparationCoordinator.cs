@@ -27,7 +27,19 @@ internal sealed class AiPreparationCoordinator
             () => RunLookupAsync(key, library, cancellationToken),
             LazyThreadSafetyMode.ExecutionAndPublication));
 
-        return lazy.Value;
+        return AwaitAndReleaseAsync(key, lazy);
+    }
+
+    private async Task<LyricsPreview> AwaitAndReleaseAsync(
+        string key,
+        Lazy<Task<LyricsPreview>> lazy)
+    {
+        try { return await lazy.Value.ConfigureAwait(false); }
+        finally
+        {
+            if (_inFlight.TryGetValue(key, out var current) && ReferenceEquals(current, lazy))
+                _inFlight.TryRemove(key, out _);
+        }
     }
 
     private async Task<LyricsPreview> RunLookupAsync(
