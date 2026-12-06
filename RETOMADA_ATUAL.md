@@ -40,3 +40,10 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 - O avaliador LCS não distingue sozinho refrões idênticos; exige auditoria de occurrence_id/section_id.
 - Nenhuma gravação/modelo foi executada na sessão anterior; métricas acústicas e CPU/RAM/duração reais estão pendentes.
 - Não recomeçar o motor e não repetir implementação existente.
+
+
+## Atualização Lote 33 — integração CI do avaliador
+- Teste CLI Python integrado à suíte TimelineTests e cópia do script para output de testes.
+- Verificações sintéticas de métricas e rejeição de tolerância inválida.
+- CI #1880 / Run `47689793580` ainda in_progress na última leitura; conferir conclusão depois.
+- Sem avanço ponderado, continua 92/100.
