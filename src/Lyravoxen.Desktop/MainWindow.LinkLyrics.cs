@@ -148,6 +148,7 @@ public partial class MainWindow
         ManualLyricsBox.Text = lyricsText;
         SaveCurrentFullLyrics();
         _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
+        await EnsureHolyricsWordSlidesAsync();
         _cues.Clear();
         _cues.AddRange(exactCues);
         CueList.ItemsSource = null;
