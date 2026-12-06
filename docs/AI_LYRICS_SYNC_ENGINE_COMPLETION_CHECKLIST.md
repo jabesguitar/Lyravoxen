@@ -11,7 +11,7 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Shared coordinator, deduplication, priority queue and bounded workers | 14 | 14 | Live/next/requests/remote routes, deduplication, promotion, bounded workers and reference-counted queued cancellation |
 | Offline/Hybrid/Online policy and local-first lyric discovery | 7 | 7 | Persisted mode, strict Offline path and current library lyrics overriding stale cache |
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
-| Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 250-item retention, live alignment, cache save and profile-save states |
+| Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 200-item retention, live alignment, cache save and profile-save states |
 | Local audio-content fingerprint | 11 | 10 | Streaming constant-memory exact hash plus 12-segment temporal chroma sequence, global-transposition canonicalization, chord-order preservation and uniform duration/tempo scaling; candidate-only, local tempo/section changes remain |
 | Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% average lexical-similarity gate and 82% per word, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
 | Sung-word alignment | 19 | 11 | Whisper token timestamps, ordered lexical matching, positive-duration cues, monotonic timeline validation and rejection of material overlaps (>80 ms), plus lexical similarity gates; true music-aware forced alignment remains |
