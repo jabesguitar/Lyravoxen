@@ -766,6 +766,6 @@ Foi criado um backend opcional e isolado para alinhamento forçado em áudio loc
 - Parser rejeita protocolo desconhecido, quantidade de palavras fora dos limites, tempos inválidos, sobreposição acima de 80 ms e timeline inválida.
 - Guia de configuração criado em docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
 
-Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1806 é a primeira validação após a correção; confirmar build e suíte antes de prosseguir.
+Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1809 (47686919441) concluiu com success, incluindo Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads; validou também o cancelamento do worker ao fechar o app ou abandonar a tarefa. O run #1806 passou Build e Test cue timeline, mas o #1809 é a validação completa mais recente desse protótipo.
 
 **Sem aumento de percentual neste lote.** Ainda não houve execução com Python/WhisperX instalado e gravação real de canto pt-BR. A existência do adaptador e testes de protocolo não prova precisão musical; o pacote Sung-word alignment permanece 11/19 até validação acústica real.
