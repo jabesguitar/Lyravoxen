@@ -1061,3 +1061,10 @@ PR50 #595 FAILURE no SHA d320a8f46eeb18738258c87b9db35a5702ad301d: 219 unitário
 Correção PR50 enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65: captura DesktopWindowingCapabilitySnapshot enquanto Activity está ativa e verifica as mesmas três propriedades depois de fechar o cenário, com assertNotNull explícita. Novo run ainda deve ser confirmado por SHA.
 Manifest PR46/PR48: android:usesCleartextTraffic="true" ainda aparece uma vez. Transporte PBOX-6C bloqueado até auditoria de endpoints remotos, Network Security Config e migração HTTPS comprovada. Não abrir listener.
 Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO CLASSIFICADA, pois a matriz de 100 pontos ainda precisa aprovação formal. PRs recentes não recebem pontos por contagem de CI/PR.
+
+### Evidence clarifications — gates #592–#594
+APK inner-file hashes were computed from the extracted `app-debug.apk`, not copied from the GitHub ZIP artifact digest:
+- #592 APK SHA-256 f696b53cadd07c9e84a69be125bfc0351df7dfcde9a29da9e56ba6498966e441 (17,814,096 bytes); XML 216+102=318, all green.
+- #593 APK SHA-256 a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c (17,830,480 bytes); XML 230+113=343, all green.
+- #594 APK SHA-256 be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61 (17,781,325 bytes); XML 216+102=318, all green.
+minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is artifact evidence, not automatic percentage credit; global Android 62.25% stays as last accepted, DeX unclassified.
