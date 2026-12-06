@@ -99,4 +99,39 @@ class PhoneBoxTransferSourceStagerTest {
         prepared.close()
         directory.delete()
     }
+    @Test fun closesUserSelectedStreamOnSuccessAndCancellation() {
+        val directory = tempDirectory()
+        class TrackingInput(bytes: ByteArray) : ByteArrayInputStream(bytes) {
+            var wasClosed = false
+            override fun close() {
+                wasClosed = true
+                super.close()
+            }
+        }
+
+        val successfulInput = TrackingInput("staged bytes".toByteArray())
+        val prepared = PhoneBoxTransferSourceStager(directory, bufferSize = 3).stage(
+            successfulInput,
+            "success.bin",
+            "application/octet-stream",
+            128
+        )
+        assertTrue("SAF source stream must close after successful staging", successfulInput.wasClosed)
+        prepared.close()
+
+        val cancelledInput = TrackingInput("cancel me".toByteArray())
+        assertThrows(CancellationException::class.java) {
+            PhoneBoxTransferSourceStager(directory, bufferSize = 2).stage(
+                cancelledInput,
+                "cancel.bin",
+                "application/octet-stream",
+                128,
+                isCancelled = { true }
+            )
+        }
+        assertTrue("SAF source stream must close when staging is cancelled", cancelledInput.wasClosed)
+        assertEquals(0, directory.listFiles()!!.size)
+        directory.delete()
+    }
+
 }
