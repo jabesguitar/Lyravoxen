@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.math.BigInteger
+import java.io.ByteArrayInputStream
 import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
@@ -10,6 +11,7 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Date
 import javax.net.ssl.KeyManager
@@ -75,11 +77,24 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         return context.socketFactory
     }
 
-    fun createPinnedServerSocketFactory(alias: String, expectedClientFingerprint: String?): javax.net.ssl.SSLServerSocketFactory {
+    fun createPinnedServerSocketFactory(
+        alias: String,
+        expectedClientFingerprint: String?,
+        expectedClientCertificateDer: ByteArray
+    ): javax.net.ssl.SSLServerSocketFactory {
         requireValidAlias(alias)
         val normalizedPin = expectedClientFingerprint?.replace(":", "")?.trim()
         require(!normalizedPin.isNullOrBlank() && normalizedPin.matches(Regex("^[0-9a-fA-F]{64}$"))) {
             "A confirmed client fingerprint is required"
+        }
+
+        require(expectedClientCertificateDer.isNotEmpty()) { "Pinned client certificate is required for mTLS issuer selection" }
+        val expectedClientCertificate = CertificateFactory.getInstance("X.509")
+            .generateCertificate(ByteArrayInputStream(expectedClientCertificateDer)) as? X509Certificate
+            ?: throw IllegalArgumentException("Pinned client certificate is invalid")
+        expectedClientCertificate.checkValidity()
+        require(PhoneBoxTlsPolicy.matchesFingerprint(expectedClientCertificate.encoded, normalizedPin)) {
+            "Pinned client certificate does not match the confirmed fingerprint"
         }
 
         val keyStore = loadKeyStore()
@@ -90,7 +105,7 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         val context = SSLContext.getInstance("TLS")
         context.init(
             pinnedKeyManagers(keyManagerFactory.keyManagers, alias, "server"),
-            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, diagnostics)),
+            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, expectedClientCertificate, diagnostics)),
             SecureRandom()
         )
         return context.serverSocketFactory
@@ -114,7 +129,10 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         )
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
-            .setDigests(KeyProperties.DIGEST_SHA256)
+            // AndroidOpenSSL's ECDSA TLS path signs a precomputed digest via NONEwithECDSA.
+            // AndroidKeyStore must authorize DIGEST_NONE as well as SHA-256 or TLS closes the
+            // handshake before peer certificate validation, despite a valid key/certificate.
+            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
             .setCertificateSubject(X500Principal("CN=Lyravoxen PhoneBox Client"))
             .setCertificateSerialNumber(BigInteger(96, SecureRandom()).abs().add(BigInteger.ONE))
             .setCertificateNotBefore(Date(now - 60_000L))
@@ -133,7 +151,7 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
     }
 
     companion object {
-        const val DEFAULT_ALIAS = "lyravoxen.phonebox.client.v1"
+        const val DEFAULT_ALIAS = "lyravoxen.phonebox.client.v2"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val CERTIFICATE_VALIDITY_MILLIS = 5L * 365 * 24 * 60 * 60 * 1000
     }
@@ -169,19 +187,27 @@ internal class PhoneBoxPinnedTrustManager(
         throw CertificateException("Client-mode trust manager cannot validate inbound client certificates")
     }
 
-    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    override fun getAcceptedIssuers(): Array<X509Certificate> {
+        diagnostics?.invoke("client-trust-accepted-issuers:0")
+        return emptyArray()
+    }
 }
 
 
 /** Server-side trust manager; only the explicitly pinned client certificate is accepted. */
 internal class PhoneBoxPinnedClientTrustManager(
     expectedFingerprint: String,
+    private val expectedClientCertificate: X509Certificate,
     private val diagnostics: ((String) -> Unit)? = null
 ) : X509TrustManager {
     private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
 
     init {
         require(normalizedFingerprint.matches(Regex("^[0-9a-fA-F]{64}$")))
+        require(PhoneBoxTlsPolicy.matchesFingerprint(expectedClientCertificate.encoded, normalizedFingerprint)) {
+            "Accepted client certificate does not match the configured pin"
+        }
+        expectedClientCertificate.checkValidity()
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
@@ -203,7 +229,12 @@ internal class PhoneBoxPinnedClientTrustManager(
         throw CertificateException("Server-mode trust manager cannot validate server certificates")
     }
 
-    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    override fun getAcceptedIssuers(): Array<X509Certificate> {
+        // Conscrypt uses this issuer list when selecting a client certificate for CertificateRequest.
+        // The PhoneBox peer certificate is self-signed, so its subject is also the accepted issuer.
+        diagnostics?.invoke("server-trust-accepted-issuers:1")
+        return arrayOf(expectedClientCertificate)
+    }
 }
 
 
@@ -221,8 +252,11 @@ private class PhoneBoxPinnedAliasKeyManager(
             (algorithm.equals("EC", ignoreCase = true) && keyType.contains("EC", ignoreCase = true))
     }
 
-    override fun getClientAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
-        if (supports(keyType)) arrayOf(pinnedAlias) else null
+    override fun getClientAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? {
+        val supported = supports(keyType)
+        diagnostics?.invoke("$role-get-client-aliases:$keyType:selected=$supported:issuerCount=${issuers?.size ?: -1}")
+        return if (supported) arrayOf(pinnedAlias) else null
+    }
 
     override fun chooseClientAlias(
         keyType: Array<out String>,
@@ -234,8 +268,11 @@ private class PhoneBoxPinnedAliasKeyManager(
         return selected
     }
 
-    override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
-        if (supports(keyType)) arrayOf(pinnedAlias) else null
+    override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? {
+        val supported = supports(keyType)
+        diagnostics?.invoke("$role-get-server-aliases:$keyType:selected=$supported:issuerCount=${issuers?.size ?: -1}")
+        return if (supported) arrayOf(pinnedAlias) else null
+    }
 
     override fun chooseServerAlias(
         keyType: String,
@@ -267,10 +304,18 @@ private class PhoneBoxPinnedAliasKeyManager(
         return selected
     }
 
-    override fun getCertificateChain(alias: String): Array<X509Certificate>? =
-        if (alias == pinnedAlias) delegate.getCertificateChain(alias) else null
+    override fun getCertificateChain(alias: String): Array<X509Certificate>? {
+        val selected = alias == pinnedAlias
+        val chain = if (selected) delegate.getCertificateChain(alias) else null
+        diagnostics?.invoke("$role-get-certificate-chain:selected=$selected:chainCount=${chain?.size ?: 0}")
+        return chain
+    }
 
-    override fun getPrivateKey(alias: String): PrivateKey? =
-        if (alias == pinnedAlias) delegate.getPrivateKey(alias) else null
+    override fun getPrivateKey(alias: String): PrivateKey? {
+        val selected = alias == pinnedAlias
+        val key = if (selected) delegate.getPrivateKey(alias) else null
+        diagnostics?.invoke("$role-get-private-key:selected=$selected:available=${key != null}")
+        return key
+    }
 }
 
