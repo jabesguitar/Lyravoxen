@@ -9,6 +9,7 @@ import java.net.InetSocketAddress
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.security.Signature
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
 import java.util.Date
@@ -82,8 +83,26 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
             val chain = keyStore.getCertificateChain(alias)
             assertTrue("AndroidKeyStore certificate chain missing", !chain.isNullOrEmpty())
             trace += "profile=$profile:purposes=$purposes:digests=${digests.joinToString(",")}"
-            trace += "key=${privateKey?.algorithm}:nonExportable=${privateKey?.encoded == null}"
+            trace += "key=${privateKey?.algorithm}:class=${privateKey?.javaClass?.name}:format=${privateKey?.format}:nonExportable=${privateKey?.encoded == null}"
             trace += "certificate=${certificate.sigAlgName}:keyUsage=${certificate.keyUsage?.joinToString(",") ?: "none"}"
+            if (privateKey != null) {
+                val payload = "PhoneBox TLS signature probe".toByteArray()
+                listOf("SHA256withECDSA", "NONEwithECDSA").forEach { algorithm ->
+                    runCatching {
+                        val signer = Signature.getInstance(algorithm).apply {
+                            initSign(privateKey)
+                            update(payload)
+                        }
+                        val signed = signer.sign()
+                        val verifier = Signature.getInstance(algorithm).apply {
+                            initVerify(certificate.publicKey)
+                            update(payload)
+                        }
+                        check(verifier.verify(signed))
+                        trace += "signature-probe-$algorithm-ok"
+                    }.onFailure { trace += "signature-probe-$algorithm-failed:${it.javaClass.simpleName}:${it.message}" }
+                }
+            }
 
             val keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
                 init(keyStore, null)
@@ -101,6 +120,7 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
             val serverContext = SSLContext.getInstance("TLS").apply {
                 init(arrayOf(pinnedServerKeyManager), null, SecureRandom())
             }
+            trace += "ssl-context-provider=${serverContext.provider.name}"
             val clientContext = SSLContext.getInstance("TLS").apply {
                 init(null, arrayOf(PhoneBoxPinnedTrustManager(fingerprint) { trace += it }), SecureRandom())
             }
@@ -156,6 +176,30 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
             clear(alias)
         }
     }
+
+    @Test fun signOnlyAllDigestsServerAuthTls12() = assertServerAuth(
+        "TLSv1.2", KeyProperties.PURPOSE_SIGN,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512),
+        "sign-only-all-digests"
+    )
+
+    @Test fun signOnlyAllDigestsServerAuthTls13() = assertServerAuth(
+        "TLSv1.3", KeyProperties.PURPOSE_SIGN,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512),
+        "sign-only-all-digests"
+    )
+
+    @Test fun signVerifyAllDigestsServerAuthTls12() = assertServerAuth(
+        "TLSv1.2", KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512),
+        "sign-verify-all-digests"
+    )
+
+    @Test fun signVerifyAllDigestsServerAuthTls13() = assertServerAuth(
+        "TLSv1.3", KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512),
+        "sign-verify-all-digests"
+    )
 
     @Test fun signOnlySha256Sha512ServerAuthTls12() = assertServerAuth(
         "TLSv1.2", KeyProperties.PURPOSE_SIGN,
