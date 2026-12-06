@@ -778,6 +778,18 @@ finally
     if (Directory.Exists(lifecycleCacheRoot)) Directory.Delete(lifecycleCacheRoot, recursive: true);
 }
 
+var externalStatusCoordinator = new AiPreparationCoordinator(1);
+var externalStatuses = new System.Collections.Concurrent.ConcurrentQueue<AiPreparationStatus>();
+externalStatusCoordinator.StatusChanged += (_, args) => externalStatuses.Enqueue(args.Status);
+externalStatusCoordinator.PublishStatus("live-status-video", AiPreparationMode.Hybrid,
+    AiPreparationStage.Aligning, "Alinhando palavras");
+externalStatusCoordinator.PublishStatus("live-status-video", AiPreparationMode.Hybrid,
+    AiPreparationStage.SavingProfile, "Salvando rascunho");
+Check(externalStatuses.Count == 2 &&
+      externalStatuses.Last().Stage == AiPreparationStage.SavingProfile &&
+      externalStatusCoordinator.StatusFeed.Snapshot().Single().Stage == AiPreparationStage.SavingProfile,
+      "status ao vivo: publica alinhamento e salvamento do perfil NeedsReview");
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {

@@ -141,6 +141,16 @@ internal sealed class AiPreparationCoordinator
         if (cancelledStatus is not null) Publish(cancelledStatus);
     }
 
+    public void PublishStatus(
+        string videoId, AiPreparationMode mode, AiPreparationStage stage,
+        string? message = null, AiPreparationPriority priority = AiPreparationPriority.CurrentPlayback)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return;
+        var normalizedId = videoId.Trim();
+        var key = ((int)mode).ToString() + ":" + normalizedId;
+        Publish(new AiPreparationStatus(key, normalizedId, mode, priority, stage, DateTime.UtcNow, message));
+    }
+
     public bool TryGetStatus(string videoId, AiPreparationMode mode,
         out bool isRunning, out AiPreparationPriority priority)
     {

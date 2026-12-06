@@ -17,6 +17,23 @@ public partial class MainWindow
     private int _namesRev;
 
 
+
+    private string GetLivePreparationIdentity()
+    {
+        if (_currentVideo is null) return "";
+        if (!string.IsNullOrWhiteSpace(_currentVideo.VideoId)) return _currentVideo.VideoId;
+        if (!string.IsNullOrWhiteSpace(_currentVideo.AudioContentHash)) return "local:" + _currentVideo.AudioContentHash;
+        return string.IsNullOrWhiteSpace(_currentVideo.LocalPath) ? "" : "local:" + _currentVideo.LocalPath;
+    }
+
+    private void PublishLiveAiStatus(AiPreparationStage stage, string? message = null)
+    {
+        var identity = GetLivePreparationIdentity();
+        if (identity.Length == 0) return;
+        _aiPreparation.PublishStatus(identity, _aiPreparationMode, stage, message,
+            AiPreparationPriority.CurrentPlayback);
+    }
+
     private void AiPreparation_StatusChanged(object? sender, AiPreparationStatusChangedEventArgs e)
     {
         if (!Dispatcher.CheckAccess())
@@ -35,6 +52,7 @@ public partial class MainWindow
             AiPreparationStage.FindingLyrics => "Procurando letra",
             AiPreparationStage.Aligning => "Sincronizando palavras",
             AiPreparationStage.Saving => "Salvando preparação local",
+            AiPreparationStage.SavingProfile => "Salvando perfil para revisão",
             AiPreparationStage.Ready => "Preparação disponível",
             AiPreparationStage.NeedsReview => "Precisa conferir",
             AiPreparationStage.Failed => "Falha na preparação",
@@ -278,6 +296,7 @@ public partial class MainWindow
                 AiPreparationStage.FindingLyrics => "Procurando letra",
                 AiPreparationStage.Aligning => "Sincronizando",
                 AiPreparationStage.Saving => "Salvando preparação",
+                AiPreparationStage.SavingProfile => "Salvando perfil",
                 AiPreparationStage.Ready => "Preparação disponível",
                 AiPreparationStage.NeedsReview => "Precisa conferir",
                 AiPreparationStage.Failed => "Falha na preparação",

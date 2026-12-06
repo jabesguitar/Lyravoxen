@@ -1413,6 +1413,8 @@ public partial class MainWindow : Window
             _unmatchedTranscriptBlocks = 0;
             _liveTranscriptBuffer.Clear();
             var matchedIndex = match;
+            PublishLiveAiStatus(AiPreparationStage.Aligning,
+                $"Alinhando palavras da frase {matchedIndex + 1} de {_manualDraftLines.Count}.");
             var wordAlignment = WordCueAligner.AlignLine(_manualDraftLines[matchedIndex], e.WordCues);
             if (wordAlignment.Confidence >= 0.55 && wordAlignment.Cues.Count > 0)
             {
@@ -1485,6 +1487,8 @@ public partial class MainWindow : Window
 
             if (_currentVideo is not null && _manualDraftWordCues.Count > 0)
             {
+                PublishLiveAiStatus(AiPreparationStage.SavingProfile,
+                    "Salvando rascunho de sincronização por palavra para revisão.");
                 var compositionKey = SyncProfileStore.BuildCompositionKey(
                     MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
                 var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
@@ -1510,13 +1514,26 @@ public partial class MainWindow : Window
                     try
                     {
                         await SyncProfileStore.SaveAsync(draftProfile);
+                        PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                            "Rascunho por palavra salvo; fingerprint de arranjo e revisão humana ainda pendentes.");
                         AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count + " palavras.");
                     }
                     catch (Exception ex)
                     {
+                        PublishLiveAiStatus(AiPreparationStage.Failed, "Falha ao salvar o rascunho de palavras: " + ex.Message);
                         AppLog.Error("[IA word cues] Não foi possível salvar o rascunho de palavras.", ex);
                     }
                 }
+                else
+                {
+                    PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                        "Sincronização de frases salva; faltaram tempos confiáveis por palavra.");
+                }
+            }
+            else
+            {
+                PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                    "Reconhecimento encerrado sem um conjunto de palavras suficiente para salvar perfil.");
             }
         }
 
