@@ -3,6 +3,10 @@ package com.lyravoxen.android.data
 import java.io.Closeable
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetSocketAddress
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+import java.security.cert.X509Certificate
 
 /** Minimal socket seam so connector policy can be unit-tested without opening network sockets. */
 internal interface PhoneBoxTlsSocket : Closeable {
@@ -22,13 +26,57 @@ internal fun interface PhoneBoxTlsSocketFactory {
     fun create(): PhoneBoxTlsSocket
 }
 
+/** Production adapter; the supplied SSLContext must contain the app's client identity and trust anchors. */
+internal class AndroidPhoneBoxTlsSocketFactory(
+    private val delegate: SSLSocketFactory
+) : PhoneBoxTlsSocketFactory {
+    override fun create(): PhoneBoxTlsSocket {
+        val socket = delegate.createSocket() as? SSLSocket
+            ?: throw IllegalStateException("TLS provider did not create an SSLSocket")
+        return AndroidPhoneBoxTlsSocket(socket)
+    }
+}
+
+private class AndroidPhoneBoxTlsSocket(
+    private val socket: SSLSocket
+) : PhoneBoxTlsSocket {
+    override fun connect(host: String, port: Int, timeoutMs: Int) {
+        socket.connect(InetSocketAddress(host, port), timeoutMs)
+    }
+    override fun setReadTimeout(timeoutMs: Int) {
+        socket.soTimeout = timeoutMs
+    }
+    override fun supportedProtocols(): List<String> = socket.supportedProtocols.toList()
+    override fun enableProtocols(protocols: List<String>) {
+        socket.enabledProtocols = protocols.toTypedArray()
+    }
+    override fun startHandshake() = socket.startHandshake()
+    override fun negotiatedProtocol(): String = socket.session.protocol
+    override fun localClientCertificatePresented(): Boolean =
+        !socket.session.localCertificates.isNullOrEmpty()
+    override fun peerCertificateDer(): ByteArray =
+        (socket.session.peerCertificates.firstOrNull() as? X509Certificate)?.encoded ?: byteArrayOf()
+    override fun inputStream(): InputStream = socket.inputStream
+    override fun outputStream(): OutputStream = socket.outputStream
+    override fun close() = socket.close()
+}
+
 internal class PhoneBoxMutualTlsConnection internal constructor(
     private val socket: PhoneBoxTlsSocket,
     val peerFingerprint: String,
-    val protocol: String
+    val protocol: String,
+    private val peerCertificateDer: ByteArray
 ) : Closeable {
     val input: InputStream get() = socket.inputStream()
     val output: OutputStream get() = socket.outputStream()
+
+    fun authorizationEvidence(expectedFingerprint: String?): PhoneBoxTransferPeerEvidence =
+        PhoneBoxTransferPeerEvidence(
+            negotiatedProtocol = protocol,
+            clientCertificatePresented = true,
+            peerCertificateDer = peerCertificateDer.copyOf(),
+            expectedPeerFingerprint = expectedFingerprint
+        )
 
     @Volatile
     private var closed = false
@@ -88,7 +136,8 @@ internal class PhoneBoxMutualTlsConnector(
             return PhoneBoxMutualTlsConnection(
                 socket = socket,
                 peerFingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificateDer),
-                protocol = negotiated
+                protocol = negotiated,
+                peerCertificateDer = certificateDer.copyOf()
             )
         } catch (error: Throwable) {
             runCatching { socket.close() }
