@@ -446,6 +446,9 @@ var exactProfile = new SyncProfile
         LyricsRevision = "lyrics-v1",
         Status = SyncProfileStatus.Validated,
         Confidence = 0.97,
+        AlignmentCpuPercent = 31.5,
+        AlignmentRamMb = 640.0,
+        AlignmentElapsedSeconds = 18.2,
         Words = new List<WordCue> { new() { StartSeconds = 1.2, EndSeconds = 1.6, Text = "Aleluia" } }
     };
     var alternateProfile = new SyncProfile
@@ -479,6 +482,10 @@ var exactProfile = new SyncProfile
     var protectedProfile = await SyncProfileStore.LoadAsync(profileDirectory, exactProfile.ProfileId);
     Check(protectedProfile?.Status == SyncProfileStatus.Validated && Math.Abs(protectedProfile.Confidence - 0.97) < 1e-9,
         "validated profile remains intact after rejected downgrade");
+    Check(protectedProfile.AlignmentCpuPercent == 31.5 &&
+          protectedProfile.AlignmentRamMb == 640.0 &&
+          protectedProfile.AlignmentElapsedSeconds == 18.2,
+        "sync profile persists WhisperX CPU, RSS RAM and elapsed telemetry");
     await File.WriteAllTextAsync(Path.Combine(profileDirectory, "damaged.sync.json"), "{");
     var profileCandidates = await SyncProfileStore.FindCandidatesAsync(profileDirectory, "louvor exemplo|interprete");
     Check(profileCandidates.Count == 2, "local profile discovery ignores a damaged profile file");
