@@ -21,6 +21,7 @@ internal sealed class AiPreparationStatusChangedEventArgs(AiPreparationStatus st
 /// <summary>Thread-safe preparation status feed. UI subscribers marshal updates to the dispatcher.</summary>
 internal sealed class AiPreparationStatusFeed
 {
+    private const int MaxEntries = 200;
     private const int MaxRetainedStatuses = 250;
     private readonly object _gate = new();
     private readonly Dictionary<string, AiPreparationStatus> _items = new(StringComparer.OrdinalIgnoreCase);

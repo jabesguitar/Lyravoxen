@@ -14,6 +14,17 @@ Check(!new WordCue { StartSeconds = 2.0, EndSeconds = 1.0, Text = "Aleluia" }.Is
     "word cue: rejeita fim anterior ao início");
 Check(new WordCue { StartSeconds = 1.0, EndSeconds = 1.25, Text = "Aleluia" }.IsValid,
     "word cue: aceita intervalo temporal positivo");
+var boundedStatusFeed = new AiPreparationStatusFeed();
+for (var statusIndex = 0; statusIndex < 250; statusIndex++)
+{
+    boundedStatusFeed.Publish(new AiPreparationStatus(
+        "status-" + statusIndex, "video-" + statusIndex,
+        AiPreparationMode.Hybrid, AiPreparationPriority.Background,
+        AiPreparationStage.Queued, DateTime.UtcNow.AddMilliseconds(statusIndex)));
+}
+Check(boundedStatusFeed.Snapshot().Count == 200 &&
+      boundedStatusFeed.Snapshot().Any(status => status.VideoId == "video-249"),
+    "status feed: limita histórico em memória e preserva os estados mais recentes");
 var orderedWordTimeline = new[]
 {
     new WordCue { StartSeconds = 0.0, EndSeconds = 0.4, Text = "Santo" },
