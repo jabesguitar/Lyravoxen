@@ -3323,3 +3323,12 @@ PR50 #595 FAILURE no SHA d320a8f46eeb18738258c87b9db35a5702ad301d: 219 unitário
 Correção PR50 enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65: captura DesktopWindowingCapabilitySnapshot enquanto Activity está ativa e verifica as mesmas três propriedades depois de fechar o cenário, com assertNotNull explícita. Novo run ainda deve ser confirmado por SHA.
 Manifest PR46/PR48: android:usesCleartextTraffic="true" ainda aparece uma vez. Transporte PBOX-6C bloqueado até auditoria de endpoints remotos, Network Security Config e migração HTTPS comprovada. Não abrir listener.
 Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO CLASSIFICADA, pois a matriz de 100 pontos ainda precisa aprovação formal. PRs recentes não recebem pontos por contagem de CI/PR.
+
+
+## Checkpoint de artifacts Android — gates #592–#594 — 05/12/2026
+
+APKs foram extraídos dos ZIPs de artifact Actions e SHA-256 calculado sobre o arquivo interno `app-debug.apk` (não confundir com digest do ZIP):
+- PR45 #592 / APK artifact 15954373611: 17.814.096 bytes; SHA-256 `f696b53cadd07c9e84a69be125bfc0351df7dfcde9a29da9e56ba6498966e441`.
+- PR48 #593 / APK artifact 15953583225: 17.830.480 bytes; SHA-256 `a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c`.
+- PR49 #594 / APK artifact 15953668732: 17.781.325 bytes; SHA-256 `be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61`.
+Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (343); PR49=216+102 (318); all zero failures/errors/skips. minSdk23/targetSdk35 from Android app Gradle file.
