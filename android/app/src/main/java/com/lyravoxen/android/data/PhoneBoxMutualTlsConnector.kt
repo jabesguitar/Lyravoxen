@@ -100,7 +100,7 @@ internal class PhoneBoxMutualTlsConnection internal constructor(
  * and closes the socket on every failed handshake, missing client identity or pin mismatch.
  */
 internal interface PhoneBoxPeerConnector {
-    override fun connect(
+    fun connect(
         endpoint: PhoneBoxPeerEndpoint,
         expectedPeerFingerprint: String?,
         userConsented: Boolean
@@ -118,7 +118,7 @@ internal class PhoneBoxMutualTlsConnector(
         require(readTimeoutMs in 1..60_000)
     }
 
-    fun connect(
+    override fun connect(
         endpoint: PhoneBoxPeerEndpoint,
         expectedPeerFingerprint: String?,
         userConsented: Boolean
