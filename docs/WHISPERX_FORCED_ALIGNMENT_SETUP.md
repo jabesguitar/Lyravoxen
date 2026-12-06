@@ -84,3 +84,7 @@ The script is opt-in: without switches it only diagnoses prerequisites. It does 
 ## Telemetria de execução do worker
 
 O worker local agora devolve `resources.cpu_percent`, `resources.ram_mb` e `resources.elapsed_seconds`. CPU é estimativa média do tempo de CPU do processo dividido pelo tempo decorrido; RAM é RSS observado após alinhamento (não pico de memória). `psutil` é instalado pelo script de preparação; se a telemetria de CPU/RAM não estiver disponível, esses campos permanecem null e não devem ser tratados como zero. O cliente C# preserva os três campos em `WhisperXAlignmentResult.Resources` e rejeita valores negativos/não finitos.
+
+## Identidade explícita do modelo de alinhamento pt
+
+Worker e verificador agora fixam o modelo de alinhamento português `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`, em vez de depender apenas do mapeamento padrão mutável do WhisperX. O repositório oficial WhisperX lista esse modelo para o código de idioma `pt`. A preparação deve registrar a versão/hash dos pesos realmente baixados, a licença e a data; a disponibilidade do modelo não é prova de qualidade em canto. Fonte de implementação: https://github.com/m-bain/whisperX/blob/main/whisperx/alignment.py
