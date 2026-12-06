@@ -1391,3 +1391,11 @@ Run #47547228903 / SHA 234dd229a3f04b7da0b7ca8fd4dc2138d894a68f SUCCESS: 191/191
 ## Matriz preparada P0-03D Lote A — 05/12/2026
 
 A matriz source-backed de RefreshOfflineLibrary está em docs/ANDROID_P0_03D_LOT_A_OFFLINE_REFRESH_TEST_DESIGN.md: catálogo íntegro, expiração com commit/readback, idempotência, áudio corrompido preservado, JSON inválido, instalação nova, arquivos ausentes, refresh concorrente, ActivityScenario.recreate, cancelamento/retry, I/O fora da main thread e API23/API35. A matriz é preparação; P0-03D não foi aprovado para implementação. P1-03/P1-04 já foram aceitos historicamente; não duplicar cobertura nem pontos.
+
+## Checkpoint de continuidade — 06/12/2026
+- PR92 DeX taskbar: run 47601202753 SUCCESS, 343/343; APK SHA-256 91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56.
+- PhoneBox: PR103 432/432; PR104 435/435; PR105 436/436; PR108 435/435, todos com APK auditado e sem merge automático.
+- mTLS ainda bloqueado. PR101 raw AndroidKeyStore TLS1.2/1.3 falha; PR106 server-auth-only também falha; PR107 empty issuer hint não resolve. PR109/110 tinham erros de compilação do teste corrigidos em commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 e 37b1e5d997a009e21cf954b08699ccd31cd99056; runs exatas 47610788179 e 47610792522 em andamento.
+- Próximo gate: verificar esses dois runs e determinar se PKCS12 software identity funciona com Conscrypt antes de alterar o código de produção. Não remover pinning, mTLS, TLS1.2/1.3 ou fail-closed.
+- Global oficial 62,25%; sem crédito percentual automático por esses PRs, pois não há peso funcional pré-registrado para os itens no ledger.
+- Preservar Android-only, minSdk23, branch feature/android-foundation como fonte documental, não tocar main/Windows, não fazer merge automático, manter PRs draft e atualizar memória/roadmap/build/queue após cada gate.
