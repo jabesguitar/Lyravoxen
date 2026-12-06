@@ -67,6 +67,13 @@ var holyricsEscaped = HolyricsWordSlideBuilder.Build(new[]
 Check(holyricsEscaped.Slides.Count == 2 &&
       holyricsEscaped.Slides[1].Contains("&lt;vida&gt;"),
     "Holyrics: escapa texto da letra antes de aplicar StyledText");
+var holyricsUnsorted = HolyricsWordSlideBuilder.Build(new[]
+{
+    new WordCue { StartSeconds = 1.0, EndSeconds = 1.3, Text = "depois" },
+    new WordCue { StartSeconds = 0.2, EndSeconds = 0.5, Text = "antes" }
+});
+Check(holyricsUnsorted.Slides.Count == 0,
+    "Holyrics: rejeita cues fora de ordem para preservar o mapeamento palavra-slide");
 
 var whisperXValidJson = """
 {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
