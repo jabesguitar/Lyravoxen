@@ -489,3 +489,8 @@ Limites de acesso: esta sessão não dispõe do PC Windows do usuário, gravaç�
 ## Lote 33 — teste da ferramenta dentro do CI
 
 A suíte C# executa `evaluate_alignment.py` copiado para `AppContext.BaseDirectory/tools/whisperx-aligner`, com fixture sintética e asserções dos campos principais e tolerâncias inválidas. Run #1880 / `47689793580` foi observado em andamento no commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`; confirmar conclusão antes de chamar validado. Não alegar precisão musical: não foram fornecidas gravações reais nem referência manual.
+
+
+## CI #1880 — falha e correção
+
+O primeiro Windows build do teste CLI do avaliador falhou somente em `Test cue timeline` porque faltava `using System.Diagnostics;` em Program.cs (CS0246/CS0103). O build do aplicativo passou. Namespace incluído. O avaliador foi também endurecido para rejeitar raiz JSON não-objeto e elementos de palavra não-objeto antes de acessar campos. Testes CLI sintéticos locais passaram; aguardar novo CI Windows. Não há crédito de precisão musical.
