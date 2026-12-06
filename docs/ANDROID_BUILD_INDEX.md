@@ -2949,3 +2949,10 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - Run `47604846329`: **319/319 unitários PASS**; instrumentados **110/111 PASS**, 1 falha herdada em `optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` (connection closed/EOF do PBOX-6L). APK skipped.
 - Os testes de source stager PBOX-6N estão dentro dos 319 unitários aprovados; nenhuma falha do stager.
 - Não marcar PR96 como gate completo até o PBOX-6L mTLS passar e instrumentação + APK ficarem verdes.
+
+
+## PBOX-6M — unit suite verde; E2E mTLS herdado ainda falha — 06/12/2026
+- PR95 run `47604837565`: **314/314 unitários PASS**, **110/111 instrumentados PASS**; única falha é E2E mTLS herdado de PR89 (connection closed/EOF). APK skipped.
+- Sender/receipt codec, source preflight e entrega condicionada a receipt positiva passaram nos unitários. Isso valida o protocolo local, não uma entrega real entre dispositivos.
+- PR96 run `47604846329`: 319/319 unitários; 110/111 instrumentados; mesma falha mTLS herdada; APK skipped.
+- PR97 primeira execução `47605438893` falhou na compilação por missing return em renameDocument; corrigido em `cbb8add5f67647aeaed206b020e7ef079e063ccc`; aguardar run do head corrigido.
