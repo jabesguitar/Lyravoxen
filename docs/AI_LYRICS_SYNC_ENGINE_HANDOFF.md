@@ -484,3 +484,8 @@ Limites de acesso: esta sessão não dispõe do PC Windows do usuário, gravaç�
 - `tests/Lyravoxen.TimelineTests/Program.cs` executa o CLI Python com fixture sintética e confere contagens/mediana esperadas, além de exigir exit code 2 para tolerâncias inválidas (-1, NaN, Infinity).
 - O teste requer Python disponível no runner Windows; a disponibilidade precisa ser confirmada pelo CI. A validação não usa áudio/modelo nem pontua precisão musical.
 - Após o push deste lote, consultar o CI mais recente; não declarar o teste integrado verde antes do resultado.
+
+
+## Lote 33 — teste da ferramenta dentro do CI
+
+A suíte C# executa `evaluate_alignment.py` copiado para `AppContext.BaseDirectory/tools/whisperx-aligner`, com fixture sintética e asserções dos campos principais e tolerâncias inválidas. Run #1880 / `47689793580` foi observado em andamento no commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`; confirmar conclusão antes de chamar validado. Não alegar precisão musical: não foram fornecidas gravações reais nem referência manual.
