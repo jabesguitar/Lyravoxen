@@ -216,6 +216,20 @@ try
         "sha256:local-audio", "sha256:lyrics-v1", 0.90, out _) &&
         mismatchedDraft.Status == SyncProfileStatus.NeedsReview,
         "perfil: bloqueia validação quando fingerprint não corresponde");
+    var lowConfidenceDraft = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = "louvor exemplo|interprete",
+        ArrangementFingerprint = "sha256:local-audio",
+        LyricsRevision = "sha256:lyrics-v1",
+        Status = SyncProfileStatus.NeedsReview,
+        Confidence = 0.80,
+        Words = new List<WordCue> { new() { StartSeconds = 1.0, EndSeconds = 1.4, Text = "Aleluia" } }
+    };
+    Check(!SyncProfileStore.TryValidateDraft(lowConfidenceDraft, "louvor exemplo|interprete",
+        "sha256:local-audio", "sha256:lyrics-v1", 0.90, out _) &&
+        lowConfidenceDraft.Status == SyncProfileStatus.NeedsReview,
+        "perfil: bloqueia aprovação abaixo de 90% de confiança");
 
 var exactProfile = new SyncProfile
     {
