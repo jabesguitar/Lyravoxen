@@ -7,7 +7,7 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
-var schedulerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var schedulerStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 var releaseSchedulerBlock = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
 var scheduledOrder = new List<string>();
 var schedulerOrderGate = new object();
@@ -15,7 +15,7 @@ var scheduler = new AiPreparationCoordinator(1, async (videoId, _) =>
 {
     if (videoId == "blocker")
     {
-        schedulerStarted.TrySetResult();
+        schedulerStarted.TrySetResult(true);
         return await releaseSchedulerBlock.Task;
     }
     lock (schedulerOrderGate) scheduledOrder.Add(videoId);
