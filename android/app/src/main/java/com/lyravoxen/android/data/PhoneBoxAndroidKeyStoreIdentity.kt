@@ -32,7 +32,9 @@ internal data class PhoneBoxDeviceIdentity(
  * Creates and retains a non-exportable EC client key in AndroidKeyStore. Private key material is
  * never returned to callers; the SSLContext is assembled only for a user-confirmed peer pin.
  */
-internal class PhoneBoxAndroidKeyStoreIdentityProvider {
+internal class PhoneBoxAndroidKeyStoreIdentityProvider(
+    private val diagnostics: ((String) -> Unit)? = null
+) {
     fun loadOrCreateIdentity(alias: String = DEFAULT_ALIAS): PhoneBoxDeviceIdentity {
         requireValidAlias(alias)
         val initialStore = loadKeyStore()
@@ -66,8 +68,8 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
         // no public CA issuers, so the platform key manager may otherwise omit the client
         // certificate from the TLS Certificate message and the mutual-auth handshake is closed.
         context.init(
-            pinnedKeyManagers(keyManagerFactory.keyManagers, alias),
-            arrayOf(PhoneBoxPinnedTrustManager(normalizedPin)),
+            pinnedKeyManagers(keyManagerFactory.keyManagers, alias, "client"),
+            arrayOf(PhoneBoxPinnedTrustManager(normalizedPin, diagnostics)),
             SecureRandom()
         )
         return context.socketFactory
@@ -87,20 +89,21 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
 
         val context = SSLContext.getInstance("TLS")
         context.init(
-            pinnedKeyManagers(keyManagerFactory.keyManagers, alias),
-            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin)),
+            pinnedKeyManagers(keyManagerFactory.keyManagers, alias, "server"),
+            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, diagnostics)),
             SecureRandom()
         )
         return context.serverSocketFactory
     }
 
-    private fun pinnedKeyManagers(managers: Array<KeyManager>, alias: String): Array<KeyManager> {
+    private fun pinnedKeyManagers(managers: Array<KeyManager>, alias: String, role: String): Array<KeyManager> {
         val delegate = managers.filterIsInstance<X509KeyManager>().firstOrNull()
             ?: throw IllegalStateException("AndroidKeyStore did not provide an X.509 key manager")
         check(delegate.getPrivateKey(alias) != null && !delegate.getCertificateChain(alias).isNullOrEmpty()) {
             "Requested PhoneBox identity alias is not available to the TLS key manager"
         }
-        return arrayOf(PhoneBoxPinnedAliasKeyManager(delegate, alias))
+        diagnostics?.invoke("$role-alias-ready")
+        return arrayOf(PhoneBoxPinnedAliasKeyManager(delegate, alias, role, diagnostics))
     }
 
     private fun generateIdentity(alias: String) {
@@ -138,7 +141,8 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
 
 /** Pin-only peer trust manager; no trust-all behavior and no cleartext downgrade. */
 internal class PhoneBoxPinnedTrustManager(
-    expectedFingerprint: String
+    expectedFingerprint: String,
+    private val diagnostics: ((String) -> Unit)? = null
 ) : X509TrustManager {
     private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
 
@@ -147,6 +151,7 @@ internal class PhoneBoxPinnedTrustManager(
     }
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+        diagnostics?.invoke("client-trust-server-check:chain=${chain.size}:auth=$authType")
         val leaf = chain.firstOrNull() ?: throw CertificateException("Peer certificate chain is empty")
         try {
             leaf.checkValidity()
@@ -154,8 +159,10 @@ internal class PhoneBoxPinnedTrustManager(
             throw CertificateException("Peer certificate is outside its validity window", error)
         }
         if (!PhoneBoxTlsPolicy.matchesFingerprint(leaf.encoded, normalizedFingerprint)) {
+            diagnostics?.invoke("client-trust-server-pin-mismatch")
             throw CertificateException("Peer certificate fingerprint does not match the confirmed pin")
         }
+        diagnostics?.invoke("client-trust-server-ok")
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
@@ -168,7 +175,8 @@ internal class PhoneBoxPinnedTrustManager(
 
 /** Server-side trust manager; only the explicitly pinned client certificate is accepted. */
 internal class PhoneBoxPinnedClientTrustManager(
-    expectedFingerprint: String
+    expectedFingerprint: String,
+    private val diagnostics: ((String) -> Unit)? = null
 ) : X509TrustManager {
     private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
 
@@ -177,6 +185,7 @@ internal class PhoneBoxPinnedClientTrustManager(
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+        diagnostics?.invoke("server-trust-client-check:chain=${chain.size}:auth=$authType")
         val leaf = chain.firstOrNull() ?: throw CertificateException("Client certificate chain is empty")
         try {
             leaf.checkValidity()
@@ -184,8 +193,10 @@ internal class PhoneBoxPinnedClientTrustManager(
             throw CertificateException("Client certificate is outside its validity window", error)
         }
         if (!PhoneBoxTlsPolicy.matchesFingerprint(leaf.encoded, normalizedFingerprint)) {
+            diagnostics?.invoke("server-trust-client-pin-mismatch")
             throw CertificateException("Client certificate fingerprint does not match the confirmed pin")
         }
+        diagnostics?.invoke("server-trust-client-ok")
     }
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
@@ -199,7 +210,9 @@ internal class PhoneBoxPinnedClientTrustManager(
 /** Forces the exact AndroidKeyStore alias so client and server identities cannot be confused. */
 private class PhoneBoxPinnedAliasKeyManager(
     private val delegate: X509KeyManager,
-    private val pinnedAlias: String
+    private val pinnedAlias: String,
+    private val role: String,
+    private val diagnostics: ((String) -> Unit)?
 ) : X509ExtendedKeyManager() {
     private fun supports(keyType: String): Boolean {
         val algorithm = delegate.getCertificateChain(pinnedAlias)?.firstOrNull()?.publicKey?.algorithm
@@ -215,7 +228,11 @@ private class PhoneBoxPinnedAliasKeyManager(
         keyType: Array<out String>,
         issuers: Array<out Principal>?,
         socket: Socket?
-    ): String? = if (keyType.any(::supports)) pinnedAlias else null
+    ): String? {
+        val selected = if (keyType.any(::supports)) pinnedAlias else null
+        diagnostics?.invoke("$role-choose-client:${keyType.joinToString(",")}:selected=${selected != null}")
+        return selected
+    }
 
     override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
         if (supports(keyType)) arrayOf(pinnedAlias) else null
@@ -230,13 +247,21 @@ private class PhoneBoxPinnedAliasKeyManager(
         keyType: Array<out String>,
         issuers: Array<out Principal>?,
         engine: SSLEngine?
-    ): String? = if (keyType.any(::supports)) pinnedAlias else null
+    ): String? {
+        val selected = if (keyType.any(::supports)) pinnedAlias else null
+        diagnostics?.invoke("$role-choose-engine-client:${keyType.joinToString(",")}:selected=${selected != null}")
+        return selected
+    }
 
     override fun chooseEngineServerAlias(
         keyType: String,
         issuers: Array<out Principal>?,
         engine: SSLEngine?
-    ): String? = if (supports(keyType)) pinnedAlias else null
+    ): String? {
+        val selected = if (supports(keyType)) pinnedAlias else null
+        diagnostics?.invoke("$role-choose-server:$keyType:selected=${selected != null}")
+        return selected
+    }
 
     override fun getCertificateChain(alias: String): Array<X509Certificate>? =
         if (alias == pinnedAlias) delegate.getCertificateChain(alias) else null
