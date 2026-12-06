@@ -507,3 +507,6 @@ Run `47694689019` completed/success, incluindo installer. App `16006786222`, por
 
 ## Dependência de dados para validação real
 Nenhuma gravação de áudio foi encontrada na conversa ou Library. O batch runner está pronto, mas precisa de pelo menos três gravações autorizadas pt-BR e referências manuais. Sem isso, os 6 pontos musicais e 2 físicos permanecem não validados.
+
+## Templates de entrada para a validação real
+Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
