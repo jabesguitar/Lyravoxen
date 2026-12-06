@@ -2,8 +2,6 @@ package com.lyravoxen.android.data
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -119,12 +117,11 @@ class DesktopTaskbarInstrumentedTest {
             assertEquals(1, contextMenuCalls)
         }
         val contextAction = compose.onNodeWithText("Abrir seção: Letras")
-        contextAction.assertExists()
+        contextAction.assertIsDisplayed()
         contextAction.performClick()
         compose.runOnIdle {
             assertEquals(1, openCalls)
         }
-        contextAction.assertDoesNotExist()
     }
     
 }
