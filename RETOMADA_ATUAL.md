@@ -3312,3 +3312,14 @@ DeX-specific progress is not officially rated. Do not copy global Android app 62
  
 ## PhoneBox direction — 05/12/2026
 User asked for a PhoneBox option. Recommended and recorded as optional module in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md, integrated with existing DesktopWorkspace/peripheral center rather than a separate app. Lite internal storage; Desktop handoff; Expanded SD/USB/SAF document providers only when user selects and Android exposes. No magic storage increase, broad all-files permission, automatic source deletion, paid cloud, root/Shizuku or always-on background. PBOX-1 through PBOX-6 execution queue added. This addition is docs-only; current Android validation remains run47559962646 on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e.
+
+
+## Continuidade PR50 — auditoria #592–#595 — 05/12/2026
+
+PR45 #592 SUCCESS: 216 unitários +102 instrumentados, 318/318; APK artifact 15954373611. Digest SHA-256 do ZIP do artifact: 9d1699c54cda32e5b63543f438b9dedb20fd7ca2179429deeab03b317ae37bd2.
+PR48 #593 SUCCESS: 230 unitários +113 instrumentados, 343/343; APK artifact 15953583225. Digest SHA-256 do ZIP: 3a02e8142d891b9fe271e466da574b1653a1f386cc36194cf673f3048eaa9372.
+PR49 #594 SUCCESS: 216 unitários +102 instrumentados, 318/318; APK artifact 15953668732. Digest SHA-256 do ZIP: a007a1764da034c436adb36ef6d1e28691770c51faace8db12f7d82e34dcb7bf.
+PR50 #595 FAILURE no SHA d320a8f46eeb18738258c87b9db35a5702ad301d: 219 unitários +102 instrumentados, 1 instrumentado falhou. Causa: ActivityScenario callback executado após Activity destruída. Nenhum APK foi gerado; reports artifact 15954562630 (ZIP SHA-256 c92e2764cd61eaaf725e85666c3698c48a596cd1026a3466f8a89745b82e7a92).
+Correção PR50 enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65: captura DesktopWindowingCapabilitySnapshot enquanto Activity está ativa e verifica as mesmas três propriedades depois de fechar o cenário, com assertNotNull explícita. Novo run ainda deve ser confirmado por SHA.
+Manifest PR46/PR48: android:usesCleartextTraffic="true" ainda aparece uma vez. Transporte PBOX-6C bloqueado até auditoria de endpoints remotos, Network Security Config e migração HTTPS comprovada. Não abrir listener.
+Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO CLASSIFICADA, pois a matriz de 100 pontos ainda precisa aprovação formal. PRs recentes não recebem pontos por contagem de CI/PR.
