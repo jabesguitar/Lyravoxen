@@ -10,7 +10,8 @@ namespace Lyravoxen.Services;
 /// <summary>
 /// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
 /// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
-/// A coarse temporal chroma sequence is emitted for candidate discovery only. It preserves relative chord order and global transposition, but does not fully model rhythm or local tempo changes.
+/// A coarse transposition-invariant hash and a fine 48-segment chroma sequence are emitted for candidate discovery only.
+/// The fine sequence uses bounded DTW to tolerate local tempo changes; neither signal validates or applies a sync profile.
 /// </summary>
 public static class LocalAudioFingerprintService
 {
