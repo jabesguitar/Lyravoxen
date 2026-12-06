@@ -22,6 +22,25 @@ var scheduler = new AiPreparationCoordinator(1, async (videoId, _) =>
     return new LyricsPreview { Availability = LyricsAvailability.NotFound };
 });
 var noLibrary = Array.Empty<LibraryFolder>();
+var offlineOnlyId = "offline-" + Guid.NewGuid().ToString("N");
+var offlineMiss = LyricsPreviewService.CheckLocal(offlineOnlyId, noLibrary);
+Check(offlineMiss.Availability == LyricsAvailability.OfflineNotFound,
+    "offline lookup reports a local miss without using the online catalog");
+var offlineLibraryId = "offline-library-" + Guid.NewGuid().ToString("N");
+var offlineLibrary = new[]
+{
+    new LibraryFolder
+    {
+        Name = "Local",
+        Videos = new List<LibraryVideo>
+        {
+            new() { VideoId = offlineLibraryId, TrackName = "Louvor local", FullLyrics = "Letra já salva" }
+        }
+    }
+};
+var offlineHit = LyricsPreviewService.CheckLocal(offlineLibraryId, offlineLibrary);
+Check(offlineHit.Availability == LyricsAvailability.Library,
+    "offline lookup reuses lyrics already saved in the local library");
 var blockerTask = scheduler.PrepareLyricsAsync("blocker", noLibrary, AiPreparationPriority.Background);
 await schedulerStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
 var lowPriorityTask = scheduler.PrepareLyricsAsync("low", noLibrary, AiPreparationPriority.Background);
