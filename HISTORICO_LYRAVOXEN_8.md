@@ -437,3 +437,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Teste round-trip de SaveAsync/LoadAsync verifica os três campos.
 - CI #1988 / `47692337700` em andamento; conferir resultado.
 - Sem áudio autorizado, nenhuma precisão musical declarada; continua 92/100.
+
+## CI #1988 — telemetria persistida validada (2026-12-06)
+- Run `47692337700`, SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: completed/success em build, suite, ZIP e instalador.
+- Artefatos: app `16004858215`, portable `16004703680`, installer `16005222717`; hashes no registro de continuidade.
+- Testes verificam round-trip dos campos CPU/RSS/elapsed em SyncProfile.
+- Conversor CSV foi criado em commit posterior e aguarda CI; sem áudio real, 92/100.
