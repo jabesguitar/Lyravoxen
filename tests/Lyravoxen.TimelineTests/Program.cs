@@ -39,6 +39,12 @@ var plainOnlyMatch = LyricsPreviewService.Pick(
     plainOnlyDocument.RootElement.EnumerateArray(), "Aleluia - Cantor X", "Cantor X");
 Check(!LyricsPreviewService.IsSafeAutomaticMatch(plainOnlyMatch),
       "letra automática: não aprova automaticamente letra sem tempos");
+var missingMatchMetrics = strongMatch with { CandidateCount = 0, MatchMargin = 10 };
+Check(!LyricsPreviewService.IsSafeAutomaticMatch(missingMatchMetrics),
+      "letra automática: rejeita resultado sem métricas de candidatos");
+var invalidMatchMargin = strongMatch with { CandidateCount = 2, MatchMargin = double.NaN };
+Check(!LyricsPreviewService.IsSafeAutomaticMatch(invalidMatchMargin),
+      "letra automática: rejeita margem de ambiguidade inválida");
 
 var schedulerStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 var releaseSchedulerBlock = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);

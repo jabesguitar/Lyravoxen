@@ -486,8 +486,10 @@ internal static class LyricsPreviewService
     public static bool IsSafeAutomaticMatch(LyricsPreview preview) =>
         preview.Availability == LyricsAvailability.Synced &&
         preview.ArtistMatches &&
-        preview.MatchScore >= 6.0 &&
-        (preview.CandidateCount == 1 || preview.MatchMargin >= 1.0) &&
+        double.IsFinite(preview.MatchScore) && preview.MatchScore >= 6.0 &&
+        preview.CandidateCount > 0 &&
+        (preview.CandidateCount == 1 ||
+         (double.IsFinite(preview.MatchMargin) && preview.MatchMargin >= 1.0)) &&
         preview.Cues.Count >= 2 &&
         preview.PlainText.Trim().Length >= 10;
 
