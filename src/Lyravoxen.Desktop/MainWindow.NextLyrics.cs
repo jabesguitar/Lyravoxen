@@ -29,10 +29,10 @@ public partial class MainWindow
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))
                 LiveAiPreparationStatusText.Text = "IA: identificando a música e procurando letra em segundo plano...";
             var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library, priority);
-            AiPreparationStatusText.Text = source + ": " + result.Headline;
+            AiPreparationStatusText.Text = source + ": " + result.Headline + SavedProfileNote(result);
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
                 string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
-                LiveAiPreparationStatusText.Text = "IA: " + result.Headline;
+                LiveAiPreparationStatusText.Text = "IA: " + result.Headline + SavedProfileNote(result);
             AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
         }
         catch (Exception ex)
@@ -63,6 +63,12 @@ public partial class MainWindow
     private static bool IsLyricsCandidate(LyricsPreview preview) =>
         preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
 
+    private static string SavedProfileNote(LyricsPreview preview) =>
+        preview.SavedProfileCandidates.Count == 0
+            ? ""
+            : "\\n\\n🧠 Existem " + preview.SavedProfileCandidates.Count +
+              " perfil(is) local(is) desta composição. A gravação/arranjo precisa ser confirmado antes de aplicar os tempos.";
+
     /// <summary>Atualiza a prévia da letra da música preparada como próxima (limpa se não houver próxima).</summary>
     private async void RefreshNextLyricsPreview(bool force = false)
     {
@@ -86,8 +92,8 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
-            AiPreparationStatusText.Text = "Próxima música: " + preview.Headline;
-            NextLyricsText.Text = preview.Headline +
+            AiPreparationStatusText.Text = "Próxima música: " + preview.Headline + SavedProfileNote(preview);
+            NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                 (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
@@ -178,7 +184,7 @@ public partial class MainWindow
         _nextTyped = track.Length > 0 ? (videoId, track, artist) : null;
         _nextLyrics = preview;
         _nextLyricsVideoId = videoId;
-        NextLyricsText.Text = preview.Headline + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
+        NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                               (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
 
         var text = new System.Text.StringBuilder(preview.Headline);
