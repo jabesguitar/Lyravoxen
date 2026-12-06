@@ -501,3 +501,6 @@ Run `47694615848` Build/Test cue timeline success; grupo só previsto agora gera
 
 ## CI #2135 — fingerprint e repetibilidade
 Run `47694689019`: Build/Test cue timeline success para runner com manifesto offline, 3 casos, duas execuções, hashes e jitter. App artifact `16006786222`, ZIP `16007190349`; installer em construção.
+
+## CI #2135 — runner e drift completos no Windows
+Run `47694689019` completed/success, incluindo installer. App `16006786222`, portable ZIP `16007190349`, installer `16007245199`. Teste fake de repetibilidade/hashes/drift passou. Sem gravações WhisperX reais, 92/100.
