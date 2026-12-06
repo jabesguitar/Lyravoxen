@@ -2132,3 +2132,26 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 - Global oficial permanece 62,25%. P1-05, P2-06 e P2-05A já estão aceitos/creditados no ledger; não reimplementar nem recontar. PR114, PR63, PR73 e diagnósticos mTLS não têm peso funcional pré-registrado adicional; não alterar global por testes/CI/APK/hardening.
 - Meta 90%; diferença aritmética 27,75 p.p. sem crédito novo nesta etapa.
 - Manter Android-only/minSdk23, no paid API/root/Shizuku, não tocar main nem Windows/PC, sem merge automático, preservar todos os testes e segurança TLS.
+
+
+## CHECKPOINT DE EXECUÇÃO — 06/12/2026 — PR114 fechada por CI; novo cancelamento pré-hash em PR115
+
+### PR114 — export PhoneBox Lite para SD/USB
+- Código TOCTOU commit 1ab4a1d1fbfcb05face272619a4ca36a7751063a; run #47616585759 SUCCESS 555/555 (441 unit +114 instrumented), TOCTOU test PASS; APK 17.929.611 bytes, SHA-256 a5ddccfc7e15ef159b4d7999726b10b82a36ec40d1c7cec90e5bb2fbab520e6c.
+- PR head docs descendant cca19708343c0b2d532d68bda81aceb35b8239c3 run #47616662973 SUCCESS; 441 unit +114 instrumented =555/555, zero failures/errors/skipped. APK artifact 15973743690; app-debug.apk 17.929.609 bytes; SHA-256 25c0f2fb03e07a5c268bdd07823536b3d63d1fa0fbc039c3a3be42c07cecb0a1.
+- Latest branch head b3bb949bcb0674e1379a2b6e793bc61ebc29398f is docs-only after the successful code run; no source changed.
+
+### PR115 — cooperative cancellation during preflight hash
+- Branch feature/android-phonebox-pbox6q-export-preflight-cancel, stacked on PR114. PR draft #115: https://github.com/jabesguitar/Lyravoxen/pull/115.
+- Head 4886f097feb22da3e3b9c8ed07e9343e29c6e226. New outcome PreflightCancelled; export checks cancellation before SHA-256, between each 32 KiB hash read and before SAF staging creation. UI shows distinct cancellation state.
+- New test cancelledDuringPreflightHashDoesNotCreateSafStagingDocument requires no staging document, no bytes written and source unchanged. Existing streaming cancellation test threshold updated to still cancel after exactly one 32 KiB copy block; TOCTOU test preserved.
+- CI run #47617509453 started; initial setup in progress. Await exact-head compile, 442+? unit XML, instrumentation, APK and reports. Do not send more code to this branch while run active.
+
+### PR113 — AndroidKeyStore authorization matrix
+- Test-only matrix commit 5199e540ae9acae9197247c5961288d5fea6a1d8, docs/head 51c287d80f81fb98e60d1167bd68aabecf442977.
+- Run #47617064417 Android APK build and #47617064478 API36 compatibility: compile passed; instrumentation/API36 lifecycle tests in progress. Six tests compare PURPOSE_SIGN vs SIGN|VERIFY and SHA256 vs SHA256+SHA512 across TLS1.2/1.3 using non-exportable AndroidKeyStore EC identity and pinned trust. Await outcome.
+
+### Governança
+- PR114/115/113/63/73 remain draft, no merge. No main/Windows changes.
+- Global official 62,25%; P1-05/P2-06/P2-05A already accepted/credited. No new functional weight for PR114/115 or diagnostics; do not change global by test counts or APK.
+- Next: finish #47617509453 and PR113 matrix; then continue receiver/sender integration and DeX current-head validation, maintaining minSdk23 and all security constraints.
