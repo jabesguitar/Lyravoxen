@@ -343,3 +343,12 @@
 - Run Windows #1880, Run ID `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`: no último acompanhamento estava in_progress, aguardando setup/restore/build/testes/empacotamento. Confirmar resultado terminal antes de declarar CI verde.
 - O push documental posterior avançou HEAD para `024a3cf420fe2c6bb11cf5b77a3a0b50f15ba67d`; esse commit não tem run associado no instante do registro. Se #1880 passar, ele valida a árvore de código-testes; docs posteriores não alteram binários.
 - Checklist permanece 92/100: 6 pontos dependem de áudio autorizado real, referência independente e medição; 2 pontos dependem do teste físico do usuário.
+
+
+## Lote 34 — diagnóstico/correção CI #1880 (2026-12-06)
+
+- Log real do run `47689793580` mostrou Build do aplicativo passou e compilação da suíte falhou por `System.Diagnostics.ProcessStartInfo/Process` sem namespace importado.
+- Inserido `using System.Diagnostics;` na suíte, preservando os testes do motor.
+- Hardening adicional no script evaluator: verificar item como dict antes de usar .get e verificar objeto raiz JSON. Testes CI também cobrem raiz array, item null e timestamp não numérico.
+- Teste CLI do avaliador rodado localmente: fixture sintética, tolerância -1/NaN/Infinity, raiz array, item null e timestamp textual; todos com códigos esperados. Mediana 70 ms / P95 74,5 ms na fixture é sintético, não avaliação musical.
+- O novo Windows CI após a correção ainda precisa concluir. Nenhuma precisão musical foi declarada e checklist permanece 92/100.
