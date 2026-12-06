@@ -43,3 +43,10 @@ PR #113 is draft. Exact-head CI, XML and APK are pending. No production code or 
 - Follow-up commit `0e5387d1caa683cd358adce5cf1ffe15cdc578b2` now wraps the selected X509KeyManager with the same PhoneBoxPinnedAliasKeyManager used by production, pinned to the newly generated test alias.
 - This removes default AndroidKeyStore alias selection as a confounder. Diagnostic callbacks record server alias selection and certificate/private-key retrieval for every matrix case.
 - Prior matrix run `47617064417` failed all six new authorization-profile cases with connection closed, but because it used default KMF the selected alias was not explicitly pinned. The new exact-head run is required before concluding the authorization matrix.
+
+
+## Raw-digest and provider probe — 2026-12-06
+- Follow-up code commit `010bfb36979166d348787784ae8bfbbea3f644ae` adds four more server-auth-only profiles using DIGEST_NONE + SHA-256 + SHA-384 + SHA-512, for sign-only and sign+verify purposes over TLS1.2/1.3.
+- Every matrix case now records private-key implementation class/format, SSLContext provider, alias/key/chain callbacks, and performs direct SHA256withECDSA plus NONEwithECDSA sign/verify probes before the TLS handshake.
+- This tests whether Conscrypt is invoking a raw-digest AndroidKeyStore operation that the current key authorization profile does not permit, and records the provider identity. Software PKCS#12 controls in the same test run pass, while all previous AndroidKeyStore variants failed.
+- No production code or TLS policy changed. Await exact-head CI.
