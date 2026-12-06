@@ -1102,3 +1102,12 @@ P1-05 fila local passa gate de UI e persistência: enfileirar, carregar, mover, 
 - P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
 - P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
 - Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
+
+
+## Checkpoint de continuidade — 06/12/2026
+- PR92 DeX taskbar: run 47601202753 SUCCESS, 343/343; APK SHA-256 91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56.
+- PhoneBox: PR103 432/432; PR104 435/435; PR105 436/436; PR108 435/435, todos com APK auditado e sem merge automático.
+- mTLS ainda bloqueado. PR101 raw AndroidKeyStore TLS1.2/1.3 falha; PR106 server-auth-only também falha; PR107 empty issuer hint não resolve. PR109/110 tinham erros de compilação do teste corrigidos em commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 e 37b1e5d997a009e21cf954b08699ccd31cd99056; runs exatas 47610788179 e 47610792522 em andamento.
+- Próximo gate: verificar esses dois runs e determinar se PKCS12 software identity funciona com Conscrypt antes de alterar o código de produção. Não remover pinning, mTLS, TLS1.2/1.3 ou fail-closed.
+- Global oficial 62,25%; sem crédito percentual automático por esses PRs, pois não há peso funcional pré-registrado para os itens no ledger.
+- Preservar Android-only, minSdk23, branch feature/android-foundation como fonte documental, não tocar main/Windows, não fazer merge automático, manter PRs draft e atualizar memória/roadmap/build/queue após cada gate.
