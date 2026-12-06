@@ -130,10 +130,19 @@ internal sealed class AiPreparationCoordinator
                     : sourceVideo.TrackName;
                 var compositionKey = SyncProfileStore.BuildCompositionKey(
                     track, sourceVideo?.Artist, sourceVideo?.Composer);
-                var savedProfiles = compositionKey.Length == 0
-                    ? Array.Empty<SyncProfile>()
-                    : await SyncProfileStore.FindCandidatesAsync(
-                        SyncProfileStore.DefaultDirectory, compositionKey).ConfigureAwait(false);
+                IReadOnlyList<SyncProfile> savedProfiles = Array.Empty<SyncProfile>();
+                if (compositionKey.Length > 0)
+                {
+                    try
+                    {
+                        savedProfiles = await SyncProfileStore.FindCandidatesAsync(
+                            SyncProfileStore.DefaultDirectory, compositionKey).ConfigureAwait(false);
+                    }
+                    catch (Exception profileError)
+                    {
+                        AppLog.Error("[IA preparação] Falha ao consultar perfis locais; continuando a busca de letra.", profileError);
+                    }
+                }
 
                 var result = await _lookup(job.VideoId, job.LibrarySnapshot)
                     .ConfigureAwait(false);
