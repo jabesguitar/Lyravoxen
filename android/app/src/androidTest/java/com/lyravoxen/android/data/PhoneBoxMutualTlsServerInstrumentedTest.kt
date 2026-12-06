@@ -11,6 +11,7 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.security.KeyStore
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -56,11 +57,12 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
 
     @Test fun optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive() {
         clearTestIdentities()
+        val diagnostics = CopyOnWriteArrayList<String>()
         val executor = Executors.newSingleThreadExecutor()
         var server: PhoneBoxMutualTlsServer? = null
         var client: PhoneBoxMutualTlsConnection? = null
         try {
-            val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
+            val provider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
             val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
             val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
             val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint)
@@ -103,6 +105,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 } catch (error: Exception) {
                     val serverFailure = runCatching { future.get(12, TimeUnit.SECONDS) }.exceptionOrNull()
                     if (serverFailure != null) error.addSuppressed(serverFailure)
+                    error.addSuppressed(IllegalStateException("PhoneBox TLS trace: ${diagnostics.joinToString()}"))
                     throw error
                 }
             }
@@ -115,11 +118,16 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             } catch (clientFailure: Exception) {
                 val serverFailure = runCatching { future.get(2, TimeUnit.SECONDS) }.exceptionOrNull()
                 if (serverFailure != null) clientFailure.addSuppressed(serverFailure)
+                clientFailure.addSuppressed(IllegalStateException("PhoneBox TLS trace: ${diagnostics.joinToString()}"))
                 throw clientFailure
             }
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
             assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
+            assertTrue("Client identity alias was not selected: $diagnostics", diagnostics.any { it.startsWith("client-choose-client:") && it.endsWith("selected=true") })
+            assertTrue("Server identity alias was not selected: $diagnostics", diagnostics.any { it.startsWith("server-choose-server-socket:") && it.endsWith("selected=true") })
+            assertTrue("Server did not pin the client certificate: $diagnostics", diagnostics.contains("server-trust-client-ok"))
+            assertTrue("Client did not pin the server certificate: $diagnostics", diagnostics.contains("client-trust-server-ok"))
 
             val payload = "PhoneBox mTLS end-to-end transfer".toByteArray()
             val manifest = PhoneBoxTransferManifest(
