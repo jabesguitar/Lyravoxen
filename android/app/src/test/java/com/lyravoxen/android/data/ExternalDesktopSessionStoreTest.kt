@@ -177,7 +177,7 @@ class ExternalDesktopSessionStoreTest {
             assertNull(ExternalDesktopSessionStore.pendingDisplayId)
             assertNull(ExternalDesktopSessionStore.closeRequests.value)
         } finally {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { id -> ExternalDesktopSessionStore.markActivityClosed(id) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
@@ -197,7 +197,7 @@ class ExternalDesktopSessionStoreTest {
             assertEquals(42, ExternalDesktopSessionStore.activeDisplayId)
             assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
         } finally {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
@@ -217,7 +217,7 @@ class ExternalDesktopSessionStoreTest {
             assertEquals(42, ExternalDesktopSessionStore.activeDisplayId)
             assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
         } finally {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
@@ -239,23 +239,137 @@ class ExternalDesktopSessionStoreTest {
             ExternalDesktopSessionStore.setFrameMonitoringActive(51, false)
             assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
         } finally {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
             ExternalDesktopSessionStore.clearUserDismissed()
-            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.closeRequests.value?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
         }
     }
 
     @Test
     fun closeRequestIsIgnoredWhenNoExternalSessionExists() {
         try {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.requestClose()
             assertNull(ExternalDesktopSessionStore.closeRequests.value)
         } finally {
-            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.closeRequests.value?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+        }
+    }
+
+
+    @Test
+    fun sessionPolicyStoreDoesNotLoseNewerSessionOnOldCloseRequest() {
+        try {
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+
+            ExternalDesktopSessionStore.markActivityOpened(61)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(61, true)
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(61, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityOpened(62)
+            ExternalDesktopSessionStore.markActivityClosed(61)
+
+            assertEquals(62, ExternalDesktopSessionStore.activeDisplayId)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(62, true)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(61, false)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.closeRequests.value?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+        }
+    }
+
+    @Test
+    fun duplicateActivityClosedAndDuplicateCloseRequestsAreIdempotent() {
+        try {
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.markLaunchRequested(71)
+            ExternalDesktopSessionStore.markLaunchRequested(71)
+            assertEquals(71, ExternalDesktopSessionStore.pendingDisplayId)
+
+            ExternalDesktopSessionStore.markActivityOpened(71)
+            ExternalDesktopSessionStore.requestClose()
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(71, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityClosed(71)
+            ExternalDesktopSessionStore.markActivityClosed(71)
+            assertNull(ExternalDesktopSessionStore.activeDisplayId)
+            assertNull(ExternalDesktopSessionStore.pendingDisplayId)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+        }
+    }
+
+
+    @Test
+    fun displayIdReuseDoesNotInheritStaleCloseRequestOrFrameLease() {
+        try {
+            ExternalDesktopSessionStore.markLaunchRequested(73)
+            ExternalDesktopSessionStore.markActivityOpened(73)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(73, true)
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(73, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityClosed(73)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+            assertNull(ExternalDesktopSessionStore.activeDisplayId)
+
+            ExternalDesktopSessionStore.markLaunchRequested(73)
+            ExternalDesktopSessionStore.markActivityOpened(73)
+
+            assertEquals(73, ExternalDesktopSessionStore.activeDisplayId)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+            assertEquals(false, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.closeRequests.value?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+        }
+    }
+
+    @Test
+    fun staleActivityCallbacksCannotClearReusedDisplaySession() {
+        val displayId = 83
+        try {
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.clearUserDismissed()
+
+            ExternalDesktopSessionStore.markActivityOpened(displayId, 1001L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1001L, true)
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1001L)
+
+            ExternalDesktopSessionStore.markActivityOpened(displayId, 1002L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1002L, true)
+
+            // Late onDestroy/onStop callbacks from the first Activity must be ignored.
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1001L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1001L, false)
+
+            assertEquals(displayId, ExternalDesktopSessionStore.activeDisplayId)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1002L)
+            ExternalDesktopSessionStore.activeDisplayId?.let { displayId -> ExternalDesktopSessionStore.markActivityClosed(displayId) }
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
         }
     }
 

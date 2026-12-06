@@ -58,12 +58,20 @@ import com.lyravoxen.android.data.ExternalDisplayAppLauncher
 import com.lyravoxen.android.data.ExternalDisplayLaunchResult
 import com.lyravoxen.android.data.DesktopWindowingCapabilityReader
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Independent external-display window. It consumes immutable process-scoped snapshots and sends
  * typed user intents through the bridge; it never owns or creates an audio player/session.
  */
+private object ExternalDesktopSessionTokenSource {
+    private val sequence = AtomicLong(0L)
+    fun next(): Long = sequence.incrementAndGet()
+}
+
 class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListener {
+    // Unique per Activity instance, even when Android reuses the same physical display ID.
+    private val sessionOwnerToken = ExternalDesktopSessionTokenSource.next()
     private val displayManager by lazy {
         getSystemService(DISPLAY_SERVICE) as DisplayManager
     }
@@ -243,7 +251,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         if (!isActivityStarted || isFinishing || isDestroyed) return
 
         frameHealthMonitor?.let { monitor ->
-            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, monitor.start(window))
+            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, sessionOwnerToken, monitor.start(window))
             return
         }
         if (frameMonitorStartRunnable != null) return
@@ -253,7 +261,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             if (isActivityStarted && !isFinishing && !isDestroyed) {
                 val monitor = frameHealthMonitor ?: FrameHealthMonitor().also { frameHealthMonitor = it }
                 val started = monitor.start(window)
-                ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, started)
+                ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, sessionOwnerToken, started)
                 if (!started) {
                     monitor.close()
                     if (frameHealthMonitor === monitor) frameHealthMonitor = null
@@ -276,7 +284,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             finish()
             return
         }
-        ExternalDesktopSessionStore.markActivityOpened(externalDisplayId)
+        ExternalDesktopSessionStore.markActivityOpened(externalDisplayId, sessionOwnerToken)
         displayManager.registerDisplayListener(this, null)
         inputDeviceMonitor = ExternalInputDeviceMonitor(applicationContext) { devices ->
             connectedInputDevices = devices
@@ -427,7 +435,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             }
         }
         frameHealthMonitor?.let { monitor ->
-            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, monitor.start(window))
+            ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, sessionOwnerToken, monitor.start(window))
         }
     }
 
@@ -442,7 +450,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         trimEventsJob = null
         cancelPendingFrameMonitorStart()
         frameHealthMonitor?.stop()
-        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, false)
+        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, sessionOwnerToken, false)
         powerLease?.close()
         powerLease = null
         super.onStop()
@@ -533,7 +541,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
             monitor.close()
         }
         frameHealthMonitor = null
-        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, false)
+        ExternalDesktopSessionStore.setFrameMonitoringActive(externalDisplayId, sessionOwnerToken, false)
         externalAudioController?.removeListener(audioListener)
         externalAudioController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -543,7 +551,7 @@ class ExternalDesktopActivity : ComponentActivity(), DisplayManager.DisplayListe
         appIconCacheTier = null
         appIconCacheConcurrency = -1
         if (externalDisplayId != Display.INVALID_DISPLAY) {
-            ExternalDesktopSessionStore.markActivityClosed(externalDisplayId)
+            ExternalDesktopSessionStore.markActivityClosed(externalDisplayId, sessionOwnerToken)
         }
         super.onDestroy()
     }

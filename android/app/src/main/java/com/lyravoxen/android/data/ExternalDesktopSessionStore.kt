@@ -39,6 +39,14 @@ object ExternalDesktopSessionStore {
         sessionState = ExternalDisplaySessionPolicy.setFrameMonitoring(sessionState, displayId, active)
     }
 
+    /** Token-aware frame lease update; stale Activity callbacks cannot clear a reused display ID. */
+    @Synchronized
+    fun setFrameMonitoringActive(displayId: Int, sessionToken: Long, active: Boolean) {
+        sessionState = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            sessionState, displayId, active, sessionToken
+        )
+    }
+
     @Synchronized
     fun markUserDismissed() {
         sessionState = ExternalDisplaySessionPolicy.userDismiss(sessionState)
@@ -68,10 +76,29 @@ object ExternalDesktopSessionStore {
         sessionState = ExternalDisplaySessionPolicy.activityOpened(sessionState, displayId)
     }
 
+    /** Registers the exact Activity owner for a display session. */
+    @Synchronized
+    fun markActivityOpened(displayId: Int, sessionToken: Long) {
+        sessionState = ExternalDisplaySessionPolicy.activityOpened(sessionState, displayId, sessionToken)
+    }
+
     @Synchronized
     fun markActivityClosed(displayId: Int) {
+        val previous = sessionState
         sessionState = ExternalDisplaySessionPolicy.activityClosed(sessionState, displayId)
-        if (mutableCloseDisplayId.value == displayId) mutableCloseDisplayId.value = null
+        if (sessionState != previous && mutableCloseDisplayId.value == displayId) {
+            mutableCloseDisplayId.value = null
+        }
+    }
+
+    /** A stale onDestroy callback is ignored unless both display ID and Activity token match. */
+    @Synchronized
+    fun markActivityClosed(displayId: Int, sessionToken: Long) {
+        val previous = sessionState
+        sessionState = ExternalDisplaySessionPolicy.activityClosed(sessionState, displayId, sessionToken)
+        if (sessionState != previous && mutableCloseDisplayId.value == displayId) {
+            mutableCloseDisplayId.value = null
+        }
     }
 
     @Synchronized
