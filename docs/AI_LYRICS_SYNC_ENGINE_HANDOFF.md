@@ -425,6 +425,6 @@ An optional local forced-alignment path has been added, but it is not yet counte
 - Acoustic AlignmentScore is stored separately from lexical Confidence. Protocol, word count, duration, monotonicity, overlap and timeline validation fail closed.
 - Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
 
-CI #1794–#1800 exposed a missing System.IO import for InvalidDataException. Fixed in commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. Verify the next run (#1806) before relying on the adapter.
+CI #1794–#1800 exposed a missing System.IO import for InvalidDataException. Fixed in commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. Run #1809 (47686919441) completed success across Restore, Build, Test cue timeline, portable ZIP, installer and artifact uploads; it also includes cancellation on app close/task abandonment.
 
-No points added yet: a real Portuguese singing recording has not been aligned with an installed WhisperX model, and model availability/license/performance still require operator validation. Keep Sung-word alignment at 11/19 until that evidence exists.
+No points added yet: a real Portuguese singing recording has not been aligned with an installed WhisperX model, and model availability/license/performance still require operator validation. Keep Sung-word alignment at 11/19 until that evidence exists. Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
