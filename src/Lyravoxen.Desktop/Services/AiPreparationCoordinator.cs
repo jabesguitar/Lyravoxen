@@ -24,6 +24,7 @@ internal sealed class AiPreparationCoordinator
         public required TaskCompletionSource<LyricsPreview> Completion { get; init; }
         public AiPreparationPriority Priority { get; set; }
         public long Revision { get; set; }
+        public bool IsRunning { get; set; }
     }
 
     private readonly object _gate = new();
@@ -57,7 +58,7 @@ internal sealed class AiPreparationCoordinator
         {
             if (_inFlight.TryGetValue(key, out var existing))
             {
-                if (priority < existing.Priority)
+                if (!existing.IsRunning && priority < existing.Priority)
                 {
                     existing.Priority = priority;
                     existing.Revision++;
@@ -106,6 +107,7 @@ internal sealed class AiPreparationCoordinator
                         ReferenceEquals(current, entry.Job) &&
                         current.Revision == entry.Revision)
                     {
+                        current.IsRunning = true;
                         job = current;
                         break;
                     }
