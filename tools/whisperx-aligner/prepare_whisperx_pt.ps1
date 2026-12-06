@@ -34,8 +34,8 @@ if ($Install) {
     if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar pip." }
     & $python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
     if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar PyTorch CPU." }
-    & $python -m pip install whisperx
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar WhisperX." }
+    & $python -m pip install whisperx psutil
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar WhisperX e psutil." }
 }
 
 if (-not (Test-Path $python)) {
