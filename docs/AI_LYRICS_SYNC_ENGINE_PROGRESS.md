@@ -576,3 +576,8 @@ Checklist atual: **81% concluído / 19% restante**.
 - CI #1706 concluiu com sucesso: build/publish Windows, suíte completa de regressão, pacote portátil, geração do instalador Inno Setup e upload dos artefatos.
 - CI #1707 passou build, testes completos (incluindo limpeza do spool em áudio silencioso) e pacote portátil; instalador e upload estavam em andamento na última consulta.
 - Checklist: **81% concluído / 19% restante**. Os dois pontos finais de aceite manual continuam reservados para reprodução em PC real, captura física e projeção/Holyrics.
+
+
+## Resultado final CI #1707 (2026-12-06)
+
+CI #1707 concluiu com sucesso todas as etapas: build/publish Windows, testes console, pacote portátil, geração do instalador Inno Setup e upload dos artefatos. A regressão de áudio silencioso confirmou que o spool temporário é removido mesmo quando o fingerprint falha. Checklist permanece em 81% concluído / 19% restante; os pontos restantes de validação exigem PC e equipamentos reais.

@@ -188,3 +188,8 @@ O fluxo de áudio local também utiliza o coordenador compartilhado. O fingerpri
 ## Validação mais recente
 
 CI #1706 concluiu compilação, testes, pacote portátil, instalador e upload com sucesso. CI #1707 passou compilação, testes e pacote portátil, incluindo a regressão de limpeza do arquivo temporário; o instalador ainda estava em execução na última consulta. A engenharia está em **81% concluída / 19% restante**.
+
+
+## CI Windows concluído
+
+O CI #1707 passou em compilação, testes, pacote portátil, instalador e upload dos artefatos. A limpeza do spool temporário em áudio silencioso também foi validada. Ainda falta o teste manual em PC real e projeção/Holyrics.

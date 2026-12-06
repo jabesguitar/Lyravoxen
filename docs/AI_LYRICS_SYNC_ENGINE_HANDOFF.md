@@ -219,3 +219,8 @@ CI #1707 passed build, tests and portable package; installer generation was in p
 ## CI validation after streaming/local route batches
 
 CI #1706 completed successfully with Windows publish, regression suite, portable ZIP, installer build and artifact uploads. CI #1707 passed Windows publish, all console tests including temporary spool cleanup, and portable ZIP; installer upload was still running at the last handoff. Weighted checklist remains 81% / 19%.
+
+
+## CI #1707 final result
+
+CI #1707 completed successfully: Windows publish, full console regression suite, portable ZIP, Inno Setup installer and artifact uploads. Manual PC/audio/Holyrics acceptance remains outstanding.

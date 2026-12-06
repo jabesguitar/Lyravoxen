@@ -79,3 +79,8 @@ The latest coordinator route now performs local MP3/WAV fingerprinting, composit
 - CI #1706: completed successfully — Windows publish, full console regression suite, portable ZIP, Inno Setup installer build and artifact uploads.
 - CI #1707: Windows publish, full console regression suite (including silent-audio spool cleanup), portable ZIP and artifacts passed; installer build/upload was still running at the last check.
 - Two manual acceptance points remain reserved for real PC playback, physical audio capture and Holyrics/projection smoke test. Weighted total remains 81/100.
+
+
+## CI #1707 final result
+
+CI #1707 completed successfully: Windows publish, full console tests, portable ZIP, Inno Setup installer generation and artifact uploads. The manual Windows playback/audio/Holyrics acceptance points remain reserved.

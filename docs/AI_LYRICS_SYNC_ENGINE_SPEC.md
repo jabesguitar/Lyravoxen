@@ -252,3 +252,8 @@ MP3/WAV fingerprinting and exact local profile lookup are now routed through the
 - CI #1706: full success — Windows build/publish, tests, portable package, Inno Setup installer and artifact uploads.
 - CI #1707: build, full tests (including silent/invalid audio temporary-spool cleanup) and portable package passed; installer build/upload was still running at last check.
 - Manual Windows playback, physical audio capture and Holyrics projection acceptance remain unverified.
+
+
+## Final CI evidence
+
+CI #1707 completed Windows publish, tests, portable package, installer build and artifact uploads successfully. The remaining manual acceptance criteria require real Windows playback, physical audio capture and Holyrics/projection.
