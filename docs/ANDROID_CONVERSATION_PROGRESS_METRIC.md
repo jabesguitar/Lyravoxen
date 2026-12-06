@@ -1642,3 +1642,16 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 - O novo teste Compose internalFileCanBeRenamedAndDeletedOnlyAfterExplicitConfirmation passou: renomeação só após confirmação; exclusão só após confirmação explícita.
 - APK artifact 15970229349; app-debug.apk 17.928.788 bytes; SHA-256 63b4106c9e028006b195b63848d78ba5d93b866e3bcec67545205aee5bfffa21.
 - PR104 base 435/435 e PR105 acrescenta a regressão UI 436/436. Ainda não prova receive real; o receiver PBOX-6O precisa gravar no root filesDir/phonebox.
+
+
+## PR108 PBOX-6Q symlink hardening — gate integral verde — 06/12/2026
+- Head 9f21052b33b82afe6183a1635e73f08151be02c3; run 47609617524 SUCCESS.
+- XML artifact 15970907416: 322 unit +113 instrumented=435/435, zero failures/errors/skipped.
+- APK artifact 15971040963; app-debug.apk 17.928.784 bytes; SHA-256 659b296a71a039dd1d23ee84195334bff20b0d30ca7ce1c74a35666bf7281bc2.
+- Rejeição de symlink interno e externo validada; targets preservados. PR108 draft, sem merge.
+
+## PR107 empty issuer hint — hipótese enfraquecida — 06/12/2026
+- Run 47609399155 FAILURE; XML artifact 15970966500: 315 unit +111/117 instrumented; seis falhas incluem raw mTLS, server-auth-only e variantes sem accepted-issuer hint. APK skipped.
+- Omitir o issuer hint não resolveu. Não mudar default de produção com base neste experimento.
+- PR106 e PR107 mostram falha mesmo sem client-auth e com issuer hint vazio. Foco permanece no certificado/chave servidor AndroidKeyStore e no caminho de assinatura/Conscrypt.
+- PR109 e PR110 (software PKCS12 control e wrapper de alias) seguem como evidência decisiva pendente.
