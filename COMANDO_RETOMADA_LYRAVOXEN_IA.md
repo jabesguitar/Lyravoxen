@@ -115,3 +115,8 @@ FIM DO COMANDO.
 - Run #1919 / `47690435999` completed/success para SHA `5385db378c033bd4ca79472ead1b321d9576ed20`, todos passos Windows e uploads concluídos.
 - Artefatos: app x64 `16005410631`, ZIP portátil `16004816769`, instalador `16004882335`; hashes estão em RETOMADA_ATUAL / HANDOFF / checklist.
 - Percentual oficial segue 92/100. Não marcar pontos restantes sem execução local com gravações autorizadas e aceite físico.
+
+
+## Retificação CI #1919
+
+Run #1919 / `47690435999` terminou `completed / success` em todas as etapas, inclusive installer upload. Artefatos: app `16005410631`, ZIP `16004816769`, installer `16004882335`. Não há precisão musical real comprovada; checklist fica 92/100.
