@@ -1171,3 +1171,31 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 2. Com mTLS verde, auditar XMLs e APK/hash; validar o fluxo de transferência com consentimento e staging SAF.
 3. Continuar lotes DeX/PhoneBox em branches independentes; preservar PRs e nunca tocar `main` ou Windows/PC.
 4. Atualizar ledger apenas quando o peso oficial e todos os gates correspondentes forem satisfeitos.
+
+
+## CHECKPOINT DE EXECUÇÃO — 06/12/2026 — PBOX-6I auditado; PBOX-6J e PBOX-6L em CI
+
+### PBOX-6I / PR #83 — gate integral verde auditado
+- Código validado no head `732239349475276cf01235cd48aff6e4707ea5e3`; run `47596949940` SUCCESS.
+- XMLs auditados: 286 unitários (51 suítes) +106 instrumentados = **392/392**, zero failures/errors/skipped.
+- APK artifact `15965621394`; APK interno 17.846.862 bytes; SHA-256 `189a29f1947f1ccd3ab47b73bb83112e3b43cf410b17063ab7461112bb90bf7e`.
+- Evidência de emulador e CI apenas; rede física Wi-Fi/Ethernet/USB tether, interoperabilidade de sender independente e variação de SAF providers permanecem pendentes.
+- Documento `docs/PBOX_6I_STREAM_TO_SAF_RECEIVER.md` e descrição PR83 atualizados com os resultados. PR segue draft, não mesclada.
+
+### PBOX-6J / PR #86 — endurecimento do frame do manifesto
+- Branch `feature/android-phonebox-pbox6j-transfer-manifest`; head `fac86eaa1a49799f0b430a81597ad612f9cc1571`.
+- Acrescentados 2 testes unitários: rejeitar tipo de mensagem não suportado no byte 5 do header; rejeitar maxBytes negativo antes de ler o frame.
+- Run `47602600876` em andamento na última consulta; compile/instrumentation/APK ainda sem resultado. Não creditar até gate integral verde e APK/hash.
+
+### PBOX-6L / PR #89 — mTLS
+- Commit de correção candidato `3c6f838cd3f1fcb00a4d47b00f2c61096941cc24`; run `47602089442` em andamento.
+- Compilação principal e unitários concluíram SUCCESS; instrumentação secundária ainda em execução na última consulta; nenhum artifact publicado.
+- Hipótese de causa: key manager cliente não selecionava explicitamente o alias AndroidKeyStore; correção agora força alias, sem relaxar pinning/mTLS/TLS mínimo. Ainda não confirmado como resolvido.
+
+### DeX / PR #92
+- Código SHA `66efcfb3de576458af9902849f04e602bd0d76c3`, run `47601202753` SUCCESS: 237 unit +106 instrumentados =343/343, clique secundário/context menu PASS; APK/hash já registrados em `docs/ANDROID_DEX_SHELL3D_VALIDATION_PLAN.md`.
+- Atualização documental posterior não alterou o código validado. PR draft, sem merge.
+
+### Métrica
+- Global permanece **62,25%**. Não há peso funcional novo pré-registrado no ledger para PR83/86/89/92; portanto estes gates não recebem pontos automaticamente. O alvo 90% permanece meta do usuário, não status comprovado.
+- Próxima sequência: concluir CI #47602089442 e #47602600876; auditar XMLs/APKs; depois avançar a integração de UI de transferência/consentimento e homologação física sem quebrar fail-closed.
