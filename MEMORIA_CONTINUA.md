@@ -4673,3 +4673,9 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - Run `47605753364` compiled main + unit successfully but failed at `:app:compileDebugAndroidTestKotlin`: the consent-only test still used the old two-argument createPinnedServerSocketFactory.
 - Updated that test to provide the paired client identity certificate + matching fingerprint in commit `8ae373aee77e60d211159bfcb05d45c3aec5b1ca`; the consent assertion remains unchanged.
 - New CI on the corrected head required; do not infer mTLS handshake result from this compile-only failure.
+
+
+## PBOX-6O — correções compiladas; instrumentação em execução — 06/12/2026
+- PR97 corrected code head `5d9a0a2430b60acfbbc68a923aaee4338bc177d4`, run `47605946501`: Kotlin/main + unit compilation SUCCESS; instrumentation IN_PROGRESS.
+- PR98 metadata regression head `89ad8db94e30e8096722a4a7093281c6d4bd49b3`, run `47606108588`: Kotlin/main + unit compilation SUCCESS; instrumentation IN_PROGRESS.
+- PR98 adds negative hash and negative declared-size tests ensuring invalid metadata creates no internal partial file. Both runs inherit the mTLS instrumented gate from PR89; do not treat compile success as full acceptance.
