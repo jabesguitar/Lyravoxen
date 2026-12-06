@@ -144,4 +144,86 @@ class PhoneBoxRawMutualTlsHandshakeInstrumentedTest {
     @Test fun rawMutualTlsHandshakeSucceedsWithTls12() = assertRawHandshake("TLSv1.2")
 
     @Test fun rawMutualTlsHandshakeSucceedsWithTls13() = assertRawHandshake("TLSv1.3")
+
+    private fun assertServerAuthenticationOnly(protocol: String) {
+        val serverAlias = "test.phonebox.serveronly.server"
+        val clientAlias = "test.phonebox.serveronly.client"
+        clear(serverAlias)
+        clear(clientAlias)
+        val trace = CopyOnWriteArrayList<String>()
+        val executor = Executors.newSingleThreadExecutor()
+        var listener: SSLServerSocket? = null
+        var client: SSLSocket? = null
+        var serverFuture: java.util.concurrent.Future<String>? = null
+        try {
+            val identities = PhoneBoxAndroidKeyStoreIdentityProvider { event -> trace += event }
+            val serverIdentity = identities.loadOrCreateIdentity(serverAlias)
+            val clientIdentity = identities.loadOrCreateIdentity(clientAlias)
+            val serverFactory = identities.createPinnedServerSocketFactory(
+                serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded
+            )
+            val clientFactory = identities.createPinnedSocketFactory(
+                clientAlias, serverIdentity.fingerprint
+            )
+            val address = privateIpv4()
+            val serverSocket = serverFactory.createServerSocket(0, 1, address) as SSLServerSocket
+            listener = serverSocket
+            serverSocket.useClientMode = false
+            serverSocket.needClientAuth = false
+            serverSocket.wantClientAuth = false
+            serverSocket.enabledProtocols = arrayOf(protocol)
+            serverSocket.soTimeout = 10_000
+
+            serverFuture = executor.submit<String> {
+                try {
+                    serverSocket.accept().use { raw ->
+                        val accepted = raw as SSLSocket
+                        accepted.useClientMode = false
+                        accepted.needClientAuth = false
+                        accepted.wantClientAuth = false
+                        accepted.enabledProtocols = arrayOf(protocol)
+                        accepted.soTimeout = 10_000
+                        trace += "server-only-socket-configured:needClientAuth=" + accepted.needClientAuth
+                        accepted.startHandshake()
+                        assertTrue(!accepted.session.localCertificates.isNullOrEmpty())
+                        "server-only:" + accepted.session.protocol
+                    }
+                } catch (failure: Throwable) {
+                    trace += "server-only-error:" + failure.javaClass.simpleName + ":" + (failure.message ?: "")
+                    throw failure
+                }
+            }
+
+            val socket = clientFactory.createSocket() as SSLSocket
+            client = socket
+            socket.useClientMode = true
+            socket.enabledProtocols = arrayOf(protocol)
+            socket.soTimeout = 10_000
+            socket.connect(InetSocketAddress(address, serverSocket.localPort), 5_000)
+            socket.startHandshake()
+            assertEquals(protocol, socket.session.protocol)
+            assertTrue("Client trust callback missing: " + trace, trace.contains("client-trust-server-ok"))
+            assertTrue(!socket.session.peerCertificates.isEmpty())
+            assertTrue(socket.session.localCertificates.isNullOrEmpty())
+            assertEquals("server-only:" + protocol, serverFuture?.get(12, TimeUnit.SECONDS))
+            assertFalse("Client certificate should not be requested: " + trace, trace.any { it.startsWith("client-choose-client:") })
+            assertFalse("Server should not validate client certificate: " + trace, trace.contains("server-trust-client-ok"))
+        } catch (error: Throwable) {
+            trace += "server-only-client-error:" + error.javaClass.simpleName + ":" + (error.message ?: "")
+            runCatching { serverFuture?.get(2, TimeUnit.SECONDS) }.onFailure(error::addSuppressed)
+            error.addSuppressed(IllegalStateException("Server-auth-only diagnostic protocol=" + protocol + " trace=" + trace.joinToString()))
+            throw error
+        } finally {
+            runCatching { client?.close() }
+            runCatching { listener?.close() }
+            executor.shutdownNow()
+            clear(serverAlias)
+            clear(clientAlias)
+        }
+    }
+
+    @Test fun serverAuthenticationOnlySucceedsWithTls12() = assertServerAuthenticationOnly("TLSv1.2")
+
+    @Test fun serverAuthenticationOnlySucceedsWithTls13() = assertServerAuthenticationOnly("TLSv1.3")
+
 }
