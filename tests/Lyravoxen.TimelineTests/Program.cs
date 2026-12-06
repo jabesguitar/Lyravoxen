@@ -473,7 +473,10 @@ var exactProfile = new SyncProfile
               "lyrics-youtube-v1", 0.90, out _) &&
           !SyncProfileStore.CanValidateDraftForSourceVideo(
               youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 181.0,
-              "lyrics-youtube-v1", 0.90, out _),
+              "lyrics-youtube-v1", 0.90, out _) &&
+          !SyncProfileStore.CanValidateDraftForSourceVideo(
+              youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 180.0,
+              "lyrics-youtube-v2", 0.90, out _),
         "YouTube profile: validation requires exact source ID and duration within 0.5s");
     Check(SyncProfileStore.TryValidateDraftForSourceVideo(
               youtubeDraft, "louvor exemplo|interprete", "abc123xyz00", 180.0,
