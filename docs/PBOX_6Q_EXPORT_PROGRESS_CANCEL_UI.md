@@ -20,3 +20,8 @@
 Full Kotlin/resources compile, unit tests, secondary-display instrumentation, APK and XML audit on exact PR head. Physical SD/USB provider cancellation and unplug QA remain separate hardware checks.
 
 Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
+
+
+## Compile correction — 2026-12-06
+- Initial run `47652663934` failed during Kotlin compilation because inserting the new progress composable displaced the existing `@Composable` annotation from `PhoneBoxInternalFilesPanel`.
+- Restored the annotation explicitly in commit `b41a6a468bee0bd7a39303083bfdf5fc242fa358`. No runtime logic or assertions were removed. Fresh exact-head CI is required.
