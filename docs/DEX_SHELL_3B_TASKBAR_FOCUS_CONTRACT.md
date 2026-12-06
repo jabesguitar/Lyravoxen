@@ -33,3 +33,10 @@ D. Validate Activity recreation, display removal/migration, focus reset and no o
 
 ## Guardrails
 No main/Windows/PC edits, no network/PhoneBox transport, no Manifest permissions, no cleartext change, no media-session change. No merges. Never remove assertions to get green CI.
+
+## Execution record — PR61 gate #634 and correction
+- The initial validation of this PR failed one unit test, not compilation: the complete Kotlin main source compilation passed.
+- Failure was in `DesktopShellPolicyTest.recreationDropsTransientFocusAndMenuAndRejectsRemovedWorkspace`: assertion expected `Bíblia`, actual `Ao vivo`.
+- A follow-up code commit b0659a5dcc3ba24926dc5c82bc165e8e7d10b94f changed restore ordering to use the stable order from `DesktopShellPolicy.sections`; the assertion remains intact.
+- The failed gate ran against previous PR head/merge ref, so the correction is not yet accepted. Re-run unit, emulator instrumentation, APK, and XML is required before moving from draft.
+- Taskbar remains partially integrated; don't claim full keyboard focus traversal, mouse integration, or full shell acceptance.
