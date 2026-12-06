@@ -42,7 +42,8 @@ public partial class MainWindow
             if (videoId == _urlHintFor) return;
             _urlHintFor = videoId;
             UrlLyricsHintText.Text = "🔎 Verificando se este vídeo já tem letra…";
-            var preview = await LyricsPreviewService.CheckAsync(videoId, _library);
+            var preview = await _aiPreparation.PrepareLyricsAsync(
+                videoId, _library, AiPreparationPriority.Background, _aiPreparationMode);
             if (YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text) != videoId) return;
             UrlLyricsHintText.Text = preview.Headline;
         }
@@ -62,7 +63,9 @@ public partial class MainWindow
     {
         try
         {
-            var order = await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
+            var order = _aiPreparationMode == AiPreparationMode.Offline
+                ? null
+                : await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
             if (order is not null && _currentVideo?.VideoId == videoId &&
                 MusicTrackBox.Text.Trim() == parsed.Track && MusicArtistBox.Text.Trim() == parsed.Artist) // o usuário ainda não mexeu
             {
@@ -141,12 +144,15 @@ public partial class MainWindow
             var track = MusicTrackBox.Text.Trim();
             var artist = MusicArtistBox.Text.Trim();
             var preview = track.Length > 0
-                ? await LyricsPreviewService.SearchByNamesAsync(track, artist)
-                : await LyricsPreviewService.CheckAsync(videoId, _library);
+                ? await LyricsPreviewService.SearchByNamesAsync(track, artist, _library, _aiPreparationMode)
+                : await _aiPreparation.PrepareLyricsAsync(
+                    videoId, _library, AiPreparationPriority.CurrentPlayback, _aiPreparationMode);
             if (token != _linkCheckToken || _currentVideo?.VideoId != videoId) return;
 
             // Catálogo sem a música: tenta o texto no Vagalume (se houver chave), para pelo menos ter a letra em texto.
-            if (preview.Availability is LyricsAvailability.NotFound && _lyricSources.VagalumeKey.Length > 0 && track.Length > 0 && artist.Length > 0)
+            if (_aiPreparationMode != AiPreparationMode.Offline &&
+                preview.Availability is LyricsAvailability.NotFound &&
+                _lyricSources.VagalumeKey.Length > 0 && track.Length > 0 && artist.Length > 0)
             {
                 LinkLyricsStatusText.Text = "🔎 Procurando o texto no Vagalume…";
                 var vagalume = await FetchVagalumeTextAsync(track, artist);
