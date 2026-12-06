@@ -32,10 +32,14 @@ internal sealed class AiPreparationCoordinator
     private readonly PriorityQueue<(Job Job, long Revision), (int Priority, long Sequence)> _queue = new();
     private readonly SemaphoreSlim _signal = new(0);
     private readonly Task[] _workers;
+    private readonly Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>> _lookup;
     private long _sequence;
 
-    public AiPreparationCoordinator(int workerCount = 2)
+    public AiPreparationCoordinator(
+        int workerCount = 2,
+        Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>>? lookup = null)
     {
+        _lookup = lookup ?? ((videoId, library) => LyricsPreviewService.CheckAsync(videoId, library));
         var count = Math.Clamp(workerCount, 1, 2);
         _workers = Enumerable.Range(0, count)
             .Select(_ => Task.Run(WorkerLoopAsync))
