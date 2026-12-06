@@ -899,3 +899,8 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - Artefato instalador: ID `16004882335`, 53,28 MB, SHA256 `30f0d82de48987e7164547a41428797a5e6287d9e3e7f13fb62a94e17d0cc5b5`.
 - Esse CI valida a árvore de código/testes e pacote Windows. O teste do avaliador usa dados sintéticos e não executa WhisperX nem mede alinhamento acústico real.
 - Checklist ponderada permanece 92/100. Próximos 6 pontos precisam de pelo menos três gravações autorizadas pt-BR com anotação independente; 2 pontos finais dependem de teste físico Windows/Holyrics/projeção.
+
+
+## Lote 35 — correção do registro CI #1919 (2026-12-06)
+
+Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033bd4ca79472ead1b321d9576ed20`: `completed / success`. Todas as etapas passaram, inclusive installer build/upload. IDs: app x64 `16005410631`; ZIP portátil `16004816769`; instalador `16004882335`. Corrige a nota intermediária que dizia para ainda confirmar o installer. O CI testa build e fixtures sintéticas, não execução WhisperX real nem áudio cantado.
