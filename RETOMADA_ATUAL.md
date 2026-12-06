@@ -183,3 +183,6 @@ Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b7654
 - #2084 / `47694024147`: Build e Test cue timeline passaram; ZIP e uploads app/ZIP concluídos; instalador estava em compilação na última consulta.
 - O runner agora valida status verified_offline, offline=true, idioma pt, device cpu, ID do modelo e caminho exato do cache.
 - Sem áudio cantado real; 92/100 permanece.
+
+## CI #2084 terminal — SUCCESS
+Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/success em build, testes, ZIP e installer upload. Artefatos app `16005853467`, ZIP `16005874832`, instalador `16006615593`. O gate de manifesto offline passou com fixture sintética; sem áudio real, 92/100.
