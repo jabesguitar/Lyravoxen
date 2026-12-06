@@ -119,3 +119,5 @@ jobs:
             android/app/build/reports/androidTests/connected/debug/
           if-no-files-found: warn
           retention-days: 14
+
+# PR122 exact-head validation trigger after aligning the internal browser dependency; no workflow behavior change.
