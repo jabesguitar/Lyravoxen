@@ -49,14 +49,57 @@ public static class WhisperXSetupService
                 var root = DataRoot;
                 var python = Path.Combine(root, "whisperx-env", "Scripts", "python.exe");
                 var model = Path.Combine(root, "WhisperXModels");
-                var manifest = Path.Combine(root, "whisperx-pt-environment.json");
+                var manifestPath = Path.Combine(root, "whisperx-pt-environment.json");
                 var ffmpegPathFile = Path.Combine(root, "ffmpeg.path");
                 var ffmpeg = File.Exists(ffmpegPathFile) ? File.ReadAllText(ffmpegPathFile).Trim() : "";
-                return File.Exists(python) && Directory.Exists(model) && File.Exists(manifest) &&
-                    !string.IsNullOrWhiteSpace(ffmpeg) && File.Exists(ffmpeg);
+                if (!File.Exists(python) || !Directory.Exists(model) ||
+                    !File.Exists(manifestPath) || string.IsNullOrWhiteSpace(ffmpeg) || !File.Exists(ffmpeg))
+                    return false;
+
+                using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+                var json = manifest.RootElement;
+                if (json.ValueKind != JsonValueKind.Object ||
+                    !HasString(json, "status", "verified_offline") ||
+                    !HasString(json, "language", "pt") ||
+                    !HasString(json, "device", "cpu") ||
+                    !HasString(json, "alignment_model", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese") ||
+                    !HasBoolean(json, "offline", true) ||
+                    !HasSamePath(json, "model_directory", model))
+                    return false;
+
+                return true;
             }
             catch { return false; }
         }
+    }
+
+    private static bool HasString(JsonElement root, string property, string expected) =>
+        root.TryGetProperty(property, out var value) &&
+        value.ValueKind == JsonValueKind.String &&
+        string.Equals(value.GetString(), expected, StringComparison.Ordinal);
+
+    private static bool HasBoolean(JsonElement root, string property, bool expected) =>
+        root.TryGetProperty(property, out var value) &&
+        (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.False) &&
+        value.GetBoolean() == expected;
+
+    private static bool HasSamePath(JsonElement root, string property, string expectedPath)
+    {
+        if (!root.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.String)
+            return false;
+
+        var actualPath = value.GetString();
+        if (string.IsNullOrWhiteSpace(actualPath))
+            return false;
+
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(actualPath),
+                Path.GetFullPath(expectedPath),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+        catch { return false; }
     }
 
     public static async Task PrepareAsync(
