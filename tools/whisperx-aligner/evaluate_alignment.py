@@ -29,7 +29,12 @@ def valid(items, label):
     result = []
     for index, item in enumerate(items):
         word = str(item.get("word", "")).strip()
-        start, end = float(item.get("start")), float(item.get("end"))
+        if not isinstance(item, dict):
+            raise ValueError(f"{label}[{index}] must be an object")
+        try:
+            start, end = float(item.get("start")), float(item.get("end"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{label}[{index}] has non-numeric timing") from exc
         if not word or not math.isfinite(start) or not math.isfinite(end):
             raise ValueError(f"{label}[{index}] has invalid word/timing")
         if start < 0 or end <= start:
@@ -87,6 +92,13 @@ def main():
             })
         midpoint = [e["midpoint_abs_error_ms"] for e in errors]
         tol = float(payload.get("tolerance_ms", 150))
+        if not math.isfinite(tol) or tol < 0:
+            raise ValueError("tolerance_ms must be a finite non-negative number")
+        resources = payload.get("resources", {})
+        if resources is None:
+            resources = {}
+        if not isinstance(resources, dict):
+            raise ValueError("resources must be an object")
         report = {
             "status": "measured" if errors else "no_matches",
             "counts": {
@@ -102,7 +114,7 @@ def main():
                 "within_tolerance_words": sum(x <= tol for x in midpoint),
                 "tolerance_ms": tol
             },
-            "resources": payload.get("resources", {}),
+            "resources": resources,
             "matched_errors": errors,
             "limitations": [
                 "Repeated identical refrains require manually assigned occurrence IDs or section annotations; LCS alone cannot disambiguate identical repeats.",
