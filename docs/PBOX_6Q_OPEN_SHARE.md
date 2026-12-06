@@ -26,3 +26,10 @@ PhoneBoxInternalFileAccessInstrumentedTest creates a managed test file and check
 
 ## Validation
 PR #111 is draft. Exact-head Android CI, XML report audit and APK/hash are pending. Do not claim acceptance until the full CI gate passes. Physical Android share-sheet/open-with QA remains separate.
+
+
+## Validation result — 2026-12-06
+- PR111 code SHA 638d58f3814152bbd204669734ad1a4abcfcad20, run 47611372131 SUCCESS.
+- Reports artifact 15971438898: 436 tests, failures=0, errors=0, skipped=0.
+- APK artifact 15971797606; app-debug.apk 17,929,610 bytes; SHA-256 b9727c45696fc315c961123689a897815782f74adf7d4d02626e50301d0fcb8b.
+- This validates emulator build and intent/URI tests only. Actual Android Sharesheet/Open-with behavior remains a physical-device acceptance item. PR remains draft/unmerged.
