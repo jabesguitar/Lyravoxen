@@ -239,3 +239,13 @@ A busca da Library e dos anexos desta conversa não encontrou gravações de áu
 
 ## Templates de entrada para a validação real
 Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
+## Lote 44 — setup automático WhisperX nos pacotes Windows (2026-12-06)
+
+A pedido do usuário, o setup do WhisperX foi integrado ao aplicativo, ao instalador Inno Setup e ao ZIP portable para eliminar comandos manuais no PowerShell. O botão está em Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. O app chama WhisperXSetupService, exibe mensagens e permite cancelar; apenas após instalar e validar o manifesto offline grava a configuração enabled=true.
+
+O script empacotado tenta provisionar Python 3.11 e FFmpeg via WinGet em escopo do usuário, cria venv, instala PyTorch CPU, WhisperX/psutil, baixa o modelo pt e verifica o carregamento offline/hash. A primeira preparação precisa de internet e de vários GB livres. Em Windows sem WinGet/App Installer, a instalação automática para com uma mensagem clara; não declarar suporte universal sem testar esses cenários.
+
+Instalável: runtime em %LOCALAPPDATA%\Lyravoxen, configuração em %APPDATA%\Lyravoxen. Portable: o workflow inclui lyravoxen.portable; runtime/configuração vão para data/ai-runtime se gravável, com fallback de runtime para %LOCALAPPDATA%\Lyravoxen se a pasta do portable for somente leitura. Scripts copiados para ai/whisperx-aligner.
+
+CI de validação e empacotamento disparado após as alterações; confirmar o resultado terminal no HEAD mais recente. Checklist continua 92/100, pois não há gravações pt-BR anotadas nem aceite físico.
+
