@@ -2147,3 +2147,23 @@ HDMI/USB-C/DP Alt Mode/DisplayLink por aparelho, teclado/mouse, áudio externo, 
 
 ## Comando para continuar
 Continue executando em lotes independentes, com qualidade e velocidade. Preserve todas as decisões, branches, PRs, commits e requisitos históricos; não recomece; não descarte implementações; não alterar main ou Windows; não fazer merge automático. Ao terminar esta sessão, atualize o comando com os SHAs/runs mais recentes e a próxima ação exata.
+
+
+
+# ATUALIZAÇÃO DO COMANDO — 06/12/2026 — resultados PR86/PR93 e filas ativas
+
+**Estado real confirmado nesta atualização:**
+- Progresso oficial permanece 62,25%; não creditar pontos para PRs sem peso funcional pré-registrado.
+- PR86 PBOX-6J code SHA fac86eaa1a49799f0b430a81597ad612f9cc1571, run 47602600876 SUCCESS: 296 unitários +106 instrumentados=402/402, zero falhas/erros/skipped. APK 17.846.863 bytes, SHA-256 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754; artifact 15967194762. Doc-only commit posterior 2ae94fb0accd206a714efc8a01862ed8ca4f8ed3.
+- PR93 PhoneBox Storage/SAF code SHA d29efccbcc5af310407d01984b093fa7e7660311, run 47603017148 SUCCESS: 315 unitários +111 instrumentados=426/426, zero falhas/erros/skipped. APK 17.879.640 bytes, SHA-256 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83; artifact 15967798099. Doc-only commit posterior 790f45498e650657b1b887023349dbf4e77de467. PR draft.
+- PR92 run 47603068589 falhou em compileAndroidTestKotlin por imports Compose assertExists/assertDoesNotExist inexistentes nesta versão; não chegou a executar instrumentação. Commit 14122f812fdc869376e6d35e7f1befbfe5d6732b substituiu por assertIsDisplayed, manteve clique da ação visível e callback. Novo run 47603609035 (749) IN_PROGRESS.
+- PR94 PHONEBOX-SAF-1: branch feature/android-phonebox-location-invalid-uri-test, head f8b16f3852fdd870668404e453a3386888c97cdb; PR https://github.com/jabesguitar/Lyravoxen/pull/94; run 47603417441 (747) IN_PROGRESS; compile SUCCESS, instrumentação pendente. Testa rejeição de URI document onde SAF tree é exigida.
+- PR89 PBOX-6L: head c6445b7cbcb524cbdc0b9eb07cefc25f4d48777d; run 47603178006 (746) IN_PROGRESS; compile SUCCESS, instrumentação pendente. Run anterior 47602089442 falhou no handshake mesmo após alias explícito; trace não secreto agora registra client/server alias selection e trust checks. Ler trace XML do novo run antes de outra hipótese.
+- PR93 código foi isolado em branch baseada no head verde da PR88; PR91 original continua aberta/intacta. Não fazer merge automático.
+
+**Próximas ações ao retomar:**
+1. Verificar os resultados finais 47603178006, 47603417441 e 47603609035; auditar XMLs e APK/hash no SHA exato.
+2. Para PR89, extrair trace e identificar qual etapa de seleção/validação do certificado não ocorreu; preservar mTLS/pinning/fail-closed.
+3. Para PR92, se run 749 falhar, consultar logs de compile/test e corrigir API Compose sem remover o teste de menu.
+4. Para PR94, confirmar que document URI é recusada e estado interno preservado; se CI verde, atualizar PR e docs.
+5. Atualizar os arquivos de continuidade e métrica após cada gate. Não alterar main/Windows nem fazer merge sem autorização.
