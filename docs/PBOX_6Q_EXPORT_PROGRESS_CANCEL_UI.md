@@ -30,3 +30,8 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 ## Progress rendering efficiency — 2026-12-06
 - Exporter reports bounded 32 KiB chunk progress; UI now throttles Compose state updates to at most one update per integer percentage point using AtomicInteger. This avoids scheduling thousands of UI coroutines for a 512 MiB file while preserving responsive progress and cancellation.
 - Code commit: `d1157781158098386525f26b228e1ab672586fec`. Exact-head CI pending.
+
+
+## Duplicate annotation correction — 2026-12-06
+- Run `47652922454` confirmed the first annotation fix had left two consecutive @Composable annotations on the new helper; Kotlin rejected the duplicate (not repeatable) annotation.
+- Removed only the duplicate annotation in code commit `29b19464e7adbda5d92029b9130c90e2ddca52a5`. The helper and PhoneBoxInternalFilesPanel each now have exactly one @Composable annotation. Fresh exact-head CI required.
