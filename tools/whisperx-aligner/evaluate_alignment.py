@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """Compare WhisperX word timings with an independently annotated JSON reference.
 
-Input JSON:
-{
-  "tolerance_ms": 150,
-  "reference": [{"word":"glória","start":1.20,"end":1.55}, ...],
-  "predicted": [{"word":"glória","start":1.26,"end":1.62}, ...],
-  "resources": {"cpu_percent": 42.1, "ram_mb": 812, "elapsed_seconds": 31.7}
-}
-All times are seconds. No audio is uploaded or processed by this evaluator.
+Optional identity fields on each word: section_id, occurrence_id, layer.
+When present, words are matched only inside the same identity group. This prevents
+identical repeated choruses or backing-vocal layers from being cross-matched.
+All timestamps are seconds. This tool does not process or upload audio.
 """
 import argparse
 import json
 import math
 import statistics
 import sys
-from pathlib import Path
 import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+IDENTITY_FIELDS = ("section_id", "occurrence_id", "layer")
+
 
 def norm(value):
     value = unicodedata.normalize("NFKD", str(value).casefold())
-    return "".join(ch for ch in value if not unicodedata.combining(ch)
-                   and ch.isalnum())
+    return "".join(ch for ch in value if not unicodedata.combining(ch) and ch.isalnum())
+
 
 def valid(items, label):
     if not isinstance(items, list):
@@ -39,32 +39,107 @@ def valid(items, label):
             raise ValueError(f"{label}[{index}] has invalid word/timing")
         if start < 0 or end <= start:
             raise ValueError(f"{label}[{index}] has invalid interval")
-        result.append({"word": word, "norm": norm(word), "start": start, "end": end})
+        identity = {}
+        for field in IDENTITY_FIELDS:
+            value = item.get(field)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"{label}[{index}].{field} must be a non-empty string when provided")
+            identity[field] = value.strip() if isinstance(value, str) else ""
+        result.append({
+            "word": word, "norm": norm(word), "start": start, "end": end,
+            **identity
+        })
     return result
+
+
+def identity_key(item):
+    return tuple(item[field] for field in IDENTITY_FIELDS)
+
 
 def lcs_pairs(ref, pred):
     n, m = len(ref), len(pred)
     dp = [[0] * (m + 1) for _ in range(n + 1)]
     for i in range(n - 1, -1, -1):
         for j in range(m - 1, -1, -1):
-            dp[i][j] = (1 + dp[i + 1][j + 1] if ref[i]["norm"] == pred[j]["norm"]
-                        else max(dp[i + 1][j], dp[i][j + 1]))
+            dp[i][j] = (
+                1 + dp[i + 1][j + 1] if ref[i]["norm"] == pred[j]["norm"]
+                else max(dp[i + 1][j], dp[i][j + 1])
+            )
     pairs, i, j = [], 0, 0
     while i < n and j < m:
         if ref[i]["norm"] == pred[j]["norm"]:
-            pairs.append((i, j)); i += 1; j += 1
+            pairs.append((i, j))
+            i += 1
+            j += 1
         elif dp[i + 1][j] >= dp[i][j + 1]:
             i += 1
         else:
             j += 1
     return pairs
 
+
+def grouped_pairs(ref, pred):
+    ref_groups, pred_groups = defaultdict(list), defaultdict(list)
+    for index, item in enumerate(ref):
+        ref_groups[identity_key(item)].append((index, item))
+    for index, item in enumerate(pred):
+        pred_groups[identity_key(item)].append((index, item))
+    pairs, groups = [], []
+    for key, ref_items in ref_groups.items():
+        pred_items = pred_groups.get(key, [])
+        local = lcs_pairs([x[1] for x in ref_items], [x[1] for x in pred_items])
+        group_pairs = [(ref_items[i][0], pred_items[j][0]) for i, j in local]
+        pairs.extend(group_pairs)
+        groups.append({
+            "identity": dict(zip(IDENTITY_FIELDS, key)),
+            "reference_words": len(ref_items),
+            "predicted_words": len(pred_items),
+            "matched_words": len(group_pairs),
+            "omitted_reference_words": len(ref_items) - len(group_pairs),
+            "unmatched_predicted_words": len(pred_items) - len(group_pairs)
+        })
+    return sorted(pairs), groups
+
+
 def percentile(values, p):
-    if not values: return None
+    if not values:
+        return None
     values = sorted(values)
     idx = (len(values) - 1) * p
     lo, hi = math.floor(idx), math.ceil(idx)
     return values[lo] if lo == hi else values[lo] + (values[hi] - values[lo]) * (idx - lo)
+
+
+def summarize(values):
+    return {
+        "median_absolute_error_ms": round(statistics.median(values), 2) if values else None,
+        "p95_absolute_error_ms": round(percentile(values, .95), 2) if values else None
+    }
+
+
+def validate_resources(resources):
+    if resources is None:
+        return {}
+    if not isinstance(resources, dict):
+        raise ValueError("resources must be an object")
+    result = {}
+    for field in ("cpu_percent", "ram_mb", "elapsed_seconds"):
+        value = resources.get(field)
+        if value is None:
+            result[field] = None
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"resources.{field} must be numeric") from exc
+        if not math.isfinite(number) or number < 0:
+            raise ValueError(f"resources.{field} must be finite and non-negative")
+        result[field] = number
+    for field, value in resources.items():
+        if field not in result:
+            result[field] = value
+    return result
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -77,60 +152,81 @@ def main():
             raise ValueError("input root must be a JSON object")
         ref = valid(payload.get("reference"), "reference")
         pred = valid(payload.get("predicted"), "predicted")
-        if not ref: raise ValueError("reference must contain at least one word")
-        pairs = lcs_pairs(ref, pred)
+        if not ref:
+            raise ValueError("reference must contain at least one word")
+        try:
+            tolerance = float(payload.get("tolerance_ms", 150))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("tolerance_ms must be numeric") from exc
+        if not math.isfinite(tolerance) or tolerance < 0:
+            raise ValueError("tolerance_ms must be a finite non-negative number")
+        resources = validate_resources(payload.get("resources", {}))
+
+        pairs, groups = grouped_pairs(ref, pred)
         matched_ref = {i for i, _ in pairs}
         matched_pred = {j for _, j in pairs}
         errors = []
+        start_errors, end_errors, midpoint_errors = [], [], []
         for i, j in pairs:
+            start_error = (pred[j]["start"] - ref[i]["start"]) * 1000
+            end_error = (pred[j]["end"] - ref[i]["end"]) * 1000
+            midpoint_error = abs(
+                ((pred[j]["start"] + pred[j]["end"]) -
+                 (ref[i]["start"] + ref[i]["end"])) / 2
+            ) * 1000
+            start_errors.append(abs(start_error))
+            end_errors.append(abs(end_error))
+            midpoint_errors.append(midpoint_error)
             errors.append({
-                "reference_index": i, "predicted_index": j,
+                "reference_index": i,
+                "predicted_index": j,
                 "word": ref[i]["word"],
-                "start_error_ms": round((pred[j]["start"] - ref[i]["start"]) * 1000, 2),
-                "end_error_ms": round((pred[j]["end"] - ref[i]["end"]) * 1000, 2),
-                "midpoint_abs_error_ms": round(abs(
-                    ((pred[j]["start"] + pred[j]["end"]) -
-                     (ref[i]["start"] + ref[i]["end"])) / 2) * 1000, 2)
+                "identity": {field: ref[i][field] or None for field in IDENTITY_FIELDS},
+                "start_error_ms": round(start_error, 2),
+                "end_error_ms": round(end_error, 2),
+                "midpoint_abs_error_ms": round(midpoint_error, 2)
             })
-        midpoint = [e["midpoint_abs_error_ms"] for e in errors]
-        tol = float(payload.get("tolerance_ms", 150))
-        if not math.isfinite(tol) or tol < 0:
-            raise ValueError("tolerance_ms must be a finite non-negative number")
-        resources = payload.get("resources", {})
-        if resources is None:
-            resources = {}
-        if not isinstance(resources, dict):
-            raise ValueError("resources must be an object")
+
         report = {
             "status": "measured" if errors else "no_matches",
             "counts": {
-                "reference_words": len(ref), "predicted_words": len(pred),
+                "reference_words": len(ref),
+                "predicted_words": len(pred),
                 "matched_words": len(pairs),
                 "omitted_reference_words": len(ref) - len(matched_ref),
                 "unmatched_predicted_words": len(pred) - len(matched_pred)
             },
             "metrics": {
                 "matched_coverage": round(len(pairs) / len(ref), 4),
-                "median_absolute_midpoint_error_ms": round(statistics.median(midpoint), 2) if midpoint else None,
-                "p95_absolute_midpoint_error_ms": round(percentile(midpoint, .95), 2) if midpoint else None,
-                "within_tolerance_words": sum(x <= tol for x in midpoint),
-                "tolerance_ms": tol
+                "start": summarize(start_errors),
+                "end": summarize(end_errors),
+                "midpoint": summarize(midpoint_errors),
+                "within_tolerance_words": sum(x <= tolerance for x in midpoint_errors),
+                "tolerance_ms": tolerance
             },
             "resources": resources,
+            "grouping": {
+                "identity_fields": list(IDENTITY_FIELDS),
+                "group_count": len(groups),
+                "groups": groups
+            },
             "matched_errors": errors,
             "limitations": [
-                "Repeated identical refrains require manually assigned occurrence IDs or section annotations; LCS alone cannot disambiguate identical repeats.",
-                "Backing vocals/ad-libs should be represented as separate annotated layers; this report evaluates only the supplied ordered reference.",
+                "Repeated sections are isolated only when section_id and occurrence_id are supplied consistently in both reference and prediction.",
+                "Vocal layers are isolated only when layer is supplied consistently; ad-libs/backing vocals require independent annotations.",
+                "A group with missing identity fields uses the empty identity and is treated as one legacy sequence.",
                 "This evaluator does not establish musical accuracy unless the reference annotation is independent and reviewed."
             ]
         }
         output = json.dumps(report, ensure_ascii=False, indent=2)
-        if args.output: args.output.write_text(output + "\n", encoding="utf-8")
+        if args.output:
+            args.output.write_text(output + "\n", encoding="utf-8")
         print(output)
         return 0
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-        print(json.dumps({"status":"invalid_input","error":str(exc)}, ensure_ascii=False), file=sys.stderr)
+        print(json.dumps({"status": "invalid_input", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
