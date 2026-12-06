@@ -236,7 +236,7 @@ internal class PhoneBoxPinnedClientTrustManager(
 
 
 /** Forces the exact AndroidKeyStore alias so client and server identities cannot be confused. */
-private class PhoneBoxPinnedAliasKeyManager(
+internal class PhoneBoxPinnedAliasKeyManager(
     private val delegate: X509KeyManager,
     private val pinnedAlias: String,
     private val role: String,
