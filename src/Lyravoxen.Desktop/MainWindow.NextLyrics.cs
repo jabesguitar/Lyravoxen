@@ -173,7 +173,7 @@ public partial class MainWindow
 
     private string PreparationStateText(string videoId)
     {
-        if (!_aiPreparation.TryGetStatus(videoId, out var running, out var priority))
+        if (!_aiPreparation.TryGetStatus(videoId, _aiPreparationMode, out var running, out var priority))
             return "🔎 Verificando se tem letra…";
 
         var label = priority switch
