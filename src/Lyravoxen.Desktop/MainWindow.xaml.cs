@@ -1570,8 +1570,40 @@ public partial class MainWindow : Window
 
             if (_currentVideo is not null && _manualDraftWordCues.Count > 0)
             {
+                var forcedAlignmentUsed = false;
+                WhisperXAlignmentResult? forcedAlignmentResult = null;
+                var localAudioPath = _currentVideo.LocalPath;
+                if (!string.IsNullOrWhiteSpace(localAudioPath) &&
+                    File.Exists(localAudioPath) &&
+                    !string.IsNullOrWhiteSpace(ManualLyricsBox.Text))
+                {
+                    try
+                    {
+                        PublishLiveAiStatus(AiPreparationStage.Aligning,
+                            "Verificando backend local WhisperX opcional; sem baixar modelos ou acessar a rede.");
+                        forcedAlignmentResult = await WhisperXForcedAlignmentClient.TryAlignConfiguredAsync(
+                            localAudioPath, ManualLyricsBox.Text);
+                        if (forcedAlignmentResult is not null)
+                        {
+                            _manualDraftWordCues.Clear();
+                            _manualDraftWordCues.AddRange(forcedAlignmentResult.Words);
+                            _manualDraftWordAlignmentCount = forcedAlignmentResult.Words.Count;
+                            _manualDraftWordConfidenceTotal = forcedAlignmentResult.Words.Sum(word => word.Confidence);
+                            forcedAlignmentUsed = true;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Error("[IA word cues] WhisperX opcional falhou; mantendo os timestamps ASR para revisão.", ex);
+                        PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                            "WhisperX indisponível ou inválido; mantendo o rascunho ASR original.");
+                    }
+                }
+
                 PublishLiveAiStatus(AiPreparationStage.SavingProfile,
-                    "Salvando rascunho de sincronização por palavra para revisão.");
+                    forcedAlignmentUsed
+                        ? "Salvando rascunho WhisperX por palavra; revisão humana obrigatória."
+                        : "Salvando rascunho de sincronização por palavra para revisão.");
                 var arrangementFingerprint = "";
                 try
                 {
@@ -1600,10 +1632,14 @@ public partial class MainWindow : Window
                         ArrangementFingerprint = arrangementFingerprint,
                         ArrangementSignature = _currentVideo?.ArrangementFeatures ?? "",
                         LyricsRevision = lyricsRevision,
-                        EngineVersion = "whisper.net-1.9.1-token-timestamps",
-                        ReferenceDescription = string.IsNullOrWhiteSpace(arrangementFingerprint)
-                            ? "Rascunho ASR com timestamps experimentais por token; fingerprint local indisponível e revisão humana obrigatória."
-                            : "Rascunho ASR com fingerprint SHA-256 do áudio local; identidade exata do arquivo, não invariável a transposição/andamento; revisão humana obrigatória.",
+                        EngineVersion = forcedAlignmentUsed
+                            ? "whisperx-pt-forced-alignment-v1"
+                            : "whisper.net-1.9.1-token-timestamps",
+                        ReferenceDescription = forcedAlignmentUsed
+                            ? "Alinhamento forçado WhisperX local/CPU em português; score lexical separado do score acústico; rascunho NeedsReview, sem aplicação automática."
+                            : string.IsNullOrWhiteSpace(arrangementFingerprint)
+                                ? "Rascunho ASR com timestamps experimentais por token; fingerprint local indisponível e revisão humana obrigatória."
+                                : "Rascunho ASR com fingerprint SHA-256 do áudio local; identidade exata do arquivo, não invariável a transposição/andamento; revisão humana obrigatória.",
                         Status = SyncProfileStatus.NeedsReview,
                         Confidence = _manualDraftWordAlignmentCount == 0 ? 0 :
                             _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount,
@@ -1611,7 +1647,9 @@ public partial class MainWindow : Window
                         {
                             StartSeconds = word.StartSeconds,
                             EndSeconds = word.EndSeconds,
-                            Text = word.Text
+                            Text = word.Text,
+                            Confidence = word.Confidence,
+                            AlignmentScore = word.AlignmentScore
                         }).ToList()
                     };
                     try
