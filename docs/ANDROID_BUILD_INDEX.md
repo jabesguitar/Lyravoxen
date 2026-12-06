@@ -3273,3 +3273,40 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 3. Se software-key controls verdes e AndroidKeyStore continua falhando, comparar cert profile, provider callbacks, KeyStore entry, SSLContext e assinatura TLS; testar AndroidKeyStore em uma identidade RSA de controle ou com certificado CA/leaf separado antes de mudar produção.
 4. Revalidar PR89/95/96/97/98 após correção mTLS; completar receiver→staging→SHA-256→promotion→receipt e ligar ao browser interno.
 5. Atualizar docs de retomada, memória, fila, métrica, build index, roadmap e comando de retomada após cada gate importante.
+
+## CONTINUIDADE — 06/12/2026 — PhoneBox file access validado; mTLS diagnostic split; DeX lifecycle guard
+
+### PhoneBox Open/Share (PR111) — CI integral verde
+- PR111 branch feature/android-phonebox-pbox6q-open-share; code SHA 638d58f3814152bbd204669734ad1a4abcfcad20; run 47611372131 SUCCESS.
+- Reports artifact 15971438898: 436/436 tests, zero failures/errors/skipped.
+- APK artifact 15971797606; app-debug.apk 17,929,610 bytes; SHA-256 b9727c45696fc315c961123689a897815782f74adf7d4d02626e50301d0fcb8b.
+- Open/share via private FileProvider only for canonical final files in filesDir/phonebox; exported=false; read-only grants; MIME; ACTION_VIEW/ACTION_SEND/ClipData; traversal and .partial rejected. Rename/delete remain confirmed. UI actions split into two rows for small screens.
+- Physical Android Sharesheet/Open-with QA remains pending; PR draft, no merge.
+
+### mTLS — software PKCS#12 succeeds; AndroidKeyStore fails below wrapper
+- PR109 exact run 47611509126: 434 tests, 4 failures, 0 errors/skipped; all 4 software PKCS#12 TLS controls PASS (server-auth TLS1.2/TLS1.3, mTLS TLS1.2/TLS1.3). Four inherited AndroidKeyStore tests failed; APK skipped.
+- PR110 exact run 47611513022: 436 tests, 4 failures, 0 errors/skipped; all 4 software PKCS#12 controls PASS including pinned alias manager and TLS1.3 mTLS after fixing test assertion race. Four inherited AndroidKeyStore tests failed; APK skipped.
+- PR112 default AndroidKeyStore KeyManagerFactory control run 47611735843: 438 tests, 6 failures, 0 errors/skipped. Both new server-auth-only tests using the platform default KeyManagerFactory (without PhoneBoxPinnedAliasKeyManager and without client auth) failed TLS1.2/TLS1.3. This proves the wrapper is not the root cause; fault lies below it in AndroidKeyStore/Conscrypt key or certificate presentation/profile.
+- PR112 adds RSA AndroidKeyStore server-auth control with platform KeyManagerFactory, TLS1.2/TLS1.3 and certificate-profile trace (basicConstraints, keyUsage, EKU, SAN, signature and extension OIDs). Code SHA 23329dcb99d1abf5bd4619b5040e96bc9113d662; run 47612422706 IN_PROGRESS. This separates EC-specific failure from broader AndroidKeyStore behavior.
+- Never ship software PKCS#12 private keys as a production workaround; that would make identity exportable. Keep non-exportable key objective, TLS1.2/1.3, pinning, mTLS and fail-closed.
+
+### DeX same-display-ID stale Activity race — code added, CI pending
+- PR63 branch feature/android-dex-multi4a-session-reconnect: added unique process-local Activity session token. Activity open/close and frame-monitor callbacks now carry displayId + token; old onDestroy/onStop cannot clear a new Activity that reuses the same display ID.
+- Legacy tokenless callbacks are ignored for token-owned sessions.
+- Added policy and store tests for stale close/frame-stop callbacks after same-ID reuse.
+- Latest code SHA 21cd8046b23ef12da72044f54718461cb7c163f7; docs/head commit b67ef59762ebe6c494b7518b9064101f7f1e8934. No exact-head CI run surfaced yet; do not claim validated.
+- PR73 primary/secondary mouse test now sends actual MouseButton.Primary and MouseButton.Secondary press/release, asserting primary callback never fires on secondary and vice versa. Code SHA e77e984be0674895a0711fba7d19e906fa00ac50; exact CI run not surfaced yet.
+- PR92 latest head b0524a11bc2b9cff55be0af549d78fda1c4f04ed, run 47603894118 SUCCESS; 237 unit +106 instrumented =343/343. Right-click opens context menu and selecting “Abrir seção: Letras” invokes workspace callback exactly once. APK artifact 15968815994, 17,814,104 bytes, SHA-256 c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26.
+
+### Métrica e governança
+- Global oficial permanece 62,25%; não atribuir percentual aos novos PRs sem peso funcional pré-registrado e gate aceito no ledger.
+- Meta do usuário: 90%; faltam aritmeticamente 27,75 p.p. Não converter testes/CI/APK/documentação em progresso funcional.
+- Todas as PRs continuam draft; sem merge automático; não alterar main nem Windows/PC. Android-only, minSdk 23, manter dispositivos modestos, APIs gratuitas/local-first.
+
+### Próximas ações
+1. Acompanhar PR112 run 47612422706 e comparar RSA vs EC AndroidKeyStore certificate profile.
+2. Se RSA passar, isolar EC AndroidKeyStore e considerar alternativa de algoritmo apenas após revisão de segurança/compatibilidade; se RSA falhar, estudar provider/cert profile/Conscrypt sem trocar para chave exportável.
+3. Reexecutar PR89/95/96/97/98 após root cause e fechar receiver→staging→SHA→promotion→receipt.
+4. Obter CI exata para PR63 e PR73; corrigir qualquer compile/test e auditar XML/APK.
+5. Manter PR111 como funcional validado no emulador; testar sharesheet/open-with em aparelho físico.
+6. Atualizar retomada, memória, fila, métrica, build index, roadmap e comando de retomada após cada gate.
