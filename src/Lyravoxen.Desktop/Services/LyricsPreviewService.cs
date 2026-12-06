@@ -257,8 +257,9 @@ internal static class LyricsPreviewService
                 return local;
         }
 
-        var lookup = onlineLookup ?? SearchByNamesAsync;
-        return await lookup(track, artist).ConfigureAwait(false);
+        if (onlineLookup is not null)
+            return await onlineLookup(track, artist).ConfigureAwait(false);
+        return await SearchByNamesAsync(track, artist).ConfigureAwait(false);
     }
 
     /// <summary>Consulta o catálogo (lrclib) em paralelo, uma consulta de texto livre (q=) por termo.</summary>
