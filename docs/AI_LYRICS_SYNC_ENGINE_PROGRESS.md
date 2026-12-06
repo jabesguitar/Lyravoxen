@@ -385,3 +385,10 @@ Pendente: progresso percentual real, botão de cancelar/retry dedicado e verific
 A consulta de fingerprint exato agora exige `Validated` por padrão. Um perfil com arranjo e revisão correspondentes, mas ainda `Prepared` ou `NeedsReview`, não será devolvido como candidato automaticamente aplicável. Existe opção explícita para recuperar candidatos não validados em fluxos de revisão.
 
 Commit: `e0d4cadca089468f6ac1a81c7d2f90a38088e2c7`.
+
+
+## Handoff and current checkpoint
+
+Created `docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md` with the current implemented scope, test coverage added, exact validation limitations, non-regression rules, and next execution batches.
+
+Handoff commit: `16efd567e1e791a981bd36a575b50c0d3e15454a`.
