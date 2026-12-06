@@ -351,7 +351,11 @@ internal static class LyricsPreviewService
 
         if (candidates.Count == 0)
             return new LyricsPreview { Availability = LyricsAvailability.NotFound, CatalogResults = list.Count };
-        var pick = candidates.OrderByDescending(candidate => candidate.Synced).ThenByDescending(candidate => candidate.Score).First();
+        var ranked = candidates.OrderByDescending(candidate => candidate.Synced)
+            .ThenByDescending(candidate => candidate.Score).ToList();
+        var pick = ranked[0];
+        var comparable = ranked.Where(candidate => candidate.Synced == pick.Synced).ToList();
+        var margin = comparable.Count > 1 ? pick.Score - comparable[1].Score : 10.0;
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {
@@ -362,7 +366,6 @@ internal static class LyricsPreviewService
             MatchScore = pick.Score,
             MatchMargin = margin,
             CandidateCount = comparable.Count,
-            CatalogResults = best.Count,
             Preview = FirstLines(lines),
             Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
             PlainText = string.Join("\n", lines).Trim(),
