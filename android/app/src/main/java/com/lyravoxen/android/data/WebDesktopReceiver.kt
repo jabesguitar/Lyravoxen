@@ -171,9 +171,10 @@ class WebDesktopReceiver(private val port: Int = 8765) {
     }
 
     private fun privateAddress(): Inet4Address? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList().asSequence()
+        java.util.Collections.list(NetworkInterface.getNetworkInterfaces())
+            .asSequence()
             .filter { it.isUp && !it.isLoopback }
-            .flatMap { it.inetAddresses.toList().asSequence() }
+            .flatMap { java.util.Collections.list(it.inetAddresses).asSequence() }
             .filterIsInstance<Inet4Address>()
             .firstOrNull(WebDesktopReceiverPolicy::isPrivateLanAddress)
     }.getOrNull()
