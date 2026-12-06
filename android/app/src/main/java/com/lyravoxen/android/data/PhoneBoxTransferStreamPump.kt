@@ -50,6 +50,43 @@ internal class PhoneBoxTransferReceiver(
     private val exporter: PhoneBoxSafStagingExporter,
     private val pump: PhoneBoxTransferStreamPump = PhoneBoxTransferStreamPump()
 ) {
+    fun receiveFromPeer(
+        connection: PhoneBoxMutualTlsConnection,
+        destinationTreeUri: String,
+        maxBytes: Long,
+        expectedPeerFingerprint: String?,
+        userConsented: Boolean,
+        isCancelled: () -> Boolean = { false },
+        onProgress: (receivedBytes: Long, expectedBytes: Long) -> Unit = { _, _ -> }
+    ): PhoneBoxStagingOutcome {
+        return try {
+            val manifest = PhoneBoxTransferManifestCodec.decode(connection.input, maxBytes)
+            val request = PhoneBoxTransferRequest(
+                destinationTreeUri = destinationTreeUri,
+                finalName = manifest.fileName,
+                transferId = manifest.transferId,
+                mimeType = manifest.mimeType,
+                expectedBytes = manifest.expectedBytes,
+                expectedSha256 = manifest.expectedSha256,
+                maxBytes = maxBytes
+            )
+            when (val authorization = PhoneBoxTransferAuthorizationPolicy.authorize(
+                request,
+                connection.authorizationEvidence(expectedPeerFingerprint),
+                userConsented
+            )) {
+                is PhoneBoxTransferAuthorizationResult.Authorized ->
+                    receive(connection, authorization.grant, isCancelled, onProgress)
+                is PhoneBoxTransferAuthorizationResult.Rejected ->
+                    PhoneBoxStagingOutcome.PeerRejected(authorization.reason.name)
+            }
+        } catch (_: Exception) {
+            PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
+        } finally {
+            runCatching { connection.close() }
+        }
+    }
+
     fun receive(
         connection: PhoneBoxMutualTlsConnection,
         grant: PhoneBoxTransferGrant,
