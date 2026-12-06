@@ -679,3 +679,12 @@ Checklist: **87% concluído / 13% restante**.
 - Commit corretivo: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`.
 - Próximo passo obrigatório: Windows CI deve confirmar a regressão de 200 itens e executar toda a suíte. Não declarar sucesso até o workflow terminar.
 - Percentual ponderado permanece **87/100**. Correção de teste/limite não acrescenta capacidade funcional; os 13 pontos restantes continuam dependentes de forced alignment musical verdadeiro, identidade completa de arranjo, aplicação segura para fontes externas/YouTube, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
+
+
+## Prioridade de idioma — decisão de produto registrada (2026-12-06)
+
+Português brasileiro (`pt-BR`) é o idioma prioritário para descoberta e seleção de letras no AI Lyrics Sync Engine. Ranking deve favorecer versões brasileiras que correspondam à gravação e tenham sincronismo confiável. Preservar texto original; não traduzir automaticamente; rotular idioma/versão; permitir seleção manual e não reduzir precisão temporal ou identidade de gravação apenas para satisfazer a preferência linguística.
+
+Roadmap futuro registrado em `AI_LYRICS_SYNC_ENGINE_HANDOFF.md`: independência do Holyrics/Rolyrics; catálogo bíblico modular com validação de licenças; Utilitários (imagens, vídeos, slides e sorteios); Temas independentes para letras/Bíblia/sorteio com fundos estáticos e animados; importação/exportação celular-PC; acervo próprio de letras e pesquisa prévia de bibliotecas/repositórios open source. Nada disso é declarado implementado nesta frente atual.
+
+Após correção do limite de retenção: build #1738 ainda falhou na asserção; correção publicada em `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`. Aguardar CI antes de marcar a regressão como resolvida.
