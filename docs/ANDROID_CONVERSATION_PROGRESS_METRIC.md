@@ -1611,3 +1611,11 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 - PR105 run 47609171410: app compile passou, instrumentação em andamento.
 - PR106 run 47609126731: app compile passou, controles server-auth-only em instrumentação.
 - PR101 raw mTLS run 47608452159: FAILURE, 315 unit +111/113 instrumented; dois protocolos falharam; ECDSA signing probes passaram. O relatório e a causa ainda estão sendo isolados.
+
+
+## PR104 PBOX-6Q internal file browser — gate integral verde — 06/12/2026
+- Corrected head d38c8f810d725f40362bd50d0b0015c253f00aaf; run 47608946020 SUCCESS.
+- XML artifact 15970836965: 322 unit +113 instrumented =435/435, zero failures/errors/skipped.
+- APK artifact 15969854530; app-debug.apk 17.928.786 bytes; SHA-256 0eb81283c3ddf6e3e57c9adb55c8a35d9dc27d18e264d85540d1b85872166079.
+- Teste cobre catalog app-private, filtragem de .partial/hidden, rename idempotente, overwrite rejection, traversal, symlink escape e delete seguro. O browser Compose compila e a suíte instrumentada existente passou.
+- Receiver PBOX-6O ainda deve ser integrado ao root canônico filesDir/phonebox; a lista pode permanecer vazia até receber arquivos. Gate não prova transferência real nem QA de hardware. PR104 draft, sem merge.
