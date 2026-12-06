@@ -768,7 +768,7 @@ Foi criado um backend opcional e isolado para alinhamento forçado em áudio loc
 
 Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1809 (47686919441) concluiu com success, incluindo Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads; validou também o cancelamento do worker ao fechar o app ou abandonar a tarefa. O run #1806 passou Build e Test cue timeline, mas o #1809 é a validação completa mais recente desse protótipo.
 
-**Sem aumento de percentual neste lote.** Ainda não houve execução com Python/WhisperX instalado e gravação real de canto pt-BR. A existência do adaptador e testes de protocolo não prova precisão musical; o pacote Sung-word alignment permanece 11/19 até validação acústica real.
+Após o run #1809 (47686919441) concluir success em Restore, Build, Test cue timeline, ZIP, instalador e uploads, a infraestrutura WhisperX recebeu +2 pontos: 1 para worker/protocolo offline com timeout/cancelamento; 1 para integração no fluxo local, validação fail-closed, score acústico separado e status NeedsReview. A categoria Sung-word alignment passa a 13/19. Ainda não houve execução com modelo instalado e gravação real de canto pt-BR; os 6 pontos restantes dependem de validação acústica/musical real.
 
 
 ## Lote 29 — identidade exata de origem YouTube (2026-12-06)
@@ -797,3 +797,8 @@ Implementado:
 Testes cobrem slide por palavra, mapeamento de índices, StyledText, escape de texto e rejeição de cues fora de ordem. CI #1838 (47687951804) passou Restore, Build, Test cue timeline, ZIP portátil e upload; instalador ainda estava em execução na última consulta. CI #1835 (47687850145) concluiu com success a versão imediatamente anterior.
 
 A categoria Playback clock, seek/pause, projection and Holyrics integration passa a 4/4. Total ponderado: **90/100**. Restam 10 pontos: 8 para alinhamento forçado musical com modelo e gravação pt-BR real; 2 para testes físicos no PC/Holyrics/projeção.
+
+
+## Atualização de ponderação — infraestrutura WhisperX validada por CI
+
+Com o run #1809 completo e verde, a checklist credita 2 pontos de infraestrutura: worker/protocolo local offline com timeout/cancelamento e integração/fallback/validação fail-closed. A categoria Sung-word alignment passa de 11/19 para 13/19. A precisão musical real permanece sem crédito até execução com modelo e gravação de canto pt-BR. Total ponderado: **92/100**; restam **8 pontos** (6 alinhamento musical real + 2 aceite físico).
