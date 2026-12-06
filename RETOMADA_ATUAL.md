@@ -3647,3 +3647,13 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - APK artifact 15970602778; app-debug.apk 17.896.021 bytes; SHA-256 e49e3b454edf03c5d6ca59f3869eed92612aa4a35a203c42459110375a8bc52b.
 - Isso valida a UI de pareamento no emulador, não transferência nem interoperabilidade mTLS. PR103 draft, sem merge.
 - PR102 base 431/431 e PR103 com a regressão nova 432/432, ambos com APK auditado.
+
+
+## Evidência mTLS adicional — 06/12/2026 — ECDSA probe passou; testes de isolamento ampliados
+
+- PR101 run 47608452159 terminou FAILURE na instrumentação. Artifact reports 15970487627: 315 unit +111/113 instrumented; duas falhas são os testes raw mTLS TLS1.2/TLS1.3; APK skipped.
+- Trace: certificado servidor e cliente EC, SHA256withECDSA; KeyUsage digitalSignature=true, sem EKU restritivo; ambos os probes de assinatura AndroidKeyStore passaram. Servidor escolheu alias EC, obteve private key e cadeia de 1 cert. Ainda assim, sem client-choose-client nem client-trust-server-ok; server side Read error e client EOF.
+- Isso descarta ausência de alias e incapacidade básica de assinar com as chaves AndroidKeyStore. A causa permanece não identificada.
+- PR106 (head d6fd6987e9fd7c20dd5db929d394d97d87a5f7d9, run 47609126731) acrescenta controles server-auth-only TLS1.2/1.3, sem pedir certificado cliente. Kotlin/main compile SUCCESS; instrumentação IN_PROGRESS.
+- PR107 (head 540ac2d722685209216c298c0de6fa7aff47724f, run 47609399155) testa mTLS raw com accepted-issuer hint vazio, mantendo needClientAuth, pin SHA-256, comparação DER e alias pinado. Flag tem default true; nenhuma mudança de comportamento de produção no default. Run IN_PROGRESS.
+- A hipótese sob teste é que o certificado self-signed end-entity esteja sendo anunciado como issuer/CA e Conscrypt não chame o key manager. Não é causa confirmada até PR107. Não remover mutual auth nem relaxar pinning.
