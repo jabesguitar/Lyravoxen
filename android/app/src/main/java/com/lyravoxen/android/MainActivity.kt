@@ -2936,7 +2936,7 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
         Text(
-            "Esta leitura não varre pastas nem altera arquivos. SD/USB, SAF, catálogo e cópias protegidas serão adicionados nos próximos lotes.",
+            "Esta leitura não varre pastas nem altera arquivos. A pasta SD/USB pode ser selecionada opcionalmente via SAF; transferências seguras aguardam pareamento mTLS e confirmação do dispositivo.",
             color = Muted,
             fontSize = 10.sp
         )
@@ -2979,7 +2979,7 @@ private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
             }
         }
         Text(
-            "O PhoneBox guarda somente a referência SAF e a permissão escolhida. Ainda não move nem apaga arquivos originais; a cópia/importação será habilitada em lote próprio.",
+            "O PhoneBox guarda somente a referência SAF e a permissão escolhida. Nenhum original é movido ou apagado; a recepção segura exige pareamento mTLS, consentimento e validação SHA-256.",
             color = Muted,
             fontSize = 10.sp
         )
