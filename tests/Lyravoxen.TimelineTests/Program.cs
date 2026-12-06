@@ -107,7 +107,11 @@ Check(ReferenceEquals(await blockerTask, await blockerDuplicateTask),
 
 var cancellationStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 var releaseCancellationBlocker = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
+var secondCancellationStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+var releaseSecondCancellationBlocker = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
+var sentinelStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 var sharedLookupCalls = 0;
+var abandonedLookupCalls = 0;
 var cancellationScheduler = new AiPreparationCoordinator(1, async (videoId, _) =>
 {
     if (videoId == "cancel-blocker")
@@ -115,7 +119,14 @@ var cancellationScheduler = new AiPreparationCoordinator(1, async (videoId, _) =
         cancellationStarted.TrySetResult(true);
         return await releaseCancellationBlocker.Task;
     }
+    if (videoId == "cancel-blocker-2")
+    {
+        secondCancellationStarted.TrySetResult(true);
+        return await releaseSecondCancellationBlocker.Task;
+    }
     if (videoId == "shared-cancel-target") Interlocked.Increment(ref sharedLookupCalls);
+    if (videoId == "abandoned") Interlocked.Increment(ref abandonedLookupCalls);
+    if (videoId == "sentinel") sentinelStarted.TrySetResult(true);
     return new LyricsPreview { Availability = LyricsAvailability.NotFound };
 });
 var cancellationBlockerTask = cancellationScheduler.PrepareLyricsAsync(
@@ -142,6 +153,35 @@ using (var oneCallerCancellation = new CancellationTokenSource())
     await Task.WhenAll(cancellationBlockerTask, callerTwo).WaitAsync(TimeSpan.FromSeconds(5));
     Check(sharedLookupCalls == 1,
           "coordenador: trabalho compartilhado continua uma única vez após cancelamento parcial");
+}
+
+var secondBlockerTask = cancellationScheduler.PrepareLyricsAsync(
+    "cancel-blocker-2", noLibrary, AiPreparationPriority.CurrentPlayback);
+await secondCancellationStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+using (var lastCallerCancellation = new CancellationTokenSource())
+{
+    var abandonedTask = cancellationScheduler.PrepareLyricsAsync(
+        "abandoned", noLibrary, AiPreparationPriority.Background,
+        cancellationToken: lastCallerCancellation.Token);
+    lastCallerCancellation.Cancel();
+    try
+    {
+        await abandonedTask;
+        throw new Exception("Falha: tarefa sem solicitantes deveria ser cancelada.");
+    }
+    catch (OperationCanceledException) { }
+    Check(!cancellationScheduler.TryGetStatus("abandoned", AiPreparationMode.Hybrid, out _, out _) &&
+          cancellationScheduler.StatusFeed.Snapshot().Any(status =>
+              status.VideoId == "abandoned" && status.Stage == AiPreparationStage.Cancelled),
+          "coordenador: cancela trabalho enfileirado quando o último solicitante sai");
+
+    var sentinelTask = cancellationScheduler.PrepareLyricsAsync(
+        "sentinel", noLibrary, AiPreparationPriority.Background);
+    releaseSecondCancellationBlocker.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+    await Task.WhenAll(secondBlockerTask, sentinelTask).WaitAsync(TimeSpan.FromSeconds(5));
+    await sentinelStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+    Check(abandonedLookupCalls == 0,
+          "coordenador: trabalho cancelado é removido antes de consumir worker");
 }
 
 var profileDirectory = Path.Combine(Path.GetTempPath(), "LyravoxenProfileTests", Guid.NewGuid().ToString("N"));
