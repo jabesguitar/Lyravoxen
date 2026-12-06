@@ -377,3 +377,11 @@
 - CI #1905 / Run `47690228901` foi iniciado para o commit corrigido; no momento do registro estava em checkout. Não afirmar sucesso até terminar Restore, Build, Test cue timeline, ZIP e instalador.
 - CI #1889 / Run `47689995404` é evidência verde completa para o commit anterior `a89fbc9...`, com todos os passos inclusive installer upload e três artifacts disponíveis.
 - Peso permanece 92/100. Não houve áudio real de canto pt-BR nem aceite físico nesta sessão.
+
+## Verificação CLI local e modelo pt (2026-12-06)
+
+- O avaliador foi executado com fixture sintética no ambiente local: PASS; 2 pareadas, 1 omitida, 0 extras, mediana 70 ms e P95 74,5 ms — valores artificiais.
+- Seis entradas inválidas foram rejeitadas com exit code 2: três tolerâncias inválidas, raiz array, item null e timestamp textual.
+- O guia WhisperX requer cache explícito do modelo de alinhamento pt com Python 3.11/PyTorch CPU/WhisperX/FFmpeg e depois modo offline; o hook é para áudio local, não URL stream sem arquivo.
+- CI #1905 / Run `47690228901` passou Build e estava executando Test cue timeline na última leitura. Confirmar resultado terminal.
+- Nenhum áudio real foi processado e o percentual permanece 92/100.
