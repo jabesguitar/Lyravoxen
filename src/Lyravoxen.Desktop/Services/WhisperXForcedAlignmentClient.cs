@@ -11,6 +11,7 @@ public sealed record WhisperXAlignmentSettings
     public bool Enabled { get; init; }
     public string PythonExecutable { get; init; } = "";
     public string ModelDirectory { get; init; } = "";
+    public string FfmpegExecutable { get; init; } = "";
     public int TimeoutMinutes { get; init; } = 20;
 }
 
@@ -93,6 +94,13 @@ public static class WhisperXForcedAlignmentClient
             RedirectStandardError = true
         };
         start.ArgumentList.Add(scriptPath);
+        if (!string.IsNullOrWhiteSpace(settings.FfmpegExecutable) && File.Exists(settings.FfmpegExecutable))
+        {
+            var ffmpegDirectory = Path.GetDirectoryName(settings.FfmpegExecutable);
+            if (!string.IsNullOrWhiteSpace(ffmpegDirectory))
+                start.Environment["PATH"] = ffmpegDirectory + Path.PathSeparator +
+                    (Environment.GetEnvironmentVariable("PATH") ?? "");
+        }
         start.Environment["HF_HUB_OFFLINE"] = "1";
         start.Environment["TRANSFORMERS_OFFLINE"] = "1";
         start.Environment["HF_HUB_DISABLE_TELEMETRY"] = "1";
