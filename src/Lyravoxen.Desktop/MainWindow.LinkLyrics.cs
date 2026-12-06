@@ -226,7 +226,7 @@ public partial class MainWindow
                     };
             }
 
-            if (preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library &&
+            if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
                 !string.IsNullOrWhiteSpace(preview.PlainText) &&
                 await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
                 return;
