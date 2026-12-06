@@ -1,0 +1,42 @@
+# RETOMADA ATUAL — LYRAVOXEN AI LYRICS SYNC ENGINE
+
+Atualizado: 2026-12-06
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: `feature/ai-lyrics-sync-engine`
+Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `main`; não fazer merge; não tocar em Android/APK/DeX/PhoneBox. Independência de Holyrics/Rolyrics continua separada.
+
+## Estado confirmado
+- Último código funcional validado: `5730e9754f7bc4618997e44f0c16e6207a452988`, CI Windows #1846, Run `47688160561`, completed/success.
+- HEAD documental/atual após lote 31: consultar branch ao iniciar; não assumir SHA antigo.
+- Percentual ponderado: **92/100**. Checklist `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` é fonte única. Restam 6 pontos de validação musical real do WhisperX pt-BR e 2 pontos de aceite físico Windows/Holyrics/projeção.
+- CI associado ao HEAD de entrada documental #1861, Run `47688522958`, completed/success.
+- Lote 31 preparou protocolo, avaliador e documentação. Smoke test sintético passou, mas não comprova precisão musical.
+
+## Arquivos centrais
+- `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`
+- `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`
+- `docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md`
+- `docs/AI_LYRICS_SYNC_ENGINE_SPEC.md`
+- `docs/AI_AUTOMATIC_PREPARATION_QUICK_GUIDE.md`
+- `docs/AI_LYRICS_SYNC_ENGINE_MANUAL_ACCEPTANCE.md`
+- `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`
+- `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md`
+- `tools/whisperx-aligner/align.py`
+- `tools/whisperx-aligner/evaluate_alignment.py`
+
+## Próximo lote — execução de validação musical
+1. No Windows autorizado, instalar ambiente Python 3.10/3.11, FFmpeg, PyTorch CPU e WhisperX seguindo o guia.
+2. Cachear explicitamente modelo de alinhamento language_code=pt; documentar versão, licença, hash e tamanho. Depois testar execução sem rede.
+3. Usar pelo menos três gravações autorizadas de canto pt-BR com letras revisadas.
+4. Obter anotação manual independente, sem usar timestamps do WhisperX como referência. Identificar refrões por occurrence_id/section_id e separar backing vocals/ad-libs.
+5. Rodar pelo menos duas execuções por faixa. Recolher CPU, RAM e duração. Comparar predição com referência usando o avaliador.
+6. Investigar omissões, duplicações, deslocamentos de refrões, pausas instrumentais, pronúncia e andamento. Manter NeedsReview; não alegar precisão sem dados.
+7. Atualizar checklist apenas com evidência verificável.
+8. Entregar build Windows para aceite físico; usuário valida PC real, Holyrics API/version/permissão e projeção palavra-a-palavra/fallback. Só então avaliar os 2 pontos finais.
+
+## Restrições e honestidade
+- Não versionar gravações, letras protegidas nem dados pessoais.
+- Não traduzir nem alterar letra original/metadados.
+- O avaliador LCS não distingue sozinho refrões idênticos; exige auditoria de occurrence_id/section_id.
+- Nenhuma gravação/modelo foi executada na sessão anterior; métricas acústicas e CPU/RAM/duração reais estão pendentes.
+- Não recomeçar o motor e não repetir implementação existente.
