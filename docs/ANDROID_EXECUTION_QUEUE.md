@@ -1097,3 +1097,25 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 - PR114/115/113/63/73 remain draft, no merge. No main/Windows changes.
 - Global official 62,25%; P1-05/P2-06/P2-05A already accepted/credited. No new functional weight for PR114/115 or diagnostics; do not change global by test counts or APK.
 - Next: finish #47617509453 and PR113 matrix; then continue receiver/sender integration and DeX current-head validation, maintaining minSdk23 and all security constraints.
+
+
+## CHECKPOINT DE EXECUÇÃO — 06/12/2026 — DeX pointer lote #116; PhoneBox preflight #115; API36 verde
+
+### PR116 — DeX primary/secondary pointer tests empilhados sobre Shell 3D validada
+- PR draft: https://github.com/jabesguitar/Lyravoxen/pull/116; branch feature/android-dex-shell3g-pointer-shell3d-validation; base PR92 branch.
+- Head 588fb0727b40363dc7dbb89ebd79945265f7649f.
+- Teste instrumentado reúne acessibilidade/seleção, Enter/Tab, compatibilidade de trailing lambda, foco gain/loss sem ClearFocus, clique primário (workspace=1/context=0), secundário (context=1/workspace=0) e menu contextual com seleção “Abrir seção: Letras” (workspace callback exatamente 1).
+- CI #47617761690 está IN_PROGRESS/queued setup na última consulta; aguardar compile, 8 instrumentados, XML e APK.
+- PR73 original permanece preservada como trilha histórica; PR116 é a versão de regressão empilhada diretamente sobre o código taskbar DeX Shell 3D validado no PR92.
+
+### PR113 — API36 compatibilidade térmica aprovada separadamente
+- Workflow #47617064478 SUCCESS; API36/Android16 4/4 instrumentados, zero failures/errors/skipped; artifact reports 15974411056.
+- Isso valida somente o listener térmico opcional e lifecycle API36; não valida a matriz AndroidKeyStore nem mTLS.
+- Android APK/instrumentation run #47617064417 ainda IN_PROGRESS, compilação verde, testes mTLS matrix em execução.
+
+### PR115 — PhoneBox export preflight cancellation
+- Run #47617509453: compilação principal/unit em andamento após setup; sem resultado ainda. Não alterar branch até conclusão.
+- Novo cancelamento cooperativo durante hash inicial; nenhuma staging SAF é criada se cancelado antes da cópia. Teste de cancelamento durante streaming mantém parcial oculto e origem preservada.
+
+### Governança
+- Global 62,25%, sem novo crédito funcional; P1-05/P2-06/P2-05A já aceitos e não devem ser recontados. PR114 export tem 555/555 validado; PR115 e PR116 são novos lotes em CI. Sem merge, sem main, sem Windows/PC.
