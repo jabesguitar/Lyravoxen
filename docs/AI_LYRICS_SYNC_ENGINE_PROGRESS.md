@@ -366,3 +366,15 @@ Limite: a proteção atua no armazenamento. A geração automática de fingerpri
 Commits: `52853acf23052adcb3942424afae1510c4040345` (adaptador), `6b949d322760f4bdd45d40a2ba8e293f5172f11a` (inclusão na suíte), `6bd13fd5fc0b13e6009276fa7dbad5aa2a5b1b85` (testes).
 
 Limite: o adaptador só transforma WordCue já existentes; ainda falta produzir esses tempos por alinhamento real de áudio cantado e aplicar perfis após confirmação de fingerprint.
+
+
+### Consentimento do modelo Whisper
+
+- Antes do primeiro download do modelo Whisper, o Lyravoxen agora informa que é um download único e pede confirmação explícita.
+- Se o operador recusar, o reconhecimento não começa e a reprodução permanece disponível.
+- Quando o download termina com sucesso, o indicador de prontidão do modelo é atualizado sem reiniciar o aplicativo.
+- Em Offline, a proteção anterior continua impedindo qualquer download automático.
+
+Commits: `80dfc7b24a93c5585831950c5b4134b933f7dbfa` (consentimento), `c30c43cb7a798bd44ae9c9f61b36be4c96b47f34` (atualização do status).
+
+Pendente: progresso percentual real, botão de cancelar/retry dedicado e verificação de integridade/hash do arquivo baixado.
