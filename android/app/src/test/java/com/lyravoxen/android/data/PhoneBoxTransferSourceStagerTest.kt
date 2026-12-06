@@ -75,15 +75,20 @@ class PhoneBoxTransferSourceStagerTest {
                 isCancelled = { true }
             )
         }
+        var brokenStreamClosed = false
         val broken = object : InputStream() {
             override fun read(): Int = throw IOException("source failed")
             override fun read(buffer: ByteArray, offset: Int, length: Int): Int = throw IOException("source failed")
+            override fun close() {
+                brokenStreamClosed = true
+            }
         }
         assertThrows(IOException::class.java) {
             PhoneBoxTransferSourceStager(directory).stage(
                 broken, "broken.bin", "application/octet-stream", 20
             )
         }
+        assertTrue("SAF source stream must close after read failure", brokenStreamClosed)
         assertEquals(0, directory.listFiles()!!.size)
         directory.delete()
     }
