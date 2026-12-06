@@ -13,18 +13,18 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
 | Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 200-item retention, live alignment, cache save and profile-save states |
 | Local audio-content fingerprint | 11 | 11 | Streaming constant-memory exact hash plus 12-segment coarse identity and 48-segment fine chroma sequence; bounded DTW handles global transposition, local tempo changes and tested section removal; candidate-only, never auto-applies |
-| Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% average lexical-similarity gate and 82% per word, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
+| Safe Validated profile application | 9 | 9 | Exact local SHA-256 path plus separate YouTube source-ID path requiring same video ID, duration within 0.5s, composition, lyrics revision, 90% average/82% per-word gates and explicit operator approval; no title/artist or cross-video fallback |
 | Sung-word alignment | 19 | 11 | Whisper token timestamps, ordered lexical matching, positive-duration cues, monotonic timeline validation and rejection of material overlaps (>80 ms), plus lexical similarity gates; true music-aware forced alignment remains |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
 | All entry routes and remote/queue/history/library integration | 6 | 6 | Ao Vivo/LoadVideo, Próxima, Pedidos, remote req/lib/url queue, history selection and local MP3/WAV all enter the shared coordinator; route audit completed |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 3 | Stateless word clock and active-word highlighting in local projection for exact Validated profiles; Holyrics word-level projection remains |
 | Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **88** | **12 weighted points remain** |
+| **TOTAL** | **100** | **89** | **11 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **88%**
-- Remaining weighted work: **12%**
+- Implementation and CI coverage: **89%**
+- Remaining weighted work: **11%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
 ## Calculation corrections
@@ -33,15 +33,12 @@ The previous 82% figure was superseded because its category weights totaled 108 
 
 ## Safe profile approval
 
-A new WordCue draft remains `NeedsReview`. The Windows manual-sync tab now offers an explicit approval action. Approval requires:
-1. Exact composition key.
-2. Exact normalized local audio-content fingerprint.
-3. Exact non-empty lyrics revision.
-4. At least 90% confidence.
-5. At least one valid word cue.
-6. Operator confirmation after viewing a timestamped sample of the first 12 words.
+A new WordCue draft remains `NeedsReview`. The Windows manual-sync tab offers explicit approval for two separate identity paths:
 
-If any check fails or the operator declines, the draft remains `NeedsReview`. The approval flow is restricted to local audio files with a usable local path. YouTube/remote recording identity still requires further work.
+1. **Local file:** exact normalized audio SHA-256, exact composition key, exact non-empty lyrics revision, at least 90% average lexical similarity, at least 82% per word, valid word timeline and operator confirmation after viewing a timestamped sample of the first 12 words.
+2. **YouTube source without local file:** exact parsed YouTube video ID, player duration within 0.5 seconds, exact composition key, exact non-empty lyrics revision, the same confidence/timeline gates and explicit operator confirmation. The profile must not contain a local audio fingerprint.
+
+A Validated YouTube profile is reused only for the same source ID and duration and the exact lyrics revision. No match is made by title, artist, similar arrangement or another video ID. The video ID is a stable source identifier, not a cryptographic audio hash; an in-place replacement preserving both ID and duration is not detected. If any check fails or the operator declines, the draft remains `NeedsReview`.
 
 ## Playback behavior
 
@@ -49,7 +46,7 @@ For an exact `Validated` local profile, a stateless absolute-clock lookup select
 
 ## Fingerprint limitations
 
-The local audio-content hash is SHA-256 over normalized decoded audio samples. It tolerates gain changes but is not Chromaprint and is not invariant to pitch, tempo, encoding changes or alternate performances. Those arrangement-analysis capabilities remain.
+The local exact audio-content hash remains SHA-256 over normalized decoded audio samples and tolerates gain changes. A separate 48-segment chroma feature sequence with bounded DTW now surfaces transposed/local-tempo/section-edited arrangement candidates; it is candidate-only and never substitutes for exact SHA-256 identity. YouTube source-ID reuse is a separate exact video ID + duration path, not an audio hash.
 
 ## Evidence status
 
@@ -116,3 +113,12 @@ Validações sintéticas adicionadas:
 CI #1780 (47686005874) concluiu build, suíte Test cue timeline, ZIP portátil, instalador e uploads com success. CI #1785 (47686193761) também concluiu com success: Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads passaram, incluindo os testes de mudança local de andamento e remoção de seção. CI #1786 passou Restore, Build e Test cue timeline com a regressão adicional de cópia de ArrangementFeatures nos snapshots; empacotamento/instalador ainda estava em execução na última verificação.
 
 O item de fingerprint passa de 10/11 para 11/11. O total ponderado sobe de **87/100 para 88/100**; restam **12 pontos**. Não há crédito adicional para forced alignment, perfil remoto/YouTube, projeção palavra-a-palavra no Holyrics ou aceite físico em Windows.
+
+
+## Lote 29 — identidade exata de origem YouTube (2026-12-06)
+
+Perfis de sincronização agora podem ser aprovados e reutilizados para um vídeo YouTube sem arquivo local, em um caminho separado do SHA-256 local. O perfil grava SourceVideoId e SourceDurationSeconds. Aprovação e aplicação exigem mesmo ID, duração dentro de 0,5 segundo, composição exata, revisão exata da letra, 90% de similaridade lexical média, 82% por palavra, timeline válida e confirmação do operador. O perfil sem fingerprint local não pode usar o caminho de arquivo; não há fallback por título, artista ou vídeo semelhante.
+
+Testes adicionados para ID diferente, duração diferente, revisão de letra diferente, lookup exato e rejeição de aplicação a outro ID. O Windows CI #1821 (47687330074) passou Restore, Build e Test cue timeline; ZIP/installer ainda estava em execução na última verificação. Runs #1818 e #1816 também passaram Build/Test para a integração e os testes de validação. O workflow completo deve ser conferido antes de fechar.
+
+A categoria Safe Validated profile application sobe de 8/9 para 9/9. O total ponderado passa de **88/100 para 89/100**, restando **11 pontos**. Limitação explícita: ID de vídeo + duração não é hash criptográfico do áudio e não detecta alteração de mídia feita no mesmo ID mantendo a duração.
