@@ -378,3 +378,10 @@ Limite: o adaptador só transforma WordCue já existentes; ainda falta produzir 
 Commits: `80dfc7b24a93c5585831950c5b4134b933f7dbfa` (consentimento), `c30c43cb7a798bd44ae9c9f61b36be4c96b47f34` (atualização do status).
 
 Pendente: progresso percentual real, botão de cancelar/retry dedicado e verificação de integridade/hash do arquivo baixado.
+
+
+### Correspondência estrita de perfis
+
+A consulta de fingerprint exato agora exige `Validated` por padrão. Um perfil com arranjo e revisão correspondentes, mas ainda `Prepared` ou `NeedsReview`, não será devolvido como candidato automaticamente aplicável. Existe opção explícita para recuperar candidatos não validados em fluxos de revisão.
+
+Commit: `e0d4cadca089468f6ac1a81c7d2f90a38088e2c7`.
