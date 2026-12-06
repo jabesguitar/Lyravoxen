@@ -240,3 +240,59 @@
 - Roadmap pedido pelo usuário (futuro, NÃO implementado nesta frente): independência do Holyrics/Rolyrics; adaptadores próprios para projeção/controle; acervo próprio de letras com proveniência e idioma; catálogo bíblico extensível incluindo versões evangélicas e as desejadas, somente após verificar licença/autorização; área Utilitários com Imagens, Vídeos, Slides e Sorteios; área Temas com fundos independentes para letras/Bíblia/sorteio, estáticos e animados; importação/exportação segura celular↔PC com integridade e preservação de metadados; pesquisa prévia de projetos open source gratuitos, ativos, compatíveis e leves. Repositórios públicos não implicam licença livre para redistribuir conteúdo bíblico.
 - Próxima ação técnica: ler checklist/progress/spec/handoff e conferir HEAD da branch; avançar os pontos restantes do motor IA em lotes grandes, protegidos pelos testes. Não misturar a implementação dos utilitários/Bíblia/temas com a estabilização do motor. Para qualquer aumento percentual, demonstrar código conectado, testes e evidência CI conforme os pesos.
 - Documentos a consultar primeiro: `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`, `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md`, `docs/AI_LYRICS_SYNC_ENGINE_SPEC.md`, `docs/AI_AUTOMATIC_PREPARATION_QUICK_GUIDE.md` e `docs/AI_LYRICS_SYNC_ENGINE_MANUAL_ACCEPTANCE.md`.
+
+
+---
+
+## Atualização cronológica — Lotes 28, 29 e 30 (2026-12-06)
+
+> Esta entrada substitui o estado funcional anterior de 87/100 registrado acima. O percentual atual é calculado pela checklist ponderada, não por número de commits.
+
+### Lote 28 — backend local opcional WhisperX
+
+- Adicionado `WhisperXForcedAlignmentClient.cs`: processo Python separado, protocolo JSON v1, timeout configurável, prioridade baixa, limite de threads e cancelamento da árvore de processos.
+- Adicionado `tools/whisperx-aligner/align.py`: worker WhisperX local/CPU, português `pt`, variáveis offline Hugging Face/Transformers, sem download automático de modelos.
+- Configuração explícita em `%APPDATA%\Lyravoxen\whisperx-alignment.json`; Python e pesos não entram no instalador base.
+- Integração no fluxo de sincronização somente para arquivo de áudio local e letra de referência. Saída permanece `NeedsReview`; score acústico `AlignmentScore` é separado da cobertura lexical `Confidence`.
+- Parser valida versão do protocolo, quantidade de palavras, duração, ordem, sobreposição e timeline. Fallback mantém o rascunho ASR se o worker falhar, exceder timeout ou retornar dados inválidos.
+- Guia: `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`.
+- Teste manual de sintaxe Python executado com `compile(...)`, resultado OK.
+- CI #1809 — Run `47686919441` — **completed / success** (Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads).
+- A checklist atribui 2 pontos à infraestrutura e integração testadas: 1 para worker/protocolo/offline/timeout/cancelamento e 1 para integração/fallback/validação fail-closed. Não há crédito pela precisão musical sem teste de modelo real.
+
+### Lote 29 — identidade exata para vídeo YouTube
+
+- `SyncProfile` agora grava `SourceVideoId` e `SourceDurationSeconds` para perfis sem arquivo local.
+- Aprovação manual exige o mesmo ID YouTube, duração dentro de 0,5 s, composição exata, revisão exata da letra, confiança média mínima de 90%, cada palavra >=82%, timeline válida e confirmação do operador.
+- Reutilização automática só ocorre para o mesmo ID/duração/revisão; não há fallback por título, artista, semelhança de arranjo ou outro vídeo.
+- Arquivo local continua exigindo SHA-256 exato. O ID YouTube é identificador estável da origem, não hash criptográfico do áudio; alteração do conteúdo preservando ID e duração não é detectada.
+- Testes cobrem ID diferente, duração diferente, revisão diferente, lookup exato e rejeição de aplicação a outro ID.
+- CI #1821 — Run `47687330074` — **completed / success**.
+
+### Lote 30 — projeção palavra a palavra no Holyrics
+
+- Adicionado `HolyricsWordSlideBuilder.cs`: gera uma Quick Presentation com um slide por palavra, preserva a frase e destaca a palavra ativa com StyledText ciano/negrito.
+- `HolyricsClient` envia os slides e navega por `ActionGoToIndex`; o MainWindow atualiza o índice com timestamps do áudio local e do player YouTube.
+- Permissão `ActionGoToIndex` é opcional. O array de slides requer Holyrics API Server Local v2.23+; sem permissão, versão compatível ou navegação funcional, há fallback para projeção por frase.
+- A sequência consome apenas WordCue já `Validated`; não gera timestamps nem aprova perfil. Playback end fecha a Quick Presentation e a projeção manual pode substituir a sequência.
+- Testes cobrem slide por palavra, mapeamento de índice, StyledText, escape de texto e rejeição de cues fora de ordem.
+- CI #1838 — Run `47687951804` — **completed / success**.
+- CI #1846 — Run `47688160561` — **completed / success**, validando também a versão com fallback imediato e reconstrução da sequência quando os tempos mudam.
+
+### Estado ponderado atual
+
+- **92/100 concluído; 8 pontos restantes.**
+- `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` é a fonte única dos pesos e do cálculo.
+- Restam 6 pontos de validação real do forced alignment: executar modelo pt local com gravações de canto pt-BR, comparar com referência manual e medir erros/omissões/deslocamentos.
+- Restam 2 pontos de aceite físico em Windows real, Holyrics e projeção; somente o usuário pode executar esse aceite no seu equipamento.
+- Documentação atualizada: checklist, progress, handoff, spec, manual acceptance e guia WhisperX.
+- Frente exclusiva: `feature/ai-lyrics-sync-engine`. Não alterar `main`, não fazer merge automático, não misturar com Android/APK/DeX/PhoneBox.
+- A frente futura de independência do Holyrics/Rolyrics continua separada pelo arquivo raiz `COMANDO_INICIO_INDEPENDENCIA_HOLYRICS.md`; não iniciar essa frente agora.
+
+### Próxima ação
+
+1. Conferir HEAD real e CI mais recente da branch.
+2. Preparar o ambiente opcional conforme `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`.
+3. Executar WhisperX em amostra autorizada de canto pt-BR e comparar tempos palavra a palavra com referência manual.
+4. Ajustar o alinhamento e os gates com evidência; atualizar checklist somente pelos pontos realmente validados.
+5. Depois, entregar ao usuário o artefato Windows para os testes físicos reservados.
