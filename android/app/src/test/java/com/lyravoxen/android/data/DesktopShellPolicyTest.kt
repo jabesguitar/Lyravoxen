@@ -79,7 +79,9 @@ class DesktopShellPolicyTest {
             transient,
             setOf("Ao vivo", "Bíblia")
         )
-        assertEquals("Bíblia", restored.activeSection)
+        // The prior workspace was removed; fallback is the first remaining
+        // allow-listed workspace in the stable registry order ("Ao vivo").
+        assertEquals("Ao vivo", restored.activeSection)
         assertNull(restored.focusedSection)
         assertNull(restored.openMenuSection)
         assertTrue(restored.expanded)
