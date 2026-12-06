@@ -460,7 +460,7 @@ internal static class LyricsPreviewService
             .ToList();
         var plainText = !string.IsNullOrWhiteSpace(video.FullLyrics)
             ? video.FullLyrics
-            : string.Join("\\n", cues.Select(cue => cue.Text));
+            : string.Join("\n", cues.Select(cue => cue.Text));
         return new LyricsPreview
         {
             Availability = LyricsAvailability.Library,
