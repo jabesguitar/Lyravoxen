@@ -61,3 +61,10 @@ No início de toda retomada, consultar HEAD real, CI e: RETOMADA_ATUAL.md, MEMOR
 - Verificações sintéticas de métricas e rejeição de tolerância inválida.
 - CI #1880 / Run `47689793580` ainda in_progress na última leitura; conferir conclusão depois.
 - Sem avanço ponderado, continua 92/100.
+
+
+## Última atualização — correção CI #1880
+
+- Build do aplicativo Windows passou; etapa Test cue timeline falhou por namespace ausente `System.Diagnostics` nos novos testes CLI.
+- Corrigido import e endurecido avaliador para JSON malformado; casos sintéticos e inválidos passaram localmente.
+- Confirmar novo CI Windows antes de dizer que integração está verde. Percentual ponderado permanece 92/100.
