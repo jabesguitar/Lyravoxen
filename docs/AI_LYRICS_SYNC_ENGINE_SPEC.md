@@ -134,3 +134,14 @@ Suggested UI: a Bíblia com IA side panel with Encontrar passagens, Preparar est
 The first shared coordinator now exists in `Services/AiPreparationCoordinator.cs`. It deduplicates concurrent lyric-discovery calls by YouTube video ID, limits active lookups to two, and releases completed jobs from its in-flight registry. It is called from the Windows live `LoadVideoAsync` route, next-song preview, and request precheck. The live route does not await the coordinator, so player initialization is not intentionally blocked by the lookup. Existing request import already invokes `PrecheckRequestLyrics`, which routes into the shared coordinator.
 
 This is deliberately a first-stage coordinator for the existing `LyricsPreviewService`; it is not yet the complete AI preparation engine. It does not generate forced word-level timings for sung lyrics, expose a priority scheduler, show progress stages in the live UI, persist an AI sync profile automatically, or integrate every remote/queue/local-audio path. Existing preview/catalog lookup may use network access; explicit offline-mode enforcement is still pending. The next implementation must add explicit mode policy before claiming that this precheck is offline-safe.
+
+
+## Implemented scheduler and local profile discovery — 2026-12-06
+
+The shared coordinator now has bounded priority scheduling (maximum two workers): CurrentPlayback, NextTrack, Request, Background. Duplicate submissions join one task. A queued task can be promoted by a higher-priority caller; a running task is not duplicated. Each task receives a library snapshot so workers do not enumerate live mutable UI collections.
+
+Before the existing lyric lookup, the coordinator searches local saved sync-profile candidates by normalized composition identity. Candidate discovery is best-effort and cannot block normal lyric lookup if local storage is unavailable. A separate strict store query requires exact arrangement fingerprint and lyrics revision before returning a profile as an exact match.
+
+Important: profile candidates are currently surfaced as candidates only. No profile is auto-applied until the engine can calculate/verify the current arrangement fingerprint. The scheduler orders lyric-discovery jobs; it is not yet the sung-audio word-alignment engine.
+
+Deterministic regression tests were added to the existing console test project for priority order, queued-job promotion, duplicate coalescing, damaged profile-file tolerance, exact arrangement/revision matching, and composition-key normalization. They have not yet been executed because no .NET build/test run was available during this implementation session.
