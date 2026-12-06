@@ -385,3 +385,10 @@
 - O guia WhisperX requer cache explícito do modelo de alinhamento pt com Python 3.11/PyTorch CPU/WhisperX/FFmpeg e depois modo offline; o hook é para áudio local, não URL stream sem arquivo.
 - CI #1905 / Run `47690228901` passou Build e estava executando Test cue timeline na última leitura. Confirmar resultado terminal.
 - Nenhum áudio real foi processado e o percentual permanece 92/100.
+
+## Correção diretamente no HEAD e CI #1919 (2026-12-06)
+
+- O CI #1905 falhou em commit que não tinha import System.Diagnostics; a cronologia de commits intermediários tornou o estado incongruente.
+- Atualizado o arquivo de testes diretamente no HEAD atual, commit `5385db378c033bd4ca79472ead1b321d9576ed20`: import Diagnostics e todas as chamadas de script com variável `pythonScript` correta.
+- Run #1919 / `47690435999` foi aberto para o SHA exato corrigido. Aguardar build, suite e installer.
+- Nenhuma precisão musical medida, sem aumento de checklist (92/100).
