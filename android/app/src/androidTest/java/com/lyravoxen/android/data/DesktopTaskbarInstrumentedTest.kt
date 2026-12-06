@@ -138,4 +138,41 @@ class DesktopTaskbarInstrumentedTest {
         compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
+
+    @Test
+    fun movingFocusToAnotherWorkspacePublishesFocusLossForPreviousItem() {
+        var firstFocused = false
+        var secondFocused = false
+        compose.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column {
+                    DesktopRailItem(
+                        glyph = "♫", label = "Foco", selected = false,
+                        accent = androidx.compose.ui.graphics.Color.Cyan,
+                        primary = androidx.compose.ui.graphics.Color.White,
+                        muted = androidx.compose.ui.graphics.Color.Gray,
+                        onFocusChanged = { firstFocused = it }
+                    ) {}
+                    DesktopRailItem(
+                        glyph = "▦", label = "Outro", selected = false,
+                        accent = androidx.compose.ui.graphics.Color.Cyan,
+                        primary = androidx.compose.ui.graphics.Color.White,
+                        muted = androidx.compose.ui.graphics.Color.Gray,
+                        onFocusChanged = { secondFocused = it }
+                    ) {}
+                }
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Foco")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle { assertTrue(firstFocused) }
+        compose.onNodeWithTag("desktop-rail-Outro")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle {
+            assertTrue(!firstFocused)
+            assertTrue(secondFocused)
+        }
+    }
+
 }
