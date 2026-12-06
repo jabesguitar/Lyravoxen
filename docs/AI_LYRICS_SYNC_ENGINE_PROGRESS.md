@@ -983,3 +983,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - O teste com worker simulado foi atualizado para criar manifesto e diretório de modelo de fixture. CI #2080 / Run `47693946232` passou Build e Test cue timeline; #2083 / `47694000932` está validando a versão com vínculo de diretório e ainda está em Build.
 - O perfil NeedsReview agora também persiste `AlignmentModel`; o cliente rejeita IDs não aprovados e o teste cobre parse/persistência e rejeição.
 - Sem áudio real; pontuação continua 92/100.
+
+## Correção de fixtures do gate de manifesto — CI #2080–#2084
+
+- #2080 / `47693946232` falhou porque o fake runner não passava `--environment-manifest`, que passou a ser obrigatório.
+- #2083 / `47694000932` falhou porque o manifesto sintético não incluía `device=cpu` nem `model_directory`, campos agora exigidos para garantir que o diretório realmente usado seja o mesmo verificado offline.
+- Atualizados o fixture C# e o manifesto sintético com o caminho real do diretório temporário e CPU. Não foi falha do worker nem do motor; foram testes de contrato que revelaram fixtures desatualizadas.
+- #2084 / `47694024147`: Build e Test cue timeline passaram; ZIP e uploads app/ZIP concluídos; instalador estava em compilação na última consulta.
+- O runner agora valida status verified_offline, offline=true, idioma pt, device cpu, ID do modelo e caminho exato do cache.
+- Sem áudio cantado real; 92/100 permanece.
