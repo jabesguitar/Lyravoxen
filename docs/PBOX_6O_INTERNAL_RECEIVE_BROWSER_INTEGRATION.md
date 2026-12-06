@@ -26,3 +26,9 @@ Draft stacked on PR #114; no merge, no main/Windows changes.
 - Run `47618311457` and report artifact `15974601753` were re-audited from the XML files: **334 unit +114 instrumented =448/448**, zero failures/errors/skipped. The prior text saying “448 unit +114 instrumented =562” mislabeled the combined total as the unit count; the correct category split is 334 +114.
 - APK artifact `15973864512`; app-debug.apk 17,945,985 bytes; SHA-256 `f58c7d3d23ef699fe1582c2bc502cf640584ab475966d34acf6af51bde1b8886`.
 - Receiver/browser tests use an already-authenticated fake peer; real AndroidKeyStore mTLS E2E remains a separate gate.
+
+
+## Docs-head revalidation — 2026-12-06
+- Run `47652352381` SUCCESS: 334 unit +114 instrumented =448/448, zero failures/errors/skipped.
+- APK artifact `15989536141`; app-debug.apk 17,945,984 bytes; SHA-256 `be0f4503f0947827a5f4557875decdccb600a6ae191ddcbb4b56eeb40ee8c560`.
+- This revalidates receiver/browser staging on the current docs descendant; authenticated fake peer only, real mTLS E2E is separately green in PR89.
