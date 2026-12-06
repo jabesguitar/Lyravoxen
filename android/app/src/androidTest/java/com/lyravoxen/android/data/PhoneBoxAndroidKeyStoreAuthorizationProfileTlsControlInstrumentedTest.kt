@@ -104,6 +104,12 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
                 }
             }
 
+            if (KeyProperties.DIGEST_NONE in digests) {
+                check(trace.contains("signature-probe-NONEwithECDSA-ok")) {
+                    "AndroidKeyStore raw ECDSA signature probe failed: $trace"
+                }
+            }
+
             val keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
                 init(keyStore, null)
             }
@@ -176,6 +182,16 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
             clear(alias)
         }
     }
+
+    @Test fun signOnlyNoneAndSha256ServerAuthTls12() = assertServerAuth(
+        "TLSv1.2", KeyProperties.PURPOSE_SIGN,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256), "sign-only-none-sha256"
+    )
+
+    @Test fun signOnlyNoneAndSha256ServerAuthTls13() = assertServerAuth(
+        "TLSv1.3", KeyProperties.PURPOSE_SIGN,
+        arrayOf(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256), "sign-only-none-sha256"
+    )
 
     @Test fun signOnlyAllDigestsServerAuthTls12() = assertServerAuth(
         "TLSv1.2", KeyProperties.PURPOSE_SIGN,
