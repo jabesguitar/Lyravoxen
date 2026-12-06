@@ -145,7 +145,7 @@ public partial class MainWindow
             AiPreparationStatusText.Text = "Pedidos: adicionando consulta à fila inteligente (" + videoId + ")...";
             var result = await _aiPreparation.PrepareLyricsAsync(
                 videoId, _library, AiPreparationPriority.Request);
-            AiPreparationStatusText.Text = "Pedidos: " + result.Headline;
+            AiPreparationStatusText.Text = "Pedidos: " + result.Headline + SavedProfileNote(result);
         }
         catch (Exception ex)
         {
@@ -197,7 +197,7 @@ public partial class MainWindow
         NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                               (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
 
-        var text = new System.Text.StringBuilder(preview.Headline);
+        var text = new System.Text.StringBuilder(preview.Headline + SavedProfileNote(preview));
         if (track.Length > 0) text.Append("\nProcurado: ").Append(track).Append(artist.Length > 0 ? " — " + artist : "");
         if (IsLyricsCandidate(preview)) text.Append("\n\nÉ esta? Toque em ✅ Confirmar letra.");
         else if (preview.Availability == LyricsAvailability.NotFound) text.Append("\n\nTente outro nome ou autor. Sem letra, a música toca sem projeção.");
