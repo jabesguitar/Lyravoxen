@@ -308,3 +308,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Testes verificam parse do ID, rejeição de modelo inesperado e persistência round-trip no perfil.
 - CI #2069 / Run `47693779897` foi iniciado para o commit de validação do modelo; aguardar Build/Test cue timeline e installer.
 - Sem execução de áudio cantado real; checklist continua 92/100.
+
+## Correção de fixtures do gate de manifesto — CI #2080–#2084
+
+- #2080 / `47693946232` falhou porque o fake runner não passava `--environment-manifest`, que passou a ser obrigatório.
+- #2083 / `47694000932` falhou porque o manifesto sintético não incluía `device=cpu` nem `model_directory`, campos agora exigidos para garantir que o diretório realmente usado seja o mesmo verificado offline.
+- Atualizados o fixture C# e o manifesto sintético com o caminho real do diretório temporário e CPU. Não foi falha do worker nem do motor; foram testes de contrato que revelaram fixtures desatualizadas.
+- #2084 / `47694024147`: Build e Test cue timeline passaram; ZIP e uploads app/ZIP concluídos; instalador estava em compilação na última consulta.
+- O runner agora valida status verified_offline, offline=true, idioma pt, device cpu, ID do modelo e caminho exato do cache.
+- Sem áudio cantado real; 92/100 permanece.
