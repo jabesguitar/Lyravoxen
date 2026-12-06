@@ -5,6 +5,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -26,6 +27,14 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneBoxAndroidKeyStoreDefaultManagerControlInstrumentedTest {
+    private fun certificateProfile(certificate: X509Certificate): String =
+        "subject=${certificate.subjectX500Principal.name};issuer=${certificate.issuerX500Principal.name};" +
+            "publicKey=${certificate.publicKey.algorithm};signature=${certificate.sigAlgName};" +
+            "basicConstraints=${certificate.basicConstraints};keyUsage=${certificate.keyUsage?.contentToString()};" +
+            "extendedKeyUsage=${runCatching { certificate.extendedKeyUsage }.getOrNull()};" +
+            "san=${runCatching { certificate.subjectAlternativeNames }.getOrNull()};" +
+            "criticalOids=${certificate.criticalExtensionOIDs};nonCriticalOids=${certificate.nonCriticalExtensionOIDs}"
+
     private fun assertDefaultManagerServerAuth(protocol: String) {
         val trace = CopyOnWriteArrayList<String>()
         val identity = PhoneBoxAndroidKeyStoreIdentityProvider().loadOrCreateIdentity(
@@ -46,6 +55,7 @@ class PhoneBoxAndroidKeyStoreDefaultManagerControlInstrumentedTest {
         val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate.encoded)
         trace += "default-kmf-selected-alias-present=${keyManager.getPrivateKey(selectedAlias) != null}"
         trace += "identity-fingerprint-matches=${identity.fingerprint.equals(fingerprint, ignoreCase = true)}"
+        trace += "android-keystore-certificate-profile=" + certificateProfile(certificate)
 
         val serverContext = SSLContext.getInstance("TLS").apply {
             init(factory.keyManagers, null, SecureRandom())
