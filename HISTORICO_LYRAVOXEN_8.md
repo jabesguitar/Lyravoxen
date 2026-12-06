@@ -498,3 +498,6 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 
 ## CI #2128 — drift por grupo aprovado
 Run `47694615848` Build/Test cue timeline success; grupo só previsto agora gera métricas vazias/null sem KeyError. App artifact `16006233132`, ZIP `16006447318`; installer em preparação. #2135 valida batch runner atualizado.
+
+## CI #2135 — fingerprint e repetibilidade
+Run `47694689019`: Build/Test cue timeline success para runner com manifesto offline, 3 casos, duas execuções, hashes e jitter. App artifact `16006786222`, ZIP `16007190349`; installer em construção.
