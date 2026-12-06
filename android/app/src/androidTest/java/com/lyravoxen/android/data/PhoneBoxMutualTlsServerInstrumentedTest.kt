@@ -100,6 +100,9 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 pairedTlsFactory.createClientSocketFactory(clientAlias, "0".repeat(64))
             }
             assertThrows(IllegalArgumentException::class.java) {
+                pairedTlsFactory.createClientConnector(clientAlias, "0".repeat(64))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
                 pairedTlsFactory.createOneShotServer(serverAlias, "0".repeat(64))
             }
             val serverInstance = pairedTlsFactory.createOneShotServer(
