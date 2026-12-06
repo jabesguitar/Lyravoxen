@@ -38,6 +38,48 @@ Check(scheduledOrder.SequenceEqual(new[] { "current", "promoted", "next", "reque
 Check(ReferenceEquals(await promotedTaskA, await promotedTaskB),
     "duplicate candidate joins the same in-flight preparation result");
 
+var profileDirectory = Path.Combine(Path.GetTempPath(), "LyravoxenProfileTests", Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(profileDirectory);
+try
+{
+    var exactProfile = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = "louvor exemplo|interprete",
+        ArrangementFingerprint = "arrangement-a",
+        LyricsRevision = "lyrics-v1",
+        Status = SyncProfileStatus.Validated,
+        Confidence = 0.97,
+        Words = new List<WordCue> { new() { StartSeconds = 1.2, EndSeconds = 1.6, Text = "Aleluia" } }
+    };
+    var alternateProfile = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = "louvor exemplo|interprete",
+        ArrangementFingerprint = "arrangement-b",
+        LyricsRevision = "lyrics-v1",
+        Status = SyncProfileStatus.Validated,
+        Confidence = 0.99,
+        Words = new List<WordCue> { new() { StartSeconds = 2.2, EndSeconds = 2.6, Text = "Aleluia" } }
+    };
+    await SyncProfileStore.SaveAsync(profileDirectory, exactProfile);
+    await SyncProfileStore.SaveAsync(profileDirectory, alternateProfile);
+    await File.WriteAllTextAsync(Path.Combine(profileDirectory, "damaged.sync.json"), "{");
+    var profileCandidates = await SyncProfileStore.FindCandidatesAsync(profileDirectory, "louvor exemplo|interprete");
+    Check(profileCandidates.Count == 2, "local profile discovery ignores a damaged profile file");
+    var exactMatch = await SyncProfileStore.FindBestExactArrangementAsync(
+        profileDirectory, "louvor exemplo|interprete", "arrangement-a", "lyrics-v1");
+    Check(exactMatch?.ProfileId == exactProfile.ProfileId,
+        "profile lookup requires exact arrangement and lyrics revision");
+    var wrongArrangement = await SyncProfileStore.FindBestExactArrangementAsync(
+        profileDirectory, "louvor exemplo|interprete", "arrangement-c", "lyrics-v1");
+    Check(wrongArrangement is null, "profile lookup never reuses timings from a different arrangement");
+}
+finally
+{
+    if (Directory.Exists(profileDirectory)) Directory.Delete(profileDirectory, recursive: true);
+}
+
 var normalized = CueTimeline.Normalize(new[]
 {
     new LyricCue { Seconds = 12, Text = "segunda" },
