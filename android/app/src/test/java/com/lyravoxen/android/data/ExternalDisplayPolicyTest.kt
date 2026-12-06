@@ -212,4 +212,16 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(82, retry.pendingDisplayId)
     }
 
+
+    @Test fun lateActivityOpenCannotOverrideManualDismissal() {
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(
+            ExternalDisplaySessionState(pendingDisplayId = 91)
+        )
+        val lateOpen = ExternalDisplaySessionPolicy.activityOpened(dismissed, 92)
+        assertEquals(dismissed, lateOpen)
+        assertTrue(lateOpen.userDismissed)
+        assertEquals(91, lateOpen.pendingDisplayId)
+        assertNull(lateOpen.activeDisplayId)
+    }
+
 }
