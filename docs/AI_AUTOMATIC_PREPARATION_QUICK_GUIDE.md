@@ -247,3 +247,6 @@ No Windows, use `tools/whisperx-aligner/prepare_whisperx_pt.ps1`:
 - `-OfflineVerify`: força Hugging Face/Transformers offline e exige que o modelo já esteja em cache.
 
 O script não ativa o backend do app. Depois da verificação, configurar manualmente `%APPDATA%\Lyravoxen\whisperx-alignment.json` conforme o guia. O app mantém o perfil NeedsReview.
+
+
+WhisperX usa explicitamente o alinhador pt `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; o verificador imprime esse identificador. Registre o hash/versão dos pesos obtidos e não trate o download como validação de precisão musical.
