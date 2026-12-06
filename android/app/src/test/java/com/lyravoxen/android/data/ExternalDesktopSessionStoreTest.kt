@@ -259,4 +259,59 @@ class ExternalDesktopSessionStoreTest {
         }
     }
 
+
+    @Test
+    fun sessionPolicyStoreDoesNotLoseNewerSessionOnOldCloseRequest() {
+        try {
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+
+            ExternalDesktopSessionStore.markActivityOpened(61)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(61, true)
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(61, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityOpened(62)
+            ExternalDesktopSessionStore.markActivityClosed(61)
+
+            assertEquals(62, ExternalDesktopSessionStore.activeDisplayId)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(62, true)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(61, false)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+        }
+    }
+
+    @Test
+    fun duplicateActivityClosedAndDuplicateCloseRequestsAreIdempotent() {
+        try {
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.markLaunchRequested(71)
+            ExternalDesktopSessionStore.markLaunchRequested(71)
+            assertEquals(71, ExternalDesktopSessionStore.pendingDisplayId)
+
+            ExternalDesktopSessionStore.markActivityOpened(71)
+            ExternalDesktopSessionStore.requestClose()
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(71, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityClosed(71)
+            ExternalDesktopSessionStore.markActivityClosed(71)
+            assertNull(ExternalDesktopSessionStore.activeDisplayId)
+            assertNull(ExternalDesktopSessionStore.pendingDisplayId)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+        }
+    }
+
 }
