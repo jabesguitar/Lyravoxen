@@ -1694,6 +1694,7 @@ try
     var alignWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "align.py");
     var evaluatorWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "evaluate_alignment.py");
     var converterScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "annotations_to_json.py");
+    var batchRunner = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "run_validation_batch.py");
     var syntaxStart = new ProcessStartInfo
     {
         FileName = "python",
@@ -1708,6 +1709,7 @@ try
     syntaxStart.ArgumentList.Add(modelVerifier);
     syntaxStart.ArgumentList.Add(evaluatorWorker);
     syntaxStart.ArgumentList.Add(converterScript);
+    syntaxStart.ArgumentList.Add(batchRunner);
     using var syntaxProcess = Process.Start(syntaxStart);
     if (syntaxProcess is null)
         throw new InvalidOperationException("Não foi possível validar a sintaxe dos scripts Python.");
@@ -1716,6 +1718,30 @@ try
     var syntaxError = await syntaxErrorTask;
     Check(syntaxProcess.ExitCode == 0, "WhisperX Python worker and tools pass AST syntax validation; " + syntaxError);
     Check(File.Exists(converterScript), "WhisperX CSV annotation converter is copied to test output");
+    Check(File.Exists(batchRunner), "WhisperX batch validation runner is copied to test output");
+
+    var batchHelpStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    batchHelpStart.ArgumentList.Add(batchRunner);
+    batchHelpStart.ArgumentList.Add("--help");
+    using var batchHelpProcess = Process.Start(batchHelpStart);
+    if (batchHelpProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar a ajuda do runner em lote.");
+    var batchHelpOutputTask = batchHelpProcess.StandardOutput.ReadToEndAsync();
+    var batchHelpErrorTask = batchHelpProcess.StandardError.ReadToEndAsync();
+    await batchHelpProcess.WaitForExitAsync();
+    var batchHelpOutput = await batchHelpOutputTask;
+    var batchHelpError = await batchHelpErrorTask;
+    Check(batchHelpProcess.ExitCode == 0 &&
+          batchHelpOutput.Contains("--runs-per-case", StringComparison.Ordinal) &&
+          batchHelpOutput.Contains("--model-dir", StringComparison.Ordinal),
+          "WhisperX batch runner CLI exposes repeat and model options; " + batchHelpError);
 
     var referenceCsv = Path.Combine(evaluationRoot, "reference.csv");
     var predictedCsv = Path.Combine(evaluationRoot, "predicted.csv");
