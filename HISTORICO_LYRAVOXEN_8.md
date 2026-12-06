@@ -477,3 +477,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Atualizados fixture e argumentos; gate permanece estrito.
 - #2084: Build/Test cue timeline passaram, ZIP e uploads app/ZIP concluídos; installer em andamento.
 - Não é erro de modelo real; não houve áudio. 92/100.
+
+## CI #2084 — gate offline e batch runner aprovados
+- Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`, completed/success em todas as etapas.
+- Artefatos app `16005853467`, portable ZIP `16005874832`, installer `16006615593`; hashes no progresso/retomada.
+- Testes validaram manifesto verified_offline e diretório exato com fake worker. Não é execução WhisperX real.
+- 92/100 permanece até três gravações autorizadas e aceite físico.
