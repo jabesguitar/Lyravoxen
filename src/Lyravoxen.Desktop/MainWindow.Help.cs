@@ -131,6 +131,7 @@ public partial class MainWindow
         new[]
         {
             new HelpItem("Carregar YouTube", "Cole o link do vídeo no campo ao lado e clique. Mesmo antes de clicar, logo abaixo da barra o app já diz se o vídeo tem letra: ✅ sincronizada (pronta para projetar), 🟡 só texto, ❌ não achada. Ao carregar, o INTÉRPRETE e o TÍTULO DA MÚSICA são separados sozinhos a partir do título do vídeo, sem Playback, Legendado, Ao Vivo, \"um tom abaixo\" etc."),
+            new HelpItem("✨ Assistente IA — painel rápido", "Clique no botão ✨ IA na barra superior ou abra a subaba Assistente IA dentro de Sincronização. A janela compacta tem duas pesquisas: Buscar offline procura músicas, intérpretes e trechos de letras que já estão na biblioteca deste computador, sem internet; Buscar online abre uma pesquisa na web dentro do Lyravoxen e exige conexão. Selecione um resultado offline e use Carregar música selecionada para abrir o áudio local ou vídeo da biblioteca. O reconhecimento de áudio local usa o modelo Whisper: na primeira utilização o modelo precisa ser baixado; depois fica guardado no computador e pode ser usado sem internet. A pesquisa online não funciona sem conexão."),
             new HelpItem("Tocar próxima", "Toca a música que você deixou preparada na aba \"＋ Próxima música\". Só fica ativo depois de preparar uma."),
             new HelpItem("Conectar Holyrics", "Informe endereço, porta e token da API do Holyrics e teste. Sem isso o app projeta só na tela própria."),
             new HelpItem("🩺 Diagnóstico", "Confere Holyrics e permissões do token, microfones, modelo de voz, monitores e internet. O resultado é copiado para colar numa conversa de suporte."),
@@ -190,6 +191,7 @@ public partial class MainWindow
             new HelpItem("Tocar a próxima sozinha quando a música terminar", "Caixa de seleção no painel PRÓXIMA MÚSICA (também no celular). Ligada, quando a música atual termina sozinha o app espera 3 segundos e começa a próxima já preparada, com a letra. Fica desligada por padrão e a sua escolha é lembrada. Se você encerrar a música manualmente, ela não toca a próxima."),
             new HelpItem("🔎 Verificar letra / ✅ Confirmar letra", "Ao preparar a próxima, o painel mostra a miniatura do que foi achado e as primeiras linhas da letra (✅ sincronizada, 🟡 só texto, ❌ não achada). Se for a música certa, clique em Confirmar letra: ela é salva na biblioteca e roda sozinha no telão quando tocar. Verificar letra refaz a consulta."),
             new HelpItem("Preparar próxima", "Abra o vídeo desejado (não apenas a página de resultados) e clique. Ela fica pronta para o botão \"Tocar próxima\" na aba Ao vivo.")
+            new HelpItem("✨ Pesquisa rápida online/offline", "Use o botão ✨ IA na barra superior para abrir o painel compacto sem sair da tela atual. A pesquisa offline consulta a biblioteca local; a pesquisa online abre resultados na web. A reprodução continua na janela principal.")
         });
 
     private static readonly HelpPage BibleHelp = new(
