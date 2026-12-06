@@ -794,7 +794,7 @@ Implementado:
 - A permissão ActionGoToIndex é opcional; Holyrics API Server Local v2.23+ é necessário para o formato de slides. Ausência de permissão, versão incompatível ou falha de navegação faz fallback para projeção por frase.
 - A sequência só é montada a partir de WordCue já Validated; não cria timestamps. Playback end fecha a Quick Presentation; projeção manual pode sobrescrever a sequência.
 
-Testes cobrem slide por palavra, mapeamento de índices, StyledText, escape de texto e rejeição de cues fora de ordem. CI #1838 (47687951804) passou Restore, Build, Test cue timeline, ZIP portátil e upload; instalador ainda estava em execução na última consulta. CI #1835 (47687850145) concluiu com success a versão imediatamente anterior.
+Testes cobrem slide por palavra, mapeamento de índices, StyledText, escape de texto e rejeição de cues fora de ordem. CI #1846 (47688160561) concluiu completed/success com Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads. CI #1838 e #1835 também concluíram success.
 
 A categoria Playback clock, seek/pause, projection and Holyrics integration passa a 4/4. Total ponderado: **90/100**. Restam 10 pontos: 8 para alinhamento forçado musical com modelo e gravação pt-BR real; 2 para testes físicos no PC/Holyrics/projeção.
 
