@@ -1,0 +1,56 @@
+# MEMORIA CONTINUA — LYRAVOXEN AI LYRICS SYNC ENGINE
+
+Atualizado: 2026-12-06
+Fonte: branch exclusiva `feature/ai-lyrics-sync-engine`.
+
+## Identidade e limites deste projeto
+Motor IA de preparação e sincronização de letras para Windows Desktop. Não misturar com Android/APK/DeX/PhoneBox. Não alterar `main`; não fazer merge automático. A independência de Holyrics/Rolyrics é projeto separado e não deve ser iniciada nesta frente.
+
+## Decisões e requisitos preservados
+- Preservar português brasileiro, letra original e metadados exatamente como cadastrados.
+- Processamento local/offline opcional; nunca baixar pesos implicitamente durante alinhamento.
+- Resultados experimentais permanecem `NeedsReview`; nenhuma aprovação por similaridade ou confiança acústica sem aprovação humana.
+- Não atribuir precisão musical sem referência manual independente e medições reais.
+- Checklist ponderada de 100 pontos é fonte única do percentual; não contar commits ou testes sintéticos como progresso funcional.
+- Não versionar gravações de canto sem licença/autorização, letras protegidas ou dados pessoais.
+
+## Implementação anteriormente validada
+- Coordenador compartilhado com deduplicação, prioridades e workers limitados.
+- Políticas Offline/Hybrid/Online e cache persistente com provenance.
+- Fingerprint SHA-256 local e candidato temporal DTW, sem aplicação automática por semelhança.
+- Perfis Validated com identidade/revisão de letra e aprovação humana.
+- Identidade YouTube por ID exato e duração, sem fallback por título/artista.
+- WordCue, relógio absoluto e projeção local palavra a palavra.
+- Quick Presentation Holyrics com slide por palavra, destaque ciano/negrito, ActionGoToIndex e fallback para frase.
+- Worker opcional WhisperX local CPU, protocolo JSON v1, modo offline, timeout/cancelamento, validação fail-closed e integração mantendo NeedsReview.
+- Último código funcional antes da documentação de continuidade: `5730e9754f7bc4618997e44f0c16e6207a452988`; CI #1846 / Run `47688160561` completed/success.
+- HEAD atual deve sempre ser consultado; na retomada anterior era `7a37953532091884a4243968f0c86fc857a76624`, depois recebeu documentação do Lote 31.
+
+## Estado ponderado
+92/100 conforme `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.
+- 6 pontos: validação musical real de WhisperX pt-BR.
+- 2 pontos: aceite físico em PC Windows, Holyrics e projeção.
+Não conceder pontos sem evidências descritas na checklist.
+
+## Lote 31 concluído — preparação de protocolo e avaliador
+- `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md`: protocolo para pelo menos três gravações autorizadas, anotação manual independente e avaliação de refrões repetidos, ad-libs, backing vocals, pausas instrumentais, pronúncia e andamento.
+- `tools/whisperx-aligner/evaluate_alignment.py`: comparação JSON ref/pred por LCS e métricas cobertura, omissões/extras, erro temporal mediano/P95 e tolerância descritiva; CPU/RAM/tempo podem ser anotados.
+- `tests/fixtures/whisperx-evaluation/README.md`: esquema de entrada e regras para amostras externas privadas.
+- Atualizados checklist, progresso, handoff, manual acceptance e histórico.
+- Smoke test de lógica sintético passou (2 pareamentos, 1 omissão, 0 extras, mediana 70 ms); não é evidência de desempenho/precisão acústica.
+- Restaurado `RETOMADA_ATUAL.md` como entrada rápida de retomada.
+- `MEMORIA_CONTINUA.md` não existia na branch; criado agora como memória cronológica compacta.
+
+## Próxima ação obrigatória
+Executar protocolo no PC Windows do usuário com ambiente WhisperX real:
+1. Instalar Python 3.10/3.11, FFmpeg, PyTorch CPU e WhisperX conforme guia.
+2. Preparar explicitamente modelo de alinhamento pt; registrar versão, licença, hash e tamanho.
+3. Confirmar inferência offline após o cache.
+4. Testar ao menos três gravações pt-BR autorizadas com letra revisada; ao menos duas execuções por faixa.
+5. Criar anotação manual independente sem observar saída WhisperX; mapear ocorrências de refrão e camadas vocais.
+6. Medir CPU, RAM, duração, omissões, extras, erro de início/fim/ponto médio, mediana e P95.
+7. Manter NeedsReview; atualizar pontos apenas com prova.
+8. Entregar instalador/build atual para teste físico no Windows/Holyrics e concluir os dois pontos finais só após aceite real.
+
+## Notas de continuidade
+No início de toda retomada, consultar HEAD real, CI e: RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, checklist, progress, handoff, spec, quick guide, manual acceptance, setup WhisperX e HISTORICO_LYRAVOXEN_8.md. Não assumir que todos existem: confirmar e recriar/atualizar se necessário.
