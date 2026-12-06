@@ -49,7 +49,7 @@ Escopo: Windows Desktop. Não alterar Android/APK nem main.
 ### 6. Identidade de gravação e arranjo
 - Reproduzir o mesmo arquivo local duas vezes e confirmar fingerprint exato estável.
 - Reproduzir arquivo com ganho diferente e confirmar normalização.
-- Usar uma versão transposta da mesma composição: assinatura harmônica pode mostrar candidato, mas nunca aplica tempos automaticamente.
+- Usar uma versão transposta da mesma composição: assinatura temporal pode mostrar candidato; testar também progressão invertida e mudança uniforme de andamento/duração. Nunca aplica tempos automaticamente.
 - Usar música de harmonia diferente e confirmar que não é promovida como perfil exato.
 - Confirmar que perfil Validated de outro SHA-256 ou outra revisão da letra é recusado.
 

@@ -263,3 +263,14 @@ All route families are now wired; physical end-to-end validation remains manual.
 Important terminology correction: WordCueAligner scores lexical similarity between supplied lyrics and Whisper-recognized tokens. This is not acoustic confidence and does not measure timestamp precision. The model/UI/docs now use "lexical similarity" wording; legacy Confidence properties remain for compatibility. 82% per-word and 90% average are lexical gates only. True music-aware forced alignment is still outstanding.
 
 Weighted checklist: **85/100; 15/100 remaining**.
+
+
+## Batch 22 — temporal chord-progression signature
+
+Local chroma candidate identity is now a 12-segment temporal sequence rather than a global histogram. Each FFT window contributes pitch-class energy to a segment relative to total track duration. A single global semitone rotation canonicalizes the full sequence, preserving chord order while tolerating global transposition and uniform duration scaling. The prefix is now `chroma-temporal-v2:`; old `chroma-v1` cache/signatures are recalculated.
+
+Tests confirm C→F and G→C are equivalent transpositions, F→C reversed order is different, and uniform 6s→7s per-chord duration scaling preserves the signature. This remains a candidate filter only, never an exact identity or auto-apply gate. Local tempo changes, removed/repeated sections and complete arrangement matching remain open.
+
+CI #1723 passed build/tests for temporal order and transposition. CI #1724 passed build/tests including uniform duration scaling and portable ZIP; installer was still running at last check.
+
+Weighted checklist: **86/100; 14/100 remaining**.

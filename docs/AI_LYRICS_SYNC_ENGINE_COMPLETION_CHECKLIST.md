@@ -12,19 +12,19 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Offline/Hybrid/Online policy and local-first lyric discovery | 7 | 7 | Persisted mode, strict Offline path and current library lyrics overriding stale cache |
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
 | Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 250-item retention, live alignment, cache save and profile-save states |
-| Local audio-content fingerprint | 11 | 9 | Streaming constant-memory exact hash plus transposition-invariant chroma signature persisted to library/drafts and composition candidate discovery; candidate-only (never auto-applied), temporal/tempo-invariant arrangement verification remains |
+| Local audio-content fingerprint | 11 | 10 | Streaming constant-memory exact hash plus 12-segment temporal chroma sequence, global-transposition canonicalization, chord-order preservation and uniform duration/tempo scaling; candidate-only, local tempo/section changes remain |
 | Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% average lexical-similarity gate and 82% per word, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
 | Sung-word alignment | 19 | 10 | Whisper token timestamps, supplied-lyric prompt, ordered fuzzy word matching and per-word lexical similarity gate (82% each/90% average); true music-aware forced alignment remains |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
 | All entry routes and remote/queue/history/library integration | 6 | 6 | Ao Vivo/LoadVideo, Próxima, Pedidos, remote req/lib/url queue, history selection and local MP3/WAV all enter the shared coordinator; route audit completed |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 3 | Stateless word clock and active-word highlighting in local projection for exact Validated profiles; Holyrics word-level projection remains |
 | Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **85** | **15 weighted points remain** |
+| **TOTAL** | **100** | **86** | **14 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **85%**
-- Remaining weighted work: **15%**
+- Implementation and CI coverage: **86%**
+- Remaining weighted work: **14%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
 ## Calculation corrections

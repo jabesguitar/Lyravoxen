@@ -637,3 +637,18 @@ Precisão terminológica adicionada:
 - O limite de 82% por palavra e 90% médio é um filtro lexical conservador; continua faltando forced alignment acústico real.
 
 Checklist: **85% concluído / 15% restante**.
+
+
+## Lote 22 — assinatura temporal de progressão harmônica (2026-12-06)
+
+O fingerprint local evoluiu de histograma harmônico global para uma sequência temporal de 12 segmentos:
+- Cada janela FFT contribui para o segmento relativo à posição na duração total.
+- Cada segmento guarda energia das 12 classes de altura.
+- A sequência é normalizada e canonicalizada por uma única rotação global de semitons, preservando a ordem relativa dos acordes.
+- O prefixo mudou para `chroma-temporal-v2:`; assinaturas `chroma-v1` são invalidadas e recalculadas.
+- A assinatura segue sendo candidata, não identidade exata. Não substitui SHA-256 e nunca permite aplicar perfil automaticamente.
+- Testes sintéticos confirmam C→F e G→C como progressões transpostas equivalentes, distinguem F→C (ordem invertida) e aceitam mudança uniforme da duração por acorde (6s para 7s). Mudanças locais de andamento, cortes/repetições de seção e identidade completa do arranjo continuam pendentes.
+
+CI #1723 passou build e testes de sequência temporal/transposição; CI #1724 passou build, testes incluindo mudança uniforme de duração e pacote portátil; instalador estava em execução na última consulta.
+
+Checklist ponderada: **86% concluído; 14% restante**.

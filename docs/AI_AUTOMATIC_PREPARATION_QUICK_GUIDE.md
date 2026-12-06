@@ -224,3 +224,12 @@ Foi confirmada a ligação ao mesmo coordenador em Ao Vivo, Próxima música, Pe
 A pontuação de cada palavra é similaridade textual entre a letra e os tokens reconhecidos pelo Whisper. Não é probabilidade acústica nem garantia de precisão dos tempos. Os limites de 82% por palavra e 90% médio são filtros de correspondência textual; o alinhamento forçado acústico real continua pendente.
 
 Progresso ponderado: **85% concluído; 15% restante**.
+
+
+## Assinatura temporal de arranjo
+
+O fingerprint também observa a ordem relativa dos acordes em 12 segmentos do áudio, e não apenas a distribuição harmônica geral. Isso permite encontrar candidatos transpostos e tolerar uma mudança uniforme da duração global. Não reconhece com segurança mudanças locais de andamento, cortes ou repetições de refrão; continua sendo apenas um filtro de candidatos.
+
+CI #1723 passou build e testes de ordem/transposição; CI #1724 passou build, testes de duração uniforme e pacote portátil. O instalador estava em execução na última consulta.
+
+Progresso ponderado: **86% concluído; 14% restante**.

@@ -10,7 +10,7 @@ namespace Lyravoxen.Services;
 /// <summary>
 /// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
 /// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
-/// A coarse transposition-invariant chroma signature is emitted for candidate discovery only; it is not a full arrangement matcher.
+/// A coarse temporal chroma sequence is emitted for candidate discovery only. It preserves relative chord order and global transposition, but does not fully model rhythm or local tempo changes.
 /// </summary>
 public static class LocalAudioFingerprintService
 {
@@ -105,7 +105,7 @@ public static class LocalAudioFingerprintService
         }
     }
 
-    /// <summary>Coarse transposition-invariant pitch-class candidate signature; never validates a sync profile.</summary>
+    /// <summary>Temporal pitch-class sequence canonicalized across global transposition; candidate-only, never validates a sync profile.</summary>
     private static string BuildTranspositionInvariantChromaHash(double[][] segments)
     {
         var quantized = new byte[ChromaSegmentCount][];
