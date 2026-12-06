@@ -274,7 +274,9 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             )
             assertTrue("Sender must receive a positive receipt before reporting Delivered: $sendOutcome; $diagnostics",
                 sendOutcome is PhoneBoxTransferSendOutcome.Delivered)
-            assertEquals(payload.size.toLong(), (sendOutcome as PhoneBoxTransferSendOutcome.Delivered).bytesSent)
+            val delivered = sendOutcome as PhoneBoxTransferSendOutcome.Delivered
+            assertEquals(payload.size.toLong(), delivered.bytesSent)
+            assertTrue("PhoneBox sender must negotiate TLS 1.2 or TLS 1.3", delivered.protocol in listOf("TLSv1.2", "TLSv1.3"))
 
             val receiveOutcome = receiverFuture.get(15, TimeUnit.SECONDS)
             assertTrue("Receiver must promote only the verified SAF staging file: $receiveOutcome", receiveOutcome is PhoneBoxStagingOutcome.Promoted)
