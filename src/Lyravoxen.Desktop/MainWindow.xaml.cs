@@ -929,7 +929,7 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
-        QueueAiLyricsPreparation(videoId, "Ao Vivo/Player");
+        QueueAiLyricsPreparation(videoId, "Ao Vivo/Player", AiPreparationPriority.CurrentPlayback);
         _isLoadingVideo = true;
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
