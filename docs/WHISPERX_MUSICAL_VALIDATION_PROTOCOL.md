@@ -68,3 +68,7 @@ A saída apresenta contagens por grupo, omissões/extras, erros absolutos de in�
 ## Telemetria coletada automaticamente pelo worker
 
 O worker inclui duração real do processo e, quando `psutil` está disponível, CPU média estimada e RSS de RAM após o alinhamento. RAM reportada é RSS no fim da execução, não pico; para pico, registrar amostragem externa em futuras rodadas. Campos ausentes/null são NÃO MEDIDOS, nunca zero. A camada C# valida finitude e não negatividade e preserva os dados no resultado.
+
+## Execução reproduzível em lote
+
+A ferramenta `tools/whisperx-aligner/run_validation_batch.py` executa o worker local duas vezes por faixa (configurável), grava a resposta bruta e cria CSV de previsão para anotação de seção/ocorrência/camada. O resumo inclui SHA-256 do áudio, duração e recursos disponíveis. Use manifesto local com pelo menos três gravações autorizadas, mantenha resultados fora do Git e depois passe CSV de referência/previsão pelo conversor e avaliador. Se o modelo não estiver em cache, a execução offline deve falhar claramente; não baixar modelo durante a avaliação.
