@@ -1052,4 +1052,6 @@ A busca da Library e dos anexos desta conversa não encontrou gravações de áu
 - CI includes PowerShell parser validation and packaged asset checks.
 - First-time setup remains opt-in and requires network, several GB free, and a functioning WinGet/App Installer for missing prerequisites. No model weights are redistributed in the packages.
 - This is setup UX/packaging work only. It does not validate singing accuracy or physical Holyrics projection; weighted completion remains 92/100 pending external evidence.
+## CI status — Batch 44 correction
 
+Windows CI #2180 / Run 47695991895: PowerShell syntax validation and NuGet Restore passed; Build failed due to WPF/WinForms ambiguous MessageBox and ProgressBar references in the new setup UI. Fixed in commit 35bcd4ee391c13d6d217a6b673e673911b26459e. Later FFmpeg path persistence changes are newer than the failed run. No successful build/test/package run for current HEAD is verified yet; do not mark packaging complete.
