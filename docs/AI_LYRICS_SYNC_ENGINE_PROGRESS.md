@@ -802,3 +802,6 @@ A categoria Playback clock, seek/pause, projection and Holyrics integration pass
 ## Atualização de ponderação — infraestrutura WhisperX validada por CI
 
 Com o run #1809 completo e verde, a checklist credita 2 pontos de infraestrutura: worker/protocolo local offline com timeout/cancelamento e integração/fallback/validação fail-closed. A categoria Sung-word alignment passa de 11/19 para 13/19. A precisão musical real permanece sem crédito até execução com modelo e gravação de canto pt-BR. Total ponderado: **92/100**; restam **8 pontos** (6 alinhamento musical real + 2 aceite físico).
+
+
+Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOMADA_LYRAVOXEN_IA.md`. Ele preserva branch, regras, documentos obrigatórios, estado 92/100, CI #1846 e as próximas validações pendentes.
