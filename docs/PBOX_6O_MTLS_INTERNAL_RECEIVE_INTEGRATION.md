@@ -20,3 +20,9 @@ Integrate the corrected AndroidKeyStore mTLS identity with the existing PhoneBox
 Full Android unit + instrumented suites, both real mTLS receive E2Es (SAF and internal), APK and XML/hash audit on exact head. API23 compatibility is tracked separately in PR121; physical OEM/network testing remains required.
 
 Android-only, minSdk 23. Stacked on PR117; draft, no merge, no main/Windows changes.
+
+
+## Dependency alignment — 2026-12-06
+- PR #122 now targets the exact PR #117 browser/internals integration head `feature/android-phonebox-pbox6o-browser-integration`, because the new end-to-end assertion verifies that the received file is visible through `PhoneBoxInternalStorageCatalog`.
+- Previous base branch `feature/android-phonebox-pbox6o-internal-receive` did not contain that catalog class; run `47654840698` therefore failed AndroidTest compilation with unresolved `PhoneBoxInternalStorageCatalog` at test lines 310–312. This was a missing stacked dependency, not a production runtime failure.
+- No test/assertion was removed. The exact-head rerun must compile the AndroidTest source and execute both SAF mTLS receive and internal PhoneBox browser visibility tests. API23 and physical-device QA remain separate.
