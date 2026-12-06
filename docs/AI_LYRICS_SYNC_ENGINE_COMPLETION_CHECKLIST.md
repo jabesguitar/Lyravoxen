@@ -424,3 +424,14 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Runbook e protocolo atualizados para exigir o modo estrito na aceitação musical.
 - Não altera pesos nem percentual: permanece 92/100. É hardening do aceite, não evidência de precisão acústica.
 - Próxima ação: validar o commit no Windows CI; depois executar as três gravações autorizadas e o aceite físico.
+
+
+## Estado de execução do lote 58 — correção e CI (2026-12-06)
+
+- Primeiro CI do lote 58: Windows build #2250, run 47699987263, falhou em Test cue timeline por erro de sintaxe Python no novo modo --require-identities (f-string incompleta). Build do aplicativo havia passado; empacotamento foi pulado após falha nos testes.
+- Correção aplicada em evaluate_alignment.py no commit ffb9a034ddb640c38d9f3e543e482a8962048f32; a mensagem de erro agora é montada por concatenação segura.
+- Teste integrado ajustado no commit c5e12be21c51ac87e1851312fa6f70506b159f73 para confirmar exit code 2, saída padrão vazia e diagnóstico occurrence_id na saída de erro.
+- CI #2258 / run 47700130813 valida o commit da correção; CI #2259 / run 47700139313 valida a correção mais o teste final. Ambos estavam in_progress na última consulta; não declarar o lote verde até resultado terminal.
+- HEAD de código conhecido: c5e12be21c51ac87e1851312fa6f70506b159f73. HEAD documental anterior ao registro desta atualização: cbc54994e7922ab97825265787a1bbe88d2285a9.
+- main observada: af1707305fc6851628fcf070f5a19b26b2471134; não alterada.
+- Progresso ponderado permanece 92/100. O hardening não atribui pontos de precisão musical nem aceite físico.
