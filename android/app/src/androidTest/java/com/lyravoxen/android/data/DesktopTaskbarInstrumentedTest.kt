@@ -1,0 +1,68 @@
+package com.lyravoxen.android.data
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+
+class DesktopTaskbarInstrumentedTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun selectedWorkspaceIsExposedThroughAccessibleSemantics() {
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Letras",
+                    selected = true,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onClick = {}
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Letras").assertIsSelected()
+    }
+
+    @Test
+    fun enterActivatesFocusedWorkspaceWithoutRemovingFocusAssertions() {
+        var clicks = 0
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Letras",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onClick = { clicks++ }
+                )
+            }
+        }
+
+        val rail = compose.onNodeWithTag("desktop-rail-Letras")
+        rail.performClick()
+        rail.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Enter) }
+        compose.runOnIdle { assertEquals(2, clicks) }
+    }
+}
