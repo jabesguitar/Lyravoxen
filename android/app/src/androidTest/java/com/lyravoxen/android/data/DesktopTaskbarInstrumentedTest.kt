@@ -1,22 +1,14 @@
 package com.lyravoxen.android.data
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,12 +31,11 @@ class DesktopTaskbarInstrumentedTest {
                 )
             }
         }
-
         compose.onNodeWithContentDescription("Letras").assertIsSelected()
     }
 
     @Test
-    fun enterActivatesFocusedWorkspaceWithoutRemovingFocusAssertions() {
+    fun enterActivatesFocusedWorkspaceAndPointerClickRemainsFunctional() {
         var clicks = 0
         compose.setContent {
             MaterialTheme {
@@ -62,6 +53,7 @@ class DesktopTaskbarInstrumentedTest {
 
         val rail = compose.onNodeWithTag("desktop-rail-Letras")
         rail.performClick()
+        compose.runOnIdle { assertEquals(1, clicks) }
         rail.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Enter) }
         compose.runOnIdle { assertEquals(2, clicks) }
     }
