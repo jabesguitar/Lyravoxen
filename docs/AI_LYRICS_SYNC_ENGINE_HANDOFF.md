@@ -560,3 +560,6 @@ O worker reporta o ID fixado; cliente valida, SyncProfile persiste e MainWindow 
 
 ## CI #2084 — completed/success
 Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: todas as etapas passaram, incluindo Test cue timeline e installer upload. Artefatos app `16005853467`, ZIP `16005874832`, installer `16006615593`; hashes no registro de progresso. O teste usa manifesto e worker sintéticos; não é avaliação musical real. 92/100.
+
+## Lotes 53–54 — repetibilidade e drift
+Batch runner compara repetições por sequência e jitter temporal (mediana/P95/máximo). Avaliador mede drift assinado ms/min global e por grupo. Teste fake de 3 faixas/2 runs passou no CI #2107 Build/Test; ZIP em andamento. CI seguinte valida drift. Não confundir estabilidade com precisão; 92/100.
