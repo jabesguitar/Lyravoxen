@@ -4,6 +4,7 @@ import contextlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 # The application must never trigger an implicit model download.
@@ -37,6 +38,17 @@ def main():
         write_response({"protocol_version": 1, "status": "error", "error": "Local model directory not found"}, 2)
     if not lyrics or language != "pt":
         write_response({"protocol_version": 1, "status": "error", "error": "Lyrics are required and language must be pt"}, 2)
+
+    started_at = time.perf_counter()
+    process_probe = None
+    cpu_before = None
+    try:
+        import psutil
+        process_probe = psutil.Process(os.getpid())
+        cpu_times = process_probe.cpu_times()
+        cpu_before = cpu_times.user + cpu_times.system
+    except Exception:
+        process_probe = None
 
     try:
         # Keep third-party progress/log output away from the machine-readable stdout channel.
@@ -90,12 +102,29 @@ def main():
         if len(words) < 2:
             raise ValueError("WhisperX returned fewer than two aligned words")
 
+        elapsed_seconds = max(0.0, time.perf_counter() - started_at)
+        resources = {
+            "cpu_percent": None,
+            "ram_mb": None,
+            "elapsed_seconds": round(elapsed_seconds, 3),
+        }
+        if process_probe is not None:
+            try:
+                cpu_times = process_probe.cpu_times()
+                cpu_after = cpu_times.user + cpu_times.system
+                if cpu_before is not None and elapsed_seconds > 0:
+                    resources["cpu_percent"] = round(max(0.0, cpu_after - cpu_before) / elapsed_seconds * 100.0, 2)
+                resources["ram_mb"] = round(process_probe.memory_info().rss / (1024 * 1024), 2)
+            except Exception:
+                pass
+
         write_response({
             "protocol_version": 1,
             "status": "ok",
             "engine": "whisperx",
             "language_code": language,
             "duration_seconds": duration,
+            "resources": resources,
             "words": words,
         })
     except SystemExit:
