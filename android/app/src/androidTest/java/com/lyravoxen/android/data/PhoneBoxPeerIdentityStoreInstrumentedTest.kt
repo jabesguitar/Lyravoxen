@@ -13,6 +13,7 @@ import com.lyravoxen.android.PhoneBoxPeerPairingPanel
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.Rule
 import org.junit.runner.RunWith
 import java.security.KeyStore
 
