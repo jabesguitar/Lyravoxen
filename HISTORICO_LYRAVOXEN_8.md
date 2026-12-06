@@ -504,3 +504,6 @@ Run `47694689019`: Build/Test cue timeline success para runner com manifesto off
 
 ## CI #2135 — runner e drift completos no Windows
 Run `47694689019` completed/success, incluindo installer. App `16006786222`, portable ZIP `16007190349`, installer `16007245199`. Teste fake de repetibilidade/hashes/drift passou. Sem gravações WhisperX reais, 92/100.
+
+## Dependência de dados para validação real
+Nenhuma gravação de áudio foi encontrada na conversa ou Library. O batch runner está pronto, mas precisa de pelo menos três gravações autorizadas pt-BR e referências manuais. Sem isso, os 6 pontos musicais e 2 físicos permanecem não validados.
