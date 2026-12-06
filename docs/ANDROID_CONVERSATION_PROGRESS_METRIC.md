@@ -1184,3 +1184,12 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - Novos runs após correção: #662 (PR68), #663 (PR70) em andamento; #661 (PR73) ainda valida SHA anterior. Não declarar instrumentação aprovada.
 - #650 (PR69) compile SUCCESS e instrumentação IN_PROGRESS. #651/#652/#655 compile SUCCESS e instrumentação IN_PROGRESS. #657/#658/#659/#660 também em execução; sem APK/XML final na última consulta.
 - PR72 HEAD atualizado `babe854e3b3067107846f14373ae319f5e5f41a7` com teste de dismiss manual e reconexão; nenhum run associado observado até agora.
+
+
+## DEX-SHELL-3C / 3D full gates — 05/12/2026 BRT
+
+- PR64 #669 / run_id 47593164624 / SHA 561b5aa41c7b80bf62236d581d7816d1e748d5f0: SUCCESS. Unit XML 237/237, connected instrumentation 105/105, combined 342/342, failures=0/errors=0/skipped=0. APK size 17,814,102 bytes; SHA-256 703e6b080efa34dc7a46510345d55f1d725a7deab290bb20a606235a81138fd1.
+- PR65 #670 / run_id 47593168963 / SHA 1174a220ddc815f758d817bed4d1be8889587c92: SUCCESS. Unit XML 237/237, connected instrumentation 106/106, combined 343/343, failures=0/errors=0/skipped=0. APK size 17,814,103 bytes; SHA-256 18b08edbe6dc20b7e4413c286bf8a322df2b5c3172a88af49a52a0d17455f426.
+- These gates validate the taskbar callback signature correction and trailing-lambda regression (PR64), plus focus-request callback instrumentation (PR65). They do not prove physical keyboard/mouse or HDMI compatibility.
+- Older #651/#652 failures were from a static selected=false test fixture; assertions were retained and the fixture now uses mutableStateOf so the click action updates selected semantics. The corrected HEADs are #669/#670 and both are fully green.
+- #671/#672 were intermediate failures due unsupported Compose mouse helper names; corrected branches now use MouseInjectionScope press/release with MouseButton.Secondary. New runs #676/#677 remain in progress.
