@@ -231,6 +231,24 @@ try
         lowConfidenceDraft.Status == SyncProfileStatus.NeedsReview,
         "perfil: bloqueia aprovação abaixo de 90% de confiança");
 
+var lowWordConfidenceDraft = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = "louvor exemplo|interprete",
+        ArrangementFingerprint = "sha256:local-audio",
+        LyricsRevision = "sha256:lyrics-v1",
+        Status = SyncProfileStatus.NeedsReview,
+        Confidence = 0.98,
+        Words = new List<WordCue>
+        {
+            new() { StartSeconds = 1.0, EndSeconds = 1.4, Text = "Aleluia", Confidence = 0.70 }
+        }
+    };
+    Check(!SyncProfileStore.TryValidateDraft(lowWordConfidenceDraft, "louvor exemplo|interprete",
+        "sha256:local-audio", "sha256:lyrics-v1", 0.90, out _) &&
+        lowWordConfidenceDraft.Status == SyncProfileStatus.NeedsReview,
+        "perfil: rejeita aprovação quando uma palavra tem confiança individual baixa");
+
 var exactProfile = new SyncProfile
     {
         ProfileId = Guid.NewGuid().ToString("N"),
@@ -757,6 +775,9 @@ Check(fuzzyWordAlignment.MatchedWordCount == 1 &&
       Math.Abs(fuzzyWordAlignment.Confidence - 0.875) < 1e-9 &&
       fuzzyWordAlignment.Cues[0].StartSeconds == 2.1,
       "alinhador de palavras: aceita erro pequeno de reconhecimento sem alterar o tempo do áudio");
+Check(Math.Abs(fuzzyWordAlignment.Cues[0].Confidence - 0.875) < 1e-9 &&
+      wordAlignment.Cues.All(word => word.Confidence == 1),
+      "alinhador de palavras: registra confiança individual de cada palavra");
 var unsafeFuzzyWordAlignment = WordCueAligner.AlignLine("Santo", new[]
 {
     new WordCue { StartSeconds = 2.1, EndSeconds = 2.8, Text = "Santa" }

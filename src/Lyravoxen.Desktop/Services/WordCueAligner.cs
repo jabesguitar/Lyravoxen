@@ -98,7 +98,8 @@ public static class WordCueAligner
                 {
                     StartSeconds = source.StartSeconds,
                     EndSeconds = source.EndSeconds,
-                    Text = expected[expectedIndex]
+                    Text = expected[expectedIndex],
+                    Confidence = match
                 });
                 alignmentScore += match;
                 expectedIndex++;

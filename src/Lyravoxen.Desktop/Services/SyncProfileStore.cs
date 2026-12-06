@@ -160,9 +160,16 @@ public static class SyncProfileStore
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
         }
-        if (!(profile.Words ?? new List<WordCue>()).Any(word => word is not null && word.IsValid))
+        var validWords = (profile.Words ?? new List<WordCue>())
+            .Where(word => word is not null && word.IsValid).ToList();
+        if (validWords.Count == 0)
         {
             reason = "O rascunho não contém tempos de palavra válidos.";
+            return false;
+        }
+        if (validWords.Any(word => word.Confidence < 0.82))
+        {
+            reason = "Há palavras com confiança individual abaixo de 82%; gere novo alinhamento ou revise manualmente.";
             return false;
         }
 

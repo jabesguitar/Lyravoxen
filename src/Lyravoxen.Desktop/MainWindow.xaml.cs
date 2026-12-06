@@ -1508,7 +1508,7 @@ public partial class MainWindow : Window
             }
 
             var sampleWords = string.Join(Environment.NewLine,
-                draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text}"));
+                draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text} ({word.Confidence:P0})"));
             var confirmation = System.Windows.MessageBox.Show(
                 $"Rascunho de sincronização encontrado.\\n\\n" +
                 $"Palavras: {draft.Words.Count}\\nConfiança: {draft.Confidence:P0}\\n" +

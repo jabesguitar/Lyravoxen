@@ -9,11 +9,13 @@ public sealed class WordCue
     public double StartSeconds { get; set; }
     public double EndSeconds { get; set; }
     public string Text { get; set; } = "";
+    public double Confidence { get; set; } = 1.0;
 
     public bool IsValid =>
         double.IsFinite(StartSeconds) &&
         double.IsFinite(EndSeconds) &&
         StartSeconds >= 0 &&
         EndSeconds >= StartSeconds &&
+        double.IsFinite(Confidence) && Confidence >= 0 && Confidence <= 1 &&
         !string.IsNullOrWhiteSpace(Text);
 }
