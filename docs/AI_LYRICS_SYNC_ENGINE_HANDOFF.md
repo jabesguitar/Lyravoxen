@@ -387,3 +387,8 @@ Continuar a partir dos 87%, corrigir/implementar capacidades reais dos 13 pontos
 ## Lote 25 — decisão técnica para alinhamento verdadeiro
 
 Avaliar WhisperX (BSD-2-Clause, alinhamento fonético por dynamic programming) como backend opcional; ELYSY (MIT) como referência de fluxo Demucs + WhisperX + edição manual, mas baixa maturidade aparente; Ax-Easy como referência de alinhamento de canto com MMS_FA e validação de atividade vocal; Lyrics-to-Audio-Alignment como referência acadêmica HMM; Xingyu como worker local-first CTC, porém CJK-first. Nenhum está aprovado como dependência central. Próximo passo: protótipo de backend isolado com JSON versionado, cancelamento/timeout, consentimento e verificação de modelos, limites CPU/RAM, fallback seguro para NeedsReview, testes de canto pt-BR e não promoção automática sem validação. Percentual segue 87/100.
+
+
+## Frente futura separada — independência Holyrics/Rolyrics
+
+O comando de início desta frente foi separado em `COMANDO_INICIO_INDEPENDENCIA_HOLYRICS.md` na raiz do repositório. Ele orienta uma nova conversa a escanear o projeto inteiro, auditar dependências e funcionalidades existentes, pesquisar tecnologias/repositórios/licenças, desenhar arquitetura e só então iniciar implementação em branch própria. Não usar esse comando para interromper a conclusão do AI Lyrics Sync Engine.
