@@ -35,3 +35,11 @@ PR #111 is draft. Exact-head Android CI, XML report audit and APK/hash are pendi
 - This validates emulator build and intent/URI tests only. Actual Android Sharesheet/Open-with behavior remains a physical-device acceptance item. PR remains draft/unmerged.
 
 - Follow-up test commit 83fb987746e84c08322165ef9783404abe2a5fb9 adds a direct FileProvider scope assertion: a sibling file in filesDir outside phonebox/ must be rejected. The previous 436/436 result remains valid for SHA 638d58f; this new assertion requires its own exact-head CI before updated acceptance.
+
+
+## Expanded FileProvider scope gate — 2026-12-06
+- Follow-up code SHA 83fb987746e84c08322165ef9783404abe2a5fb9, run 47612634541 SUCCESS.
+- XML reports artifact 15972640495: 436/436 tests, zero failures/errors/skipped.
+- New assertion confirms FileProvider rejects a sibling file in filesDir outside filesDir/phonebox; previous assertions continue to verify read-only grants and managed-file content URIs.
+- APK artifact 15972386380; app-debug.apk 17,929,610 bytes; SHA-256 e6b6fa5dadb5307bb3da37edca061d33c345c9fa5d7c3d1a701d5f44cf3d7024.
+- The earlier PR111 436/436 result on SHA 638d58f remains valid; this newer run additionally validates the provider's out-of-root denial. Physical Sharesheet/Open-with QA still pending.
