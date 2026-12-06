@@ -566,3 +566,6 @@ Batch runner compara repetições por sequência e jitter temporal (mediana/P95/
 
 ## CI #2110–#2128 — drift por grupo
 Falha identificada: grupo de backing vocal existente só na previsão não possuía arrays de erro no default, causando KeyError ao calcular drift. Corrigido no SHA `801853a...`; CI #2128 / `47694615848` valida. Teste de refrão/backing cobre esse caso. Sem áudio real; 92/100.
+
+## CI #2128 — drift fix
+Run `47694615848` / SHA `801853ab...`: Build/Test cue timeline passaram com grupo backing-only e drift sem correspondência; ZIP/app upload passaram, Inno Setup em progresso. #2135 testa a revisão mais recente do batch runner. Sem áudio real, 92/100.
