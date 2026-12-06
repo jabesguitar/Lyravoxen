@@ -223,4 +223,40 @@ class ExternalDesktopSessionStoreTest {
         }
     }
 
+
+    @Test
+    fun closeRequestIsIdempotentAndStaleCloseDoesNotClearNewDisplay() {
+        try {
+            ExternalDesktopSessionStore.markActivityOpened(51)
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(51, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityOpened(52)
+            ExternalDesktopSessionStore.markActivityClosed(51)
+
+            assertEquals(52, ExternalDesktopSessionStore.activeDisplayId)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(52, true)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(51, false)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+        }
+    }
+
+    @Test
+    fun closeRequestIsIgnoredWhenNoExternalSessionExists() {
+        try {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.requestClose()
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+        } finally {
+            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+        }
+    }
+
 }
