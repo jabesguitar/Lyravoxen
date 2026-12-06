@@ -4667,3 +4667,9 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 ### PR97 PBOX-6O — correção de compilação e preflight
 - Run inicial `47605438893` falhou em Kotlin compile por retorno ausente em renameDocument. Corrigido em `cbb8add5f67647aeaed206b020e7ef079e063ccc`.
 - Follow-up `5d9a0a2430b60acfbbc68a923aaee4338bc177d4` valida tamanho/hash antes de criar staging interno, evitando partial vazio em metadata inválida. Novo CI do head mais recente ainda não apareceu na última consulta.
+
+
+## PBOX-6L — AndroidTest compile follow-up — 06/12/2026
+- Run `47605753364` compiled main + unit successfully but failed at `:app:compileDebugAndroidTestKotlin`: the consent-only test still used the old two-argument createPinnedServerSocketFactory.
+- Updated that test to provide the paired client identity certificate + matching fingerprint in commit `8ae373aee77e60d211159bfcb05d45c3aec5b1ca`; the consent assertion remains unchanged.
+- New CI on the corrected head required; do not infer mTLS handshake result from this compile-only failure.
