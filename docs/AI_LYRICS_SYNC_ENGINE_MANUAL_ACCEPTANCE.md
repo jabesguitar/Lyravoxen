@@ -83,3 +83,17 @@ Para cada cenário, anotar: PASSOU / FALHOU / NÃO TESTADO, Windows/build, dispo
 A IA não pode interromper a reprodução, aplicar perfil por semelhança aproximada, sobrescrever perfil Validated com resultado inferior, fazer rede em Offline ou apresentar alinhamento experimental como sincronismo validado.
 
 Os pontos reservados à validação manual só podem ser marcados como concluídos depois que estes cenários forem executados em hardware real e projeção física.
+
+
+## Holyrics word-by-word acceptance
+
+Run this only on a real Windows PC connected to the target Holyrics installation.
+
+1. Use Holyrics API Server Local v2.23 or newer and configure the existing required permissions. Grant ActionGoToIndex as an optional permission for word-slide navigation.
+2. Load a song with a manually reviewed and Validated word-level profile. Do not use an unreviewed ASR/WhisperX draft.
+3. Start local audio and repeat with a YouTube video whose exact source profile is Validated.
+4. Confirm Holyrics shows the complete current phrase, with the active word highlighted in cyan/bold, advancing in time with the audio.
+5. Confirm that phrase changes do not overwrite the word-slide presentation, and that playback end closes the Quick Presentation.
+6. Switch to manual projection and confirm it overrides automatic word slides.
+7. Remove ActionGoToIndex permission or use an older Holyrics API version and confirm phrase-level fallback still works without disabling the rest of Holyrics integration.
+8. Record the Holyrics version, connection mode, timing drift, missed words, flicker, and any API errors. Do not mark physical acceptance complete until these checks pass on the user's PC.
