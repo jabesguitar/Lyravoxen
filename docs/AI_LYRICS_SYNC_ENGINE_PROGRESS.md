@@ -904,3 +904,16 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 ## Lote 35 — correção do registro CI #1919 (2026-12-06)
 
 Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033bd4ca79472ead1b321d9576ed20`: `completed / success`. Todas as etapas passaram, inclusive installer build/upload. IDs: app x64 `16005410631`; ZIP portátil `16004816769`; instalador `16004882335`. Corrige a nota intermediária que dizia para ainda confirmar o installer. O CI testa build e fixtures sintéticas, não execução WhisperX real nem áudio cantado.
+
+## Lotes 36–40 — expansão da validação e preparação WhisperX (2026-12-06)
+
+- Avaliador `tools/whisperx-aligner/evaluate_alignment.py` ampliado para parear por `section_id + occurrence_id + layer`, isolando refrões repetidos e camadas vocais; grupos que só aparecem na previsão também são reportados como extras.
+- Métricas separadas para erro absoluto de início, fim e ponto médio, com mediana e P95; validação de recursos CPU/RAM/duração e identidades.
+- Adicionado `tools/whisperx-aligner/verify_model.py` para preparar/carregar alinhador `pt` em CPU e verificar modo offline.
+- Adicionado `tools/whisperx-aligner/prepare_whisperx_pt.ps1` com instalação opt-in de venv, PyTorch CPU e WhisperX, preparação explícita do modelo e verificação offline. O script não habilita o backend do app.
+- README de fixtures e protocolo atualizados com IDs de seção/ocorrência/camada.
+- Testes C# adicionados para refrão repetido e separação lead/backing, além de verificar cópia/CLI do helper de modelo.
+- CI #1950–#1957 falharam em commits intermediários por assertion antiga que esperava o campo `median_absolute_midpoint_error_ms`; schema novo usa `metrics.midpoint.median_absolute_error_ms`. Corrigido no commit `c775c675306ec2b6608397dc27c2e7b5a62f7ccc`.
+- CI #1961 / Run `47691882283` está validando o commit com assertion atualizada. Consultar resultado terminal antes de declarar camada verde.
+- Nenhum áudio real foi processado; não houve mudança de pontuação ponderada. Checklist permanece 92/100 até evidência com três gravações autorizadas e aceite físico.
+
