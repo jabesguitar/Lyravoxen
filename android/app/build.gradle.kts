@@ -57,4 +57,6 @@ dependencies {
     // androidTest is a separate APK/process: include Kotlin runtime for test-only providers.
     androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
     androidTestImplementation("androidx.work:work-testing:2.11.2")
+    // Test-only X.509 issuer/leaf builder; never packaged in the production APK.
+    androidTestImplementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 }
