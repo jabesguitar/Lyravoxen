@@ -7,8 +7,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.pressKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -84,6 +87,29 @@ class DesktopTaskbarInstrumentedTest {
 
         compose.onNodeWithTag("desktop-rail-Início").performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
+
+    @Test
+    fun requestingFocusOnWorkspaceRailPublishesFocusChange() {
+        var focused = false
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Foco",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onFocusChanged = { focused = it }
+                ) {}
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Foco")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle { assertTrue(focused) }
     }
 
 }
