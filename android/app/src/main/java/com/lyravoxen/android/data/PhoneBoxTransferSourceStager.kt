@@ -46,30 +46,32 @@ internal class PhoneBoxTransferSourceStager(
         isCancelled: () -> Boolean = { false },
         onProgress: (copiedBytes: Long) -> Unit = {}
     ): PhoneBoxPreparedSource {
-        require(maxBytes >= 0L) { "Maximum source size cannot be negative" }
-        require(
-            displayName.toByteArray(StandardCharsets.UTF_8).size in 1..255 &&
-                PhoneBoxTransferIntegrityVerifier.stagingName(displayName, "source") != null
-        ) { "Unsafe PhoneBox source filename" }
-        require(
-            mimeType.toByteArray(StandardCharsets.UTF_8).size in 1..127 &&
-                mimeType.isNotBlank() && mimeType.none { it.isISOControl() }
-        ) { "Invalid PhoneBox source MIME type" }
-        if (!cacheDirectory.exists() && !cacheDirectory.mkdirs()) {
-            input.close()
-            throw IOException("PhoneBox private cache directory is unavailable")
-        }
-        if (!cacheDirectory.isDirectory) {
-            input.close()
-            throw IOException("PhoneBox cache path is not a directory")
-        }
-
-        val partial = File.createTempFile("pbox-source-", ".part", cacheDirectory)
-        val prepared = File(cacheDirectory, "pbox-source-${UUID.randomUUID()}.ready")
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(bufferSize)
-        var copied = 0L
+        var partialFile: File? = null
+        var preparedFile: File? = null
         try {
+            require(maxBytes >= 0L) { "Maximum source size cannot be negative" }
+            require(
+                displayName.toByteArray(StandardCharsets.UTF_8).size in 1..255 &&
+                    PhoneBoxTransferIntegrityVerifier.stagingName(displayName, "source") != null
+            ) { "Unsafe PhoneBox source filename" }
+            require(
+                mimeType.toByteArray(StandardCharsets.UTF_8).size in 1..127 &&
+                    mimeType.isNotBlank() && mimeType.none { it.isISOControl() }
+            ) { "Invalid PhoneBox source MIME type" }
+            if (!cacheDirectory.exists() && !cacheDirectory.mkdirs()) {
+                throw IOException("PhoneBox private cache directory is unavailable")
+            }
+            if (!cacheDirectory.isDirectory) {
+                throw IOException("PhoneBox cache path is not a directory")
+            }
+
+            val partial = File.createTempFile("pbox-source-", ".part", cacheDirectory)
+            partialFile = partial
+            val prepared = File(cacheDirectory, "pbox-source-${UUID.randomUUID()}.ready")
+            preparedFile = prepared
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(bufferSize)
+            var copied = 0L
             input.use { source ->
                 FileOutputStream(partial).use { output ->
                     while (true) {
@@ -96,8 +98,8 @@ internal class PhoneBoxTransferSourceStager(
             return PhoneBoxPreparedSource(prepared, displayName, mimeType, copied, sha256)
         } catch (error: Exception) {
             runCatching { input.close() }
-            runCatching { partial.delete() }
-            runCatching { prepared.delete() }
+            runCatching { partialFile?.delete() }
+            runCatching { preparedFile?.delete() }
             throw error
         }
     }
