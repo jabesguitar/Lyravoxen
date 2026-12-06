@@ -1793,3 +1793,12 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 ### Regra de qualidade
 - PR100 e PR102 são gates verdes de 431/431 cada; PR92 343/343, PR93 426/426, PR94 427/427.
 - Nenhum desses lotes recebeu crédito percentual automático porque o ledger não identificou pesos funcionais pré-registrados para eles. Global oficial permanece 62,25%; não somar testes/PRs.
+
+
+## PR103 — pareamento PBOX1 com confirmação explícita validado — 06/12/2026
+- Head 045c9289374ba3ed6dd1daabb6af17069b6cd327, run 47608710272 SUCCESS.
+- XML artifact 15970672736: 318 unit +114 instrumented =432/432, zero failures/errors/skipped.
+- O novo teste Compose peerIsNotPersistedUntilFingerprintConfirmationAndRemovalAlsoRequiresConfirmation passou: nenhum peer é persistido antes da confirmação do fingerprint; após confirmar, é salvo; a remoção também exige segunda confirmação explícita.
+- APK artifact 15970602778; app-debug.apk 17.896.021 bytes; SHA-256 e49e3b454edf03c5d6ca59f3869eed92612aa4a35a203c42459110375a8bc52b.
+- Isso valida a UI de pareamento no emulador, não transferência nem interoperabilidade mTLS. PR103 draft, sem merge.
+- PR102 base 431/431 e PR103 com a regressão nova 432/432, ambos com APK auditado.
