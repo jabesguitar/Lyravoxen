@@ -40,3 +40,11 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - These controls move focus to AndroidKeyStore certificate presentation/provider integration rather than client alias selection alone. Root cause remains unproven.
 - PR109 and PR110 test-only software PKCS#12 identities, with and without PhoneBoxPinnedAliasKeyManager. Their initial test compile errors were fixed in commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 and 37b1e5d997a009e21cf954b08699ccd31cd99056. New exact runs 47610788179 and 47610792522 are in progress.
 - Do not change production TLS until these controls establish whether ordinary Conscrypt + PKCS#12 works. Keep pinning, TLS1.2/1.3, mTLS and fail-closed; no trust-all, cleartext or downgrade.
+
+
+## Root cause isolated — AndroidKeyStore raw ECDSA digest authorization — 2026-12-06
+- Same-harness diagnostics show software PKCS#12 TLS controls pass while AndroidKeyStore TLS identities generated with SHA-256-only or SHA-256/SHA-512 authorizations fail before the peer trust callback.
+- AndroidOpenSSL's TLS ECDSA signing path uses `NONEwithECDSA` on the precomputed digest. The AndroidKeyStore key did not authorize `KeyProperties.DIGEST_NONE`, so TLS could not use the non-exportable key despite alias, private key and certificate chain being available.
+- Production generation now authorizes exactly `DIGEST_NONE` + `DIGEST_SHA256`; key remains EC P-256, PURPOSE_SIGN only, non-exportable, no user-auth bypass changes, no trust-all, no cleartext, no protocol downgrade. A test directly signs/verifies with NONEwithECDSA and asserts KeyInfo authorizations.
+- Default alias advanced from `lyravoxen.phonebox.client.v1` to `lyravoxen.phonebox.client.v2` so an existing v1 key is not silently reused with incompatible authorizations. Existing v1 key is retained; peers pinned to v1 will need to re-pair to the new v2 fingerprint.
+- Matrix evidence: PR113 run #47618848977 shows all-digest profiles including DIGEST_NONE pass TLS1.2 and TLS1.3 for both sign-only and sign+verify; SHA256/SHA512 profiles without DIGEST_NONE fail. Exact production mTLS E2E CI is now the acceptance gate.
