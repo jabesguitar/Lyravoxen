@@ -175,3 +175,12 @@ O avaliador rejeita elementos de referência/previsão malformados, timestamps n
 - Acrescentados casos CI para raiz array, item null e timestamp textual não numérico; devem retornar exit code 2.
 - Execução local independente do script Python com fixture sintética e três tolerâncias inválidas + três payloads malformados: PASS. Fixture artificial: 2 pareamentos, 1 omissão, 0 extras, mediana do erro de ponto médio 70 ms, P95 74,5 ms. Esses valores são sintéticos e não medem WhisperX nem canto.
 - Aguardar o novo CI para confirmar build/testes Windows. Checklist funcional permanece 92/100; sem áudio autorizado/ref manual, os 6 pontos musicais continuam pendentes; sem máquina/Holyrics físico, 2 pontos finais pendentes.
+
+
+## CI #1889 — integração do avaliador concluída em teste Windows (2026-12-06)
+
+- Run `47689995404`, commit testado `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`.
+- Restore, Build do aplicativo, Test cue timeline (inclui CLI de avaliação com fixture sintética e rejeição de payloads/tolerâncias inválidos), ZIP portátil, upload do build e ZIP, Inno Setup, Build Windows installer e upload do instalador foram observados concluídos com success.
+- Corrigida a falha do run #1880: import `System.Diagnostics` ausente nos testes. O avaliador também rejeita JSON malformado antes de acessar campos.
+- Este CI valida compilação/testes/empacotamento e a ferramenta de análise com entradas sintéticas. Não executa WhisperX nem mede áudio cantado.
+- A checklist permanece em **92/100**; os 6 pontos musicais dependem de gravações autorizadas e referência independente; os 2 pontos finais dependem de aceite físico Windows/Holyrics/projeção.
