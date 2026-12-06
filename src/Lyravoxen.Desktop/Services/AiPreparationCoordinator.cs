@@ -159,6 +159,18 @@ internal sealed class AiPreparationCoordinator
             try
             {
                 Publish(CreateStatus(job, AiPreparationStage.Identifying));
+                if (job.Mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
+                {
+                    var libraryPreview = FindLocalLibraryLyrics(job);
+                    if (libraryPreview is not null)
+                    {
+                        var localProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
+                        Publish(CreateStatus(job, AiPreparationStage.Ready, "Letra atual da biblioteca local prevaleceu sobre o cache."));
+                        job.Completion.TrySetResult(libraryPreview with { SavedProfileCandidates = localProfiles.ToList() });
+                        continue;
+                    }
+                }
+
                 if (!job.Force)
                 {
                     var cached = await _cache.TryGetAsync(job.VideoId, job.Mode).ConfigureAwait(false);
@@ -220,6 +232,36 @@ internal sealed class AiPreparationCoordinator
                 }
             }
         }
+    }
+
+
+    private static LyricsPreview? FindLocalLibraryLyrics(Job job)
+    {
+        var video = job.LibrarySnapshot.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .FirstOrDefault(item => !item.IsOffline &&
+                string.Equals(item.VideoId, job.VideoId, StringComparison.OrdinalIgnoreCase) &&
+                ((item.Cues?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(item.FullLyrics)));
+        if (video is null) return null;
+
+        var cues = (video.Cues ?? new List<LyricCue>())
+            .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text })
+            .ToList();
+        var plainText = video.FullLyrics ?? "";
+        var preview = string.Join(Environment.NewLine,
+            plainText.Replace("\r\n", "\n").Replace('\r', '\n')
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(3));
+        return new LyricsPreview
+        {
+            Availability = LyricsAvailability.Library,
+            VideoTitle = video.Title ?? "",
+            GuessTrack = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title ?? "" : video.TrackName,
+            GuessArtist = video.Artist ?? "",
+            PlainText = plainText,
+            Preview = preview,
+            Cues = cues,
+            CueCount = cues.Count,
+            ArtistMatches = true
+        };
     }
 
     private static async Task<IReadOnlyList<SyncProfile>> FindSavedProfilesAsync(Job job)

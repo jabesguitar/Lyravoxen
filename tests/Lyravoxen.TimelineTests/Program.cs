@@ -600,6 +600,42 @@ Check(boundedStatusFeed.Snapshot().Count == 250 &&
       boundedStatusFeed.Snapshot().Any(status => status.JobKey == "retained-299"),
       "status feed: limita retenção a 250 faixas e mantém as mais recentes");
 
+
+var overrideCacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenCacheOverride", Guid.NewGuid().ToString("N"));
+try
+{
+    var overrideCache = new PreparationResultCache(overrideCacheRoot, "override-engine");
+    await overrideCache.SaveAsync("override-video", AiPreparationMode.Hybrid,
+        new LyricsPreview
+        {
+            Availability = LyricsAvailability.Synced,
+            GuessTrack = "Letra antiga do cache",
+            PlainText = "Versão antiga"
+        }, "hybrid-lookup");
+    var overrideCoordinator = new AiPreparationCoordinator(1, cache: overrideCache);
+    var overrideResult = await overrideCoordinator.PrepareLyricsAsync("override-video", new[]
+    {
+        new LibraryFolder
+        {
+            Videos = new List<LibraryVideo>
+            {
+                new()
+                {
+                    VideoId = "override-video", Title = "Louvor atualizado",
+                    TrackName = "Louvor atualizado", FullLyrics = "Nova letra salva na biblioteca"
+                }
+            }
+        }
+    }, mode: AiPreparationMode.Hybrid);
+    Check(overrideResult.Availability == LyricsAvailability.Library &&
+          overrideResult.PlainText == "Nova letra salva na biblioteca",
+          "cache de preparação: letra atual da biblioteca tem prioridade sobre resultado antigo");
+}
+finally
+{
+    if (Directory.Exists(overrideCacheRoot)) Directory.Delete(overrideCacheRoot, recursive: true);
+}
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {
