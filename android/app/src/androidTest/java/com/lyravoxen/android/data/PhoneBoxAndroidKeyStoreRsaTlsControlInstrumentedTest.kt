@@ -9,6 +9,7 @@ import java.net.InetSocketAddress
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -28,6 +29,14 @@ import org.junit.runner.RunWith
 /** Diagnostic-only RSA control to distinguish AndroidKeyStore EC-specific failure from provider-wide failure. */
 @RunWith(AndroidJUnit4::class)
 class PhoneBoxAndroidKeyStoreRsaTlsControlInstrumentedTest {
+    private fun certificateProfile(certificate: X509Certificate): String =
+        "subject=${certificate.subjectX500Principal.name};issuer=${certificate.issuerX500Principal.name};" +
+            "publicKey=${certificate.publicKey.algorithm};signature=${certificate.sigAlgName};" +
+            "basicConstraints=${certificate.basicConstraints};keyUsage=${certificate.keyUsage?.contentToString()};" +
+            "extendedKeyUsage=${runCatching { certificate.extendedKeyUsage }.getOrNull()};" +
+            "san=${runCatching { certificate.subjectAlternativeNames }.getOrNull()};" +
+            "criticalOids=${certificate.criticalExtensionOIDs};nonCriticalOids=${certificate.nonCriticalExtensionOIDs}"
+
     private fun assertRsaServerAuth(protocol: String) {
         val alias = "lyravoxen.phonebox.rsa.control"
         val now = System.currentTimeMillis()
@@ -67,6 +76,7 @@ class PhoneBoxAndroidKeyStoreRsaTlsControlInstrumentedTest {
         val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(chain.first().encoded)
         trace += "rsa-selected-alias=$selectedAlias"
         trace += "rsa-private-key-present=${keyManager.getPrivateKey(selectedAlias) != null}"
+        trace += "android-keystore-rsa-certificate-profile=" + certificateProfile(chain.first() as X509Certificate)
 
         val serverContext = SSLContext.getInstance("TLS").apply {
             init(factory.keyManagers, null, SecureRandom())
