@@ -62,11 +62,23 @@ Escopo: Windows Desktop. Não alterar Android/APK nem main.
 - Aprovar perfil elegível e confirmar que a amostra temporizada aparece antes da confirmação.
 - Alterar letra ou áudio e confirmar que a revisão/fingerprint antigo não é aplicado.
 
+### 7B. Forced alignment local WhisperX
+
+Use o guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`. Esta etapa é obrigatória para fechar os 6 pontos restantes de alinhamento musical:
+- Instalar Python/WhisperX e o modelo pt localmente; verificar versão, licença do software e licença do modelo separadamente.
+- Preparar/cachear o modelo explicitamente antes do teste; depois confirmar que a execução do app permanece offline e não tenta baixar nada.
+- Usar gravação de canto pt-BR autorizada, com letra revisada. Incluir refrão repetido, ad-libs, backing vocals, pausas instrumentais, pronúncia não padrão e variação de andamento.
+- Executar pelo menos três faixas representativas; comparar os tempos palavra a palavra com referência manual independente.
+- Registrar erro absoluto mediano e P95, palavras omitidas/duplicadas, palavras deslocadas entre refrões, CPU, RAM e tempo total. Não inventar um limite de aprovação sem registrar primeiro a referência e concordar com o critério.
+- Confirmar que resultados continuam NeedsReview, que AlignmentScore acústico não é confundido com cobertura lexical e que qualquer saída inválida/timeout mantém o rascunho ASR original.
+- Testar modelo ausente, caminho inválido, timeout e cancelamento ao fechar/abandonar a tarefa.
+
 ### 8. Projeção
 - Confirmar destaque palavra a palavra na projeção local para perfil Validated exato.
 - Testar pause, seek para frente, seek para trás e retomada.
 - Confirmar envio de cues por frase ao Holyrics sem tela vazia ou perda da letra.
-- Registrar explicitamente que Holyrics ainda não oferece destaque palavra a palavra nesta integração.
+- Com Holyrics API Server Local v2.23+ e permissão opcional ActionGoToIndex, confirmar a sequência QuickPresentation palavra a palavra descrita abaixo; se não houver suporte, confirmar fallback para frase.
+- Confirmar que a projeção palavra a palavra do Holyrics só é ativada com WordCue Validated e permissão opcional ActionGoToIndex; falhas devem retornar à projeção por frase.
 
 ### 9. Desempenho e estabilidade
 - Repetir em PC mais modesto (Xeon/Intel antigo, se disponível).
