@@ -321,3 +321,10 @@ The local audio fingerprint now keeps the existing normalized decoded-audio SHA-
 Candidate comparison uses bounded dynamic time warping with a single global pitch-class rotation. This tolerates local tempo changes and tested section removal while rejecting a reversed chord progression as a strong match. The similarity threshold (0.75) is intentionally permissive only for candidate discovery; results are surfaced for manual review and never authorize profile application.
 
 Legacy profiles whose old arrangement signature exactly equals the coarse chroma-temporal-v2 hash remain discoverable. New review profiles persist the fine feature sequence. Exact Validated application remains unchanged: exact normalized audio SHA-256, exact non-empty lyrics revision, composition key, lexical gates and operator approval are still required. This feature is not forced alignment and does not transfer word timings between recordings automatically.
+
+
+## Exact YouTube source identity fallback
+
+When a local audio file is unavailable, a profile may be manually reviewed and bound to the exact YouTube video ID plus the player-reported duration. Validation and reuse require all of the following: exact source ID, duration difference no greater than 0.5 seconds, exact composition key, exact lyrics revision, Validated status, confidence gate and a valid word timeline. The profile must have no local ArrangementFingerprint; if a local fingerprint exists, the SHA-256 path remains authoritative.
+
+The source-ID route never falls back to title, artist, similar arrangement or another video ID. Reuse is allowed only for the same source ID and duration after operator approval. A YouTube video ID is a stable source identifier, not a cryptographic audio-content hash; this route does not claim to detect an in-place media replacement that preserves the ID and duration. Alternate video IDs continue to require manual review/candidate handling.
