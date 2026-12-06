@@ -703,3 +703,15 @@ Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope 
 - Progresso ponderado oficial permanece 92/100. Não atribuir pontos adicionais por hardening/CI: faltam 6 pontos de avaliação acústica em três gravações cantadas pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção.
 - Artefatos não executam o modelo WhisperX em gravações reais; a suíte usa fixtures/worker fake. A validação acústica e o aceite físico continuam NÃO TESTADOS.
 - main observada: af1707305fc6851628fcf070f5a19b26b2471134; não alterada.
+
+
+## Lote 59 — hardening do runner de validação (2026-12-06)
+
+- run_validation_batch.py agora rejeita caminhos absolutos e path traversal para áudio/letra, incluindo symlinks que escapem da pasta do manifesto.
+- Exige três gravações com SHA-256 distintos; não permite cumprir o mínimo de três casos com cópias byte a byte da mesma gravação.
+- Valida contrato do worker: JSON object, protocolo v1, engine whisperx, language pt, modelo português fixado, duração positiva/finita, pelo menos duas palavras, tempos finitos/positivos/ordenados/dentro da duração, score opcional em [0,1] e métricas CPU/RAM/elapsed finitas e não negativas.
+- lcs_pairs não associa tokens cuja normalização fica vazia (ex.: pontuação isolada), evitando estabilidade artificial.
+- Teste de contrato adicionado à suíte Windows para paths fora da pasta, duplicação de hash, duração inválida, intervalos fora do áudio, modelo inesperado, score inválido e tokens vazios. Worker fake foi atualizado para declarar engine/language/model corretamente.
+- Commits: runner f2759ea6f57862036c4b6000e2e1eb06e9484c0d; testes 6548700e582782b32f5163c5ed9b66191dd30125; correção de indentação do script Python embutido 9dce8e62acd41b4e21631c647c452938ac5fd71f.
+- O CI #2259 (run 47700139313) é anterior ao lote 59; aguardar novo CI do commit atual.
+- Pontuação continua 92/100. Não atribuir pontos: são guardas de validade do conjunto e protocolo, não evidência de acurácia musical.
