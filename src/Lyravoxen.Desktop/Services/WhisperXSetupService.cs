@@ -120,11 +120,17 @@ public static class WhisperXSetupService
         if (!File.Exists(python) || !Directory.Exists(modelDirectory) || !File.Exists(manifest))
             throw new InvalidDataException("O assistente terminou sem confirmar Python, modelo pt-BR e manifesto offline.");
 
+        var ffmpegPathFile = Path.Combine(root, "ffmpeg.path");
+        var ffmpegExecutable = File.Exists(ffmpegPathFile) ? (await File.ReadAllTextAsync(ffmpegPathFile, cancellationToken)).Trim() : "";
+        if (string.IsNullOrWhiteSpace(ffmpegExecutable) || !File.Exists(ffmpegExecutable))
+            throw new InvalidDataException("FFmpeg não foi confirmado no caminho registrado pelo assistente.");
+
         var settings = new
         {
             enabled = true,
             pythonExecutable = python,
             modelDirectory,
+            ffmpegExecutable,
             timeoutMinutes = 20
         };
         var settingsPath = SettingsPath;
