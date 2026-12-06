@@ -1552,3 +1552,36 @@ Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação execut
 - Próximo gate: verificar esses dois runs e determinar se PKCS12 software identity funciona com Conscrypt antes de alterar o código de produção. Não remover pinning, mTLS, TLS1.2/1.3 ou fail-closed.
 - Global oficial 62,25%; sem crédito percentual automático por esses PRs, pois não há peso funcional pré-registrado para os itens no ledger.
 - Preservar Android-only, minSdk23, branch feature/android-foundation como fonte documental, não tocar main/Windows, não fazer merge automático, manter PRs draft e atualizar memória/roadmap/build/queue após cada gate.
+
+## CHECKPOINT ADICIONAL — 06/12/2026 — PhoneBox abrir/compartilhar e isolamento TLS por PKCS#12
+
+### PR111 — ações de abrir e compartilhar arquivos PhoneBox Lite
+- PR draft: https://github.com/jabesguitar/Lyravoxen/pull/111
+- Branch: feature/android-phonebox-pbox6q-open-share; base: feature/android-phonebox-pbox6q-symlink-hardening (PR108).
+- Código mais recente: SHA 638d58f3814152bbd204669734ad1a4abcfcad20; head documental atual igual ao código após última atualização.
+- Adiciona resolveManagedFile, limitado a arquivo final direto dentro de filesDir/phonebox e às verificações canônico/lexical contra symlink.
+- FileProvider privado (exported=false), read grants only, XML permite somente filesDir/phonebox/.
+- UI: Abrir (ACTION_VIEW) e Compartilhar (ACTION_SEND + EXTRA_STREAM + ClipData), MIME inferido, somente FLAG_GRANT_READ_URI_PERMISSION; ações em duas linhas para não esmagar nomes em telefones estreitos. Renomear/Excluir continuam com confirmação.
+- Instrumentado verifica autoridade content, MIME text/plain, provider não exportado, grants de leitura, ausência de write grant, ClipData/EXTRA_STREAM e rejeição de traversal/.partial.
+- Run #47611244534 (código inicial) falhou antes do build por resolução transitória de AGP 9.1.1. Run #47611272618 cobre código anterior; #47611346689 cobre uma revisão intermediária; run exato do código atual #47611372131 está IN_PROGRESS na última consulta. Não declarar aceito antes de XML e APK/hash.
+- PR draft, sem merge; QA física de Android Sharesheet/Open-with ainda pendente.
+
+### Diagnóstico mTLS — nova evidência decisiva e correção de race de teste
+- PR110 run #47610792522: compilação passou; XML auditado: 436 testes, 6 falhas, zero errors/skipped; APK skipped.
+- Quatro falhas são AndroidKeyStore raw mTLS TLS1.2/TLS1.3 e server-auth-only TLS1.2/TLS1.3. Server-auth-only desabilita needClientAuth, portanto não é problema exclusivo de seleção de certificado cliente. Trace mostra alias EC, private key e cadeia disponíveis, mas Conscrypt fecha antes do trust callback do cliente.
+- Dois outros failures foram PKCS#12 software mTLS TLS1.3: teste verificava callback server-client antes de aguardar conclusão do serverFuture. Trace mostrava seleção do alias/key/chain no cliente e pin server-side validado; é race na assertion do teste, não evidência de TLS quebrado.
+- Software PKCS#12 server-auth TLS1.2/TLS1.3 passou; software PKCS#12 mTLS TLS1.2 passou. Isto isola falha principal para AndroidKeyStore/TLS certificate presentation, ainda sem causa interna definitiva.
+- Correção do teste enviada: PR109 commit d08ee8401898f5799fc168b73846fe98e1c332cb, run #47611509126; PR110 commit 0c33b861793b2bf85247b502a4730b80a2093f2d, run #47611513022. O teste agora aguarda serverFuture antes de verificar trust callback. Ambas as CIs IN_PROGRESS na última consulta.
+- Não alterar produção TLS até novo controle verde e diagnóstico adicional. Manter TLS1.2/1.3, pinning, mTLS e fail-closed; sem trust-all, cleartext para PhoneBox ou downgrade.
+
+### Governança e métrica
+- Global oficial continua 62,25%. PR111 e demais PRs DeX/PhoneBox não recebem crédito sem peso funcional pré-registrado e gate completo.
+- Meta do usuário: 90%; diferença aritmética 27,75 p.p., não é progresso creditado.
+- Android-only, minSdk 23, manter compatibilidade com aparelhos modestos, não alterar main/Windows, não mesclar PRs draft automaticamente.
+
+### Próximas ações
+1. Acompanhar #47611509126 e #47611513022; interpretar resultados de PKCS#12 depois da correção de race.
+2. Acompanhar #47611372131 para PR111; se compile falhar, corrigir fonte sem abrir novas frentes; se passar, auditar XML e APK/hash.
+3. Se software-key controls verdes e AndroidKeyStore continua falhando, comparar cert profile, provider callbacks, KeyStore entry, SSLContext e assinatura TLS; testar AndroidKeyStore em uma identidade RSA de controle ou com certificado CA/leaf separado antes de mudar produção.
+4. Revalidar PR89/95/96/97/98 após correção mTLS; completar receiver→staging→SHA-256→promotion→receipt e ligar ao browser interno.
+5. Atualizar docs de retomada, memória, fila, métrica, build index, roadmap e comando de retomada após cada gate importante.
