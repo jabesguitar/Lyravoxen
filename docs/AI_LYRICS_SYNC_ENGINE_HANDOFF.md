@@ -557,3 +557,6 @@ O worker reporta o ID fixado; cliente valida, SyncProfile persiste e MainWindow 
 
 ## CI #2080–#2084 — correção do fake manifest
 #2080 falhou por ausência do argumento obrigatório --environment-manifest no teste; #2083 falhou porque o manifesto fake não informava device=cpu e model_directory. Fixtures corrigidas. #2084 passou Build/Test cue timeline, ZIP e uploads app/ZIP; installer build ainda em andamento. O gate offline agora valida status, idioma, device, modelo e caminho do cache. Sem áudio real: 92/100.
+
+## CI #2084 — completed/success
+Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: todas as etapas passaram, incluindo Test cue timeline e installer upload. Artefatos app `16005853467`, ZIP `16005874832`, installer `16006615593`; hashes no registro de progresso. O teste usa manifesto e worker sintéticos; não é avaliação musical real. 92/100.
