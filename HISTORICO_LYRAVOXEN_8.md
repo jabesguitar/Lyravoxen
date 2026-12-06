@@ -314,3 +314,11 @@
 - Checklist ponderada preservada em 92/100. Os 6 pontos musicais não são concedidos sem áudio real e anotação independente; 2 pontos físicos seguem pendentes.
 - Limitação de ambiente: não foi possível acessar o PC Windows, o modelo local ou gravações autorizadas nesta sessão. Não registrar métricas acústicas/recursos fictícias.
 - Atualizados progress, handoff e manual acceptance. Próximo passo: executar protocolo no Windows autorizado, em modo offline após cache do modelo pt.
+
+
+## Lote 32 — endurecimento do avaliador WhisperX (2026-12-06)
+
+- Endurecida a validação de entrada do `tools/whisperx-aligner/evaluate_alignment.py`: objeto raiz, elementos como objetos, timestamps numéricos e finitos, estrutura de resources e tolerância finita/não negativa.
+- Teste CLI local executado com fixture sintética temporária: PASS; métricas esperadas foram 2 palavras pareadas, 1 omitida, 0 extras e mediana 70 ms. Casos inválidos de tolerância e timestamp foram rejeitados (exit code 2).
+- Nenhuma gravação real/modelo foi executado; nenhum ponto adicional na checklist e nenhum claim de precisão musical.
+- CI pós-lote ainda precisa confirmar build/testes Windows.
