@@ -132,3 +132,6 @@ Telemetria do worker agora persiste em SyncProfile (CPU média, RSS RAM final, e
 
 ## Evidência CI e ferramentas novas
 CI #1988 / `47692337700` completed/success para SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`, incluindo teste de persistência CPU/RAM/duração e três artefatos Windows (app `16004858215`, ZIP `16004703680`, installer `16005222717`). Ferramentas atuais: `evaluate_alignment.py`, `annotations_to_json.py`, `verify_model.py`, `prepare_whisperx_pt.ps1`, `align.py`. Conversor CSV e teste de integração mais recente aguardam CI #2003+. Não aumentar 92/100 sem áudio autorizado e aceite físico.
+
+## CI e conversor CSV
+CI #2000 / `47692490019` completed/success com artefatos app `16005364522`, ZIP `16005617799`, installer `16005961159`. CI #2004 / `47692604985` passou Build/Test cue timeline com CSV->JSON->avaliador e separação de refrão/backing. CI #2012 / `47692711113` testa ajuste final do setup PowerShell. Checklist segue 92/100 até gravações reais e teste físico.
