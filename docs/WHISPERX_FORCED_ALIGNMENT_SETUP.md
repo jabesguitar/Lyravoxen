@@ -90,3 +90,14 @@ O worker local agora devolve `resources.cpu_percent`, `resources.ram_mb` e `reso
 Worker e verificador agora fixam o modelo de alinhamento português `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`, em vez de depender apenas do mapeamento padrão mutável do WhisperX. O repositório oficial WhisperX lista esse modelo para o código de idioma `pt`. A preparação deve registrar a versão/hash dos pesos realmente baixados, a licença e a data; a disponibilidade do modelo não é prova de qualidade em canto. Fonte de implementação: https://github.com/m-bain/whisperX/blob/main/whisperx/alignment.py
 
 O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
+## Setup integrado no instalável e no portable (Lote 44)
+
+Não é mais necessário abrir PowerShell ou copiar comandos manualmente. Nos pacotes Windows, abra Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente e confirme a preparação. O aplicativo executa o script empacotado, exibe o andamento textual, permite cancelar e só habilita o worker após verificar o modelo em modo offline.
+
+A preparação tenta instalar Python 3.11 e FFmpeg para o usuário via WinGet quando não encontrados. Depois cria o ambiente isolado, instala PyTorch CPU, WhisperX e psutil, prepara o modelo pt fixado e gera o manifesto whisperx-pt-environment.json com hash. A primeira execução exige internet e espaço em disco de vários GB; o modelo é baixado na máquina do usuário, não embutido nos pacotes.
+
+- Instalável: ambiente em %LOCALAPPDATA%\Lyravoxen; configuração em %APPDATA%\Lyravoxen\whisperx-alignment.json.
+- Portable: o ZIP contém lyravoxen.portable; se a pasta for gravável, ambiente e configuração ficam em data/ai-runtime. Se não for gravável, o ambiente usa %LOCALAPPDATA%\Lyravoxen.
+- Pré-requisito automático: WinGet/App Installer. Se estiver ausente ou indisponível, a interface informa o motivo; esse cenário ainda precisa de validação em máquinas Windows 10/11 reais.
+- A preparação verifica disponibilidade do ambiente, não precisão musical. Todo resultado continua NeedsReview.
+
