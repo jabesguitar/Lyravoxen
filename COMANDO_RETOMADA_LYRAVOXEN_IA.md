@@ -165,3 +165,6 @@ Run `47694689019` SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: Build/Test pas
 
 ## CI #2135 — Windows success
 Run `47694689019` completed/success em todas as etapas. Artefatos app `16006786222`, ZIP `16007190349`, instalador `16007245199`; hashes registrados em RETOMADA_ATUAL. Worker fake e métricas sintéticas apenas; 92/100.
+
+## Bloqueio real restante
+Não há gravações anexadas nesta conversa nem encontradas na Library. Para os 6 pontos musicais, o usuário precisa executar `run_validation_batch.py` no Windows com pelo menos três gravações autorizadas pt-BR e letras; compartilhar batch_summary.json, worker_response.json, predicted_words.csv e referências manuais. Os 2 pontos finais exigem PC/Holyrics/projeção reais. Não declarar 100% sem esses dados.
