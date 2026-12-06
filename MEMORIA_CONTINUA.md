@@ -4679,3 +4679,10 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - PR97 corrected code head `5d9a0a2430b60acfbbc68a923aaee4338bc177d4`, run `47605946501`: Kotlin/main + unit compilation SUCCESS; instrumentation IN_PROGRESS.
 - PR98 metadata regression head `89ad8db94e30e8096722a4a7093281c6d4bd49b3`, run `47606108588`: Kotlin/main + unit compilation SUCCESS; instrumentation IN_PROGRESS.
 - PR98 adds negative hash and negative declared-size tests ensuring invalid metadata creates no internal partial file. Both runs inherit the mTLS instrumented gate from PR89; do not treat compile success as full acceptance.
+
+
+## PBOX-6P — bundle público de identidade e store de peers — 06/12/2026
+- PR99 https://github.com/jabesguitar/Lyravoxen/pull/99, branch `feature/android-phonebox-pbox6p-peer-identity-bundle`, head `5c4d31d8dc0dc3f25ecdab425fe59fa31c736928`, run `47606433270` IN_PROGRESS.
+- PBOX1 codifica DER X.509 + SHA-256 em frame versionado limitado; parser valida magic/version/tamanho/DER canônico/fingerprint.
+- PhoneBoxPeerIdentityStore persiste somente certificado público e fingerprint em SharedPreferences app-private; add/remove exigem confirmação explícita; limite 32 peers.
+- Sem private key, PIN, token ou payload exportado. Esse bundle fornece o DER que createPinnedServerSocketFactory agora exige para anunciar issuer DN; pairing QR/UI ainda não existe.
