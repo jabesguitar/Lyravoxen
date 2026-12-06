@@ -3423,3 +3423,11 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - PR96 carrega a mesma correção de compatibilidade no commit `409ea0bd84507465ae2591a3d9e53bda7a848dab`; run `47604718430` IN_PROGRESS.
 - PR89 mTLS run `47604095818` continua com compile SUCCESS e instrumentação em execução; sem relatório final ainda.
 - PR92 stronger context-menu head `b0524a11bc2b9cff55be0af549d78fda1c4f04ed` run `47603894118` SUCCESS: 343/343, APK 17.814.104 bytes, SHA-256 `c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26`.
+
+
+## PBOX-6L — segundo estágio de diagnóstico mTLS — 06/12/2026
+- Run `47604095818` concluiu FAILURE após compile SUCCESS; 111 instrumentados, 1 falha no E2E mTLS; reports artifact `15968915972`; APK skipped.
+- Trace não secreto: primeiro TCP recebeu ECONNREFUSED enquanto listener ainda fazia bind; retry conectou. Server aceitou TCP, iniciou TLS com `needClientAuth=true`, selecionou certificado EC; depois falhou em leitura do socket. Cliente recebeu `connection closed`. Não houve evento de trust-manager do cliente nem de chooseClientAlias.
+- Isso delimita a falha ao avanço do handshake antes da validação do certificado servidor/seleção do certificado cliente; não comprova causa final.
+- Commit `062632b8bc688f775d65b62a0629364717d2fb1f` adiciona diagnóstico não secreto de getClientAliases/getServerAliases, cadeia/private key e contagem de accepted issuers.
+- Novo run `47604986549` QUEUED. Próxima ação: ler o trace ampliado para distinguir se Conscrypt enumera alias cliente, rejeita keyType ou encerra antes da seleção. Não alterar TLS 1.2/1.3, pinning, mTLS ou fail-closed.
