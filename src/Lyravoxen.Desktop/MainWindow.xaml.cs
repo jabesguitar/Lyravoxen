@@ -1594,6 +1594,7 @@ public partial class MainWindow : Window
                     {
                         CompositionKey = compositionKey,
                         ArrangementFingerprint = arrangementFingerprint,
+                        ArrangementSignature = _currentVideo?.ArrangementHash ?? "",
                         LyricsRevision = lyricsRevision,
                         EngineVersion = "whisper.net-1.9.1-token-timestamps",
                         ReferenceDescription = string.IsNullOrWhiteSpace(arrangementFingerprint)

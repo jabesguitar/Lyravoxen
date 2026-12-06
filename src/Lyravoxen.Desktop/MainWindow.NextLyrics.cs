@@ -229,6 +229,7 @@ public partial class MainWindow
 
             var compositionKey = localPreparation.CompositionKey;
             var candidates = localPreparation.Candidates;
+            var arrangementCandidates = localPreparation.ArrangementCandidates;
             var lyricsRevision = localPreparation.LyricsRevision;
             var exactValidated = localPreparation.ExactValidatedProfile;
 
@@ -271,17 +272,25 @@ public partial class MainWindow
                 return;
             }
 
+            var arrangementCandidateMessage = arrangementCandidates.Count > 0
+                ? arrangementCandidates.Count + " perfil(is) com assinatura harmônica semelhante, possivelmente em outro tom; revisão obrigatória."
+                : "";
             PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                arrangementCandidateMessage.Length > 0 ? arrangementCandidateMessage :
                 candidates.Count == 0 ? "Fingerprint local calculado; nenhum perfil exato encontrado." :
                 "Perfis candidatos encontrados, mas sem correspondência exata de gravação/letra.",
                 AiPreparationMode.Offline);
-            LiveAiPreparationStatusText.Text = candidates.Count == 0
-                ? "IA offline: fingerprint calculado; nenhum perfil salvo desta composição e gravação."
-                : "IA offline: " + candidates.Count +
-                  " perfil(is) candidato(s); nenhum corresponde exatamente à gravação e revisão da letra.";
-            AiPreparationStatusText.Text = "Biblioteca offline: " + (candidates.Count == 0
-                ? "nenhum perfil exato encontrado."
-                : candidates.Count + " perfil(is) candidato(s), aguardando correspondência exata.");
+            LiveAiPreparationStatusText.Text = arrangementCandidateMessage.Length > 0
+                ? "IA offline: " + arrangementCandidateMessage
+                : candidates.Count == 0
+                    ? "IA offline: fingerprint calculado; nenhum perfil salvo desta composição e gravação."
+                    : "IA offline: " + candidates.Count +
+                      " perfil(is) candidato(s); nenhum corresponde exatamente à gravação e revisão da letra.";
+            AiPreparationStatusText.Text = "Biblioteca offline: " + (arrangementCandidateMessage.Length > 0
+                ? arrangementCandidateMessage
+                : candidates.Count == 0
+                    ? "nenhum perfil exato encontrado."
+                    : candidates.Count + " perfil(is) candidato(s), aguardando correspondência exata.");
         }
         catch (Exception ex)
         {

@@ -755,17 +755,31 @@ try
         ProfileId = Guid.NewGuid().ToString("N"),
         CompositionKey = SyncProfileStore.BuildCompositionKey("Teste", "Artista", ""),
         ArrangementFingerprint = ensuredHash,
+        ArrangementSignature = fingerprintLibraryVideo.ArrangementHash,
         LyricsRevision = SyncProfileStore.ComputeLyricsRevision(fingerprintLibraryVideo.FullLyrics),
         Status = SyncProfileStatus.Validated,
         Confidence = 0.97,
         Words = new List<WordCue> { new() { StartSeconds = 0.2, EndSeconds = 0.6, Text = "Letra" } }
     };
     await SyncProfileStore.SaveAsync(localProfileDirectory, localValidatedProfile);
+    var transposedCandidateProfile = new SyncProfile
+    {
+        ProfileId = Guid.NewGuid().ToString("N"),
+        CompositionKey = localValidatedProfile.CompositionKey,
+        ArrangementFingerprint = "sha256:different-exact-recording",
+        ArrangementSignature = fingerprintLibraryVideo.ArrangementHash,
+        LyricsRevision = localValidatedProfile.LyricsRevision,
+        Status = SyncProfileStatus.NeedsReview,
+        Confidence = 0.91,
+        Words = new List<WordCue> { new() { StartSeconds = 0.3, EndSeconds = 0.7, Text = "Letra" } }
+    };
+    await SyncProfileStore.SaveAsync(localProfileDirectory, transposedCandidateProfile);
     var localCoordinator = new AiPreparationCoordinator(1);
     var localPreparation = await localCoordinator.PrepareLocalAudioAsync(
         fingerprintLibraryVideo, AiPreparationPriority.CurrentPlayback, localProfileDirectory);
     Check(localPreparation.AudioFingerprint == ensuredHash &&
           localPreparation.ExactValidatedProfile?.ProfileId == localValidatedProfile.ProfileId &&
+          localPreparation.ArrangementCandidates.Any(profile => profile.ProfileId == transposedCandidateProfile.ProfileId) &&
           localCoordinator.StatusFeed.Snapshot().Single().Stage == AiPreparationStage.Ready,
           "coordenador compartilhado: prepara áudio local e recupera perfil Validated exato");
 }

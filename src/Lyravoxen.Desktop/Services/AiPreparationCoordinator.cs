@@ -11,8 +11,9 @@ internal enum AiPreparationPriority { CurrentPlayback = 0, NextTrack = 10, Reque
 /// UI status events are raised from worker threads; subscribers must dispatch before touching controls.
 /// </summary>
 internal sealed record LocalAudioPreparationResult(
-    string AudioFingerprint, string CompositionKey, string LyricsRevision,
-    IReadOnlyList<SyncProfile> Candidates, SyncProfile? ExactValidatedProfile);
+    string AudioFingerprint, string ArrangementSignature, string CompositionKey, string LyricsRevision,
+    IReadOnlyList<SyncProfile> Candidates, IReadOnlyList<SyncProfile> ArrangementCandidates,
+    SyncProfile? ExactValidatedProfile);
 
 internal sealed class AiPreparationCoordinator
 {
@@ -173,6 +174,12 @@ internal sealed class AiPreparationCoordinator
                 ? Array.Empty<SyncProfile>()
                 : await SyncProfileStore.FindCandidatesAsync(directory, compositionKey, cancellationToken)
                     .ConfigureAwait(false);
+            var arrangementCandidates = string.IsNullOrWhiteSpace(video.ArrangementHash)
+                ? Array.Empty<SyncProfile>()
+                : candidates.Where(profile =>
+                    string.Equals(profile.ArrangementSignature, video.ArrangementHash, StringComparison.Ordinal) &&
+                    !string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal))
+                    .ToArray();
             var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
             SyncProfile? exact = null;
             if (compositionKey.Length > 0 && !string.IsNullOrWhiteSpace(fingerprint) &&
@@ -186,10 +193,12 @@ internal sealed class AiPreparationCoordinator
             PublishStatus(identity, AiPreparationMode.Offline,
                 exact is null ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
                 exact is null
-                    ? candidates.Count == 0 ? "Nenhum perfil local exato encontrado." : "Há perfis candidatos, mas nenhum corresponde exatamente ao áudio e à letra."
+                    ? arrangementCandidates.Count > 0
+                        ? $"{arrangementCandidates.Count} perfil(is) de arranjo semelhante encontrados; exigem revisão manual."
+                        : candidates.Count == 0 ? "Nenhum perfil local exato encontrado." : "Há perfis candidatos, mas nenhum corresponde exatamente ao áudio e à letra."
                     : "Perfil Validated exato encontrado para o áudio local.",
                 priority);
-            return new LocalAudioPreparationResult(fingerprint, compositionKey, lyricsRevision, candidates, exact);
+            return new LocalAudioPreparationResult(fingerprint, video.ArrangementHash, compositionKey, lyricsRevision, candidates, arrangementCandidates, exact);
         }
         catch (Exception ex)
         {
