@@ -80,4 +80,32 @@ class PhoneBoxAndroidKeyStoreIdentityInstrumentedTest {
         }
         assertNotNull(identity.fingerprint)
     }
+
+    @Test fun serverTrustManagerAdvertisesOnlyThePinnedClientCertificateIssuer() {
+        val clientAlias = "test.phonebox.client.issuer"
+        val otherAlias = "test.phonebox.client.other"
+        try {
+            val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
+            val client = provider.loadOrCreateIdentity(clientAlias)
+            val other = provider.loadOrCreateIdentity(otherAlias)
+            val trust = PhoneBoxPinnedClientTrustManager(client.fingerprint, client.certificate)
+            val issuers = trust.acceptedIssuers
+            assertEquals(1, issuers.size)
+            assertEquals(client.certificate.subjectX500Principal, issuers.single().subjectX500Principal)
+            assertTrue(PhoneBoxTlsPolicy.matchesFingerprint(issuers.single().encoded, client.fingerprint))
+            try {
+                PhoneBoxPinnedClientTrustManager(other.fingerprint, client.certificate)
+                fail("Expected a client certificate/pin mismatch to be rejected")
+            } catch (_: IllegalArgumentException) {
+                assertTrue(true)
+            }
+        } finally {
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                if (containsAlias(clientAlias)) deleteEntry(clientAlias)
+                if (containsAlias(otherAlias)) deleteEntry(otherAlias)
+            }
+        }
+    }
+
 }
