@@ -54,3 +54,32 @@ python tools/whisperx-aligner/evaluate_alignment.py evaluation.json --output rep
 ```
 
 Os argumentos de recurso são opcionais; omita-os se não foram medidos. Nunca preencha zeros para métricas ausentes.
+
+## Execução em lote das gravações autorizadas
+
+Crie localmente um \`manifest.json\` fora do repositório, com caminhos relativos ao próprio manifesto:
+
+\`\`\`json
+{
+  "cases": [
+    {"id":"faixa_01","audio":"audio/faixa_01.wav","lyrics_file":"lyrics/faixa_01.txt"},
+    {"id":"faixa_02","audio":"audio/faixa_02.wav","lyrics_file":"lyrics/faixa_02.txt"},
+    {"id":"faixa_03","audio":"audio/faixa_03.wav","lyrics_file":"lyrics/faixa_03.txt"}
+  ]
+}
+\`\`\`
+
+Execute duas vezes cada gravação, sempre offline, com a ferramenta do repositório:
+
+\`\`\`powershell
+$root = "$env:LOCALAPPDATA\\Lyravoxen"
+$python = "$root\\whisperx-env\\Scripts\\python.exe"
+python tools/whisperx-aligner/run_validation_batch.py \`
+  --manifest "D:\\LyravoxenValidation\\manifest.json" \`
+  --python $python \`
+  --model-dir "$root\\WhisperXModels" \`
+  --output-dir "D:\\LyravoxenValidation\\results" \`
+  --runs-per-case 2
+\`\`\`
+
+Cada execução gera \`worker_response.json\` e \`predicted_words.csv\` com timestamps e camada lead. Preencha manualmente \`section_id\` e \`occurrence_id\` para refrões repetidos; anote backing vocals/ad-libs como camadas separadas. Depois converta o CSV junto da referência manual com \`annotations_to_json.py\` e rode \`evaluate_alignment.py\`. Saídas contêm palavras derivadas da gravação/letra: mantenha tudo fora do Git.
