@@ -334,3 +334,51 @@ Run `47684066288` finalizou `completed / success`: Restore, Windows publish, tes
 HEAD de código corretivo validado: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`. Commits posteriores de documentação preservam o resultado; o commit de estilo `6fd9edc7386c836cc3a431398cf6200513f4c69d` só normaliza indentação do campo de limite. Consultar sempre o HEAD real da branch antes do próximo lote.
 
 Percentual de sincronização IA: **87/100**, com pesos em `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Não elevar percentual por simples CI verde; atribuir pontos apenas a capacidades implementadas e validadas conforme a tabela.
+
+
+## Comando de retomada — próxima conversa (2026-12-06)
+
+Copie e cole integralmente:
+
+```text
+CONTINUE LYRAVOXEN AI LYRICS SYNC ENGINE A PARTIR DO ESTADO REAL NO GITHUB. NÃO RECOMECE.
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch exclusiva: feature/ai-lyrics-sync-engine
+Último CI validado: Windows build #1739 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47684066288 — completed/success (publish, testes, ZIP portátil, executável, instalador Inno Setup e uploads).
+Commit corretivo validado: ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe.
+Último commit de estilo: 6fd9edc7386c836cc3a431398cf6200513f4c69d.
+Último commit de histórico: ec26664b0d63b5b3568894a8735e10295e1fedcf.
+
+REGRAS OBRIGATÓRIAS:
+- Trabalhar exclusivamente na branch feature/ai-lyrics-sync-engine.
+- Não alterar main, não fazer merge e não tocar no escopo Android/APK nesta frente.
+- Antes de editar, consultar: docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md, docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md, docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md, docs/AI_LYRICS_SYNC_ENGINE_SPEC.md, docs/AI_AUTOMATIC_PREPARATION_QUICK_GUIDE.md e docs/AI_LYRICS_SYNC_ENGINE_MANUAL_ACCEPTANCE.md.
+- Conferir HEAD, status da branch, workflows e artefatos atuais; não assumir que SHAs antigos ainda são HEAD.
+- Não remover testes para fazer CI passar. Corrigir a causa e manter regressões.
+- Atualizar handoff, progresso, checklist e HISTORICO_LYRAVOXEN_8.md ao final de cada lote/conversa.
+- Exibir o percentual ponderado por evidência real. Não somar progresso por commits, documentação ou CI verde sem novo requisito funcional validado.
+
+ESTADO ATUAL:
+- Sincronismo IA: 87/100; 13 pontos restantes. O checklist ponderado é a única fonte do percentual.
+- CI #1735–#1738 diagnosticados e resolvidos; #1739 passou completamente, inclusive retenção de 200 estados, Test cue timeline, ZIP portátil, executável e instalador.
+- Próxima execução: avançar nos pontos funcionais restantes em lotes maiores sem abrir mão de testes. Priorizar true music-aware forced alignment, identidade completa de arranjo/tempo e variantes de gravação, segurança de perfis externos/YouTube, projeção palavra a palavra no Holyrics e teste físico Windows. Consultar pesos e limites exatos na checklist antes de implementar.
+- Aceite manual em PC real/projeção continua pendente; não declarar 100% sem o aceite exigido.
+
+REQUISITO NOVO PARA LETRAS:
+- Priorizar Português brasileiro (pt-BR) na descoberta e comparação de versões, desde que corresponda à gravação e tenha sincronismo confiável.
+- Preservar letra original, idioma, versão e metadados; não traduzir silenciosamente; expor escolha manual.
+- Identidade da gravação e precisão temporal têm prioridade sobre idioma isoladamente.
+
+ROADMAP FUTURO REGISTRADO (NÃO IMPLEMENTAR MISTURADO COM A ESTABILIZAÇÃO ATUAL):
+- Independência do Holyrics/Rolyrics com adaptadores próprios de projeção, controle, acervo de letras e conteúdo.
+- Catálogo bíblico modular/offline, com versões evangélicas e desejadas apenas após validação de licença/autorização e proveniência.
+- Aba Utilitários com Imagens, Vídeos, Slides/Apresentações e Sorteios.
+- Aba Temas com fundos independentes de imagens e animações para Letras, Bíblia e Sorteios.
+- Importação/exportação segura entre celular e PC, preservando biblioteca, letras, sincronismos, temas, slides e metadados.
+- Acervo próprio para depósito/ingestão de letras com idioma, versão, artista, gravação, origem e termos de uso.
+- Pesquisar tecnologias e repositórios open source por maturidade, atividade, licença, compatibilidade, custo zero e desempenho CPU-first. Repositório público não significa licença para redistribuir texto bíblico.
+
+META DESTA PRÓXIMA CONVERSA:
+Continuar a partir dos 87%, corrigir/implementar capacidades reais dos 13 pontos restantes, trabalhar em lotes grandes e independentes, rodar CI após cada conjunto coerente e atualizar percentual apenas com evidência. Não repetir os lotes já concluídos nem a correção do feed de status.
+```
