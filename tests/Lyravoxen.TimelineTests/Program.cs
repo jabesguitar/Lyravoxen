@@ -1777,6 +1777,7 @@ try
     var pythonExecutable = (await pythonPathOutputTask).Trim();
     var batchModelDir = Path.Combine(evaluationRoot, "batch-model");
     var batchManifest = Path.Combine(evaluationRoot, "manifest.json");
+    var environmentManifest = Path.Combine(evaluationRoot, "environment-manifest.json");
     var fakeWorker = Path.Combine(evaluationRoot, "fake_worker.py");
     var batchOutputDir = Path.Combine(evaluationRoot, "batch-results");
     Directory.CreateDirectory(batchModelDir);
@@ -1796,6 +1797,13 @@ try
             "Aleluia Senhor");
     }
     await File.WriteAllTextAsync(batchManifest, JsonSerializer.Serialize(new { cases = batchCases }));
+    await File.WriteAllTextAsync(environmentManifest, JsonSerializer.Serialize(new
+    {
+        status = "verified_offline",
+        offline = true,
+        language = "pt",
+        alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
+    }));
     await File.WriteAllTextAsync(fakeWorker, """
     import json,sys
     request=json.load(sys.stdin)
@@ -1822,6 +1830,8 @@ try
     batchRunStart.ArgumentList.Add(pythonExecutable);
     batchRunStart.ArgumentList.Add("--model-dir");
     batchRunStart.ArgumentList.Add(batchModelDir);
+    batchRunStart.ArgumentList.Add("--environment-manifest");
+    batchRunStart.ArgumentList.Add(environmentManifest);
     batchRunStart.ArgumentList.Add("--worker");
     batchRunStart.ArgumentList.Add(fakeWorker);
     batchRunStart.ArgumentList.Add("--output-dir");
@@ -1845,6 +1855,7 @@ try
           File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_02", "predicted_words.csv")) &&
           File.Exists(Path.Combine(batchOutputDir, "fixture_03", "run_02", "predicted_words.csv")) &&
           batchRunOutput.Contains("\"case_count\": 3", StringComparison.Ordinal) &&
+          batchRunOutput.Contains("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", StringComparison.Ordinal) &&
           batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal) &&
           batchRunOutput.Contains("lyrics_sha256", StringComparison.Ordinal),
           "WhisperX batch runner repeats a local case and records SHA-256/CSV outputs; " + batchRunError);
