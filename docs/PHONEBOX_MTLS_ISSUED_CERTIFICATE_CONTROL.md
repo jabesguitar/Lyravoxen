@@ -23,3 +23,10 @@ BouncyCastle 1.87 is an androidTestImplementation dependency only; it is exclude
 
 ## Validation
 PR #113 is draft. Exact-head CI, XML and APK are pending. No production code or TLS policy is changed in this diagnostic PR.
+
+
+## First CI attempt — packaging-only failure — 2026-12-06
+- Run 47612806123 compiled all Kotlin/resources/unit tests successfully, but instrumentation did not start: `:app:mergeDebugAndroidTestJavaResource` failed because BouncyCastle's bcpkix, bcutil and bcprov jars each contain `META-INF/LICENSE.md`.
+- This is a test-APK resource merge conflict, not a TLS test failure. No instrumented result was produced and no APK was generated.
+- Follow-up commit bfb5d2af295c6ac96e190994b0c395083b29f72a adds packaging excludes for duplicate LICENSE/NOTICE metadata. BouncyCastle remains androidTestImplementation only; no production runtime dependency is added.
+- Await exact-head rerun before interpreting certificate replacement or TLS behavior.
