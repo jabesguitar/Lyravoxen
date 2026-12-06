@@ -80,3 +80,11 @@ No início de toda retomada, consultar HEAD real, CI e: RETOMADA_ATUAL.md, MEMOR
 ## CI #1905 — correção mais recente do teste CLI
 
 Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco que testa JSON malformado. Run #1905 / `47690228901` iniciado; confirmar resultado final em nova consulta. Não substituir a evidência verde #1889, que valida o commit anterior sem o bloco de JSON inválido adicional.
+
+## Verificação local do avaliador e preparação de modelo pt (2026-12-06)
+
+- `tools/whisperx-aligner/evaluate_alignment.py` foi executado localmente com fixture sintética: PASS; 2 pareadas, 1 omitida, 0 extras, mediana 70 ms e P95 74,5 ms. Esses valores são artificiais e não medem música nem WhisperX.
+- Foram rejeitadas seis entradas inválidas com exit code 2: tolerâncias -1/NaN/Infinity, raiz JSON array, elemento null e timestamp não numérico.
+- O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` detalha Python 3.11, PyTorch CPU, WhisperX, FFmpeg, cache explícito do modelo `pt` e execução offline. O hook WhisperX é para áudio local; streams YouTube sem arquivo local continuam no caminho ASR/marcação.
+- CI #1905 / Run `47690228901` passou Build e estava em Test cue timeline na última consulta; confirmar resultado terminal.
+- A checklist continua em 92/100: 6 pontos musicais dependem de gravações autorizadas e referência manual independente; 2 pontos dependem de aceite físico.
