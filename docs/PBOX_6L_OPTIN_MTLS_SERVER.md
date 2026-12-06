@@ -63,3 +63,10 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - Both `PhoneBoxAndroidKeyStoreIdentityInstrumentedTest.identityIsGeneratedReusedAndPrivateKeyIsNotExportable` and `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` PASS. This confirms non-exportable AndroidKeyStore key permissions (DIGEST_NONE + SHA256, NONEwithECDSA sign/verify) and the real pinned mTLS + SAF receive E2E in the same Android 15 emulator run.
 - APK artifact `15989156306`; app-debug.apk 17,863,255 bytes; SHA-256 `613e22fda0d6d3ab6376ef3f470666077665f07905d88d85a1ae5d89e93d316e`.
 - This is the current corrected test-source gate. Android 6/API23 compatibility is a separate PR121 gate and physical OEM validation remains pending.
+
+
+## Latest docs-head revalidation — 2026-12-06
+- Run `47653193202` SUCCESS; 302 unit +112 instrumented =414/414, zero failures/errors/skipped.
+- Both AndroidKeyStore identity (non-exportable key, DIGEST_NONE/SHA256, NONEwithECDSA) and pinned mTLS + SAF receive E2E pass again.
+- APK artifact `15989871077`; app-debug.apk 17,863,256 bytes; SHA-256 `b41fa8369c7e93a956020533be74f214ab132961c5016b41ca4afbbe85a1dd11`.
+- Confirms no source regression in the docs descendant; API23 and physical OEM QA remain separate.
