@@ -210,6 +210,14 @@
         <StackPanel Margin="4,4,4,14">
          <TextBlock Text="CENTRAL INTELIGENTE DE MÚSICAS" Foreground="{StaticResource Accent}" FontSize="19" FontWeight="Bold"/>
          <TextBlock Text="A IA pode reconhecer, pesquisar, preparar e reutilizar sincronizações. O modo local prioriza seus arquivos e modelos instalados; o modo online amplia a pesquisa quando houver internet." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <TextBlock Text="MODO DE PREPARAÇÃO:" Foreground="{StaticResource TextMuted}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <ComboBox x:Name="AiPreparationModeBox" Width="245" SelectedIndex="1" SelectionChanged="AiPreparationMode_Changed">
+           <ComboBoxItem Content="Offline — somente dados locais"/>
+           <ComboBoxItem Content="Híbrido — local primeiro, online se faltar"/>
+           <ComboBoxItem Content="Online — permite pesquisa externa"/>
+          </ComboBox>
+         </StackPanel>
         </StackPanel>
         <Grid Grid.Row="1" Margin="0,0,0,12">
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
