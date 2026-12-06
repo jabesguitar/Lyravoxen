@@ -116,6 +116,34 @@ public partial class MainWindow
         }
     }
 
+    private async void QueueLocalProfileDiscovery(LibraryVideo video)
+    {
+        var track = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+        var compositionKey = SyncProfileStore.BuildCompositionKey(track, video.Artist, video.Composer);
+        if (compositionKey.Length == 0) return;
+
+        try
+        {
+            var candidates = await SyncProfileStore.FindCandidatesAsync(
+                SyncProfileStore.DefaultDirectory, compositionKey);
+            if (!ReferenceEquals(_currentVideo, video) &&
+                !string.Equals(_currentVideo?.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            LiveAiPreparationStatusText.Text = candidates.Count == 0
+                ? "IA offline: nenhum perfil salvo desta composição; as letras/tempos já cadastrados continuam disponíveis."
+                : "IA offline: encontrados " + candidates.Count +
+                  " perfil(is) candidato(s). A identidade do arranjo precisa ser confirmada antes de aplicar tempos.";
+            AiPreparationStatusText.Text = "Biblioteca offline: " + (candidates.Count == 0
+                ? "nenhum perfil de sincronização local encontrado."
+                : candidates.Count + " perfil(is) candidato(s) encontrado(s); aguardando identificação do arranjo.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("[IA offline] Falha ao procurar perfis para áudio local.", ex);
+        }
+    }
+
     private string PreparationStateText(string videoId)
     {
         if (!_aiPreparation.TryGetStatus(videoId, out var running, out var priority))
