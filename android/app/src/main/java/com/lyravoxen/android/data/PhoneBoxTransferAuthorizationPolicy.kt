@@ -30,6 +30,7 @@ internal enum class PhoneBoxTransferRejection {
     CONSENT_REQUIRED,
     TLS_12_OR_NEWER_REQUIRED,
     MUTUAL_TLS_CLIENT_CERT_REQUIRED,
+    PEER_CERTIFICATE_REQUIRED,
     PEER_FINGERPRINT_MISMATCH,
     SAF_TREE_REQUIRED,
     INVALID_FILE_METADATA,
@@ -60,6 +61,10 @@ internal object PhoneBoxTransferAuthorizationPolicy {
 
         if (!peer.clientCertificatePresented) {
             return reject(PhoneBoxTransferRejection.MUTUAL_TLS_CLIENT_CERT_REQUIRED)
+        }
+
+        if (peer.peerCertificateDer.isEmpty()) {
+            return reject(PhoneBoxTransferRejection.PEER_CERTIFICATE_REQUIRED)
         }
 
         if (!PhoneBoxTlsPolicy.matchesFingerprint(peer.peerCertificateDer, peer.expectedPeerFingerprint)) {
