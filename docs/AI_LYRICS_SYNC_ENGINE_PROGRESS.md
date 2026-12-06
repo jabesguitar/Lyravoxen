@@ -693,3 +693,15 @@ Após correção do limite de retenção: build #1738 ainda falhou na asserção
 ## CI #1739 — resultado parcial verificado (2026-12-06)
 
 Run `47684066288` / commit corretivo `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`: Restore, Windows Build, Test cue timeline e Package portable ZIP passaram. Upload Windows build e upload ZIP também concluíram. Inno Setup instalou; Build Windows installer continuava em execução no último polling. Não há confirmação de conclusão/artefato do instalador neste registro. Checklist segue **87%**.
+
+
+## Resultado final — Windows CI #1739 (2026-12-06)
+
+- Run ID: `47684066288`; estado final: **completed / success**.
+- Windows restore e publish/build: passaram.
+- `Test cue timeline`: passou integralmente, incluindo retenção de 200 estados e demais regressões da timeline.
+- Pacote portátil ZIP: gerado e enviado.
+- Executável Windows: upload concluído.
+- Inno Setup: instalação, compilação do instalador e upload concluídos.
+- Percentual ponderado permanece **87/100**, pois este lote corrigiu regressão e recuperou a validação/empacotamento; não implementou novo item de capacidade da checklist.
+- Próxima etapa: avançar nos pontos funcionais restantes com os testes protegendo o estado estável. O aceite físico do PC/projeção ainda requer validação do usuário.
