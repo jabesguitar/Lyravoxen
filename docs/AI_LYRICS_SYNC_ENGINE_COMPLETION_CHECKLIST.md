@@ -340,3 +340,11 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Corrigido em `801853ab059d848566e6ed19fc91817964143f27`: grupos sem palavras pareadas agora recebem arrays vazios e métricas null, mantendo extras visíveis sem interromper o relatório.
 - O cenário de regressão é o teste do refrão repetido com backing-only group; CI #2128 / Run `47694615848` valida a correção, ainda em preparação/checkout na última leitura.
 - Nenhuma gravação real processada; 92/100.
+
+## CI #2128 — drift por grupo corrigido e validado
+
+- Run `47694615848`, SHA `801853ab059d848566e6ed19fc91817964143f27`: Build e Test cue timeline passaram, incluindo grupo backing-only sem correspondência e cálculo de drift null para grupos vazios.
+- ZIP portátil e uploads app/ZIP concluídos; Inno Setup estava sendo instalado na última consulta.
+- Artefatos parciais: app x64 ID `16006233132`, ZIP portátil ID `16006447318`; installer ainda não havia sido gerado nessa leitura.
+- CI #2135 / Run `47694689019` está validando a atualização de fingerprint exato dos bytes da letra e alterações documentais subsequentes.
+- Nenhuma gravação real foi processada; checklist permanece 92/100.
