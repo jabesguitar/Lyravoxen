@@ -1634,3 +1634,11 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 ### Integridade de main — segunda reversão preventiva
 - Durante a criação da PR109, o documento docs/PHONEBOX_MTLS_SOFTWARE_KEY_CONTROL.md foi criado temporariamente em main por uma chamada create_file sem branch explícito; foi removido imediatamente pelo commit af1707305fc6851628fcf070f5a19b26b2471134.
 - Verificação posterior confirmou o caminho ausente em main; o documento está na branch PR109. Nenhum arquivo preexistente foi editado. Somado ao incidente PR103 já registrado, main teve apenas adições temporárias e remoções de reversão; a árvore de arquivos está restaurada. Não resetar nem reescrever main.
+
+
+## PR105 PBOX-6Q — UI de arquivos validada — 06/12/2026
+- Head d16a96ad3985fc161d611f94f6e6022ce356e8fa, run 47609171410 SUCCESS.
+- XML artifact 15970912570: 322 unit +114 instrumented =436/436, zero failures/errors/skipped.
+- O novo teste Compose internalFileCanBeRenamedAndDeletedOnlyAfterExplicitConfirmation passou: renomeação só após confirmação; exclusão só após confirmação explícita.
+- APK artifact 15970229349; app-debug.apk 17.928.788 bytes; SHA-256 63b4106c9e028006b195b63848d78ba5d93b866e3bcec67545205aee5bfffa21.
+- PR104 base 435/435 e PR105 acrescenta a regressão UI 436/436. Ainda não prova receive real; o receiver PBOX-6O precisa gravar no root filesDir/phonebox.
