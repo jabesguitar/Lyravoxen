@@ -158,3 +158,10 @@ Os **6 pontos restantes** dentro da categoria Sung-word alignment dependem de ex
 ## Lote 32 — validação defensiva do avaliador (2026-12-06)
 
 O avaliador rejeita elementos de referência/previsão malformados, timestamps não numéricos/não finitos, root/resources inválidos e tolerância negativa/não finita. CLI smoke test com fixture sintética passou, incluindo caminhos inválidos (exit code 2). Essa validação da ferramenta não acrescenta pontos funcionais nem substitui o teste com gravações reais; o total fica 92/100 até evidência musical e física.
+
+
+## Atualização Lote 33 — integração CI do avaliador
+- Teste CLI Python integrado à suíte TimelineTests e cópia do script para output de testes.
+- Verificações sintéticas de métricas e rejeição de tolerância inválida.
+- CI #1880 / Run `47689793580` ainda in_progress na última leitura; conferir conclusão depois.
+- Sem avanço ponderado, continua 92/100.
