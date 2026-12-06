@@ -1309,3 +1309,30 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 - APK artifact 15968577239; app-debug.apk 17.879.641 bytes; SHA-256 8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e.
 - PR94 body atualizado com o resultado. É teste instrumentado em emulador; SAF provider físico SD/USB ainda pendente. PR draft, sem merge.
 - Não há peso funcional pré-registrado no ledger para esta cobertura de segurança; global permanece 62,25%.
+
+
+## EXECUÇÃO CONTINUADA — 06/12/2026 — PhoneBox storage/SAF gates verdes; PBOX-6M sender aberto
+
+### Gates novos auditados por XML e APK
+- PR86 PBOX-6J, head `2ae94fb0accd206a714efc8a01862ed8ca4f8ed3`, run `47603507398`: SUCCESS; 296 unit +106 instrumented =402/402, zero failures/errors/skipped. APK artifact `15967494909`; app-debug.apk 17.846.863 bytes; SHA-256 `2db7dbf1daaa38d570efca7ffe6bbe0047bee967fc419198f60d2559ad3dacf0`.
+- PR93 ANDROID-INTEGRATION-8: code SHA `d29efccbcc5af310407d01984b093fa7e7660311` run `47603017148` SUCCESS; documentation-only head `790f45498e650657b1b887023349dbf4e77de467` run `47603701671` SUCCESS. Latest XMLs 315 unit +111 instrumented =426/426, zero failures/errors/skipped. APK artifact `15968453241`; app-debug.apk 17.879.640 bytes; SHA-256 `77287dd5ce4557d79caf528d0616e143024b4ca182e71785ae2f68e597a818e2`.
+- PR94 PHONEBOX-SAF-1, head `f8b16f3852fdd870668404e453a3386888c97cdb`, run `47603417441`: SUCCESS; 315 unit +112 instrumented =427/427, zero failures/errors/skipped. Invalid document URI is rejected without persisting it as a tree; internal-only state remains intact. APK artifact `15968577239`; app-debug.apk 17.879.641 bytes; SHA-256 `8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e`.
+
+### Frentes ainda em execução
+- PR89 PBOX-6L diagnostic head `281b9ca3b79f9b9b68036a391aae3b9ebfc93a1c`, run `47604095818`: compile SUCCESS; secondary-display instrumentation still IN_PROGRESS. Previous trace run `47603178006` failed the mTLS E2E; server alias selected, but no client key-selection or trust callback was observed before EOF. New trace records TCP connect/accept, enabled protocols, mutual-auth flags and handshake progression. Do not claim mTLS fixed until the E2E is green.
+- PR92 DeX context-menu stronger assertion head `b0524a11bc2b9cff55be0af549d78fda1c4f04ed`, run `47603894118`: compile SUCCESS; instrumentation still IN_PROGRESS. The earlier 343/343 run validates only code SHA `66efcfb`, not this stronger visible-action/callback test.
+- PR95 PBOX-6M sender/receipt, branch `feature/android-phonebox-pbox6m-sender-receipt`, head `b0ee32ceb0ca879d1623901fcf2888eb0afb7142`, run `47604536659`: IN_PROGRESS. Adds bounded PBRX receipt, sender preflight size/hash before network, TLS/pin checks, exact declared-byte stream and Delivered only after a positive receipt bound to the transfer ID. Receiver sends a receipt only after SAF promotion or a bounded negative result. Sender currently accepts an app-private staged File; SAF InputStream staging and user UI are still separate.
+
+### Segurança e integração
+- PR95 is stacked on PR89; its end-to-end mTLS acceptance is blocked until PR89 handshake passes. Unit/compile results must be reported separately from the E2E gate.
+- No trust-all, cleartext fallback, TLS downgrade, wildcard listener, automatic listener, root/Shizuku, source deletion, main or Windows changes.
+- Physical SD/USB provider, Wi-Fi/Ethernet, USB tether, HDMI/USB-C, DisplayLink and physical mouse/keyboard QA remain outstanding.
+
+### Métrica
+- Global official remains **62,25%**. These PR86/93/94/95 deliverables have no new pre-registered functional weight identified in the official ledger; CI/test counts/APKs alone do not change the percentage. The user's 90% target remains active, but must be supported by the approved weighted checklist and acceptance gates.
+
+### Próxima sequência
+1. Finish PR89 run `47604095818`; inspect the full non-secret trace and isolate the first missing handshake progression event.
+2. Finish PR92 run `47603894118`; audit XML/APK for the stronger context-menu action.
+3. Finish PR95 run `47604536659`; fix compile/unit failures if any, then audit XML/APK; only after PR89 mTLS green add integrated sender→receiver instrumented acceptance.
+4. Keep all PRs draft and unmerged; update this ledger only when a pre-registered weighted functional item and its complete gate are satisfied.
