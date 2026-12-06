@@ -46,3 +46,9 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 - Exporter now checks the cooperative cancellation signal once more after EOF and immediately before SAF staging promotion. This closes the narrow race where the user cancels after the final read but before rename/publish.
 - New unit test `cancellationAfterEndOfStreamStillPreventsSafPromotion` asserts Cancelled outcome, no promoted destination, and original source bytes unchanged.
 - Code commits `087b73b90caa8a77539b8691524bbb6f9e2a263a` and `5b0eed33bb07598ee0d6213e270ab052268d37f7`; exact-head CI pending.
+
+
+## Explicit export phases — 2026-12-06
+- Progress panel now distinguishes `Verificando integridade` (SHA-256 preflight, before copy progress starts) from `Copiando` (live byte/percent progress). This avoids presenting a large-file preflight as a stalled 0% copy.
+- Added Compose instrumented test for the preflight label and initial byte state; existing progress/cancel/clamp tests updated with the explicit phase parameter.
+- Code commits `b54d71cff7b4e1207558cbb1ceb4ddfafaeffc6a` and `fd5ce45d842526f42b18bbaea4399dade2e456ef`; exact-head CI pending.
