@@ -3377,3 +3377,7 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - Run #643 / 47591687128 on intermediate SHA edebf2ff3f6375dacbd3dc2e065e2762ab02a2e7 repeated a missing-onClick compile error in the Apps launcher callsite.
 - Fix commit 5ee3ba1f5dbf35f543df175fb252c6784b87950b synchronizes ExternalDesktopController.kt from current PR61 branch into PR63, aligning the taskbar callback contract and explicit onClick handling. This is a source compatibility fix; not yet CI-validated.
 - PR63 current HEAD must be validated by a fresh run. Do not credit the failed #642/#643 attempts; do not claim tests or APK.
+## Follow-up compile fix — rail callback contract — 06/12/2026
+- Inspection of #643 logs found a concrete remaining callsite issue: the Apps launcher used trailing-lambda syntax after DesktopRailItem gained optional onFocusChanged/onContextMenu parameters. Kotlin bound the trailing lambda to the last parameter, leaving onClick unset.
+- Applied explicit `onClick = { ... }` to the Apps launcher in both PR61 and PR63 source branches. PR61 commit: b4eab550f531de5de5ae53a3b433636f5e1df488. PR63 commit: 665c7cb2f2e56682a766eaeaa0e9dba2b212a3dc.
+- All other workspace callsites already pass onClick by name. This addresses the specific #643 compile error, but both new HEADs still require a fresh Actions run; no green gate, APK or test result is claimed.
