@@ -15,6 +15,7 @@ public static class LocalAudioFingerprintService
 {
     private const int FingerprintSampleRate = 11025;
     private const int ReadBufferSamples = 8192;
+    private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
     public static bool IsCacheValid(string audioPath, string? fingerprint, long cachedLength, long cachedLastWriteUtcTicks)
     {
@@ -23,13 +24,23 @@ public static class LocalAudioFingerprintService
         return info.Length == cachedLength && info.LastWriteTimeUtc.Ticks == cachedLastWriteUtcTicks;
     }
 
-    public static Task<MusicFingerprint> CreateAsync(
+    public static async Task<MusicFingerprint> CreateAsync(
         string audioPath, string trackTitle = "", string artist = "", string composer = "",
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(audioPath);
         if (!File.Exists(audioPath)) throw new FileNotFoundException("Arquivo de áudio não encontrado.", audioPath);
-        return Task.Run(() => Create(audioPath, trackTitle, artist, composer, cancellationToken), cancellationToken);
+        await FingerprintGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(
+                () => Create(audioPath, trackTitle, artist, composer, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            FingerprintGate.Release();
+        }
     }
 
     private static MusicFingerprint Create(
