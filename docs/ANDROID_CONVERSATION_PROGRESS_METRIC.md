@@ -1201,3 +1201,24 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - PR68 DEX-SHELL-3E #676 / run_id 47593622429 / SHA 77b8707d897ee05bd8fc82e08d932656646769e0: SUCCESS. Unit 237/237 + instrumentation 107/107 = 344/344; failures=0, errors=0, skipped=0. Secondary pointer press/release invokes context-menu callback. APK size 17,814,102 bytes; SHA-256 b397797c8dcf8b396994e0a568298f45c21ba1489f2892011d6ad21b7ba387a6.
 - PR70 DEX-SHELL-3F #677 / run_id 47593625459 / SHA 598fbe2c3a5b039459697cb6c885ff442e3bffbd: SUCCESS. Unit 237/237 + instrumentation 108/108 = 345/345; failures=0, errors=0, skipped=0. Focus transfer emits focus-loss callback; primary and secondary pointer behavior remains distinct. APK size 17,814,100 bytes; SHA-256 56672718d46b8d7d738899a3c5db98eaafa9063abc1666e59fbd4b56fd504521.
 - PR75's consolidated tests cover pending/active handoff, display ID reuse, migration, stale close, invalid IDs, dismissal and late-open callback rejection. These are emulator + unit results; physical HDMI/USB-C reconnection remains untested.
+
+## Checkpoint de gates completos — PR64/69/77/78/79/80 — 06/12/2026 BRT
+
+### Evidência extraída dos XMLs e APKs internos
+- PR64 DEX-SHELL-3C, run #688 / 47594527722 / branch SHA `cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681`: unit 237/237 + instrumentação secundária 105/105 = 342/342; failures=0, errors=0, skipped=0. APK interno `app-debug.apk`: 17.814.103 bytes; SHA-256 `fe94ebbc29539696446b167988d1a3440d3f0e33cfa7b64a21bafa79962ad938`.
+- PR69 PBOX-6C-C harden opt-in receiver, run #683 / 47594171812 / SHA `83c3ecc63782cb2531df74f3efc9ffdecfdb676b`: unit 230/230 + instrumentação 114/114 =344/344; zero failures/errors/skips. APK 17.830.486 bytes; SHA-256 `d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698`.
+- PR77 PBOX-6C-E staging integrity verifier, run #680 / 47594065201 / SHA `83f1ae1042c24d03bdc145b288ec063685751dfc`: unit 239/239 + instrumentação 114/114 =353/353; zero failures/errors/skips. APK 17.830.489 bytes; SHA-256 `1191fd6d1eafbeb60462ffa974ee3255149c143cf3855486fb5ad61701f0a144`.
+- PR78 integration foundation, run #689 / 47594883886 / SHA `c78c3997f2506b10624bbe220ad6bf9408bf3f88`: unit 250/250 + instrumentação 106/106 =356/356; zero failures/errors/skips. APK 17.830.485 bytes; SHA-256 `d30a255a6ddc884cf190a6416dbd5e3d32a943ebfbb60187d126fcae588298d5`.
+- PR79 PBOX-5C SAF staging export, run #691 / 47595139848 / SHA `d6ff4ec138debb2184bf21405a4bccc747e9bb7e`: unit 244/244 + instrumentação 114/114 =358/358; zero failures/errors/skips. APK 17.830.482 bytes; SHA-256 `ffbf20d41765f9a960be1c5064657868e779f4192c8f7fa223c1dd16ec05cc9e`.
+- PR80 ANDROID-INTEGRATION-2, run #694 / 47595320541 / SHA `51b49bccd8bd7f45252e1365c9306c3da6954733`: unit 255/255 + instrumentação 106/106 =361/361; zero failures/errors/skips. APK 17.830.488 bytes; SHA-256 `f4452742193ca59173eda05b6802e74be360a022e20c0b742401db3dbb691f69`.
+- Os hashes acima são do APK extraído do ZIP de artifact, não do ZIP. Os XMLs foram somados por categoria para evitar contar apenas a suíte top-level.
+
+### Manifest/plataforma no HEAD PR80
+- `minSdk=23`, `targetSdk=35`, `compileSdk=37`.
+- Manifest ainda tem uma ocorrência de `android:usesCleartextTraffic="true"`. PR69 hardena o receptor LAN opt-in, mas isso NÃO autoriza remover o flag global enquanto `RemoteControlClient` e demais endpoints cleartext não forem migrados e testados. Não abrir listener adicional.
+- PR80 altera apenas `PhoneBoxSafStagingExporter.kt` e seu teste. A integração herda fundamentos DeX/PhoneBox das branches-base; não tratar PR80 isoladamente como validação de todo o produto físico.
+
+### Interpretação e limites
+- Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
+- Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
+- Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
