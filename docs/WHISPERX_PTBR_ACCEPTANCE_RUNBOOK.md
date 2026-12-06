@@ -89,3 +89,7 @@ Após a avaliação acústica: testar áudio local no PC alvo; pausa/retomada/se
 ## Estado
 
 Este roteiro foi preparado e versionado. Nenhuma gravação real foi avaliada e nenhum teste físico foi executado nesta sessão. O checklist ponderado permanece 92/100 até coleta e aprovação dessas evidências.
+
+## Hardening do runner de aceite — lote 59
+
+Antes de iniciar o modelo, o runner agora exige caminhos relativos que permaneçam dentro da pasta do manifesto (incluindo resolução de symlinks), rejeita conteúdo de áudio duplicado entre os três casos por SHA-256 e valida cada resposta do worker: protocolo v1, engine WhisperX, idioma pt, modelo português fixado, duração finita, pelo menos duas palavras, intervalos válidos dentro da duração, ordem temporal, score entre 0 e 1 quando presente e métricas de recursos finitas. A comparação de repetibilidade não pareia tokens vazios/pontuação isolada. Esses controles evitam aceitar um lote malformado ou três cópias da mesma gravação; não medem precisão acústica.
