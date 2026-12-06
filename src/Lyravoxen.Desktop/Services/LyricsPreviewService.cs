@@ -7,7 +7,7 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, Error }
+internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, OfflineNotFound, Error }
 
 /// <summary>Resultado da verificação "este vídeo já tem letra?" (sem abrir janelas, sem alterar nada).</summary>
 internal sealed record LyricsPreview
@@ -45,6 +45,7 @@ internal sealed record LyricsPreview
         LyricsAvailability.PlainOnly => "🟡 Letra só em texto (sem tempos) no catálogo: " + FoundTrack +
             (string.IsNullOrWhiteSpace(FoundArtist) ? "" : " — " + FoundArtist) +
             ". Dá para usar com a marcação por toque.",
+        LyricsAvailability.OfflineNotFound => "📴 Nenhuma letra encontrada na biblioteca local (modo offline).",
         LyricsAvailability.NotFound => "❌ Letra não encontrada no catálogo" + (CatalogResults > 0 ? " (" + CatalogResults + " resultados, nenhum com esse nome)" : "") + ". Será preciso cadastrar.",
         _ => "⚠ Não foi possível verificar agora (sem internet?)."
     };
@@ -77,6 +78,21 @@ internal static class LyricsPreviewService
     {
         lock (Cache) Cache[videoId] = preview;
         return preview;
+    }
+
+    /// <summary>Offline-only lookup. This method never performs HTTP requests.</summary>
+    public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
+    {
+        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly } cached)
+            return cached;
+
+        var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .Where(video => !video.IsOffline)
+            .ToList();
+        var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
+        if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
+
+        return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound });
     }
 
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
