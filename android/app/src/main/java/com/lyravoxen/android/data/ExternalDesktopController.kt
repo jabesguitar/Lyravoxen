@@ -1240,7 +1240,7 @@ internal fun DesktopWorkspace(
 }
 
 @Composable
-private fun DesktopRailItem(
+internal fun DesktopRailItem(
     glyph: String,
     label: String,
     selected: Boolean,
