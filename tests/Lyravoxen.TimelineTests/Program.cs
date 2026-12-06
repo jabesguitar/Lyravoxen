@@ -514,6 +514,24 @@ await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
 Check(capturedAudioHash == "sha256:persisted-audio-fingerprint",
     "coordinator: preserva fingerprint de áudio ao criar snapshot da biblioteca");
 
+var fingerprintCacheProbe = Path.Combine(Path.GetTempPath(), "LyravoxenFingerprintCache-" + Guid.NewGuid().ToString("N") + ".wav");
+try
+{
+    await File.WriteAllTextAsync(fingerprintCacheProbe, "original-audio");
+    var originalInfo = new FileInfo(fingerprintCacheProbe);
+    Check(LocalAudioFingerprintService.IsCacheValid(
+        fingerprintCacheProbe, "sha256:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
+        "fingerprint local: reutiliza cache quando arquivo não mudou");
+    await File.WriteAllTextAsync(fingerprintCacheProbe, "modified-audio-content");
+    Check(!LocalAudioFingerprintService.IsCacheValid(
+        fingerprintCacheProbe, "sha256:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
+        "fingerprint local: invalida cache quando arquivo muda");
+}
+finally
+{
+    if (File.Exists(fingerprintCacheProbe)) File.Delete(fingerprintCacheProbe);
+}
+
 var fingerprintRoot = Path.Combine(Path.GetTempPath(), "LyravoxenAudioFingerprintTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(fingerprintRoot);
 try

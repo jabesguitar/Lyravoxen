@@ -16,6 +16,13 @@ public static class LocalAudioFingerprintService
     private const int FingerprintSampleRate = 11025;
     private const int ReadBufferSamples = 8192;
 
+    public static bool IsCacheValid(string audioPath, string? fingerprint, long cachedLength, long cachedLastWriteUtcTicks)
+    {
+        if (string.IsNullOrWhiteSpace(fingerprint) || !File.Exists(audioPath)) return false;
+        var info = new FileInfo(audioPath);
+        return info.Length == cachedLength && info.LastWriteTimeUtc.Ticks == cachedLastWriteUtcTicks;
+    }
+
     public static Task<MusicFingerprint> CreateAsync(
         string audioPath, string trackTitle = "", string artist = "", string composer = "",
         CancellationToken cancellationToken = default)
