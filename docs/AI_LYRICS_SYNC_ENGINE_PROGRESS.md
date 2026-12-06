@@ -492,7 +492,22 @@ Implementado:
 - Letra atual salva na biblioteca tem precedência sobre cache remoto antigo, inclusive em item marcado Offline.
 - Consulta de perfil considera também mídia offline.
 - Coordenador mantém contagem de solicitantes: cancelar um solicitante não cancela tarefa compartilhada; quando o último solicitante sai antes do início, a tarefa é removida da fila e recebe estado Cancelled.
-- Feed limita retenção a 250 estados recentes.
+- Feed limita retenção a 200 estados recentes.
+
+## Lote 26 — auditoria de isolamento Offline/Híbrido (2026-12-06)
+
+A revisão das rotas da interface encontrou caminhos de consulta por nome e prévia de URL que chamavam diretamente o catálogo, fora do coordenador/modo selecionado. Isso podia permitir tráfego externo inesperado enquanto o operador estava em Offline e ignorava a prioridade local do modo Híbrido.
+
+Correções feitas na branch:
+- A política de busca por nome agora recebe biblioteca e modo explicitamente: Offline consulta somente a biblioteca local; Híbrido procura local primeiro e só usa fallback externo se não houver resultado; Online consulta diretamente o catálogo.
+- A dica automática do campo de URL passou a usar o coordenador compartilhado e o modo persistido, em vez de chamar `CheckAsync` diretamente.
+- A busca de letra da música atual e a verificação de nome da próxima música passaram a respeitar a mesma política.
+- A resolução de ordem artista/título e o fallback automático Vagalume foram bloqueados em Offline; ações online explícitas do operador continuam separadas.
+- Testes determinísticos cobrem Offline hit/miss sem chamada de rede, Híbrido local-primeiro/fallback e Online direto.
+
+Commits deste lote: `d524237cdf32a028f616b6714ced1d238410e830`, `4435b0e13a3daf4c34ae113cca6775c8b93ec2f4`, `a00861a11b18e2801bd9a9c34f67b05c8eb3300e`, `9219ff34b41c249c4aa618569fa1432503f7f122`, `2f4fd07623847ee0c087e8c9a441162cf962cbd0` e `bfb0f57fd3ee773e360103b04a3e4842280a207b`.
+
+Validação: CI Windows dos commits funcionais está em execução no momento do registro; não declarar build/teste aprovado até conferir o resultado terminal do último run. Percentual permanece **87/100**: correção de isolamento e testes de regressão não preenchem os itens de alinhamento acústico/arranjo restantes.
 - Testes adicionais para invalidar fingerprint alterado, prioridade de letra Offline e cancelamento de tarefa sem solicitantes.
 
 Validação:
