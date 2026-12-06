@@ -1546,3 +1546,13 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 
 ### Métrica oficial
 - Global continua 62,25%; sem peso funcional pré-registrado novo para PBOX1/PBOX6Q, nenhum crédito percentual adicional. Meta 90% permanece 27,75 p.p. acima.
+
+
+## Estado de CI atualizado — 06/12/2026 — 04:36 UTC
+
+- PR101 follow-up mTLS raw diagnostic run 47608452159: Kotlin/main compile SUCCESS; instrumentação ainda IN_PROGRESS. O run inicial 47607594021 falhou em ambos TLS 1.2/1.3 e está auditado acima.
+- PR103 pairing UI confirmation test run 47608710272: Kotlin/main compile SUCCESS; instrumentação IN_PROGRESS. O primeiro run falhou somente pelo import JUnit Rule ausente; commit 045c9289374ba3ed6dd1daabb6af17069b6cd327 adicionou o import.
+- PR104 file browser run 47608637486 falhou em 1/322 unitários: assert esperava false para rename com mesmo nome. O catálogo intencionalmente trata como no-op idempotente e retorna true; teste foi corrigido no commit d38c8f810d725f40362bd50d0b0015c253f00aaf. Nova run 47608946020 IN_PROGRESS; sem APK ainda.
+- PR105 file browser Compose test run 47608886271 IN_PROGRESS; branch baseada no head PR104 anterior aa841d0c1dab135a1a3ffd57605aa7d2b6c06ffc. O run contém o teste UI inicial; aguardar falha/sucesso antes de atualizar branch. O follow-up precisa incluir os imports Compose/JUnit corretos e incorporar a correção de idempotência do PR104.
+- PR102 pairing UI base permanece 431/431 + APK/hash auditados. PR100 PBOX1 store permanece 431/431 + APK/hash auditados.
+- PR100/102 têm CI integral verde; PR101/103/104/105 ainda sem aceite integral na última consulta.
