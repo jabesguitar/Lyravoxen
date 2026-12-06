@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.math.BigInteger
+import java.io.ByteArrayInputStream
 import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
@@ -10,6 +11,7 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Date
 import javax.net.ssl.KeyManager
@@ -75,11 +77,24 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         return context.socketFactory
     }
 
-    fun createPinnedServerSocketFactory(alias: String, expectedClientFingerprint: String?): javax.net.ssl.SSLServerSocketFactory {
+    fun createPinnedServerSocketFactory(
+        alias: String,
+        expectedClientFingerprint: String?,
+        expectedClientCertificateDer: ByteArray
+    ): javax.net.ssl.SSLServerSocketFactory {
         requireValidAlias(alias)
         val normalizedPin = expectedClientFingerprint?.replace(":", "")?.trim()
         require(!normalizedPin.isNullOrBlank() && normalizedPin.matches(Regex("^[0-9a-fA-F]{64}$"))) {
             "A confirmed client fingerprint is required"
+        }
+
+        require(expectedClientCertificateDer.isNotEmpty()) { "Pinned client certificate is required for mTLS issuer selection" }
+        val expectedClientCertificate = CertificateFactory.getInstance("X.509")
+            .generateCertificate(ByteArrayInputStream(expectedClientCertificateDer)) as? X509Certificate
+            ?: throw IllegalArgumentException("Pinned client certificate is invalid")
+        expectedClientCertificate.checkValidity()
+        require(PhoneBoxTlsPolicy.matchesFingerprint(expectedClientCertificate.encoded, normalizedPin)) {
+            "Pinned client certificate does not match the confirmed fingerprint"
         }
 
         val keyStore = loadKeyStore()
@@ -90,7 +105,7 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         val context = SSLContext.getInstance("TLS")
         context.init(
             pinnedKeyManagers(keyManagerFactory.keyManagers, alias, "server"),
-            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, diagnostics)),
+            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, expectedClientCertificate, diagnostics)),
             SecureRandom()
         )
         return context.serverSocketFactory
@@ -179,12 +194,17 @@ internal class PhoneBoxPinnedTrustManager(
 /** Server-side trust manager; only the explicitly pinned client certificate is accepted. */
 internal class PhoneBoxPinnedClientTrustManager(
     expectedFingerprint: String,
+    private val expectedClientCertificate: X509Certificate,
     private val diagnostics: ((String) -> Unit)? = null
 ) : X509TrustManager {
     private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
 
     init {
         require(normalizedFingerprint.matches(Regex("^[0-9a-fA-F]{64}$")))
+        require(PhoneBoxTlsPolicy.matchesFingerprint(expectedClientCertificate.encoded, normalizedFingerprint)) {
+            "Accepted client certificate does not match the configured pin"
+        }
+        expectedClientCertificate.checkValidity()
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
@@ -207,8 +227,10 @@ internal class PhoneBoxPinnedClientTrustManager(
     }
 
     override fun getAcceptedIssuers(): Array<X509Certificate> {
-        diagnostics?.invoke("server-trust-accepted-issuers:0")
-        return emptyArray()
+        // Conscrypt uses this issuer list when selecting a client certificate for CertificateRequest.
+        // The PhoneBox peer certificate is self-signed, so its subject is also the accepted issuer.
+        diagnostics?.invoke("server-trust-accepted-issuers:1")
+        return arrayOf(expectedClientCertificate)
     }
 }
 
