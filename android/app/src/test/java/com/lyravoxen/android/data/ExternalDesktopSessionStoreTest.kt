@@ -314,4 +314,33 @@ class ExternalDesktopSessionStoreTest {
         }
     }
 
+
+    @Test
+    fun displayIdReuseDoesNotInheritStaleCloseRequestOrFrameLease() {
+        try {
+            ExternalDesktopSessionStore.markLaunchRequested(73)
+            ExternalDesktopSessionStore.markActivityOpened(73)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(73, true)
+            ExternalDesktopSessionStore.requestClose()
+            assertEquals(73, ExternalDesktopSessionStore.closeRequests.value)
+
+            ExternalDesktopSessionStore.markActivityClosed(73)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+            assertNull(ExternalDesktopSessionStore.activeDisplayId)
+
+            ExternalDesktopSessionStore.markLaunchRequested(73)
+            ExternalDesktopSessionStore.markActivityOpened(73)
+
+            assertEquals(73, ExternalDesktopSessionStore.activeDisplayId)
+            assertNull(ExternalDesktopSessionStore.closeRequests.value)
+            assertEquals(false, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+            ExternalDesktopSessionStore.closeRequests.value?.let(ExternalDesktopSessionStore::markActivityClosed)
+        }
+    }
+
 }
