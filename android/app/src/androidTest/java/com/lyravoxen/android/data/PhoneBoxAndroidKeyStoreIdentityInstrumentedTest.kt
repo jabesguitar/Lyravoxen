@@ -28,7 +28,7 @@ class PhoneBoxAndroidKeyStoreIdentityInstrumentedTest {
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val privateKey = keyStore.getKey(alias, null) as? PrivateKey
-            assertNotNull(privateKey)
+                ?: error("AndroidKeyStore did not return a private key")
             assertNull("AndroidKeyStore private key must remain non-exportable", privateKey.encoded)
 
             val keyInfo = KeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
