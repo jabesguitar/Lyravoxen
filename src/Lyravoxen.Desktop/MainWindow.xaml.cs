@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private long _holyricsUpdateVersion;
     private readonly object _holyricsQueueSync = new();
     private HolyricsWordSlideSequence? _holyricsWordSlideSequence;
+    private bool _holyricsWordSlidesPreparing;
     private bool _holyricsWordSlidesActive;
     private string _holyricsWordSlidesVideoId = "";
     private int _lastHolyricsWordSlideIndex = -1;
@@ -2353,6 +2354,7 @@ public partial class MainWindow : Window
     private void QueueHolyricsUpdate(string text)
     {
         if (!_holyricsEnabled) return;
+        if (_holyricsWordSlidesPreparing) return;
         if (_holyricsWordSlidesActive)
         {
             if (!_manualProjectionMode &&
@@ -2388,16 +2390,19 @@ public partial class MainWindow : Window
             if (!await _holyrics.SupportsWordCueSlidesAsync()) return false;
             var sequence = HolyricsWordSlideBuilder.Build(_activeWordCues);
             if (sequence.Slides.Count < 2) return false;
+            _holyricsWordSlidesPreparing = true;
             await QueueHolyricsWordSequenceAsync(sequence.Slides);
             _holyricsWordSlideSequence = sequence;
             _holyricsWordSlidesVideoId = videoId;
             _holyricsWordSlidesActive = true;
             _lastHolyricsWordSlideIndex = -1;
+            _holyricsWordSlidesPreparing = false;
             UpdateHolyricsWordSlide(_lastKnownPlaybackSeconds);
             return true;
         }
         catch (Exception ex)
         {
+            _holyricsWordSlidesPreparing = false;
             _holyricsWordSlidesActive = false;
             _holyricsWordSlideSequence = null;
             _holyricsWordSlidesVideoId = "";
@@ -3466,6 +3471,7 @@ public partial class MainWindow : Window
         _manualProjectionMode = false;
         _manualCueIndex = -1;
         _lastAutomaticCue = -1;
+        _holyricsWordSlidesPreparing = false;
         _holyricsWordSlidesActive = false;
         _holyricsWordSlideSequence = null;
         _holyricsWordSlidesVideoId = "";
