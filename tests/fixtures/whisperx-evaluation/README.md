@@ -94,3 +94,5 @@ O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment
 O runner exige o manifesto gerado por `prepare_whisperx_pt.ps1 -OfflineVerify` e recusa execução se ele não confirmar `verified_offline` e o ID fixado do modelo pt. Assim, a avaliação em lote não pode iniciar com cache/modelo não verificado.
 
 O resumo também compara cada repetição com a primeira: estabilidade da sequência de palavras, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo). Isso mede repetibilidade do worker, não precisão; só a comparação com referência manual independente mede erro musical.
+
+O avaliador calcula também o drift linear assinado do erro de ponto médio ao longo do tempo (ms/min), globalmente e por seção/ocorrência/camada. O drift indica tendência de adiantar/atrasar progressivamente; não substitui mediana/P95 nem análise de mudanças locais de andamento. Com menos de duas palavras pareadas no grupo, o drift fica null.
