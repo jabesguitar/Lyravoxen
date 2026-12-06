@@ -144,4 +144,65 @@ class PhoneBoxTransferReceiverTest {
         assertNull(provider.renamedTo)
         assertTrue(provider.createdName!!.endsWith(".partial"))
     }
+
+    @Test fun receivesVersionedManifestThenPayloadOnlyAfterConsentAndPinnedPeerCheck() {
+        val provider = FakeProvider()
+        val payload = "manifest driven PhoneBox payload".toByteArray()
+        val manifest = PhoneBoxTransferManifest(
+            transferId = "tx_wire_1",
+            fileName = "manifest.bin",
+            mimeType = "application/octet-stream",
+            expectedBytes = payload.size.toLong(),
+            expectedSha256 = sha(payload)
+        )
+        val wire = ByteArrayOutputStream()
+        PhoneBoxTransferManifestCodec.encode(manifest, wire)
+        wire.write(payload)
+
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
+            .receiveFromPeer(
+                connection(ByteArrayInputStream(wire.toByteArray())),
+                destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
+                maxBytes = 4096,
+                expectedPeerFingerprint = fingerprint,
+                userConsented = true
+            )
+        assertTrue(result is PhoneBoxStagingOutcome.Promoted)
+        assertArrayEquals(payload, provider.output.toByteArray())
+        assertEquals("manifest.bin", provider.renamedTo)
+    }
+
+    @Test fun manifestTransferConsentAndFingerprintAreCheckedBeforeCreatingStaging() {
+        val payload = "no staging before authorization".toByteArray()
+        val manifest = PhoneBoxTransferManifest(
+            "tx_wire_2", "blocked.bin", "application/octet-stream",
+            payload.size.toLong(), sha(payload)
+        )
+        val wire = ByteArrayOutputStream()
+        PhoneBoxTransferManifestCodec.encode(manifest, wire)
+
+        val noConsentProvider = FakeProvider()
+        val noConsent = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(noConsentProvider))
+            .receiveFromPeer(
+                connection(ByteArrayInputStream(wire.toByteArray())),
+                "content://com.example.documents/tree/primary%3ADownload",
+                4096, fingerprint, userConsented = false
+            )
+        assertEquals(
+            PhoneBoxTransferRejection.CONSENT_REQUIRED.name,
+            (noConsent as PhoneBoxStagingOutcome.PeerRejected).reason
+        )
+        assertNull(noConsentProvider.createdName)
+
+        val mismatchProvider = FakeProvider()
+        val mismatch = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(mismatchProvider))
+            .receiveFromPeer(
+                connection(ByteArrayInputStream(wire.toByteArray()), "0".repeat(64)),
+                "content://com.example.documents/tree/primary%3ADownload",
+                4096, fingerprint, userConsented = true
+            )
+        assertTrue(mismatch is PhoneBoxStagingOutcome.PeerRejected)
+        assertNull(mismatchProvider.createdName)
+    }
+
 }
