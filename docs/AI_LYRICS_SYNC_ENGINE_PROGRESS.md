@@ -288,3 +288,30 @@ Commits:
 - `4309cef7dc99d7b13abbcf61562a849564d2f365` — ajuda atualizada.
 
 Validação: revisão estática de delimitadores e strings nos arquivos de implementação; build/testes ainda não executados porque `dotnet` não está instalado no ambiente. A fila de prioridade e os testes foram adicionados, mas aguardam execução no Windows CI.
+
+
+## Lote 4 — modos explícitos Offline / Híbrido / Online (2026-12-06)
+
+- Adicionado seletor persistente na subaba Assistente IA.
+- Offline executa somente consulta local de biblioteca/cache e perfis salvos; o coordenador não chama o lookup HTTP. A opção continua sem rede mesmo ao usar Verificar/forçar atualização.
+- Híbrido utiliza o caminho local-primeiro já existente e só recorre ao catálogo externo quando não encontra dados locais.
+- Online utiliza uma nova rotina de consulta externa direta, sem retornar antecipadamente apenas por encontrar uma letra local/cache. Perfis locais ainda são inspecionados como candidatos, sem aplicar sincronização de arranjo não verificada.
+- O modo é salvo em `%LOCALAPPDATA%\\Lyravoxen\\ai-preparation-mode.json` com gravação temporária + substituição atômica.
+- A identidade do job inclui o modo, impedindo que uma solicitação Offline se junte a um job Online/Híbrido já enfileirado e acabe fazendo rede.
+- Corrigido o cache: um resultado `OfflineNotFound` não bloqueia uma futura busca Híbrida; o modo Híbrido pode tentar a rede depois de uma ausência local.
+- Testes adicionados para garantir que Offline não invoca nenhum delegate de rede, inclusive com force refresh, e que Híbrido/Online usam seus caminhos distintos.
+
+Commits principais:
+- `d340a1e664a5c3383e12e38cc239e47d1a91d7d1` — enum e política de modo no coordenador.
+- `7ddaa52feb2e5e10a8acf6e01c98a76cf0d72533` — busca local sem rede.
+- `082d939c9a3d9607adad87e862bf170e231ae9f2` — persistência de modo.
+- `a543bc33b064c24bca03e924606146a35584d342` — carregar modo salvo.
+- `28655150876ff773f4408d042eddca444f00458b` — seletor e persistência da escolha.
+- `eb780f7a5c0bf2fccf404542c2ab865206bcd272` — UI do seletor.
+- `4d50eabb3d2070be9adab70dd86c4798dd5155f1` — force refresh respeita Offline.
+- `9e553f621e551e59e36358ba967e4718c558da59` e `81d74ca712be9bf4a39531dc15fa5558a45674d6` — separar jobs por modo.
+- `0d0742d83b7e4e84d1905eb0088d317cb2c3edb0` e `61d83e4b95792d8e1ba458bd25f5f80ca39ccd1f` — busca online direta.
+- `3b36841d499bb7b27d72d2cd6400bf8e7245f821` — testes dos três modos.
+- `d76148a906dcd3a84a378760075c51217644755a` — cache offline não bloqueia fallback híbrido.
+
+Validação: conferência estática dos arquivos e XAML; build e execução dos testes seguem pendentes por ausência do SDK .NET no ambiente atual.
