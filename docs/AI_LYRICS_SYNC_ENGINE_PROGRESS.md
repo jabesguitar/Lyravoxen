@@ -926,3 +926,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Testes C# cobrem valores de telemetria e rejeição de CPU negativa.
 - O CI ainda está executando as revisões mais recentes; acompanhar run #1973 / `47692071078` e #1969 / `47691986429` (o segundo cobre o avaliador occurrence-aware, sem telemetria).
 - Não foram processadas gravações reais; 92/100 permanece inalterado.
+
+## Lotes 44–45 — telemetria ligada ao perfil persistente (2026-12-06)
+
+- Confirmada a chamada real do WhisperX em `MainWindow.xaml.cs`; o resultado estava sendo usado para palavras, mas os recursos retornados não eram persistidos.
+- Adicionados campos opcionais `AlignmentCpuPercent`, `AlignmentRamMb`, `AlignmentElapsedSeconds` ao `SyncProfile`, sem invalidar perfis antigos (campos opcionais/aditivos).
+- MainWindow transfere os recursos do resultado WhisperX para o perfil `NeedsReview` e escreve resumo no log local.
+- Teste de persistência salva e recarrega perfil com CPU/RSS/duração e compara valores.
+- CI #1988 / Run `47692337700` valida esse teste; aguardar conclusão. Outros runs anteriores validaram camadas parciais: #1969 passou avaliador occurrence-aware; #1973/#1974 passaram Build/Test com telemetria C# antes do teste final de persistência.
+- Sem gravações reais, a checklist permanece 92/100.
