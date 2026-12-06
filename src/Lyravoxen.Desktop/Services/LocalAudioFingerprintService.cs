@@ -10,7 +10,7 @@ namespace Lyravoxen.Services;
 /// <summary>
 /// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
 /// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
-/// This is not a transposition/tempo-invariant arrangement matcher.
+/// A coarse transposition-invariant chroma signature is emitted for candidate discovery only; it is not a full arrangement matcher.
 /// </summary>
 public static class LocalAudioFingerprintService
 {
@@ -233,7 +233,6 @@ public static class LocalAudioFingerprintService
                 DurationSeconds = reader.TotalTime.TotalSeconds,
                 AudioContentHash = FingerprintPrefix + Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
                 ArrangementHash = arrangementHash,
-                Chromaprint = arrangementHash,
                 CapturedAtUtc = DateTime.UtcNow
             };
         }
