@@ -592,3 +592,41 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 - PBOX1 codifica DER X.509 + SHA-256 em frame versionado limitado; parser valida magic/version/tamanho/DER canônico/fingerprint.
 - PhoneBoxPeerIdentityStore persiste somente certificado público e fingerprint em SharedPreferences app-private; add/remove exigem confirmação explícita; limite 32 peers.
 - Sem private key, PIN, token ou payload exportado. Esse bundle fornece o DER que createPinnedServerSocketFactory agora exige para anunciar issuer DN; pairing QR/UI ainda não existe.
+
+
+## CONTINUIDADE — 06/12/2026 — novas validações isoladas PhoneBox + diagnóstico mTLS + UI de pareamento
+
+### DeX / SAF já validados
+- PR92 DeX Shell taskbar: código SHA 66efcfb3de576458af9902849f04e602bd0d76c3, run 47601202753 SUCCESS; XMLs 237 unit +106 instrumented =343/343, zero failures/errors/skipped; clique secundário/context menu passou; APK artifact 15966743168, app-debug.apk 17.814.103 bytes, SHA-256 91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56.
+- PR93 PhoneBox storage + SAF location isolado: head 790f45498e650657b1b887023349dbf4e77de467, run 47603701671 SUCCESS, 315 unit +111 instrumented=426/426, zero failures/errors/skipped; APK artifact 15968453241, 17.879.640 bytes, SHA-256 77287dd5ce4557d79caf528d0616e143024b4ca182e71785ae2f68e597a818e2.
+- PR94 SAF URI negative-path: SHA f8b16f3852fdd870668404e453a3386888c97cdb, run 47603417441 SUCCESS, 315 unit +112 instrumented=427/427; APK artifact 15968577239, 17.879.641 bytes, SHA-256 8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e. QA real provider SD/USB continua pendente.
+- PR35 DEX-INPUT-1A run 47566327816 SUCCESS; PR36 DEX-AUDIO-1A run 47575588683 SUCCESS; PR37 PhoneBox PBOX-4A run 47566057305 SUCCESS; PR40 DEX-INPUT-1B run 47566816999 SUCCESS; PR50 DEX-SHELL-3A run 47590535919 SUCCESS; PR64 base taskbar run 47594527722 SUCCESS; PR65 focus regression run 47593168963 SUCCESS; PR68 secondary-click regression run 47593622429 SUCCESS. Evidência vale para os SHAs individuais; sem peso oficial identificado, não creditar pontos por contagem de PRs/CI.
+- PR63 DEX-MULTI-4A foi atualizado documentalmente para revalidação no head 7f24916c49cd2052e9eb97e40fa299c849037d41; nenhum run novo apareceu na consulta. Não considerar validado até CI exata verde. O código head anterior era b6a25f6997eb7e1adc171050244104babd74e9c6; PR64 é a base validada cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681.
+
+### PhoneBox mTLS — diagnóstico mais preciso, ainda falhando
+- PR89 head corrigido AndroidTest 8ae373aee77e60d211159bfcb05d45c3aec5b1ca, run 47606222999 FAILURE; XML artifact 15969123857: 302/302 unit +111/112 instrumented; única falha PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive; APK skipped.
+- Trace do run 47606222999: server-trust-accepted-issuers:1; servidor seleciona alias EC e recupera private key/cadeia de 1 certificado. Porém não aparece callback do key manager cliente (client-choose-client) nem callback de confiança do certificado servidor (client-trust-server-ok) antes de EOF. Logo, anunciar o certificado como accepted issuer não resolveu o handshake. Não alegar correção.
+- PR97 PBOX-6O run 47606064248: 302/302 unit +111/112 instrumented, uma falha herdada do mesmo mTLS; artifact reports 15969123857; APK skipped.
+- PR98 PBOX-6O metadata validation run 47606108588: 325/325 unit +110/111 instrumented, uma falha herdada mTLS; artifact reports 15969138941; APK skipped. Regressões de hash/tamanho inválidos antes de criar staging estão na suite unitária verde.
+- PR99 PBOX-6P peer identity bundle/store run 47606433270: 305/305 unit +113/114 instrumented, uma falha herdada mTLS; artifact reports 15969865574; APK skipped. Codec e store têm testes próprios verdes, mas PR99 não é gate integral.
+- PR95 PBOX-6M run 47604837565: 314/314 unit +110/111 instrumented; única falha mTLS herdada; APK skipped.
+- PR96 PBOX-6N run 47604846329: 319/319 unit +110/111 instrumented; única falha mTLS herdada; APK skipped.
+
+### Lotes isolados abertos para não bloquear progresso
+- PR100 PBOX-6P isolated validation: branch feature/android-phonebox-pbox6p-isolated-validation, head 9cd154ac1c49377c0ba9e0873e04903873171a1b, base PR93 green. Copiou codec PBOX1 DER+SHA-256, store público de peers e testes do PR99 para validar sem herdar PBOX-6L. Run 47607501334: compilação Kotlin/main SUCCESS; instrumentação em andamento na última consulta. PR draft, sem merge.
+- PR101 raw mTLS diagnostic: branch feature/android-phonebox-mtls-raw-handshake-diagnostic, head 3617f481de32a2ecbc2c5eb08aed57f1689f9abe, base PR93 green. Adiciona dois testes diretos SSLServerSocket/SSLSocket, um TLS 1.2 e outro TLS 1.3, com AndroidKeyStore e os mesmos trust managers/pins; independente dos wrappers PhoneBox. Run 47607594021: compilação SUCCESS; instrumentação em andamento. O teste deve indicar se o handshake raw falha por protocolo/provider ou se a falha está na integração wrapper; não substitui o E2E real.
+- PR102 PBOX-6P pairing UI: branch feature/android-phonebox-pbox6p-pairing-ui, head eccc633d2feea3a335387abd828ac50af9ed10c5, base PR100. UI copia o código público PBOX1 local, valida código do peer, verifica validade do certificado, mostra fingerprint e exige confirmação antes de persistir/remover. Somente certificado público + fingerprint; private key permanece AndroidKeyStore. Não inicia transferência nem contorna mTLS. Run 47607814998 IN_PROGRESS, compilação pendente na última consulta.
+- PR100/101/102 continuam draft; nenhum merge automático. Não alterar main nem Windows.
+
+### Métrica oficial
+- Global continua 62,25%. Meta do usuário: 90%; diferença 27,75 p.p.
+- PR92, PR93, PR94 e outras CIs verdes são evidência técnica nas SHAs específicas, mas ainda não foi localizado peso funcional pré-registrado novo para esses lotes no ledger. Não creditar percentuais sem peso e gate funcional; PRs95–99 continuam bloqueadas pelo mTLS.
+- QA física ainda pendente: HDMI/USB-C, docks, mouse/teclado, áudio, hot-plug, dispositivos reais, SAF provider SD/USB e interoperabilidade mTLS real.
+
+### Próximas ações
+1. Acompanhar #47607501334 (PR100), #47607594021 (PR101) e #47607814998 (PR102); auditar XML e APK/hash nos que terminarem.
+2. Usar o resultado de PR101 para escolher o próximo diagnóstico mTLS: se raw TLS 1.2/1.3 funcionar, isolar listener/connector wrappers; se falhar, focar seleção de certificado/Conscrypt e assinatura/capabilities, sem trust-all/cleartext/downgrade.
+3. Prosseguir com integração do store de peers ao listener/connector e UI de transferência somente após o gate mTLS.
+4. Avançar o PhoneBox Lite receive destination e file lifecycle: a pasta interna ainda não tem browser UI/rename/delete/retention; não afirmar experiência completa.
+5. Revalidar PR63 DEX-MULTI-4A; acompanhar branches 4B–4G e DEX Input/Audio em seus SHAs.
+6. Atualizar esta memória e o ledger após cada gate; manter global em 62,25% até pesos/gates funcionais serem satisfeitos.
