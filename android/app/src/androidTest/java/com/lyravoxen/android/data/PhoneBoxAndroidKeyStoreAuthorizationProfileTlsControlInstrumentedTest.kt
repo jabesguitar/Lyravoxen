@@ -19,6 +19,7 @@ import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509KeyManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,8 +89,17 @@ class PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest {
                 init(keyStore, null)
             }
             val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate.encoded)
+            val delegate = keyManagerFactory.keyManagers
+                .filterIsInstance<X509KeyManager>()
+                .firstOrNull()
+                ?: throw AssertionError("AndroidKeyStore X509KeyManager missing")
+            val pinnedServerKeyManager = PhoneBoxPinnedAliasKeyManager(
+                delegate,
+                alias,
+                "authorization-matrix-server"
+            ) { trace += it }
             val serverContext = SSLContext.getInstance("TLS").apply {
-                init(keyManagerFactory.keyManagers, null, SecureRandom())
+                init(arrayOf(pinnedServerKeyManager), null, SecureRandom())
             }
             val clientContext = SSLContext.getInstance("TLS").apply {
                 init(null, arrayOf(PhoneBoxPinnedTrustManager(fingerprint) { trace += it }), SecureRandom())
