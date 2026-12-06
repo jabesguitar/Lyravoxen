@@ -510,9 +510,8 @@ public partial class MainWindow
         LyricsPreview preview;
         if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved) preview = saved;
         else if (track.Length == 0) preview = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack, _aiPreparationMode);
-        else preview = _aiPreparationMode == AiPreparationMode.Offline
-            ? LyricsPreviewService.SearchLocalByNames(track, artist, _library)
-            : await LyricsPreviewService.SearchByNamesAsync(track, artist);
+        else preview = await LyricsPreviewService.SearchByNamesAsync(
+            track, artist, _library, _aiPreparationMode);
 
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId || token != _nextLyricsToken)
             return "A próxima música mudou durante a verificação. Verifique de novo.";
