@@ -37,6 +37,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
 
     private fun privateIpv4(): String {
         val addresses = java.util.Collections.list(NetworkInterface.getNetworkInterfaces())
+            .filter { it.isUp && !it.isLoopback }
             .flatMap { network -> java.util.Collections.list(network.inetAddresses) }
             .filterIsInstance<Inet4Address>()
         return addresses.firstOrNull { address ->
