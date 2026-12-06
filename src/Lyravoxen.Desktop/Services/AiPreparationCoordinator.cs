@@ -26,6 +26,7 @@ internal sealed class AiPreparationCoordinator
 {
     private sealed class Job
     {
+        public required string Key { get; init; }
         public required string VideoId { get; init; }
         public required IReadOnlyCollection<LibraryFolder> LibrarySnapshot { get; init; }
         public required TaskCompletionSource<LyricsPreview> Completion { get; init; }
@@ -67,11 +68,12 @@ internal sealed class AiPreparationCoordinator
             throw new ArgumentException("Video ID obrigatório.", nameof(videoId));
 
         var key = videoId.Trim();
+        var jobKey = ((int)mode).ToString() + ":" + key;
         Task<LyricsPreview> sharedTask;
 
         lock (_gate)
         {
-            if (_inFlight.TryGetValue(key, out var existing))
+            if (_inFlight.TryGetValue(jobKey, out var existing))
             {
                 existing.Force |= force;
                 if (!existing.IsRunning && priority < existing.Priority)
@@ -86,6 +88,7 @@ internal sealed class AiPreparationCoordinator
             {
                 var job = new Job
                 {
+                    Key = jobKey,
                     VideoId = key,
                     LibrarySnapshot = SnapshotLibrary(library),
                     Priority = priority,
@@ -106,12 +109,14 @@ internal sealed class AiPreparationCoordinator
 
     public bool TryGetStatus(
         string videoId,
+        AiPreparationMode mode,
         out bool isRunning,
         out AiPreparationPriority priority)
     {
         lock (_gate)
         {
-            if (_inFlight.TryGetValue(videoId, out var job))
+            var key = ((int)mode).ToString() + ":" + videoId.Trim();
+            if (_inFlight.TryGetValue(key, out var job))
             {
                 isRunning = job.IsRunning;
                 priority = job.Priority;
@@ -141,7 +146,7 @@ internal sealed class AiPreparationCoordinator
             {
                 while (_queue.TryDequeue(out var entry, out _))
                 {
-                    if (_inFlight.TryGetValue(entry.Job.VideoId, out var current) &&
+                    if (_inFlight.TryGetValue(entry.Job.Key, out var current) &&
                         ReferenceEquals(current, entry.Job) &&
                         current.Revision == entry.Revision)
                     {
@@ -196,7 +201,7 @@ internal sealed class AiPreparationCoordinator
             {
                 lock (_gate)
                 {
-                    if (_inFlight.TryGetValue(job.VideoId, out var current) && ReferenceEquals(current, job))
+                    if (_inFlight.TryGetValue(job.Key, out var current) && ReferenceEquals(current, job))
                         _inFlight.Remove(job.VideoId);
                 }
             }
@@ -231,8 +236,8 @@ internal sealed class AiPreparationCoordinator
         if (string.IsNullOrWhiteSpace(videoId)) return;
         lock (_gate)
         {
-            if (_inFlight.TryGetValue(videoId.Trim(), out var job) && job.Completion.Task.IsCompleted)
-                _inFlight.Remove(videoId.Trim());
+            foreach (var key in _inFlight.Where(pair => string.Equals(pair.Value.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) && pair.Value.Completion.Task.IsCompleted).Select(pair => pair.Key).ToList())
+                _inFlight.Remove(key);
         }
     }
 }
