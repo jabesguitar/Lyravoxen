@@ -163,3 +163,8 @@ Offline guard: when Offline is selected and the Whisper model is missing, automa
 
 
 Validated profile protection: `SyncProfileStore.SaveAsync` now reads any existing profile with the same profile ID before writing. It rejects replacing a `Validated` profile with a non-validated state or lower confidence. The store also exposes overloads using the default Windows LocalAppData profile directory. Atomic temp-file replacement remains in place. Runtime alignment and fingerprint generation are still required before this persistence protection can be exercised by the full automatic engine.
+
+
+## Word-to-phrase projection adapter
+
+`Models/WordCueProjectionAdapter` now converts valid word-level start/end cues into legacy `LyricCue` phrase entries. It groups by configurable maximum words, terminal punctuation, and inter-word gap; each phrase cue starts at the first word's real timestamp. It is a deterministic projection compatibility adapter only and never invents word timings. Actual sung-audio alignment, arrangement fingerprint verification, and safe application of a validated profile remain separate implementation work.
