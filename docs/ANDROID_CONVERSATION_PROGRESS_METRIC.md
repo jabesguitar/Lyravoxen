@@ -1281,3 +1281,38 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - Falta sender/desktop companion interoperável, QR pairing, rotação/revogação de certificados e teste físico Wi-Fi/Ethernet/USB tether.
 - SAF nunca apaga original; arquivos parciais permanecem para inspeção; promoção ocorre somente depois de SHA-256 correto.
 - Global Android permanece 62,25%; DeX continua sem matriz própria aprovada. Não converter quantidade de PRs/testes em 90% funcional.
+## Checkpoint final de rodada — 06/12/2026 BRT — PhoneBox storage, mTLS e LAN
+
+### PR91 — ANDROID-INTEGRATION-7 (draft)
+- HEAD após correção: `d9598b3f75dd6c559b11d915c6c73ba5ccba421c`; branch `feature/android-integration-phonebox-storage-saf`; base PR90.
+- Integra PhoneBox Lite internal-storage snapshot/quota e painel Help, PhoneBox Expanded opcional com OpenDocumentTree, persistência de URI SAF e grants, `selectedTreeUri(requireWrite=true)` e `selectedTreeUriString()` para o pipeline de transferência.
+- Desconectar libera somente o URI permission e remove a referência local; não apaga arquivos. A interface informa que originais não são movidos nem apagados.
+- #726 / run 47599002613 falhou em compile por anotação `@Composable` duplicada antes de BlockCard; corrigido no commit d9598b3... sem remover assertions. Gate do HEAD corrigido deve ser confirmado; run #731 ou posterior.
+- Falta ligar a UI a pareamento/preview/consentimento/progresso/cancelamento do mTLS. SAF selection is ready as destination state, not yet full user transfer UX.
+
+### PR89 — PBOX-6L servidor mTLS: bloqueio de handshake real
+- #715 e #722 falharam na instrumentação E2E com `SSLHandshakeException: connection closed` durante handshake. Não declarar servidor mTLS aprovado.
+- Hipótese investigada: KeyManagerFactory pode escolher alias AndroidKeyStore errado quando identidades client/server coexistem. PR89 agora força alias exato com X509ExtendedKeyManager; #729 compila esse ajuste.
+- #730 adiciona espera pela exceção do servidor para diagnóstico, ainda em compile na última consulta. O próximo passo é inspecionar a causa server-side do handshake, corrigir e revalidar. Não remover o teste E2E.
+- O listener é opt-in, um peer, private IPv4, TLS1.2/1.3, pin do cliente, timeout e stop; mas até handshake mTLS real passar, continua experimental/não aprovado.
+
+### PR90 — ANDROID-INTEGRATION-6 hardened legacy LAN
+- #722 falhou pelo mesmo teste E2E mTLS herdado; a etapa compile passou e o teste `PhoneBoxMutualTlsServerInstrumentedTest` falhou. A implementação WebDesktopReceiver hardening ainda aguarda gate completo na integração.
+- O receptor LAN legado continua HTTP plaintext, embora restrito a private IPv4, token no fragmento/Bearer header, parser e pool limitados e aviso explícito na UI. Não é mTLS.
+- Manifest global `usesCleartextTraffic=true` permanece para compatibilidade com RemoteControlClient/endpoints legados. Não remover sem migração e validação.
+
+### Evidências verdes anteriores preservadas
+- PR81 #700: 267+106=373/373; APK SHA `7bc42d73d3607091653c1bf05116f063930367884e2d05307cc5ab37031f618b`.
+- PR82 #702: 280+106=386/386; APK SHA `5039c480d3c3c734fbefc68b75d51e267aca02420f60c03a93b621579fe73430`.
+- PR83 #703: 286+106=392/392; APK SHA `189a29f1947f1ccd3ab47b73bb83112e3b43cf410b17063ab7461112bb90bf7e`.
+- PR84 #704: 263+106=369/369; APK SHA `2e42120026cc7fdca676c8c1633710c0f721a16a903b22a04bd118b3a158ebc7`.
+- PR85 #708: 294+106=400/400; APK SHA `dcc24ad5c386848a335cf32dcf550c49a058578a536450b08b69da6ea24fcca1`.
+- PR86 #706: 294+106=400/400; APK SHA `b0ebb2ecd95f7c9416d0e01b458509286a9ed153ab240c8c5c21f9b66a516c86`.
+- PR87 #709: 294+109=403/403; APK SHA `9ea2faabb57b833f8981b4080b60bf68b8227702a1c61ad3a9e8dcf1be2ed58c`.
+- PR88 #710: 302+109=411/411; APK SHA `b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc`.
+- Todos os totais acima vêm de XML unitário + instrumentado; SHA do APK extraído, não ZIP.
+
+### Métrica e limites
+- Global Android aceito continua 62,25%; DeX não classificado sem aprovação formal da matriz ponderada. 90% preparado é meta de entregáveis, não percentual funcional inventado.
+- minSdk 23 / targetSdk 35 / compileSdk 37. Sem alterações em main/Windows; PRs continuam draft e sem merge.
+- Homologação física ainda pendente: SD/USB providers OEM, Wi-Fi/Ethernet/USB tether, HDMI/USB-C/DisplayLink, teclado/mouse e áudio.
