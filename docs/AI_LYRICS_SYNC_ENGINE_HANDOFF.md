@@ -551,3 +551,6 @@ Modelo WhisperX pt fixado para `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese
 
 ## Lote 51 — modelo identificado no perfil
 O worker agora informa ID exato do alinhador pt; cliente valida o modelo esperado e SyncProfile persiste AlignmentModel junto com CPU/RAM/duração. MainWindow grava e loga. Testes cobrem parse, rejeição de ID inesperado e round-trip. CI #2069 / `47693779897` em andamento. Sem áudio real, 92/100.
+
+## Lotes 51–52 — identidade de modelo e gate offline
+O worker reporta o ID fixado; cliente valida, SyncProfile persiste e MainWindow loga. O batch runner exige manifesto `verified_offline`, offline=true, idioma pt, CPU, modelo esperado e mesmo modelDirectory. CI #2080 passou Build/Test; #2083 verifica a checagem de diretório. Sem gravações reais, 92/100.
