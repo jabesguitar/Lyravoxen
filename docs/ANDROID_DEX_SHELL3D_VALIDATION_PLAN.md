@@ -24,6 +24,7 @@ Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
 
 ## Scope of this validation branch
 - This branch is a continuation candidate for the next taskbar validation slice, not a claim that DEX-SHELL-3D is complete.
+- Added instrumentation regression test `secondaryMouseClickOpensContextMenuAndInvokesCallback` to `DesktopTaskbarInstrumentedTest.kt`; commit `84829aa9578626871bc3c3b69462f18c81658c98`. It exercises secondary mouse click and verifies the context-menu callback is invoked exactly once. This test is added but has NOT yet run in CI.
 - First inspect the actual `ExternalDesktopController.kt` in this ancestry using Git Trees/blob APIs or repository checkout; don't guess paths. Verify every DesktopRailItem callsite supplies named `onClick`, and verify that selection, focus, secondary-click/context-menu and collapse state are all reducer-backed.
 - Add/extend tests only for uncovered behaviors: keyboard Tab/Shift+Tab focus traversal, mouse secondary-click callback, focus loss clearing stale focus, focus restoration after collapse/expand and selected/focused state synchronization. Keep existing assertions and add regression tests.
 - Avoid changing unrelated PhoneBox networking, Manifest, transport, storage, desktop Windows code, or main branch.
@@ -40,6 +41,6 @@ Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
 
 ## Current status
 - Branch created from validated PR64 head. No source code changed in this branch yet.
-- No CI has run on this new branch.
-- No new tests, APK, or approval are claimed.
+- No CI run has been published for the latest branch SHA `84829aa9578626871bc3c3b69462f18c81658c98` at the time of this update. Both pull_request and push workflow-run queries returned no runs. The Android workflow has pull_request path filtering for `android/**`, which this change satisfies; investigate GitHub Actions event delivery/branch policy before claiming validation.
+- One new instrumentation test is committed, but no passing result, APK, or approval is claimed.
 - This branch is safe staging for the next code slice; do not merge automatically.
