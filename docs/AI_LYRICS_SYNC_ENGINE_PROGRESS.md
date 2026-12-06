@@ -38,6 +38,25 @@ Remote status/actions: Windows-hosted remote-control UI only, not the Android AP
 - Offline library audio: `LibrarySong_SelectionChanged` -> `PlayLocalAudio`; must be included in profile lookup and playback-clock integration.
 - Requests `OpenRequest` opens the URL but is not itself a player route.
 
+## Online/offline search and compact panel added
+
+The user approved an offline-capable AI and a compact panel that opens on click. The following UI foundation is now committed:
+
+- Added the top-toolbar `✨ IA` button to open the compact assistant without navigating away from the current screen.
+- Added the `✨ Assistente IA` subtab inside the existing `SyncTabs` area.
+- Added `MainWindow.AiQuickPanel.cs`: compact floating window with two separate actions:
+  - `Buscar offline`: searches existing local library entries by title, artist, and saved lyric text, and can load the selected local audio or YouTube library item.
+  - `Buscar online`: opens Google results inside an embedded WebView2 within the compact panel; requires internet.
+- Exposed `LiveAudioTranscriptionService.IsModelInstalled` and display of the existing local Whisper model readiness in the AI studio.
+- Updated contextual F1 help and the architecture spec.
+
+Offline capability distinction:
+- Local library search works without internet immediately, using only data already stored on the computer.
+- Existing live audio transcription uses Whisper.net locally and stores `ggml-base.bin` under `%LOCALAPPDATA%\\Lyravoxen\\Models`; its first model download requires internet, and later inference runs locally without uploading captured audio.
+- This Whisper transcription is not yet the requested sung-lyrics forced word aligner. Word-level forced alignment, pitch/tempo normalization, shortened-version matching, and instrumental-to-vocal reference transfer are still pending.
+- The current compact panel is a UI foundation, not a finished AI music search engine. Online search is browser-based Google search; lyric/provider integrations and result import are future work.
+- No progress/cancel/retry UI for model downloads has been added yet. This remains a required follow-up before presenting first-time model setup as polished.
+
 ## Changes made on working branch
 
 1. Added `docs/AI_LYRICS_SYNC_ENGINE_SPEC.md` (approved architecture, UI placement, matching requirements, candidate technologies, persistence, non-regression and validation plan).
@@ -45,7 +64,7 @@ Remote status/actions: Windows-hosted remote-control UI only, not the Android AP
 3. Added `Models/SyncProfile.cs` (arrangement-specific profile, confidence and Prepared/NeedsReview/Validated status).
 4. Added `Models/MusicFingerprint.cs` (metadata and audio fingerprint fields).
 5. Added `Services/SyncProfileStore.cs` (atomic JSON profile persistence with temp-file promotion and validation).
-6. Expanded the spec with history/library/offline audio, remote, queue promotion and auto-advance routes.
+6. Expanded the spec with history/library/offline audio, remote, queue promotion and auto-advance routes.\n7. Added the compact online/offline search panel, AI Studio subtab, local model readiness indicator, and contextual help.
 
 ## Latest branch commits
 
@@ -54,18 +73,18 @@ Remote status/actions: Windows-hosted remote-control UI only, not the Android AP
 - `0d2892b8dd5e050a67da6c502938c9acf366ff79` — SyncProfile model.
 - `00841c878e5222271983ac1412b0ba5627600576` — MusicFingerprint model.
 - `9f74be5ee19d191342996f40d04fa10436d1105d` — atomic SyncProfileStore.
-- `b75511438f1f95595b2c4d5ce4725bd53ffe3700` — expanded route map.
+- `b75511438f1f95595b2c4d5ce4725bd53ffe3700` — expanded route map.\n- `bd5193ac431b1a9a950227dc651d3ce2728326ef` — toolbar entry point.\n- `c494b346dc9bd301ebebb208ec5b2c50bdc74a58` — compact online/offline search panel.\n- `54cd65624e6457dbfdade168c80f0444a35bb4c9` — local model readiness property.\n- `dea611126a815200d34a4a0a061d0cc3add3bd50` — Assistente IA subtab.\n- `8f767c249e905858006210fc6ab9674eb714bee6` — show model readiness.\n- `0f6ed01f8ea55f50e7a48aa6155c6e6e4106e527` — local result detail display.\n- `7e7144a40ae99997d887bf62e97af3ee7cc1497a` and `7730ff4659ce1a8cd3ee32918f5b2ea64b697cd8` — contextual help.\n- `f6d80591bad3c51d03ff00d132a4de8bf887896f` — offline/online/hybrid architecture.
 
 ## Current stage and pending work
 
-Stage: foundation models and persistence added; UI and engine orchestration are not yet integrated.
+Stage: foundation models/persistence and first online/offline search UI added; complete AI engine orchestration and actual lyric alignment are not yet integrated.
 
 Next:
 1. Inspect project test structure and current persistence conventions.
 2. Add unit tests for word cue normalization, profile identity, atomic save/load and malformed files.
 3. Implement a single idempotent Windows engine coordinator and profile lookup.
 4. Integrate preparation into all verified entry routes without duplicate jobs.
-5. Add the Assistente IA subtab and compact status surfaces.
+5. Add compact panel progress/cancel/retry for first model download and add actual online lyric/reference provider adapters.
 6. Integrate word-level timeline with existing phrase cue projection, seek/pause/resume and Holyrics.
 7. Add pitch/tempo/shortened-arrangement alignment pipeline and evaluate models/licenses/CPU fallbacks.
 8. Update F1 Help and test every route listed above.
