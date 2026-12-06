@@ -20,6 +20,8 @@ public static class LocalAudioFingerprintService
     private const int ChromaFftOrder = 12;
     private const int ChromaHopSize = 2048;
     private const int ChromaSegmentCount = 12;
+    private const int ChromaFeatureSegmentCount = 48;
+    private const string ChromaFeaturePrefix = "chroma-features-v1:";
     private const string FingerprintPrefix = "sha256:v2:";
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
@@ -42,7 +44,8 @@ public static class LocalAudioFingerprintService
 
         if (IsCacheValid(video.LocalPath, video.AudioContentHash,
             video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks) &&
-            video.ArrangementHash.StartsWith("chroma-temporal-v2:", StringComparison.Ordinal))
+            video.ArrangementHash.StartsWith("chroma-temporal-v2:", StringComparison.Ordinal) &&
+            video.ArrangementFeatures.StartsWith(ChromaFeaturePrefix, StringComparison.Ordinal))
             return video.AudioContentHash;
 
         var before = new FileInfo(video.LocalPath);
@@ -57,6 +60,7 @@ public static class LocalAudioFingerprintService
 
         video.AudioContentHash = fingerprint.AudioContentHash;
         video.ArrangementHash = fingerprint.ArrangementHash;
+        video.ArrangementFeatures = fingerprint.ArrangementFeatures;
         video.AudioContentHashFileLength = beforeLength;
         video.AudioContentHashLastWriteUtcTicks = beforeLastWriteTicks;
         return video.AudioContentHash;
@@ -84,6 +88,7 @@ public static class LocalAudioFingerprintService
 
     private static void AccumulateChroma(float[] window, Complex[] fft, int sampleRate, double[] chroma)
     {
+        Array.Clear(chroma);
         Array.Clear(fft);
         for (var i = 0; i < ChromaFftSize; i++)
         {
@@ -151,6 +156,108 @@ public static class LocalAudioFingerprintService
         return "chroma-temporal-v2:" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
     }
 
+    /// <summary>Stores a fine-grained, transposition-neutrality-preserving sequence for candidate discovery only.</summary>
+    private static string BuildArrangementFeatures(double[][] segments)
+    {
+        var encoded = new byte[ChromaFeatureSegmentCount * 12];
+        var offset = 0;
+        foreach (var values in segments)
+        {
+            var total = values.Sum();
+            for (var pitch = 0; pitch < 12; pitch++)
+            {
+                encoded[offset++] = !double.IsFinite(total) || total <= 1e-9
+                    ? (byte)0
+                    : (byte)Math.Clamp((int)Math.Round(values[pitch] / total * 15d), 0, 15);
+            }
+        }
+        return encoded.All(value => value == 0)
+            ? ""
+            : ChromaFeaturePrefix + Convert.ToBase64String(encoded);
+    }
+
+    /// <summary>
+    /// Compares two local chroma sequences with a bounded dynamic-time-warping path and one global pitch rotation.
+    /// The score is a candidate hint only; it must never validate or apply word timings.
+    /// </summary>
+    public static double CompareArrangementFeatures(string? left, string? right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
+            !left.StartsWith(ChromaFeaturePrefix, StringComparison.Ordinal) ||
+            !right.StartsWith(ChromaFeaturePrefix, StringComparison.Ordinal))
+            return 0;
+
+        byte[] a, b;
+        try
+        {
+            a = Convert.FromBase64String(left[ChromaFeaturePrefix.Length..]);
+            b = Convert.FromBase64String(right[ChromaFeaturePrefix.Length..]);
+        }
+        catch (FormatException) { return 0; }
+
+        var expectedLength = ChromaFeatureSegmentCount * 12;
+        if (a.Length != expectedLength || b.Length != expectedLength) return 0;
+
+        const int band = 12;
+        var best = 0d;
+        for (var shift = 0; shift < 12; shift++)
+        {
+            var costs = new double[ChromaFeatureSegmentCount + 1, ChromaFeatureSegmentCount + 1];
+            var steps = new int[ChromaFeatureSegmentCount + 1, ChromaFeatureSegmentCount + 1];
+            for (var i = 0; i <= ChromaFeatureSegmentCount; i++)
+            for (var j = 0; j <= ChromaFeatureSegmentCount; j++)
+                costs[i, j] = double.PositiveInfinity;
+            costs[0, 0] = 0;
+
+            for (var i = 1; i <= ChromaFeatureSegmentCount; i++)
+            {
+                var firstJ = Math.Max(1, i - band);
+                var lastJ = Math.Min(ChromaFeatureSegmentCount, i + band);
+                for (var j = firstJ; j <= lastJ; j++)
+                {
+                    var predecessorCost = costs[i - 1, j - 1];
+                    var predecessorSteps = steps[i - 1, j - 1];
+                    if (costs[i - 1, j] < predecessorCost)
+                    {
+                        predecessorCost = costs[i - 1, j];
+                        predecessorSteps = steps[i - 1, j];
+                    }
+                    if (costs[i, j - 1] < predecessorCost)
+                    {
+                        predecessorCost = costs[i, j - 1];
+                        predecessorSteps = steps[i, j - 1];
+                    }
+                    if (!double.IsFinite(predecessorCost)) continue;
+
+                    var dot = 0d;
+                    var normA = 0d;
+                    var normB = 0d;
+                    for (var pitch = 0; pitch < 12; pitch++)
+                    {
+                        var av = a[(i - 1) * 12 + pitch];
+                        var bv = b[(j - 1) * 12 + (pitch + shift) % 12];
+                        dot += av * bv;
+                        normA += av * av;
+                        normB += bv * bv;
+                    }
+                    var localDistance = normA <= 0 && normB <= 0
+                        ? 0d
+                        : normA <= 0 || normB <= 0
+                            ? 1d
+                            : 1d - Math.Clamp(dot / Math.Sqrt(normA * normB), 0d, 1d);
+                    costs[i, j] = predecessorCost + localDistance;
+                    steps[i, j] = predecessorSteps + 1;
+                }
+            }
+
+            var pathLength = steps[ChromaFeatureSegmentCount, ChromaFeatureSegmentCount];
+            if (pathLength == 0) continue;
+            var similarity = 1d - costs[ChromaFeatureSegmentCount, ChromaFeatureSegmentCount] / pathLength;
+            best = Math.Max(best, Math.Clamp(similarity, 0d, 1d));
+        }
+        return best;
+    }
+
     private static MusicFingerprint Create(
         string audioPath, string trackTitle, string artist, string composer,
         CancellationToken cancellationToken)
@@ -169,6 +276,9 @@ public static class LocalAudioFingerprintService
         var chromaFft = new Complex[ChromaFftSize];
         var chromaSegments = Enumerable.Range(0, ChromaSegmentCount)
             .Select(_ => new double[12]).ToArray();
+        var chromaFeatureSegments = Enumerable.Range(0, ChromaFeatureSegmentCount)
+            .Select(_ => new double[12]).ToArray();
+        var chromaWindowValues = new double[12];
         var durationSeconds = Math.Max(0.5, reader.TotalTime.TotalSeconds);
         var chromaWindowCount = 0;
         var interleaved = new float[ReadBufferSamples];
@@ -196,9 +306,16 @@ public static class LocalAudioFingerprintService
                         chromaWindow[chromaWindowCount++] = (float)sample;
                         if (chromaWindowCount == ChromaFftSize)
                         {
-                            var segment = Math.Clamp((int)((frameCount / (double)format.SampleRate / durationSeconds) *
-                                ChromaSegmentCount), 0, ChromaSegmentCount - 1);
-                            AccumulateChroma(chromaWindow, chromaFft, format.SampleRate, chromaSegments[segment]);
+                            var normalizedPosition = frameCount / (double)format.SampleRate / durationSeconds;
+                            var segment = Math.Clamp((int)(normalizedPosition * ChromaSegmentCount), 0, ChromaSegmentCount - 1);
+                            var featureSegment = Math.Clamp((int)(normalizedPosition * ChromaFeatureSegmentCount),
+                                0, ChromaFeatureSegmentCount - 1);
+                            AccumulateChroma(chromaWindow, chromaFft, format.SampleRate, chromaWindowValues);
+                            for (var pitch = 0; pitch < 12; pitch++)
+                            {
+                                chromaSegments[segment][pitch] += chromaWindowValues[pitch];
+                                chromaFeatureSegments[featureSegment][pitch] += chromaWindowValues[pitch];
+                            }
                             Array.Copy(chromaWindow, ChromaHopSize, chromaWindow, 0, ChromaFftSize - ChromaHopSize);
                             chromaWindowCount = ChromaFftSize - ChromaHopSize;
                         }
@@ -251,6 +368,7 @@ public static class LocalAudioFingerprintService
             }
 
             var arrangementHash = BuildTranspositionInvariantChromaHash(chromaSegments);
+            var arrangementFeatures = BuildArrangementFeatures(chromaFeatureSegments);
             return new MusicFingerprint
             {
                 TrackTitle = trackTitle.Trim(),
@@ -259,6 +377,7 @@ public static class LocalAudioFingerprintService
                 DurationSeconds = reader.TotalTime.TotalSeconds,
                 AudioContentHash = FingerprintPrefix + Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
                 ArrangementHash = arrangementHash,
+                ArrangementFeatures = arrangementFeatures,
                 CapturedAtUtc = DateTime.UtcNow
             };
         }
