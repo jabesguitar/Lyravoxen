@@ -1773,16 +1773,16 @@ try
         cases = new[] { new { id = "fixture_01", audio = "authorized-fixture.wav", lyrics_file = "authorized-fixture.txt" } }
     }));
     await File.WriteAllTextAsync(fakeWorker, """
-import json,sys
-request=json.load(sys.stdin)
-print(json.dumps({
-  "protocol_version": 1,
-  "status": "ok",
-  "duration_seconds": 3.0,
-  "resources": {"cpu_percent": 12.0, "ram_mb": 128.0, "elapsed_seconds": 0.5},
-  "words": [{"word": "Aleluia", "start": 0.5, "end": 0.9}, {"word": "Senhor", "start": 1.0, "end": 1.4}]
-}))
-""");
+    import json,sys
+    request=json.load(sys.stdin)
+    print(json.dumps({
+      "protocol_version": 1,
+      "status": "ok",
+      "duration_seconds": 3.0,
+      "resources": {"cpu_percent": 12.0, "ram_mb": 128.0, "elapsed_seconds": 0.5},
+      "words": [{"word": "Aleluia", "start": 0.5, "end": 0.9}, {"word": "Senhor", "start": 1.0, "end": 1.4}]
+    }))
+    """);
     var batchRunStart = new ProcessStartInfo
     {
         FileName = "python",
