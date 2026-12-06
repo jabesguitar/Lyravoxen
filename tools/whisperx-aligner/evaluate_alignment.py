@@ -85,7 +85,10 @@ def grouped_pairs(ref, pred):
     for index, item in enumerate(pred):
         pred_groups[identity_key(item)].append((index, item))
     pairs, groups = [], []
-    for key, ref_items in ref_groups.items():
+    ordered_keys = list(ref_groups)
+    ordered_keys.extend(key for key in pred_groups if key not in ref_groups)
+    for key in ordered_keys:
+        ref_items = ref_groups.get(key, [])
         pred_items = pred_groups.get(key, [])
         local = lcs_pairs([x[1] for x in ref_items], [x[1] for x in pred_items])
         group_pairs = [(ref_items[i][0], pred_items[j][0]) for i, j in local]
