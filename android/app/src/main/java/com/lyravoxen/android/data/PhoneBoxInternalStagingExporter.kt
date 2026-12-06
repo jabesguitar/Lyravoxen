@@ -31,6 +31,7 @@ internal class PhoneBoxInternalDocumentProvider(
 ) : PhoneBoxDocumentProvider {
     private val root: File = rootDirectory.canonicalFile
     private val createdStagingUris = Collections.synchronizedSet(mutableSetOf<String>())
+    private val openedStagingUris = Collections.synchronizedSet(mutableSetOf<String>())
 
     init {
         if (!root.exists() && !root.mkdirs()) {
@@ -48,20 +49,31 @@ internal class PhoneBoxInternalDocumentProvider(
     }
 
     override fun openOutputStream(documentUri: String): OutputStream? {
-        if (documentUri !in createdStagingUris) return null
-        val file = resolve(documentUri) ?: return null
-        if (!file.isFile || file.length() != 0L) return null
-        return FileOutputStream(file, false)
+        if (documentUri !in createdStagingUris || !openedStagingUris.add(documentUri)) return null
+        val file = resolve(documentUri) ?: run {
+            openedStagingUris.remove(documentUri)
+            return null
+        }
+        if (!file.isFile || file.length() != 0L) {
+            openedStagingUris.remove(documentUri)
+            return null
+        }
+        return runCatching { FileOutputStream(file, false) }
+            .getOrElse {
+                openedStagingUris.remove(documentUri)
+                null
+            }
     }
 
     override fun renameDocument(documentUri: String, newDisplayName: String): String? {
         if (!validName(newDisplayName)) return null
-        if (documentUri !in createdStagingUris) return null
+        if (documentUri !in createdStagingUris || documentUri !in openedStagingUris) return null
         val source = resolve(documentUri) ?: return null
         val target = safeChild(newDisplayName) ?: return null
         if (!source.isFile || target.exists()) return null
         if (!source.renameTo(target)) return null
         createdStagingUris.remove(documentUri)
+        openedStagingUris.remove(documentUri)
         target.toURI().toString()
     }
 
