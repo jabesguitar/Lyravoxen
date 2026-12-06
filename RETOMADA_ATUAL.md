@@ -3336,3 +3336,12 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 
 ### Métrica
 - Global permanece 62,25%; PR93/86/92/94 e demais branches DeX/PhoneBox sem peso funcional pré-registrado não alteram ledger automaticamente.
+
+
+
+## AJUSTE FINAL DA PR92 — 06/12/2026
+
+- PR92 code head atual b0524a11bc2b9cff55be0af549d78fda1c4f04ed; acrescentado import explícito androidx.compose.ui.test.assertIsDisplayed após revisão de imports do arquivo. Run #47603894118 (751) é o gate do head atual.
+- Run #47603609035 (749) valida o commit anterior 14122f812fdc869376e6d35e7f1befbfe5d6732b, que chamou assertIsDisplayed sem import explícito; seu resultado não deve ser aplicado ao head mais novo. Aguardar ambos e usar o SHA exato.
+- O erro #47603068589 (743) está documentado: assertExists/assertDoesNotExist não existem nesta versão da dependência; correção removeu esses imports não suportados e mantém a ação de menu/callback.
+- Não há novo crédito funcional. Global 62,25% até ledger oficial.
