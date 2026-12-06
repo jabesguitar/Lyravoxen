@@ -652,3 +652,19 @@ O fingerprint local evoluiu de histograma harmônico global para uma sequência 
 CI #1723 passou build e testes de sequência temporal/transposição; CI #1724 passou build, testes incluindo mudança uniforme de duração e pacote portátil; instalador estava em execução na última consulta.
 
 Checklist ponderada: **86% concluído; 14% restante**.
+
+
+## Lote 23 — integridade temporal fail-closed para WordCue (2026-12-06)
+
+Implementado `WordCueTimelineValidator`:
+- Rejeita palavras sem intervalo positivo (StartSeconds deve ser estritamente menor que EndSeconds).
+- Rejeita sequências fora de ordem e sobreposição superior a 80 ms.
+- Permite pequena sobreposição de até 80 ms para tolerar bordas de token do ASR.
+- `SyncProfileStore.CanValidateDraft` e `ValidatedSyncProfileApplicator` aplicam a mesma validação antes de marcar/aplicar perfil.
+- Entradas inválidas não são silenciosamente descartadas: o store preserva as palavras para que a validação falhe fechada.
+
+Testes cobrem zero duração, fim anterior ao início, intervalo positivo, pequena sobreposição permitida, sobreposição excessiva rejeitada e perfil com palavra inválida não descartada.
+
+CI #1727 passou build, suíte completa, pacote portátil e instalador. CI #1728 passou build e suíte completa; empacotamento estava em andamento.
+
+Checklist: **87% concluído / 13% restante**.

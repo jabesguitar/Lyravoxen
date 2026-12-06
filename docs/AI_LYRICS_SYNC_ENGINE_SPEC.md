@@ -295,3 +295,8 @@ Weighted checklist: 85/100. The missing 15 points include real acoustic forced a
 The local candidate signature now stores 12 relative-duration segments of 12-bin chroma energy. A single canonical pitch-class rotation is applied across all segments, preserving relative chord order while tolerating global transposition. Relative segment boundaries provide tolerance for uniform global duration/tempo scaling, not local tempo fluctuations or structural edits. The prefix `chroma-temporal-v2:` invalidates earlier v1 signatures.
 
 Synthetic tests verify transposed C→F / G→C progressions match, reversed F→C differs, and a uniform per-chord duration change from 6 to 7 seconds preserves the signature. This is still candidate discovery only; exact SHA-256 remains mandatory for applying a validated profile.
+
+
+## Word timeline integrity
+
+A WordCue must have strictly positive duration. Before a draft can be validated or a profile applied, the timeline must be ordered and material overlaps must not exceed 80 ms. A small overlap is tolerated for ASR token boundaries. Invalid words are preserved during profile loading and cause a fail-closed rejection rather than being silently dropped. This is a structural timing check, not forced alignment or acoustic confidence.

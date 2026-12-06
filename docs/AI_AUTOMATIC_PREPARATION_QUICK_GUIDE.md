@@ -233,3 +233,8 @@ O fingerprint também observa a ordem relativa dos acordes em 12 segmentos do á
 CI #1723 passou build e testes de ordem/transposição; CI #1724 passou build, testes de duração uniforme e pacote portátil. O instalador estava em execução na última consulta.
 
 Progresso ponderado: **86% concluído; 14% restante**.
+
+
+## Proteção da linha do tempo de palavras
+
+Cada palavra precisa ter duração positiva. Antes de validar/aplicar um perfil, a sequência deve estar em ordem e não pode ter sobreposição superior a 80 ms. Sobreposições pequenas são toleradas nas bordas dos tokens do ASR. Palavras inválidas não são descartadas silenciosamente: o perfil é recusado para revisão.

@@ -274,3 +274,12 @@ Tests confirm C→F and G→C are equivalent transpositions, F→C reversed orde
 CI #1723 passed build/tests for temporal order and transposition. CI #1724 passed build/tests including uniform duration scaling and portable ZIP; installer was still running at last check.
 
 Weighted checklist: **86/100; 14/100 remaining**.
+
+
+## Batch 23 — fail-closed word timeline integrity
+
+Added `WordCueTimelineValidator`: word cues require positive duration, monotonic order and no material overlap greater than 80 ms (small ASR boundary overlap is tolerated). Both draft validation and Validated profile application use the validator. Invalid entries are preserved by profile loading and cause rejection; they are not silently dropped before validation.
+
+Tests cover zero duration, reversed interval, valid interval, tolerated 80ms overlap, excessive overlap and invalid word retained/rejected. CI #1727 passed full build/tests/portable/installer; CI #1728 passed build/tests and packaging was running.
+
+Weighted checklist: **87/100; 13/100 remaining**.

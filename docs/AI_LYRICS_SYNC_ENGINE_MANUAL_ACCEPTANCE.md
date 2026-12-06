@@ -55,7 +55,7 @@ Escopo: Windows Desktop. Não alterar Android/APK nem main.
 
 ### 7. Alinhamento e aprovação
 - Executar reconhecimento por palavra em gravação local permitida.
-- Confirmar tempos originais do áudio, ordem das palavras e confiança individual.
+- Confirmar tempos originais do áudio, ordem das palavras, duração positiva e ausência de sobreposição excessiva (>80 ms).
 - Confirmar que perfil fica NeedsReview.
 - Tentar aprovar perfil com similaridade textual média abaixo de 90% e confirmar bloqueio.
 - Tentar aprovar perfil com similaridade textual de palavra abaixo de 82% e confirmar bloqueio.
