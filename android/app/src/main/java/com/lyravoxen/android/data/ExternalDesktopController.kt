@@ -660,10 +660,15 @@ internal fun DesktopWorkspace(
                             taskbarState = DesktopTaskbarPolicy.openContextMenu(taskbarState, "Ao vivo") ?: taskbarState
                         }
                     )
-                    if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
-                        showInstalledApps = true
-                        showStartMenu = false
-                        onRequestApps()
+                    if (showAppLauncher) {
+                        DesktopRailItem(
+                            "▦", "Apps", showInstalledApps, accent, primary, muted,
+                            onClick = {
+                                showInstalledApps = true
+                                showStartMenu = false
+                                onRequestApps()
+                            }
+                        )
                     }
                     sections.forEach { (section, glyph, label) ->
                         DesktopRailItem(
