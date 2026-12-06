@@ -530,3 +530,6 @@ CI valida software/testes sintéticos, não precisão WhisperX real. Estado pond
 ## Lote 35 — correção do registro CI #1919 (2026-12-06)
 
 Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033bd4ca79472ead1b321d9576ed20`: `completed / success`. Todas as etapas passaram, inclusive installer build/upload. IDs: app x64 `16005410631`; ZIP portátil `16004816769`; instalador `16004882335`. Corrige a nota intermediária que dizia para ainda confirmar o installer. O CI testa build e fixtures sintéticas, não execução WhisperX real nem áudio cantado.
+
+## Lotes 36–40 — estado técnico
+Avaliador agora agrupa por seção/ocorrência/camada e mede erros absolutos de início/fim/ponto médio (mediana/P95). Adicionados scripts opt-in para instalar ambiente WhisperX CPU, preparar modelo pt e verificar carregamento offline; helper CLI e scripts são copiados para output de teste. Testes C# incluem ocorrência de refrão e camada backing separada. CI #1961 / `47691882283` verifica a assertion corrigida; conferir status terminal. Sem gravações reais, peso permanece 92/100.
