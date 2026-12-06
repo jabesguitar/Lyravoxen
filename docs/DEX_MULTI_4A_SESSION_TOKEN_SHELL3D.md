@@ -17,3 +17,10 @@
 - Physical HDMI/USB-C monitor disconnect/reconnect and activity recreation still require device QA.
 
 Draft stacked on PR #92. No merge, no main/Windows changes.
+
+
+## Exact code gate — 2026-12-06
+- Run `47619852356` completed SUCCESS after the token-aware policy block-body correction in commit `1111e65fd14aead52d61174c2178aa6fc74d87e4`.
+- XML audit: 246 unit +106 instrumented = **352/352**, zero failures/errors/skipped.
+- APK artifact `15975142420`; app-debug.apk 17,830,482 bytes; SHA-256 `7ba65164ecf9d15ed11f7d8524d94402589f10fd72aede0725d3d56fde0a409b`.
+- Validates owner-token state/lifecycle and regression suites in emulator CI. Physical HDMI/USB-C reconnect and OEM display-ID behavior remain hardware QA items. PR remains draft/unmerged; no main/Windows changes.
