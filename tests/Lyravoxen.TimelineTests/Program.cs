@@ -620,12 +620,15 @@ try
     await File.WriteAllTextAsync(fingerprintCacheProbe, "original-audio");
     var originalInfo = new FileInfo(fingerprintCacheProbe);
     Check(LocalAudioFingerprintService.IsCacheValid(
-        fingerprintCacheProbe, "sha256:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
+        fingerprintCacheProbe, "sha256:v2:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
         "fingerprint local: reutiliza cache quando arquivo não mudou");
     await File.WriteAllTextAsync(fingerprintCacheProbe, "modified-audio-content");
     Check(!LocalAudioFingerprintService.IsCacheValid(
-        fingerprintCacheProbe, "sha256:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
+        fingerprintCacheProbe, "sha256:v2:cached", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
         "fingerprint local: invalida cache quando arquivo muda");
+    Check(!LocalAudioFingerprintService.IsCacheValid(
+        fingerprintCacheProbe, "sha256:legacy", originalInfo.Length, originalInfo.LastWriteTimeUtc.Ticks),
+        "fingerprint local: invalida hashes legados após atualização do algoritmo");
 }
 finally
 {

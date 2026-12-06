@@ -7,19 +7,22 @@ using Lyravoxen.Models;
 namespace Lyravoxen.Services;
 
 /// <summary>
-/// Generates a deterministic fingerprint of locally supplied audio content.
-/// It is an exact-content identity signal, not a transposition/tempo-invariant arrangement matcher.
-/// Audio is decoded locally; no network or external service is used.
+/// Creates a versioned, gain-normalized exact-content identity for user-provided local audio.
+/// Decoding and temporary spooling are streaming; memory use does not grow with track duration.
+/// This is not a transposition/tempo-invariant arrangement matcher.
 /// </summary>
 public static class LocalAudioFingerprintService
 {
     private const int FingerprintSampleRate = 11025;
     private const int ReadBufferSamples = 8192;
+    private const string FingerprintPrefix = "sha256:v2:";
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
     public static bool IsCacheValid(string audioPath, string? fingerprint, long cachedLength, long cachedLastWriteUtcTicks)
     {
-        if (string.IsNullOrWhiteSpace(fingerprint) || !File.Exists(audioPath)) return false;
+        if (string.IsNullOrWhiteSpace(fingerprint) ||
+            !fingerprint.StartsWith(FingerprintPrefix, StringComparison.Ordinal) ||
+            !File.Exists(audioPath)) return false;
         var info = new FileInfo(audioPath);
         return info.Length == cachedLength && info.LastWriteTimeUtc.Ticks == cachedLastWriteUtcTicks;
     }
@@ -80,57 +83,94 @@ public static class LocalAudioFingerprintService
         if (format.Channels < 1 || format.SampleRate < 8000)
             throw new InvalidDataException("Formato de áudio não suportado para fingerprint local.");
 
-        var mono = new List<float>(Math.Max(1, (int)(reader.TotalTime.TotalSeconds * format.SampleRate)));
+        var spoolPath = Path.Combine(Path.GetTempPath(), "lyravoxen-fingerprint-" + Guid.NewGuid().ToString("N") + ".tmp");
+        long frameCount = 0;
+        double sumSquares = 0;
+        double previousSample = 0;
+        double nextOutputPosition = 0;
         var interleaved = new float[ReadBufferSamples];
-        while (true)
+
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var read = reader.Read(interleaved, 0, interleaved.Length);
-            if (read <= 0) break;
-            var frames = read / format.Channels;
-            for (var frame = 0; frame < frames; frame++)
+            using (var spool = new FileStream(spoolPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                64 * 1024, FileOptions.SequentialScan))
+            using (var writer = new BinaryWriter(spool))
             {
-                var sum = 0f;
-                for (var channel = 0; channel < format.Channels; channel++)
-                    sum += interleaved[frame * format.Channels + channel];
-                mono.Add(sum / format.Channels);
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var read = reader.Read(interleaved, 0, interleaved.Length);
+                    if (read <= 0) break;
+                    var frames = read / format.Channels;
+                    for (var frame = 0; frame < frames; frame++)
+                    {
+                        var sum = 0f;
+                        for (var channel = 0; channel < format.Channels; channel++)
+                            sum += interleaved[frame * format.Channels + channel];
+                        var sample = (double)(sum / format.Channels);
+                        sumSquares += sample * sample;
+
+                        if (frameCount == 0)
+                        {
+                            writer.Write((float)sample);
+                            nextOutputPosition = (double)format.SampleRate / FingerprintSampleRate;
+                        }
+                        else
+                        {
+                            while (nextOutputPosition <= frameCount)
+                            {
+                                var fraction = Math.Clamp(nextOutputPosition - (frameCount - 1), 0d, 1d);
+                                writer.Write((float)(previousSample + (sample - previousSample) * fraction));
+                                nextOutputPosition += (double)format.SampleRate / FingerprintSampleRate;
+                            }
+                        }
+
+                        previousSample = sample;
+                        frameCount++;
+                    }
+                }
+                writer.Flush();
             }
+
+            if (frameCount < format.SampleRate / 2)
+                throw new InvalidDataException("O áudio é curto demais para identificar a gravação.");
+
+            var rms = Math.Sqrt(sumSquares / frameCount);
+            if (rms < 0.00001d)
+                throw new InvalidDataException("O áudio está silencioso; não é possível gerar fingerprint.");
+
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var encoded = new byte[sizeof(short)];
+            using (var spool = new FileStream(spoolPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                64 * 1024, FileOptions.SequentialScan))
+            using (var samples = new BinaryReader(spool))
+            {
+                var sampleIndex = 0;
+                while (spool.Position < spool.Length)
+                {
+                    if ((sampleIndex++ & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    var normalized = Math.Clamp(samples.ReadSingle() / rms, -4d, 4d);
+                    // RMS normalization removes gain differences; 5-bit quantization absorbs PCM rounding noise.
+                    var quantized = (short)Math.Clamp((int)Math.Round(normalized * 31d), -124, 124);
+                    BinaryPrimitives.WriteInt16LittleEndian(encoded, quantized);
+                    hash.AppendData(encoded);
+                }
+            }
+
+            return new MusicFingerprint
+            {
+                TrackTitle = trackTitle.Trim(),
+                Artist = artist.Trim(),
+                Composer = composer.Trim(),
+                DurationSeconds = reader.TotalTime.TotalSeconds,
+                AudioContentHash = FingerprintPrefix + Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
+                CapturedAtUtc = DateTime.UtcNow
+            };
         }
-
-        if (mono.Count < format.SampleRate / 2)
-            throw new InvalidDataException("O áudio é curto demais para identificar a gravação.");
-
-        var sumSquares = 0d;
-        foreach (var sample in mono) sumSquares += (double)sample * sample;
-        var rms = Math.Sqrt(sumSquares / mono.Count);
-        if (rms < 0.00001d)
-            throw new InvalidDataException("O áudio está silencioso; não é possível gerar fingerprint.");
-
-        var outputCount = Math.Max(1, (int)Math.Round(mono.Count * (double)FingerprintSampleRate / format.SampleRate));
-        var bytes = new byte[checked(outputCount * sizeof(short))];
-        for (var i = 0; i < outputCount; i++)
+        finally
         {
-            if ((i & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            var sourcePosition = i * (double)format.SampleRate / FingerprintSampleRate;
-            var left = Math.Min((int)sourcePosition, mono.Count - 1);
-            var right = Math.Min(left + 1, mono.Count - 1);
-            var fraction = sourcePosition - left;
-            var normalized = Math.Clamp(
-                (mono[left] + (mono[right] - mono[left]) * fraction) / rms, -4d, 4d);
-            // RMS normalization removes gain differences; 5-bit quantization absorbs PCM rounding noise.
-            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 31d), -124, 124);
-            BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), quantized);
+            try { if (File.Exists(spoolPath)) File.Delete(spoolPath); }
+            catch { /* A stale temporary spool is safe; never mask the primary decode/hash error. */ }
         }
-
-        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        return new MusicFingerprint
-        {
-            TrackTitle = trackTitle.Trim(),
-            Artist = artist.Trim(),
-            Composer = composer.Trim(),
-            DurationSeconds = reader.TotalTime.TotalSeconds,
-            AudioContentHash = "sha256:" + hash,
-            CapturedAtUtc = DateTime.UtcNow
-        };
     }
 }
