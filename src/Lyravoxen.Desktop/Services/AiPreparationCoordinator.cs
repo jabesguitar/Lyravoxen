@@ -3,6 +3,13 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
+internal enum AiPreparationMode
+{
+    Offline,
+    Hybrid,
+    Online
+}
+
 internal enum AiPreparationPriority
 {
     CurrentPlayback = 0,
@@ -23,6 +30,7 @@ internal sealed class AiPreparationCoordinator
         public required IReadOnlyCollection<LibraryFolder> LibrarySnapshot { get; init; }
         public required TaskCompletionSource<LyricsPreview> Completion { get; init; }
         public AiPreparationPriority Priority { get; set; }
+        public AiPreparationMode Mode { get; init; }
         public long Revision { get; set; }
         public bool IsRunning { get; set; }
     }
@@ -50,6 +58,7 @@ internal sealed class AiPreparationCoordinator
         string videoId,
         IReadOnlyCollection<LibraryFolder> library,
         AiPreparationPriority priority = AiPreparationPriority.Background,
+        AiPreparationMode mode = AiPreparationMode.Hybrid,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(videoId))
@@ -77,6 +86,7 @@ internal sealed class AiPreparationCoordinator
                     VideoId = key,
                     LibrarySnapshot = SnapshotLibrary(library),
                     Priority = priority,
+                    Mode = mode,
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
                 _inFlight.Add(key, job);
@@ -164,8 +174,9 @@ internal sealed class AiPreparationCoordinator
                     }
                 }
 
-                var result = await _lookup(job.VideoId, job.LibrarySnapshot)
-                    .ConfigureAwait(false);
+                var result = job.Mode == AiPreparationMode.Offline
+                    ? LyricsPreviewService.CheckLocal(job.VideoId, job.LibrarySnapshot)
+                    : await _lookup(job.VideoId, job.LibrarySnapshot).ConfigureAwait(false);
                 job.Completion.TrySetResult(result with
                 {
                     SavedProfileCandidates = savedProfiles.ToList()
