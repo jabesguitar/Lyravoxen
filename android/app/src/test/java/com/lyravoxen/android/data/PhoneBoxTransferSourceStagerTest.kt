@@ -75,15 +75,20 @@ class PhoneBoxTransferSourceStagerTest {
                 isCancelled = { true }
             )
         }
+        var brokenStreamClosed = false
         val broken = object : InputStream() {
             override fun read(): Int = throw IOException("source failed")
             override fun read(buffer: ByteArray, offset: Int, length: Int): Int = throw IOException("source failed")
+            override fun close() {
+                brokenStreamClosed = true
+            }
         }
         assertThrows(IOException::class.java) {
             PhoneBoxTransferSourceStager(directory).stage(
                 broken, "broken.bin", "application/octet-stream", 20
             )
         }
+        assertTrue("SAF source stream must close after read failure", brokenStreamClosed)
         assertEquals(0, directory.listFiles()!!.size)
         directory.delete()
     }
@@ -99,4 +104,41 @@ class PhoneBoxTransferSourceStagerTest {
         prepared.close()
         directory.delete()
     }
+    @Test fun closesUserSelectedStreamOnSuccessAndCancellation() {
+        val directory = tempDirectory()
+        class TrackingInput(bytes: ByteArray) : ByteArrayInputStream(bytes) {
+            var wasClosed = false
+            override fun close() {
+                wasClosed = true
+                super.close()
+            }
+        }
+
+        val successfulInput = TrackingInput("staged bytes".toByteArray())
+        val prepared = PhoneBoxTransferSourceStager(directory, bufferSize = 3).stage(
+            successfulInput,
+            "success.bin",
+            "application/octet-stream",
+            128
+        )
+        assertTrue("SAF source stream must close after successful staging", successfulInput.wasClosed)
+        assertTrue("Prepared private copy exists until the caller closes it", prepared.file.exists())
+        prepared.close()
+        assertFalse("Closing the prepared source removes only the app-private copy", prepared.file.exists())
+
+        val cancelledInput = TrackingInput("cancel me".toByteArray())
+        assertThrows(CancellationException::class.java) {
+            PhoneBoxTransferSourceStager(directory, bufferSize = 2).stage(
+                cancelledInput,
+                "cancel.bin",
+                "application/octet-stream",
+                128,
+                isCancelled = { true }
+            )
+        }
+        assertTrue("SAF source stream must close when staging is cancelled", cancelledInput.wasClosed)
+        assertEquals(0, directory.listFiles()!!.size)
+        directory.delete()
+    }
+
 }
