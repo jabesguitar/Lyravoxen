@@ -150,3 +150,10 @@ Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b7654
 - #2004 / `47692604985` passou Build e Test cue timeline com integração CSV->JSON->avaliador, ocorrência de refrão e backing vocal; etapa installer estava em andamento.
 - #2012 / `47692711113` valida o último ajuste do script de setup; conferir conclusão.
 - Percentual ponderado segue 92/100, sem teste acústico real.
+
+## Lotes 46–50 — nova camada de preparação
+- Modelo pt explícito: `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- `verify_model.py` gera manifesto com versões e opção de hash SHA-256 do diretório do modelo; PS1 salva manifesto no OfflineVerify.
+- `run_validation_batch.py` exige pelo menos três gravações, permite repetição, gera CSV/JSON, registra hashes áudio/letra e recursos, e detecta alterações entre runs.
+- CI #2030 / `47693066041` completed/success; #2037/#2038/#2039/#2041 passaram Build/Test cue timeline; #2050 em validação final.
+- Não foram executadas gravações reais. Checklist segue 92/100.
