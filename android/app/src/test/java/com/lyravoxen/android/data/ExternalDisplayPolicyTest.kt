@@ -189,4 +189,12 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(switched, lateClose)
     }
 
+
+    @Test fun rejectsInvalidDisplayIdsAcrossOpenAndFrameLeaseTransitions() {
+        val state = ExternalDisplaySessionState(pendingDisplayId = 73)
+        assertEquals(state, ExternalDisplaySessionPolicy.activityOpened(state, -1))
+        assertEquals(state, ExternalDisplaySessionPolicy.setFrameMonitoring(state, -1, true))
+        assertEquals(state, ExternalDisplaySessionPolicy.activityClosed(state, -1))
+    }
+
 }
