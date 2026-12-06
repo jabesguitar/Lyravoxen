@@ -10,7 +10,7 @@ import java.util.Collections
 internal object PhoneBoxInternalStorageQuotaPolicy {
     const val MIB: Long = 1024L * 1024L
     private const val MINIMUM_RESERVE_BYTES = 512L * MIB
-    private const val MAX_LITE_IMPORT_BYTES = 512L * MIB
+    const val MAX_LITE_IMPORT_BYTES = 512L * MIB
 
     fun recommendedBytes(totalBytes: Long, availableBytes: Long): Long {
         require(totalBytes >= 0L)
