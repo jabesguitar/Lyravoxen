@@ -80,7 +80,8 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
     fun createPinnedServerSocketFactory(
         alias: String,
         expectedClientFingerprint: String?,
-        expectedClientCertificateDer: ByteArray
+        expectedClientCertificateDer: ByteArray,
+        advertiseAcceptedIssuers: Boolean = true
     ): javax.net.ssl.SSLServerSocketFactory {
         requireValidAlias(alias)
         val normalizedPin = expectedClientFingerprint?.replace(":", "")?.trim()
@@ -105,7 +106,7 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         val context = SSLContext.getInstance("TLS")
         context.init(
             pinnedKeyManagers(keyManagerFactory.keyManagers, alias, "server"),
-            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, expectedClientCertificate, diagnostics)),
+            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin, expectedClientCertificate, diagnostics, advertiseAcceptedIssuers)),
             SecureRandom()
         )
         return context.serverSocketFactory
@@ -195,7 +196,8 @@ internal class PhoneBoxPinnedTrustManager(
 internal class PhoneBoxPinnedClientTrustManager(
     expectedFingerprint: String,
     private val expectedClientCertificate: X509Certificate,
-    private val diagnostics: ((String) -> Unit)? = null
+    private val diagnostics: ((String) -> Unit)? = null,
+    private val advertiseAcceptedIssuers: Boolean = true
 ) : X509TrustManager {
     private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
 
@@ -227,10 +229,11 @@ internal class PhoneBoxPinnedClientTrustManager(
     }
 
     override fun getAcceptedIssuers(): Array<X509Certificate> {
-        // Conscrypt uses this issuer list when selecting a client certificate for CertificateRequest.
-        // The PhoneBox peer certificate is self-signed, so its subject is also the accepted issuer.
-        diagnostics?.invoke("server-trust-accepted-issuers:1")
-        return arrayOf(expectedClientCertificate)
+        // This list is only a TLS CertificateRequest hint, never an authorization decision.
+        // Exact peer pin verification remains mandatory in checkClientTrusted.
+        val issuers = if (advertiseAcceptedIssuers) arrayOf(expectedClientCertificate) else emptyArray()
+        diagnostics?.invoke("server-trust-accepted-issuers:" + issuers.size)
+        return issuers
     }
 }
 

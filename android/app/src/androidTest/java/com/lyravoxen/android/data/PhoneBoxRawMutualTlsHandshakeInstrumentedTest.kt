@@ -34,7 +34,7 @@ class PhoneBoxRawMutualTlsHandshakeInstrumentedTest {
         }
     }
 
-    private fun assertRawHandshake(protocol: String) {
+    private fun assertRawHandshake(protocol: String, advertiseClientIssuer: Boolean = true) {
         val serverAlias = "test.phonebox.raw.server"
         val clientAlias = "test.phonebox.raw.client"
         clear(serverAlias)
@@ -49,7 +49,8 @@ class PhoneBoxRawMutualTlsHandshakeInstrumentedTest {
             val serverIdentity = identities.loadOrCreateIdentity(serverAlias)
             val clientIdentity = identities.loadOrCreateIdentity(clientAlias)
             val serverFactory = identities.createPinnedServerSocketFactory(
-                serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded
+                serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded,
+                advertiseAcceptedIssuers = advertiseClientIssuer
             )
             val clientFactory = identities.createPinnedSocketFactory(
                 clientAlias, serverIdentity.fingerprint
@@ -225,5 +226,12 @@ class PhoneBoxRawMutualTlsHandshakeInstrumentedTest {
     @Test fun serverAuthenticationOnlySucceedsWithTls12() = assertServerAuthenticationOnly("TLSv1.2")
 
     @Test fun serverAuthenticationOnlySucceedsWithTls13() = assertServerAuthenticationOnly("TLSv1.3")
+
+
+    @Test fun rawMutualTlsHandshakeSucceedsWithTls12AndNoAdvertisedIssuer() =
+        assertRawHandshake("TLSv1.2", advertiseClientIssuer = false)
+
+    @Test fun rawMutualTlsHandshakeSucceedsWithTls13AndNoAdvertisedIssuer() =
+        assertRawHandshake("TLSv1.3", advertiseClientIssuer = false)
 
 }
