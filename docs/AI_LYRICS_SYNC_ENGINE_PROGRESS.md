@@ -268,3 +268,23 @@ A revisão encontrou literais de string multilinha inválidos em `MainWindow.Nex
 - An edit briefly landed on a duplicate legacy source path outside the approved Windows Desktop folder; it was immediately reverted in `c8b515e59f19f6045eeb6c55a9d7075730efc3c8`. No lasting change remains on that path. The approved implementation is in `src/Lyravoxen.Desktop`.
 - Static delimiter/string checks: balanced braces and no physical newlines inside normal C# string literals in the modified desktop sources. The console test file's only multiline raw-string cases are existing JSON fixtures.
 - Runtime status: `dotnet` is unavailable in the current execution environment, so neither the Windows build nor the console tests were executed. Workflow supports manual dispatch, but no workflow-dispatch action is available in this session; no CI run is claimed.
+
+
+## Lote 3 — estado individual e busca offline para áudio local (2026-12-06)
+
+- O coordenador agora expõe o estado de cada vídeo: aguardando na fila ou em execução, com a prioridade efetiva.
+- Cada cartão de pedido mostra se a música está aguardando ou sendo preparada, em vez de exibir apenas uma mensagem genérica.
+- A fila remota também recebe o estado individual de preparação para cada item.
+- A reprodução de MP3/WAV local inicia uma busca offline de perfis salvos pela identidade da composição. O resultado só atualiza a interface se o mesmo áudio continuar selecionado, evitando estado atrasado de outra faixa.
+- Perfis encontrados permanecem candidatos até que a identidade do arranjo seja confirmada; nenhum tempo de gravação diferente é aplicado automaticamente.
+- F1 atualizado para explicar a busca offline em áudio local.
+
+Commits:
+- `947f74ed4bcc3d0d5aa71b2eb2a059ea62039759` — estado por vídeo no coordenador.
+- `9a2394eff3ef2f837b10601add74b9651c0ee966` — estado por pedido.
+- `8010b088e9d8ffcae58c2a8da17cf58e180d9861` — estado por item na fila remota.
+- `4b5e15692f85773bb0bf81fe0184f53e8752b6e4` — testes do estado da fila.
+- `6ad53ccd172286e89978dfba1054c2056794f1fb` e `2cd91c0939803a9dd3567db5c410faa2006ccb41` — descoberta offline de perfis no áudio local.
+- `4309cef7dc99d7b13abbcf61562a849564d2f365` — ajuda atualizada.
+
+Validação: revisão estática de delimitadores e strings nos arquivos de implementação; build/testes ainda não executados porque `dotnet` não está instalado no ambiente. A fila de prioridade e os testes foram adicionados, mas aguardam execução no Windows CI.
