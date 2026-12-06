@@ -312,3 +312,12 @@ Candidate research only; no dependency selected:
 - Xingyu Lyrics Aligner: local-first CTC worker reference; current focus appears CJK, so do not assume pt-BR quality.
 
 Any implementation must be an optional isolated backend with a versioned JSON contract, cancellation, timeouts, CPU/RAM limits, model consent/integrity verification, offline behavior, and fail-closed fallback to NeedsReview. Validate on licensed Brazilian Portuguese singing samples, repeated choruses, ad-libs, instrumental tracks and tempo/structure edits. Never award completion points for research or an unvalidated prototype.
+
+
+## Fine temporal chroma features v1 and bounded DTW
+
+The local audio fingerprint now keeps the existing normalized decoded-audio SHA-256 as the only exact recording identity and the coarse chroma-temporal-v2 hash for backward compatibility. It additionally stores a 48-segment, 12-pitch-class normalized chroma sequence in LibraryVideo.ArrangementFeatures and SyncProfile.ArrangementSignature.
+
+Candidate comparison uses bounded dynamic time warping with a single global pitch-class rotation. This tolerates local tempo changes and tested section removal while rejecting a reversed chord progression as a strong match. The similarity threshold (0.75) is intentionally permissive only for candidate discovery; results are surfaced for manual review and never authorize profile application.
+
+Legacy profiles whose old arrangement signature exactly equals the coarse chroma-temporal-v2 hash remain discoverable. New review profiles persist the fine feature sequence. Exact Validated application remains unchanged: exact normalized audio SHA-256, exact non-empty lyrics revision, composition key, lexical gates and operator approval are still required. This feature is not forced alignment and does not transfer word timings between recordings automatically.
