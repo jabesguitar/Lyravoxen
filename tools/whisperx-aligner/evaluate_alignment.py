@@ -166,6 +166,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--require-identities", action="store_true",
+                        help="Require section_id, occurrence_id and layer on every word.")
     args = parser.parse_args()
     try:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
@@ -175,7 +177,14 @@ def main():
         pred = valid(payload.get("predicted"), "predicted")
         if not ref:
             raise ValueError("reference must contain at least one word")
-        try:
+        if args.require_identities:
+            if not pred:
+                raise ValueError("predicted must contain at least one word when identity validation is required")
+            for label, items in (("reference", ref), ("predicted", pred)):
+                for index, item in enumerate(items):
+                    missing = [field for field in IDENTITY_FIELDS if not item[field]]
+                    if missing:
+                        raise ValueError(f"{label}[{index}] is missing required identity fields: {
             tolerance = float(payload.get("tolerance_ms", 150))
         except (TypeError, ValueError) as exc:
             raise ValueError("tolerance_ms must be numeric") from exc
