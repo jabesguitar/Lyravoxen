@@ -102,6 +102,15 @@ public sealed class HolyricsClient
             EnsureApiSuccess(responseBody);
     }
 
+    /// <summary>Word-level slide navigation is optional; phrase projection remains available without this permission.</summary>
+    public async Task<bool> SupportsWordCueSlidesAsync()
+    {
+        var settings = Load();
+        if (settings is null) return false;
+        var denied = await CheckPermissionAsync(settings, "ActionGoToIndex");
+        return denied.Count == 0;
+    }
+
     /// <summary>Starts one Quick Presentation containing a full-phrase slide for every active word.</summary>
     public async Task ShowWordCueSequenceAsync(IReadOnlyList<string> styledSlides, int initialIndex = 0)
     {
@@ -203,7 +212,8 @@ public sealed class HolyricsClient
         var settings = Load();
         if (settings is null) return "Holyrics: ainda não configurado (use Conectar Holyrics).";
         var text = new StringBuilder();
-        var actions = RequiredActions.Concat(new[] { "GetCurrentQuickPresentation", "GetCurrentPresentation" });
+        var actions = RequiredActions.Concat(OptionalActions)
+            .Concat(new[] { "GetCurrentQuickPresentation", "GetCurrentPresentation" });
         foreach (var action in actions)
         {
             try
@@ -228,8 +238,10 @@ public sealed class HolyricsClient
 
     private static readonly string[] RequiredActions =
     {
-        "ShowQuickPresentation", "ActionGoToIndex", "CloseCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
+        "ShowQuickPresentation", "CloseCurrentQuickPresentation", "CloseCurrentPresentation", "GetBibleVersionsV2", "ShowVerse"
     };
+
+    private static readonly string[] OptionalActions = { "ActionGoToIndex" };
 
     /// <summary>Lê o retorno de CheckPermissions e devolve as ações que o token NÃO permite.</summary>
     private static List<string> DeniedActions(string body)
