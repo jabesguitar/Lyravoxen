@@ -245,3 +245,10 @@ Local MP3/WAV preparation now uses the shared coordinator to compute/refresh fin
 ## Local audio preparation route
 
 MP3/WAV fingerprinting and exact local profile lookup are now routed through the shared preparation coordinator. The local fingerprint is streamed through a temporary spool with incremental SHA-256 and constant memory; its versioned prefix invalidates older caches. File metadata is checked before and after decoding to reject files modified during fingerprinting. This remains an exact local-content identity, not a tempo/key-invariant arrangement fingerprint.
+
+
+## Latest Windows CI evidence
+
+- CI #1706: full success — Windows build/publish, tests, portable package, Inno Setup installer and artifact uploads.
+- CI #1707: build, full tests (including silent/invalid audio temporary-spool cleanup) and portable package passed; installer build/upload was still running at last check.
+- Manual Windows playback, physical audio capture and Holyrics projection acceptance remain unverified.

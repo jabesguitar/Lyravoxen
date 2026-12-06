@@ -569,3 +569,10 @@ Validação:
 - A bateria inclui o teste de coordenador local, checksum do modelo Whisper e falha fechada sem revisão da letra.
 
 Checklist atual: **81% concluído / 19% restante**.
+
+
+## Atualização de validação — CI #1706 e #1707 (2026-12-06)
+
+- CI #1706 concluiu com sucesso: build/publish Windows, suíte completa de regressão, pacote portátil, geração do instalador Inno Setup e upload dos artefatos.
+- CI #1707 passou build, testes completos (incluindo limpeza do spool em áudio silencioso) e pacote portátil; instalador e upload estavam em andamento na última consulta.
+- Checklist: **81% concluído / 19% restante**. Os dois pontos finais de aceite manual continuam reservados para reprodução em PC real, captura física e projeção/Holyrics.

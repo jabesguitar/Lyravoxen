@@ -72,3 +72,10 @@ A no-network test verifies that a model with the expected byte length but invali
 ## Local audio preparation through the shared coordinator
 
 The latest coordinator route now performs local MP3/WAV fingerprinting, composition candidate lookup, lyrics revision calculation and exact Validated profile lookup. The live local-audio path consumes the returned result; the strict identity and stale-track safeguards remain in place.
+
+
+## Latest CI evidence — batch 16/17
+
+- CI #1706: completed successfully — Windows publish, full console regression suite, portable ZIP, Inno Setup installer build and artifact uploads.
+- CI #1707: Windows publish, full console regression suite (including silent-audio spool cleanup), portable ZIP and artifacts passed; installer build/upload was still running at the last check.
+- Two manual acceptance points remain reserved for real PC playback, physical audio capture and Holyrics/projection smoke test. Weighted total remains 81/100.

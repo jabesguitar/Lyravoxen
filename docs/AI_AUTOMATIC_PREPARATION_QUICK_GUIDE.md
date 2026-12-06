@@ -183,3 +183,8 @@ O fluxo de MP3/WAV local foi encaminhado ao mesmo coordenador de preparação. E
 ## Preparação de MP3/WAV
 
 O fluxo de áudio local também utiliza o coordenador compartilhado. O fingerprint é calculado em streaming, sem manter a faixa inteira na memória, e o cache é renovado quando o arquivo muda. A preparação procura perfis locais exatos usando também a revisão da letra.
+
+
+## Validação mais recente
+
+CI #1706 concluiu compilação, testes, pacote portátil, instalador e upload com sucesso. CI #1707 passou compilação, testes e pacote portátil, incluindo a regressão de limpeza do arquivo temporário; o instalador ainda estava em execução na última consulta. A engenharia está em **81% concluída / 19% restante**.

@@ -214,3 +214,8 @@ The newest branch commit routes local MP3/WAV preparation through `AiPreparation
 Local MP3/WAV preparation now runs through `AiPreparationCoordinator.PrepareLocalAudioAsync`, which centralizes streaming fingerprint generation, composition candidate lookup, exact lyrics revision and Validated profile lookup. The fingerprint implementation uses a temporary spool and incremental SHA-256 with constant memory, a versioned `sha256:v2:` prefix, serialized work and file-change checks before/after decoding. Invalid audio cleanup and local exact-profile reuse have regression coverage.
 
 CI #1707 passed build, tests and portable package; installer generation was in progress at the last check. Weighted checklist: 81% complete / 19% remaining.
+
+
+## CI validation after streaming/local route batches
+
+CI #1706 completed successfully with Windows publish, regression suite, portable ZIP, installer build and artifact uploads. CI #1707 passed Windows publish, all console tests including temporary spool cleanup, and portable ZIP; installer upload was still running at the last handoff. Weighted checklist remains 81% / 19%.
