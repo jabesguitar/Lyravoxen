@@ -123,3 +123,12 @@ O registro provisório de que o instalador ainda estava em execução está supe
 - CI #1961 / Run `47691882283` está validando o commit com assertion atualizada. Consultar resultado terminal antes de declarar camada verde.
 - Nenhum áudio real foi processado; não houve mudança de pontuação ponderada. Checklist permanece 92/100 até evidência com três gravações autorizadas e aceite físico.
 
+
+## Lotes 41–43 — telemetria de execução e contrato C# (2026-12-06)
+
+- Worker WhisperX agora mede duração de parede e calcula CPU média do processo e RSS RAM após alinhamento via `psutil`; se indisponível, CPU/RAM ficam null. RAM não é pico.
+- Script de setup instala `psutil` junto com WhisperX.
+- Contrato C# adiciona `WhisperXAlignmentResources` e preserva CPU/RAM/elapsed em `WhisperXAlignmentResult.Resources`; parser rejeita estrutura errada, números negativos ou não finitos.
+- Testes C# cobrem valores de telemetria e rejeição de CPU negativa.
+- O CI ainda está executando as revisões mais recentes; acompanhar run #1973 / `47692071078` e #1969 / `47691986429` (o segundo cobre o avaliador occurrence-aware, sem telemetria).
+- Não foram processadas gravações reais; 92/100 permanece inalterado.
