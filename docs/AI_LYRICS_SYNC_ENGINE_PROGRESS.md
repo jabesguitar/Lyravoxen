@@ -195,3 +195,8 @@ Commit: `46b1118345177238c1b26bdf244b5794d4fecfdc` — status display; `f6f4935a
 Added `LiveAiPreparationStatusText` immediately below the YouTube/control toolbar. When Ao Vivo starts a background lyrics lookup, the operator sees the activity on the live workspace itself; when the result returns, it displays the lookup outcome only if that video is still the current player item. This avoids a late result from a previous track overwriting the current live status. The AI Studio also retains the latest activity from Ao Vivo, Próxima música, and Pedidos.
 
 Commits: `faa3e2eec0d90fcdfa46a74deda33d603689a0e7` (live status label); `3a87460caa9e61655bb33ab137774ddbc532efb6` (status updates and current-video guard).
+
+
+### Error-state handling
+
+The live/next/request status indicator now changes to an explicit unavailable message when a lookup throws, instead of leaving a stale "searching" message visible. Commit: `6759a4325822b786dc96043183db898204a498f4` (newline correction after status error handling commit `450f56b73eb37fb4b5ce63d51f1639a05eb117c4`).
