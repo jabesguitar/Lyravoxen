@@ -153,3 +153,8 @@ Após o run #1809 (47686919441) concluir success em Restore, Build, Test cue tim
 - 1 ponto: integração no fluxo local, validação estrita do payload/timeline, AlignmentScore separado de cobertura lexical, fallback ASR e status sempre NeedsReview.
 
 Os **6 pontos restantes** dentro da categoria Sung-word alignment dependem de executar o modelo instalado com gravação real de canto pt-BR e medir qualidade musical (refrões repetidos, ad-libs, instrumental, pronúncia e mudanças de andamento). Não afirmar que precisão musical foi validada.
+
+
+## Lote 32 — validação defensiva do avaliador (2026-12-06)
+
+O avaliador rejeita elementos de referência/previsão malformados, timestamps não numéricos/não finitos, root/resources inválidos e tolerância negativa/não finita. CLI smoke test com fixture sintética passou, incluindo caminhos inválidos (exit code 2). Essa validação da ferramenta não acrescenta pontos funcionais nem substitui o teste com gravações reais; o total fica 92/100 até evidência musical e física.
