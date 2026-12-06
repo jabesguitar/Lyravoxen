@@ -43,3 +43,60 @@ internal object PresentationConnectionPolicy {
         liveDisplayValid &&
         liveDisplayOn
 }
+
+
+/** Process-local state model for one external desktop session. */
+internal data class ExternalDisplaySessionState(
+    val pendingDisplayId: Int? = null,
+    val activeDisplayId: Int? = null,
+    val userDismissed: Boolean = false,
+    val frameMonitoringActive: Boolean = false
+)
+
+/** Idempotent session transitions; a stale callback cannot close a different active display. */
+internal object ExternalDisplaySessionPolicy {
+    fun requestLaunch(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState {
+        if (displayId < 0 || state.userDismissed) return state
+        if (state.activeDisplayId == displayId || state.pendingDisplayId == displayId) return state
+        return state.copy(pendingDisplayId = displayId, frameMonitoringActive = false)
+    }
+
+    fun launchFailed(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState =
+        if (state.pendingDisplayId == displayId) state.copy(pendingDisplayId = null) else state
+
+    fun activityOpened(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState {
+        if (displayId < 0 || state.userDismissed) return state
+        return state.copy(
+            pendingDisplayId = null,
+            activeDisplayId = displayId,
+            frameMonitoringActive = false
+        )
+    }
+
+    fun activityClosed(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState {
+        val closeActive = state.activeDisplayId == displayId
+        val closePending = state.pendingDisplayId == displayId
+        if (!closeActive && !closePending) return state
+        return state.copy(
+            activeDisplayId = if (closeActive) null else state.activeDisplayId,
+            pendingDisplayId = if (closePending) null else state.pendingDisplayId,
+            frameMonitoringActive = if (closeActive) false else state.frameMonitoringActive
+        )
+    }
+
+    fun requestClose(state: ExternalDisplaySessionState): ExternalDisplaySessionState =
+        state.copy(frameMonitoringActive = false)
+
+    fun setFrameMonitoring(
+        state: ExternalDisplaySessionState,
+        displayId: Int,
+        active: Boolean
+    ): ExternalDisplaySessionState =
+        if (state.activeDisplayId == displayId) state.copy(frameMonitoringActive = active) else state
+
+    fun userDismiss(state: ExternalDisplaySessionState): ExternalDisplaySessionState =
+        state.copy(userDismissed = true, frameMonitoringActive = false)
+
+    fun clearDismissal(state: ExternalDisplaySessionState): ExternalDisplaySessionState =
+        state.copy(userDismissed = false)
+}
