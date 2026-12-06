@@ -163,8 +163,8 @@ public partial class ProjectionWindow : Window
         if (matchIndex > 0)
             LyricDisplay.Inlines.Add(new Run(displayText[..matchIndex]) { Foreground = LyricDisplay.Foreground });
         var highlightColor = _themeName == "Âmbar"
-            ? Color.FromRgb(255, 184, 77)
-            : Color.FromRgb(38, 198, 184);
+            ? System.Windows.Media.Color.FromRgb(255, 184, 77)
+            : System.Windows.Media.Color.FromRgb(38, 198, 184);
         LyricDisplay.Inlines.Add(new Run(displayText.Substring(matchIndex, activeWord.Length))
         {
             Foreground = new SolidColorBrush(highlightColor),
