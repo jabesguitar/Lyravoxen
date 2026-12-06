@@ -126,6 +126,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 throw clientFailure
             }
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
+            assertTrue("Internal receive must negotiate TLS 1.2 or TLS 1.3: ${serverSession.protocol}",
+                serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
             assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
             assertTrue("Client identity alias was not selected: $diagnostics", diagnostics.any { it.startsWith("client-choose-client:") && it.endsWith("selected=true") })
