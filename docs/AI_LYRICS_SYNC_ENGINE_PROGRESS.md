@@ -832,3 +832,13 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - Run Windows #1880, Run ID `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`: no último acompanhamento estava in_progress, aguardando setup/restore/build/testes/empacotamento. Confirmar resultado terminal antes de declarar CI verde.
 - O push documental posterior avançou HEAD para `024a3cf420fe2c6bb11cf5b77a3a0b50f15ba67d`; esse commit não tem run associado no instante do registro. Se #1880 passar, ele valida a árvore de código-testes; docs posteriores não alteram binários.
 - Checklist permanece 92/100: 6 pontos dependem de áudio autorizado real, referência independente e medição; 2 pontos dependem do teste físico do usuário.
+
+
+## Correção CI #1880 e lote 33 — 2026-12-06
+
+- CI #1880 (Run `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`) compilou o app Windows com sucesso, mas falhou em `Test cue timeline`: os novos testes CLI usavam `ProcessStartInfo`/ `Process` sem `using System.Diagnostics;`.
+- Corrigido o import em `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Corrigido `tools/whisperx-aligner/evaluate_alignment.py` para checar tipo de item antes de acessá-lo e exigir raiz JSON objeto; evita AttributeError com fixture malformada.
+- Acrescentados casos CI para raiz array, item null e timestamp textual não numérico; devem retornar exit code 2.
+- Execução local independente do script Python com fixture sintética e três tolerâncias inválidas + três payloads malformados: PASS. Fixture artificial: 2 pareamentos, 1 omissão, 0 extras, mediana do erro de ponto médio 70 ms, P95 74,5 ms. Esses valores são sintéticos e não medem WhisperX nem canto.
+- Aguardar o novo CI para confirmar build/testes Windows. Checklist funcional permanece 92/100; sem áudio autorizado/ref manual, os 6 pontos musicais continuam pendentes; sem máquina/Holyrics físico, 2 pontos finais pendentes.
