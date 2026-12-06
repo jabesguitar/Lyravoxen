@@ -1692,6 +1692,7 @@ try
 
     var alignWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "align.py");
     var evaluatorWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "evaluate_alignment.py");
+    var converterScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "annotations_to_json.py");
     var syntaxStart = new ProcessStartInfo
     {
         FileName = "python",
@@ -1705,6 +1706,7 @@ try
     syntaxStart.ArgumentList.Add(alignWorker);
     syntaxStart.ArgumentList.Add(modelVerifier);
     syntaxStart.ArgumentList.Add(evaluatorWorker);
+    syntaxStart.ArgumentList.Add(converterScript);
     using var syntaxProcess = Process.Start(syntaxStart);
     if (syntaxProcess is null)
         throw new InvalidOperationException("Não foi possível validar a sintaxe dos scripts Python.");
@@ -1712,7 +1714,71 @@ try
     await syntaxProcess.WaitForExitAsync();
     var syntaxError = await syntaxErrorTask;
     Check(syntaxProcess.ExitCode == 0, "WhisperX Python worker and tools pass AST syntax validation; " + syntaxError);
+    Check(File.Exists(converterScript), "WhisperX CSV annotation converter is copied to test output");
 
+    var referenceCsv = Path.Combine(evaluationRoot, "reference.csv");
+    var predictedCsv = Path.Combine(evaluationRoot, "predicted.csv");
+    var convertedJson = Path.Combine(evaluationRoot, "converted.json");
+    await File.WriteAllTextAsync(referenceCsv,
+        "word,start,end,section_id,occurrence_id,layer\n" +
+        "amém,1.0,1.4,chorus,chorus_01,lead\n" +
+        "amém,5.0,5.4,chorus,chorus_02,lead\n");
+    await File.WriteAllTextAsync(predictedCsv,
+        "word,start,end,section_id,occurrence_id,layer\n" +
+        "amém,5.1,5.5,chorus,chorus_02,lead\n" +
+        "amém,5.15,5.45,chorus,chorus_02,backing_1\n");
+    var converterStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    converterStart.ArgumentList.Add(converterScript);
+    converterStart.ArgumentList.Add(referenceCsv);
+    converterStart.ArgumentList.Add(predictedCsv);
+    converterStart.ArgumentList.Add("--output");
+    converterStart.ArgumentList.Add(convertedJson);
+    converterStart.ArgumentList.Add("--cpu-percent");
+    converterStart.ArgumentList.Add("25");
+    converterStart.ArgumentList.Add("--ram-mb");
+    converterStart.ArgumentList.Add("512");
+    converterStart.ArgumentList.Add("--elapsed-seconds");
+    converterStart.ArgumentList.Add("4");
+    using var converterProcess = Process.Start(converterStart);
+    if (converterProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar o conversor de anotações CSV.");
+    var converterErrorTask = converterProcess.StandardError.ReadToEndAsync();
+    await converterProcess.WaitForExitAsync();
+    var converterError = await converterErrorTask;
+    Check(converterProcess.ExitCode == 0 && File.Exists(convertedJson),
+        "WhisperX CSV converter creates evaluator JSON with manual identity fields; " + converterError);
+
+    var convertedEvaluationStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    convertedEvaluationStart.ArgumentList.Add(pythonScript);
+    convertedEvaluationStart.ArgumentList.Add(convertedJson);
+    using var convertedEvaluationProcess = Process.Start(convertedEvaluationStart);
+    if (convertedEvaluationProcess is null)
+        throw new InvalidOperationException("Não foi possível avaliar o JSON convertido.");
+    var convertedOutputTask = convertedEvaluationProcess.StandardOutput.ReadToEndAsync();
+    var convertedErrorTask = convertedEvaluationProcess.StandardError.ReadToEndAsync();
+    await convertedEvaluationProcess.WaitForExitAsync();
+    var convertedOutput = await convertedOutputTask;
+    var convertedError = await convertedErrorTask;
+    Check(convertedEvaluationProcess.ExitCode == 0 &&
+          convertedOutput.Contains("\"matched_words\": 1", StringComparison.Ordinal) &&
+          convertedOutput.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
+          convertedOutput.Contains("\"unmatched_predicted_words\": 1", StringComparison.Ordinal) &&
+          convertedOutput.Contains("\"group_count\": 3", StringComparison.Ordinal),
+        "WhisperX CSV-to-evaluator pipeline isolates chorus occurrences and backing vocals; " + convertedError);
 
 }
 finally
