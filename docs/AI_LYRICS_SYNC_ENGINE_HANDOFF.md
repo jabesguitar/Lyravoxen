@@ -382,3 +382,8 @@ ROADMAP FUTURO REGISTRADO (NÃO IMPLEMENTAR MISTURADO COM A ESTABILIZAÇÃO ATUA
 META DESTA PRÓXIMA CONVERSA:
 Continuar a partir dos 87%, corrigir/implementar capacidades reais dos 13 pontos restantes, trabalhar em lotes grandes e independentes, rodar CI após cada conjunto coerente e atualizar percentual apenas com evidência. Não repetir os lotes já concluídos nem a correção do feed de status.
 ```
+
+
+## Lote 25 — decisão técnica para alinhamento verdadeiro
+
+Avaliar WhisperX (BSD-2-Clause, alinhamento fonético por dynamic programming) como backend opcional; ELYSY (MIT) como referência de fluxo Demucs + WhisperX + edição manual, mas baixa maturidade aparente; Ax-Easy como referência de alinhamento de canto com MMS_FA e validação de atividade vocal; Lyrics-to-Audio-Alignment como referência acadêmica HMM; Xingyu como worker local-first CTC, porém CJK-first. Nenhum está aprovado como dependência central. Próximo passo: protótipo de backend isolado com JSON versionado, cancelamento/timeout, consentimento e verificação de modelos, limites CPU/RAM, fallback seguro para NeedsReview, testes de canto pt-BR e não promoção automática sem validação. Percentual segue 87/100.
