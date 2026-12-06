@@ -441,3 +441,16 @@ No title/artist/arrangement or cross-video fallback is permitted. YouTube ID + d
 Tests cover wrong ID, wrong duration, wrong lyrics revision, exact lookup and rejection for another ID. CI #1821 (47687330074) passed Restore, Build and Test cue timeline; portable ZIP/installer was still running at last check. Verify terminal status and latest branch HEAD before handoff.
 
 Remaining 11 points: 8 forced-alignment/music validation, 1 Holyrics word-level projection, 2 real-PC/live/projection acceptance. The optional WhisperX adapter is still not scored until it is tested with an installed model and a real pt-BR singing recording.
+
+
+## Current continuation — Lote 30: Holyrics word-by-word projection (2026-12-06)
+
+Weighted progress: **90/100**. Checklist is the source of truth.
+
+Validated WordCue timelines now produce a Holyrics Quick Presentation with one full-phrase slide per word. StyledText highlights the active word in cyan/bold; ActionGoToIndex moves between slides from local-audio and YouTube playback timestamps. This adapter consumes existing Validated word cues and does not create timestamps.
+
+ActionGoToIndex permission is optional so phrase-level projection remains available. Slides require Holyrics API Server Local v2.23+; missing permission, unsupported version or navigation errors fall back to phrase-level. Playback end closes the quick presentation; manual projection can override the sequence.
+
+Tests cover per-word slide generation, stable index mapping, StyledText escaping and rejection of unsorted cues. Run #1838 (47687951804) passed Restore, Build, Test cue timeline, portable ZIP and upload; installer was still running at last check. Run #1835 (47687850145) completed full success for the preceding code version. Confirm the terminal state of #1838 and latest branch HEAD before handoff.
+
+Remaining 10 points: 8 for actual pt-BR singing forced-alignment validation with installed local model, and 2 for physical acceptance on the user's Windows PC/Holyrics/projection.
