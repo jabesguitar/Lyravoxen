@@ -2106,3 +2106,44 @@ Os workflows .github/workflows/android-build.yml e android-api36-thermal.yml for
 - Não invalidar: não sobrescrever o SHA que está sendo testado; se precisar mudar a mesma linha de trabalho, criar commit/branch seguinte e manter o run antigo associado ao SHA original.
 - Não confundir: CI ativa não é bloqueio global. No máximo, existe dependência de resultado para uma integração específica.
 - Ao concluir cada conversa, deixar IDs de runs e SHAs para retomada; o GitHub mantém as execuções independentemente do chat.
+
+
+
+# COMANDO MAIS RECENTE DE RETOMADA — 06/12/2026 — DeX + PhoneBox em execução
+
+CONTINUE LYRAVOXEN ANDROID DO ESTADO REAL DO GITHUB — NÃO RECOMECE.
+
+Repositório: https://github.com/jabesguitar/Lyravoxen
+Branch principal de continuidade: feature/android-foundation. Não alterar main, não fazer merge, não tocar Windows/PC. Todas as PRs de entrega continuam draft; não mesclar automaticamente.
+
+## Leia antes de editar
+RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, docs/ANDROID_BUILD_INDEX.md, docs/ANDROID_IMPLEMENTATION_LOG.md, docs/ANDROID_COMPLETION_ROADMAP.md, docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md, docs/ANDROID_EXECUTION_QUEUE.md, docs/ANDROID_FEATURE_PARITY.md, docs/ANDROID_FUNCTIONAL_TEST_PLAN.md, docs/ANDROID_USER_REQUIREMENTS_MASTER.md, docs/ANDROID_DESKTOP_VISUAL_DESIGN_SPEC.md, docs/ANDROID_DESKTOP_PRODUCT_VISION_2026-12-04.md, docs/ANDROID_PREVIEW_GUIDE.md, docs/CONTINUITY_AND_QUALITY_PROTOCOL.md e docs/ANDROID_ACCELERATED_DELIVERY.md. Confira HEAD real, refs, PRs e Actions antes de qualquer alteração.
+
+## Estado oficial
+- Global aceito: 62,25%. Não alterar percentual sem peso funcional pré-registrado e gates cumpridos. Meta solicitada: 90%; faltam aritmeticamente 27,75 p.p. sem crédito novo reconhecido neste checkpoint.
+- Preservar minSdk 23, APK Android, Kotlin/Compose, JDK17, leve para aparelhos modestos, sem root/Shizuku obrigatório, sem APIs pagas.
+- Não misturar ArteMica/quizzes ou outras trilhas; não alterar Windows/PC nem main.
+
+## PRs e CI ativos — verificar status antes de continuar
+1. PR #93 ANDROID-INTEGRATION-8 — PhoneBox Storage + SAF isolada: https://github.com/jabesguitar/Lyravoxen/pull/93. Branch feature/android-phonebox-storage-saf-isolated, base PR88 head 22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e, head d29efccbcc5af310407d01984b093fa7e7660311. Run 47603017148 (742): compile SUCCESS; instrumentação em andamento; APK/XML pendentes. Essa PR isola 8 arquivos de storage/location + dois painéis MainActivity e testes, sem herdar PR89/90 mTLS. PR91 original continua aberta e intacta.
+2. PR #92 DEX-SHELL-3D: https://github.com/jabesguitar/Lyravoxen/pull/92. Head 1361e7745569e1fa5fa65ed69347487c7b7ccb22; run 47603068589 (743) em andamento. O código anterior SHA 66efcfb3de576458af9902849f04e602bd0d76c3 run 47601202753 passou 343/343. O novo commit adiciona assertion de que right-click mostra o item 'Abrir seção: Letras', clica, verifica callback e fechamento do menu; precisa CI própria.
+3. PR #86 PBOX-6J manifest: https://github.com/jabesguitar/Lyravoxen/pull/86. Head fac86eaa1a49799f0b430a81597ad612f9cc1571; run 47602600876 em andamento; compile SUCCESS, instrumentação pendente. Dois novos testes negativos: tipo de mensagem não suportado e maxBytes negativo.
+4. PR #89 PBOX-6L mTLS server: https://github.com/jabesguitar/Lyravoxen/pull/89. Head c6445b7cbcb524cbdc0b9eb07cefc25f4d48777d; run 47603178006 em andamento, compile pendente. Run anterior 47602089442 falhou: 111 instrumentados, 1 falha no E2E mTLS, server EOF durante startHandshake; reports artifact 15967886661; APK skipped. Correção de alias explícito não resolveu. Commits a618644841feeb2c082dcb406be8deeb489698ca, 724962ee3e6cea818b09f38fbe5e5f24d89af4d2 e c6445b7... adicionam trace não secreto de alias selection e pin checks, assertions em ambos os lados e trace no erro. Após run novo, ler trace XML e corrigir causa real; não remover mTLS, pinning, TLS1.2+, consentimento, fail-closed nem teste.
+5. PR #83 PBOX-6I: https://github.com/jabesguitar/Lyravoxen/pull/83. Code SHA 732239349475276cf01235cd48aff6e4707ea5e3, run 47596949940 SUCCESS; XML auditados 286 unit +106 instrumentados=392/392; APK artifact 15965621394, 17.846.862 bytes, SHA-256 189a29f1947f1ccd3ab47b73bb83112e3b43cf410b17063ab7461112bb90bf7e. PR permanece draft; física/rede ainda pendentes.
+6. PR #69 web receiver: run 47594171812 SUCCESS, 230 unit +114 instrumentados=344/344; APK hash d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698. É receiver Smart TV/TV Box HTTP plaintext opt-in, NÃO PhoneBox mTLS de transferência.
+7. PR #88 integração DeX/PhoneBox: run 47597671487 SUCCESS, 302 unit +109 instrumentados=411/411; APK hash b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc.
+
+## Próximas ações
+- Primeiro verificar conclusão dos runs 47603017148, 47603068589, 47602600876 e 47603178006; baixar XMLs e APKs; auditar contagens, falhas, tamanho e SHA-256 por SHA exato.
+- Se PR93 ficar verde, atualizar sua documentação e continuar teste SAF físico/provider e UX de transferência separadamente.
+- Se PR92 ficar verde, atualizar docs/ANDROID_DEX_SHELL3D_VALIDATION_PLAN.md e PR body; não confundir emulador com HDMI/USB-C real.
+- Se PR86 ficar verde, atualizar docs/PBOX_6J_VERSIONED_TRANSFER_MANIFEST.md; manter interoperabilidade com sender independente como pendência.
+- Se PR89 falhar, usar o trace de alias/trust para identificar se o client alias, server alias, client trust ou server trust não é chamado/aprovado. Não adivinhar nem relaxar segurança.
+- Continuar em branches independentes quando uma CI estiver ativa; não alterar a mesma head em execução.
+- Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, ANDROID_BUILD_INDEX, ROADMAP, EXECUTION_QUEUE e METRIC após cada marco. Percentual apenas conforme ledger oficial.
+
+## Limites físicos ainda não homologados
+HDMI/USB-C/DP Alt Mode/DisplayLink por aparelho, teclado/mouse, áudio externo, hot-plug, SAF providers SD/USB OEM, Wi-Fi/Ethernet/USB tether, sender independente e mTLS físico. Não afirmar que emulador substitui hardware.
+
+## Comando para continuar
+Continue executando em lotes independentes, com qualidade e velocidade. Preserve todas as decisões, branches, PRs, commits e requisitos históricos; não recomece; não descarte implementações; não alterar main ou Windows; não fazer merge automático. Ao terminar esta sessão, atualize o comando com os SHAs/runs mais recentes e a próxima ação exata.
