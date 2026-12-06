@@ -162,3 +162,6 @@ Drift por grupo validado no run `47694615848`: Build/Test passaram, app `1600623
 
 ## CI #2135
 Run `47694689019` SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: Build/Test passaram com batch runner, manifesto offline, 3 casos/2 runs, hash áudio/letra e jitter; app `16006786222`, ZIP `16007190349`; installer em construção. Sem áudio real, 92/100.
+
+## CI #2135 — Windows success
+Run `47694689019` completed/success em todas as etapas. Artefatos app `16006786222`, ZIP `16007190349`, instalador `16007245199`; hashes registrados em RETOMADA_ATUAL. Worker fake e métricas sintéticas apenas; 92/100.
