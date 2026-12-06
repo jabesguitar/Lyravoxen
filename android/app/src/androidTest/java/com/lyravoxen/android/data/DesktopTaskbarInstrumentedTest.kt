@@ -161,4 +161,31 @@ class DesktopTaskbarInstrumentedTest {
         compose.runOnIdle { assertTrue(!focused) }
     }
 
+
+    @Test
+    fun primaryPointerClickDoesNotOpenWorkspaceContextMenu() {
+        var clicks = 0
+        var contextMenuRequests = 0
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Clique",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onContextMenu = { contextMenuRequests++ },
+                    onClick = { clicks++ }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Clique").performClick()
+        compose.runOnIdle {
+            assertEquals(1, clicks)
+            assertEquals(0, contextMenuRequests)
+        }
+    }
+
 }
