@@ -89,3 +89,8 @@ CI #1707 completed successfully: Windows publish, full console tests, portable Z
 ## Atualização de estabilidade — CI #1735–#1738
 
 Os quatro runs falharam após o publish da aplicação, na etapa de testes: #1735 WordCue→LyricCue; #1736/#1737 CS0128 por variável de teste duplicada; #1738 retenção do status feed (teste esperava 200, código mantinha 250). Correção aplicada no commit `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`, alinhando o limite a 200 e removendo constante morta. O run subsequente ainda precisa confirmar a correção. **Percentual funcional permanece 87/100**, sem crédito de conclusão por mera correção de regressão.
+
+
+## CI #1739 — regressão de retenção corrigida
+
+Run 47684066288 (#1739) validou com sucesso Restore, Windows publish, `Test cue timeline`, pacote portátil ZIP e uploads do executável e ZIP. O teste de retenção passou com limite de 200 entradas. Inno Setup foi instalado; no último acompanhamento, a etapa Build Windows installer ainda estava em andamento, portanto o resultado terminal/artefato do instalador não está confirmado. O percentual funcional permanece **87/100**; corrigir a regressão e passar CI valida estabilidade, não acrescenta escopo funcional.
