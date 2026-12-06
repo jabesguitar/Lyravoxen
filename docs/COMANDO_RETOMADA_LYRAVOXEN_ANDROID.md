@@ -2188,3 +2188,16 @@ Continue executando em lotes independentes, com qualidade e velocidade. Preserve
 - PR89 head 281b9ca3b79f9b9b68036a391aae3b9ebfc93a1c; run 47604095818 (752) em andamento, compile pendente na última consulta. Run 47603178006 (746) falhou no handshake; trace parcial mostrou server alias EC selecionado, nenhum client trust/client alias event antes de EOF. O novo commit inclui eventos de progressão client/server e precisa ser lido no XML se falhar.
 - PR93 green 426/426; APK hash 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83. PR86 green 402/402; APK hash 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
 - Global oficial 62,25%; não creditar PRs de segurança/testes sem peso funcional pré-registrado. 90% é meta, não estado comprovado.
+
+
+
+## RETOMADA MAIS RECENTE — 06/12/2026 — PR94 aprovada, DeX e mTLS em andamento
+
+- PR94 run 47603417441 (747) COMPLETED/SUCCESS: 315 unitários +112 instrumentados=427/427; APK artifact 15968577239, 17.879.641 bytes, SHA-256 8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e. O teste negativo de document URI como tree URI passou. PR94 continua draft.
+- PR92 head b0524a11bc2b9cff55be0af549d78fda1c4f04ed; run 47603894118 (751): compile SUCCESS, instrumentation em andamento na última consulta. O run 47603609035 (749) falhou na compilação por import assertIsDisplayed ausente no SHA anterior; corrigido no head atual.
+- PR89 head 281b9ca3b79f9b9b68036a391aae3b9ebfc93a1c; run 47604095818 (752): compile SUCCESS, instrumentação em andamento. Run 47603178006 (746) falhou mTLS; trace parcial: server alias EC selecionado, sem client trust/key selection. Novo run inclui eventos de TCP, protocolos, cipher count, mutual-auth e início/fim/erro do handshake nos dois lados. Quando concluir, extrair trace do XML e identificar o ponto exato; não relaxar segurança.
+- PR93 green 426/426, APK SHA 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83; PR86 green 402/402, APK SHA 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
+- PR83 green 392/392, PR69 green 344/344, PR88 green 411/411; hashes e escopos estão nas seções anteriores e nos Build Index.
+- Global oficial 62,25%; sem peso funcional pré-registrado para estes lotes novos, não atribuir pontos. 90% permanece meta, não status comprovado.
+
+**Ao retomar:** verificar os resultados finais #751 e #752; baixar XMLs/APKs/hash; corrigir falhas; atualizar docs de PR92/PR89; depois continuar a próxima funcionalidade PhoneBox/DeX aprovada. Preservar main/Windows, branches e drafts; sem merge automático.
