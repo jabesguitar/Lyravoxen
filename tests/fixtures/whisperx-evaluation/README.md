@@ -78,6 +78,7 @@ python tools/whisperx-aligner/run_validation_batch.py \`
   --manifest "D:\\LyravoxenValidation\\manifest.json" \`
   --python $python \`
   --model-dir "$root\\WhisperXModels" \`
+  --environment-manifest "$root\\whisperx-pt-environment.json" \`
   --output-dir "D:\\LyravoxenValidation\\results" \`
   --runs-per-case 2
 \`\`\`
@@ -89,3 +90,5 @@ O `batch_summary.json` registra o SHA-256 de cada áudio, duração reportada pe
 O resumo também registra SHA-256 do arquivo de letra usado em cada execução e interrompe o lote se áudio ou letra mudar entre a primeira e a última repetição. Isso preserva a comparabilidade do par áudio/letra sem armazenar o conteúdo textual no resumo.
 
 O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
+
+O runner exige o manifesto gerado por `prepare_whisperx_pt.ps1 -OfflineVerify` e recusa execução se ele não confirmar `verified_offline` e o ID fixado do modelo pt. Assim, a avaliação em lote não pode iniciar com cache/modelo não verificado.
