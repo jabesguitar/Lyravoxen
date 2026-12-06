@@ -2701,6 +2701,8 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        PhoneBoxStoragePanel(fg = fg, surface = surface)
+        PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
 
@@ -2876,6 +2878,111 @@ private fun DesktopAppFavoritesPanel(fg: Color, surface: Color) {
             }
         }
         Text("Favoritos são locais ao aparelho. O Android continua responsável por abrir e gerenciar janelas de outros aplicativos.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reader = remember(context) { com.lyravoxen.android.data.PhoneBoxStorageSnapshotReader(context) }
+    val scope = rememberCoroutineScope()
+    var snapshot by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxStorageSnapshot?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    fun refresh() {
+        if (loading) return
+        scope.launch {
+            loading = true
+            error = ""
+            try {
+                snapshot = withContext(Dispatchers.IO) {
+                    reader.read(com.lyravoxen.android.data.PhoneBoxPerformanceTier.LITE)
+                }
+            } catch (failure: Exception) {
+                error = "Não foi possível consultar o armazenamento: ${failure.message ?: "erro desconhecido"}"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(reader) { refresh() }
+
+    CardPanel(surface) {
+        Text("PHONEBOX • ARMAZENAMENTO", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "PhoneBox Lite usa primeiro o armazenamento interno. A cota é conservadora e mantém espaço livre reservado para o Android.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { refresh() }, enabled = !loading) {
+            Text(if (loading) "Consultando…" else "Atualizar armazenamento")
+        }
+        snapshot?.let { value ->
+            Text("Armazenamento do volume interno: ${android.text.format.Formatter.formatShortFileSize(context, value.totalBytes)}", color = fg, fontSize = 12.sp)
+            Text("Espaço livre agora: ${android.text.format.Formatter.formatShortFileSize(context, value.availableBytes)}", color = fg, fontSize = 12.sp)
+            Text("Reserva protegida: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.reservedFreeBytes)}", color = Muted, fontSize = 11.sp)
+            Text("Cota recomendada PhoneBox Lite: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.recommendedQuotaBytes)}", color = Cyan, fontWeight = FontWeight.Bold)
+            Text(
+                when (value.status) {
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE -> "Pouco espaço livre. Novas cópias devem aguardar liberação de espaço."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.QUOTA_REACHED -> "Cota PhoneBox atingida."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.INTERNAL -> "Armazenamento interno disponível."
+                },
+                color = if (value.status == com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE) MaterialTheme.colorScheme.error else fg,
+                fontSize = 11.sp
+            )
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+        Text(
+            "Esta leitura não varre pastas nem altera arquivos. A pasta SD/USB pode ser selecionada opcionalmente via SAF; transferências seguras aguardam pareamento mTLS e confirmação do dispositivo.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+}
+
+
+@Composable
+private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    var state by remember { mutableStateOf(store.current()) }
+    val treePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) state = store.persistTree(uri) else state = store.current()
+    }
+
+    CardPanel(surface) {
+        Text("PHONEBOX EXPANDIDO • SD / USB / PROVEDORES", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Opcional. Escolha uma pasta disponibilizada pelo Android para usar um cartão SD, unidade USB ou outro provedor compatível. A disponibilidade depende do aparelho e do provedor.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { treePicker.launch(null) }) { Text("Conectar pasta ou unidade") }
+        Text(
+            when (state.status) {
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY -> "Somente armazenamento interno ativo."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Pasta externa autorizada para leitura e gravação."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.READ_ONLY -> "Pasta externa autorizada somente para leitura."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED -> "A permissão da pasta foi revogada ou não pôde ser mantida. Selecione novamente."
+            },
+            color = if (state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else fg,
+            fontSize = 11.sp
+        )
+        if (state.status != com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY) {
+            OutlinedButton(onClick = { store.clear(); state = store.current() }) {
+                Text("Desconectar pasta")
+            }
+        }
+        Text(
+            "O PhoneBox guarda somente a referência SAF e a permissão escolhida. Nenhum original é movido ou apagado; a recepção segura exige pareamento mTLS, consentimento e validação SHA-256.",
+            color = Muted,
+            fontSize = 10.sp
+        )
     }
 }
 
