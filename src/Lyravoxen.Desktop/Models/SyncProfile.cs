@@ -36,6 +36,8 @@ public sealed class SyncProfile
     public double? AlignmentRamMb { get; set; }
     /// <summary>Wall-clock duration of the local alignment worker in seconds.</summary>
     public double? AlignmentElapsedSeconds { get; set; }
+    /// <summary>Exact Hugging Face alignment model identifier used for this draft.</summary>
+    public string AlignmentModel { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public List<WordCue> Words { get; set; } = new();
