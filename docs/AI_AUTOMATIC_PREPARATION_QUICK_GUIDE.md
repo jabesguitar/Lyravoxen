@@ -109,3 +109,6 @@ No modo Offline, o botão manual Buscar letra e a busca de nomes pelo controle r
 
 
 No modo Offline, o reconhecimento Whisper também não inicia download se o modelo ainda não estiver instalado. Instale o modelo uma única vez em Híbrido/Online com internet e depois retorne ao Offline. O gerenciador de instalação com consentimento e progresso ainda será implementado.
+
+
+The first Whisper model download now requires explicit operator confirmation; refusing leaves playback available and does not start recognition. After successful installation, the local-model readiness indicator updates immediately. Percentage progress, dedicated cancel/retry controls, and integrity/hash verification are still pending.
