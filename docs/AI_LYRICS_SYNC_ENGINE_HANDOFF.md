@@ -459,3 +459,20 @@ Remaining 10 points: 8 for actual pt-BR singing forced-alignment validation with
 ## Updated weighted status
 
 Progress is now **92/100**. The optional WhisperX implementation earns 2 points for the tested worker/protocol and app integration. The remaining 6 points in Sung-word alignment require a real installed-model run against pt-BR singing with manual quality review; no claim of musical accuracy is made yet. The final 2 points remain physical Windows/Holyrics/projection acceptance.
+
+
+## Retomada pós-Lote 31 — validação WhisperX pt-BR
+
+Estado: HEAD contém os artefatos do Lote 31. O avaliador possui teste de lógica sintético; nenhuma amostra musical real foi executada e nenhuma precisão foi alegada.
+
+Próximo passo obrigatório no Windows autorizado:
+1. Instalar e preparar o WhisperX CPU com modelo pt explicitamente em cache, registrando versão/licença/hash/tamanho.
+2. Confirmar execução offline após preparação do modelo.
+3. Obter pelo menos três gravações autorizadas de canto pt-BR e letras revisadas.
+4. Criar anotação manual independente, com section_id/occurrence_id para refrões repetidos e camadas separadas para backing vocals/ad-libs.
+5. Executar duas passagens por faixa; recolher CPU, RAM e duração; comparar JSON com `tools/whisperx-aligner/evaluate_alignment.py`.
+6. Inspecionar omissões, extras, deslocamentos, mediana/P95 e pausas; corrigir o alinhamento antes de qualquer alegação de precisão.
+7. Manter resultados NeedsReview. Atualizar os 6 pontos somente após evidência real e critério de aceitação registrado.
+8. Depois entregar artefato Windows para os 2 pontos de aceite físico (Windows, Holyrics, projeção). Não declarar 100% sem aceite executado.
+
+Limites de acesso: esta sessão não dispõe do PC Windows do usuário, gravações de canto autorizadas nem ambiente WhisperX local. Nenhum dado de desempenho/acurácia foi inventado.
