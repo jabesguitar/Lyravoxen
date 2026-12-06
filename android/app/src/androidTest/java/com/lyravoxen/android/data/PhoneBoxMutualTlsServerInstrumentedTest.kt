@@ -93,12 +93,15 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val confirmedClientPeer = peerStore.find(clientIdentity.fingerprint)
                 ?: error("Confirmed client peer identity was not found")
 
-            val serverFactory = provider.createPinnedServerSocketFactory(
+            val pairedTlsFactory = PhoneBoxPairedPeerTlsFactory(provider, peerStore)
+            assertThrows(IllegalArgumentException::class.java) {
+                pairedTlsFactory.createClientSocketFactory(clientAlias, "0".repeat(64))
+            }
+            val serverFactory = pairedTlsFactory.createServerSocketFactory(
                 serverAlias,
-                confirmedClientPeer.fingerprint,
-                confirmedClientPeer.certificateDer
+                confirmedClientPeer.fingerprint
             )
-            val clientFactory = provider.createPinnedSocketFactory(
+            val clientFactory = pairedTlsFactory.createClientSocketFactory(
                 clientAlias,
                 confirmedServerPeer.fingerprint
             )
