@@ -22,8 +22,8 @@ public partial class MainWindow
     {
         if (_currentVideo is null) return "";
         if (!string.IsNullOrWhiteSpace(_currentVideo.VideoId)) return _currentVideo.VideoId;
-        if (!string.IsNullOrWhiteSpace(_currentVideo.AudioContentHash)) return "local:" + _currentVideo.AudioContentHash;
-        return string.IsNullOrWhiteSpace(_currentVideo.LocalPath) ? "" : "local:" + _currentVideo.LocalPath;
+        if (!string.IsNullOrWhiteSpace(_currentVideo.LocalPath)) return "local:" + Path.GetFullPath(_currentVideo.LocalPath);
+        return string.IsNullOrWhiteSpace(_currentVideo.AudioContentHash) ? "" : "local:" + _currentVideo.AudioContentHash;
     }
 
     private void PublishLiveAiStatus(AiPreparationStage stage, string? message = null)
@@ -215,18 +215,26 @@ public partial class MainWindow
 
         try
         {
-            var candidates = await SyncProfileStore.FindCandidatesAsync(
-                SyncProfileStore.DefaultDirectory, compositionKey);
-
+            PublishLiveAiStatus(AiPreparationStage.Identifying, "Identificando gravação local...");
             var audioHash = video.AudioContentHash;
-            if (string.IsNullOrWhiteSpace(audioHash) && !string.IsNullOrWhiteSpace(video.LocalPath))
+            if (!string.IsNullOrWhiteSpace(video.LocalPath) &&
+                !LocalAudioFingerprintService.IsCacheValid(
+                    video.LocalPath, audioHash, video.AudioContentHashFileLength,
+                    video.AudioContentHashLastWriteUtcTicks))
             {
                 var fingerprint = await LocalAudioFingerprintService.CreateAsync(
                     video.LocalPath, track, video.Artist, video.Composer);
                 audioHash = fingerprint.AudioContentHash;
+                var fileInfo = new FileInfo(video.LocalPath);
                 video.AudioContentHash = audioHash;
+                video.AudioContentHashFileLength = fileInfo.Length;
+                video.AudioContentHashLastWriteUtcTicks = fileInfo.LastWriteTimeUtc.Ticks;
                 SaveLibrary();
             }
+
+            PublishLiveAiStatus(AiPreparationStage.LookingUpProfile, "Consultando perfis validados da gravação local...");
+            var candidates = await SyncProfileStore.FindCandidatesAsync(
+                SyncProfileStore.DefaultDirectory, compositionKey);
 
             var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
             SyncProfile? exactValidated = null;
@@ -253,6 +261,7 @@ public partial class MainWindow
                 CueList.ItemsSource = _cues;
                 _lastAutomaticCue = -1;
                 ProcessAudioCue();
+                PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil Validated exato aplicado à gravação local.");
                 LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato aplicado à gravação local.";
                 AiPreparationStatusText.Text = "Biblioteca offline: sincronização Validated recuperada e aplicada.";
                 AppLog.Info("[IA fingerprint] Perfil Validated exato aplicado: " + video.LocalPath);
@@ -261,11 +270,15 @@ public partial class MainWindow
 
             if (exactValidated is not null)
             {
+                PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil exato encontrado; tempos existentes preservados.");
                 LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato encontrado; sincronização já existente foi preservada.";
                 AiPreparationStatusText.Text = "Biblioteca offline: perfil exato encontrado; letra/tempos atuais preservados.";
                 return;
             }
 
+            PublishLiveAiStatus(AiPreparationStage.NeedsReview,
+                candidates.Count == 0 ? "Fingerprint local calculado; nenhum perfil exato encontrado." :
+                "Perfis candidatos encontrados, mas sem correspondência exata de gravação/letra.");
             LiveAiPreparationStatusText.Text = candidates.Count == 0
                 ? "IA offline: fingerprint calculado; nenhum perfil salvo desta composição e gravação."
                 : "IA offline: " + candidates.Count +
@@ -276,6 +289,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            PublishLiveAiStatus(AiPreparationStage.Failed, "Falha na preparação do áudio local: " + ex.Message);
             AppLog.Error("[IA offline] Falha ao procurar perfis para áudio local.", ex);
         }
     }
