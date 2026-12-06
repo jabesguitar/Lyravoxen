@@ -586,3 +586,38 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 - Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
 - Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
 - Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
+## CHECKPOINT PRINCIPAL — 06/12/2026 BRT — DeX + PhoneBox lotes 81–89
+
+### Evidência completa e APK interno (gates verdes)
+- PR42 DEX-APP-1D fallback, #589 / 47568234048 / SHA `48982e936dd56081c5770a8f14ec331dd5204611`: 209 unit +100 instrumented =309/309, zero failures/errors/skips; APK 17.781.330 bytes, SHA-256 `946feaae50dc6eb872ab21d0b418f325b2c22e3f2856598326f754761b8d8aff`.
+- PR64 DEX-SHELL-3C #688 / SHA `cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681`: 237+105=342/342; APK 17.814.103 bytes, SHA-256 `fe94ebbc29539696446b167988d1a3440d3f0e33cfa7b64a21bafa79962ad938`.
+- PR69 PBOX-6C-C #683 / SHA `83c3ecc63782cb2531df74f3efc9ffdecfdb676b`: 230+114=344/344; APK 17.830.486 bytes, SHA-256 `d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698`.
+- PR75 DEX-MULTI-4G #675 / SHA `f1a...` (verificar branch head do PR75 antes de reutilizar hash): 245+105=350/350; APK 17.814.107 bytes, SHA-256 `f5e51c439e1419c9448dfb93bd98f7449b3dbf3b77e655f57126891a9724976a`.
+- PR77 PBOX-6C-E #680 / SHA `83f1ae1042c24d03bdc145b288ec063685751dfc`: 239+114=353/353; APK 17.830.489 bytes, SHA-256 `1191fd6d1eafbeb60462ffa974ee3255149c143cf3855486fb5ad61701f0a144`.
+- PR78 integration #689 / SHA `c78c3997f2506b10624bbe220ad6bf9408bf3f88`: 250+106=356/356; APK 17.830.485 bytes, SHA-256 `d30a255a6ddc884cf190a6416dbd5e3d32a943ebfbb60187d126fcae588298d5`.
+- PR79 PBOX-5C #691 / SHA `d6ff4ec138debb2184bf21405a4bccc747e9bb7e`: 244+114=358/358; APK 17.830.482 bytes, SHA-256 `ffbf20d41765f9a960be1c5064657868e779f4192c8f7fa223c1dd16ec05cc9e`.
+- PR80 integration #694 / SHA `51b49bccd8bd7f45252e1365c9306c3da6954733`: 255+106=361/361; APK 17.830.488 bytes, SHA-256 `f4452742193ca59173eda05b6802e74be360a022e20c0b742401db3dbb691f69`.
+- PR81 PBOX-5D #700 / SHA `654ffb2f6c15671c721fd6fcab3c4503a46be888`: 267+106=373/373; APK 17.830.478 bytes, SHA-256 `7bc42d73d3607091653c1bf05116f063930367884e2d05307cc5ab37031f618b`.
+- PR82 PBOX-6H #702 / SHA `6459784c08aa356bb8cb07652b3a579683a7b768`: 280+106=386/386; APK 17.846.865 bytes, SHA-256 `5039c480d3c3c734fbefc68b75d51e267aca02420f60c03a93b621579fe73430`.
+- PR83 PBOX-6I #703 / SHA `732239349475276cf01235cd48aff6e4707ea5e3`: 286+106=392/392; APK 17.846.862 bytes, SHA-256 `189a29f1947f1ccd3ab47b73bb83112e3b43cf410b17063ab7461112bb90bf7e`.
+- PR84 integration Multi4G #704 / SHA `7f9dbc816952dffad5ed033061a1369a685346f3`: 263+106=369/369; APK 17.830.489 bytes, SHA-256 `2e42120026cc7fdca676c8c1633710c0f721a16a903b22a04bd118b3a158ebc7`.
+- PR85 integration PBOX-6I + Multi4G #708 / SHA `0111be4d1f58266502a169b2ac47f8b33108f087`: 294+106=400/400; APK 17.846.862 bytes, SHA-256 `dcc24ad5c386848a335cf32dcf550c49a058578a536450b08b69da6ea24fcca1`.
+- PR86 PBOX-6J manifest #706 / SHA `1a440e92e9ddcbe5427103709d005fd595192528`: 294+106=400/400; APK 17.846.865 bytes, SHA-256 `b0ebb2ecd95f7c9416d0e01b458509286a9ed153ab240c8c5c21f9b66a516c86`.
+- Todos os totais foram somados diretamente dos XMLs; hashes são do APK extraído do ZIP, não do ZIP. Todos os gates acima têm failures=0, errors=0, skipped=0.
+
+### PR87–PR89 — estados atuais
+- PR87 PBOX-6K AndroidKeyStore: run #709 / 47597595185 no SHA `9189154f...` compilação SUCCESS; instrumentação de AndroidKeyStore ainda em andamento na última consulta. Gera identidade EC P-256 não exportável, SSLContext com pin trust manager; sem QR/rotação UX.
+- PR88 ANDROID-INTEGRATION-5: run #710 / 47597671487 no SHA `22b9a6ad...` em execução; integração PBOX-6K + DeX Multi4G.
+- PR89 PBOX-6L one-shot mTLS server: branch `feature/android-phonebox-pbox6l-server-e2e`, HEAD atual `39468d9b36552459146ef47b467021282c2d46b2`; runs #711–#715 estão em andamento em snapshots sucessivos. #711–#714 são commits intermediários; #715 inclui correção da rotina de conexão do teste. Aguardando gate do HEAD final e teste real de handshake em emulador.
+- PR89 implementa listener opt-in, uma conexão, bind privado IPv4 escolhido, mTLS TLS1.2/1.3, fingerprint do cliente, timeouts, stop/cancel e integração com manifesto + SAF. Não afirmar aprovado até #715 (ou gate mais novo do HEAD final) terminar.
+
+### Plataforma e segurança
+- minSdk 23, targetSdk 35, compileSdk 37 conferidos no branch integrado.
+- Manifest mantém uma ocorrência global `usesCleartextTraffic=true`; não remover até migrar RemoteControlClient e todos os endpoints legados. Nenhum novo fluxo HTTP/cleartext foi adicionado.
+- O listener PBOX-6L só abre por chamada explícita com consentimento, IP privado específico, fingerprint confirmado e TLS mútuo. Não inicia no app launch, não usa wildcard e aceita um peer por sessão.
+- Ainda faltam UI de pareamento/consentimento/progresso, sender/desktop companion independente, QR, rotação/revogação de chaves, foreground-service UX e homologação física Wi-Fi/Ethernet/USB tether. DeX HDMI/USB-C/DisplayLink/mouse/keyboard também precisam hardware real.
+- SAF staging mantém originais; falhas/cancelamento deixam staging parcial para inspeção; promoção só depois do SHA-256.
+
+### Métrica e meta
+- Global Android aceito continua 62,25%. DeX permanece sem percentual próprio porque matriz formal de 100 pontos não recebeu aprovação. Não usar número de PRs, builds ou testes como percentual.
+- Meta do usuário: 90% preparados até meia-noite BRT. Continuar entregando código e gates, mas distinguir preparado, CI verde, emulador e homologação física. Não declarar 90% funcional sem matriz e evidência.
