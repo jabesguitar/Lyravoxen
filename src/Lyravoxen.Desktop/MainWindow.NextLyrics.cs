@@ -38,7 +38,10 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            AiPreparationStatusText.Text = source + ": não foi possível concluir a consulta de letra.";\n            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))\n                LiveAiPreparationStatusText.Text = "IA: consulta de letra indisponível no momento.";\n            AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
+            AiPreparationStatusText.Text = source + ": não foi possível concluir a consulta de letra.";
+            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))
+                LiveAiPreparationStatusText.Text = "IA: consulta de letra indisponível no momento.";
+            AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
         }
     }
 
@@ -78,20 +81,29 @@ public partial class MainWindow
 
             NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
             AiPreparationStatusText.Text = "Próxima música: procurando letra em segundo plano...";
-            var preview = force\n                ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)\n                : await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+            var preview = force
+                ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)
+                : await _aiPreparation.PrepareLyricsAsync(videoId, _library);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
             AiPreparationStatusText.Text = "Próxima música: " + preview.Headline;
             NextLyricsText.Text = preview.Headline +
-                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
-                (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
-                (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
+                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "
+Vídeo: " + preview.VideoTitle) +
+                (preview.Preview.Length > 0 ? "
+
+Prévia da letra:
+" + preview.Preview : "") +
+                (IsLyricsCandidate(preview) ? "
+
+✅ Para usar esta letra, clique em Confirmar letra." : "");
         }
         catch (Exception ex)
         {
             AppLog.Error("Prévia da letra da próxima música falhou", ex);
-            NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";\n            AiPreparationStatusText.Text = "Próxima música: consulta indisponível no momento.";
+            NextLyricsText.Text = "⚠ Não foi possível verificar a letra agora.";
+            AiPreparationStatusText.Text = "Próxima música: consulta indisponível no momento.";
         }
     }
 
@@ -105,7 +117,9 @@ public partial class MainWindow
             QueueLyricsCheck(videoId);
             return "🔎 Verificando se tem letra…";
         }
-        return cached.Headline + (cached.Preview.Length > 0 ? "\n" + cached.Preview.Replace("\n", " / ") : "");
+        return cached.Headline + (cached.Preview.Length > 0 ? "
+" + cached.Preview.Replace("
+", " / ") : "");
     }
 
     /// <summary>Verifica a letra de todos os pedidos da lista, um de cada vez (poupa o catálogo e a internet).</summary>
@@ -130,7 +144,11 @@ public partial class MainWindow
             }
             finally { _lyricsGate.Release(); }
         }
-        catch (Exception ex)\n        {\n            AiPreparationStatusText.Text = "Pedidos: não foi possível consultar a letra.";\n            AppLog.Error("Verificação de letra do pedido falhou", ex);\n        }
+        catch (Exception ex)
+        {
+            AiPreparationStatusText.Text = "Pedidos: não foi possível consultar a letra.";
+            AppLog.Error("Verificação de letra do pedido falhou", ex);
+        }
         finally { _lyricsQueued.Remove(videoId); }
         // O resultado (inclusive "erro", guardado por 2 minutos) já está no cache: redesenha sem repetir a consulta.
         RefreshRequestsWindow();
@@ -153,7 +171,8 @@ public partial class MainWindow
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Prepare uma próxima música antes (escolha um pedido ou busque na biblioteca).";
-        var parts = (argument ?? "").Split('\n');
+        var parts = (argument ?? "").Split('
+');
         var track = parts[0].Trim();
         var artist = parts.Length > 1 ? parts[1].Trim() : "";
         var token = ++_nextLyricsToken; // a verificação automática (título) que ainda estiver rodando passa a ser ignorada
@@ -170,13 +189,23 @@ public partial class MainWindow
         _nextTyped = track.Length > 0 ? (videoId, track, artist) : null;
         _nextLyrics = preview;
         _nextLyricsVideoId = videoId;
-        NextLyricsText.Text = preview.Headline + (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
-                              (IsLyricsCandidate(preview) ? "\n\n✅ Para usar esta letra, clique em Confirmar letra." : "");
+        NextLyricsText.Text = preview.Headline + (preview.Preview.Length > 0 ? "
+
+Prévia da letra:
+" + preview.Preview : "") +
+                              (IsLyricsCandidate(preview) ? "
+
+✅ Para usar esta letra, clique em Confirmar letra." : "");
 
         var text = new System.Text.StringBuilder(preview.Headline);
-        if (track.Length > 0) text.Append("\nProcurado: ").Append(track).Append(artist.Length > 0 ? " — " + artist : "");
-        if (IsLyricsCandidate(preview)) text.Append("\n\nÉ esta? Toque em ✅ Confirmar letra.");
-        else if (preview.Availability == LyricsAvailability.NotFound) text.Append("\n\nTente outro nome ou autor. Sem letra, a música toca sem projeção.");
+        if (track.Length > 0) text.Append("
+Procurado: ").Append(track).Append(artist.Length > 0 ? " — " + artist : "");
+        if (IsLyricsCandidate(preview)) text.Append("
+
+É esta? Toque em ✅ Confirmar letra.");
+        else if (preview.Availability == LyricsAvailability.NotFound) text.Append("
+
+Tente outro nome ou autor. Sem letra, a música toca sem projeção.");
         return text.ToString();
     }
 
@@ -365,7 +394,8 @@ public partial class MainWindow
                 title = hint.Length > 0 ? hint : !string.IsNullOrWhiteSpace(preview?.VideoTitle) ? preview!.VideoTitle : "Próxima música",
                 status,
                 headline = preview?.Headline ?? "🔎 Verificando se tem letra…",
-                preview = (preview?.Preview ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries),
+                preview = (preview?.Preview ?? "").Split('
+', StringSplitOptions.RemoveEmptyEntries),
                 track = typedTrack.Length > 0 ? typedTrack : FirstFilled(preview?.FoundTrack, preview?.GuessTrack),
                 artist = typedTrack.Length > 0 ? typedArtist : FirstFilled(preview?.FoundArtist, preview?.GuessArtist),
                 canConfirm = preview is not null && IsLyricsCandidate(preview) && _nextRejectedVideoId != nextId,
