@@ -2376,3 +2376,48 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 - PR121 API23 first run failed only AVD profile selection (nexus_5 missing); updated to pixel_2; run `47653330187` in progress.
 - PR120 export progress/cancel code corrected for exactly one @Composable annotation per helper/panel; run `47653356798` in progress. Previous run `47653261925` failed before build due transient AGP 9.1.1 plugin resolution, not Kotlin source.
 - PR89 exact corrected source/test run `47652340756` SUCCESS 414/414 with AndroidKeyStore identity + real mTLS/SAF E2E. Docs descendant `47653193202` still in progress.
+
+
+## CHECKPOINT DE AVANÇO MÁXIMO — 06/12/2026 — mTLS AndroidKeyStore corrigido; DeX/PhoneBox integrados em lotes validados
+
+### Regras preservadas
+- Repositório fonte da verdade: `jabesguitar/Lyravoxen`. Trilhas Android em branches próprias; não alterar `main`, não mesclar PRs draft automaticamente e não tocar na versão Windows/PC.
+- Manter `minSdk 23`, Kotlin/Compose, JDK 17, leveza para aparelhos modestos, APIs gratuitas/local-first, sem root/Shizuku obrigatório.
+- Preservar todas as assertions, pinning, mTLS, consentimento explícito, fail-closed e staging não destrutivo. Não usar trust-all, cleartext ou downgrade.
+
+### PR #89 — causa mTLS identificada e correção de produção validada
+- Matriz comparativa PR113 isolou a falha: controles software PKCS#12 passaram; chaves EC não exportáveis AndroidKeyStore falhavam quando não autorizavam `DIGEST_NONE`; perfis AndroidKeyStore com `DIGEST_NONE` passaram em TLS 1.2/1.3. O provider AndroidOpenSSL/Conscrypt utiliza `NONEwithECDSA` para assinar o digest pré-calculado do handshake.
+- Produção gera agora EC P-256 não exportável com `PURPOSE_SIGN`, `DIGEST_NONE + DIGEST_SHA256`; alias default v2 `lyravoxen.phonebox.client.v2`, preservando alias v1 para não sobrescrever chave antiga. Pares que fixaram fingerprint v1 precisam parear novamente com fingerprint v2.
+- PR #89 atual head `8f61926d6c9f089625a46fafa5c3a83e17a4a7cd`; run `47654921940` SUCCESS. Reports artifact `15990446098`: 302 unit +112 instrumented = **414/414**, zero failures/errors/skipped. AndroidKeyStore identity test e `optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` passaram.
+- APK artifact `15989929243`; app-debug.apk 17.863.253 bytes; SHA-256 `513c1376e2471cd769005fff63ab494f62d877507eaf0ade6a9e95f97d4d6899`.
+- A tentativa anterior de alias explícito no cliente (`3c6f838...`) falhou no run `47602089442`; não tratar como solução. A correção final é DIGEST_NONE, provada pela matriz de provider e E2E verde.
+
+### PR #121 — compatibilidade API 23
+- Branch `feature/android-phonebox-pbox6l-api23-compat`, head `9f36bd6705e7b5f16dcfbe88c3a2b66e1b43bd28`, run `47655018577` IN_PROGRESS.
+- Compilação e unitários passaram; etapa de emulador Android 6/API23 executando os testes AndroidKeyStore + mTLS E2E. Primeiras tentativas falharam por perfil AVD inexistente/boot timeout, não por asserções; workflow atualizado para AOSP 32-bit x86, Pixel 2, TCG, software rendering e timeout 900s. Aguardar resultado exato.
+
+### PR #122 — mTLS real para armazenamento interno PhoneBox Lite
+- Branch `feature/android-phonebox-pbox6o-mtls-internal-receive`; head atual `63d721aeef1ac7296f9ece746e14f7eb686c23b4`.
+- Primeiro run `47654840698` falhou na compilação AndroidTest porque o base branch não continha `PhoneBoxInternalStorageCatalog`; erros nas linhas 310–312, sem executar testes. Não era falha de runtime/mTLS.
+- Base da PR corrigida para `feature/android-phonebox-pbox6o-browser-integration` (head da PR #117), que contém o catálogo correto. Novo teste reforça que após promoção mTLS somente o arquivo final permanece no diretório, sem .partial. Atualização documental e workflow comment no commit `63d721a...` buscam exact-head CI; run novo ainda não apareceu na última consulta. Não declarar validado.
+
+### PRs DeX/PhoneBox adicionais com CI e artefatos auditados
+- PR #92 DeX taskbar secondary click: run `47601202753`, 237 unit +106 instrumented =343/343; APK 17.814.103 bytes, SHA-256 `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`.
+- PR #116 primary/secondary pointer/focus: run `47617761690`, 347 unit +110 instrumented =457/457; APK artifact `15974456962`, SHA-256 `556241178dce05747c80745d48256c16655d5984cf0e464e5d35cdd06edc75d1`.
+- PR #118 DeX owner-token lifecycle: run `47653766402`, 246 unit +106 instrumented =352/352; APK artifact `15989857412`, 17.830.482 bytes, SHA-256 `d59c56c6eef1efe1595eac06bfb1a367999f20ed6afabb95e23cf7cabe58b2be`.
+- PR #119 owner-token + pointer/focus integration: run `47653422499`, 246 unit +110 instrumented =356/356; APK artifact `15989572443`, 17.830.481 bytes, SHA-256 `53ca41f52e70cba0fa0ce874dcd4ae5d89ceadba912ebff4dec2fae4b9d273b1`.
+- PR #117 PhoneBox Lite private receive/storage/browser (authenticated fake peer for storage isolation): run `47653759417`, 334 unit +114 instrumented =448/448; APK artifact `15989633204`, 17.945.988 bytes, SHA-256 `1f557d2bd0b0efe2a877519560853fc5ba2d01029ae290fb23125e24427d8dbe`.
+- PR #120 PhoneBox SD/USB export progress/cancel: run `47654367506`, 329 unit +117 instrumented =446/446; APK artifact `15989678825`, 17.945.994 bytes, SHA-256 `45ee0afb32075641bd178252397cd77e524abadf52c23a34673447e028f596ab`.
+- PR #114 SAF export with source-mutation TOCTOU guard: run `47616662973`, 441 unit +114 instrumented =555/555, APK artifact/hash recorded in preceding checkpoint. PR #115 cooperative preflight cancel: run `47617509453`, 442+114=556/556, APK SHA-256 `1621100782c94599519f7bc602ca8a3e43cc08528ea870495a704efbc60a01f8`.
+
+### Métrica oficial e limite de crédito
+- Global oficial permanece **62,25%**. O ledger registra P1-05/P2-06/P2-05A como já aceitos/creditados historicamente; não reimplementar nem somar novamente.
+- As novas trilhas PR89, 92, 114–122 ainda não têm peso funcional adicional pré-registrado no ledger atual. CI verde, APK, hardening, contagem de testes e commits não geram percentual sem vínculo ao checklist ponderado. Gap aritmético até 90%: 27,75 p.p.; não afirmar que atingiu 90%.
+- Emulador não substitui homologação física: HDMI/USB-C, dock, mouse/teclado/touchpad, áudio, hot-plug, SAF real em SD/USB e rede/OEM; PR121 API23 em andamento.
+
+### Próxima execução imediata
+1. Fechar PR121 run `47655018577`; se falhar, diagnosticar API23/provider sem reduzir segurança.
+2. Acompanhar PR122 após base corrigida; obter nova CI exata. Corrigir qualquer compile/runtime failure mantendo o E2E real e assertion de ausência de .partial.
+3. Avançar PBOX-6M sender receipt + PBOX-6N source staging para integração real com receiver; só declarar Delivered com receipt positiva vinculada ao transferId.
+4. Prosseguir DeX session token, input/pointer e multi-display; manter PRs draft e stacks corretos.
+5. Atualizar os seis registros de continuidade e este ledger após cada gate, sempre com SHA, run, XML, APK e hash.
