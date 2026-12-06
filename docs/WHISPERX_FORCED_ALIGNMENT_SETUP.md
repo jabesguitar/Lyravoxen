@@ -63,3 +63,20 @@ Replace the example paths with the actual paths on the computer. To disable the 
 When automatic recognition is stopped for a local audio item with lyric text, Lyravoxen checks this configuration. If enabled, it tries the local WhisperX worker before saving the word-level draft. A successful result replaces the experimental ASR token timestamps, stores per-word alignment scores and lexical coverage, and remains NeedsReview. If the worker is missing, times out, returns incomplete data or fails validation, the original ASR draft is retained.
 
 The first test with a real Portuguese singing recording must be reviewed manually for repeated choruses, ad-libs, instrumental breaks, backing vocals, tempo changes and pronunciation variants. A green CI run validates the protocol and guards, not musical accuracy.
+
+## Automated Windows preparation and offline verification
+
+The repository now provides `tools/whisperx-aligner/prepare_whisperx_pt.ps1` and `verify_model.py`. Run PowerShell from the repository:
+
+```powershell
+# Create the dedicated venv and install CPU PyTorch + WhisperX
+.\tools\whisperx-aligner\prepare_whisperx_pt.ps1 -Install
+
+# One-time explicit model cache step; may access the network
+.\tools\whisperx-aligner\prepare_whisperx_pt.ps1 -PreparePortugueseModel
+
+# Verify model loading with Hugging Face/Transformers offline flags
+.\tools\whisperx-aligner\prepare_whisperx_pt.ps1 -OfflineVerify
+```
+
+The script is opt-in: without switches it only diagnoses prerequisites. It does not enable the app backend or change the app configuration. Confirm FFmpeg is installed and on PATH. Review model license/terms and available disk space before preparation. A successful offline check proves the cached model can load without network access; it does not prove alignment accuracy on singing.
