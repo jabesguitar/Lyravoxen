@@ -104,3 +104,37 @@ Next:
 - No Android/APK paths or workflows changed.
 - No merges performed.
 - No claim that the new engine is functional or tested yet; only the foundation files and specification have been committed.
+
+
+## User direction captured — automatic event workflow (2026-12-06)
+
+The operator clarified that the separate AI search assistant is not the mechanism that should prepare songs. The normal playback workflow must be automated independently, with no mandatory manual search/result selection.
+
+Approved target behavior: Ao Vivo starts player loading immediately and identifies the song, reuses a saved profile, finds lyrics, and prepares sync in parallel; Próxima música starts preparation as soon as the existing Prepare action is used while the current song keeps playing; Pedidos starts background preparation when a request is received; Biblioteca, Histórico, queue, auto-advance, and Windows remote-control routes reuse the same idempotent coordinator. No AI step may delay playback/projection. If analysis is unfinished, playback proceeds and analysis continues. Ask only for genuine ambiguity or low confidence. Preserve validated/manual profiles and save arrangement-specific profiles. Keep assistant search separate from automatic preparation.
+
+### Implementation status clarification
+
+This conversation reviewed the actual branch specification, progress log, main window XAML/code-behind, and Requests route. The current implementation still does not contain the shared automatic preparation coordinator or word-level sung-lyrics alignment. The compact assistant offline search currently filters local library entries; online search currently opens Google in WebView2. The request import path already calls PrecheckRequestLyrics(), but this is not evidence that the new AI sync coordinator is integrated. Do not describe end-to-end automation as implemented until route-level code, engine, tests, and a Windows build verify it.
+
+### Bible AI proposal captured (not implemented)
+
+Proposed separate contextual assistant in the existing Bible workspace: search passages by reference/topic/phrase and show exact references/version; cross-reference passages while separating Bible quotations from generated explanation; draft study/sermon/devotional outlines and reading sequences with references; summarize chapter context with distinction between text and interpretation; build projection-ready verse sequences while preserving current Bible controls; suggest connections between service theme, readings, and songs in the library; work offline with installed/local Bible text and use online research only by opt-in; respect Holyrics/local Bible source licensing and never invent verses or silently change versions. Proposal only; no Bible AI controls or behavior have been implemented.
+
+### Visual walkthrough supplied
+
+Two conceptual UI illustrations were generated to explain placement and operator flow. They are mockups, not screenshots of a running build and not evidence of completed functionality. One shows the live workspace with background preparation and a separate assistant panel; the other illustrates preparation across Live/Next/Requests/Remote and a proposed Bible assistant.
+
+### Next implementation batch
+
+1. Inspect/map actual Windows source files for every route and existing lyric precheck.
+2. Implement an idempotent AiPreparationCoordinator with in-flight job deduplication, reference-counted cancellation, priorities, observable stages, session guards, and CPU-aware concurrency.
+3. Add profile identity lookup and cache-first resolution (validated profile → local lyrics/cache → permitted online provider → needs-review fallback).
+4. Integrate Ao Vivo and Próxima Música first; prove playback starts immediately and Prepare starts work before Play Next.
+5. Integrate request arrival/precheck and per-card statuses; reuse work when promoted to next.
+6. Integrate library/history/remote/queue/auto-advance/local audio without duplicate analysis.
+7. Implement lyric-provider adapters and forced word alignment for sung lyrics; do not mistake Whisper speech transcription for this capability.
+8. Add Bible assistant as a separate optional panel, preserving current Bible version/source behavior.
+9. Test dedupe, cancellation, stale-session suppression, profile protection, offline no-network behavior, priority scheduling, and route reuse.
+10. Run Windows build and functional event-flow tests; record actual CI evidence before marking complete.
+
+No code for the shared coordinator or Bible assistant was added in this conversation; this entry records clarified product direction and the implementation plan accurately.
