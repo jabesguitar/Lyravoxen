@@ -542,3 +542,6 @@ O resultado WhisperX já era usado para substituir timestamps no rascunho, mas C
 
 ## CI #1988 — SUCCESS completo
 Run `47692337700` / SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: Build, Test cue timeline, ZIP, app upload, installer e uploads concluídos com success. Testes cobriram persistência CPU/RSS/duração em SyncProfile. Artefatos: app `16004858215`, ZIP `16004703680`, installer `16005222717`; hashes registrados em RETOMADA_ATUAL e checklist. Isso ainda não mede música real. Conversor CSV adicionado depois e aguarda CI #2003+.
+
+## CI #2000 / #2004 — estado
+#2000 `47692490019` completed/success com Build, suite, ZIP e installer. Artefatos app `16005364522`, ZIP `16005617799`, installer `16005961159`. #2004 `47692604985` passou Build e Test cue timeline, incluindo pipeline CSV->JSON->avaliador e separação de ocorrência/camada; installer ainda estava em andamento na última consulta. #2012 verifica correção do setup script. Sem gravações reais, 92/100.
