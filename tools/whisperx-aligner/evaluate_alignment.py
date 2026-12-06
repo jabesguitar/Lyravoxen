@@ -123,6 +123,21 @@ def summarize(values):
     }
 
 
+def drift_ms_per_minute(times_seconds, signed_errors_ms):
+    if len(times_seconds) < 2:
+        return None
+    mean_time = statistics.mean(times_seconds)
+    mean_error = statistics.mean(signed_errors_ms)
+    variance = sum((value - mean_time) ** 2 for value in times_seconds)
+    if variance <= 0:
+        return None
+    slope_ms_per_second = sum(
+        (time_value - mean_time) * (error - mean_error)
+        for time_value, error in zip(times_seconds, signed_errors_ms)
+    ) / variance
+    return round(slope_ms_per_second * 60, 2)
+
+
 def validate_resources(resources):
     if resources is None:
         return {}
@@ -173,21 +188,28 @@ def main():
         matched_pred = {j for _, j in pairs}
         errors = []
         start_errors, end_errors, midpoint_errors = [], [], []
-        grouped_errors = defaultdict(lambda: {"start": [], "end": [], "midpoint": []})
+        signed_midpoint_errors, reference_midpoints = [], []
+        grouped_errors = defaultdict(lambda: {"start": [], "end": [], "midpoint": [], "signed_midpoint": [], "reference_midpoints": []})
         for i, j in pairs:
             start_error = (pred[j]["start"] - ref[i]["start"]) * 1000
             end_error = (pred[j]["end"] - ref[i]["end"]) * 1000
-            midpoint_error = abs(
+            signed_midpoint_error = (
                 ((pred[j]["start"] + pred[j]["end"]) -
                  (ref[i]["start"] + ref[i]["end"])) / 2
             ) * 1000
+            midpoint_error = abs(signed_midpoint_error)
+            reference_midpoint = (ref[i]["start"] + ref[i]["end"]) / 2
             start_errors.append(abs(start_error))
             end_errors.append(abs(end_error))
             midpoint_errors.append(midpoint_error)
+            signed_midpoint_errors.append(signed_midpoint_error)
+            reference_midpoints.append(reference_midpoint)
             group_error = grouped_errors[identity_key(ref[i])]
             group_error["start"].append(abs(start_error))
             group_error["end"].append(abs(end_error))
             group_error["midpoint"].append(midpoint_error)
+            group_error["signed_midpoint"].append(signed_midpoint_error)
+            group_error["reference_midpoints"].append(reference_midpoint)
             errors.append({
                 "reference_index": i,
                 "predicted_index": j,
@@ -205,6 +227,9 @@ def main():
                 "start": summarize(values["start"]),
                 "end": summarize(values["end"]),
                 "midpoint": summarize(values["midpoint"]),
+                "signed_midpoint_drift_ms_per_minute": drift_ms_per_minute(
+                    values["reference_midpoints"], values["signed_midpoint"]
+                ),
                 "within_tolerance_words": sum(value <= tolerance for value in values["midpoint"])
             }
 
@@ -222,6 +247,9 @@ def main():
                 "start": summarize(start_errors),
                 "end": summarize(end_errors),
                 "midpoint": summarize(midpoint_errors),
+                "signed_midpoint_drift_ms_per_minute": drift_ms_per_minute(
+                    reference_midpoints, signed_midpoint_errors
+                ),
                 "within_tolerance_words": sum(x <= tolerance for x in midpoint_errors),
                 "tolerance_ms": tolerance
             },
