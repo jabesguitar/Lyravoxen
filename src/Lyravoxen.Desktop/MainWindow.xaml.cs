@@ -1466,9 +1466,9 @@ public partial class MainWindow : Window
 
     private async void ValidateSyncProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (_currentVideo is null || string.IsNullOrWhiteSpace(_currentVideo.LocalPath))
+        if (_currentVideo is null)
         {
-            SyncProfileReviewText.Text = "A validação automática segura exige um arquivo de áudio local.";
+            SyncProfileReviewText.Text = "Carregue uma música antes de validar o perfil.";
             return;
         }
 
@@ -1476,34 +1476,72 @@ public partial class MainWindow : Window
         var targetTrack = MusicTrackBox.Text;
         var targetArtist = MusicArtistBox.Text;
         var targetComposer = targetVideo.Composer;
-        var targetLyrics = ManualLyricsBox.Text;
+        var targetLyrics = !string.IsNullOrWhiteSpace(ManualLyricsBox.Text)
+            ? ManualLyricsBox.Text : targetVideo.FullLyrics;
+        var hasLocalAudio = !string.IsNullOrWhiteSpace(targetVideo.LocalPath) && File.Exists(targetVideo.LocalPath);
+        var sourceVideoId = YouTubeLink.TryGetVideoId(targetVideo.Url);
+        if (sourceVideoId is null || !string.Equals(sourceVideoId, targetVideo.VideoId, StringComparison.Ordinal))
+        {
+            var typedSourceId = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+            sourceVideoId = string.Equals(typedSourceId, targetVideo.VideoId, StringComparison.Ordinal)
+                ? typedSourceId : null;
+        }
+        var sourceDurationSeconds = _playerDurationSeconds;
+
+        if (!hasLocalAudio &&
+            (sourceVideoId is null || !double.IsFinite(sourceDurationSeconds) || sourceDurationSeconds <= 0))
+        {
+            SyncProfileReviewText.Text = "Para validar sem arquivo local, o mesmo ID de vídeo YouTube e a duração do player precisam estar disponíveis.";
+            return;
+        }
+
         try
         {
-            var previousHash = targetVideo.AudioContentHash;
-            var fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(targetVideo);
-            if (!string.Equals(previousHash, fingerprint, StringComparison.Ordinal))
-                SaveLibrary();
+            var fingerprint = "";
+            if (hasLocalAudio)
+            {
+                var previousHash = targetVideo.AudioContentHash;
+                fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(targetVideo);
+                if (!string.Equals(previousHash, fingerprint, StringComparison.Ordinal))
+                    SaveLibrary();
+            }
             if (!ReferenceEquals(_currentVideo, targetVideo)) return;
 
             var compositionKey = SyncProfileStore.BuildCompositionKey(
                 targetTrack, targetArtist, targetComposer);
             var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(targetLyrics);
+            if (compositionKey.Length == 0 || lyricsRevision.Length == 0)
+            {
+                SyncProfileReviewText.Text = "Preencha intérprete, música e letra antes de validar.";
+                return;
+            }
+
             var candidates = await SyncProfileStore.FindCandidatesAsync(
                 SyncProfileStore.DefaultDirectory, compositionKey);
             if (!ReferenceEquals(_currentVideo, targetVideo)) return;
             var draft = candidates.FirstOrDefault(profile =>
                 profile.Status == SyncProfileStatus.NeedsReview &&
-                string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal) &&
-                string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal));
+                string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal) &&
+                (hasLocalAudio
+                    ? string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal)
+                    : string.IsNullOrWhiteSpace(profile.ArrangementFingerprint) &&
+                      string.Equals(profile.SourceVideoId, sourceVideoId, StringComparison.Ordinal) &&
+                      Math.Abs(profile.SourceDurationSeconds - sourceDurationSeconds) <= 0.5));
 
             if (draft is null)
             {
-                SyncProfileReviewText.Text = "Nenhum rascunho corresponde exatamente ao áudio local e à letra atual.";
+                SyncProfileReviewText.Text = hasLocalAudio
+                    ? "Nenhum rascunho corresponde exatamente ao áudio local e à letra atual."
+                    : "Nenhum rascunho corresponde exatamente ao ID, duração do vídeo YouTube e letra atual.";
                 return;
             }
 
-            if (!SyncProfileStore.CanValidateDraft(
-                draft, compositionKey, fingerprint, lyricsRevision, 0.90, out var reason))
+            var canValidate = hasLocalAudio
+                ? SyncProfileStore.CanValidateDraft(
+                    draft, compositionKey, fingerprint, lyricsRevision, 0.90, out var reason)
+                : SyncProfileStore.CanValidateDraftForSourceVideo(
+                    draft, compositionKey, sourceVideoId!, sourceDurationSeconds, lyricsRevision, 0.90, out reason);
+            if (!canValidate)
             {
                 SyncProfileReviewText.Text = reason;
                 return;
@@ -1511,11 +1549,15 @@ public partial class MainWindow : Window
 
             var sampleWords = string.Join(Environment.NewLine,
                 draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text} ({word.Confidence:P0} de similaridade textual)"));
+            var identityDescription = hasLocalAudio
+                ? "áudio local exato (SHA-256)"
+                : $"mesmo vídeo YouTube ({sourceVideoId}) e duração dentro de 0,5 s";
             var confirmation = System.Windows.MessageBox.Show(
-                $"Rascunho de sincronização encontrado.\\n\\n" +
-                $"Palavras: {draft.Words.Count}\\nCompatibilidade textual média: {draft.Confidence:P0}\\n" +
-                $"Amostra dos primeiros 12 tempos:\\n{sampleWords}\\n\\n" +
-                "Confirme somente se a letra e os tempos estiverem corretos. Aprovará este perfil para reutilização automática neste áudio exato.",
+                $"Rascunho de sincronização encontrado.\n\n" +
+                $"Palavras: {draft.Words.Count}\nCompatibilidade textual média: {draft.Confidence:P0}\n" +
+                $"Identidade exigida: {identityDescription}\n" +
+                $"Amostra dos primeiros 12 tempos:\n{sampleWords}\n\n" +
+                "Confirme somente se a letra e os tempos estiverem corretos. A aprovação será restrita a esta identidade de origem e revisão da letra.",
                 "Revisar sincronização antes de validar",
                 MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirmation != MessageBoxResult.Yes)
@@ -1524,8 +1566,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (!SyncProfileStore.TryValidateDraft(
-                draft, compositionKey, fingerprint, lyricsRevision, 0.90, out reason))
+            var validated = hasLocalAudio
+                ? SyncProfileStore.TryValidateDraft(
+                    draft, compositionKey, fingerprint, lyricsRevision, 0.90, out reason)
+                : SyncProfileStore.TryValidateDraftForSourceVideo(
+                    draft, compositionKey, sourceVideoId!, sourceDurationSeconds, lyricsRevision, 0.90, out reason);
+            if (!validated)
             {
                 SyncProfileReviewText.Text = reason;
                 return;
