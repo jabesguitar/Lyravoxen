@@ -211,7 +211,7 @@ Do not silently switch the model revision or accept a file whose size/hash diffe
 - Fingerprint generation is serialized to one worker to avoid multiple full-file decodes competing on older Windows PCs.
 - For Offline and Hybrid discovery, current lyrics already saved in the local library take precedence over an older preparation-cache entry. Offline library items are included.
 - A preparation job has waiter references. Cancelling one waiter leaves shared work active for other consumers. If the final waiter cancels while the job is still queued, remove it from the in-flight registry and publish Cancelled. Running shared jobs are allowed to finish rather than disrupting playback.
-- Status feed retains at most 250 recent track states.
+- Status feed retains at most 200 recent track states.
 
 ## Actual emitted status semantics
 
