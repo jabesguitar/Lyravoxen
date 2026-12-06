@@ -19,7 +19,6 @@ public partial class MainWindow
     private (string VideoId, string Label)? _nextHint;
     private int _nextLyricsToken;
     private readonly HashSet<string> _lyricsQueued = new();
-    private readonly SemaphoreSlim _lyricsGate = new(1, 1);
 
     /// <summary>Starts pre-play lyric discovery without waiting for it on the playback path.</summary>
     private async void QueueAiLyricsPreparation(string videoId, string source, AiPreparationPriority priority = AiPreparationPriority.Background)
@@ -135,23 +134,22 @@ Prévia da letra:
         if (!_lyricsQueued.Add(videoId)) return;
         try
         {
-            await _lyricsGate.WaitAsync();
-            try
-            {
-                AiPreparationStatusText.Text = "Pedidos: procurando letra em segundo plano (" + videoId + ")...";
-                var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.Request);
-                AiPreparationStatusText.Text = "Pedidos: " + result.Headline;
-            }
-            finally { _lyricsGate.Release(); }
+            AiPreparationStatusText.Text = "Pedidos: adicionando consulta à fila inteligente (" + videoId + ")...";
+            var result = await _aiPreparation.PrepareLyricsAsync(
+                videoId, _library, AiPreparationPriority.Request);
+            AiPreparationStatusText.Text = "Pedidos: " + result.Headline;
         }
         catch (Exception ex)
         {
             AiPreparationStatusText.Text = "Pedidos: não foi possível consultar a letra.";
             AppLog.Error("Verificação de letra do pedido falhou", ex);
         }
-        finally { _lyricsQueued.Remove(videoId); }
-        // O resultado (inclusive "erro", guardado por 2 minutos) já está no cache: redesenha sem repetir a consulta.
-        RefreshRequestsWindow();
+        finally
+        {
+            _lyricsQueued.Remove(videoId);
+            // O resultado (inclusive "erro", guardado por 2 minutos) já está no cache.
+            RefreshRequestsWindow();
+        }
     }
 
     // ----- Celular e computador: confirmar a letra, preparar músicas, estado ao vivo -----
