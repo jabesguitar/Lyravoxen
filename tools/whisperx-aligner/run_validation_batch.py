@@ -23,6 +23,7 @@ def main():
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--model-dir", required=True, type=Path)
+    parser.add_argument("--environment-manifest", required=True, type=Path)
     parser.add_argument("--worker", type=Path, default=Path(__file__).with_name("align.py"))
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--runs-per-case", type=int, default=2)
@@ -41,6 +42,12 @@ def main():
             raise ValueError("at least three authorized recordings are required for musical validation")
         if not args.python.is_file() or not args.worker.is_file() or not args.model_dir.is_dir():
             raise ValueError("python executable, worker script and local model directory must exist")
+        environment = json.loads(args.environment_manifest.read_text(encoding="utf-8"))
+        if not isinstance(environment, dict) or environment.get("status") != "verified_offline" or environment.get("offline") is not True:
+            raise ValueError("environment manifest must confirm successful offline model verification")
+        expected_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
+        if environment.get("alignment_model") != expected_model:
+            raise ValueError("environment manifest does not identify the pinned Portuguese alignment model")
         args.output_dir.mkdir(parents=True, exist_ok=True)
         results = []
         seen = set()
@@ -124,6 +131,7 @@ def main():
             "status": "completed",
             "runs_per_case": args.runs_per_case,
             "case_count": len(seen),
+            "environment": environment,
             "results": results,
             "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
         }
