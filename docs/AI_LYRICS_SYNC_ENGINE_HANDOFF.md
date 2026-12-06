@@ -554,3 +554,6 @@ O worker agora informa ID exato do alinhador pt; cliente valida o modelo esperad
 
 ## Lotes 51–52 — identidade de modelo e gate offline
 O worker reporta o ID fixado; cliente valida, SyncProfile persiste e MainWindow loga. O batch runner exige manifesto `verified_offline`, offline=true, idioma pt, CPU, modelo esperado e mesmo modelDirectory. CI #2080 passou Build/Test; #2083 verifica a checagem de diretório. Sem gravações reais, 92/100.
+
+## CI #2080–#2084 — correção do fake manifest
+#2080 falhou por ausência do argumento obrigatório --environment-manifest no teste; #2083 falhou porque o manifesto fake não informava device=cpu e model_directory. Fixtures corrigidas. #2084 passou Build/Test cue timeline, ZIP e uploads app/ZIP; installer build ainda em andamento. O gate offline agora valida status, idioma, device, modelo e caminho do cache. Sem áudio real: 92/100.
