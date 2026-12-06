@@ -1546,7 +1546,7 @@ try
           evaluatorStdout.Contains("\"matched_words\": 2", StringComparison.Ordinal) &&
           evaluatorStdout.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
           evaluatorStdout.Contains("\"unmatched_predicted_words\": 0", StringComparison.Ordinal) &&
-          evaluatorStdout.Contains("\"median_absolute_midpoint_error_ms\": 70.0", StringComparison.Ordinal),
+          evaluatorStdout.Contains("\"median_absolute_error_ms\": 70.0", StringComparison.Ordinal),
           "WhisperX evaluation tool: synthetic deterministic metrics and CLI exit succeed; " + evaluatorStderr);
 
     foreach (var badTolerance in new[] { "-1", "NaN", "Infinity" })
