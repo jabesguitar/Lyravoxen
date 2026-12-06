@@ -116,6 +116,8 @@ public partial class MainWindow
     /// <summary>Starts pre-play lyric discovery without waiting for it on the playback path.</summary>
     private async void QueueAiLyricsPreparation(string videoId, string source, AiPreparationPriority priority = AiPreparationPriority.Background)
     {
+        var liveTarget = source.StartsWith("Ao Vivo", StringComparison.Ordinal) ? _currentVideo : null;
+        var manualLyricsSnapshot = ManualLyricsBox.Text;
         try
         {
             AiPreparationStatusText.Text = source + ": identificando a música e procurando letra em segundo plano...";
@@ -132,11 +134,22 @@ public partial class MainWindow
                 });
             }
             var result = await _aiPreparation.PrepareLyricsAsync(videoId, preparationLibrary, priority, _aiPreparationMode);
-            AiPreparationStatusText.Text = source + ": " + result.Headline + SavedProfileNote(result);
-            if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
-                string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
-                LiveAiPreparationStatusText.Text = "IA: " + result.Headline + SavedProfileNote(result);
-            AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
+            if (liveTarget is not null && string.Equals(liveTarget.VideoId, videoId, StringComparison.Ordinal) &&
+                TryAutoApplyLiveLyrics(videoId, liveTarget, manualLyricsSnapshot, result))
+            {
+                AiPreparationStatusText.Text = source + ": letra sincronizada aplicada automaticamente.";
+                LiveAiPreparationStatusText.Text = "IA: letra sincronizada aplicada automaticamente (" +
+                    result.FoundTrack + " — " + result.FoundArtist + ").";
+                AppLog.Info("[IA preparação] Letra sincronizada aplicada automaticamente em Ao Vivo: " + videoId);
+            }
+            else
+            {
+                AiPreparationStatusText.Text = source + ": " + result.Headline + SavedProfileNote(result);
+                if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
+                    string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
+                    LiveAiPreparationStatusText.Text = "IA: " + result.Headline + SavedProfileNote(result);
+                AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
+            }
         }
         catch (Exception ex)
         {
@@ -145,6 +158,74 @@ public partial class MainWindow
                 LiveAiPreparationStatusText.Text = "IA: consulta de letra indisponível no momento.";
             AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
         }
+    }
+
+
+    private LibraryVideo? SaveAutomaticLyricsPreview(
+        string videoId, string url, LyricsPreview preview, LibraryVideo? targetVideo = null)
+    {
+        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview)) return null;
+        var video = targetVideo ?? _library.SelectMany(folder => folder.Videos)
+            .FirstOrDefault(item => !item.IsOffline && item.VideoId == videoId);
+        if (video is not null &&
+            (!string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0))
+            return null;
+
+        video ??= new LibraryVideo
+        {
+            VideoId = videoId,
+            Url = url,
+            Title = string.IsNullOrWhiteSpace(preview.VideoTitle) ? preview.FoundTrack : preview.VideoTitle
+        };
+        video.VideoId = videoId;
+        if (string.IsNullOrWhiteSpace(video.Url)) video.Url = url;
+        video.TrackName = preview.FoundTrack;
+        video.Artist = preview.FoundArtist;
+        video.FullLyrics = preview.PlainText;
+        video.Cues = preview.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
+        video.SavedAt = DateTime.Now;
+
+        var alreadyInLibrary = _library.SelectMany(folder => folder.Videos)
+            .Any(item => ReferenceEquals(item, video) || (!item.IsOffline && item.VideoId == videoId));
+        if (!alreadyInLibrary)
+        {
+            var folder = _library.FirstOrDefault(item =>
+                string.Equals(item.Name, "Músicas sincronizadas", StringComparison.OrdinalIgnoreCase));
+            if (folder is null)
+            {
+                folder = new LibraryFolder { Name = "Músicas sincronizadas" };
+                _library.Add(folder);
+                RefreshFolders(folder.Id);
+            }
+            folder.Videos.Add(video);
+        }
+
+        SaveLibrary();
+        RefreshLibrarySongs();
+        return video;
+    }
+
+    private bool TryAutoApplyLiveLyrics(
+        string videoId, LibraryVideo targetVideo, string manualLyricsSnapshot, LyricsPreview preview)
+    {
+        if (!LyricsPreviewService.IsSafeAutomaticMatch(preview) ||
+            !ReferenceEquals(_currentVideo, targetVideo) ||
+            !string.Equals(targetVideo.VideoId, videoId, StringComparison.Ordinal) ||
+            !string.IsNullOrWhiteSpace(manualLyricsSnapshot) ||
+            !string.IsNullOrWhiteSpace(ManualLyricsBox.Text) ||
+            !string.IsNullOrWhiteSpace(targetVideo.FullLyrics) ||
+            (targetVideo.Cues?.Count ?? 0) > 0 || _cues.Count > 0)
+            return false;
+
+        var saved = SaveAutomaticLyricsPreview(videoId, targetVideo.Url ?? "", preview, targetVideo);
+        if (saved is null) return false;
+        ManualLyricsBox.Text = saved.FullLyrics;
+        _cues.Clear();
+        _cues.AddRange(saved.Cues);
+        CueList.ItemsSource = null;
+        CueList.ItemsSource = _cues;
+        _lastAutomaticCue = -1;
+        return true;
     }
 
     private void InitializeNextLyrics() => Loaded += (_, _) =>
@@ -194,6 +275,19 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
+            if (_nextTyped is null && LyricsPreviewService.IsSafeAutomaticMatch(preview))
+            {
+                ConfirmNextLyrics(refreshAfter: false);
+                if (_nextLyrics?.Availability == LyricsAvailability.Library)
+                {
+                    NextLyricsText.Text = "🤖 Letra sincronizada selecionada e salva automaticamente.\\n" +
+                        preview.FoundTrack + " — " + preview.FoundArtist +
+                        "\\n" + preview.Cues.Count + " frases sincronizadas.";
+                    AiPreparationStatusText.Text = "Próxima música: letra sincronizada preparada automaticamente.";
+                    AppLog.Info("[IA preparação] Próxima música salva automaticamente: " + videoId);
+                    return;
+                }
+            }
             AiPreparationStatusText.Text = "Próxima música: " + preview.Headline + SavedProfileNote(preview);
             NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
@@ -370,7 +464,13 @@ public partial class MainWindow
             AiPreparationStatusText.Text = "Pedidos: adicionando consulta à fila inteligente (" + videoId + ")...";
             var result = await _aiPreparation.PrepareLyricsAsync(
                 videoId, _library, AiPreparationPriority.Request, _aiPreparationMode);
-            AiPreparationStatusText.Text = "Pedidos: " + result.Headline + SavedProfileNote(result);
+            var requestStillQueued = _requests.FirstOrDefault(request =>
+                YouTubeLink.TryGetVideoId(request.Url) == videoId);
+            var autoSaved = requestStillQueued is not null &&
+                SaveAutomaticLyricsPreview(videoId, requestStillQueued.Url, result) is not null;
+            AiPreparationStatusText.Text = autoSaved
+                ? "Pedidos: letra sincronizada identificada e salva automaticamente na biblioteca."
+                : "Pedidos: " + result.Headline + SavedProfileNote(result);
         }
         catch (Exception ex)
         {
@@ -454,7 +554,7 @@ public partial class MainWindow
     }
 
     /// <summary>Guarda na biblioteca a letra encontrada para a próxima música; ao tocar, o carregamento já usa essas frases.</summary>
-    private string ConfirmNextLyrics()
+    private string ConfirmNextLyrics(bool refreshAfter = true)
     {
         var videoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
         if (videoId is null) return "Não há próxima música preparada.";
@@ -496,7 +596,13 @@ public partial class MainWindow
         SaveLibrary();
         RefreshLibrarySongs();
         _nextTyped = null;
-        RefreshNextLyricsPreview(force: true);
+        if (refreshAfter)
+            RefreshNextLyricsPreview(force: true);
+        else
+        {
+            _nextLyrics = LyricsPreviewService.LibraryMatch(videoId, _library);
+            _nextLyricsVideoId = videoId;
+        }
         AppLog.Info("Letra confirmada para " + videoId + ": " + track + " — " + artist + " (" + video.Cues.Count + " frases)");
         var summary = track + (artist.Length > 0 ? " — " + artist : "");
         StatusText.Text = "Letra confirmada: " + summary + ".";

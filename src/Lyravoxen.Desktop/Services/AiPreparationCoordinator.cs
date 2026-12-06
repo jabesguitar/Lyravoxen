@@ -17,7 +17,7 @@ internal sealed record LocalAudioPreparationResult(
 
 internal sealed class AiPreparationCoordinator
 {
-    private const string EngineVersion = "lyrics-discovery/2";
+    private const string EngineVersion = "lyrics-discovery/3";
     private sealed class Job
     {
         public required string Key { get; init; }

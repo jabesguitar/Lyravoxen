@@ -8,7 +8,7 @@ namespace Lyravoxen.Services;
 
 internal sealed record PreparationCacheEntry
 {
-    public int SchemaVersion { get; init; } = 1;
+    public int SchemaVersion { get; init; } = 2;
     public required string CacheKey { get; init; }
     public required string VideoId { get; init; }
     public required AiPreparationMode Mode { get; init; }
@@ -30,6 +30,9 @@ internal sealed record PreparationCacheEntry
     public string Preview { get; init; } = "";
     public List<LyricCue> Cues { get; init; } = new();
     public bool ArtistMatches { get; init; }
+    public double MatchScore { get; init; }
+    public double MatchMargin { get; init; }
+    public int CandidateCount { get; init; }
 }
 
 internal sealed class PreparationResultCache
@@ -71,7 +74,7 @@ internal sealed class PreparationResultCache
                 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var entry = await JsonSerializer.DeserializeAsync<PreparationCacheEntry>(
                 stream, JsonOptions, cancellationToken).ConfigureAwait(false);
-            if (entry is null || entry.SchemaVersion != 1 ||
+            if (entry is null || entry.SchemaVersion != 2 ||
                 !string.Equals(entry.CacheKey, key, StringComparison.Ordinal) ||
                 !string.Equals(entry.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) ||
                 entry.Mode != mode ||
@@ -94,7 +97,10 @@ internal sealed class PreparationResultCache
                 PlainText = entry.PlainText,
                 Preview = entry.Preview,
                 Cues = (entry.Cues ?? new List<LyricCue>()).ToList(),
-                ArtistMatches = entry.ArtistMatches
+                ArtistMatches = entry.ArtistMatches,
+                MatchScore = entry.MatchScore,
+                MatchMargin = entry.MatchMargin,
+                CandidateCount = entry.CandidateCount
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -129,7 +135,10 @@ internal sealed class PreparationResultCache
             Preview = result.Preview ?? "",
             Cues = (result.Cues ?? new List<LyricCue>())
                 .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
-            ArtistMatches = result.ArtistMatches
+            ArtistMatches = result.ArtistMatches,
+            MatchScore = result.MatchScore,
+            MatchMargin = result.MatchMargin,
+            CandidateCount = result.CandidateCount
         };
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);

@@ -23,6 +23,11 @@ internal sealed record LyricsPreview
     /// <summary>False quando a faixa do catálogo tem o nome certo mas o artista não aparece no título/canal: conferir a versão.</summary>
     public bool ArtistMatches { get; init; } = true;
     public int CueCount { get; init; }
+    /// <summary>Score interno título/intérprete; não representa probabilidade estatística.</summary>
+    public double MatchScore { get; init; }
+    /// <summary>Diferença para o segundo candidato da mesma classe (sincronizado ou texto).</summary>
+    public double MatchMargin { get; init; }
+    public int CandidateCount { get; init; }
     /// <summary>Quantos resultados o catálogo devolveu na busca (ajuda a entender um "não encontrada").</summary>
     public int CatalogResults { get; init; }
     /// <summary>Primeiras linhas da letra, para o operador conferir se é o mesmo louvor.</summary>
@@ -354,6 +359,10 @@ internal static class LyricsPreviewService
             FoundTrack = pick.Track,
             FoundArtist = pick.Artist,
             ArtistMatches = pick.ArtistOk,
+            MatchScore = pick.Score,
+            MatchMargin = margin,
+            CandidateCount = comparable.Count,
+            CatalogResults = best.Count,
             Preview = FirstLines(lines),
             Cues = pick.Synced ? pick.Cues : new List<LyricCue>(),
             PlainText = string.Join("\n", lines).Trim(),
@@ -471,6 +480,14 @@ internal static class LyricsPreviewService
         text.Length > 0 && phrase.Length > 0 && (" " + text + " ").Contains(" " + phrase + " ", StringComparison.Ordinal);
 
     /// <summary>Escolhe, entre os resultados do catálogo (lrclib), a letra que combina com o título do vídeo.</summary>
+    public static bool IsSafeAutomaticMatch(LyricsPreview preview) =>
+        preview.Availability == LyricsAvailability.Synced &&
+        preview.ArtistMatches &&
+        preview.MatchScore >= 6.0 &&
+        (preview.CandidateCount == 1 || preview.MatchMargin >= 1.0) &&
+        preview.Cues.Count >= 2 &&
+        preview.PlainText.Trim().Length >= 10;
+
     public static LyricsPreview Pick(IEnumerable<JsonElement> items, string title, string author)
     {
         var cleanedTitle = CleanTitle(title);
@@ -505,7 +522,11 @@ internal static class LyricsPreviewService
 
         if (best.Count == 0) return new LyricsPreview { Availability = LyricsAvailability.NotFound, VideoTitle = title };
         // Prefere letra sincronizada; entre iguais, a que mais combina com o título/canal.
-        var pick = best.OrderByDescending(candidate => candidate.Synced).ThenByDescending(candidate => candidate.Score).First();
+        var ranked = best.OrderByDescending(candidate => candidate.Synced)
+            .ThenByDescending(candidate => candidate.Score).ToList();
+        var pick = ranked[0];
+        var comparable = ranked.Where(candidate => candidate.Synced == pick.Synced).ToList();
+        var margin = comparable.Count > 1 ? pick.Score - comparable[1].Score : 10.0;
         var lines = pick.Synced ? LrcTextLines(pick.Text) : pick.Text.Replace("\r", "").Split('\n');
         return new LyricsPreview
         {

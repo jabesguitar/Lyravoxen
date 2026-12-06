@@ -1,11 +1,44 @@
 using Lyravoxen.Models;
 using Lyravoxen.Services;
+using System.Text.Json;
 
 static void Check(bool condition, string name)
 {
     if (!condition) throw new Exception("Falha: " + name);
     Console.WriteLine("OK: " + name);
 }
+
+using var strongMatchDocument = JsonDocument.Parse("""
+[
+  {"trackName":"Aleluia","artistName":"Cantor X","syncedLyrics":"[00:01.00]Aleluia\n[00:02.00]Senhor"}
+]
+""");
+var strongMatch = LyricsPreviewService.Pick(
+    strongMatchDocument.RootElement.EnumerateArray(), "Aleluia - Cantor X", "Cantor X");
+Check(LyricsPreviewService.IsSafeAutomaticMatch(strongMatch) &&
+      strongMatch.MatchScore >= 6 && strongMatch.CandidateCount == 1,
+      "letra automática: aceita correspondência sincronizada exata e sem ambiguidade");
+
+using var ambiguousMatchDocument = JsonDocument.Parse("""
+[
+  {"trackName":"Aleluia","artistName":"Cantor X","syncedLyrics":"[00:01.00]Aleluia\n[00:02.00]Senhor"},
+  {"trackName":"Aleluia","artistName":"Cantor X","syncedLyrics":"[00:01.00]Aleluia\n[00:02.00]Senhor"}
+]
+""");
+var ambiguousMatch = LyricsPreviewService.Pick(
+    ambiguousMatchDocument.RootElement.EnumerateArray(), "Aleluia - Cantor X", "Cantor X");
+Check(!LyricsPreviewService.IsSafeAutomaticMatch(ambiguousMatch) && ambiguousMatch.MatchMargin == 0,
+      "letra automática: não escolhe entre resultados igualmente plausíveis");
+
+using var plainOnlyDocument = JsonDocument.Parse("""
+[
+  {"trackName":"Aleluia","artistName":"Cantor X","plainLyrics":"Aleluia\nSenhor"}
+]
+""");
+var plainOnlyMatch = LyricsPreviewService.Pick(
+    plainOnlyDocument.RootElement.EnumerateArray(), "Aleluia - Cantor X", "Cantor X");
+Check(!LyricsPreviewService.IsSafeAutomaticMatch(plainOnlyMatch),
+      "letra automática: não aprova automaticamente letra sem tempos");
 
 var schedulerStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 var releaseSchedulerBlock = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1024,13 +1057,17 @@ try
         PlainText = "Primeira linha\nSegunda linha",
         Preview = "Primeira linha",
         Cues = new List<LyricCue> { new() { Seconds = 12.5, Text = "Primeira linha" } },
-        ArtistMatches = true
+        ArtistMatches = true,
+        MatchScore = 7.07,
+        MatchMargin = 10,
+        CandidateCount = 1
     };
     await cache.SaveAsync("abcdefghijk", AiPreparationMode.Hybrid, cacheResult, "catalog:test");
     var cacheHit = await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Hybrid);
     Check(cacheHit?.Availability == LyricsAvailability.Synced &&
           cacheHit.GuessTrack == "Canção de teste" && cacheHit.GuessArtist == "Artista" &&
-          cacheHit.Cues.Count == 1 && cacheHit.Cues[0].Seconds == 12.5,
+          cacheHit.Cues.Count == 1 && cacheHit.Cues[0].Seconds == 12.5 &&
+          cacheHit.MatchScore == 7.07 && cacheHit.MatchMargin == 10 && cacheHit.CandidateCount == 1,
           "cache persistente: restaura texto e tempos");
 
     var cachePath = Path.Combine(cacheRoot, PreparationResultCache.BuildKey(
