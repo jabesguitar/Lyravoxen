@@ -3065,3 +3065,33 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 ### Métrica
 - Global oficial permanece 62,25%. PR100 agora tem gate completo técnico, mas não foi identificado peso funcional pré-registrado para PBOX-6P no ledger; não creditar automaticamente. A meta 90% continua pendente, diferença 27,75 p.p.
 - Próximos passos: terminar PR101 diagnóstico; concluir PR102/103 UI pairing; integrar peer store ao listener somente depois de mTLS aprovado; completar fluxo de recepção e file browser/retention do PhoneBox Lite; homologar hardware e SAF real.
+
+
+## Atualização de avanço — 06/12/2026 — PBOX1 UI, correção de teste e PhoneBox Lite file browser
+
+### PR102 — interface de pareamento PBOX1 validada
+- Head eccc633d2feea3a335387abd828ac50af9ed10c5; run 47607814998 SUCCESS.
+- XML artifact 15970351933: 318 unit +113 instrumented =431/431, zero failures/errors/skipped.
+- APK artifact 15970301977; app-debug.apk 17.896.020 bytes; SHA-256 6e18f5b467f0ad253df4967bb139a9f87f89b536b22253731405e8e3cfd9fe2d.
+- UI compila e a suíte existente permanece verde. O fluxo de confirmação explícita add/remove tem teste Compose separado na PR103; não antecipar esse gate.
+
+### PR103 — teste Compose de confirmação de pareamento
+- Primeira execução run 47608166333 falhou antes da instrumentação em compileDebugAndroidTestKotlin por import ausente org.junit.Rule; 318 unitários passaram; nenhum instrumentado foi executado e não houve APK.
+- Fix commit 045c9289374ba3ed6dd1daabb6af17069b6cd327 adiciona somente o import JUnit Rule, sem alterar assertions.
+- Nova run 47608710272 IN_PROGRESS na última consulta; acompanhar compile AndroidTest, teste de persistência só após confirmação e remoção confirmada. PR103 não validada até XML verde + APK.
+
+### PR104 — PBOX-6Q PhoneBox Lite internal file browser
+- Branch feature/android-phonebox-pbox6q-internal-file-browser; head aa841d0c1dab135a1a3ffd57605aa7d2b6c06ffc; PR104 draft.
+- Implementa catalog app-private em filesDir/phonebox, lista somente arquivos regulares diretos, esconde dotfiles e .partial, rejeita traversal, symlink escape e overwrite; renomear/excluir somente cópias privadas geridas pelo PhoneBox com confirmação explícita.
+- Unit tests cobrem filtragem de partial/hidden, rename/delete seguro, overwrite, symlink e root canônico.
+- UI em MainActivity mostra lista, tamanho, refresh, renomear e excluir; deixa claro que não percorre SD/USB/SAF nem altera originais.
+- Importante: o receiver PBOX-6O ainda precisa ser integrado para gravar no mesmo root canônico; até essa integração o browser pode ficar vazio. Não alegar receive flow completo.
+- Run 47608637486 IN_PROGRESS na última consulta, setup concluído e compilação Kotlin/main pendente.
+
+### PR101 — diagnóstico mTLS aprofundado
+- Run inicial 47607594021 FAILURE: 315/315 unit +111/113 instrumented; os dois testes raw SSLServerSocket/SSLSocket falharam em TLS 1.2 e 1.3 com EOF antes de callbacks do key manager cliente ou trust manager cliente.
+- Follow-up commit 44bf2b085a221e0d1ffb4629d3717ae82f93d3aa adiciona captura da falha no servidor, metadados do certificado e probes de assinatura ECDSA AndroidKeyStore para as duas identidades; não altera produção nem política TLS.
+- Novo run 47608452159: Kotlin/main compilação SUCCESS; instrumentação em andamento. Não inferir causa até o stack trace do lado servidor e os probes.
+
+### Métrica oficial
+- Global continua 62,25%; sem peso funcional pré-registrado novo para PBOX1/PBOX6Q, nenhum crédito percentual adicional. Meta 90% permanece 27,75 p.p. acima.
