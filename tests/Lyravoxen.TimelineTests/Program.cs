@@ -282,6 +282,9 @@ var exactProfile = new SyncProfile
     var wrongArrangement = await SyncProfileStore.FindBestExactArrangementAsync(
         profileDirectory, "louvor exemplo|interprete", "arrangement-c", "lyrics-v1");
     Check(wrongArrangement is null, "profile lookup never reuses timings from a different arrangement");
+    var missingRevision = await SyncProfileStore.FindBestExactArrangementAsync(
+        profileDirectory, "louvor exemplo|interprete", "arrangement-a", "");
+    Check(missingRevision is null, "profile lookup fails closed when lyrics revision is missing");
     Check(SyncProfileStore.BuildCompositionKey("Água Viva!", "Banda Exemplo") == "agua viva|banda exemplo", "composition identity normalizes accents and punctuation");
 }
 finally

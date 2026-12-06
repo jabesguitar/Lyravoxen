@@ -100,7 +100,7 @@ public static class SyncProfileStore
     }
 
     /// <summary>
-    /// Returns a profile only when composition, arrangement fingerprint and optional lyrics revision match exactly.
+    /// Returns a profile only when composition, arrangement fingerprint and a non-empty lyrics revision match exactly.
     /// This strict method prevents applying timings from a different recording.
     /// </summary>
     public static async Task<SyncProfile?> FindBestExactArrangementAsync(
@@ -112,6 +112,7 @@ public static class SyncProfileStore
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(arrangementFingerprint);
+        if (string.IsNullOrWhiteSpace(lyricsRevision)) return null;
         var candidates = await FindCandidatesAsync(directory, compositionKey, cancellationToken);
         return candidates
             .Where(profile =>
