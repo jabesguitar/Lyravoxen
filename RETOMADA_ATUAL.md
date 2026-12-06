@@ -186,3 +186,12 @@ Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b7654
 
 ## CI #2084 terminal — SUCCESS
 Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/success em build, testes, ZIP e installer upload. Artefatos app `16005853467`, ZIP `16005874832`, instalador `16006615593`. O gate de manifesto offline passou com fixture sintética; sem áudio real, 92/100.
+
+## Lotes 53–54 — repetibilidade e tendência de drift
+
+- `run_validation_batch.py` compara cada repetição com a primeira: estabilidade da sequência, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo).
+- `evaluate_alignment.py` calcula drift linear assinado do erro de ponto médio em ms/min, global e por seção/ocorrência/camada; null quando não há duas palavras pareadas.
+- Teste com worker fake executa três casos e duas repetições idênticas, verifica sequência estável e jitter 0.
+- CI #2107 / Run `47694372578`: Build e Test cue timeline passaram; ZIP estava sendo gerado na última leitura.
+- CI #2110 / Run `476944...` será o run da métrica de drift; consultar lista de runs atual para ID exato e resultado.
+- Repetibilidade não é precisão. Sem gravações autorizadas/referência independente, os 6 pontos musicais continuam pendentes; total 92/100.
