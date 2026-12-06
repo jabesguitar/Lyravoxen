@@ -249,3 +249,8 @@ Instalável: runtime em %LOCALAPPDATA%\Lyravoxen, configuração em %APPDATA%\Ly
 
 CI de validação e empacotamento disparado após as alterações; confirmar o resultado terminal no HEAD mais recente. Checklist continua 92/100, pois não há gravações pt-BR anotadas nem aceite físico.
 Complemento técnico do lote 44: o caminho absoluto do FFmpeg verificado é persistido em ffmpeg.path; o cliente WhisperX injeta seu diretório no PATH do subprocesso. IsPrepared exige Python, modelo, manifesto e FFmpeg existentes.
+## Registro de CI e correção — Lote 44
+
+Run #2180 / 47695991895 testou o SHA intermediário 13aa603b9b77fc11aec82b5ed5eff51bdcaa38c6. A sintaxe PowerShell e Restore passaram, mas o Build falhou por referências ambíguas WPF/WinForms a MessageBox e ProgressBar em MainWindow.AiQuickPanel.cs. Corrigido no commit 35bcd4ee391c13d6d217a6b673e673911b26459e com nomes WPF totalmente qualificados.
+
+Após esse run, a implementação recebeu ainda persistência e validação de ffmpeg.exe e PATH do worker. Essas alterações não foram cobertas por #2180. Nenhum CI verde do HEAD atual foi localizado; dotnet não está instalado no ambiente local. Não afirmar compilação nem pacote final até nova execução Windows.
