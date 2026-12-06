@@ -107,7 +107,12 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 } catch (error: Exception) {
                     val serverFailure = runCatching { future.get(12, TimeUnit.SECONDS) }.exceptionOrNull()
                     if (serverFailure != null) error.addSuppressed(serverFailure)
-                    error.addSuppressed(IllegalStateException("PhoneBox TLS trace: ${diagnostics.joinToString()}"))
+                    // Keep the emulator CI artifact useful: Gradle trims suppressed exceptions,
+                    // while logcat is retained as a separate artifact for this instrumented test.
+                    val safeTrace = diagnostics.joinToString("|") { event ->
+                        event.replace(Regex("""\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b"""), "<private-ip>")
+                    }
+                    android.util.Log.e("PhoneBoxTlsTrace", safeTrace, error)
                     throw error
                 }
             }
