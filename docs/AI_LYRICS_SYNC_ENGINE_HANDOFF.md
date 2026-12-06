@@ -413,3 +413,18 @@ Windows run #1785 (47686193761) completed full success: Restore, Build, Test cue
 Latest code commits: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29, 2ec665bdd630b3c77ae02b011f56eefe6a6ace4f.
 
 Next: verify run #1786, check final terminal status of #1785 and latest branch HEAD, then proceed to the next unfinished weighted item. Do not claim forced alignment from DTW; the sung-word forced aligner remains separate and outstanding.
+
+
+## Lote 28 — protótipo WhisperX local (2026-12-06)
+
+An optional local forced-alignment path has been added, but it is not yet counted in the weighted score:
+- C# process client + versioned JSON protocol v1.
+- Python WhisperX worker, CPU-only, offline environment, no automatic model downloads.
+- Explicit user config under %APPDATA%/Lyravoxen; Python/model weights remain separate from the base installer.
+- Integrated only for local audio files with reference lyrics; every output remains NeedsReview.
+- Acoustic AlignmentScore is stored separately from lexical Confidence. Protocol, word count, duration, monotonicity, overlap and timeline validation fail closed.
+- Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+
+CI #1794–#1800 exposed a missing System.IO import for InvalidDataException. Fixed in commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. Verify the next run (#1806) before relying on the adapter.
+
+No points added yet: a real Portuguese singing recording has not been aligned with an installed WhisperX model, and model availability/license/performance still require operator validation. Keep Sung-word alignment at 11/19 until that evidence exists.
