@@ -146,7 +146,7 @@ internal sealed class AiPreparationCoordinator
         {
             Id = folder.Id,
             Name = folder.Name,
-            Videos = folder.Videos.Select(video => new LibraryVideo
+            Videos = (folder.Videos ?? new List<LibraryVideo>()).Select(video => new LibraryVideo
             {
                 VideoId = video.VideoId,
                 Title = video.Title,
@@ -158,7 +158,7 @@ internal sealed class AiPreparationCoordinator
                 LocalPath = video.LocalPath,
                 Format = video.Format,
                 FullLyrics = video.FullLyrics,
-                Cues = video.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
+                Cues = (video.Cues ?? new List<LyricCue>()).Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
                 SavedAt = video.SavedAt
             }).ToList()
         }).ToArray();
