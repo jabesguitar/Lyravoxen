@@ -39,3 +39,13 @@ android/app/src/main/AndroidManifest.xml, blob SHA a1fc0addc3d7b510a88272d228dfd
 7. APP_MANAGED_COPY only. Never remove or mutate USER_ORIGINAL or PROVIDER_REFERENCE.
 
 No claims of LAN security, mTLS runtime, transfer, physical two-device validation or PhoneBox completion are made by this document.
+
+
+## Confirmação adicional do PR62 — PBOX-6C-B (05/12/2026)
+
+Auditoria de código concluída na branch base PhoneBox:
+- Requests Android: `CloudRequestsClient.normalizeBaseUrl` aceita apenas HTTPS; o token é enviado em `Authorization: Bearer`; timeouts 6s/12s e `Cache-Control: no-store`.
+- Controle remoto legado: `RemoteControlClient.command` permite HTTP e HTTPS, envia `pin`, `c` e `a` na query `GET /api`, timeout connect 5s/read 15s; não há bloqueio explícito de redirects.
+- Manifest mantém `usesCleartextTraffic=true` global.
+- Não foi alterada a lógica de nenhum cliente, Manifest ou arquivo Windows. Não foi iniciado listener/socket.
+- Gate seguinte: inventário completo de chamadas HTTP no source set Android, decidir protocolo seguro compatível com serviço legado, testes de migração, depois restringir cleartext. mTLS/PhoneBox permanece desabilitado até esse gate.
