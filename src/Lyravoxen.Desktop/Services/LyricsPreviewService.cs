@@ -70,6 +70,7 @@ internal static class LyricsPreviewService
         {
             if (!Cache.TryGetValue(videoId, out var hit)) return null;
             if (hit.Availability == LyricsAvailability.Error && DateTime.Now - hit.CreatedAt > TimeSpan.FromMinutes(2)) return null;
+            if (hit.Availability == LyricsAvailability.OfflineNotFound && DateTime.Now - hit.CreatedAt > TimeSpan.FromSeconds(15)) return null;
             return hit;
         }
     }
