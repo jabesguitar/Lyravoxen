@@ -1043,3 +1043,13 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 ## Bloqueio externo para os 6 pontos musicais — confirmado
 
 A busca da Library e dos anexos desta conversa não encontrou gravações de áudio pt-BR disponíveis. O código, avaliador, conversor CSV, batch runner, modelo fixado, manifesto offline e testes sintéticos estão preparados, mas não se pode executar/validar alinhamento musical real sem pelo menos três gravações autorizadas e respectivas letras/referências. Não gerar áudio sintético para substituir canto real. O usuário deverá executar o batch runner no Windows com os arquivos locais e compartilhar os relatórios/CSVs para análise. Os 2 pontos físicos finais exigem teste no PC/Holyrics/projeção reais.
+## 2026-12-06 — Windows package setup automation (Batch 44)
+
+- Added in-app WhisperX setup service and UI action. The operator no longer needs to open PowerShell or paste commands.
+- The setup script now attempts user-scoped Python 3.11 and FFmpeg installation through WinGet, then installs the CPU Python environment, WhisperX and psutil, prepares the Portuguese alignment model, and verifies offline loading.
+- App output now bundles the worker, setup script and model verifier. Installer inherits these files through its existing output wildcard.
+- Portable ZIP receives a marker to isolate runtime/config under data/ai-runtime; normal installer uses per-user application data.
+- CI includes PowerShell parser validation and packaged asset checks.
+- First-time setup remains opt-in and requires network, several GB free, and a functioning WinGet/App Installer for missing prerequisites. No model weights are redistributed in the packages.
+- This is setup UX/packaging work only. It does not validate singing accuracy or physical Holyrics projection; weighted completion remains 92/100 pending external evidence.
+
