@@ -317,3 +317,10 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - #2084 / `47694024147`: Build e Test cue timeline passaram; ZIP e uploads app/ZIP concluídos; instalador estava em compilação na última consulta.
 - O runner agora valida status verified_offline, offline=true, idioma pt, device cpu, ID do modelo e caminho exato do cache.
 - Sem áudio cantado real; 92/100 permanece.
+
+## CI #2084 — SUCCESS completo com gate de manifesto offline
+
+- Run `47694024147`, SHA testado `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP, app upload, Inno Setup, installer build e installer upload.
+- A suíte passou com manifesto fake contendo `verified_offline`, `offline=true`, idioma pt, device cpu, modelo fixado e caminho do model directory correspondente.
+- Artefatos: app x64 ID `16005853467` (75.762.200 bytes, SHA256 `40f0f4e95a8ab7d964a0fe5997f69808776ffdb488490926deaa5293f98473ee`); ZIP portátil ID `16005874832` (75.797.372 bytes, SHA256 `d3b5257f14402a0dbd458e1319fa25a831910373460acd571e9720fb276da051`); instalador ID `16006615593` (53.286.682 bytes, SHA256 `53a019d146eb96688714e913799b78bd1a3e7346f38dad436de1f7d6cc117608`).
+- Este CI valida software, runner e fixtures. Não baixa modelo real nem executa canto pt-BR. Checklist permanece 92/100.
