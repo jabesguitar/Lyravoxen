@@ -171,3 +171,14 @@ The local fingerprint cache now checks file length and last-write ticks before r
 Regression cases cover fingerprint invalidation, offline library precedence, partial cancellation and last-waiter cancellation. CI #1676 passed build, tests, portable package and installer; #1678 passed build/tests after cancellation work; #1679 is validating the latest serialized fingerprint-worker commit.
 
 Weighted completion: 82%, 18% remaining. Manual Windows live/device acceptance is still reserved.
+
+
+## Validation status at latest handoff
+
+Weighted checklist: 82% implementation coverage, 18% remaining. The checklist is the calculation source.
+
+- Windows CI #1676 completed build, regression tests, portable ZIP and installer successfully.
+- Windows CI #1678 passed build and tests after cancellation/offline-precedence work.
+- CI #1679 is the current run for the serialized local fingerprint worker; build passed and test execution was still underway at the last check.
+- No local .NET SDK is installed in the chat environment; do not claim a local build.
+- Two completion points remain reserved for real-device Windows live playback, audio capture and projection/Holyrics smoke acceptance.

@@ -8,7 +8,7 @@ This checklist is the calculation source for the engine's implementation percent
 
 | Work package | Weight | Earned | Evidence / remaining work |
 |---|---:|---:|---|
-| Shared coordinator, deduplication, priority queue and bounded workers | 14 | 14 | Implemented in the Windows live/next/request flows; runtime still awaits Windows tests |
+| Shared coordinator, deduplication, priority queue and bounded workers | 14 | 14 | Implemented in live/next/requests/remote queue; scheduler, promotion, deduplication and cancellation regression tests pass in Windows CI |
 | Offline/Hybrid/Online policy and local-first lyric discovery | 8 | 8 | Persisted mode and strict Offline path are implemented |
 | Persistent preparation cache and provenance | 8 | 8 | Atomic JSON cache keyed by video, mode and engine version |
 | Per-song status feed and Windows UI surfaces | 8 | 8 | Events feed Ao Vivo, Próxima Música and request-card refresh/state |
@@ -47,6 +47,8 @@ The engine does not mark new analyses as Validated automatically.
 ## Evidence status
 
 - Source changes are committed to the feature branch.
-- Regression cases were added for status feed, audio fingerprint, safe profile application and lyrics revision.
-- The current environment has no .NET SDK (`dotnet: command not found`); tests have not been executed.
-- Windows CI has not been dispatched for the feature branch. Do not mark any new code as build-verified until a real Windows run passes.
+- Regression cases were added and executed in Windows CI for status feed, audio fingerprint, cache, profile gates, word alignment, cancellation and offline precedence.
+- CI run #1676 completed successfully including build, tests, portable ZIP and Windows installer.
+- CI run #1678 passed build and tests after shared-cancellation changes; CI run #1679 validates the latest fingerprint-worker serialization commit.
+- The local environment has no .NET SDK, so no local build is claimed; validation comes from the Windows GitHub Actions runner.
+- Two weighted points remain reserved for manual live Windows/device, audio-capture and projection acceptance.

@@ -500,3 +500,12 @@ Validação:
 - CI #1678 concluiu build e testes após o lote de cancelamento; empacotamento em andamento na última consulta.
 - CI #1679 verifica o commit mais recente que serializa fingerprint jobs.
 - Cobertura ponderada: **82% implementado; 18% restante**. Dois pontos da checklist ficam reservados para teste manual em PC Windows real e aceite do operador.
+
+
+## Validação Windows e checklist atualizada (2026-12-06)
+
+- CI #1676: build, testes, pacote portátil e instalador concluídos com sucesso.
+- CI #1678: build e testes concluídos com sucesso após os testes de cancelamento do último solicitante; empacotamento também avançou.
+- CI #1679: build concluído e bateria de testes em execução para o último commit de serialização do fingerprint.
+- O ambiente desta conversa não possui .NET SDK; todas as validações de compilação citadas vêm do runner Windows do GitHub Actions.
+- Checklist ponderada: **82% implementado, 18% restante**. Os dois pontos finais de validação estão reservados para teste manual em PC Windows real, captura de áudio e projeção/Holyrics.
