@@ -51,7 +51,7 @@ internal class PhoneBoxTransferReceiver(
     private val pump: PhoneBoxTransferStreamPump = PhoneBoxTransferStreamPump()
 ) {
     fun receiveFromPeer(
-        connection: PhoneBoxMutualTlsConnection,
+        connection: PhoneBoxAuthenticatedPeerSession,
         destinationTreeUri: String,
         maxBytes: Long,
         expectedPeerFingerprint: String?,
@@ -88,7 +88,7 @@ internal class PhoneBoxTransferReceiver(
     }
 
     fun receive(
-        connection: PhoneBoxMutualTlsConnection,
+        connection: PhoneBoxAuthenticatedPeerSession,
         grant: PhoneBoxTransferGrant,
         isCancelled: () -> Boolean = { false },
         onProgress: (receivedBytes: Long, expectedBytes: Long) -> Unit = { _, _ -> }
