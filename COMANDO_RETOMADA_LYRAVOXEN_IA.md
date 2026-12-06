@@ -147,3 +147,6 @@ O runner em lote exige manifesto offline verificado e valida que idioma=pt, devi
 
 ## Gate de manifesto offline — CI #2084
 As falhas #2080 e #2083 eram fixtures de teste desatualizadas (manifesto obrigatório ausente e depois campos device/model_directory ausentes). Corrigidas. CI #2084 `47694024147` passou Build/Test cue timeline e ZIP/uploads app/ZIP; installer em andamento. O batch runner exige manifesto verified_offline, pt/CPU, ID do modelo e diretório exato.
+
+## CI #2084 — sucesso completo
+Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc` completed/success, incluindo installer. Artefatos app `16005853467`, ZIP `16005874832`, installer `16006615593`. Gate offline/batch testado com fixtures sintéticas, não com áudio real. 92/100.
