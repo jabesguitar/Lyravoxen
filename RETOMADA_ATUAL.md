@@ -4096,3 +4096,21 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 
 ### Métrica
 - Global oficial permanece 62,25%; PR115/116/117 são gates técnicos e features adicionais sem peso funcional pré-registrado; não alterar métrica por testes/APK. P1-05/P2-06/P2-05A já aceitos, não recontar. Gap até 90% =27,75 p.p. sem crédito novo nesta etapa.
+
+
+## CORREÇÃO mTLS DE PRODUÇÃO — 06/12/2026 — DIGEST_NONE identificado
+
+### Causa confirmada por matriz de CI
+- PR113 run #47618848977: 137 instrumented, 16 failures (0 errors/skipped). Mesma harness: todos os seis controles software PKCS#12 PASS; AndroidKeyStore sem DIGEST_NONE FAIL; quatro perfis AndroidKeyStore com DIGEST_NONE + SHA256 + SHA384 + SHA512 PASS (sign-only e sign+verify, TLS1.2 e TLS1.3).
+- AndroidKeyStore trace: alias explícito selecionado, private key EC não exportável disponível, certificate chain count 1. Provider SSLContext = AndroidOpenSSL. Assinatura direta SHA256withECDSA PASS; NONEwithECDSA falhava para perfis sem DIGEST_NONE. Com DIGEST_NONE, handshake TLS1.2/1.3 passa.
+- Causa confirmada: AndroidOpenSSL TLS ECDSA usa NONEwithECDSA para assinar o digest pré-calculado. A chave AndroidKeyStore antiga permitia apenas SHA256, bloqueando a operação de assinatura raw.
+
+### Correção de produção enviada em PR89
+- Branch feature/android-phonebox-pbox6l-server-e2e. Commit código d6f4b6726b82466c56c7a68b4d5a768bd4e9d9bb: geração EC P-256 PURPOSE_SIGN agora permite DIGEST_NONE + DIGEST_SHA256. Continua não exportável; não altera trust manager, pinning, mTLS, TLS1.2/1.3, consentimento ou fail-closed.
+- Default alias passou de `lyravoxen.phonebox.client.v1` para `lyravoxen.phonebox.client.v2` para não reutilizar silenciosamente uma chave antiga com autorização incompatível. V1 é preservada; pares que fixaram o fingerprint antigo precisarão fazer novo pareamento para o fingerprint V2.
+- Commit de teste ad650dd3931d4f75fc08d5544b9273f67b5f99db verifica KeyInfo DIGEST_NONE/SHA256 e operação NONEwithECDSA sign/verify.
+- Doc PR89 atualizado no commit 318123c062ad3031edbb294264b2fd84dfd5b48c.
+- Runs exatos: #47619712001 (código), #47619721086 (teste) IN_PROGRESS; #47619741804 (docs) QUEUED. Aguardar o teste E2E `optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` e XML/APK antes de declarar mTLS resolvido.
+
+### Não alterar a métrica por diagnóstico/correção até gate verde
+- Global oficial segue 62,25%; o fix mTLS é habilitador/hardening sem peso funcional novo pré-registrado. Não creditar antes do E2E completo e sem peso ledger.
