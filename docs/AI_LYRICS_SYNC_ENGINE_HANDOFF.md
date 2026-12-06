@@ -604,3 +604,4 @@ Follow-up hardening: the setup script records the absolute ffmpeg.exe path in ff
 Run #2180 (47695991895) checked out intermediate SHA 13aa603b9b77fc11aec82b5ed5eff51bdcaa38c6. PowerShell parser validation and Restore passed; Build failed on ambiguous WPF/WinForms references to MessageBox and ProgressBar in MainWindow.AiQuickPanel.cs. Fixed in commit 35bcd4ee391c13d6d217a6b673e673911b26459e by fully qualifying WPF types.
 
 Subsequent commits added persistent FFmpeg path handoff and validation. They are newer than the failed CI checkout and have not been compiled by a later run. No green CI for current HEAD has been found; local environment has no dotnet SDK. Keep installer/portable validation pending.
+Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope explícito), cujo manifesto cria o alias de comando ffmpeg. O pacote Gyan.FFmpeg.Shared não é mais usado. A instalação segue via WinGet com validação do executável localizado.
