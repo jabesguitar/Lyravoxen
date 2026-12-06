@@ -1,16 +1,36 @@
 #!/usr/bin/env python3
 """Prepare or verify the cached WhisperX Portuguese alignment model."""
 import argparse
+import hashlib
 import json
 import os
 import sys
 from pathlib import Path
+from datetime import datetime, timezone
+
+
+def directory_fingerprint(directory):
+    digest = hashlib.sha256()
+    file_count = 0
+    total_bytes = 0
+    for path in sorted(item for item in directory.rglob("*") if item.is_file()):
+        relative = path.relative_to(directory).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\\0")
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+                total_bytes += len(chunk)
+        file_count += 1
+    return digest.hexdigest(), file_count, total_bytes
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--manifest-output", type=Path)
+    parser.add_argument("--hash-model-files", action="store_true")
     args = parser.parse_args()
     args.model_dir.mkdir(parents=True, exist_ok=True)
     if args.offline:
@@ -28,16 +48,27 @@ def main():
         del model
         result = {
             "status": "verified_offline" if args.offline else "prepared_or_verified",
+            "verified_at_utc": datetime.now(timezone.utc).isoformat(),
             "language": "pt",
             "device": "cpu",
             "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+            "python_version": sys.version.split()[0],
             "torch_version": getattr(torch, "__version__", "unknown"),
             "whisperx_version": getattr(whisperx, "__version__", "unknown"),
             "model_directory": str(args.model_dir.resolve()),
-            "metadata_language": getattr(metadata, "language", None) or metadata.get("language") if isinstance(metadata, dict) else None,
+            "metadata_language": metadata.get("language") if isinstance(metadata, dict) else getattr(metadata, "language", None),
             "offline": args.offline
         }
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.hash_model_files:
+            fingerprint, file_count, total_bytes = directory_fingerprint(args.model_dir)
+            result["model_directory_sha256"] = fingerprint
+            result["model_file_count"] = file_count
+            result["model_total_bytes"] = total_bytes
+        output = json.dumps(result, ensure_ascii=False, indent=2)
+        if args.manifest_output:
+            args.manifest_output.parent.mkdir(parents=True, exist_ok=True)
+            args.manifest_output.write_text(output + "\\n", encoding="utf-8")
+        print(output)
         return 0
     except Exception as exc:
         print(json.dumps({
