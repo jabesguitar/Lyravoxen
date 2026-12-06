@@ -400,3 +400,16 @@ Avaliar WhisperX (BSD-2-Clause, alinhamento fonético por dynamic programming) c
 ## Frente futura separada — independência Holyrics/Rolyrics
 
 O comando de início desta frente foi separado em `COMANDO_INICIO_INDEPENDENCIA_HOLYRICS.md` na raiz do repositório. Ele orienta uma nova conversa a escanear o projeto inteiro, auditar dependências e funcionalidades existentes, pesquisar tecnologias/repositórios/licenças, desenhar arquitetura e só então iniciar implementação em branch própria. Não usar esse comando para interromper a conclusão do AI Lyrics Sync Engine.
+
+
+## Current continuation — Lote 27: fine temporal chroma + bounded DTW (2026-12-06)
+
+Weighted progress: **88/100**. Source of truth: docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md.
+
+The local fingerprint still uses normalized decoded-audio SHA-256 as exact identity. A new ArrangementFeatures property stores 48 temporal chroma segments. CompareArrangementFeatures performs bounded DTW with one global pitch-class rotation; candidate discovery now tolerates local tempo changes and a removed intermediate section. The coordinator uses a >=0.75 similarity threshold only to surface same-composition alternate-arrangement profiles when exact SHA-256 differs. This does not authorize automatic application. Exact Validated application still requires exact audio hash, exact lyrics revision and existing human approval rules.
+
+Tests passed in Windows run #1785 (47686193761) through Restore, Build and Test cue timeline, including transposition, local tempo variation, section removal and reversed-order rejection. Packaging/installer was still running at last check. Run #1780 (47686005874) completed full success for the prior commit, including installer and artifacts. Run #1786 must be checked for the additional snapshot-copy regression test.
+
+Latest code commits: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29, 2ec665bdd630b3c77ae02b011f56eefe6a6ace4f.
+
+Next: verify run #1786, check final terminal status of #1785 and latest branch HEAD, then proceed to the next unfinished weighted item. Do not claim forced alignment from DTW; the sung-word forced aligner remains separate and outstanding.
