@@ -11,6 +11,8 @@ public sealed class WordCue
     public string Text { get; set; } = "";
     /// <summary>Score de similaridade textual do alinhamento; não é confiança acústica nem probabilidade.</summary>
     public double Confidence { get; set; } = 1.0;
+    /// <summary>Score bruto informado pelo backend acústico; não é probabilidade nem substitui revisão humana.</summary>
+    public double? AlignmentScore { get; set; }
 
     public bool IsValid =>
         double.IsFinite(StartSeconds) &&
