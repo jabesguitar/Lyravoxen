@@ -172,3 +172,11 @@ Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b7654
 - Testes verificam parse do ID, rejeição de modelo inesperado e persistência round-trip no perfil.
 - CI #2069 / Run `47693779897` foi iniciado para o commit de validação do modelo; aguardar Build/Test cue timeline e installer.
 - Sem execução de áudio cantado real; checklist continua 92/100.
+
+## Lote 52 — vínculo entre batch e manifesto offline (2026-12-06)
+
+- `run_validation_batch.py` agora exige manifesto de ambiente gerado por `verify_model.py -offline`; valida `status=verified_offline`, `offline=true`, idioma pt, CPU, ID exato do modelo e correspondência do caminho do modelo com o diretório efetivamente usado.
+- Summary inclui o manifesto do ambiente; lote não inicia se o cache usado não for o mesmo cache que foi verificado offline.
+- O teste com worker simulado foi atualizado para criar manifesto e diretório de modelo de fixture. CI #2080 / Run `47693946232` passou Build e Test cue timeline; #2083 / `47694000932` está validando a versão com vínculo de diretório e ainda está em Build.
+- O perfil NeedsReview agora também persiste `AlignmentModel`; o cliente rejeita IDs não aprovados e o teste cobre parse/persistência e rejeição.
+- Sem áudio real; pontuação continua 92/100.
