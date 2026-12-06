@@ -417,7 +417,7 @@ Check(TapSyncPlanner.EstimateStarts(new List<List<string>> { new() { "x" } }, 20
 Check(TrackTitleParser.Parse("Santo - Um Tom Abaixo", "Fernandinho").Track == "Santo" && TrackTitleParser.Parse("Santo - Dois Tons Acima", "Fernandinho").Track == "Santo", "nomes: tira \"um tom abaixo\" e \"dois tons acima\"");
 Check(TrackTitleParser.Parse("Fernandinho - Santo feat. Aline Barros (Ao Vivo)", "Fernandinho").Track == "Santo", "nomes: feat. sai do título da música");
 Check(TrackTitleParser.Parse("Rei dos Reis", "Hinos Cantados TV").Artist == "", "nomes: canal de hinos não vira intérprete");
-var catalogItems = System.Text.Json.JsonDocument.Parse("[{\"trackName\":\"Reconstrução - Ao Vivo\",\"artistName\":\"Eliã Oliveira\",\"syncedLyrics\":\"[00:10.00] a\\n[00:20.00] b\"},{\"trackName\":\"Deus é fiel\",\"artistName\":\"Banda\",\"plainLyrics\":\"x\\ny\"}]")
+var catalogItems = System.Text.Json.JsonDocument.Parse("[{\"trackName\":\"Reconstrução - Ao Vivo\",\"artistName\":\"Eliã Oliveira\",\"syncedLyrics\":\"[00:10.00] a\n[00:20.00] b\"},{\"trackName\":\"Deus é fiel\",\"artistName\":\"Banda\",\"plainLyrics\":\"x\ny\"}]")
     .RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
 Check(LyricsPreviewService.PickByNames(catalogItems, "Reconstrução", "Eliã Oliveira").Availability == LyricsAvailability.Synced, "busca por nomes: aceita sufixo \"Ao Vivo\" do catálogo");
 Check(LyricsPreviewService.PickByNames(catalogItems, "Eliã Oliveira", "Reconstrução").Availability == LyricsAvailability.Synced, "busca por nomes: campos trocados também acham");
@@ -425,7 +425,7 @@ var shortName = LyricsPreviewService.PickByNames(catalogItems, "Deus", "");
 Check(shortName.Availability == LyricsAvailability.NotFound && shortName.CatalogResults == 2, "busca por nomes: \"Deus\" não casa com \"Deus é fiel\" e informa os resultados");
 
 // Texto da letra pelo Vagalume.
-const string lyricsBody = "Estátuas e cofres\\ne paredes pintadas\\nNinguém sabe o que aconteceu\\nÉ só uma criança\\nque quer ser feliz e não sabe\\nde onde vem a dor";
+const string lyricsBody = "Estátuas e cofres\ne paredes pintadas\nNinguém sabe o que aconteceu\nÉ só uma criança\nque quer ser feliz e não sabe\nde onde vem a dor";
 var vagalumeOk = VagalumeLyricsService.Parse("{\"type\":\"exact\",\"art\":{\"name\":\"Legião Urbana\"},\"mus\":[{\"name\":\"Pais e Filhos\",\"text\":\"" + lyricsBody + "\"}]}", "Pais e Filhos");
 Check(vagalumeOk.Found && vagalumeOk.Artist == "Legião Urbana" && vagalumeOk.Text.Contains("Estátuas e cofres"), "vagalume: resposta exata vira texto limpo");
 Check(!VagalumeLyricsService.Parse("{\"type\":\"notfound\"}", "Santo").Found && VagalumeLyricsService.Parse("{\"type\":\"song_notfound\"}", "Santo").Message.Contains("não tem"), "vagalume: música inexistente");
@@ -581,11 +581,11 @@ Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: rejeita confiança abaixo do limite seguro");
 
-Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\r\\nlinha 2") ==
-      SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2"),
+Check(SyncProfileStore.ComputeLyricsRevision("linha 1\r\nlinha 2") ==
+      SyncProfileStore.ComputeLyricsRevision("linha 1\nlinha 2"),
       "revisão da letra: normaliza finais de linha");
-Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2") !=
-      SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 3"),
+Check(SyncProfileStore.ComputeLyricsRevision("linha 1\nlinha 2") !=
+      SyncProfileStore.ComputeLyricsRevision("linha 1\nlinha 3"),
       "revisão da letra: mudança textual altera hash");
 
 var boundedStatusFeed = new AiPreparationStatusFeed();
