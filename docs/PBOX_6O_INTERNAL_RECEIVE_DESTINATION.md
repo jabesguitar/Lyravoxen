@@ -25,3 +25,9 @@ Base: PBOX-6L authenticated receiver, PBOX-6M sender/receipt and PBOX-6N private
 - Unit tests cover authorization marker, path traversal, single-open semantics, staging/promotion, quota rejection and receiver positive receipt.
 - Full CI, XML audit and APK SHA-256 required on the exact PR head.
 - Real-device low-storage, process-death cleanup and file-browser integration remain outstanding.
+
+
+## Follow-up corrections — 2026-12-06
+- The first compile identified a missing explicit return in the internal provider's block-bodied rename method; corrected in commit cbb8add5f67647aeaed206b020e7ef079e063ccc.
+- Follow-up commit 5d9a0a2430b60acfbbc68a923aaee4338bc177d4 constructs and validates the size/SHA verifier before creating any staging artifact, preventing invalid metadata from leaving an empty partial file.
+- Full CI on the corrected latest head remains required; the initial run 47605438893 is a compile failure and is not acceptance evidence.
