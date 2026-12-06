@@ -24,12 +24,13 @@ public static class HolyricsWordSlideBuilder
         if (!double.IsFinite(maxGapSeconds) || maxGapSeconds < 0)
             throw new ArgumentOutOfRangeException(nameof(maxGapSeconds));
 
-        var words = (source ?? Array.Empty<WordCue>()).OrderBy(word => word.StartSeconds).ToList();
+        var words = (source ?? Array.Empty<WordCue>()).ToList();
         if (words.Count is < 2 or > 1200 ||
             words.Any(word => word is null || !word.IsValid))
             return Empty();
         for (var i = 1; i < words.Count; i++)
-            if (words[i].StartSeconds < words[i - 1].EndSeconds - 0.08)
+            if (words[i].StartSeconds < words[i - 1].StartSeconds ||
+                words[i].StartSeconds < words[i - 1].EndSeconds - 0.08)
                 return Empty();
 
         var slides = new List<string>(words.Count);
