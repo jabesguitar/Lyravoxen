@@ -54,3 +54,11 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 - Build do aplicativo Windows passou; etapa Test cue timeline falhou por namespace ausente `System.Diagnostics` nos novos testes CLI.
 - Corrigido import e endurecido avaliador para JSON malformado; casos sintéticos e inválidos passaram localmente.
 - Confirmar novo CI Windows antes de dizer que integração está verde. Percentual ponderado permanece 92/100.
+
+
+## Evidência CI após correção de testes — atualização 2026-12-06
+
+- CI #1888 — Run `47689984510` — commit `fde0bc95a023dedfb58e0916aa78950df47279b0`: Restore, Build, Test cue timeline, ZIP portátil, upload do build e ZIP concluídos com sucesso; no último acompanhamento, etapa Install Inno Setup estava em andamento.
+- CI #1889 — Run `47689995404` — commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: Restore, Build, Test cue timeline, ZIP/artefatos e Install Inno Setup concluídos; no último acompanhamento, Build Windows installer estava em andamento.
+- Ambos confirmam que a falha por ausência de System.Diagnostics foi corrigida e que os novos casos executados até então passaram. A confirmação terminal de instalador precisa de atualização posterior.
+- O HEAD de documentação mais novo deve ser consultado na retomada; não usar estes SHAs intermediários como HEAD atual.
