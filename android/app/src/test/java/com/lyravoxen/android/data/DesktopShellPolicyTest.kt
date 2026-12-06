@@ -92,4 +92,23 @@ class DesktopShellPolicyTest {
         )
         assertEquals("Ao vivo", restored.activeSection)
     }
+
+    @Test fun recreationUsesRegistryOrderForFirstAvailableWorkspace() {
+        val state = DesktopTaskbarPolicy.initialState("Letras")
+        val restored = DesktopTaskbarPolicy.restoreAfterRecreation(
+            state,
+            setOf("Bíblia", "Ao vivo")
+        )
+        assertEquals("Ao vivo", restored.activeSection)
+        assertNull(restored.focusedSection)
+        assertNull(restored.openMenuSection)
+    }
+
+    @Test fun recreationKeepsCurrentWorkspaceWhenItRemainsAvailable() {
+        val restored = DesktopTaskbarPolicy.restoreAfterRecreation(
+            DesktopTaskbarPolicy.initialState("Bíblia"),
+            setOf("Ao vivo", "Bíblia")
+        )
+        assertEquals("Bíblia", restored.activeSection)
+    }
 }
