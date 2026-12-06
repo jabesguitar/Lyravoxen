@@ -28,3 +28,9 @@ PR #114 is draft and stacked on PR #111. Exact-head CI, XML and APK are pending.
 - Service and tests are committed. The latest code commit `deb559aea9d8ca748f8fa07b32e0c2d80b0d12de` includes copy-only streaming export, cooperative cancellation, 512 MiB cap, SHA-256/byte-count verification and SAF staging/promotion.
 - UI adds Exportar SD/USB and disables refresh/open/share/rename/delete while a copy is active, preventing source mutation races.
 - Unit tests cover success/preservation, cancellation, traversal/size rejection, and unavailable SAF destination. Exact-head CI still pending.
+
+
+## Source mutation / TOCTOU regression — 2026-12-06
+- Test-only commit `1ab4a1d1fbfcb05face272619a4ca36a7751063a` adds a regression that mutates the managed source during the streaming copy after the preflight SHA-256 pass.
+- Expected behavior: the staging integrity verifier returns IntegrityRejected and the SAF temporary document is never promoted; the internal file remains present.
+- Previous exact-head CI #47613358096 validated SHA `622ff7c496b32f46c0db8ac1a37be073cbbbf89b` with 554/554 and APK. It does NOT validate this new test commit. Await exact-head CI for `1ab4a1d1fbfcb05face272619a4ca36a7751063a` before acceptance.
