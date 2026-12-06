@@ -70,6 +70,7 @@ def main():
             align_model, metadata = whisperx.load_align_model(
                 language_code=language,
                 device="cpu",
+                model_name="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
                 model_dir=str(model_directory),
             )
             segments = [{"start": 0.0, "end": duration, "text": lyrics}]
