@@ -1,0 +1,65 @@
+# WhisperX Forced Alignment — optional local setup
+
+Status: experimental, opt-in, CPU-only, Portuguese language code `pt`. This worker is not required by the base Lyravoxen installer.
+
+## Safety and behavior
+
+- The Python environment and alignment model are installed separately by the operator. The app does not bundle Python, PyTorch, WhisperX or model weights.
+- The worker receives a local audio file and the exact lyric text entered in Lyravoxen.
+- Runtime environment forces Hugging Face and Transformers offline mode. Missing model files cause a clear failure; there is no automatic model download.
+- The worker is launched as a child process with a configurable timeout, low process priority, two CPU threads and process-tree cancellation.
+- Output must pass protocol, word-count, duration, ordering, overlap and lexical-coverage checks.
+- Acoustic alignment score is stored separately from lexical coverage. Neither is treated as a probability.
+- Results are always saved as NeedsReview. The worker never approves or applies a profile automatically.
+- The automatic hook runs only when the current item has an accessible local audio file. YouTube streams without a local file continue using the existing ASR/tap-sync path.
+
+## Install the optional environment
+
+Use a dedicated Python 3.10/3.11 64-bit virtual environment. Install CPU PyTorch first, then WhisperX:
+
+```powershell
+py -3.11 -m venv "$env:LOCALAPPDATA\Lyravoxen\whisperx-env"
+& "$env:LOCALAPPDATA\Lyravoxen\whisperx-env\Scripts\python.exe" -m pip install --upgrade pip
+& "$env:LOCALAPPDATA\Lyravoxen\whisperx-env\Scripts\python.exe" -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+& "$env:LOCALAPPDATA\Lyravoxen\whisperx-env\Scripts\python.exe" -m pip install whisperx
+```
+
+Install FFmpeg separately and make sure `ffmpeg.exe` is available in PATH.
+
+## Cache the Portuguese alignment model explicitly
+
+Choose a model directory with enough free space. The following command is an explicit, one-time model preparation action and may access the internet to cache the Portuguese alignment model:
+
+```powershell
+$python = "$env:LOCALAPPDATA\Lyravoxen\whisperx-env\Scripts\python.exe"
+$modelDir = "$env:LOCALAPPDATA\Lyravoxen\WhisperXModels"
+New-Item -ItemType Directory -Force -Path $modelDir | Out-Null
+& $python -c "import whisperx; whisperx.load_align_model(language_code='pt', device='cpu', model_dir=r'$modelDir')"
+```
+
+Review the license and terms of the selected pretrained alignment model separately from the WhisperX software license. Do not redistribute model weights unless their terms permit it.
+
+## Enable the backend
+
+Create or edit:
+
+`%APPDATA%\Lyravoxen\whisperx-alignment.json`
+
+Example:
+
+```json
+{
+  "enabled": true,
+  "pythonExecutable": "C:\\Users\\YOUR_USER\\AppData\\Local\\Lyravoxen\\whisperx-env\\Scripts\\python.exe",
+  "modelDirectory": "C:\\Users\\YOUR_USER\\AppData\\Local\\Lyravoxen\\WhisperXModels",
+  "timeoutMinutes": 20
+}
+```
+
+Replace the example paths with the actual paths on the computer. To disable the backend, set `enabled` to `false` or remove the configuration file.
+
+## Runtime flow
+
+When automatic recognition is stopped for a local audio item with lyric text, Lyravoxen checks this configuration. If enabled, it tries the local WhisperX worker before saving the word-level draft. A successful result replaces the experimental ASR token timestamps, stores per-word alignment scores and lexical coverage, and remains NeedsReview. If the worker is missing, times out, returns incomplete data or fails validation, the original ASR draft is retained.
+
+The first test with a real Portuguese singing recording must be reviewed manually for repeated choruses, ad-libs, instrumental breaks, backing vocals, tempo changes and pronunciation variants. A green CI run validates the protocol and guards, not musical accuracy.
