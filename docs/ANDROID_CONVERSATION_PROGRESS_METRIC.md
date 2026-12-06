@@ -1477,3 +1477,10 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 4. Avançar o PhoneBox Lite receive destination e file lifecycle: a pasta interna ainda não tem browser UI/rename/delete/retention; não afirmar experiência completa.
 5. Revalidar PR63 DEX-MULTI-4A; acompanhar branches 4B–4G e DEX Input/Audio em seus SHAs.
 6. Atualizar esta memória e o ledger após cada gate; manter global em 62,25% até pesos/gates funcionais serem satisfeitos.
+
+
+### Auditoria de integridade de branches — 06/12/2026
+- Durante a criação da PR103, duas chamadas de criação de arquivo foram feitas sem o argumento branch e gravaram temporariamente dois arquivos novos na árvore main: o teste Compose do painel de pareamento e o documento de instrumentação.
+- A ocorrência foi corrigida imediatamente com commits de remoção em main: 536224003c9f70b66bf1909c2b7ccd0a4eed0545 e 388e671af1b572e1f4af122f5da0f7c4a4a6efd7.
+- Verificação posterior no ref main confirmou que ambos os caminhos estão ausentes. Nenhum arquivo de código existente foi editado; contudo, a história de main contém os commits de criação e remoção. Não fazer reset/force-push nem novas alterações em main; manter apenas a árvore restaurada.
+- Os arquivos corretos foram então incluídos na branch feature/android-phonebox-pbox6p-pairing-ui-tests por update_file em arquivos existentes. PR103 head final no checkpoint: d579b3ceb7c3bda38aa66d00f2f3933888a3d318.
