@@ -1,3 +1,4 @@
+using Lyravoxen.Integration;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 using System.Text.Json;
@@ -44,6 +45,28 @@ Check(WordCueProjectionAdapter.ToPhraseCues(overlappingWordTimeline).Count == 0,
 Check(WordCueProjectionAdapter.ToPhraseCues(new[]
     { new WordCue { StartSeconds = 1.0, EndSeconds = 1.0, Text = "Inválida" } }).Count == 0,
     "projeção: não descarta silenciosamente palavra inválida");
+
+var holyricsSlides = HolyricsWordSlideBuilder.Build(new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.3, Text = "Jesus" },
+    new WordCue { StartSeconds = 0.35, EndSeconds = 0.6, Text = "é" },
+    new WordCue { StartSeconds = 0.7, EndSeconds = 1.0, Text = "fiel." },
+    new WordCue { StartSeconds = 2.5, EndSeconds = 2.9, Text = "sempre" }
+});
+Check(holyricsSlides.Slides.Count == 4 &&
+      holyricsSlides.WordToSlideIndex.SequenceEqual(new[] { 0, 1, 2, 3 }) &&
+      holyricsSlides.Slides[0].Contains("<color:00FFFF><b>Jesus</b></color>") &&
+      holyricsSlides.Slides[1].Contains("<color:00FFFF><b>é</b></color>") &&
+      holyricsSlides.Slides[3].Contains("<color:00FFFF><b>sempre</b></color>"),
+    "Holyrics: gera um slide por palavra com a palavra ativa destacada e mapeamento estável");
+var holyricsEscaped = HolyricsWordSlideBuilder.Build(new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.3, Text = "graça" },
+    new WordCue { StartSeconds = 0.4, EndSeconds = 0.8, Text = "<vida>" }
+});
+Check(holyricsEscaped.Slides.Count == 2 &&
+      holyricsEscaped.Slides[1].Contains("&lt;vida&gt;"),
+    "Holyrics: escapa texto da letra antes de aplicar StyledText");
 
 var whisperXValidJson = """
 {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
