@@ -92,3 +92,5 @@ O resumo também registra SHA-256 do arquivo de letra usado em cada execução e
 O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
 
 O runner exige o manifesto gerado por `prepare_whisperx_pt.ps1 -OfflineVerify` e recusa execução se ele não confirmar `verified_offline` e o ID fixado do modelo pt. Assim, a avaliação em lote não pode iniciar com cache/modelo não verificado.
+
+O resumo também compara cada repetição com a primeira: estabilidade da sequência de palavras, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo). Isso mede repetibilidade do worker, não precisão; só a comparação com referência manual independente mede erro musical.
