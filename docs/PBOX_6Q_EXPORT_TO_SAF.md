@@ -22,3 +22,9 @@ Allow the user to copy a file already received into PhoneBox Lite's private stor
 
 ## Validation
 PR #114 is draft and stacked on PR #111. Exact-head CI, XML and APK are pending. Physical SD/USB provider tests remain separate.
+
+
+## Implementation checkpoint — 2026-12-06
+- Service and tests are committed. The latest code commit `deb559aea9d8ca748f8fa07b32e0c2d80b0d12de` includes copy-only streaming export, cooperative cancellation, 512 MiB cap, SHA-256/byte-count verification and SAF staging/promotion.
+- UI adds Exportar SD/USB and disables refresh/open/share/rename/delete while a copy is active, preventing source mutation races.
+- Unit tests cover success/preservation, cancellation, traversal/size rejection, and unavailable SAF destination. Exact-head CI still pending.
