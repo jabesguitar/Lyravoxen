@@ -134,7 +134,7 @@ class DesktopTaskbarInstrumentedTest {
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { click(button = MouseButton.Secondary) }
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { press(button = MouseButton.Secondary); release(button = MouseButton.Secondary) }
         compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
