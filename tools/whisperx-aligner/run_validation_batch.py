@@ -37,6 +37,8 @@ def main():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if not isinstance(manifest, dict) or not isinstance(manifest.get("cases"), list) or not manifest["cases"]:
             raise ValueError("manifest must be an object with a non-empty cases array")
+        if len(manifest["cases"]) < 3:
+            raise ValueError("at least three authorized recordings are required for musical validation")
         if not args.python.is_file() or not args.worker.is_file() or not args.model_dir.is_dir():
             raise ValueError("python executable, worker script and local model directory must exist")
         args.output_dir.mkdir(parents=True, exist_ok=True)
