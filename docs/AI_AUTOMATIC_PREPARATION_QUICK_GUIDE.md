@@ -92,3 +92,14 @@ A implementação parcial agora inclui:
 - Pesquisa offline de perfis salvos também ao reproduzir MP3/WAV da biblioteca.
 
 O player continua sem aguardar a consulta. A UI ainda não mostra todos os estados propostos (identificação, alinhamento, salvamento, pronto/revisão) e o alinhamento word-level de áudio cantado não está implementado. O assistente não pode ser descrito como sincronizador completo. Build e testes automatizados ainda aguardam execução no Windows CI.
+
+
+### Modos de preparação
+
+A subaba Assistente IA possui um seletor persistente:
+
+- **Offline:** consulta apenas biblioteca, cache local e perfis locais; não chama o catálogo externo, inclusive ao refazer a verificação.
+- **Híbrido:** consulta dados locais primeiro e usa catálogo externo quando necessário.
+- **Online:** faz consulta externa direta para descobrir metadados/letras.
+
+O modo é lembrado no Windows. O botão explícito Buscar online do painel compacto continua sendo uma ação online independente. O primeiro download do modelo Whisper ainda exige internet; depois de instalado, o reconhecimento local pode operar sem rede.
