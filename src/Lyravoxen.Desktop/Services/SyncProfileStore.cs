@@ -98,12 +98,14 @@ public static class SyncProfileStore
         string compositionKey,
         string arrangementFingerprint,
         string lyricsRevision = "",
+        bool requireValidated = true,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(arrangementFingerprint);
         var candidates = await FindCandidatesAsync(directory, compositionKey, cancellationToken);
         return candidates
             .Where(profile =>
+                (!requireValidated || profile.Status == SyncProfileStatus.Validated) &&
                 string.Equals(profile.ArrangementFingerprint, arrangementFingerprint, StringComparison.OrdinalIgnoreCase) &&
                 (string.IsNullOrWhiteSpace(lyricsRevision) ||
                  string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal)))
