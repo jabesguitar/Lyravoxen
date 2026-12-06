@@ -1760,18 +1760,26 @@ try
     await pythonPathProcess.WaitForExitAsync();
     var pythonExecutable = (await pythonPathOutputTask).Trim();
     var batchModelDir = Path.Combine(evaluationRoot, "batch-model");
-    var batchAudio = Path.Combine(evaluationRoot, "authorized-fixture.wav");
-    var batchLyrics = Path.Combine(evaluationRoot, "authorized-fixture.txt");
     var batchManifest = Path.Combine(evaluationRoot, "manifest.json");
     var fakeWorker = Path.Combine(evaluationRoot, "fake_worker.py");
     var batchOutputDir = Path.Combine(evaluationRoot, "batch-results");
     Directory.CreateDirectory(batchModelDir);
-    await File.WriteAllBytesAsync(batchAudio, new byte[] { 1, 2, 3, 4, 5 });
-    await File.WriteAllTextAsync(batchLyrics, "Aleluia Senhor");
-    await File.WriteAllTextAsync(batchManifest, JsonSerializer.Serialize(new
+    var batchCases = new[]
     {
-        cases = new[] { new { id = "fixture_01", audio = "authorized-fixture.wav", lyrics_file = "authorized-fixture.txt" } }
-    }));
+        new { id = "fixture_01", audio = "authorized-fixture-01.wav", lyrics_file = "authorized-fixture-01.txt" },
+        new { id = "fixture_02", audio = "authorized-fixture-02.wav", lyrics_file = "authorized-fixture-02.txt" },
+        new { id = "fixture_03", audio = "authorized-fixture-03.wav", lyrics_file = "authorized-fixture-03.txt" }
+    };
+    for (var caseIndex = 1; caseIndex <= 3; caseIndex++)
+    {
+        await File.WriteAllBytesAsync(
+            Path.Combine(evaluationRoot, $"authorized-fixture-0{caseIndex}.wav"),
+            new byte[] { 1, 2, 3, 4, (byte)caseIndex });
+        await File.WriteAllTextAsync(
+            Path.Combine(evaluationRoot, $"authorized-fixture-0{caseIndex}.txt"),
+            "Aleluia Senhor");
+    }
+    await File.WriteAllTextAsync(batchManifest, JsonSerializer.Serialize(new { cases = batchCases }));
     await File.WriteAllTextAsync(fakeWorker, """
     import json,sys
     request=json.load(sys.stdin)
@@ -1819,6 +1827,8 @@ try
           File.Exists(batchSummaryPath) &&
           File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_01", "predicted_words.csv")) &&
           File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_02", "predicted_words.csv")) &&
+          File.Exists(Path.Combine(batchOutputDir, "fixture_03", "run_02", "predicted_words.csv")) &&
+          batchRunOutput.Contains("\"case_count\": 3", StringComparison.Ordinal) &&
           batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal) &&
           batchRunOutput.Contains("lyrics_sha256", StringComparison.Ordinal),
           "WhisperX batch runner repeats a local case and records SHA-256/CSV outputs; " + batchRunError);
