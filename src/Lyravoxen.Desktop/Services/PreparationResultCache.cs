@@ -1,3 +1,4 @@
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -16,8 +17,15 @@ internal sealed record PreparationCacheEntry
     public required DateTime CreatedAtUtc { get; init; }
     public required DateTime ExpiresAtUtc { get; init; }
     public required LyricsAvailability Availability { get; init; }
-    public string TrackName { get; init; } = "";
-    public string Artist { get; init; } = "";
+    public string VideoTitle { get; init; } = "";
+    public string VideoChannel { get; init; } = "";
+    public string GuessTrack { get; init; } = "";
+    public string GuessArtist { get; init; } = "";
+    public string FoundTrack { get; init; } = "";
+    public string FoundArtist { get; init; } = "";
+    public int CueCount { get; init; }
+    public int CatalogResults { get; init; }
+    public DateTime PreviewCreatedAt { get; init; }
     public string PlainText { get; init; } = "";
     public string Preview { get; init; } = "";
     public List<LyricCue> Cues { get; init; } = new();
@@ -74,8 +82,15 @@ internal sealed class PreparationResultCache
             return new LyricsPreview
             {
                 Availability = entry.Availability,
-                TrackName = entry.TrackName,
-                Artist = entry.Artist,
+                VideoTitle = entry.VideoTitle,
+                VideoChannel = entry.VideoChannel,
+                GuessTrack = entry.GuessTrack,
+                GuessArtist = entry.GuessArtist,
+                FoundTrack = entry.FoundTrack,
+                FoundArtist = entry.FoundArtist,
+                CueCount = entry.CueCount,
+                CatalogResults = entry.CatalogResults,
+                CreatedAt = entry.PreviewCreatedAt,
                 PlainText = entry.PlainText,
                 Preview = entry.Preview,
                 Cues = entry.Cues.ToList(),
@@ -105,8 +120,12 @@ internal sealed class PreparationResultCache
             CacheKey = key, VideoId = videoId.Trim(), Mode = mode,
             Source = source.Trim(), EngineVersion = _engineVersion,
             CreatedAtUtc = now, ExpiresAtUtc = now.Add(_ttl),
-            Availability = result.Availability, TrackName = result.TrackName ?? "",
-            Artist = result.Artist ?? "", PlainText = result.PlainText ?? "",
+            Availability = result.Availability,
+            VideoTitle = result.VideoTitle ?? "", VideoChannel = result.VideoChannel ?? "",
+            GuessTrack = result.GuessTrack ?? "", GuessArtist = result.GuessArtist ?? "",
+            FoundTrack = result.FoundTrack ?? "", FoundArtist = result.FoundArtist ?? "",
+            CueCount = result.CueCount, CatalogResults = result.CatalogResults,
+            PreviewCreatedAt = result.CreatedAt, PlainText = result.PlainText ?? "",
             Preview = result.Preview ?? "",
             Cues = (result.Cues ?? new List<LyricCue>())
                 .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),

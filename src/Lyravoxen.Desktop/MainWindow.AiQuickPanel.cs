@@ -2,8 +2,16 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Color = System.Windows.Media.Color;
+using Brushes = System.Windows.Media.Brushes;
+using TextBox = System.Windows.Controls.TextBox;
+using Button = System.Windows.Controls.Button;
+using TabControl = System.Windows.Controls.TabControl;
+using ListBox = System.Windows.Controls.ListBox;
+using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
 using Microsoft.Web.WebView2.Wpf;
 using Lyravoxen.Models;
+using Lyravoxen.Services;
 
 namespace Lyravoxen;
 
@@ -128,7 +136,7 @@ public partial class MainWindow
             Content = "Carregar música selecionada",
             MinHeight = 38,
             Padding = new Thickness(16, 6, 16, 6),
-            HorizontalAlignment = HorizontalAlignment.Right,
+            HorizontalAlignment = WpfHorizontalAlignment.Right,
             Background = new SolidColorBrush(Color.FromRgb(23, 110, 104))
         };
         Grid.SetRow(loadLocal, 2);
@@ -188,7 +196,9 @@ public partial class MainWindow
                     LibraryLabel(video) + " — " +
                     (video.IsOffline ? "Áudio local" : "Vídeo") +
                     (video.Cues.Count > 0 ? " · letra sincronizada" :
-                     !string.IsNullOrWhiteSpace(video.FullLyrics) ? " · letra salva" : " · sem letra salva")))
+                     !string.IsNullOrWhiteSpace(video.FullLyrics) ? " · letra salva" : " · sem letra salva"),
+                    string.IsNullOrWhiteSpace(video.FullLyrics) ? "Sem letra cadastrada" :
+                        video.FullLyrics[..Math.Min(120, video.FullLyrics.Length)]))
                 .ToList();
 
             results.ItemsSource = matches;

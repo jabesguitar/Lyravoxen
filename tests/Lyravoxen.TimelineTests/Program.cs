@@ -590,8 +590,8 @@ try
     var cacheResult = new LyricsPreview
     {
         Availability = LyricsAvailability.Synced,
-        TrackName = "Canção de teste",
-        Artist = "Artista",
+        GuessTrack = "Canção de teste",
+        GuessArtist = "Artista",
         PlainText = "Primeira linha\nSegunda linha",
         Preview = "Primeira linha",
         Cues = new List<LyricCue> { new() { Seconds = 12.5, Text = "Primeira linha" } },
@@ -600,6 +600,7 @@ try
     await cache.SaveAsync("abcdefghijk", AiPreparationMode.Hybrid, cacheResult, "catalog:test");
     var cacheHit = await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Hybrid);
     Check(cacheHit?.Availability == LyricsAvailability.Synced &&
+          cacheHit.GuessTrack == "Canção de teste" && cacheHit.GuessArtist == "Artista" &&
           cacheHit.Cues.Count == 1 && cacheHit.Cues[0].Seconds == 12.5,
           "cache persistente: restaura texto e tempos");
 
