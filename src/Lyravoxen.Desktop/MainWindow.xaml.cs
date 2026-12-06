@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private bool _holyricsWordSlidesPreparing;
     private bool _holyricsWordSlidesActive;
     private string _holyricsWordSlidesVideoId = "";
+    private string _holyricsWordSlidesCueKey = "";
     private int _lastHolyricsWordSlideIndex = -1;
     private Task _holyricsSendQueue = Task.CompletedTask;
     private readonly List<LyricCue> _cues = new();
@@ -2363,6 +2364,7 @@ public partial class MainWindow : Window
             _holyricsWordSlidesActive = false;
             _holyricsWordSlideSequence = null;
             _holyricsWordSlidesVideoId = "";
+            _holyricsWordSlidesCueKey = "";
             _lastHolyricsWordSlideIndex = -1;
         }
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
@@ -2381,8 +2383,13 @@ public partial class MainWindow : Window
     {
         if (!_holyricsEnabled || _activeWordCues.Count < 2) return false;
         var videoId = _currentVideo?.VideoId ?? "";
+        var cueIdentity = string.Join("\n", _activeWordCues.Select(word =>
+            word.StartSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" +
+            word.EndSeconds.ToString("R", CultureInfo.InvariantCulture) + "|" + word.Text));
+        var cueKey = SyncProfileStore.ComputeLyricsRevision(videoId + "\n" + cueIdentity);
         if (_holyricsWordSlidesActive &&
-            string.Equals(_holyricsWordSlidesVideoId, videoId, StringComparison.Ordinal))
+            string.Equals(_holyricsWordSlidesVideoId, videoId, StringComparison.Ordinal) &&
+            string.Equals(_holyricsWordSlidesCueKey, cueKey, StringComparison.Ordinal))
             return true;
 
         try
@@ -2394,6 +2401,7 @@ public partial class MainWindow : Window
             await QueueHolyricsWordSequenceAsync(sequence.Slides);
             _holyricsWordSlideSequence = sequence;
             _holyricsWordSlidesVideoId = videoId;
+            _holyricsWordSlidesCueKey = cueKey;
             _holyricsWordSlidesActive = true;
             _lastHolyricsWordSlideIndex = -1;
             _holyricsWordSlidesPreparing = false;
@@ -2406,6 +2414,7 @@ public partial class MainWindow : Window
             _holyricsWordSlidesActive = false;
             _holyricsWordSlideSequence = null;
             _holyricsWordSlidesVideoId = "";
+            _holyricsWordSlidesCueKey = "";
             _lastHolyricsWordSlideIndex = -1;
             AppLog.Error("[Holyrics word projection] Não foi possível iniciar a sequência por palavra; mantendo projeção por frase.", ex);
             Dispatcher.BeginInvoke(new Action(() =>
@@ -2460,6 +2469,7 @@ public partial class MainWindow : Window
             _holyricsWordSlidesActive = false;
             _holyricsWordSlideSequence = null;
             _holyricsWordSlidesVideoId = "";
+            _holyricsWordSlidesCueKey = "";
             _lastHolyricsWordSlideIndex = -1;
             AppLog.Error("[Holyrics word projection] A navegação por palavra falhou; projeção por frase será retomada.", ex);
             Dispatcher.BeginInvoke(new Action(() =>
@@ -3495,6 +3505,7 @@ public partial class MainWindow : Window
         _holyricsWordSlidesActive = false;
         _holyricsWordSlideSequence = null;
         _holyricsWordSlidesVideoId = "";
+        _holyricsWordSlidesCueKey = "";
         _lastHolyricsWordSlideIndex = -1;
         PublishProjectionOnly("");
         StatusText.Text = status;
