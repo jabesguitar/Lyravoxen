@@ -1039,3 +1039,7 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - ZIP portátil: ID `16007190349`, 75.797.385 bytes, SHA256 `412c8efa8498fd330e8f15888f399706ba8e6b4ac476a1e03018ca1d40b706f3`.
 - Instalador: ID `16007245199`, 53.280.258 bytes, SHA256 `8fba6dd522c24bc0554c97ceb0042998b805ff3faf258993b83915971bbc0e47`.
 - O CI valida repetibilidade com worker fake, hashes de entrada e métricas de drift com fixtures; não executa o modelo WhisperX real nem gravações cantadas. Checklist permanece 92/100.
+
+## Bloqueio externo para os 6 pontos musicais — confirmado
+
+A busca da Library e dos anexos desta conversa não encontrou gravações de áudio pt-BR disponíveis. O código, avaliador, conversor CSV, batch runner, modelo fixado, manifesto offline e testes sintéticos estão preparados, mas não se pode executar/validar alinhamento musical real sem pelo menos três gravações autorizadas e respectivas letras/referências. Não gerar áudio sintético para substituir canto real. O usuário deverá executar o batch runner no Windows com os arquivos locais e compartilhar os relatórios/CSVs para análise. Os 2 pontos físicos finais exigem teste no PC/Holyrics/projeção reais.
