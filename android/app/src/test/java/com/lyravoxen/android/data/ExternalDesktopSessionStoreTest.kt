@@ -177,7 +177,7 @@ class ExternalDesktopSessionStoreTest {
             assertNull(ExternalDesktopSessionStore.pendingDisplayId)
             assertNull(ExternalDesktopSessionStore.closeRequests.value)
         } finally {
-            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.activeDisplayId?.let { id -> ExternalDesktopSessionStore.markActivityClosed(id) }
             ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
             ExternalDesktopSessionStore.setFrameMonitoringActive(false)
         }
