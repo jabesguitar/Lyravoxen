@@ -17,7 +17,7 @@ internal object PhoneBoxTlsPolicy {
 
     fun sha256Fingerprint(certificateDer: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(certificateDer)
-            .joinToString("") { byte -> "%02x".format(byte) }
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     fun matchesFingerprint(certificateDer: ByteArray, expectedFingerprint: String?): Boolean {
         if (expectedFingerprint.isNullOrBlank()) return false
