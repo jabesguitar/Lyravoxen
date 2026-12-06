@@ -1577,9 +1577,11 @@ public partial class MainWindow : Window
                 {
                     var previousAudioHash = _currentVideo.AudioContentHash;
                     var previousArrangementHash = _currentVideo.ArrangementHash;
+                    var previousArrangementFeatures = _currentVideo.ArrangementFeatures;
                     arrangementFingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(_currentVideo);
                     if (!string.Equals(previousAudioHash, arrangementFingerprint, StringComparison.Ordinal) ||
-                        !string.Equals(previousArrangementHash, _currentVideo.ArrangementHash, StringComparison.Ordinal))
+                        !string.Equals(previousArrangementHash, _currentVideo.ArrangementHash, StringComparison.Ordinal) ||
+                        !string.Equals(previousArrangementFeatures, _currentVideo.ArrangementFeatures, StringComparison.Ordinal))
                         SaveLibrary();
                 }
                 catch (Exception ex)
@@ -1596,7 +1598,7 @@ public partial class MainWindow : Window
                     {
                         CompositionKey = compositionKey,
                         ArrangementFingerprint = arrangementFingerprint,
-                        ArrangementSignature = _currentVideo?.ArrangementHash ?? "",
+                        ArrangementSignature = _currentVideo?.ArrangementFeatures ?? "",
                         LyricsRevision = lyricsRevision,
                         EngineVersion = "whisper.net-1.9.1-token-timestamps",
                         ReferenceDescription = string.IsNullOrWhiteSpace(arrangementFingerprint)
