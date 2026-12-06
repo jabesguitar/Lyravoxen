@@ -1728,6 +1728,7 @@ public partial class MainWindow : Window
                         AlignmentCpuPercent = forcedAlignmentResult?.Resources?.CpuPercent,
                         AlignmentRamMb = forcedAlignmentResult?.Resources?.RamMb,
                         AlignmentElapsedSeconds = forcedAlignmentResult?.Resources?.ElapsedSeconds,
+                        AlignmentModel = forcedAlignmentResult?.AlignmentModel ?? "",
                         Words = _manualDraftWordCues.Select(word => new WordCue
                         {
                             StartSeconds = word.StartSeconds,
