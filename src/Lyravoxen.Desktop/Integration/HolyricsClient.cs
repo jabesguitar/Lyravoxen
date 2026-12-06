@@ -232,7 +232,7 @@ public sealed class HolyricsClient
             return new HttpRequestException(
                 "o token do Holyrics não tem permissão para a ação \"" + action + "\". " +
                 "No Holyrics, abra as configurações do API Server Local, edite as permissões do token e marque: " +
-                string.Join(", ", RequiredActions) + ". Depois use o botão ↻ Holyrics (não precisa reconectar).");
+                string.Join(", ", RequiredActions.Concat(OptionalActions)) + ". Depois use o botão ↻ Holyrics (não precisa reconectar).");
         return new HttpRequestException($"Holyrics respondeu HTTP {(int)status} na ação {action}: {body}");
     }
 
