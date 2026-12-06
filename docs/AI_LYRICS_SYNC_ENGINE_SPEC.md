@@ -88,3 +88,42 @@ No paid API or subscription may be required. Heavy models must be optional/lazy-
 ## Validation plan
 
 Test at minimum: exact same recording; one semitone and two semitones transposed; one full tone lower; shortened version; removed/repeated chorus; tempo change; instrumental playback with vocal reference; no vocal reference; live/canted version; low-quality/ambiguous title; no internet; cached repeat; pause/seek/backward seek; auto-advance; requests; remote request/library/URL/queue; local MP3/WAV; existing validated phrase cues; Holyrics and local projection.
+
+
+## Automatic preparation workflow — approved product direction (2026-12-06)
+
+The normal song workflow must not require the operator to open the AI assistant, search by title/artist, choose a search result, or press a separate load-selected-song action. Automatic preparation is a background capability attached to existing song-entry events.
+
+### One shared preparation coordinator
+
+Every eligible Windows route submits a normalized song candidate to one idempotent coordinator. Its identity key should combine a stable YouTube video ID or local media identity, normalized metadata, lyrics revision when known, and arrangement fingerprint when available. Duplicate submissions from queue promotion, auto-advance, request preparation, or the player must join/reuse the same in-flight job instead of starting another analysis.
+
+The coordinator should expose observable stages: Received/queued; identifying recording and arrangement; looking up a saved sync profile; finding/loading lyrics; aligning words/matching arrangement; saving profile; Ready, NeedsReview, or Failed.
+
+Prioritize current live track first, explicitly prepared next track second, received requests third, and background library enrichment last. Detailed diagnostics belong in AI Sync Studio.
+
+### Entry behavior
+
+- Ao Vivo: when the user submits a YouTube URL, start playback loading immediately and submit the candidate to preparation in parallel. Do not wait for AI before the player starts.
+- Próxima música: when the operator chooses the existing Prepare action, start/reuse preparation immediately while the current song continues. Play Next consumes prepared state and must not restart completed work.
+- Pedidos: when a new request is imported from cloud/form/clipboard, enqueue background preparation automatically. Preparing it as next promotes priority and reuses the same job.
+- Biblioteca/Histórico/Controle remoto/Fila: use the same coordinator and profile lookup. Local MP3/WAV uses a local-media identity and the same playback-clock adapter.
+- If a matching validated profile exists, apply it immediately. If the recording differs, keep a separate arrangement profile. If confidence is low, mark NeedsReview and preserve the previous validated profile.
+
+### Live-event guarantees
+
+Preparation must never block player startup, projection, Holyrics updates, pause, seek, or playback. Cancellation is reference-counted: removing a request must not cancel a job still referenced by another queue item or active track. Apply only results belonging to the current player/session identity; late results from an old song must not alter the current projection. Use bounded concurrency and CPU-aware scheduling. Heavy optional models must not run automatically on an older PC during a live event unless explicitly enabled. Network lookup is best-effort and must time out/fall back to local cache. Explicit Offline mode makes no network requests. A prepared profile is not automatically Validated. Preserve manual edits and user-confirmed profiles. Never obtain or extract YouTube media streams through unsupported methods; analyze local/user-provided audio or lawful accessible references.
+
+### No forced result selection in the normal path
+
+Normal path: paste/load/receive → automatic identity and cache lookup → automatic lyrics lookup → automatic preparation → persist → ready for playback. Ask the operator only when identity is genuinely ambiguous, multiple plausible lyric versions conflict, a source requires an explicit choice, or confidence falls below the safe threshold. If the system cannot finish before playback, play normally and continue preparation in the background.
+
+### Distinction from the separate AI assistant
+
+The AI assistant search panel is an optional operator tool for research and productivity. It must not be a required dependency of automatic song preparation. The automatic coordinator works invisibly from existing tabs and buttons; the assistant panel can help search, explain, summarize, and offer actions without controlling the normal playback path.
+
+## Bible assistant — proposed capability set (not yet implemented)
+
+The Bible tab can have a contextual assistant that works from the Bible text/version already selected by the user, respecting that version's license and source. Proposed actions: find passages by reference/topic/phrase with exact references and source/version labels; compare passages and show cross-references while distinguishing biblical text from AI explanation; draft sermon/study outlines, devotionals, worship-service reading sequences, or thematic verse sets with references; summarize a selected chapter and explain historical/literary context with uncertainty marked; prepare projection-ready verse sequences; suggest connections between service theme, readings, and songs already in the Lyravoxen library; operate offline over locally installed Bible text and local indexes, with online research as a separate opt-in action. Never silently change the selected version, invent a verse, present paraphrase as quotation, or bypass Holyrics/local source licensing.
+
+Suggested UI: a Bíblia com IA side panel with Encontrar passagens, Preparar estudo, Montar sequência de projeção, and Conectar tema às músicas. Keep existing Bible search, version selector, verse selection, and projection controls intact. This is a proposal for the next implementation stage, not an implemented feature.
