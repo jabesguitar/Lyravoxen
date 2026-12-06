@@ -74,7 +74,7 @@ internal class PhoneBoxInternalDocumentProvider(
         if (!source.renameTo(target)) return null
         createdStagingUris.remove(documentUri)
         openedStagingUris.remove(documentUri)
-        target.toURI().toString()
+        return target.toURI().toString()
     }
 
     private fun resolve(documentUri: String): File? {
