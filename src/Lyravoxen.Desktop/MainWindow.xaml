@@ -203,6 +203,39 @@
        </Grid>
       </Grid>
      </TabItem>
+      <TabItem Header="✨ Assistente IA">
+       <Grid Margin="10">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel Margin="4,4,4,14">
+         <TextBlock Text="CENTRAL INTELIGENTE DE MÚSICAS" Foreground="{StaticResource Accent}" FontSize="19" FontWeight="Bold"/>
+         <TextBlock Text="A IA pode reconhecer, pesquisar, preparar e reutilizar sincronizações. O modo local prioriza seus arquivos e modelos instalados; o modo online amplia a pesquisa quando houver internet." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Border Grid.Column="0" Background="#102B2B" BorderBrush="#287D70" BorderThickness="1" CornerRadius="10" Padding="12" Margin="3">
+          <StackPanel>
+           <TextBlock Text="◉ IA OFFLINE" Foreground="#67E4D2" FontSize="14" FontWeight="Bold"/>
+           <TextBlock x:Name="AiModelStatusText" Text="Verificando modelo local..." Foreground="#EAF3F7" TextWrapping="Wrap" Margin="0,5,0,0"/>
+           <TextBlock Text="Biblioteca, letras e perfis salvos podem ser pesquisados sem conexão." Foreground="#B8CAD5" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+          </StackPanel>
+         </Border>
+         <Border Grid.Column="1" Background="#182A3A" BorderBrush="#426276" BorderThickness="1" CornerRadius="10" Padding="12" Margin="3">
+          <StackPanel>
+           <TextBlock Text="🌐 IA ONLINE" Foreground="#83D4FF" FontSize="14" FontWeight="Bold"/>
+           <TextBlock Text="Pesquisa em fontes externas e permite descobrir letras e versões. Exige internet; os dados escolhidos podem ser salvos localmente." Foreground="#EAF3F7" TextWrapping="Wrap" Margin="0,5,0,0"/>
+          </StackPanel>
+         </Border>
+        </Grid>
+        <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="12" Padding="16" Margin="3">
+         <StackPanel VerticalAlignment="Top">
+          <TextBlock Text="PAINEL RÁPIDO DE PESQUISA" Foreground="{StaticResource Accent}" FontSize="14" FontWeight="Bold"/>
+          <TextBlock Text="Abra uma pequena janela sobre o aplicativo para pesquisar músicas na biblioteca local ou navegar por fontes online sem abandonar a reprodução atual." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+          <Button Content="✨ Abrir painel de pesquisa IA" Click="OpenAiQuickPanel_Click" Background="#176E68" MinHeight="42" HorizontalAlignment="Left" Padding="20,8"/>
+          <TextBlock Text="A análise de áudio offline usa modelos locais. O primeiro download do modelo requer internet; depois ele permanece disponível no computador. Não é necessário enviar o áudio para um servidor." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+         </StackPanel>
+        </Border>
+       </Grid>
+      </TabItem>
 </TabControl>
    </Border>
   </Grid>
