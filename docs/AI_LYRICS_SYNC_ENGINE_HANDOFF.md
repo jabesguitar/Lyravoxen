@@ -166,7 +166,15 @@ Commits:
 - `85ac179e5bd79accb1358b8be57acfe0664b8be0`
 - `17ff204432e17559afeb3107a1b94788833a21d5`
 
-The local fingerprint cache now checks file length and last-write ticks before reuse and serializes fingerprint generation to one worker. Current local library lyrics, including Offline items, override stale discovery-cache results. The coordinator tracks waiter references: cancelling one waiter does not cancel shared work; a queued job is removed and marked Cancelled when its last waiter leaves before execution. Status history is bounded to 250 recent tracks.
+The local fingerprint cache now checks file length and last-write ticks before reuse and serializes fingerprint generation to one worker. Current local library lyrics, including Offline items, override stale discovery-cache results. The coordinator tracks waiter references: cancelling one waiter does not cancel shared work; a queued job is removed and marked Cancelled when its last waiter leaves before execution. Status history is bounded to 200 recent tracks.
+
+## Latest continuation — Offline/Hybrid lookup audit (2026-12-06)
+
+The route audit found direct name-based catalog lookups and URL-hint preview calls that bypassed the selected preparation mode. These were routed through the shared mode policy: Offline is local-only, Hybrid checks the saved library before external fallback, and Online deliberately queries the external catalog. Automatic Vagalume fallback and title/artist-order resolution are suppressed in Offline; explicit operator-triggered online actions remain opt-in.
+
+Changed files: `LyricsPreviewService.cs`, `MainWindow.LinkLyrics.cs`, `MainWindow.NextLyrics.cs`, and `tests/Lyravoxen.TimelineTests/Program.cs`. Deterministic tests cover Offline hit/miss without network, Hybrid local-first/fallback and Online direct lookup. Commits: `d524237cdf32a028f616b6714ced1d238410e830`, `4435b0e13a3daf4c34ae113cca6775c8b93ec2f4`, `a00861a11b18e2801bd9a9c34f67b05c8eb3300e`, `9219ff34b41c249c4aa618569fa1432503f7f122`, `2f4fd07623847ee0c087e8c9a441162cf962cbd0`, `bfb0f57fd3ee773e360103b04a3e4842280a207b`.
+
+Current validation: Windows CI runs for these pushes are pending/active; check the latest branch run before claiming success. Weighted progress remains 87/100 until an actual incomplete checklist capability is implemented and validated.
 
 Regression cases cover fingerprint invalidation, offline library precedence, partial cancellation and last-waiter cancellation. CI #1676 passed build, tests, portable package and installer; #1678 passed build/tests after cancellation work; #1679 is validating the latest serialized fingerprint-worker commit.
 
