@@ -2999,12 +2999,11 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
             Text("Nenhum arquivo recebido no PhoneBox Lite ainda.", color = Muted, fontSize = 11.sp)
         }
         files.forEach { file ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(file.name, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
@@ -3012,11 +3011,41 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                         fontSize = 9.sp
                     )
                 }
-                TextButton(onClick = {
-                    renameTarget = file
-                    renameValue = file.name
-                }) { Text("Renomear") }
-                TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        try {
+                            val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                                .createOpenIntent(context, catalog, file.name)
+                            if (intent == null) {
+                                status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                            } else {
+                                context.startActivity(Intent.createChooser(intent, "Abrir arquivo com"))
+                            }
+                        } catch (failure: Exception) {
+                            status = "Não foi possível abrir o arquivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }) { Text("Abrir") }
+                    TextButton(onClick = {
+                        try {
+                            val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                                .createShareIntent(context, catalog, file.name)
+                            if (intent == null) {
+                                status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                            } else {
+                                context.startActivity(Intent.createChooser(intent, "Compartilhar arquivo"))
+                            }
+                        } catch (failure: Exception) {
+                            status = "Não foi possível compartilhar o arquivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }) { Text("Compartilhar") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        renameTarget = file
+                        renameValue = file.name
+                    }) { Text("Renomear") }
+                    TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+                }
             }
         }
         if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
