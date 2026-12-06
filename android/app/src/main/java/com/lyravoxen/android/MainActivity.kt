@@ -122,6 +122,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private enum class Workspace(val label: String) {
     LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos"), OFFLINE_LIBRARY("Biblioteca Offline")
@@ -3091,6 +3092,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     status = ""
                                     exportProgress = 0L to file.sizeBytes
                                     val cancellation = AtomicBoolean(false)
+                                    val lastReportedPercent = AtomicInteger(-1)
                                     exportCancellation = cancellation
                                     try {
                                         val outcome = withContext(Dispatchers.IO) {
@@ -3099,9 +3101,14 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                                 destinationTree,
                                                 isCancelled = { cancellation.get() },
                                                 onProgress = { copied, total ->
-                                                    scope.launch {
-                                                        if (exportCancellation === cancellation) {
-                                                            exportProgress = copied to total
+                                                    val percent = if (total <= 0L) 100 else
+                                                        ((copied * 100L) / total).toInt().coerceIn(0, 100)
+                                                    val previous = lastReportedPercent.get()
+                                                    if (percent != previous && lastReportedPercent.compareAndSet(previous, percent)) {
+                                                        scope.launch {
+                                                            if (exportCancellation === cancellation) {
+                                                                exportProgress = copied to total
+                                                            }
                                                         }
                                                     }
                                                 }
