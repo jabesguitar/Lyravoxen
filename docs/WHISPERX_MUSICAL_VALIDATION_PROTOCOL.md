@@ -84,3 +84,8 @@ O runner em lote exige o manifesto produzido por `-OfflineVerify`; não inicia s
 O resumo também compara cada repetição com a primeira: estabilidade da sequência de palavras, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo). Isso mede repetibilidade do worker, não precisão; só a comparação com referência manual independente mede erro musical.
 
 O avaliador calcula também o drift linear assinado do erro de ponto médio ao longo do tempo (ms/min), globalmente e por seção/ocorrência/camada. O drift indica tendência de adiantar/atrasar progressivamente; não substitui mediana/P95 nem análise de mudanças locais de andamento. Com menos de duas palavras pareadas no grupo, o drift fica null.
+
+
+## Validação estrita de identidade no aceite final
+
+A execução final deve usar a opção --require-identities do evaluate_alignment.py. Nesse modo, toda palavra da referência e da previsão precisa conter section_id, occurrence_id e layer não vazios; previsão vazia também é rejeitada. Isso impede que a avaliação final produza métricas agregadas tratando refrões repetidos ou backing vocals como uma única sequência sem identidade. O modo legado permanece disponível para inspeções exploratórias, mas não deve aprovar a validação musical final.
