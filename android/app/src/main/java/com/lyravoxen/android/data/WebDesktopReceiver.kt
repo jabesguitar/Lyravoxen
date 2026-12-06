@@ -68,9 +68,10 @@ class WebDesktopReceiver(private val port: Int = 8765) {
                 start()
             }
         }
-        val boundAddress = server?.inetAddress?.hostAddress
+        val activeServer = server ?: error("Receptor indisponível")
+        val boundAddress = activeServer.inetAddress.hostAddress
             ?: error("Interface privada indisponível")
-        "http://$boundAddress:$port/#k=$token"
+        "http://$boundAddress:${activeServer.localPort}/#k=$token"
     }
 
     fun update(value: DesktopSnapshot) { snapshot = value }
