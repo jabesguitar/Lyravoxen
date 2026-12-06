@@ -415,3 +415,10 @@
 ## Retificação Run #1919 — conclusão terminal (2026-12-06)
 
 Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/success com todas as etapas, inclusive build e upload do instalador. Artifact IDs: `16005410631`, `16004816769`, `16004882335`. O CI não é validação acústica; peso oficial 92/100.
+
+## Lotes 36–40 — avaliação musical e preparo offline (2026-12-06)
+- Avaliador passa a isolar seção/ocorrência/camada e reportar erros absolutos de início/fim/ponto médio, mediana/P95 e grupos extras previstos.
+- Scripts novos `verify_model.py` e `prepare_whisperx_pt.ps1`: instalação opt-in de Python venv, PyTorch CPU, WhisperX, cache modelo pt e verificação offline.
+- Testes de regressão para refrão repetido e backing vocals; CI valida o CLI e a distribuição dos scripts, não carrega o modelo real.
+- Falha intermediária por assertion de métrica obsoleta corrigida no SHA `c775c675306ec2b6608397dc27c2e7b5a62f7ccc`; CI #1961 / `47691882283` em andamento.
+- Sem áudios reais ou teste físico; checklist permanece 92/100.
