@@ -20,3 +20,9 @@
 - Real-network mTLS remains blocked by the separate AndroidKeyStore diagnostic work; the receiver tests use an already-authenticated fake transport to isolate storage/authorization behavior.
 
 Draft stacked on PR #114; no merge, no main/Windows changes.
+
+
+## Audit correction — 2026-12-06
+- Run `47618311457` and report artifact `15974601753` were re-audited from the XML files: **334 unit +114 instrumented =448/448**, zero failures/errors/skipped. The prior text saying “448 unit +114 instrumented =562” mislabeled the combined total as the unit count; the correct category split is 334 +114.
+- APK artifact `15973864512`; app-debug.apk 17,945,985 bytes; SHA-256 `f58c7d3d23ef699fe1582c2bc502cf640584ab475966d34acf6af51bde1b8886`.
+- Receiver/browser tests use an already-authenticated fake peer; real AndroidKeyStore mTLS E2E remains a separate gate.
