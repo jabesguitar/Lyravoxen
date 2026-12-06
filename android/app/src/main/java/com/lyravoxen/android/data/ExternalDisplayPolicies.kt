@@ -112,15 +112,16 @@ internal object ExternalDisplaySessionPolicy {
         displayId: Int,
         active: Boolean,
         sessionToken: Long? = null
-    ): ExternalDisplaySessionState =
+    ): ExternalDisplaySessionState {
         val tokenMatches = if (sessionToken == null) {
             state.activeSessionToken == null
         } else {
             state.activeSessionToken == sessionToken
         }
-        if (state.activeDisplayId == displayId && tokenMatches) {
+        return if (state.activeDisplayId == displayId && tokenMatches) {
             state.copy(frameMonitoringActive = active)
         } else state
+    }
 
     fun userDismiss(state: ExternalDisplaySessionState): ExternalDisplaySessionState =
         state.copy(userDismissed = true, frameMonitoringActive = false)
