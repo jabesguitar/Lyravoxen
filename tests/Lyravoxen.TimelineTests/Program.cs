@@ -1597,6 +1597,47 @@ try
             "WhisperX evaluator rejects malformed JSON structure");
     }
 
+
+    var repeatedFixture = Path.Combine(evaluationRoot, "repeated-chorus.json");
+    var repeatedPayload = """
+    {
+      "tolerance_ms": 150,
+      "reference": [
+        { "word": "amém", "start": 1.0, "end": 1.4, "section_id": "chorus", "occurrence_id": "chorus_01", "layer": "lead" },
+        { "word": "amém", "start": 5.0, "end": 5.4, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "lead" }
+      ],
+      "predicted": [
+        { "word": "amém", "start": 5.1, "end": 5.5, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "lead" }
+      ],
+      "resources": { "cpu_percent": 25, "ram_mb": 512, "elapsed_seconds": 4 }
+    }
+    """;
+    await File.WriteAllTextAsync(repeatedFixture, repeatedPayload);
+    var repeatedStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    repeatedStart.ArgumentList.Add(pythonScript);
+    repeatedStart.ArgumentList.Add(repeatedFixture);
+    using var repeatedProcess = Process.Start(repeatedStart);
+    if (repeatedProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar o teste de refrão repetido.");
+    var repeatedOutputTask = repeatedProcess.StandardOutput.ReadToEndAsync();
+    var repeatedErrorTask = repeatedProcess.StandardError.ReadToEndAsync();
+    await repeatedProcess.WaitForExitAsync();
+    var repeatedOutput = await repeatedOutputTask;
+    var repeatedError = await repeatedErrorTask;
+    Check(repeatedProcess.ExitCode == 0 &&
+          repeatedOutput.Contains("\"matched_words\": 1", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"occurrence_id\": \"chorus_02\"", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"median_absolute_error_ms\": 100.0", StringComparison.Ordinal),
+          "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
+
 }
 finally
 {
