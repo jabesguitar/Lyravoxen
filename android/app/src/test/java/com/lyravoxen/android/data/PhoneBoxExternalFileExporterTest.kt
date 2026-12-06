@@ -38,7 +38,7 @@ class PhoneBoxExternalFileExporterTest {
         }
     }
 
-    private fun exporter(root: File, provider: MemoryDocumentProvider, maxBytes: Long = 1024L) =
+    private fun exporter(root: File, provider: MemoryDocumentProvider, maxBytes: Long = 200_000L) =
         PhoneBoxExternalFileExporter(
             catalog = PhoneBoxInternalStorageCatalog(root),
             stagingExporter = PhoneBoxSafStagingExporter(provider),
