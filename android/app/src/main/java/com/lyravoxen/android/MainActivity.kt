@@ -2918,7 +2918,7 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
             color = fg,
             fontSize = 12.sp
         )
-        Button(onClick = { refresh() }, enabled = !loading) {
+        Button(onClick = { refresh() }, enabled = !loading, modifier = Modifier.testTag("phonebox-internal-refresh")) {
             Text(if (loading) "Consultando…" else "Atualizar armazenamento")
         }
         snapshot?.let { value ->
@@ -2951,7 +2951,7 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 
 
 @Composable
-private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
+internal fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val root = remember(context) {
@@ -3005,7 +3005,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(file.name, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(file.name, modifier = Modifier.testTag("phonebox-internal-file-" + file.name), color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
                         color = Muted,
@@ -3015,8 +3015,8 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                 TextButton(onClick = {
                     renameTarget = file
                     renameValue = file.name
-                }) { Text("Renomear") }
-                TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+                }, modifier = Modifier.testTag("phonebox-internal-rename-" + file.name)) { Text("Renomear") }
+                TextButton(onClick = { deleteTarget = file }, modifier = Modifier.testTag("phonebox-internal-delete-" + file.name)) { Text("Excluir") }
             }
         }
         if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
@@ -3036,7 +3036,8 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     value = renameValue,
                     onValueChange = { renameValue = it },
                     singleLine = true,
-                    label = { Text("Novo nome") }
+                    label = { Text("Novo nome") },
+                    modifier = Modifier.testTag("phonebox-internal-rename-input")
                 )
             },
             confirmButton = {
@@ -3056,7 +3057,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                             loading = false
                         }
                     }
-                }) { Text("Salvar nome") }
+                }, modifier = Modifier.testTag("phonebox-internal-confirm-rename")) { Text("Salvar nome") }
             },
             dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancelar") } }
         )
@@ -3083,7 +3084,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                             loading = false
                         }
                     }
-                }) { Text("Excluir cópia") }
+                }, modifier = Modifier.testTag("phonebox-internal-confirm-delete")) { Text("Excluir cópia") }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") } }
         )
