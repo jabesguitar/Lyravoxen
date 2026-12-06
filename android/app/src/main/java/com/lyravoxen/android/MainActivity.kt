@@ -2706,6 +2706,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         PhoneBoxStoragePanel(fg = fg, surface = surface)
         PhoneBoxInternalFilesPanel(fg = fg, surface = surface)
         PhoneBoxPeerPairingPanel(fg = fg, surface = surface)
+        PhoneBoxTransferPanel(fg = fg, surface = surface)
         PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
