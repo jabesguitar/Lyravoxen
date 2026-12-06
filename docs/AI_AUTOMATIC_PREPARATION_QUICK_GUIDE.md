@@ -238,3 +238,12 @@ Progresso ponderado: **86% concluído; 14% restante**.
 ## Proteção da linha do tempo de palavras
 
 Cada palavra precisa ter duração positiva. Antes de validar/aplicar um perfil, a sequência deve estar em ordem e não pode ter sobreposição superior a 80 ms. Sobreposições pequenas são toleradas nas bordas dos tokens do ASR. Palavras inválidas não são descartadas silenciosamente: o perfil é recusado para revisão.
+
+## Setup WhisperX pt com automação do repositório
+
+No Windows, use `tools/whisperx-aligner/prepare_whisperx_pt.ps1`:
+- `-Install`: cria venv dedicado e instala PyTorch CPU, WhisperX e psutil;
+- `-PreparePortugueseModel`: carrega/cacheia explicitamente o alinhador pt e pode acessar a rede;
+- `-OfflineVerify`: força Hugging Face/Transformers offline e exige que o modelo já esteja em cache.
+
+O script não ativa o backend do app. Depois da verificação, configurar manualmente `%APPDATA%\Lyravoxen\whisperx-alignment.json` conforme o guia. O app mantém o perfil NeedsReview.
