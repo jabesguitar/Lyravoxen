@@ -28,7 +28,7 @@ def lcs_pairs(left, right):
             dp[i][j] = 1 + dp[i + 1][j + 1] if a[i] == b[j] else max(dp[i + 1][j], dp[i][j + 1])
     pairs, i, j = [], 0, 0
     while i < rows and j < cols:
-        if a[i] == b[j]:
+        if a[i] and a[i] == b[j]:
             pairs.append((i, j))
             i += 1
             j += 1
@@ -37,6 +37,80 @@ def lcs_pairs(left, right):
         else:
             j += 1
     return pairs
+
+
+def resolve_manifest_file(base_directory, relative_value, label):
+    candidate = Path(str(relative_value)).expanduser()
+    if candidate.is_absolute():
+        raise ValueError(f"{label} must be a relative path inside the manifest directory")
+    base = Path(base_directory).resolve()
+    resolved = (base / candidate).resolve()
+    try:
+        resolved.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"{label} escapes the manifest directory") from exc
+    return resolved
+
+
+def register_unique_audio_hash(seen_hashes, digest, case_id):
+    previous = seen_hashes.get(digest)
+    if previous is not None:
+        raise ValueError(f"{case_id}: audio content duplicates case {previous}; use three distinct recordings")
+    seen_hashes[digest] = case_id
+
+
+def validate_worker_response(response, case_id, run_index):
+    prefix = f"{case_id} run {run_index}"
+    if not isinstance(response, dict):
+        raise ValueError(f"{prefix}: worker response must be a JSON object")
+    if response.get("status") != "ok" or response.get("protocol_version") != 1:
+        raise ValueError(f"{prefix}: worker returned invalid protocol response")
+    if response.get("engine") != "whisperx" or response.get("language_code") != "pt":
+        raise ValueError(f"{prefix}: worker must identify WhisperX and language pt")
+    if response.get("alignment_model") != "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese":
+        raise ValueError(f"{prefix}: worker returned an unexpected Portuguese alignment model")
+    try:
+        duration = float(response.get("duration_seconds"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{prefix}: duration_seconds must be numeric") from exc
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError(f"{prefix}: duration_seconds must be finite and positive")
+    words = response.get("words")
+    if not isinstance(words, list) or len(words) < 2:
+        raise ValueError(f"{prefix}: worker must return at least two aligned words")
+    previous_start = -1.0
+    for index, item in enumerate(words):
+        if not isinstance(item, dict) or not isinstance(item.get("word"), str) or not item["word"].strip():
+            raise ValueError(f"{prefix}: words[{index}] must contain a non-empty word")
+        try:
+            start, end = float(item.get("start")), float(item.get("end"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{prefix}: words[{index}] has non-numeric timing") from exc
+        if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start or end > duration + 0.05:
+            raise ValueError(f"{prefix}: words[{index}] has an invalid interval")
+        if start < previous_start:
+            raise ValueError(f"{prefix}: worker words are not ordered by start time")
+        previous_start = start
+        if item.get("score") is not None:
+            try:
+                score = float(item["score"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{prefix}: words[{index}].score must be numeric") from exc
+            if not math.isfinite(score) or score < 0 or score > 1:
+                raise ValueError(f"{prefix}: words[{index}].score must be between zero and one")
+    resources = response.get("resources", {})
+    if not isinstance(resources, dict):
+        raise ValueError(f"{prefix}: resources must be an object")
+    for field in ("cpu_percent", "ram_mb", "elapsed_seconds"):
+        value = resources.get(field)
+        if value is not None:
+            try:
+                number = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{prefix}: resources.{field} must be numeric") from exc
+            if not math.isfinite(number) or number < 0:
+                raise ValueError(f"{prefix}: resources.{field} must be finite and non-negative")
+    return duration, words
 
 
 def percentile(values, quantile):
@@ -126,6 +200,7 @@ def main():
         results = []
         repeatability = []
         seen = set()
+        seen_audio_hashes = {}
         for case in manifest["cases"]:
             if not isinstance(case, dict):
                 raise ValueError("each case must be an object")
@@ -133,8 +208,8 @@ def main():
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", case_id) or case_id in seen:
                 raise ValueError(f"invalid or duplicate case id: {case_id!r}")
             seen.add(case_id)
-            audio = (manifest_path.parent / str(case.get("audio", ""))).resolve()
-            lyrics_file = (manifest_path.parent / str(case.get("lyrics_file", ""))).resolve()
+            audio = resolve_manifest_file(manifest_path.parent, case.get("audio", ""), f"{case_id} audio")
+            lyrics_file = resolve_manifest_file(manifest_path.parent, case.get("lyrics_file", ""), f"{case_id} lyrics_file")
             if not audio.is_file() or not lyrics_file.is_file():
                 raise ValueError(f"{case_id}: audio and lyrics_file must exist relative to manifest")
             lyrics_bytes = lyrics_file.read_bytes()
@@ -143,6 +218,7 @@ def main():
             if not lyrics:
                 raise ValueError(f"{case_id}: lyrics file is empty")
             audio_sha256 = sha256_file(audio)
+            register_unique_audio_hash(seen_audio_hashes, audio_sha256, case_id)
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
             case_responses = []
@@ -168,8 +244,10 @@ def main():
                         f"{completed.stderr[-2000:]} {completed.stdout[-1000:]}"
                     )
                 response = json.loads(completed.stdout)
-                if response.get("status") != "ok" or response.get("protocol_version") != 1:
-                    raise RuntimeError(f"{case_id} run {run_index}: worker returned invalid protocol response")
+                try:
+                    validate_worker_response(response, case_id, run_index)
+                except ValueError as exc:
+                    raise RuntimeError(str(exc)) from exc
                 case_responses.append(response)
                 run_dir = case_dir / f"run_{run_index:02d}"
                 run_dir.mkdir(parents=True, exist_ok=True)
