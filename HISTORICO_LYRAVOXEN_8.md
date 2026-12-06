@@ -392,3 +392,11 @@
 - Atualizado o arquivo de testes diretamente no HEAD atual, commit `5385db378c033bd4ca79472ead1b321d9576ed20`: import Diagnostics e todas as chamadas de script com variável `pythonScript` correta.
 - Run #1919 / `47690435999` foi aberto para o SHA exato corrigido. Aguardar build, suite e installer.
 - Nenhuma precisão musical medida, sem aumento de checklist (92/100).
+
+
+## Run #1919 — build e testes do HEAD corrigido (2026-12-06)
+
+- Run ID `47690435999`, SHA `5385db378c033bd4ca79472ead1b321d9576ed20`.
+- Build, Test cue timeline, ZIP portátil e uploads do app e ZIP passaram; Inno Setup foi instalado com sucesso. Build/Upload do instalador ainda em andamento na última consulta.
+- Artefatos: app Windows x64 ID `16005410631`; ZIP portátil ID `16004816769`.
+- Testes sintéticos apenas. Sem WhisperX real/áudio pt-BR e sem aumento do 92/100.
