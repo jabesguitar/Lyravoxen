@@ -179,7 +179,7 @@ internal sealed class AiPreparationCoordinator
                 : candidates.Where(profile =>
                     (string.Equals(profile.ArrangementSignature, video.ArrangementHash, StringComparison.Ordinal) ||
                      LocalAudioFingerprintService.CompareArrangementFeatures(
-                         profile.ArrangementSignature, video.ArrangementFeatures) >= 0.82) &&
+                         profile.ArrangementSignature, video.ArrangementFeatures) >= 0.75) &&
                     !string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal))
                     .ToArray();
             var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
