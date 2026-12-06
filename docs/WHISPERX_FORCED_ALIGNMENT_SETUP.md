@@ -80,3 +80,7 @@ The repository now provides `tools/whisperx-aligner/prepare_whisperx_pt.ps1` and
 ```
 
 The script is opt-in: without switches it only diagnoses prerequisites. It does not enable the app backend or change the app configuration. Confirm FFmpeg is installed and on PATH. Review model license/terms and available disk space before preparation. A successful offline check proves the cached model can load without network access; it does not prove alignment accuracy on singing.
+
+## Telemetria de execução do worker
+
+O worker local agora devolve `resources.cpu_percent`, `resources.ram_mb` e `resources.elapsed_seconds`. CPU é estimativa média do tempo de CPU do processo dividido pelo tempo decorrido; RAM é RSS observado após alinhamento (não pico de memória). `psutil` é instalado pelo script de preparação; se a telemetria de CPU/RAM não estiver disponível, esses campos permanecem null e não devem ser tratados como zero. O cliente C# preserva os três campos em `WhisperXAlignmentResult.Resources` e rejeita valores negativos/não finitos.
