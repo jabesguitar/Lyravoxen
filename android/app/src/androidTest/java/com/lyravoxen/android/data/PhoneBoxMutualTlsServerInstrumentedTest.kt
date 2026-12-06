@@ -65,7 +65,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val provider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
             val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
             val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
-            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint)
+            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded)
             val clientFactory = provider.createPinnedSocketFactory(clientAlias, serverIdentity.fingerprint)
 
             val host = privateIpv4()
