@@ -1137,3 +1137,7 @@ Run #47551640067 SUCCESS no HEAD c4896501dc31ddde515871a852c3291b59e9a819: 191 u
 - PR89 run 47599167384, PR90 run 47598725015 e PR91 run 47599296994 falharam na instrumentação pelo mesmo teste E2E mTLS: `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive`, `SSLHandshakeException: connection closed`/EOF. Compilação principal e AndroidTest concluíram; APK foi skipped. Causa TLS exata ainda não isolada. Próxima ação: diagnóstico seguro do handshake server/client; não remover pinning, mutual auth, teste ou fail-closed.
 - A métrica global permanece **62,25%**. Não há pesos funcionais pré-registrados identificados para as novas trilhas DeX/PhoneBox neste ledger. PRs, branches, commits, testes técnicos e hardening sem peso não alteram o percentual. 90% só poderá ser declarado após mapear entregas a pesos oficiais e cumprir gates/homologação.
 - Homologação física HDMI/USB-C, teclado/mouse, áudio, SAF e rede mTLS real segue pendente.
+
+### Auditoria adicional PR88 — 06/12/2026
+
+PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. XMLs conferidos diretamente: 302 unitários +109 instrumentados API35 =411/411, zero failures/errors/skipped. APK artifact 15966141857; APK interno 17.863.246 bytes; SHA-256 calculado: `b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc`. Evidência técnica de integração, sem peso funcional pré-registrado; **não altera 62,25%**. PR92 segue com runs ativos e PR89/90/91 com falha mTLS; homologação física pendente.
