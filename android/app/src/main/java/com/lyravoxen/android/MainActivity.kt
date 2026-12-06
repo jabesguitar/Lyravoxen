@@ -2976,7 +2976,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     var exportingName by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
-        if (loading) return
+        if (loading || exportingName != null) return
         scope.launch {
             loading = true
             try {
@@ -3000,7 +3000,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
             fontSize = 12.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { refresh() }, enabled = !loading) {
+            Button(onClick = { refresh() }, enabled = !loading && exportingName == null) {
                 Text(if (loading) "Atualizando…" else "Atualizar arquivos")
             }
             Text(files.size.toString() + " arquivo(s)", color = Muted, fontSize = 10.sp)
@@ -3022,7 +3022,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
+                    TextButton(enabled = exportingName == null, onClick = {
                         try {
                             val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
                                 .createOpenIntent(context, catalog, file.name)
@@ -3104,11 +3104,11 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                             }
                         }
                     ) { Text(if (exportingName == file.name) "Exportando…" else "Exportar SD/USB") }
-                    TextButton(onClick = {
+                    TextButton(enabled = exportingName == null, onClick = {
                         renameTarget = file
                         renameValue = file.name
                     }) { Text("Renomear") }
-                    TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+                    TextButton(enabled = exportingName == null, onClick = { deleteTarget = file }) { Text("Excluir") }
                 }
             }
         }
