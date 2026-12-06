@@ -1,14 +1,15 @@
 package com.lyravoxen.android.data
 
+import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
-import java.io.InputStream
 import java.security.MessageDigest
 
 internal sealed class PhoneBoxTransferSendOutcome {
     data class Delivered(val bytesSent: Long, val protocol: String) : PhoneBoxTransferSendOutcome()
     data class Rejected(val reason: String) : PhoneBoxTransferSendOutcome()
     data class SourceIncomplete(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
-    data class SourceTooLong(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
+    data class SourceLengthMismatch(val actualBytes: Long, val expectedBytes: Long) : PhoneBoxTransferSendOutcome()
     data class IntegrityMismatch(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
     data class Cancelled(val bytesSent: Long) : PhoneBoxTransferSendOutcome()
     data class Failed(val reason: String) : PhoneBoxTransferSendOutcome()
@@ -16,8 +17,8 @@ internal sealed class PhoneBoxTransferSendOutcome {
 
 /**
  * Sends one bounded manifest + payload over an already pinned mutual-TLS client connection.
- * "Delivered" requires a matching receiver receipt; writing bytes to the socket alone is not success.
- * The caller owns the source stream. The peer session is always closed by this sender.
+ * The file is size/hash preflighted before opening the network connection. "Delivered" requires
+ * a matching receiver receipt; writing bytes to the socket alone is not success.
  */
 internal class PhoneBoxTransferSender(
     private val connector: PhoneBoxPeerConnector,
@@ -32,7 +33,7 @@ internal class PhoneBoxTransferSender(
         expectedPeerFingerprint: String?,
         userConsented: Boolean,
         manifest: PhoneBoxTransferManifest,
-        source: InputStream,
+        sourceFile: File,
         maxBytes: Long,
         isCancelled: () -> Boolean = { false },
         onProgress: (sentBytes: Long, expectedBytes: Long) -> Unit = { _, _ -> }
@@ -46,6 +47,24 @@ internal class PhoneBoxTransferSender(
         }
         if (expectedPeerFingerprint.isNullOrBlank()) {
             return PhoneBoxTransferSendOutcome.Rejected("PEER_PIN_REQUIRED")
+        }
+        if (!sourceFile.isFile || !sourceFile.canRead()) {
+            return PhoneBoxTransferSendOutcome.Rejected("SOURCE_UNREADABLE")
+        }
+        val actualBytes = sourceFile.length()
+        if (actualBytes != manifest.expectedBytes) {
+            return PhoneBoxTransferSendOutcome.SourceLengthMismatch(actualBytes, manifest.expectedBytes)
+        }
+        if (actualBytes > maxBytes) return PhoneBoxTransferSendOutcome.Rejected("TRANSFER_SIZE_LIMIT")
+
+        val expectedDigest = manifest.expectedSha256.replace(":", "").trim().lowercase()
+        val preflightDigest = try {
+            digestFile(sourceFile, maxBytes)
+        } catch (error: Exception) {
+            return PhoneBoxTransferSendOutcome.Failed(error.message?.take(180) ?: error.javaClass.simpleName)
+        }
+        if (!preflightDigest.equals(expectedDigest, ignoreCase = true)) {
+            return PhoneBoxTransferSendOutcome.IntegrityMismatch(0L)
         }
 
         var connection: PhoneBoxAuthenticatedPeerSession? = null
@@ -66,25 +85,25 @@ internal class PhoneBoxTransferSender(
             PhoneBoxTransferManifestCodec.encode(manifest, connected.output)
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(bufferSize)
-            while (sent < manifest.expectedBytes) {
-                if (isCancelled()) return PhoneBoxTransferSendOutcome.Cancelled(sent)
-                val requested = minOf(buffer.size.toLong(), manifest.expectedBytes - sent).toInt()
-                val count = source.read(buffer, 0, requested)
-                if (count < 0) return PhoneBoxTransferSendOutcome.SourceIncomplete(sent)
-                if (count == 0) throw IOException("PhoneBox source stream made no progress")
-                digest.update(buffer, 0, count)
-                connected.output.write(buffer, 0, count)
-                sent += count
-                onProgress(sent, manifest.expectedBytes)
+            FileInputStream(sourceFile).use { source ->
+                while (sent < manifest.expectedBytes) {
+                    if (isCancelled()) return PhoneBoxTransferSendOutcome.Cancelled(sent)
+                    val requested = minOf(buffer.size.toLong(), manifest.expectedBytes - sent).toInt()
+                    val count = source.read(buffer, 0, requested)
+                    if (count < 0) return PhoneBoxTransferSendOutcome.SourceIncomplete(sent)
+                    if (count == 0) throw IOException("PhoneBox source file made no progress")
+                    digest.update(buffer, 0, count)
+                    connected.output.write(buffer, 0, count)
+                    sent += count
+                    onProgress(sent, manifest.expectedBytes)
+                }
             }
-            if (source.read() >= 0) return PhoneBoxTransferSendOutcome.SourceTooLong(sent)
             connected.output.flush()
 
             val localDigest = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-            val expectedDigest = manifest.expectedSha256.replace(":", "").trim()
             val localIntegrityValid = MessageDigest.isEqual(
-                localDigest.lowercase().toByteArray(Charsets.US_ASCII),
-                expectedDigest.lowercase().toByteArray(Charsets.US_ASCII)
+                localDigest.toByteArray(Charsets.US_ASCII),
+                expectedDigest.toByteArray(Charsets.US_ASCII)
             )
             val receipt = PhoneBoxTransferReceiptCodec.decode(connected.input, manifest.transferId)
             when {
@@ -97,5 +116,23 @@ internal class PhoneBoxTransferSender(
         } finally {
             runCatching { connection?.close() }
         }
+    }
+
+    private fun digestFile(file: File, maxBytes: Long): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(bufferSize)
+        var total = 0L
+        FileInputStream(file).use { input ->
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count == 0) throw IOException("PhoneBox source file made no progress")
+                total += count
+                if (total > maxBytes) throw IOException("PhoneBox source exceeds configured transfer limit")
+                digest.update(buffer, 0, count)
+            }
+        }
+        if (total != file.length()) throw IOException("PhoneBox source changed during preflight")
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 }
