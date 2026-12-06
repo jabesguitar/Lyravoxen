@@ -179,7 +179,7 @@ Prévia da letra:
 
         LyricsPreview preview;
         if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved) preview = saved;
-        else if (track.Length == 0) preview = await LyricsPreviewService.CheckAsync(videoId, _library, force: true);
+        else if (track.Length == 0) preview = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack);
         else preview = await LyricsPreviewService.SearchByNamesAsync(track, artist);
 
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId || token != _nextLyricsToken)
