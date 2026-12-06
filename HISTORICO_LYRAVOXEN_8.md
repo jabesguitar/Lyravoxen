@@ -495,3 +495,6 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Fix commit `801853ab059d848566e6ed19fc91817964143f27`.
 - Run #2128 / `47694615848` iniciado para confirmar.
 - Nenhum áudio real; 92/100.
+
+## CI #2128 — drift por grupo aprovado
+Run `47694615848` Build/Test cue timeline success; grupo só previsto agora gera métricas vazias/null sem KeyError. App artifact `16006233132`, ZIP `16006447318`; installer em preparação. #2135 valida batch runner atualizado.
