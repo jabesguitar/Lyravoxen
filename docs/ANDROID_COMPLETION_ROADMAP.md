@@ -2331,3 +2331,38 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 ## PR119 — integração taskbar pointer/focus + owner-token
 - PR draft #119, branch `feature/android-dex-shell3g-owner-token-integration`, base PR118. Portou o conjunto instrumentado PR116 para a base owner-token PR118, sem alteração de produção.
 - Run `47652449363` IN_PROGRESS; compile passou e instrumentação secundária em execução. Aguardar XML/APK.
+
+
+## ATUALIZAÇÃO DE GATES — 06/12/2026 — mTLS confirmado; integração DeX aprovada; compatibilidade/API23 e UI em validação
+
+### PR89 PhoneBox mTLS — gate corrigido integralmente verde
+- Run `47652340756` SUCCESS no corrected head `7eace5bd23850165f9bfbf2f6d2840dc2d38bac4`: 302 unit +112 instrumented = **414/414**, zero failures/errors/skipped.
+- XML confirma PASS para `PhoneBoxAndroidKeyStoreIdentityInstrumentedTest.identityIsGeneratedReusedAndPrivateKeyIsNotExportable` e `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` no mesmo run. KeyInfo DIGEST_NONE/SHA256, assinatura NONEwithECDSA e mTLS pinado + SAF receive E2E passaram.
+- APK artifact `15989156306`; app-debug.apk 17,863,255 bytes; SHA-256 `613e22fda0d6d3ab6376ef3f470666077665f07905d88d85a1ae5d89e93d316e`.
+- Run adicional `47652204181` também SUCCESS; artifacts `15989206794` (APK) e `15989037768` (reports). Docs-head run `47653193202` IN_PROGRESS após documentação. Alias v2 requer novo pareamento para peers com fingerprint v1.
+
+### PR119 DeX taskbar + owner-token integration — PASS
+- Run `47652449363` SUCCESS: 246 unit +110 instrumented = **356/356**, zero failures/errors/skipped.
+- `DesktopTaskbarInstrumentedTest` 8/8 PASS: primary pointer click, secondary pointer click sem ativar workspace, menu contextual callback exatamente uma vez, keyboard activation, focus gain/loss e compatibilidade de lambda.
+- APK artifact `15989705219`; app-debug.apk 17,830,480 bytes; SHA-256 `56b2a6a6c8d71b3532a4722df5da7f8b4ad3e7ca59f4a47f67f6d930131ba181`.
+- PR119 draft/unmerged; QA física HDMI/USB-C e display hotplug ainda pendente.
+
+### PR121 API23 — correção do ambiente de emulador
+- Primeiro run `47652868460`: compile e unitários SUCCESS; falhou antes da instrumentação porque AVD manager não reconheceu perfil `nexus_5` (não há esse device id no runner SDK). Não é falha mTLS.
+- Workflow atualizado para profile `pixel_2`, mantendo imagem Android 6/API23 Google APIs x86_64. Novo run `47653330187` IN_PROGRESS; aguardar teste KeyStore + mTLS E2E.
+
+### PR120 PhoneBox export progress/cancel — correções de compile em andamento
+- Feature: percentagem/bytes, botão Cancelar cooperativo via AtomicBoolean, throttle para no máximo ~101 atualizações UI por transferência; preserva SHA-256, arquivo interno e cancelamento de preflight/stream. Ações concorrentes ficam desabilitadas durante export.
+- Run `47652663934` falhou porque inserção do helper deslocou @Composable; run `47652922454` falhou porque o helper ficou com anotação duplicada; run `47652939074` falhou por indisponibilidade transitória do plugin AGP 9.1.1 (não chegou a compilar). Correções feitas em commits `b41a6a468bee0bd7a39303083bfdf5fc242fa358` e `29b19464e7adbda5d92029b9130c90e2ddca52a5`; run `47653356798` IN_PROGRESS para validar o código com as duas anotações corrigidas.
+- Não aceitar PR120 até unitários, novos instrumentados de progress/cancel, APK e XMLs passarem.
+
+### Runs paralelos ativos
+- PR117 docs descendant `47652352381`: compilação passou; instrumentação em andamento.
+- PR118 retry após falha transitória de resolução AGP `47652345241`: compilação passou; instrumentação em andamento.
+- PR119 docs descendant criado após gate verde; aguardar apenas se necessário, sem invalidar run de código `47652449363`.
+- PR89 docs descendant `47653193202`: aguardando finalização; o gate de código/teste corrigido já passou em #47652340756.
+
+### Métrica e segurança
+- Global oficial continua **62,25%**; diferença até 90% =27,75 p.p. Não há peso funcional novo pré-registrado para estes lotes. CI, APK e hardening não alteram métrica automaticamente.
+- Nenhuma PR mesclada; main e Windows/PC intactos. PRs permanecem draft até revisão e aceite explícitos.
+- Segurança mTLS preservada: sem trust-all, sem cleartext, sem downgrade, sem chave exportável e sem remover testes.
