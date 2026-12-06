@@ -1060,6 +1060,22 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Informe o título da música. O intérprete pode ficar em branco; nesse caso a busca será feita pelo título e você confirmará a versão encontrada.", "Buscar letra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (_aiPreparationMode == AiPreparationMode.Offline)
+        {
+            var local = LyricsPreviewService.SearchLocalByNames(track, artist, _library);
+            LinkLyricsStatusText.Text = local.Headline;
+            if (local.Availability == LyricsAvailability.Library)
+            {
+                ManualLyricsBox.Text = local.PlainText;
+                StatusText.Text = "Letra local carregada no editor, sem usar internet.";
+            }
+            else
+            {
+                StatusText.Text = "Modo Offline: não há letra correspondente na biblioteca local. Nenhuma chamada de rede foi feita.";
+            }
+            return;
+        }
+
         await TryLoadAutomaticLyricsAsync(track, artist);
     }
 
