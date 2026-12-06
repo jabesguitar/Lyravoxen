@@ -147,3 +147,6 @@ O registro provisório de que o instalador ainda estava em execução está supe
 - Teste de persistência salva e recarrega perfil com CPU/RSS/duração e compara valores.
 - CI #1988 / Run `47692337700` valida esse teste; aguardar conclusão. Outros runs anteriores validaram camadas parciais: #1969 passou avaliador occurrence-aware; #1973/#1974 passaram Build/Test com telemetria C# antes do teste final de persistência.
 - Sem gravações reais, a checklist permanece 92/100.
+
+## CI #1988 terminal
+Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`. Artefatos: app `16004858215`, ZIP `16004703680`, instalador `16005222717`. Testes incluem persistência de métricas CPU/RAM/duração no perfil. Código posterior do conversor CSV ainda aguarda CI #2003+. Pontuação oficial segue 92/100.
