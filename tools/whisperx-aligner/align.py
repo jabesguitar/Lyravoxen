@@ -124,6 +124,7 @@ def main():
             "status": "ok",
             "engine": "whisperx",
             "language_code": language,
+            "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
             "duration_seconds": duration,
             "resources": resources,
             "words": words,
