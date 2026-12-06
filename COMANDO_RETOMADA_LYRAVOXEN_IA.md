@@ -101,3 +101,11 @@ Ao final da próxima conversa, atualizar novamente os arquivos de continuidade e
 ---
 
 FIM DO COMANDO.
+
+
+## Atualização de estado para a próxima retomada
+
+- Lote 31 criou protocolo de validação musical, CLI avaliador e README de fixtures privadas.
+- Lote 32 endureceu validação de JSON/timestamps/tolerâncias.
+- Lote 33 integrou avaliador à suíte TimelineTests. CI #1919 / Run `47690435999`, SHA `5385db378c033bd4ca79472ead1b321d9576ed20`: Build e Test cue timeline success, ZIP portátil success, app x64 artifact `16005410631`, ZIP artifact `16004816769`; Inno Setup success e instalador pendente de conclusão na última consulta.
+- Checklist permanece 92/100, nenhum progresso musical falso. Próximo passo real: preparar modelo local `pt` com WhisperX, pelo menos três gravações autorizadas e referência manual independente. Depois, aceite físico no Windows/Holyrics.
