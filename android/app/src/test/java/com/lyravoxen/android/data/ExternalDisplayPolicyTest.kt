@@ -174,4 +174,19 @@ class ExternalDisplaySessionPolicyTest {
         assertNull(reconnect.activeDisplayId)
     }
 
+
+    @Test fun newDisplayHandoffSurvivesLateCloseFromPreviousDisplay() {
+        val first = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 51)
+        val migrating = ExternalDisplaySessionPolicy.requestLaunch(first, 52)
+        assertEquals(51, migrating.activeDisplayId)
+        assertEquals(52, migrating.pendingDisplayId)
+
+        val switched = ExternalDisplaySessionPolicy.activityOpened(migrating, 52)
+        assertEquals(52, switched.activeDisplayId)
+        assertNull(switched.pendingDisplayId)
+
+        val lateClose = ExternalDisplaySessionPolicy.activityClosed(switched, 51)
+        assertEquals(switched, lateClose)
+    }
+
 }
