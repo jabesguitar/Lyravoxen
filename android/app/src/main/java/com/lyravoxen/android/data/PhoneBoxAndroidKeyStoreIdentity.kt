@@ -62,8 +62,11 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
         keyManagerFactory.init(keyStore, null)
 
         val context = SSLContext.getInstance("TLS")
+        // Pin the local client alias explicitly. The server's pin-only trust manager exposes
+        // no public CA issuers, so the platform key manager may otherwise omit the client
+        // certificate from the TLS Certificate message and the mutual-auth handshake is closed.
         context.init(
-            keyManagerFactory.keyManagers,
+            pinnedKeyManagers(keyManagerFactory.keyManagers, alias),
             arrayOf(PhoneBoxPinnedTrustManager(normalizedPin)),
             SecureRandom()
         )
