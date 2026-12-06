@@ -1461,6 +1461,58 @@ public partial class MainWindow : Window
         }));
     }
 
+
+    private async void ValidateSyncProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentVideo is null || string.IsNullOrWhiteSpace(_currentVideo.LocalPath))
+        {
+            SyncProfileReviewText.Text = "A validação automática segura exige um arquivo de áudio local.";
+            return;
+        }
+
+        try
+        {
+            var previousHash = _currentVideo.AudioContentHash;
+            var fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(_currentVideo);
+            if (!string.Equals(previousHash, fingerprint, StringComparison.Ordinal))
+                SaveLibrary();
+
+            var compositionKey = SyncProfileStore.BuildCompositionKey(
+                MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
+            var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
+            var candidates = await SyncProfileStore.FindCandidatesAsync(
+                SyncProfileStore.DefaultDirectory, compositionKey);
+            var draft = candidates.FirstOrDefault(profile =>
+                profile.Status == SyncProfileStatus.NeedsReview &&
+                string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal) &&
+                string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal));
+
+            if (draft is null)
+            {
+                SyncProfileReviewText.Text = "Nenhum rascunho corresponde exatamente ao áudio local e à letra atual.";
+                return;
+            }
+
+            if (!SyncProfileStore.TryValidateDraft(
+                draft, compositionKey, fingerprint, lyricsRevision, 0.90, out var reason))
+            {
+                SyncProfileReviewText.Text = reason;
+                return;
+            }
+
+            await SyncProfileStore.SaveAsync(draft);
+            _activeWordCues = draft.Words.ToList();
+            SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, confiança {draft.Confidence:P0}.";
+            PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil de sincronização revisado e validado pelo operador.");
+            if (_isLocalAudioPlaying) ProcessAudioCue();
+        }
+        catch (Exception ex)
+        {
+            SyncProfileReviewText.Text = "Não foi possível validar o perfil: " + ex.Message;
+            AppLog.Error("[IA word cues] Falha na validação manual do perfil.", ex);
+        }
+    }
+
     private async Task StopAutoRecognitionAsync(bool savePartial)
     {
         _automaticLyricsActive = false;

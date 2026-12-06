@@ -125,6 +125,57 @@ public static class SyncProfileStore
             .FirstOrDefault();
     }
 
+    public static bool TryValidateDraft(
+        SyncProfile profile, string expectedCompositionKey, string expectedArrangementFingerprint,
+        string expectedLyricsRevision, double minimumConfidence, out string reason)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.Status != SyncProfileStatus.NeedsReview)
+        {
+            reason = "Somente rascunhos NeedsReview podem ser aprovados.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(expectedCompositionKey) ||
+            !string.Equals(BuildCompositionKey(profile.CompositionKey, ""), BuildCompositionKey(expectedCompositionKey, ""),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            reason = "A composição não corresponde à música atual.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(expectedArrangementFingerprint) ||
+            !string.Equals(profile.ArrangementFingerprint, expectedArrangementFingerprint, StringComparison.Ordinal))
+        {
+            reason = "O fingerprint exato do áudio não corresponde.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(expectedLyricsRevision) ||
+            !string.Equals(profile.LyricsRevision, expectedLyricsRevision, StringComparison.Ordinal))
+        {
+            reason = "A revisão da letra mudou; gere um novo rascunho.";
+            return false;
+        }
+        if (!double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
+        {
+            reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
+            return false;
+        }
+        profile.Words = (profile.Words ?? new List<WordCue>())
+            .Where(word => word is not null && word.IsValid)
+            .OrderBy(word => word.StartSeconds)
+            .ToList();
+        if (profile.Words.Count == 0)
+        {
+            reason = "O rascunho não contém tempos de palavra válidos.";
+            return false;
+        }
+
+        profile.Status = SyncProfileStatus.Validated;
+        profile.ReferenceDescription = (profile.ReferenceDescription + " | Validado manualmente pelo operador").Trim();
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+        reason = "Perfil validado com composição, áudio, letra e confiança correspondentes.";
+        return true;
+    }
+
     public static Task SaveAsync(SyncProfile profile, CancellationToken cancellationToken = default) =>
         SaveAsync(DefaultDirectory, profile, cancellationToken);
 

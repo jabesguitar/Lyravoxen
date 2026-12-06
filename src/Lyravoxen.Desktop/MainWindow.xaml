@@ -272,12 +272,14 @@
    </StackPanel>
    <TextBox x:Name="ManualLyricsBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontSize="15" Padding="14" VerticalContentAlignment="Top" ToolTip="Letra completa: mantenha cada frase em uma linha. As estrofes em branco podem separar partes da música."/>
    <Grid Grid.Row="2" Margin="0,10,0,0">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Button Grid.Column="0" Content="Salvar e sincronizar" Click="SaveFullLyrics_Click" Background="#176E68" Height="42" FontSize="14" Padding="18,8"/>
     <Button x:Name="AutoRecognitionButton" Grid.Column="1" Content="Iniciar reconhecimento automático" Click="ToggleAutoRecognition_Click" Background="#176E68" Height="42" FontSize="14" Padding="18,8"/>
-    <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+    <Button Grid.Column="2" Content="Validar perfil revisado" Click="ValidateSyncProfile_Click" Background="#315C78" Height="42" FontSize="13" Padding="12,8" ToolTip="Aprova apenas um rascunho com áudio local, letra e confiança exatos."/>
+    <StackPanel Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center">
      <TextBlock x:Name="ManualSyncProgressText" Text="Cole a letra e clique em Salvar e sincronizar." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" FontSize="12"/>
      <TextBlock x:Name="ManualCurrentLineText" Text="Aguardando o reconhecimento da música..." Foreground="#F2F6F8" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0"/>
+     <TextBlock x:Name="SyncProfileReviewText" Text="Rascunhos novos precisam de revisão antes de serem reutilizados." Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,3,0,0"/>
     </StackPanel>
    </Grid>
    <Border Grid.Row="3" Background="{StaticResource Panel}" CornerRadius="10" Padding="12,10" Margin="0,10,0,0">
