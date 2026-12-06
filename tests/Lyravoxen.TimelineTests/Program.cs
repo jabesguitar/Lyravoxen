@@ -710,10 +710,9 @@ try
         writer.Flush();
     }
 
-    static void WriteTestChordProgression(string path, double[][] chords)
+    static void WriteTestChordProgression(string path, double[][] chords, int secondsPerChord = 6)
     {
         const int sampleRate = 16000;
-        const int secondsPerChord = 6;
         var samples = new byte[sampleRate * secondsPerChord * chords.Length * 2];
         using var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(sampleRate, 16, 1));
         var totalFrames = sampleRate * secondsPerChord * chords.Length;
@@ -765,6 +764,7 @@ try
     var progressionCToF = Path.Combine(fingerprintRoot, "progression-c-f.wav");
     var progressionGToC = Path.Combine(fingerprintRoot, "progression-g-c.wav");
     var progressionFToC = Path.Combine(fingerprintRoot, "progression-f-c.wav");
+    var progressionCToFSlow = Path.Combine(fingerprintRoot, "progression-c-f-slow.wav");
     WriteTestChordProgression(progressionCToF, new[]
     {
         new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
@@ -777,13 +777,20 @@ try
     {
         new[] { 349.23, 440.00, 523.25 }, new[] { 261.63, 329.63, 392.00 }
     });
+    WriteTestChordProgression(progressionCToFSlow, new[]
+    {
+        new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
+    }, secondsPerChord: 7);
     var sequenceOriginal = await LocalAudioFingerprintService.CreateAsync(progressionCToF);
     var sequenceTransposed = await LocalAudioFingerprintService.CreateAsync(progressionGToC);
     var sequenceReversed = await LocalAudioFingerprintService.CreateAsync(progressionFToC);
+    var sequenceSlower = await LocalAudioFingerprintService.CreateAsync(progressionCToFSlow);
     Check(sequenceOriginal.ArrangementHash == sequenceTransposed.ArrangementHash,
         "fingerprint temporal: mantém assinatura ao transpor progressão harmônica");
     Check(sequenceOriginal.ArrangementHash != sequenceReversed.ArrangementHash,
         "fingerprint temporal: distingue ordem diferente de acordes");
+    Check(sequenceOriginal.ArrangementHash == sequenceSlower.ArrangementHash,
+        "fingerprint temporal: tolera mudança uniforme de andamento/duração");
     Check(!string.IsNullOrWhiteSpace(chromaCMajor.ArrangementHash) &&
           chromaCMajor.ArrangementHash == chromaGMajor.ArrangementHash,
           "fingerprint de arranjo: reconhece perfil harmônico equivalente transposto");
