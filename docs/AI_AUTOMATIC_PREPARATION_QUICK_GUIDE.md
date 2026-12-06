@@ -164,3 +164,9 @@ A interface agora pode mostrar a consulta de perfil, a busca de letra, o alinham
 
 
 **Correção do percentual:** a checklist anterior somava 108 pontos. O valor de 82% foi substituído pelo cálculo corrigido: **76% implementado e 24% restante**, com pesos que somam exatamente 100.
+
+## Revisão segura e destaque de palavras
+
+O rascunho de sincronização por palavra pode ser aprovado na aba de sincronização manual. A aprovação mostra uma amostra temporizada e exige áudio local exato, composição, revisão de letra, confiança mínima de 90% e confirmação do operador. Sem qualquer requisito, o perfil permanece NeedsReview.
+
+Depois de Validado, o mesmo arquivo local pode reaproveitar os tempos e destacar a palavra ativa na projeção local, inclusive após pause e seek. O Holyrics continua recebendo sincronização por frases.

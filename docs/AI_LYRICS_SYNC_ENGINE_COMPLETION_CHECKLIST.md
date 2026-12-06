@@ -11,46 +11,55 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Shared coordinator, deduplication, priority queue and bounded workers | 14 | 14 | Live/next/requests/remote routes, deduplication, promotion, bounded workers and reference-counted queued cancellation |
 | Offline/Hybrid/Online policy and local-first lyric discovery | 7 | 7 | Persisted mode, strict Offline path and current library lyrics overriding stale cache |
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
-| Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track status feed, 250-item retention, live alignment and profile-save stages |
-| Local audio-content fingerprint | 11 | 7 | Gain-normalized decoded MP3/WAV identity, file metadata invalidation and serialized fingerprint jobs; arrangement-invariant matching remains |
-| Safe Validated profile application | 9 | 6 | Exact composition + local audio hash + lyrics revision + Validated + confidence gate; broader YouTube/alternate-arrangement matching remains |
+| Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 250-item retention, live alignment, cache save and profile-save states |
+| Local audio-content fingerprint | 11 | 7 | Gain-normalized decoded MP3/WAV identity, file metadata invalidation, serialized jobs and fingerprint attached to drafts; arrangement-invariant matching remains |
+| Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% confidence gate, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
 | Sung-word alignment | 19 | 9 | Whisper token timestamps, supplied-lyric prompt, ordered fuzzy word matching and NeedsReview draft persistence; true music-aware forced alignment remains |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
 | All entry routes and remote/queue/history/library integration | 6 | 3 | Major Windows paths share preparation; complete local/remote parity and route audit remain |
-| Playback clock, seek/pause, projection and Holyrics integration | 4 | 2 | Legacy cue projection and exact local profile reuse; full word-level playback highlighting and end-to-end clock tests remain |
-| Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer passed in CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **76** | **24 weighted points remain** |
+| Playback clock, seek/pause, projection and Holyrics integration | 4 | 3 | Stateless word clock and active-word highlighting in local projection for exact Validated profiles; Holyrics word-level projection remains |
+| Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
+| **TOTAL** | **100** | **79** | **21 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **76%**
-- Remaining weighted work: **24%**
+- Implementation and CI coverage: **79%**
+- Remaining weighted work: **21%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
-## Calculation correction
+## Calculation corrections
 
-A previous progress table used category weights totaling 108 instead of 100 and therefore overstated the percentage as 82%. That figure is superseded. The weights above have been normalized and sum exactly 100; the corrected score is 76%.
+The previous 82% figure was superseded because its category weights totaled 108 rather than 100. The corrected 76% figure was then increased only for subsequently implemented and tested local profile review and word-level projection playback. The current weights above sum exactly 100.
 
-## Important interpretation
+## Safe profile approval
 
-The local audio fingerprint is a SHA-256 identity of normalized decoded audio content. It helps recognize the same local recording despite gain changes and avoids applying a profile to a different file. It is not Chromaprint, does not identify alternate performances, and is not invariant to pitch or tempo changes. Those capabilities belong to the remaining arrangement-analysis work.
+A new WordCue draft remains `NeedsReview`. The Windows manual-sync tab now offers an explicit approval action. Approval requires:
+1. Exact composition key.
+2. Exact normalized local audio-content fingerprint.
+3. Exact non-empty lyrics revision.
+4. At least 90% confidence.
+5. At least one valid word cue.
+6. Operator confirmation after viewing a timestamped sample of the first 12 words.
 
-A profile is auto-applied to local playback only if:
-1. The profile is `Validated`.
-2. Composition key matches.
-3. Decoded local audio-content fingerprint matches exactly.
-4. Lyrics revision hash matches exactly.
-5. Confidence is at least 0.90.
-6. No saved/manual cue set is already present.
+If any check fails or the operator declines, the draft remains `NeedsReview`. The approval flow is restricted to local audio files with a usable local path. YouTube/remote recording identity still requires further work.
 
-The engine does not mark new analyses as Validated automatically.
+## Playback behavior
+
+For an exact `Validated` local profile, a stateless absolute-clock lookup selects the active word and highlights it in the local ProjectionWindow. It naturally supports pause and backward/forward seek. Holyrics still receives phrase-level cues; word-level Holyrics projection remains open.
+
+## Fingerprint limitations
+
+The local audio-content hash is SHA-256 over normalized decoded audio samples. It tolerates gain changes but is not Chromaprint and is not invariant to pitch, tempo, encoding changes or alternate performances. Those arrangement-analysis capabilities remain.
 
 ## Evidence status
 
 - Windows CI #1676 completed build, regression tests, portable ZIP and installer successfully.
-- Windows CI #1678 completed build and tests after shared-cancellation work.
+- Windows CI #1678 completed build/tests after cancellation work.
 - Windows CI #1679 completed successfully after fingerprint-worker serialization.
-- Windows CI #1683 passed build and tests for per-track alignment/profile-save status publication.
-- CI runs #1685/#1686 validate subsequent local fingerprint cache and lyric-prompt changes; check the branch's latest Actions run before treating the very latest HEAD as fully green.
+- Windows CI #1683 passed build/tests for live status publication.
+- Windows CI #1691 passed build/tests and packaging for word-level local projection and local fingerprint persistence.
+- Windows CI #1695 passed build/tests for explicit safe profile approval and confidence gates.
+- Windows CI #1697 passed build/tests after stale-track guards; #1698 passed build/tests and portable packaging with timestamped review sample, installer was still running at the last check.
+- CI #1699 validates fail-closed behavior when lyrics revision is missing.
 - No local .NET SDK is available in the chat environment; compilation/test claims refer to Windows GitHub Actions.
 - Two validation points remain reserved for final manual Windows playback, physical audio capture and Holyrics/projection acceptance.

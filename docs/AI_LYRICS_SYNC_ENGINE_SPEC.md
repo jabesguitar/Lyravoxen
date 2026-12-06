@@ -226,3 +226,9 @@ Do not silently switch the model revision or accept a file whose size/hash diffe
 ## Weighted progress calculation
 
 Use `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` as the single percentage source. Its category weights must total exactly 100. The superseded 82% value came from a 108-point table; the corrected current value is 76% complete and 24% remaining.
+
+## Safe local profile review and word playback
+
+New WordCue drafts can include the normalized local audio-content hash. They remain NeedsReview until explicit operator approval. Approval gates: exact composition, exact local audio hash, exact non-empty lyrics revision, minimum 0.90 confidence, valid word cues and confirmation after a timestamped sample preview. No approval is automatic.
+
+A missing lyrics revision causes exact-profile lookup to fail closed. For exact Validated local profiles, a stateless playback clock highlights the current word in the local projection and naturally supports pause and seeks. This feature does not yet provide word-level highlighting to Holyrics or remote playback.

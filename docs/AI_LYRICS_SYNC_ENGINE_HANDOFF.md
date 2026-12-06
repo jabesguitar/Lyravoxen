@@ -191,3 +191,11 @@ The live coordinator publishes `LookingUpProfile` before local profile lookup. `
 ## Percentage calculation correction
 
 The prior 82% figure was superseded because its category weights totaled 108 rather than 100. The current official checklist now totals exactly 100 and reports **76% complete / 24% remaining**. This is a math correction, not a code rollback.
+
+## Latest implementation — local profile review and word-level projection
+
+The local word-sync draft now stores a verified local audio-content hash when a local file exists. It remains NeedsReview until an operator opens the manual-sync review action, sees a timestamped sample of the first 12 words and confirms. Approval requires exact composition, exact local audio hash, exact non-empty lyrics revision, at least 90% confidence and valid word cues. Declining or failing a gate preserves NeedsReview. Async completion is guarded against a track switch.
+
+Exact profile lookup now fails closed if the lyrics revision is missing. A stateless word playback clock highlights the active word in the local ProjectionWindow for exact Validated profiles and supports pause/seek. Holyrics remains phrase-cue based.
+
+Weighted checklist: 79% complete / 21% remaining. See `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.

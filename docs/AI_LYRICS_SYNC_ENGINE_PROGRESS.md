@@ -525,3 +525,25 @@ O feed agora publica explicitamente:
 ## Correção matemática do percentual (2026-12-06)
 
 A auditoria encontrou que a versão anterior da checklist somava 108 pontos, não 100. O valor de 82% foi supersedido e não deve ser reutilizado. A nova checklist `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` redistribui os pesos para exatamente 100 e registra **76% concluído / 24% restante**. O ajuste não representa perda de código; corrige somente o cálculo.
+
+## Lotes adicionais — perfil local revisável e reprodução palavra a palavra (2026-12-06)
+
+Implementado:
+- Rascunho WordCue recebe fingerprint SHA-256 do áudio local quando existe arquivo local; o hash e metadados são garantidos pelo helper `EnsureFingerprintAsync`, que detecta alteração do arquivo durante o cálculo.
+- O rascunho continua `NeedsReview`; nunca é validado automaticamente.
+- Aba de sincronização manual ganhou ação explícita "Validar perfil revisado".
+- A aprovação exige composição exata, fingerprint local exato, revisão de letra não vazia e exata, confiança mínima de 90% e ao menos uma palavra válida.
+- A ação mostra uma amostra com timestamps das primeiras 12 palavras e exige confirmação explícita. Recusar mantém `NeedsReview`.
+- Proteção contra conclusão atrasada: a aprovação não altera a música atual se a faixa mudar durante operações assíncronas.
+- A busca de perfil exato falha fechada quando não há revisão de letra.
+- `WordCuePlaybackClock` seleciona palavra ativa por tempo absoluto; ProjectionWindow destaca a palavra atual em perfis locais exatos e validados. Pause/seek para trás e para frente não dependem de ponteiro incremental.
+- Holyrics continua recebendo cues por frase; destaque palavra a palavra no Holyrics ainda falta.
+
+Validação:
+- CI #1691 passou build/testes e empacotamento para o relógio/destaque local e fingerprint.
+- CI #1695 passou build/testes da aprovação manual e limite de confiança.
+- CI #1697 passou build/testes após proteção contra faixa obsoleta.
+- CI #1698 passou build/testes e pacote portátil com amostra temporizada; instalador estava em andamento.
+- CI #1699 valida bloqueio quando a revisão da letra não existe.
+
+Checklist oficial: **79% concluído; 21% restante**.
