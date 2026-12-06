@@ -549,6 +549,18 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
+    var taskbarState by remember(snapshot.section) {
+        mutableStateOf(DesktopTaskbarPolicy.initialState(snapshot.section))
+    }
+    val activeTaskbarSection = taskbarState.activeSection
+    val selectTaskbarSection: (String) -> Unit = { target ->
+        DesktopTaskbarPolicy.select(taskbarState, target)?.let { next ->
+            taskbarState = next
+            showInstalledApps = false
+            showStartMenu = false
+            onSection(target)
+        }
+    }
     var showBibleVersionMenu by remember { mutableStateOf(false) }
     var showBibleBookMenu by remember { mutableStateOf(false) }
     val background = Color(0xFF071321)
