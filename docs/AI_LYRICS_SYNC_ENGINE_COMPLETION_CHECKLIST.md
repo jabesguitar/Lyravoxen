@@ -67,4 +67,8 @@ The local audio-content hash is SHA-256 over normalized decoded audio samples. I
 
 ## Additional regression coverage — Whisper model quarantine
 
-A no-network test now verifies that a model with the expected byte length but invalid content hash is quarantined and rejected. This strengthens the existing six-point model lifecycle package; it does not change earned weight or the 79/21 weighted total.
+A no-network test verifies that a model with the expected byte length but invalid content hash is quarantined and rejected. This strengthens the existing model lifecycle package; it does not change earned weight or the 79/21 weighted total.
+
+## Local audio preparation through the shared coordinator
+
+The latest coordinator route now performs local MP3/WAV fingerprinting, composition candidate lookup, lyrics revision calculation and exact Validated profile lookup. The live local-audio path consumes the returned result; the strict identity and stale-track safeguards remain in place.

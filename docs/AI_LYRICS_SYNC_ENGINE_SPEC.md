@@ -236,4 +236,8 @@ A missing lyrics revision causes exact-profile lookup to fail closed. For exact 
 
 ## Whisper model integrity regression
 
-The console suite verifies a sparse, nominal-size but invalid-hash model is moved to a `.corrupt.*` quarantine path and rejected before any download attempt. The test is offline and deterministic. Model acceptance still requires both exact byte length and pinned SHA-256.
+The console suite verifies that a sparse, nominal-size but invalid-hash model is moved to a `.corrupt.*` quarantine path and rejected before any download attempt. The test is offline and deterministic.
+
+## Shared local-audio preparation route
+
+Local MP3/WAV preparation now uses the shared coordinator to compute/refresh fingerprint, retrieve composition candidates, calculate lyrics revision and find an exact Validated profile. No candidate is applied unless all strict identity gates pass.

@@ -551,6 +551,6 @@ Checklist oficial: **79% concluído; 21% restante**.
 
 ## Lote 15 — teste de integridade do modelo local (2026-12-06)
 
-Foi ampliada a regressão do `WhisperModelManager`: além de verificar tamanho e cálculo de progresso, o teste cria um arquivo esparso com o tamanho nominal correto, mas conteúdo/hash incorreto. A chamada de instalação deve rejeitá-lo, isolá-lo com sufixo `.corrupt.*` e não tratá-lo como modelo válido. Isso cobre o caso em que apenas conferir o tamanho seria insuficiente.
+Foi ampliada a regressão do `WhisperModelManager`: além de verificar tamanho e cálculo de progresso, o teste cria um arquivo esparso com o tamanho nominal correto, mas conteúdo/hash incorreto. A chamada de instalação deve rejeitá-lo, isolá-lo com sufixo `.corrupt.*` e não tratá-lo como modelo válido. O teste não baixa o modelo nem depende de rede.
 
-O teste é determinístico e não baixa o modelo nem depende de rede. Ele foi adicionado à suíte console e será executado pelo workflow Windows no próximo push. Não há aumento de percentual funcional por este teste isolado: a checklist ponderada permanece em 79% / 21% restante, pois o teste reforça uma capacidade já contabilizada.
+O teste foi adicionado à suíte console. A execução será registrada pelo workflow Windows #1702. Não há aumento de percentual funcional por este teste isolado: a checklist ponderada permanece em 79% / 21% restante.

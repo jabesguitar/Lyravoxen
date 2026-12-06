@@ -174,4 +174,8 @@ Depois de Validado, o mesmo arquivo local pode reaproveitar os tempos e destacar
 
 ### Teste adicional de integridade Whisper
 
-A suíte automatizada agora verifica também o caso de arquivo com tamanho correto, mas conteúdo/hash incorreto. O gerenciador deve isolá-lo e rejeitá-lo sem iniciar download no teste. A execução desta nova regressão fica a cargo do próximo workflow Windows.
+A suíte automatizada verifica o caso de arquivo com tamanho correto, mas conteúdo/hash incorreto. O gerenciador deve isolá-lo e rejeitá-lo sem iniciar download no teste. O workflow Windows #1702 está executando essa regressão.
+
+### Preparação de áudio local pelo coordenador compartilhado
+
+O fluxo de MP3/WAV local foi encaminhado ao mesmo coordenador de preparação. Ele calcula o fingerprint, consulta candidatos, calcula a revisão da letra e só retorna perfil Validated quando a composição, o áudio e a letra coincidem exatamente. A interface mantém a proteção contra conclusão atrasada de uma música anterior.

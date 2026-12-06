@@ -203,4 +203,8 @@ Weighted checklist: 79% complete / 21% remaining. See `AI_LYRICS_SYNC_ENGINE_COM
 
 ## Batch 15 — model integrity regression
 
-Added a deterministic no-network regression that creates a sparse file with the expected model length but an invalid SHA-256. `EnsureInstalledAsync` must quarantine the file as `.corrupt.*`, throw `InvalidDataException`, and never accept it as installed. The test does not download the model. Weighted coverage remains 79% / 21%; this adds validation depth, not a new capability point.
+Added a deterministic no-network regression that creates a sparse file with the expected model length but invalid SHA-256. `EnsureInstalledAsync` must quarantine it as `.corrupt.*`, throw `InvalidDataException`, and never accept it as installed. The test does not download the model. Weighted coverage remains 79% / 21%; this adds validation depth, not a new capability point.
+
+## Latest coordinator route — local audio preparation
+
+The newest branch commit routes local MP3/WAV preparation through `AiPreparationCoordinator.PrepareLocalAudioAsync`. The shared route computes/refreshes the local audio hash, finds composition candidates, computes the lyrics revision and returns only an exact Validated profile when all identity gates match. The live UI consumes this result and keeps the existing stale-track guard. A regression covers exact local-profile discovery through this coordinator.
