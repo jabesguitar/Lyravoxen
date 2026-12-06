@@ -1607,7 +1607,8 @@ try
         { "word": "amém", "start": 5.0, "end": 5.4, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "lead" }
       ],
       "predicted": [
-        { "word": "amém", "start": 5.1, "end": 5.5, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "lead" }
+        { "word": "amém", "start": 5.1, "end": 5.5, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "lead" },
+        { "word": "amém", "start": 5.15, "end": 5.45, "section_id": "chorus", "occurrence_id": "chorus_02", "layer": "backing_1" }
       ],
       "resources": { "cpu_percent": 25, "ram_mb": 512, "elapsed_seconds": 4 }
     }
@@ -1634,6 +1635,8 @@ try
     Check(repeatedProcess.ExitCode == 0 &&
           repeatedOutput.Contains("\"matched_words\": 1", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"unmatched_predicted_words\": 1", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"group_count\": 2", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"occurrence_id\": \"chorus_02\"", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"median_absolute_error_ms\": 100.0", StringComparison.Ordinal),
           "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
