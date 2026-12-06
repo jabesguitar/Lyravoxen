@@ -98,6 +98,8 @@ class ExternalDisplaySessionPolicyTest {
         val pending = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
         assertEquals(pending, ExternalDisplaySessionPolicy.requestLaunch(pending, 7))
         val active = ExternalDisplaySessionPolicy.activityOpened(pending, 7)
+        assertNull(active.pendingDisplayId)
+        assertEquals(7, active.activeDisplayId)
         assertEquals(active, ExternalDisplaySessionPolicy.requestLaunch(active, 7))
     }
 
