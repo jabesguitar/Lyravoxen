@@ -343,4 +343,34 @@ class ExternalDesktopSessionStoreTest {
         }
     }
 
+    @Test
+    fun staleActivityCallbacksCannotClearReusedDisplaySession() {
+        val displayId = 83
+        try {
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.clearUserDismissed()
+
+            ExternalDesktopSessionStore.markActivityOpened(displayId, 1001L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1001L, true)
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1001L)
+
+            ExternalDesktopSessionStore.markActivityOpened(displayId, 1002L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1002L, true)
+
+            // Late onDestroy/onStop callbacks from the first Activity must be ignored.
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1001L)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(displayId, 1001L, false)
+
+            assertEquals(displayId, ExternalDesktopSessionStore.activeDisplayId)
+            assertEquals(true, ExternalDesktopSessionStore.frameMonitoringActive)
+        } finally {
+            ExternalDesktopSessionStore.markActivityClosed(displayId, 1002L)
+            ExternalDesktopSessionStore.activeDisplayId?.let(ExternalDesktopSessionStore::markActivityClosed)
+            ExternalDesktopSessionStore.pendingDisplayId?.let(ExternalDesktopSessionStore::clearPendingLaunch)
+            ExternalDesktopSessionStore.setFrameMonitoringActive(false)
+            ExternalDesktopSessionStore.clearUserDismissed()
+        }
+    }
+
 }
