@@ -49,3 +49,8 @@ Base: PR61 current reviewed head a82592f174c52d8e721e9025c0d14b0203e874d5. This 
 - Follow-up hardening: tokenless legacy close/frame callbacks are also ignored when the active session has an owner token; this prevents an unconverted caller from mutating a token-owned session. Added assertions to the same-display-reuse policy test. Latest code SHA: 21cd8046b23ef12da72044f54718461cb7c163f7.
 
 - Test compile-safety follow-up: store-test method reference to the overloaded markActivityClosed was replaced with an explicit one-argument lambda. Latest test SHA 0fea4f3d3feda05e1847dc1f22a745a443620eab; no CI run surfaced for this branch yet.
+
+
+## Test compile-safety follow-up — 2026-12-06
+- Commit acf6929c6f6788f4ba000c6c869e5341f21a61b2 replaced overloaded ExternalDesktopSessionStore::markActivityClosed references in cleanup with explicit one-argument lambdas.
+- Assertions and token ownership behavior are unchanged. Exact-head Android CI is required before acceptance.
