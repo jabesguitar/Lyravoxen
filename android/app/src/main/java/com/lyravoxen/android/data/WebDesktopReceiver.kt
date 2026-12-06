@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class WebDesktopReceiver(private val port: Int = 8765) {
     private val running = AtomicBoolean(false)
     private val executor = ThreadPoolExecutor(
-        1,
+        2,
         WebDesktopReceiverPolicy.MAX_CLIENT_THREADS,
         30L,
         TimeUnit.SECONDS,
@@ -36,6 +36,7 @@ class WebDesktopReceiver(private val port: Int = 8765) {
     ).apply { allowCoreThreadTimeOut(true) }
 
     @Volatile private var server: ServerSocket? = null
+    @Volatile private var acceptThread: Thread? = null
     @Volatile private var snapshot = DesktopSnapshot()
     @Volatile private var token = ""
 
@@ -49,7 +50,7 @@ class WebDesktopReceiver(private val port: Int = 8765) {
             val socket = ServerSocket(port, 8, address)
             server = socket
             running.set(true)
-            executor.execute {
+            acceptThread = Thread({
                 while (running.get()) {
                     val client = try {
                         socket.accept()
@@ -62,9 +63,14 @@ class WebDesktopReceiver(private val port: Int = 8765) {
                         runCatching { client.close() }
                     }
                 }
+            }, "Lyravoxen-WebDesktopAccept").apply {
+                isDaemon = true
+                start()
             }
         }
-        "http://${privateAddress()?.hostAddress ?: error("Interface privada indisponível")}:$port/#k=$token"
+        val boundAddress = server?.inetAddress?.hostAddress
+            ?: error("Interface privada indisponível")
+        "http://$boundAddress:$port/#k=$token"
     }
 
     fun update(value: DesktopSnapshot) { snapshot = value }
@@ -75,6 +81,7 @@ class WebDesktopReceiver(private val port: Int = 8765) {
         running.set(false)
         runCatching { server?.close() }
         server = null
+        acceptThread = null
         token = ""
     }
 
