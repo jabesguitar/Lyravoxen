@@ -1,0 +1,19 @@
+namespace Lyravoxen.Models;
+
+/// <summary>
+/// Palavra temporizada. Mantém início e fim separados para permitir
+/// projeção por palavra sem quebrar as frases legadas (LyricCue).
+/// </summary>
+public sealed class WordCue
+{
+    public double StartSeconds { get; set; }
+    public double EndSeconds { get; set; }
+    public string Text { get; set; } = "";
+
+    public bool IsValid =>
+        double.IsFinite(StartSeconds) &&
+        double.IsFinite(EndSeconds) &&
+        StartSeconds >= 0 &&
+        EndSeconds >= StartSeconds &&
+        !string.IsNullOrWhiteSpace(Text);
+}
