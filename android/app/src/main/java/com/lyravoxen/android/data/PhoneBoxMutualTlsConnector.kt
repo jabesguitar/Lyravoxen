@@ -99,12 +99,20 @@ internal class PhoneBoxMutualTlsConnection internal constructor(
  * Client-only PhoneBox transport. It never starts a listener, never falls back to cleartext,
  * and closes the socket on every failed handshake, missing client identity or pin mismatch.
  */
+internal interface PhoneBoxPeerConnector {
+    override fun connect(
+        endpoint: PhoneBoxPeerEndpoint,
+        expectedPeerFingerprint: String?,
+        userConsented: Boolean
+    ): PhoneBoxAuthenticatedPeerSession
+}
+
 internal class PhoneBoxMutualTlsConnector(
     private val socketFactory: PhoneBoxTlsSocketFactory,
     private val connectTimeoutMs: Int = 5_000,
     private val readTimeoutMs: Int = 10_000,
     private val diagnostics: ((String) -> Unit)? = null
-) {
+) : PhoneBoxPeerConnector {
     init {
         require(connectTimeoutMs in 1..30_000)
         require(readTimeoutMs in 1..60_000)
