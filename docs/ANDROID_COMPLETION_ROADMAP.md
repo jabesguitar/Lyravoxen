@@ -1812,3 +1812,13 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 - PR106 (head d6fd6987e9fd7c20dd5db929d394d97d87a5f7d9, run 47609126731) acrescenta controles server-auth-only TLS1.2/1.3, sem pedir certificado cliente. Kotlin/main compile SUCCESS; instrumentação IN_PROGRESS.
 - PR107 (head 540ac2d722685209216c298c0de6fa7aff47724f, run 47609399155) testa mTLS raw com accepted-issuer hint vazio, mantendo needClientAuth, pin SHA-256, comparação DER e alias pinado. Flag tem default true; nenhuma mudança de comportamento de produção no default. Run IN_PROGRESS.
 - A hipótese sob teste é que o certificado self-signed end-entity esteja sendo anunciado como issuer/CA e Conscrypt não chame o key manager. Não é causa confirmada até PR107. Não remover mutual auth nem relaxar pinning.
+
+
+## Lotes adicionais em validação — 06/12/2026 — PR107/108
+
+- PR107 PBOX-6L empty issuer hint experiment: branch feature/android-phonebox-mtls-empty-issuer-hint, head 540ac2d722685209216c298c0de6fa7aff47724f, run 47609399155 IN_PROGRESS. O flag advertiseAcceptedIssuers tem default true; os novos testes usam false para verificar se remover o leaf self-signed da lista de hints permite que Conscrypt chame o client key manager. checkClientTrusted continua exigindo fingerprint SHA-256 exato e validade do certificado.
+- PR108 PBOX-6Q symlink hardening: branch feature/android-phonebox-pbox6q-symlink-hardening, head 9f21052b33b82afe6183a1635e73f08151be02c3, run 47609617524 IN_PROGRESS. Catalog agora exige igualdade entre caminho lexical e canonical para rejeitar symlinks internos e externos. Testes verificam que link e alvo permanecem intactos.
+- PR104 run 47608946020: app compile passou, instrumentação em andamento.
+- PR105 run 47609171410: app compile passou, instrumentação em andamento.
+- PR106 run 47609126731: app compile passou, controles server-auth-only em instrumentação.
+- PR101 raw mTLS run 47608452159: FAILURE, 315 unit +111/113 instrumented; dois protocolos falharam; ECDSA signing probes passaram. O relatório e a causa ainda estão sendo isolados.
