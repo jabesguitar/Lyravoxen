@@ -508,3 +508,7 @@ Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco q
 ## Estado do avaliador e do setup do modelo
 
 CLI local passou fixture sintética e rejeitou seis entradas inválidas. Métricas sintéticas não demonstram precisão musical. Setup existente orienta Python 3.11 + PyTorch CPU + WhisperX + cache explícito do modelo pt; o hook WhisperX executa para áudio local, não diretamente para stream YouTube. CI #1905 / `47690228901` estava em Test cue timeline após Build passar; conferir conclusão.
+
+## HEAD de código verificado — execução CI #1919
+
+Corrigido no SHA `5385db378c033bd4ca79472ead1b321d9576ed20` o import System.Diagnostics no topo e a referência pythonScript no loop de payloads inválidos. CI #1919 / Run `47690435999` foi iniciado para exatamente este SHA. Conferir resultado final. Não usar CI #1905 como validação desse HEAD.
