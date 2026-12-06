@@ -999,3 +999,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - A suíte passou com manifesto fake contendo `verified_offline`, `offline=true`, idioma pt, device cpu, modelo fixado e caminho do model directory correspondente.
 - Artefatos: app x64 ID `16005853467` (75.762.200 bytes, SHA256 `40f0f4e95a8ab7d964a0fe5997f69808776ffdb488490926deaa5293f98473ee`); ZIP portátil ID `16005874832` (75.797.372 bytes, SHA256 `d3b5257f14402a0dbd458e1319fa25a831910373460acd571e9720fb276da051`); instalador ID `16006615593` (53.286.682 bytes, SHA256 `53a019d146eb96688714e913799b78bd1a3e7346f38dad436de1f7d6cc117608`).
 - Este CI valida software, runner e fixtures. Não baixa modelo real nem executa canto pt-BR. Checklist permanece 92/100.
+
+## Lotes 53–54 — repetibilidade e tendência de drift
+
+- `run_validation_batch.py` compara cada repetição com a primeira: estabilidade da sequência, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo).
+- `evaluate_alignment.py` calcula drift linear assinado do erro de ponto médio em ms/min, global e por seção/ocorrência/camada; null quando não há duas palavras pareadas.
+- Teste com worker fake executa três casos e duas repetições idênticas, verifica sequência estável e jitter 0.
+- CI #2107 / Run `47694372578`: Build e Test cue timeline passaram; ZIP estava sendo gerado na última leitura.
+- CI #2110 / Run `476944...` será o run da métrica de drift; consultar lista de runs atual para ID exato e resultado.
+- Repetibilidade não é precisão. Sem gravações autorizadas/referência independente, os 6 pontos musicais continuam pendentes; total 92/100.
