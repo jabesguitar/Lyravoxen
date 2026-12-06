@@ -3947,3 +3947,33 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - PR114, PR63, PR73 e PR89 continuam draft; nenhum merge automático. Não tocar main nem Windows/PC.
 - Global oficial permanece 62,25%; nenhum ponto novo creditado por estes commits/tests sem peso funcional oficial e gates completos. Meta 90%, diferença aritmética 27,75 p.p.
 - Próxima ação: concluir #47616662973 e #47616585759; obter runs exatas PR63/73; depois prosseguir lote funcional sem duplicar trabalho, mantendo Android-only/minSdk23.
+
+
+## RESULTADO DE EXECUÇÃO — 06/12/2026 — PR114 TOCTOU aprovado no código; mTLS authorization matrix em execução
+
+### PR114 PhoneBox SAF export — novo teste aprovado
+- Código SHA 1ab4a1d1fbfcb05face272619a4ca36a7751063a, run #47616585759 SUCCESS integral.
+- XMLs: 441 unitários +114 instrumentados = **555/555**, zero failures/errors/skipped.
+- sourceMutationDuringStreamingIsRejectedBeforeSafPromotion PASS: mutação da origem após o primeiro bloco é detectada, staging não é promovido e o original continua existindo.
+- APK artifact 15973663601; app-debug.apk 17.929.611 bytes; SHA-256 a5ddccfc7e15ef159b4d7999726b10b82a36ec40d1c7cec90e5bb2fbab520e6c.
+- Head documental anterior cca19708343c0b2d532d68bda81aceb35b8239c3 run #47616662973: compile SUCCESS, instrumentação ainda IN_PROGRESS na última consulta. Um commit posterior só atualizou documentação do PR. Não enviar código novo para essa branch enquanto o run estiver ativo.
+
+### PR113 AndroidKeyStore authorization-profile diagnostic — novo lote
+- Test-only commit 5199e540ae9acae9197247c5961288d5fea6a1d8; docs/head 51c287d80f81fb98e60d1167bd68aabecf442977.
+- Seis testes server-auth-only com AndroidKeyStore EC, variando PURPOSE_SIGN vs PURPOSE_SIGN|PURPOSE_VERIFY e SHA-256-only vs SHA-256+SHA-512, em TLS 1.2 e 1.3. Mesmo SSLServerSocket/SSLSocket, default KeyManagerFactory e pin SHA-256; chave não exportável; nenhuma solicitação de client certificate.
+- Run #47617064417 Android APK build e run #47617064478 API36 compatibility estavam IN_PROGRESS; compilação ainda pendente na última consulta. Sem interpretação até XML.
+
+### PR63 DeX Multi-display — compile fix em head atual, sem run novo
+- Old run #47591687128 / SHA edebf2ff falhou Kotlin: DesktopRailItem onClick ausente no callsite de seção.
+- Current code SHA 21cd8046b23ef12da72044f54718461cb7c163f7 usa onClick nomeado em todos os callsites; teste cleanup commit acf6929c6f6788f4ba000c6c869e5341f21a61b2 remove overloaded method references; doc/head cdf9e469eaefce9e0a45647225c204b27046ddf2.
+- Ainda sem CI exata visível para o head atual. Não marcar como validado.
+
+### PR73 DeX primary/secondary pointer — AndroidTest compile fix em head atual, sem run novo
+- Old run #47592798098 / SHA f19c7fc falhou AndroidTest compilation por SemanticsActions.ClearFocus não resolvido.
+- Current code usa transferência de foco para segundo item para validar focus-loss, sem ClearFocus; commit e70291dd37b828692eb0019648f763b6faadd35e corrige escaped newlines do primary pointer test; doc/head 0d6d3aa83dea19ecf7b1704baaf9fe3870f9758c.
+- Ainda sem CI exata visível para o head atual. Não marcar como validado.
+
+### Métrica e regras
+- Global oficial permanece 62,25%. P1-05, P2-06 e P2-05A já estão aceitos/creditados no ledger; não reimplementar nem recontar. PR114, PR63, PR73 e diagnósticos mTLS não têm peso funcional pré-registrado adicional; não alterar global por testes/CI/APK/hardening.
+- Meta 90%; diferença aritmética 27,75 p.p. sem crédito novo nesta etapa.
+- Manter Android-only/minSdk23, no paid API/root/Shizuku, não tocar main nem Windows/PC, sem merge automático, preservar todos os testes e segurança TLS.
