@@ -1244,6 +1244,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_aiPreparationMode == AiPreparationMode.Offline && !LiveAudioTranscriptionService.IsModelInstalled)
+        {
+            StatusText.Text = "Modo Offline: o modelo Whisper ainda não está instalado. Para baixá-lo uma única vez, mude temporariamente para Híbrido/Online, inicie o reconhecimento com internet e depois volte para Offline.";
+            AiPreparationStatusText.Text = "Offline sem rede: modelo Whisper ausente; nenhum download foi iniciado.";
+            return;
+        }
+
         var lines = ManualLyricsBox.Text
             .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
