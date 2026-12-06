@@ -109,3 +109,9 @@ FIM DO COMANDO.
 - Lote 32 endureceu validação de JSON/timestamps/tolerâncias.
 - Lote 33 integrou avaliador à suíte TimelineTests. CI #1919 / Run `47690435999`, SHA `5385db378c033bd4ca79472ead1b321d9576ed20`: Build e Test cue timeline success, ZIP portátil success, app x64 artifact `16005410631`, ZIP artifact `16004816769`; Inno Setup success e instalador pendente de conclusão na última consulta.
 - Checklist permanece 92/100, nenhum progresso musical falso. Próximo passo real: preparar modelo local `pt` com WhisperX, pelo menos três gravações autorizadas e referência manual independente. Depois, aceite físico no Windows/Holyrics.
+
+## CI #1919 atualizado — validação completa da árvore de código
+
+- Run #1919 / `47690435999` completed/success para SHA `5385db378c033bd4ca79472ead1b321d9576ed20`, todos passos Windows e uploads concluídos.
+- Artefatos: app x64 `16005410631`, ZIP portátil `16004816769`, instalador `16004882335`; hashes estão em RETOMADA_ATUAL / HANDOFF / checklist.
+- Percentual oficial segue 92/100. Não marcar pontos restantes sem execução local com gravações autorizadas e aceite físico.
