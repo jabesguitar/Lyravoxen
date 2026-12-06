@@ -783,3 +783,17 @@ Foi criado um caminho separado de identidade para perfis de sincronização quan
 Testes cobrem ID diferente, duração diferente, revisão diferente, lookup exato e bloqueio de aplicação em outro ID. CI #1821 (47687330074) passou Restore, Build e Test cue timeline; ZIP/installer ainda estava em execução na última consulta. Runs #1816 e #1818 também passaram Build/Test para a integração.
 
 O pacote Safe Validated profile application passa a 9/9. Total ponderado: **89/100**, restam **11 pontos**.
+
+
+## Lote 30 — projeção palavra-a-palavra no Holyrics (2026-12-06)
+
+Implementado:
+- HolyricsWordSlideBuilder gera um slide Quick Presentation por palavra, mantendo a frase e destacando a palavra ativa em ciano/negrito com StyledText.
+- HolyricsClient envia a sequência de slides e usa ActionGoToIndex para navegar.
+- MainWindow atualiza o índice com os timestamps do player YouTube e do áudio local, sem substituir a projeção de frase enquanto a sequência estiver ativa.
+- A permissão ActionGoToIndex é opcional; Holyrics API Server Local v2.23+ é necessário para o formato de slides. Ausência de permissão, versão incompatível ou falha de navegação faz fallback para projeção por frase.
+- A sequência só é montada a partir de WordCue já Validated; não cria timestamps. Playback end fecha a Quick Presentation; projeção manual pode sobrescrever a sequência.
+
+Testes cobrem slide por palavra, mapeamento de índices, StyledText, escape de texto e rejeição de cues fora de ordem. CI #1838 (47687951804) passou Restore, Build, Test cue timeline, ZIP portátil e upload; instalador ainda estava em execução na última consulta. CI #1835 (47687850145) concluiu com success a versão imediatamente anterior.
+
+A categoria Playback clock, seek/pause, projection and Holyrics integration passa a 4/4. Total ponderado: **90/100**. Restam 10 pontos: 8 para alinhamento forçado musical com modelo e gravação pt-BR real; 2 para testes físicos no PC/Holyrics/projeção.
