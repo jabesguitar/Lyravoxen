@@ -320,3 +320,8 @@ Idioma principal de letras: Português brasileiro (`pt-BR`), preservando origina
 
 Independência Holyrics/Rolyrics a mapear e evoluir por módulos: projeção e controle remoto; catálogo próprio de letras; Bíblia modular e offline (incluir apenas versões com direito/licença verificados); Utilitários para imagens, vídeos, slides e sorteio; Temas com fundos próprios para letras/Bíblia/sorteio, imagens e animações; importação/exportação segura entre celular e computador; depósito próprio de letras e proveniência para alimentar a IA. Selecionar tecnologias depois de pesquisa de repositórios, qualidade, atividade, compatibilidade, licença, custo zero e desempenho CPU-first. Requisitos futuros, não entregues neste lote.
 
+
+
+## CI #1739 — validação parcial (2026-12-06)
+
+Run `47684066288`: regressão de retenção em 200 estados passou; publish e testes passaram; ZIP portátil e executável Windows foram gerados/enviados. O instalador ainda estava em construção na última verificação. Consultar o run antes de declarar CI totalmente verde.
