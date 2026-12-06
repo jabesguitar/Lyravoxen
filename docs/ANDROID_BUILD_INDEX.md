@@ -3649,3 +3649,23 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - Global oficial continua **62,25%**; gap aritmético até 90% =27,75 p.p. Não houve peso funcional novo pré-registrado para estas trilhas DeX/PhoneBox; CI verde, APK, hardening e contagem de PRs não geram pontos por si só. P1-05/P2-06/P2-05A já foram aceitos/creditados historicamente; não recontar.
 - Nenhuma PR foi mesclada. main e Windows/PC não foram alterados. Todas as novas frentes permanecem draft até revisão/aceitação explícita.
 - Prioridade imediata: concluir runs `47652204181`, `47652340756`, `47652352381`, `47652449363`, `47652663934` e retry PR118; auditar XMLs/APKs por SHA; seguir para QA físico SAF SD/USB e DeX HDMI/USB-C.
+
+
+## NOVO GATE DE COMPATIBILIDADE — 06/12/2026 — PhoneBox Android 6 / API 23
+
+- PR draft #121: https://github.com/jabesguitar/Lyravoxen/pull/121; branch `feature/android-phonebox-pbox6l-api23-compat`, stacked on PR89.
+- Adiciona workflow isolado `.github/workflows/android-phonebox-api23.yml` para testar o piso minSdk 23 em Android 6/API23 x86_64.
+- Executa unitários e as classes instrumentadas `PhoneBoxAndroidKeyStoreIdentityInstrumentedTest` e `PhoneBoxMutualTlsServerInstrumentedTest`, incluindo a E2E opt-in mTLS pinado + SAF receive.
+- Run API23 `47652868460` IN_PROGRESS na última consulta; SDK/emulator setup concluído, compilação/unitários em execução. Aguardar instrumentação e relatório antes de qualquer afirmação de compatibilidade API23.
+- Este é um gate de emulador; ainda requer teste físico Moto G7 Play/G9 Play e OEMs antigos. Não altera produção TLS, main ou Windows.
+- Global permanece 62,25%; nenhum peso funcional novo pré-registrado. CI de compatibilidade não gera pontos automáticos.
+
+## PR120 — progresso visível e cancelamento manual da exportação SD/USB — correção de compile
+- PR draft #120, branch `feature/android-phonebox-pbox6q-export-progress-cancel`, base PR115.
+- Adiciona indicador de percentagem/bytes e botão Cancelar exportação; cancelamento cooperativo usa AtomicBoolean para alcançar os checks existentes durante hash prévio e streaming. Fonte original e SHA-256 permanecem protegidos; Open/Share/Rename/Delete/Refresh ficam desabilitados durante a exportação.
+- Instrumentação Compose verifica nome, bytes, percentagem, progress bar, callback de cancelamento e clamp de contagem inválida.
+- Primeiro run `47652663934` falhou na compilação Kotlin porque a inserção do helper deslocou a anotação `@Composable` de PhoneBoxInternalFilesPanel. Corrigido em commit `b41a6a468bee0bd7a39303083bfdf5fc242fa358`; docs descendant commit `81ce70fe07c69df76f9bb9cea8d9d034cdd37bab` gerou runs `47652922454` e `47652939074`, ambos IN_PROGRESS na última consulta. Não aceitar até compile/unit/instrumentation/APK verdes.
+
+## PR119 — integração taskbar pointer/focus + owner-token
+- PR draft #119, branch `feature/android-dex-shell3g-owner-token-integration`, base PR118. Portou o conjunto instrumentado PR116 para a base owner-token PR118, sem alteração de produção.
+- Run `47652449363` IN_PROGRESS; compile passou e instrumentação secundária em execução. Aguardar XML/APK.
