@@ -1605,3 +1605,9 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 - Cota Lite: preserva 512 MiB livres, volume cap 20% e import individual máximo 512 MiB.
 - Testes cobrem marker, path traversal, URI externo, single-open, quota, promoção e receipt positivo do receiver.
 - Conteúdo interno ainda não tem file browser UI, ações de rename/delete e política de limpeza/retention; não anunciar como experiência completa até esses lotes e CI/hardware.
+
+
+## PR96 PBOX-6N — testes unitários aprovados; bloqueio herdado mTLS — 06/12/2026
+- Run `47604846329`: **319/319 unitários PASS**; instrumentados **110/111 PASS**, 1 falha herdada em `optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` (connection closed/EOF do PBOX-6L). APK skipped.
+- Os testes de source stager PBOX-6N estão dentro dos 319 unitários aprovados; nenhuma falha do stager.
+- Não marcar PR96 como gate completo até o PBOX-6L mTLS passar e instrumentação + APK ficarem verdes.
