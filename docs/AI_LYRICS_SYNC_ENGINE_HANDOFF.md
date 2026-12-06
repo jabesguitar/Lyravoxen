@@ -494,3 +494,8 @@ A suíte C# executa `evaluate_alignment.py` copiado para `AppContext.BaseDirecto
 ## CI #1880 — falha e correção
 
 O primeiro Windows build do teste CLI do avaliador falhou somente em `Test cue timeline` porque faltava `using System.Diagnostics;` em Program.cs (CS0246/CS0103). O build do aplicativo passou. Namespace incluído. O avaliador foi também endurecido para rejeitar raiz JSON não-objeto e elementos de palavra não-objeto antes de acessar campos. Testes CLI sintéticos locais passaram; aguardar novo CI Windows. Não há crédito de precisão musical.
+
+
+## Evidência Windows CI #1889
+
+Run `47689995404` / commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: Restore, Build, Test cue timeline com o CLI avaliador e casos inválidos, ZIP portátil, uploads do build/ZIP, Inno Setup, Build do instalador e upload do instalador concluídos com success. Código corrigiu import `System.Diagnostics` ausente que causou a falha #1880. O CI usa amostras sintéticas e não significa avaliação acústica real.
