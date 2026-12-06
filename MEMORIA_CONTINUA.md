@@ -150,3 +150,9 @@ O registro provisório de que o instalador ainda estava em execução está supe
 
 ## CI #1988 terminal
 Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`. Artefatos: app `16004858215`, ZIP `16004703680`, instalador `16005222717`. Testes incluem persistência de métricas CPU/RAM/duração no perfil. Código posterior do conversor CSV ainda aguarda CI #2003+. Pontuação oficial segue 92/100.
+
+## Evidência CI atualizada — #2000 e #2004
+- #2000 / `47692490019` completed/success no SHA `b5f7ddf9dfabc07473658b50370b2707057718e4`; app `16005364522`, ZIP `16005617799`, installer `16005961159`.
+- #2004 / `47692604985` passou Build e Test cue timeline com integração CSV->JSON->avaliador, ocorrência de refrão e backing vocal; etapa installer estava em andamento.
+- #2012 / `47692711113` valida o último ajuste do script de setup; conferir conclusão.
+- Percentual ponderado segue 92/100, sem teste acústico real.
