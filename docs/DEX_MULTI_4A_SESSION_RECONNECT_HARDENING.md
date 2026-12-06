@@ -25,3 +25,8 @@ Base: PR61 current reviewed head a82592f174c52d8e721e9025c0d14b0203e874d5. This 
 - Do not claim native DeX or OS-level app windowing. This is an Android-owned external desktop workspace.
 - Keep phone UI fallback and PhoneBox Lite memory footprint unchanged.
 - Never delete originals; no automatic file cleanup outside app-managed temp staging.
+## Gate #642 failure and source correction — 2026-12-05/06
+- Run #642 / 47590922136 attempt 1 failed before Kotlin compile because AGP 9.1.1 could not be resolved; attempt 2 passed Gradle setup but compile failed because `DesktopRailItem` gained optional trailing callbacks in the stacked PR64 base while the PR63 branch still used positional trailing lambdas. No unit or instrumentation tests ran; no APK.
+- Corrected the three workspace rail call sites to bind `onClick = { ... }` explicitly. This avoids Kotlin binding the trailing lambda to the final optional callback and preserves Apps behavior.
+- Added regression tests for clearing manual dismissal before relaunch and duplicate `activityOpened` callbacks. Assertions retained.
+- Follow-up gate must be tied to PR63 latest head after these corrections; the failed #642/#643 runs are not evidence for the corrected head.
