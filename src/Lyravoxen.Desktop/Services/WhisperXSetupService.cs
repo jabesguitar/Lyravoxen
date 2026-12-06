@@ -1,0 +1,173 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+
+namespace Lyravoxen.Services;
+
+/// <summary>
+/// Runs the bundled WhisperX preparation workflow without requiring the operator to open PowerShell.
+/// The script installs user-scoped prerequisites, prepares the CPU environment and verifies the
+/// pinned Portuguese model before enabling the optional local backend.
+/// </summary>
+public static class WhisperXSetupService
+{
+    private const string PortableMarker = "lyravoxen.portable";
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static string DataRoot
+    {
+        get
+        {
+            var portableRoot = Path.Combine(AppContext.BaseDirectory, "data", "ai-runtime");
+            if (File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker)) &&
+                CanWriteDirectory(Path.GetDirectoryName(portableRoot)!))
+                return portableRoot;
+
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Lyravoxen");
+        }
+    }
+
+    public static string SettingsPath
+    {
+        get
+        {
+            var directory = File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker))
+                ? DataRoot
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lyravoxen");
+            return Path.Combine(directory, "whisperx-alignment.json");
+        }
+    }
+
+    public static bool IsPrepared
+    {
+        get
+        {
+            try
+            {
+                var root = DataRoot;
+                var python = Path.Combine(root, "whisperx-env", "Scripts", "python.exe");
+                var model = Path.Combine(root, "WhisperXModels");
+                var manifest = Path.Combine(root, "whisperx-pt-environment.json");
+                return File.Exists(python) && Directory.Exists(model) && File.Exists(manifest);
+            }
+            catch { return false; }
+        }
+    }
+
+    public static async Task PrepareAsync(
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var script = Path.Combine(AppContext.BaseDirectory, "ai", "whisperx-aligner", "prepare_whisperx_pt.ps1");
+        if (!File.Exists(script))
+            throw new FileNotFoundException(
+                "O assistente de preparação WhisperX não foi incluído neste pacote. Reinstale usando o instalador ou portable mais recente.",
+                script);
+
+        var root = DataRoot;
+        Directory.CreateDirectory(root);
+        var shell = FindPowerShell();
+        var start = new ProcessStartInfo
+        {
+            FileName = shell,
+            WorkingDirectory = AppContext.BaseDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add("-NoLogo");
+        start.ArgumentList.Add("-NoProfile");
+        start.ArgumentList.Add("-NonInteractive");
+        start.ArgumentList.Add("-ExecutionPolicy");
+        start.ArgumentList.Add("Bypass");
+        start.ArgumentList.Add("-File");
+        start.ArgumentList.Add(script);
+        start.ArgumentList.Add("-Install");
+        start.ArgumentList.Add("-PreparePortugueseModel");
+        start.ArgumentList.Add("-OfflineVerify");
+        start.ArgumentList.Add("-HashModelFiles");
+        start.ArgumentList.Add("-Root");
+        start.ArgumentList.Add(root);
+
+        using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
+        if (!process.Start())
+            throw new InvalidOperationException("Não foi possível iniciar o assistente de instalação da IA.");
+
+        var stdoutTask = PumpLinesAsync(process.StandardOutput, progress, cancellationToken);
+        var stderrTask = PumpLinesAsync(process.StandardError, progress, cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await Task.WhenAll(stdoutTask, stderrTask).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            throw;
+        }
+
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException(
+                "A preparação automática da IA não foi concluída. Consulte a mensagem exibida acima e tente novamente.");
+
+        var python = Path.Combine(root, "whisperx-env", "Scripts", "python.exe");
+        var modelDirectory = Path.Combine(root, "WhisperXModels");
+        var manifest = Path.Combine(root, "whisperx-pt-environment.json");
+        if (!File.Exists(python) || !Directory.Exists(modelDirectory) || !File.Exists(manifest))
+            throw new InvalidDataException("O assistente terminou sem confirmar Python, modelo pt-BR e manifesto offline.");
+
+        var settings = new
+        {
+            enabled = true,
+            pythonExecutable = python,
+            modelDirectory,
+            timeoutMinutes = 20
+        };
+        var settingsPath = SettingsPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+        var temporary = settingsPath + ".tmp";
+        await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(settings, JsonOptions), cancellationToken)
+            .ConfigureAwait(false);
+        File.Move(temporary, settingsPath, overwrite: true);
+        progress?.Report("IA de canto preparada e verificada offline. O alinhamento continua em revisão antes de qualquer aplicação.");
+    }
+
+    private static string FindPowerShell()
+    {
+        var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var windowsPowerShell = Path.Combine(system, "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (File.Exists(windowsPowerShell)) return windowsPowerShell;
+        var command = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator)
+            .Select(path => Path.Combine(path.Trim('"'), "pwsh.exe"))
+            .FirstOrDefault(File.Exists);
+        return command ?? "powershell.exe";
+    }
+
+    private static async Task PumpLinesAsync(
+        StreamReader reader, IProgress<string>? progress, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+            if (line is null) break;
+            if (!string.IsNullOrWhiteSpace(line)) progress?.Report(line.Trim());
+        }
+    }
+
+    private static bool CanWriteDirectory(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var probe = Path.Combine(directory, ".lyravoxen-write-test-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return true;
+        }
+        catch { return false; }
+    }
+}
