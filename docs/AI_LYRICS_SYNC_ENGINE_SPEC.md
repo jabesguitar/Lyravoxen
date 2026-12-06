@@ -150,3 +150,10 @@ Deterministic regression tests were added to the existing console test project f
 ## Additional route/status implementation note — 2026-12-06
 
 The coordinator exposes queued/running state and effective priority by video ID. Windows request cards and remote queue items use that state to distinguish waiting from active preparation. Local MP3/WAV playback performs an offline lookup of saved composition profiles and reports candidates in the live workspace. The local audio lookup is guarded against stale completion when another file becomes current. As with YouTube profile candidates, local profiles are not applied without exact arrangement identity; local audio fingerprint extraction and automatic word-cue application remain future work.
+
+
+## Explicit preparation mode implementation — 2026-12-06
+
+The Assistente IA tab now has a persisted mode selector: Offline, Hybrid, Online. Offline uses `LyricsPreviewService.CheckLocal` and does not invoke either network-capable lookup delegate, including when the operator forces a refresh. Hybrid uses the local-first lookup with online fallback. Online uses `CheckOnlineAsync`, which queries external metadata/catalog sources directly. The mode is persisted atomically under the current Windows user's LocalAppData. Job identity includes the selected mode, so Offline work cannot join a network-enabled job for the same video. An OfflineNotFound cache result is ignored by Hybrid's cache gate so a later Hybrid attempt can still use the network.
+
+The offline guarantee applies to the automatic preparation coordinator. The separate compact panel's explicit `Buscar online` action remains online by design; users choose that action intentionally. The initial Whisper model download is still a one-time setup requiring internet, and the UI explains that separately.
