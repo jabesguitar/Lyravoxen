@@ -219,10 +219,12 @@ public partial class MainWindow
             _activeWordCues = Array.Empty<WordCue>();
             SyncProfileReviewText.Text = "Rascunhos novos precisam de revisão antes de serem reutilizados.";
             var previousAudioHash = video.AudioContentHash;
+            var previousArrangementHash = video.ArrangementHash;
             var localPreparation = await _aiPreparation.PrepareLocalAudioAsync(
                 video, AiPreparationPriority.CurrentPlayback);
             var audioHash = localPreparation.AudioFingerprint;
-            if (!string.Equals(previousAudioHash, audioHash, StringComparison.Ordinal))
+            if (!string.Equals(previousAudioHash, audioHash, StringComparison.Ordinal) ||
+                !string.Equals(previousArrangementHash, video.ArrangementHash, StringComparison.Ordinal))
                 SaveLibrary();
 
             var compositionKey = localPreparation.CompositionKey;

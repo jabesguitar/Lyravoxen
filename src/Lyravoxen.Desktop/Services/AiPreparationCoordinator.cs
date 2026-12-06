@@ -400,6 +400,7 @@ internal sealed class AiPreparationCoordinator
                 Artist = video.Artist, Composer = video.Composer, Url = video.Url,
                 IsOffline = video.IsOffline, LocalPath = video.LocalPath, Format = video.Format,
                 AudioContentHash = video.AudioContentHash,
+                ArrangementHash = video.ArrangementHash,
                 AudioContentHashFileLength = video.AudioContentHashFileLength,
                 AudioContentHashLastWriteUtcTicks = video.AudioContentHashLastWriteUtcTicks,
                 FullLyrics = video.FullLyrics,

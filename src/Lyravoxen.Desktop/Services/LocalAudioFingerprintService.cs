@@ -2,6 +2,7 @@ using System.IO;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using NAudio.Wave;
+using NAudio.Dsp;
 using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
@@ -15,6 +16,9 @@ public static class LocalAudioFingerprintService
 {
     private const int FingerprintSampleRate = 11025;
     private const int ReadBufferSamples = 8192;
+    private const int ChromaFftSize = 4096;
+    private const int ChromaFftOrder = 12;
+    private const int ChromaHopSize = 2048;
     private const string FingerprintPrefix = "sha256:v2:";
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
@@ -36,7 +40,8 @@ public static class LocalAudioFingerprintService
             throw new FileNotFoundException("Arquivo de áudio local não encontrado.", video.LocalPath);
 
         if (IsCacheValid(video.LocalPath, video.AudioContentHash,
-            video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks))
+            video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks) &&
+            !string.IsNullOrWhiteSpace(video.ArrangementHash))
             return video.AudioContentHash;
 
         var before = new FileInfo(video.LocalPath);
@@ -50,6 +55,7 @@ public static class LocalAudioFingerprintService
             throw new IOException("O arquivo de áudio foi alterado durante o cálculo do fingerprint; tente novamente.");
 
         video.AudioContentHash = fingerprint.AudioContentHash;
+        video.ArrangementHash = fingerprint.ArrangementHash;
         video.AudioContentHashFileLength = beforeLength;
         video.AudioContentHashLastWriteUtcTicks = beforeLastWriteTicks;
         return video.AudioContentHash;
@@ -74,6 +80,55 @@ public static class LocalAudioFingerprintService
         }
     }
 
+
+    private static void AccumulateChroma(float[] window, Complex[] fft, int sampleRate, double[] chroma)
+    {
+        Array.Clear(fft);
+        for (var i = 0; i < ChromaFftSize; i++)
+        {
+            var hann = 0.5d - 0.5d * Math.Cos(2d * Math.PI * i / (ChromaFftSize - 1));
+            fft[i].X = (float)(window[i] * hann);
+            fft[i].Y = 0;
+        }
+
+        FastFourierTransform.FFT(true, ChromaFftOrder, fft);
+        for (var bin = 1; bin < ChromaFftSize / 2; bin++)
+        {
+            var frequency = bin * (double)sampleRate / ChromaFftSize;
+            if (frequency < 55d || frequency > 1800d) continue;
+            var magnitude = Math.Sqrt(fft[bin].X * fft[bin].X + fft[bin].Y * fft[bin].Y);
+            if (magnitude <= 0) continue;
+            var midi = 69d + 12d * Math.Log2(frequency / 440d);
+            var pitchClass = ((int)Math.Round(midi) % 12 + 12) % 12;
+            chroma[pitchClass] += magnitude;
+        }
+    }
+
+    /// <summary>Coarse transposition-invariant pitch-class candidate signature; never validates a sync profile.</summary>
+    private static string BuildTranspositionInvariantChromaHash(double[] chroma)
+    {
+        var total = chroma.Sum();
+        if (!double.IsFinite(total) || total <= 1e-9) return "";
+        var quantized = chroma.Select(value =>
+            (byte)Math.Clamp((int)Math.Round(value / total * 15d), 0, 15)).ToArray();
+        var bestShift = 0;
+        for (var shift = 1; shift < quantized.Length; shift++)
+        {
+            for (var i = 0; i < quantized.Length; i++)
+            {
+                var candidate = quantized[(i + shift) % quantized.Length];
+                var best = quantized[(i + bestShift) % quantized.Length];
+                if (candidate == best) continue;
+                if (candidate < best) bestShift = shift;
+                break;
+            }
+        }
+        var canonical = new byte[quantized.Length];
+        for (var i = 0; i < quantized.Length; i++)
+            canonical[i] = quantized[(i + bestShift) % quantized.Length];
+        return "chroma-v1:" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+    }
+
     private static MusicFingerprint Create(
         string audioPath, string trackTitle, string artist, string composer,
         CancellationToken cancellationToken)
@@ -88,6 +143,10 @@ public static class LocalAudioFingerprintService
         double sumSquares = 0;
         double previousSample = 0;
         double nextOutputPosition = 0;
+        var chromaWindow = new float[ChromaFftSize];
+        var chromaFft = new Complex[ChromaFftSize];
+        var chromaEnergy = new double[12];
+        var chromaWindowCount = 0;
         var interleaved = new float[ReadBufferSamples];
 
         try
@@ -109,6 +168,14 @@ public static class LocalAudioFingerprintService
                             sum += interleaved[frame * format.Channels + channel];
                         var sample = (double)(sum / format.Channels);
                         sumSquares += sample * sample;
+
+                        chromaWindow[chromaWindowCount++] = (float)sample;
+                        if (chromaWindowCount == ChromaFftSize)
+                        {
+                            AccumulateChroma(chromaWindow, chromaFft, format.SampleRate, chromaEnergy);
+                            Array.Copy(chromaWindow, ChromaHopSize, chromaWindow, 0, ChromaFftSize - ChromaHopSize);
+                            chromaWindowCount = ChromaFftSize - ChromaHopSize;
+                        }
 
                         if (frameCount == 0)
                         {
@@ -157,6 +224,7 @@ public static class LocalAudioFingerprintService
                 }
             }
 
+            var arrangementHash = BuildTranspositionInvariantChromaHash(chromaEnergy);
             return new MusicFingerprint
             {
                 TrackTitle = trackTitle.Trim(),
@@ -164,6 +232,8 @@ public static class LocalAudioFingerprintService
                 Composer = composer.Trim(),
                 DurationSeconds = reader.TotalTime.TotalSeconds,
                 AudioContentHash = FingerprintPrefix + Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
+                ArrangementHash = arrangementHash,
+                Chromaprint = arrangementHash,
                 CapturedAtUtc = DateTime.UtcNow
             };
         }

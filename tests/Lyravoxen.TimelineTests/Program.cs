@@ -616,7 +616,7 @@ var snapshotVideoId = "snapshot-audio-" + Guid.NewGuid().ToString("N");
 var snapshotCoordinator = new AiPreparationCoordinator(1, (id, library) =>
 {
     capturedAudioHash = library.SelectMany(folder => folder.Videos)
-        .FirstOrDefault(video => video.VideoId == snapshotVideoId)?.AudioContentHash ?? "";
+        .FirstOrDefault(video => video.VideoId == snapshotVideoId)?.ArrangementHash ?? "";
     return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
 });
 await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
@@ -625,11 +625,11 @@ await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
     {
         Videos = new List<LibraryVideo>
         {
-            new() { VideoId = snapshotVideoId, AudioContentHash = "sha256:persisted-audio-fingerprint" }
+            new() { VideoId = snapshotVideoId, AudioContentHash = "sha256:persisted-audio-fingerprint", ArrangementHash = "chroma-v1:snapshot" }
         }
     }
 });
-Check(capturedAudioHash == "sha256:persisted-audio-fingerprint",
+Check(capturedAudioHash == "chroma-v1:snapshot",
     "coordinator: preserva fingerprint de áudio ao criar snapshot da biblioteca");
 
 var fingerprintCacheProbe = Path.Combine(Path.GetTempPath(), "LyravoxenFingerprintCache-" + Guid.NewGuid().ToString("N") + ".wav");
@@ -671,12 +671,43 @@ try
         writer.Flush();
     }
 
+    static void WriteTestChord(string path, double[] frequencies)
+    {
+        var format = new NAudio.Wave.WaveFormat(16000, 16, 1);
+        using var writer = new NAudio.Wave.WaveFileWriter(path, format);
+        var samples = new byte[16000 * 2 * 2];
+        for (var i = 0; i < 32000; i++)
+        {
+            var signal = frequencies.Sum(frequency => Math.Sin(2 * Math.PI * frequency * i / 16000)) /
+                         Math.Max(1, frequencies.Length);
+            var value = (short)Math.Clamp((int)Math.Round(signal * 0.55 * short.MaxValue),
+                short.MinValue, short.MaxValue);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(i * 2, 2), value);
+        }
+        writer.Write(samples, 0, samples.Length);
+        writer.Flush();
+    }
+
     var toneA = Path.Combine(fingerprintRoot, "tone-a.wav");
     var toneB = Path.Combine(fingerprintRoot, "tone-b.wav");
     var toneDifferent = Path.Combine(fingerprintRoot, "tone-different.wav");
     WriteTestTone(toneA, 440, 0.55);
     WriteTestTone(toneB, 440, 0.9);
     WriteTestTone(toneDifferent, 523.25, 0.55);
+    var chordCMajor = Path.Combine(fingerprintRoot, "chord-c-major.wav");
+    var chordGMajor = Path.Combine(fingerprintRoot, "chord-g-major.wav");
+    var chordCMinor = Path.Combine(fingerprintRoot, "chord-c-minor.wav");
+    WriteTestChord(chordCMajor, new[] { 261.63, 329.63, 392.00 });
+    WriteTestChord(chordGMajor, new[] { 196.00, 246.94, 293.66 });
+    WriteTestChord(chordCMinor, new[] { 261.63, 311.13, 392.00 });
+    var chromaCMajor = await LocalAudioFingerprintService.CreateAsync(chordCMajor);
+    var chromaGMajor = await LocalAudioFingerprintService.CreateAsync(chordGMajor);
+    var chromaCMinor = await LocalAudioFingerprintService.CreateAsync(chordCMinor);
+    Check(!string.IsNullOrWhiteSpace(chromaCMajor.ArrangementHash) &&
+          chromaCMajor.ArrangementHash == chromaGMajor.ArrangementHash,
+          "fingerprint de arranjo: reconhece perfil harmônico equivalente transposto");
+    Check(chromaCMajor.ArrangementHash != chromaCMinor.ArrangementHash,
+          "fingerprint de arranjo: diferencia distribuição harmônica maior e menor");
     var silentTone = Path.Combine(fingerprintRoot, "silent.wav");
     WriteTestTone(silentTone, 0, 0.55);
     var temporarySpoolsBefore = Directory.GetFiles(
@@ -712,7 +743,8 @@ try
     var ensuredHash = await LocalAudioFingerprintService.EnsureFingerprintAsync(fingerprintLibraryVideo);
     Check(ensuredHash == fpA.AudioContentHash &&
           fingerprintLibraryVideo.AudioContentHashFileLength == new FileInfo(toneA).Length &&
-          fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(toneA).LastWriteTimeUtc.Ticks,
+          fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(toneA).LastWriteTimeUtc.Ticks &&
+          !string.IsNullOrWhiteSpace(fingerprintLibraryVideo.ArrangementHash),
           "fingerprint local: grava hash e metadados no registro da biblioteca");
 
     var localProfileDirectory = Path.Combine(fingerprintRoot, "local-profiles");

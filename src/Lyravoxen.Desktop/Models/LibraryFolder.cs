@@ -22,6 +22,8 @@ public sealed class LibraryVideo
     public string? Format { get; set; }
     /// <summary>Fingerprint of normalized decoded local audio; cached to avoid repeated decoding.</summary>
     public string AudioContentHash { get; set; } = "";
+    /// <summary>Coarse chroma signature used only to suggest alternate-key arrangement candidates.</summary>
+    public string ArrangementHash { get; set; } = "";
     public long AudioContentHashFileLength { get; set; }
     public long AudioContentHashLastWriteUtcTicks { get; set; }
     // Full editable lyric saved independently from its optional timing cues.
