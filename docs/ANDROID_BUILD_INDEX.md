@@ -3515,3 +3515,34 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 
 ### Governança
 - Global 62,25%, sem novo crédito funcional; P1-05/P2-06/P2-05A já aceitos e não devem ser recontados. PR114 export tem 555/555 validado; PR115 e PR116 são novos lotes em CI. Sem merge, sem main, sem Windows/PC.
+
+
+## RESULTADOS ADICIONAIS — 06/12/2026 — PR115 e PR116 verdes; PR117 em validação
+
+### PR115 — PhoneBox preflight cancellation — PASS
+- Run #47617509453 SUCCESS integral no head 4886f097feb22da3e3b9c8ed07e9343e29c6e226.
+- XMLs auditados: 442 unit +114 instrumented = **556/556**, zero failures/errors/skipped.
+- Testes cancelamento durante preflight, cancelamento durante streaming e source mutation TOCTOU todos PASS.
+- APK artifact 15974506685; app-debug.apk 17.929.599 bytes; SHA-256 1621100782c94599519f7bc602ca8a3e43cc08528ea870495a704efbc60a01f8.
+
+### PR116 — DeX primary/secondary pointer + focus — PASS
+- Run #47617761690 SUCCESS integral no head 588fb0727b40363dc7dbb89ebd79945265f7649f.
+- XMLs auditados: 347 unit +110 instrumented = **457/457**, zero failures/errors/skipped.
+- Primary click invokes workspace exactly once and context zero; secondary invokes context exactly once and workspace zero; focus gain/loss and context-menu selection PASS; accessibility/keyboard compatibility PASS.
+- APK artifact 15974456962; app-debug.apk 17.814.100 bytes; SHA-256 556241178dce05747c80745d48256c16655d5984cf0e464e5d35cdd06edc75d1.
+- PR116 is stacked on PR92 DeX Shell 3D; physical mouse/touchpad/external monitor still pending.
+
+### PR117 — PhoneBox receive-to-private-storage + browser visibility
+- PR draft #117: https://github.com/jabesguitar/Lyravoxen/pull/117; branch feature/android-phonebox-pbox6o-browser-integration, base PR114.
+- Adds exact internal destination marker, shared staging interface, private filesDir/phonebox provider with canonical path/no-overwrite/single-open and 512 MiB quota policy; receiver output becomes visible through existing PhoneBoxInternalStorageCatalog.
+- Tests include authenticated fake-session receive to internal directory, browser listing, traversal, unsafe URI, hash mismatch, quota and promotion rules. Real mTLS handshake remains separately blocked; this PR does not weaken or claim to solve TLS.
+- Run #47618311457 IN_PROGRESS; compile/unit/instrumentation/APK pending.
+
+### PR113 — AndroidKeyStore authorization profile matrix
+- Initial unpinned matrix #47617064417 failed 16 instrumented tests; six new profile tests failed TLS. This run is diagnostic only; default alias selection was a confounder.
+- Follow-up code commit 0e5387d1caa683cd358adce5cf1ffe15cdc578b2 pins explicit test alias via PhoneBoxPinnedAliasKeyManager. Runs #47617931672 (Android APK), #47617931642 (API36) and #47617940598 (docs-head/API36 retry) are still in progress; compile passed on main run. Await new XMLs before concluding.
+- Earlier API36 run #47617064478 passed 4/4 thermal listener tests; this is separate from mTLS matrix.
+
+### Governança e métrica
+- Global oficial permanece 62,25%; P1-05/P2-06/P2-05A já aceitos/creditados; não recontar. PR115/116 são entregas técnicas adicionais sem peso funcional novo pré-registrado, portanto não alteram o percentual.
+- 90% segue meta; 27,75 p.p. gap aritmético, sem crédito novo no ledger nesta etapa. Nenhum merge; main/Windows intactos.
