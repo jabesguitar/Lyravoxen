@@ -4362,3 +4362,29 @@ Nenhum teste físico foi realizado ou alegado nesta etapa. Manter PR #20 draft e
 - Novos cenários a acrescentar: .part órfão após process death; MIME audio/* com payload inválido/extensão desconhecida; Save/Import cancelados pelo waiter UI mas concluídos no processo; corridas por requestId; pós-commit/readback falho; redirects maliciosos e streams truncados/sem Content-Length.
 - Cobertura já existente foi inventariada: integridade SHA/tamanho, backup/catálogo corrompido, falhas de commit mantendo áudio, purge/remove idempotentes, path externo e ContentResolver test provider. Preservar todas as assertions.
 - Próxima etapa permanece aguardando autorização explícita para código B. DeX: documento visual `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`; três alternativas e primeira direção aprovada como referência-base, seleção final pendente. PNGs não foram commitados; não afirmar que assets binários estão no repositório.
+
+## REGISTRO CRONOLÓGICO — 06/12/2026 — DeX Shell 3D + PhoneBox mTLS
+
+Esta sessão continuou a implementação existente no GitHub. Nenhuma alteração foi feita em `main`; nenhuma PR foi mesclada automaticamente.
+
+### Taskbar / DeX Shell
+- Branch `feature/android-dex-shell3d-next-taskbar-validation`, PR92 draft, foi criada a partir da PR64 validada.
+- Adicionado teste instrumentado `secondaryMouseClickOpensContextMenuAndInvokesCallback` em `DesktopTaskbarInstrumentedTest.kt`, commit `84829aa9578626871bc3c3b69462f18c81658c98`. O teste envia right-click e exige uma única chamada ao callback do menu contextual. Ainda sem resultado de CI.
+- Runs 47601170856, 47601189390, 47601202753 foram criadas para SHAs sucessivas da branch e estavam IN_PROGRESS na última consulta. Não cancelar nem declarar aprovação até conclusão.
+- A PR64 base tem gate #688 validado: 237 unitários +105 instrumentados=342/342 e APK gerado. Essa aprovação não transfere para PR92.
+
+### DeX Multi-display + PhoneBox
+- PR85 run 47597478607 SUCCESS em SHA 0111be4d1f58266502a169b2ac47f8b33108f087.
+- PR88 run 47597671487 SUCCESS em SHA 22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e.
+- PR89 run 47599167384 FAILURE em SHA d62d65647f7d69bc92261893ea94384f302c0e8e; 113 instrumentados, 1 falha mTLS handshake.
+- PR90 run 47598725015 FAILURE em SHA 58e39ed33b68d17099cdd2553c59c870d0803465; 111 instrumentados, 1 falha mTLS handshake.
+- PR91 run 47599296994 FAILURE em SHA 41ca4daf774043fe59efca8f18215fbdb7a5fd768? (verificar SHA exata na API antes de reutilizar); 111 instrumentados, 1 falha mTLS handshake. Em todas, a falha reportada é `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` com `SSLHandshakeException: connection closed`/EOF. Compilação principal e AndroidTest compilam; instrumentação executa e falha; APK é skipped.
+- O código do servidor e cliente mTLS está em `PhoneBoxMutualTlsServer.kt`, `PhoneBoxMutualTlsConnector.kt` e `PhoneBoxAndroidKeyStoreIdentity.kt`. Não há ainda causa raiz isolada; investigar handshake com diagnóstico seguro, preservar pinning, autenticação mútua e ausência de downgrade.
+
+### Métrica e interpretação
+- O valor oficial documentado em `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md` e `docs/ANDROID_EXECUTION_QUEUE.md` permanece 62,25%.
+- Não foi possível calcular 90%: as etapas DeX/PhoneBox recentes não têm pesos funcionais pré-registrados nessa métrica; vários gates estão em andamento ou falhos; homologação física não foi demonstrada. Não converter PRs, branches, commits ou hardening em percentual funcional.
+
+### Regras preservadas
+Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático; não remover assertions; não excluir originais; PhoneBox Lite padrão e Expanded opcional; distinguir PR aberta, CI verde, APK e homologação física.
+
