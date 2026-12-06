@@ -122,7 +122,9 @@ class PhoneBoxTransferSourceStagerTest {
             128
         )
         assertTrue("SAF source stream must close after successful staging", successfulInput.wasClosed)
+        assertTrue("Prepared private copy exists until the caller closes it", prepared.file.exists())
         prepared.close()
+        assertFalse("Closing the prepared source removes only the app-private copy", prepared.file.exists())
 
         val cancelledInput = TrackingInput("cancel me".toByteArray())
         assertThrows(CancellationException::class.java) {
