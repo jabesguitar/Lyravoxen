@@ -1576,8 +1576,10 @@ public partial class MainWindow : Window
                 try
                 {
                     var previousAudioHash = _currentVideo.AudioContentHash;
+                    var previousArrangementHash = _currentVideo.ArrangementHash;
                     arrangementFingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(_currentVideo);
-                    if (!string.Equals(previousAudioHash, arrangementFingerprint, StringComparison.Ordinal))
+                    if (!string.Equals(previousAudioHash, arrangementFingerprint, StringComparison.Ordinal) ||
+                        !string.Equals(previousArrangementHash, _currentVideo.ArrangementHash, StringComparison.Ordinal))
                         SaveLibrary();
                 }
                 catch (Exception ex)
