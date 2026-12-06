@@ -23,8 +23,8 @@
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="Whisper.net" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime.NoAvx" Version="1.9.1" />
-    <Content Include="..\\..\\tools\\whisperx-aligner\\align.py"
-             Link="ai\\whisperx-aligner\\align.py"
+    <Content Include="../../tools/whisperx-aligner/align.py"
+             Link="ai/whisperx-aligner/align.py"
              CopyToOutputDirectory="PreserveNewest" />
 
   </ItemGroup>
