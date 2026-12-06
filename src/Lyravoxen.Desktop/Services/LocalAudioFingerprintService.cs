@@ -54,8 +54,10 @@ public static class LocalAudioFingerprintService
         if (mono.Count < format.SampleRate / 2)
             throw new InvalidDataException("O áudio é curto demais para identificar a gravação.");
 
-        var peak = mono.Max(sample => Math.Abs(sample));
-        if (peak < 0.00001f)
+        var sumSquares = 0d;
+        foreach (var sample in mono) sumSquares += (double)sample * sample;
+        var rms = Math.Sqrt(sumSquares / mono.Count);
+        if (rms < 0.00001d)
             throw new InvalidDataException("O áudio está silencioso; não é possível gerar fingerprint.");
 
         var outputCount = Math.Max(1, (int)Math.Round(mono.Count * (double)FingerprintSampleRate / format.SampleRate));
@@ -68,9 +70,9 @@ public static class LocalAudioFingerprintService
             var right = Math.Min(left + 1, mono.Count - 1);
             var fraction = sourcePosition - left;
             var normalized = Math.Clamp(
-                (mono[left] + (mono[right] - mono[left]) * fraction) / peak, -1f, 1f);
-            // Quantization removes insignificant floating-point differences between decoder paths.
-            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 2047f), -2047, 2047);
+                (mono[left] + (mono[right] - mono[left]) * fraction) / rms, -4d, 4d);
+            // RMS normalization removes gain differences; 8-bit quantization tolerates decoder rounding.
+            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 127d), -508, 508);
             BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), quantized);
         }
 
