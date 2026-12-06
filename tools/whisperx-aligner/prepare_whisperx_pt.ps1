@@ -72,6 +72,13 @@ if ($Install) {
     if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar PyTorch CPU." }
     & $python -m pip install whisperx psutil
     if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar WhisperX e psutil." }
+
+    # A partially-created venv is repaired by rerunning the same idempotent install steps.
+    & $python -m pip check
+    if ($LASTEXITCODE -ne 0) { throw "O ambiente Python contém dependências incompatíveis. Execute novamente para reparar ou reinstale o ambiente WhisperX." }
+
+    & $python -c "import torch, whisperx, psutil; assert torch.version.cuda is None, 'Expected CPU-only PyTorch'; print('WhisperX=' + str(getattr(whisperx, '__version__', 'installed')) + '; PyTorch=' + str(torch.__version__) + '; CUDA=' + str(torch.version.cuda) + '; psutil=' + str(psutil.__version__))"
+    if ($LASTEXITCODE -ne 0) { throw "O teste de importação WhisperX/PyTorch CPU falhou. Execute novamente para reparar o ambiente." }
 }
 
 if (-not (Test-Path $python)) {
