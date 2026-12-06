@@ -127,7 +127,8 @@ public partial class MainWindow
             var candidates = await SyncProfileStore.FindCandidatesAsync(
                 SyncProfileStore.DefaultDirectory, compositionKey);
             if (!ReferenceEquals(_currentVideo, video) &&
-                !string.Equals(_currentVideo?.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase))
+                (string.IsNullOrWhiteSpace(video.LocalPath) ||
+                 !string.Equals(_currentVideo?.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase)))
                 return;
 
             LiveAiPreparationStatusText.Text = candidates.Count == 0
