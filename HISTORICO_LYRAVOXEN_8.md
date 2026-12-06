@@ -322,3 +322,14 @@
 - Teste CLI local executado com fixture sintética temporária: PASS; métricas esperadas foram 2 palavras pareadas, 1 omitida, 0 extras e mediana 70 ms. Casos inválidos de tolerância e timestamp foram rejeitados (exit code 2).
 - Nenhuma gravação real/modelo foi executado; nenhum ponto adicional na checklist e nenhum claim de precisão musical.
 - CI pós-lote ainda precisa confirmar build/testes Windows.
+
+
+## Lote 33 — regressão de CLI do avaliador na suíte Windows (2026-12-06)
+
+- Integrado teste do CLI Python ao projeto `Lyravoxen.TimelineTests`, com cópia do script para a saída do projeto e execução com fixture sintética determinística.
+- O teste valida os campos: 2 pareadas, 1 omitida, 0 extras e mediana 70 ms; exige também rejeição de tolerâncias -1, NaN e Infinity (exit code 2).
+- A suíte executa apenas dados sintéticos, não requer modelo WhisperX nem gravações reais.
+- Script Python foi compilado por `compile(...)` e executado localmente no container: PASS; métricas sintéticas e entradas inválidas também PASS.
+- Encontrado e removido um primeiro bloco duplicado/inválido da tentativa inicial de integração; teste consolidado usa o caminho de arquivo copiado no diretório de saída do projeto de testes.
+- O CI Windows ainda precisa executar após os commits deste lote para confirmar compatibilidade com o runner e disponibilidade do Python no PATH.
+- Checklist funcional permanece 92/100: sem evidência musical real e sem aceite físico, nenhum ponto adicional.
