@@ -31,6 +31,7 @@ internal sealed class AiPreparationCoordinator
         public required TaskCompletionSource<LyricsPreview> Completion { get; init; }
         public AiPreparationPriority Priority { get; set; }
         public AiPreparationMode Mode { get; init; }
+        public bool Force { get; set; }
         public long Revision { get; set; }
         public bool IsRunning { get; set; }
     }
@@ -59,6 +60,7 @@ internal sealed class AiPreparationCoordinator
         IReadOnlyCollection<LibraryFolder> library,
         AiPreparationPriority priority = AiPreparationPriority.Background,
         AiPreparationMode mode = AiPreparationMode.Hybrid,
+        bool force = false,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(videoId))
@@ -71,6 +73,7 @@ internal sealed class AiPreparationCoordinator
         {
             if (_inFlight.TryGetValue(key, out var existing))
             {
+                existing.Force |= force;
                 if (!existing.IsRunning && priority < existing.Priority)
                 {
                     existing.Priority = priority;
@@ -87,6 +90,7 @@ internal sealed class AiPreparationCoordinator
                     LibrarySnapshot = SnapshotLibrary(library),
                     Priority = priority,
                     Mode = mode,
+                    Force = force,
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
                 _inFlight.Add(key, job);
@@ -176,7 +180,9 @@ internal sealed class AiPreparationCoordinator
 
                 var result = job.Mode == AiPreparationMode.Offline
                     ? LyricsPreviewService.CheckLocal(job.VideoId, job.LibrarySnapshot)
-                    : await _lookup(job.VideoId, job.LibrarySnapshot).ConfigureAwait(false);
+                    : job.Force
+                        ? await LyricsPreviewService.CheckAsync(job.VideoId, job.LibrarySnapshot, force: true).ConfigureAwait(false)
+                        : await _lookup(job.VideoId, job.LibrarySnapshot).ConfigureAwait(false);
                 job.Completion.TrySetResult(result with
                 {
                     SavedProfileCandidates = savedProfiles.ToList()
