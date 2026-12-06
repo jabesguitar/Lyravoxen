@@ -168,7 +168,7 @@ public partial class MainWindow
                     };
             }
 
-            var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
+            var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
             var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
@@ -185,9 +185,12 @@ public partial class MainWindow
             if (found)
             {
                 _currentCatalogLyrics = preview;
-                UseCatalogLyricsButton.Content = preview.Availability == LyricsAvailability.Synced
-                    ? "✅ Usar esta letra sincronizada"
-                    : "📝 Usar o texto e marcar por toque";
+                UseCatalogLyricsButton.Content = preview.Availability switch
+                {
+                    LyricsAvailability.Synced => "✅ Usar esta letra sincronizada",
+                    LyricsAvailability.Library => "📚 Usar letra salva na biblioteca",
+                    _ => "📝 Usar o texto e marcar por toque"
+                };
                 UseCatalogLyricsButton.Visibility = Visibility.Visible;
             }
         }
