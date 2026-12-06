@@ -49,3 +49,26 @@ Auditoria de código concluída na branch base PhoneBox:
 - Manifest mantém `usesCleartextTraffic=true` global.
 - Não foi alterada a lógica de nenhum cliente, Manifest ou arquivo Windows. Não foi iniciado listener/socket.
 - Gate seguinte: inventário completo de chamadas HTTP no source set Android, decidir protocolo seguro compatível com serviço legado, testes de migração, depois restringir cleartext. mTLS/PhoneBox permanece desabilitado até esse gate.
+
+## Auditoria ampliada — WebDesktopReceiver LAN existente
+
+Arquivo: android/app/src/main/java/com/lyravoxen/android/data/WebDesktopReceiver.kt
+Blob SHA no source set revisado: a8fe224077c2c7a17e8c8da65a13bdeec8b33b5a.
+- Implementa ServerSocket(port=8765); `start()` executa `ServerSocket(port)` sem especificar InetAddress/interface, portanto não restringe explicitamente bind a loopback nem a uma interface escolhida.
+- Gera token aleatório de 24 bytes usando SecureRandom/Base64 URL-safe e publica URL `http://<ip>:8765/?k=<token>`; o segredo vai na query string.
+- Serve `/` e `/state`; `/state` retorna section/title/artist/author/lyrics/status e usa `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+- Timeout por cliente 4s, mas aceita clientes em cached thread pool sem limite explícito de sessões/filas. A linha HTTP é lida com `readLine()` sem limite de tamanho; não há limite de cabeçalhos, comprimento ou frequência de requisições.
+- Não há TLS, proteção contra redirect (servidor em socket direto), CSRF/origin validation, taxa de requisição, duração de sessão, allow-list de interface ou confirmação de fingerprint.
+- `stop()` fecha socket e limpa token; precisa verificar onde o `Holder.instance` é iniciado/parado e ciclo de vida para assegurar que pare quando a função encerra.
+- O token de 192 bits é útil contra adivinhação, mas trafega em HTTP claro e na URL, podendo vazar em logs/histórico/referrer. Não chamar este servidor de mTLS nem de PBOX-6C.
+
+### Ação corretiva separada recomendada
+1. Levantar chamadas `start/update/stop` e o ciclo de vida do receiver antes de mudar o serviço.
+2. Separar feature flag opt-in e default OFF; não abrir porta automaticamente. Confirmação explícita mostra rede/interface/URL e risco de HTTP.
+3. Restringir bind a interface privada selecionada (ou loopback no modo local); rejeitar redes públicas, VPNs desconhecidas e interfaces sem classificação.
+4. Limitar concorrência, tamanho de request/header, tempo total por cliente, rate limit e aceitar só GETs conhecidos; evitar segredo na query, preferir cabeçalho Authorization onde possível.
+5. Melhor: desativar receptor HTTP sem TLS por padrão e mover nova sessão para TLS autenticado/one-time token com confirmação de fingerprint. Não enfraquecer mTLS PBOX para compatibilidade.
+6. Testar exposição por interfaces Wi-Fi/Ethernet/USB tethering, parada/Activity destruction, reconexão e ausência de listeners em estado OFF.
+7. Sem apagar função de originais, sem alterar Windows/PC e sem remover a feature antes de verificar dependências e usuário consentir.
+
+Esta descoberta amplia a superfície de ataque da auditoria; o transporte local PhoneBox continua bloqueado. Não foi aberto nenhum socket nesta conversa.
