@@ -335,10 +335,13 @@ class PhoneBoxSoftwareKeyTlsControlInstrumentedTest {
             assertEquals(protocol, socket.session.protocol)
             val peer = socket.session.peerCertificates.first() as X509Certificate
             assertTrue(PhoneBoxTlsPolicy.matchesFingerprint(peer.encoded, fingerprint))
+            // Await the server handshake completion before checking its trust callback.
+            // TLS 1.3 can return from the client-side startHandshake just before the server
+            // thread has finished its final validation and recorded the callback.
+            assertEquals("software-server:" + protocol, serverFuture?.get(12, TimeUnit.SECONDS))
             assertTrue(trace.contains("client-server-pin-ok"))
             if (mutualAuth) assertTrue(trace.contains("server-client-pin-ok"))
             else assertFalse(trace.contains("server-client-pin-ok"))
-            assertEquals("software-server:" + protocol, serverFuture?.get(12, TimeUnit.SECONDS))
         } catch (failure: Throwable) {
             failure.addSuppressed(IllegalStateException(
                 "Software-key TLS diagnostic protocol=" + protocol +
