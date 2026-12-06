@@ -65,7 +65,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val provider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
             val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
             val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
-            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint)
+            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint, clientIdentity.certificate.encoded)
             val clientFactory = provider.createPinnedSocketFactory(clientAlias, serverIdentity.fingerprint)
 
             val host = privateIpv4()
@@ -170,8 +170,13 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
     @Test fun listenerRequiresConsentBeforeCreatingAnyServerSocket() {
         val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
         val identity = provider.loadOrCreateIdentity(serverAlias)
+        val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
         val server = PhoneBoxMutualTlsServer(
-            socketFactory = provider.createPinnedServerSocketFactory(serverAlias, "a".repeat(64))
+            socketFactory = provider.createPinnedServerSocketFactory(
+                serverAlias,
+                clientIdentity.fingerprint,
+                clientIdentity.certificate.encoded
+            )
         )
         try {
             server.acceptOne(PhoneBoxPeerEndpoint("192.168.1.20", 45678), "a".repeat(64), userConsented = false)
