@@ -1470,18 +1470,25 @@ public partial class MainWindow : Window
             return;
         }
 
+        var targetVideo = _currentVideo;
+        var targetTrack = MusicTrackBox.Text;
+        var targetArtist = MusicArtistBox.Text;
+        var targetComposer = targetVideo.Composer;
+        var targetLyrics = ManualLyricsBox.Text;
         try
         {
-            var previousHash = _currentVideo.AudioContentHash;
-            var fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(_currentVideo);
+            var previousHash = targetVideo.AudioContentHash;
+            var fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(targetVideo);
             if (!string.Equals(previousHash, fingerprint, StringComparison.Ordinal))
                 SaveLibrary();
+            if (!ReferenceEquals(_currentVideo, targetVideo)) return;
 
             var compositionKey = SyncProfileStore.BuildCompositionKey(
-                MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
-            var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
+                targetTrack, targetArtist, targetComposer);
+            var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(targetLyrics);
             var candidates = await SyncProfileStore.FindCandidatesAsync(
                 SyncProfileStore.DefaultDirectory, compositionKey);
+            if (!ReferenceEquals(_currentVideo, targetVideo)) return;
             var draft = candidates.FirstOrDefault(profile =>
                 profile.Status == SyncProfileStatus.NeedsReview &&
                 string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal) &&
@@ -1522,6 +1529,7 @@ public partial class MainWindow : Window
             }
 
             await SyncProfileStore.SaveAsync(draft);
+            if (!ReferenceEquals(_currentVideo, targetVideo)) return;
             _activeWordCues = draft.Words.ToList();
             SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, confiança {draft.Confidence:P0}.";
             PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil de sincronização revisado e validado pelo operador.");
