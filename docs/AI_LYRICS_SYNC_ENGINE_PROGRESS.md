@@ -315,3 +315,11 @@ Commits principais:
 - `d76148a906dcd3a84a378760075c51217644755a` — cache offline não bloqueia fallback híbrido.
 
 Validação: conferência estática dos arquivos e XAML; build e execução dos testes seguem pendentes por ausência do SDK .NET no ambiente atual.
+
+
+### Modo de preparação — revisão de integridade
+
+- O modo agora também é aplicado ao botão Verificar letra e às consultas iniciadas pelo controle remoto.
+- A identidade da fila combina modo + ID do vídeo. Assim, trabalhos Offline não se juntam a trabalhos Híbridos/Online, mesmo que a mesma faixa seja solicitada em paralelo.
+- O Online usa um método dedicado que consulta metadados e catálogo externo diretamente; o Híbrido usa a rotina local-primeiro; o Offline usa somente cache/biblioteca local.
+- A revisão final detectou que a remoção de jobs concluídos ainda usava a chave antiga (somente ID). Corrigido para remover pela chave composta modo+vídeo (`07207eed20701edacf7f88bea998d472ffb4cb39`), evitando retenção de jobs após a conclusão.
