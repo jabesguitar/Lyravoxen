@@ -360,3 +360,11 @@
 - Restore, Build, Test cue timeline, ZIP portátil, uploads executável/ZIP, instalação Inno Setup, build de instalador e upload do instalador concluíram com success nas etapas observadas.
 - A falha #1880 foi resolvida com import `System.Diagnostics`; avaliador hardening e casos sintéticos também passaram.
 - Não é evidência de precisão musical nem substitui gravações reais/ref manual. Peso continua 92/100.
+
+
+## Correção CI #1891 — variável do script de avaliação (2026-12-06)
+
+- Run #1891 / `47690075697` falhou em `Test cue timeline`: três novos casos de JSON malformado referenciavam `evaluatorScript`, mas a variável nesse escopo se chama `pythonScript`.
+- Corrigida a referência para `pythonScript`. O teste mantém casos de raiz JSON array, item null e timestamp não numérico.
+- CI #1889 segue completed/success com Build, suíte, ZIP e instalador para o commit `a89fbc9...`; #1891 é execução intermediária que não inclui ainda o fix.
+- O novo commit precisa de outro CI; não aumentar percentual pela correção.
