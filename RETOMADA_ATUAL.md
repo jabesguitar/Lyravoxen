@@ -218,3 +218,11 @@ Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/suc
 - Artefatos parciais: app ID `16006786222`, ZIP ID `16007190349`.
 - O run também inclui correção do avaliador para drift por grupo vazio.
 - Sem áudio WhisperX real; 92/100.
+
+## CI #2135 — SUCCESS completo e artefatos finais
+
+- Run `47694689019`, SHA testado `dea3099dcb647e3dcd579c1709fc42747c8b048b`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP, app, Inno Setup, instalador e uploads.
+- App x64: ID `16006786222`, 75.762.176 bytes, SHA256 `2c2ef7f3f541d13a336f58d12491b3052ada008e09540d8ca7b9a1c278dfc4ef`.
+- ZIP portátil: ID `16007190349`, 75.797.385 bytes, SHA256 `412c8efa8498fd330e8f15888f399706ba8e6b4ac476a1e03018ca1d40b706f3`.
+- Instalador: ID `16007245199`, 53.280.258 bytes, SHA256 `8fba6dd522c24bc0554c97ceb0042998b805ff3faf258993b83915971bbc0e47`.
+- O CI valida repetibilidade com worker fake, hashes de entrada e métricas de drift com fixtures; não executa o modelo WhisperX real nem gravações cantadas. Checklist permanece 92/100.
