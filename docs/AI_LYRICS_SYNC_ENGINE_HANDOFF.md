@@ -504,3 +504,7 @@ Run `47689995404` / commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: Restore, 
 ## CI #1905 — correção mais recente do teste CLI
 
 Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco que testa JSON malformado. Run #1905 / `47690228901` iniciado; confirmar resultado final em nova consulta. Não substituir a evidência verde #1889, que valida o commit anterior sem o bloco de JSON inválido adicional.
+
+## Estado do avaliador e do setup do modelo
+
+CLI local passou fixture sintética e rejeitou seis entradas inválidas. Métricas sintéticas não demonstram precisão musical. Setup existente orienta Python 3.11 + PyTorch CPU + WhisperX + cache explícito do modelo pt; o hook WhisperX executa para áudio local, não diretamente para stream YouTube. CI #1905 / `47690228901` estava em Test cue timeline após Build passar; conferir conclusão.
