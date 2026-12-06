@@ -1586,7 +1586,7 @@ try
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        malformedStart.ArgumentList.Add(evaluatorScript);
+        malformedStart.ArgumentList.Add(pythonScript);
         malformedStart.ArgumentList.Add(malformedFixture);
         using var malformedProcess = Process.Start(malformedStart);
         if (malformedProcess is null)
