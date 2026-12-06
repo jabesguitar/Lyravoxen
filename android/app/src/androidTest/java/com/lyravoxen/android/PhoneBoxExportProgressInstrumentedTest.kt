@@ -29,7 +29,7 @@ class PhoneBoxExportProgressInstrumentedTest {
             }
         }
 
-        compose.onNodeWithText("Exportando: louvor.mp3").assertIsDisplayed()
+        compose.onNodeWithText("Copiando: louvor.mp3").assertIsDisplayed()
         compose.onNodeWithText("50% • 50 / 100 bytes").assertIsDisplayed()
         compose.onNodeWithTag("phonebox-export-progress-bar").assertIsDisplayed()
         compose.onNodeWithTag("phonebox-export-cancel").performClick()
