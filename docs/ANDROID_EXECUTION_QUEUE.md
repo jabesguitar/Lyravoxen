@@ -471,3 +471,9 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 - Commit corretivo b0659a5dcc3ba24926dc5c82bc165e8e7d10b94f preserva assertion e determina fallback pela primeira workspace disponível na ordem oficial do registry.
 - A consulta Actions listou #633, #634, ambos disparados antes do commit corretivo. Nenhum novo run apareceu até o checkpoint; esperar/forçar nova validação via push de correção na branch sem alterar workflow/main. PR61 continua draft, sem merge, sem APK aprovado.
 - Gate #634 não deu crédito de conclusão para PR61. Não omitir nem converter falha em skip.
+## PR63 validation correction — 06/12/2026
+- Run #642 / 47590922136 attempt 2 on SHA d5d5b0e10436f5be35cac31445bca83cc3cfa98c failed at Kotlin compilation. The initial attempt had transient AGP resolution failure; attempt 2 resolved Gradle/AGP successfully.
+- Exact compile issue: ExternalDesktopController.kt rail callsites in the PR63 merge context had an older DesktopRailItem callback contract; after PR61 added optional onFocusChanged/onContextMenu after onClick, trailing-lambda call syntax bound incorrectly and produced missing onClick / too-many-arguments errors. No tests ran, no APK/artifacts were produced.
+- Run #643 / 47591687128 on intermediate SHA edebf2ff3f6375dacbd3dc2e065e2762ab02a2e7 repeated a missing-onClick compile error in the Apps launcher callsite.
+- Fix commit 5ee3ba1f5dbf35f543df175fb252c6784b87950b synchronizes ExternalDesktopController.kt from current PR61 branch into PR63, aligning the taskbar callback contract and explicit onClick handling. This is a source compatibility fix; not yet CI-validated.
+- PR63 current HEAD must be validated by a fresh run. Do not credit the failed #642/#643 attempts; do not claim tests or APK.
