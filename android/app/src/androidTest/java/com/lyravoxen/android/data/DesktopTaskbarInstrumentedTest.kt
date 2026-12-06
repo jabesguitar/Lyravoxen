@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.pressKey
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -88,4 +90,30 @@ class DesktopTaskbarInstrumentedTest {
         compose.runOnIdle { assertEquals(1, clicks) }
     }
 
+    @Test
+    fun secondaryMouseClickOpensContextMenuAndInvokesCallback() {
+        var contextMenuCalls = 0
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Letras",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onClick = {},
+                    onContextMenu = { contextMenuCalls++ }
+                )
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput {
+            rightClick()
+        }
+        compose.runOnIdle {
+            assertEquals(1, contextMenuCalls)
+        }
+    }
+    
 }
