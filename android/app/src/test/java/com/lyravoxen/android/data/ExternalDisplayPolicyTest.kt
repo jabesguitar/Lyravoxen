@@ -89,3 +89,55 @@ class PresentationConnectionPolicyTest {
         assertFalse(PresentationConnectionPolicy.shouldKeep(7, true, true, null))
     }
 }
+
+
+class ExternalDisplaySessionPolicyTest {
+    @Test fun requestLaunchIsIdempotentForSamePendingOrActiveDisplay() {
+        val pending = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
+        assertEquals(pending, ExternalDisplaySessionPolicy.requestLaunch(pending, 7))
+        val active = ExternalDisplaySessionPolicy.activityOpened(pending, 7)
+        assertEquals(active, ExternalDisplaySessionPolicy.requestLaunch(active, 7))
+    }
+
+    @Test fun rejectsInvalidDisplayAndLaunchWhileUserDismissed() {
+        assertEquals(ExternalDisplaySessionState(), ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), -1))
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(ExternalDisplaySessionState())
+        assertEquals(dismissed, ExternalDisplaySessionPolicy.requestLaunch(dismissed, 7))
+    }
+
+    @Test fun staleCloseForDifferentDisplayCannotClearCurrentSession() {
+        val active = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 9)
+        val stale = ExternalDisplaySessionPolicy.activityClosed(active, 7)
+        assertEquals(active, stale)
+    }
+
+    @Test fun closeClearsOnlyMatchingDisplayAndKeepsAnotherPendingLaunch() {
+        val state = ExternalDisplaySessionState(pendingDisplayId = 11, activeDisplayId = 9, frameMonitoringActive = true)
+        val closed = ExternalDisplaySessionPolicy.activityClosed(state, 9)
+        assertNull(closed.activeDisplayId)
+        assertEquals(11, closed.pendingDisplayId)
+        assertFalse(closed.frameMonitoringActive)
+    }
+
+    @Test fun onlyActiveDisplayMayChangeFrameMonitoringFlag() {
+        val active = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 7)
+        val enabled = ExternalDisplaySessionPolicy.setFrameMonitoring(active, 7, true)
+        assertTrue(enabled.frameMonitoringActive)
+        assertEquals(enabled, ExternalDisplaySessionPolicy.setFrameMonitoring(enabled, 8, false))
+    }
+
+    @Test fun dismissedStateIsStickyUntilExplicitClear() {
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(ExternalDisplaySessionState(activeDisplayId = 7, frameMonitoringActive = true))
+        assertTrue(dismissed.userDismissed)
+        assertFalse(dismissed.frameMonitoringActive)
+        assertFalse(ExternalDisplaySessionPolicy.requestLaunch(dismissed, 9).pendingDisplayId != null)
+        assertFalse(ExternalDisplaySessionPolicy.clearDismissal(dismissed).userDismissed)
+    }
+
+    @Test fun aFailedStaleLaunchDoesNotClearANewerPendingDisplay() {
+        val first = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
+        val second = first.copy(pendingDisplayId = 9)
+        assertEquals(second, ExternalDisplaySessionPolicy.launchFailed(second, 7))
+        assertNull(ExternalDisplaySessionPolicy.launchFailed(first, 7).pendingDisplayId)
+    }
+}
