@@ -36,10 +36,14 @@ public static class WhisperModelManager
             var existingLength = new FileInfo(fullPath).Length;
             if (existingLength == ExpectedBytes)
             {
-                await using var existing = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read,
-                    1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                var existingHash = Convert.ToHexString(await SHA256.HashDataAsync(existing, cancellationToken))
-                    .ToLowerInvariant();
+                string existingHash;
+                await using (var existing = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
+                {
+                    existingHash = Convert.ToHexString(await SHA256.HashDataAsync(existing, cancellationToken))
+                        .ToLowerInvariant();
+                }
+
                 if (string.Equals(existingHash, ExpectedSha256, StringComparison.Ordinal))
                 {
                     progress?.Report(new WhisperModelDownloadProgress(ExpectedBytes, ExpectedBytes, 100,
@@ -47,6 +51,7 @@ public static class WhisperModelManager
                     return;
                 }
 
+                // Close the verification stream before moving the file (required on Windows).
                 var corruptPath = fullPath + ".corrupt." + DateTime.UtcNow.ToString("yyyyMMddHHmmss");
                 File.Move(fullPath, corruptPath, overwrite: false);
                 throw new InvalidDataException("O modelo local não passou na verificação SHA-256 e foi isolado. Tente instalar novamente.");
