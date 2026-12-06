@@ -33,8 +33,8 @@ internal class PhoneBoxTransferStreamPump(
                 onProgress(received, expectedBytes)
             }
 
-            if (isCancelled()) return session.cancel()
-            if (input.read() != -1) return session.rejectProtocol()
+            // The connection is dedicated to one declared-length transfer and is closed
+            // by the receiver after this method. Do not block waiting for peer EOF.
             session.finish()
         } catch (_: Exception) {
             session.failWrite()
