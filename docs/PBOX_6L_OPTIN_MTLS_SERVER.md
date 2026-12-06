@@ -24,3 +24,11 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - Full compile, unit tests, secondary-display instrumentation, AndroidKeyStore and real mTLS server/client instrumentation, APK and XML.
 - Inspect zero failures/errors/skips, APK SHA-256, minSdk 23, targetSdk 35.
 - Before production release, add foreground-service/user-visible listener status, interface picker, explicit stop control and rate/abuse monitoring.
+
+
+## mTLS issuer-selection fix candidate — 2026-12-06
+- The expanded trace on run `47604986549` showed server `getAcceptedIssuers()` was returning 0 certificates. The server selected its EC identity and retrieved its private key/one-certificate chain, but the client key manager never enumerated or selected a client alias before EOF.
+- This indicates the server's TLS CertificateRequest did not advertise an acceptable issuer for the app's self-signed AndroidKeyStore client certificate. A fingerprint pin alone does not provide the issuer DN hint Conscrypt uses during client-certificate selection.
+- Commit `053b58201a5e38cd6a386c923806ed77870ec353` changes server factory setup to require the DER certificate corresponding to the confirmed client fingerprint; it validates the certificate fingerprint/validity and returns that self-signed certificate from `getAcceptedIssuers()`. The trust manager still checks the exact SHA-256 pin after handshake.
+- The E2E test now supplies `clientIdentity.certificate.encoded`; a new instrumented identity test checks the advertised issuer and pin mismatch.
+- This is a root-cause fix candidate. It is not accepted until the new E2E trace shows client alias selection + client trust + server client-trust callbacks and the full CI/APK gate passes. The future pairing UX must exchange/store both certificate DER and fingerprint; fingerprint-only pairing is insufficient for this Android provider path.
