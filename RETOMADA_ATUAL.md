@@ -3355,3 +3355,13 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - PR92 run 47603609035 (749) falhou em compileAndroidTestKotlin: unresolved assertIsDisplayed porque import ausente no SHA 14122f8. Corrigido no head b0524a11bc2b9cff55be0af549d78fda1c4f04ed com import explícito. Run #47603894118 (751) já compilou main e AndroidTest; instrumentação está em andamento.
 - PR94 run #47603417441 (747) compile SUCCESS; instrumentação ainda em andamento. PR93/PR86 continuam gates verdes auditados.
 - Não atribuir pontos sem pesos funcionais pré-registrados; global 62,25% permanece.
+
+
+
+## RESULTADO AUDITADO — 06/12/2026 — PHONEBOX-SAF-1 PR94 GREEN
+
+- PR94 code SHA f8b16f3852fdd870668404e453a3386888c97cdb, run 47603417441 (747): SUCCESS.
+- XMLs auditados: 315 unitários em 54 suítes +112 instrumentados = **427/427**, zero failures/errors/skipped. O novo teste de rejeição de document URI como tree URI passou.
+- APK artifact 15968577239; app-debug.apk 17.879.641 bytes; SHA-256 8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e.
+- PR94 body atualizado com o resultado. É teste instrumentado em emulador; SAF provider físico SD/USB ainda pendente. PR draft, sem merge.
+- Não há peso funcional pré-registrado no ledger para esta cobertura de segurança; global permanece 62,25%.
