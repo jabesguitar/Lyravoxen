@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.isFocused
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +55,10 @@ class DesktopTaskbarInstrumentedTest {
         val rail = compose.onNodeWithTag("desktop-rail-Letras")
         rail.performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+        rail.performKeyInput {
+            pressKey(androidx.compose.ui.input.key.Key.Tab)
+        }
+        compose.onNodeWithTag("desktop-rail-Letras").assertIsSelected()
         rail.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Enter) }
         compose.runOnIdle { assertEquals(2, clicks) }
     }
