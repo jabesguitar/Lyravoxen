@@ -2,6 +2,7 @@ package com.lyravoxen.android.data
 
 import java.io.File
 import java.io.FileInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 
@@ -56,6 +57,11 @@ internal class PhoneBoxTransferSender(
             return PhoneBoxTransferSendOutcome.SourceLengthMismatch(actualBytes, manifest.expectedBytes)
         }
         if (actualBytes > maxBytes) return PhoneBoxTransferSendOutcome.Rejected("TRANSFER_SIZE_LIMIT")
+        try {
+            PhoneBoxTransferManifestCodec.encode(manifest, ByteArrayOutputStream())
+        } catch (_: Exception) {
+            return PhoneBoxTransferSendOutcome.Rejected("INVALID_MANIFEST")
+        }
 
         val expectedDigest = manifest.expectedSha256.replace(":", "").trim().lowercase()
         val preflightDigest = try {
