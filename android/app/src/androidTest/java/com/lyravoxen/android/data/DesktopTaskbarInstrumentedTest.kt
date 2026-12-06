@@ -203,7 +203,10 @@ class DesktopTaskbarInstrumentedTest {
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Clique").performMouseInput {\n            press(button = MouseButton.Primary)\n            release(button = MouseButton.Primary)\n        }
+        compose.onNodeWithTag("desktop-rail-Clique").performMouseInput {
+            press(button = MouseButton.Primary)
+            release(button = MouseButton.Primary)
+        }
         compose.runOnIdle {
             assertEquals(1, clicks)
             assertEquals(0, contextMenuRequests)
