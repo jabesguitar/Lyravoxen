@@ -18,6 +18,7 @@ internal class AndroidSafPhoneBoxDocumentProvider(
 ) : PhoneBoxDocumentProvider {
     override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String? {
         val tree = Uri.parse(parentTreeUri)
+        require(DocumentsContract.isTreeUri(tree)) { "A SAF tree URI is required" }
         val parentId = DocumentsContract.getTreeDocumentId(tree)
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
         return DocumentsContract.createDocument(resolver, parent, mimeType, displayName)?.toString()
@@ -105,6 +106,7 @@ internal class PhoneBoxStagingSession(
             output.close()
         } catch (_: Exception) {
             failed = true
+            runCatching { output.close() }
             return PhoneBoxStagingOutcome.WriteFailed(stagingUri)
         }
         if (!verifier.finish()) return PhoneBoxStagingOutcome.IntegrityRejected(stagingUri)
