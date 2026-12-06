@@ -2957,6 +2957,7 @@ internal fun PhoneBoxExportProgressPanel(
     fileName: String,
     copiedBytes: Long,
     totalBytes: Long,
+    isCopying: Boolean,
     onCancel: () -> Unit
 ) {
     val safeTotal = totalBytes.coerceAtLeast(0L)
@@ -2967,7 +2968,7 @@ internal fun PhoneBoxExportProgressPanel(
         modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress"),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Exportando: $fileName", color = Cyan, fontSize = 11.sp)
+        Text(if (isCopying) "Copiando: $fileName" else "Verificando integridade: $fileName", color = Cyan, fontSize = 11.sp)
         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress-bar"))
         Text("$percent% • $safeCopied / $safeTotal bytes", color = Muted, fontSize = 10.sp)
         TextButton(onClick = onCancel, modifier = Modifier.testTag("phonebox-export-cancel")) {
@@ -3001,6 +3002,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     var renameValue by rememberSaveable { mutableStateOf("") }
     var exportingName by remember { mutableStateOf<String?>(null) }
     var exportProgress by remember { mutableStateOf(0L to 0L) }
+    var exportIsCopying by remember { mutableStateOf(false) }
     var exportCancellation by remember { mutableStateOf<AtomicBoolean?>(null) }
 
     fun refresh() {
@@ -3089,6 +3091,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     exportingName = file.name
                                     status = ""
                                     exportProgress = 0L to file.sizeBytes
+                                    exportIsCopying = false
                                     val cancellation = AtomicBoolean(false)
                                     val lastReportedPercent = AtomicInteger(-1)
                                     exportCancellation = cancellation
@@ -3107,6 +3110,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                                         scope.launch {
                                                             if (exportCancellation === cancellation) {
                                                                 exportProgress = copied to total
+                                                                exportIsCopying = true
                                                             }
                                                         }
                                                     }
@@ -3146,6 +3150,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     } finally {
                                         exportCancellation = null
                                         exportProgress = 0L to 0L
+                                        exportIsCopying = false
                                         exportingName = null
                                     }
                                 }
@@ -3165,6 +3170,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                 fileName = name,
                 copiedBytes = exportProgress.first,
                 totalBytes = exportProgress.second,
+                isCopying = exportIsCopying,
                 onCancel = { exportCancellation?.set(true) }
             )
         }
