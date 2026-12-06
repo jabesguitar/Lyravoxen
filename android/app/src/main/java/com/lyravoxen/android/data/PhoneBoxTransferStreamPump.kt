@@ -154,6 +154,8 @@ internal class PhoneBoxTransferReceiver(
                 PhoneBoxTransferReceipt(transferId, false, "PROTOCOL_REJECTED")
             is PhoneBoxStagingOutcome.Cancelled ->
                 PhoneBoxTransferReceipt(transferId, false, "CANCELLED")
+            PhoneBoxStagingOutcome.PreflightCancelled ->
+                PhoneBoxTransferReceipt(transferId, false, "CANCELLED")
         }
 
     private fun safeReason(value: String): String =
