@@ -109,3 +109,8 @@ Run this only on a real Windows PC connected to the target Holyrics installation
 6. Switch to manual projection and confirm it overrides automatic word slides.
 7. Remove ActionGoToIndex permission or use an older Holyrics API version and confirm phrase-level fallback still works without disabling the rest of Holyrics integration.
 8. Record the Holyrics version, connection mode, timing drift, missed words, flicker, and any API errors. Do not mark physical acceptance complete until these checks pass on the user's PC.
+
+
+## Lote 31 — preparo da validação manual independente
+
+O protocolo e avaliador estão em `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md` e `tools/whisperx-aligner/evaluate_alignment.py`. Use pelo menos três faixas autorizadas pt-BR, anotadas independentemente. Para refrões, registrar cada ocorrência com section_id/occurrence_id; anotar backing vocals e ad-libs como camadas separadas. Medir omissões/extras, erro absoluto mediano/P95 de timestamps, CPU, RAM e duração. A amostra sintética do avaliador não é evidência de precisão. Sem áudio real e referência independente, registrar NÃO TESTADO e manter 6 pontos pendentes.
