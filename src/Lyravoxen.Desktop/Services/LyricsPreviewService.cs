@@ -15,6 +15,8 @@ internal sealed record LyricsPreview
     public LyricsAvailability Availability { get; init; }
     public string VideoTitle { get; init; } = "";
     public string VideoChannel { get; init; } = "";
+    /// <summary>Source library item when a local lyric is offered for a different video recording.</summary>
+    public string SourceVideoId { get; init; } = "";
     /// <summary>Título da música e intérprete deduzidos do título/canal do vídeo (já sem "Playback", "Legendado"...).</summary>
     public string GuessTrack { get; init; } = "";
     public string GuessArtist { get; init; } = "";
@@ -452,13 +454,23 @@ internal static class LyricsPreviewService
         var lines = video.Cues.Count > 0
             ? video.Cues.OrderBy(cue => cue.Seconds).Select(cue => cue.Text)
             : video.FullLyrics.Replace("\r", "").Split('\n');
+        var cues = (video.Cues ?? new List<LyricCue>())
+            .OrderBy(cue => cue.Seconds)
+            .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text })
+            .ToList();
+        var plainText = !string.IsNullOrWhiteSpace(video.FullLyrics)
+            ? video.FullLyrics
+            : string.Join("\\n", cues.Select(cue => cue.Text));
         return new LyricsPreview
         {
             Availability = LyricsAvailability.Library,
             VideoTitle = videoTitle,
+            SourceVideoId = video.VideoId ?? "",
             FoundTrack = video.TrackName,
             FoundArtist = video.Artist,
-            CueCount = video.Cues.Count,
+            CueCount = cues.Count,
+            Cues = cues,
+            PlainText = plainText,
             Preview = FirstLines(lines)
         };
     }
