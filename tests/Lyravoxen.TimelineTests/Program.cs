@@ -74,6 +74,7 @@ try
     var wrongArrangement = await SyncProfileStore.FindBestExactArrangementAsync(
         profileDirectory, "louvor exemplo|interprete", "arrangement-c", "lyrics-v1");
     Check(wrongArrangement is null, "profile lookup never reuses timings from a different arrangement");
+    Check(SyncProfileStore.BuildCompositionKey("Água Viva!", "Banda Exemplo") == "agua viva|banda exemplo", "composition identity normalizes accents and punctuation");
 }
 finally
 {
