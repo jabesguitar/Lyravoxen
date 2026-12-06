@@ -103,3 +103,6 @@ A subaba Assistente IA possui um seletor persistente:
 - **Online:** faz consulta externa direta para descobrir metadados/letras.
 
 O modo é lembrado no Windows. O botão explícito Buscar online do painel compacto continua sendo uma ação online independente. O primeiro download do modelo Whisper ainda exige internet; depois de instalado, o reconhecimento local pode operar sem rede.
+
+
+No modo Offline, o botão manual Buscar letra e a busca de nomes pelo controle remoto consultam somente letras já salvas. Ações explicitamente online, como Buscar online no painel compacto, continuam exigindo conexão porque são escolhas diretas do operador.
