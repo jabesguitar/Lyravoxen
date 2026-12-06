@@ -100,6 +100,10 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 } catch (error: java.net.ConnectException) {
                     lastConnectError = error
                     Thread.sleep(100)
+                } catch (error: Exception) {
+                    val serverFailure = runCatching { future.get(2, TimeUnit.SECONDS) }.exceptionOrNull()
+                    if (serverFailure != null) error.addSuppressed(serverFailure)
+                    throw error
                 }
             }
             val connected = clientConnection ?: throw (lastConnectError
