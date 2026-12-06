@@ -28,9 +28,9 @@ def valid(items, label):
         raise ValueError(f"{label} must be an array")
     result = []
     for index, item in enumerate(items):
-        word = str(item.get("word", "")).strip()
         if not isinstance(item, dict):
             raise ValueError(f"{label}[{index}] must be an object")
+        word = str(item.get("word", "")).strip()
         try:
             start, end = float(item.get("start")), float(item.get("end"))
         except (TypeError, ValueError) as exc:
@@ -73,6 +73,8 @@ def main():
     args = parser.parse_args()
     try:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("input root must be a JSON object")
         ref = valid(payload.get("reference"), "reference")
         pred = valid(payload.get("predicted"), "predicted")
         if not ref: raise ValueError("reference must contain at least one word")
