@@ -243,9 +243,17 @@ public partial class MainWindow
         System.Windows.MessageBox.Show(this, message, "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    /// <summary>Letra do catálogo ainda não salva, que o operador pode confirmar.</summary>
-    private static bool IsLyricsCandidate(LyricsPreview preview) =>
-        preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
+    /// <summary>Catálogo ou letra local de outra gravação, que o operador pode confirmar para a próxima.</summary>
+    private bool IsLyricsCandidate(LyricsPreview preview)
+    {
+        if (preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly)
+            return true;
+        var targetVideoId = YouTubeLink.TryGetVideoId(_nextVideoUrl);
+        return preview.Availability == LyricsAvailability.Library &&
+               targetVideoId is not null &&
+               !string.IsNullOrWhiteSpace(preview.SourceVideoId) &&
+               !string.Equals(preview.SourceVideoId, targetVideoId, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string SavedProfileNote(LyricsPreview preview) =>
         preview.SavedProfileCandidates.Count == 0
@@ -562,7 +570,10 @@ public partial class MainWindow
         if (_nextLyrics is null || _nextLyricsVideoId != videoId)
             return "Ainda verificando a letra. Espere alguns segundos e toque de novo.";
         var preview = _nextLyrics;
-        if (preview.Availability == LyricsAvailability.Library) return "Esta música já tem letra salva. É só tocar.";
+        if (preview.Availability == LyricsAvailability.Library &&
+            (string.IsNullOrWhiteSpace(preview.SourceVideoId) ||
+             string.Equals(preview.SourceVideoId, videoId, StringComparison.OrdinalIgnoreCase)))
+            return "Esta música já tem letra salva. É só tocar.";
         if (!IsLyricsCandidate(preview) || string.IsNullOrWhiteSpace(preview.PlainText))
             return "Não há letra encontrada para confirmar. Digite música e autor e toque em Verificar.";
 
