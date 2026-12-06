@@ -752,3 +752,20 @@ Testes Windows no run #1785 (47686193761) e workflow completo passaram: Restore,
 Commits principais: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29.
 
 Checklist ponderada atualizada para **88/100**. Os 12 pontos restantes continuam principalmente em forced alignment musical real, identidade segura de gravações YouTube/alternativas, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
+
+
+
+## Lote 28 — protótipo opcional de forced alignment WhisperX (2026-12-06)
+
+Foi criado um backend opcional e isolado para alinhamento forçado em áudio local:
+- Cliente C# executa Python como processo filho, usa protocolo JSON v1, timeout configurável, prioridade baixa, limite de threads e encerramento da árvore de processos em cancelamento/timeout.
+- Worker Python WhisperX usa CPU e define HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE; não baixa modelo nem acessa rede durante execução.
+- Configuração explícita em %APPDATA%/Lyravoxen/whisperx-alignment.json; Python e pesos são instalados separadamente e não entram no instalador base.
+- Integração no fluxo de StopAutoRecognition somente quando existe arquivo local e letra de referência; resultados continuam NeedsReview e nunca são aplicados automaticamente.
+- WordCue mantém AlignmentScore acústico separado de Confidence/cobertura lexical.
+- Parser rejeita protocolo desconhecido, quantidade de palavras fora dos limites, tempos inválidos, sobreposição acima de 80 ms e timeline inválida.
+- Guia de configuração criado em docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+
+Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1806 é a primeira validação após a correção; confirmar build e suíte antes de prosseguir.
+
+**Sem aumento de percentual neste lote.** Ainda não houve execução com Python/WhisperX instalado e gravação real de canto pt-BR. A existência do adaptador e testes de protocolo não prova precisão musical; o pacote Sung-word alignment permanece 11/19 até validação acústica real.
