@@ -1,0 +1,147 @@
+package com.lyravoxen.android.data
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.io.InputStream
+import java.security.MessageDigest
+
+class PhoneBoxTransferReceiverTest {
+    private class FakeProvider : PhoneBoxDocumentProvider {
+        val output = ByteArrayOutputStream()
+        var createdName: String? = null
+        var renamedTo: String? = null
+        override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String {
+            createdName = displayName
+            return "content://provider/document/$displayName"
+        }
+        override fun openOutputStream(documentUri: String): OutputStream = output
+        override fun renameDocument(documentUri: String, newDisplayName: String): String? {
+            renamedTo = newDisplayName
+            return "content://provider/document/$newDisplayName"
+        }
+    }
+
+    private class FakeSocket(
+        private val data: InputStream,
+        private val fingerprint: String
+    ) : PhoneBoxTlsSocket {
+        var closed = false
+        override fun connect(host: String, port: Int, timeoutMs: Int) = Unit
+        override fun setReadTimeout(timeoutMs: Int) = Unit
+        override fun supportedProtocols() = listOf("TLSv1.3", "TLSv1.2")
+        override fun enableProtocols(protocols: List<String>) = Unit
+        override fun startHandshake() = Unit
+        override fun negotiatedProtocol() = "TLSv1.3"
+        override fun localClientCertificatePresented() = true
+        override fun peerCertificateDer() = byteArrayOf(1, 2, 3)
+        override fun inputStream(): InputStream = data
+        override fun outputStream(): OutputStream = ByteArrayOutputStream()
+        override fun close() { closed = true }
+    }
+
+    private val certificate = byteArrayOf(1, 2, 3)
+    private val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate)
+    private fun sha(data: ByteArray) =
+        MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun grant(data: ByteArray): PhoneBoxTransferGrant {
+        val request = PhoneBoxTransferRequest(
+            destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
+            finalName = "received.bin",
+            transferId = "tx_receive",
+            mimeType = "application/octet-stream",
+            expectedBytes = data.size.toLong(),
+            expectedSha256 = sha(data),
+            maxBytes = 4096
+        )
+        val result = PhoneBoxTransferAuthorizationPolicy.authorize(
+            request,
+            PhoneBoxTransferPeerEvidence("TLSv1.3", true, certificate, fingerprint),
+            true
+        )
+        return (result as PhoneBoxTransferAuthorizationResult.Authorized).grant
+    }
+
+    private fun connection(input: InputStream, peerFingerprint: String = fingerprint): PhoneBoxMutualTlsConnection {
+        val socket = FakeSocket(input, peerFingerprint)
+        return PhoneBoxMutualTlsConnection(socket, peerFingerprint, "TLSv1.3", certificate)
+    }
+
+    @Test fun receivesBoundedStreamVerifiesAndPromotesToSaf() {
+        val provider = FakeProvider()
+        val data = "streamed PhoneBox payload".toByteArray()
+        val progress = mutableListOf<Pair<Long, Long>>()
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider), PhoneBoxTransferStreamPump(5))
+            .receive(connection(ByteArrayInputStream(data)), grant(data)) { received, total ->
+                progress += received to total
+            }
+        assertTrue(result is PhoneBoxStagingOutcome.Promoted)
+        assertArrayEquals(data, provider.output.toByteArray())
+        assertEquals("received.bin", provider.renamedTo)
+        assertEquals(data.size.toLong(), progress.last().first)
+    }
+
+    @Test fun earlyEofLeavesPartialStagingWithoutPromotionOrDeletion() {
+        val provider = FakeProvider()
+        val data = "complete".toByteArray()
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
+            .receive(connection(ByteArrayInputStream("short".toByteArray())), grant(data))
+        assertTrue(result is PhoneBoxStagingOutcome.Incomplete)
+        assertNull(provider.renamedTo)
+        assertEquals("short", provider.output.toString(Charsets.UTF_8.name()))
+    }
+
+    @Test fun declaredLengthBoundsStagedPayloadAndReceiverDoesNotWaitForPeerEof() {
+        val provider = FakeProvider()
+        val data = "exact".toByteArray()
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
+            .receive(connection(ByteArrayInputStream("exact-extra".toByteArray())), grant(data))
+        assertTrue(result is PhoneBoxStagingOutcome.Promoted)
+        assertArrayEquals(data, provider.output.toByteArray())
+        assertEquals("received.bin", provider.renamedTo)
+    }
+
+    @Test fun cancellationPreservesStagingDocumentAndNeverPromotes() {
+        val provider = FakeProvider()
+        val data = "longer payload".toByteArray()
+        var checks = 0
+        val result = PhoneBoxTransferReceiver(
+            PhoneBoxSafStagingExporter(provider),
+            PhoneBoxTransferStreamPump(4)
+        ).receive(connection(ByteArrayInputStream(data)), grant(data), isCancelled = {
+            checks++
+            checks >= 2
+        })
+        assertTrue(result is PhoneBoxStagingOutcome.Cancelled)
+        assertNull(provider.renamedTo)
+        assertTrue(provider.createdName!!.endsWith(".partial"))
+    }
+
+    @Test fun peerMismatchRejectsBeforeCreatingSafStagingDocument() {
+        val provider = FakeProvider()
+        val data = "no write".toByteArray()
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
+            .receive(connection(ByteArrayInputStream(data), "0".repeat(64)), grant(data))
+        assertTrue(result is PhoneBoxStagingOutcome.PeerRejected)
+        assertNull(provider.createdName)
+        assertNull(provider.renamedTo)
+    }
+
+    @Test fun ioFailureClosesAndLeavesStagingWithoutPromotion() {
+        val provider = FakeProvider()
+        val data = "payload".toByteArray()
+        val broken = object : InputStream() {
+            override fun read(): Int = throw IOException("broken stream")
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = throw IOException("broken stream")
+        }
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
+            .receive(connection(broken), grant(data))
+        assertTrue(result is PhoneBoxStagingOutcome.WriteFailed)
+        assertNull(provider.renamedTo)
+        assertTrue(provider.createdName!!.endsWith(".partial"))
+    }
+}

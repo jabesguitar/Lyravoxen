@@ -36,6 +36,10 @@ sealed class PhoneBoxStagingOutcome {
     data class IntegrityRejected(val stagingUri: String) : PhoneBoxStagingOutcome()
     data class RenameUnavailable(val stagingUri: String) : PhoneBoxStagingOutcome()
     data class WriteFailed(val stagingUri: String) : PhoneBoxStagingOutcome()
+    data class Incomplete(val stagingUri: String) : PhoneBoxStagingOutcome()
+    data class ProtocolRejected(val stagingUri: String) : PhoneBoxStagingOutcome()
+    data class Cancelled(val stagingUri: String) : PhoneBoxStagingOutcome()
+    data class PeerRejected(val reason: String) : PhoneBoxStagingOutcome()
 }
 
 /**
@@ -127,6 +131,40 @@ internal class PhoneBoxStagingSession(
         val promoted = runCatching { provider.renameDocument(stagingUri, finalName) }.getOrNull()
         return if (promoted != null) PhoneBoxStagingOutcome.Promoted(promoted)
         else PhoneBoxStagingOutcome.RenameUnavailable(stagingUri)
+    }
+
+    @Synchronized
+    fun cancel(): PhoneBoxStagingOutcome {
+        check(!finished) { "Staging session already finalized" }
+        finished = true
+        runCatching { output.close() }
+        return PhoneBoxStagingOutcome.Cancelled(stagingUri)
+    }
+
+    @Synchronized
+    fun rejectIncomplete(): PhoneBoxStagingOutcome {
+        check(!finished) { "Staging session already finalized" }
+        finished = true
+        runCatching { output.close() }
+        return PhoneBoxStagingOutcome.Incomplete(stagingUri)
+    }
+
+    @Synchronized
+    fun rejectProtocol(): PhoneBoxStagingOutcome {
+        check(!finished) { "Staging session already finalized" }
+        finished = true
+        runCatching { output.close() }
+        return PhoneBoxStagingOutcome.ProtocolRejected(stagingUri)
+    }
+
+    @Synchronized
+    fun failWrite(): PhoneBoxStagingOutcome {
+        if (!finished) {
+            finished = true
+            failed = true
+            runCatching { output.close() }
+        }
+        return PhoneBoxStagingOutcome.WriteFailed(stagingUri)
     }
 
     /** Closing an abandoned session closes only the output stream; it does not delete documents. */
