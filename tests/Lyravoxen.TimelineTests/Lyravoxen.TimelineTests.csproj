@@ -16,6 +16,9 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Models/LibraryFolder.cs" Link="LibraryFolder.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs" Link="LyricsPreviewService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs" Link="AiPreparationCoordinator.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/WordCue.cs" Link="WordCue.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncProfileStore.cs" Link="SyncProfileStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricsTextCleaner.cs" Link="LyricsTextCleaner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VagalumeLyricsService.cs" Link="VagalumeLyricsService.cs" />
