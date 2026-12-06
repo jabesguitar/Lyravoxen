@@ -57,6 +57,7 @@ def main():
             if not lyrics:
                 raise ValueError(f"{case_id}: lyrics file is empty")
             audio_sha256 = sha256_file(audio)
+            lyrics_sha256 = sha256_file(lyrics_file)
             case_dir = args.output_dir / case_id
             case_dir.mkdir(parents=True, exist_ok=True)
             for run_index in range(1, args.runs_per_case + 1):
@@ -109,11 +110,14 @@ def main():
                     "status": "ok",
                     "word_count": len(response.get("words", [])),
                     "audio_sha256": audio_sha256,
+                    "lyrics_sha256": lyrics_sha256,
                     "audio_duration_seconds": response.get("duration_seconds"),
                     "resources": response.get("resources", {})
                 })
             if sha256_file(audio) != audio_sha256:
                 raise RuntimeError(f"{case_id}: audio file changed while batch runs were executing")
+            if sha256_file(lyrics_file) != lyrics_sha256:
+                raise RuntimeError(f"{case_id}: lyrics file changed while batch runs were executing")
         summary = {
             "status": "completed",
             "runs_per_case": args.runs_per_case,
