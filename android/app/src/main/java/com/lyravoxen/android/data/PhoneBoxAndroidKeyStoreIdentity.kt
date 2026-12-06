@@ -129,7 +129,10 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
         )
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
-            .setDigests(KeyProperties.DIGEST_SHA256)
+            // AndroidOpenSSL's ECDSA TLS path signs a precomputed digest via NONEwithECDSA.
+            // AndroidKeyStore must authorize DIGEST_NONE as well as SHA-256 or TLS closes the
+            // handshake before peer certificate validation, despite a valid key/certificate.
+            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
             .setCertificateSubject(X500Principal("CN=Lyravoxen PhoneBox Client"))
             .setCertificateSerialNumber(BigInteger(96, SecureRandom()).abs().add(BigInteger.ONE))
             .setCertificateNotBefore(Date(now - 60_000L))
@@ -148,7 +151,7 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider(
     }
 
     companion object {
-        const val DEFAULT_ALIAS = "lyravoxen.phonebox.client.v1"
+        const val DEFAULT_ALIAS = "lyravoxen.phonebox.client.v2"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val CERTIFICATE_VALIDITY_MILLIS = 5L * 365 * 24 * 60 * 60 * 1000
     }
