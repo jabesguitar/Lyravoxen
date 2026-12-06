@@ -34,3 +34,10 @@ PR #114 is draft and stacked on PR #111. Exact-head CI, XML and APK are pending.
 - Test-only commit `1ab4a1d1fbfcb05face272619a4ca36a7751063a` adds a regression that mutates the managed source during the streaming copy after the preflight SHA-256 pass.
 - Expected behavior: the staging integrity verifier returns IntegrityRejected and the SAF temporary document is never promoted; the internal file remains present.
 - Previous exact-head CI #47613358096 validated SHA `622ff7c496b32f46c0db8ac1a37be073cbbbf89b` with 554/554 and APK. It does NOT validate this new test commit. Await exact-head CI for `1ab4a1d1fbfcb05face272619a4ca36a7751063a` before acceptance.
+
+
+## TOCTOU regression CI result — 2026-12-06
+- Code SHA `1ab4a1d1fbfcb05face272619a4ca36a7751063a`, run `47616585759`: SUCCESS.
+- XML audit: 441 unit +114 instrumented =555/555, zero failures/errors/skipped. The new sourceMutationDuringStreamingIsRejectedBeforeSafPromotion test passed.
+- APK artifact `15973663601`; 17,929,611 bytes; SHA-256 `a5ddccfc7e15ef159b4d7999726b10b82a36ec40d1c7cec90e5bb2fbab520e6c`.
+- Current PR head is docs-only descendant `cca19708343c0b2d532d68bda81aceb35b8239c3`; exact-head run `47616662973` is still in progress. Keep it open until final status.
