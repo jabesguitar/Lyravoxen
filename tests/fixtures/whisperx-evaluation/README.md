@@ -85,3 +85,5 @@ python tools/whisperx-aligner/run_validation_batch.py \`
 Cada execução gera \`worker_response.json\` e \`predicted_words.csv\` com timestamps e camada lead. Preencha manualmente \`section_id\` e \`occurrence_id\` para refrões repetidos; anote backing vocals/ad-libs como camadas separadas. Depois converta o CSV junto da referência manual com \`annotations_to_json.py\` e rode \`evaluate_alignment.py\`. Saídas contêm palavras derivadas da gravação/letra: mantenha tudo fora do Git.
 
 O `batch_summary.json` registra o SHA-256 de cada áudio, duração reportada pelo worker, quantidade de palavras, recursos medidos e cada repetição. CPU/RAM ausentes continuam null; RAM é RSS ao final, não pico. Compare as duas execuções para detectar variação antes de agregar resultados.
+
+O resumo também registra SHA-256 do arquivo de letra usado em cada execução e interrompe o lote se áudio ou letra mudar entre a primeira e a última repetição. Isso preserva a comparabilidade do par áudio/letra sem armazenar o conteúdo textual no resumo.
