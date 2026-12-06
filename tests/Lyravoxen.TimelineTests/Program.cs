@@ -1743,6 +1743,85 @@ try
           batchHelpOutput.Contains("--model-dir", StringComparison.Ordinal),
           "WhisperX batch runner CLI exposes repeat and model options; " + batchHelpError);
 
+    var pythonPathStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    pythonPathStart.ArgumentList.Add("-c");
+    pythonPathStart.ArgumentList.Add("import sys; print(sys.executable)");
+    using var pythonPathProcess = Process.Start(pythonPathStart);
+    if (pythonPathProcess is null)
+        throw new InvalidOperationException("Não foi possível resolver o executável Python do runner.");
+    var pythonPathOutputTask = pythonPathProcess.StandardOutput.ReadToEndAsync();
+    await pythonPathProcess.WaitForExitAsync();
+    var pythonExecutable = (await pythonPathOutputTask).Trim();
+    var batchModelDir = Path.Combine(evaluationRoot, "batch-model");
+    var batchAudio = Path.Combine(evaluationRoot, "authorized-fixture.wav");
+    var batchLyrics = Path.Combine(evaluationRoot, "authorized-fixture.txt");
+    var batchManifest = Path.Combine(evaluationRoot, "manifest.json");
+    var fakeWorker = Path.Combine(evaluationRoot, "fake_worker.py");
+    var batchOutputDir = Path.Combine(evaluationRoot, "batch-results");
+    Directory.CreateDirectory(batchModelDir);
+    await File.WriteAllBytesAsync(batchAudio, new byte[] { 1, 2, 3, 4, 5 });
+    await File.WriteAllTextAsync(batchLyrics, "Aleluia Senhor");
+    await File.WriteAllTextAsync(batchManifest, JsonSerializer.Serialize(new
+    {
+        cases = new[] { new { id = "fixture_01", audio = "authorized-fixture.wav", lyrics_file = "authorized-fixture.txt" } }
+    }));
+    await File.WriteAllTextAsync(fakeWorker, """
+import json,sys
+request=json.load(sys.stdin)
+print(json.dumps({
+  "protocol_version": 1,
+  "status": "ok",
+  "duration_seconds": 3.0,
+  "resources": {"cpu_percent": 12.0, "ram_mb": 128.0, "elapsed_seconds": 0.5},
+  "words": [{"word": "Aleluia", "start": 0.5, "end": 0.9}, {"word": "Senhor", "start": 1.0, "end": 1.4}]
+}))
+""");
+    var batchRunStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    batchRunStart.ArgumentList.Add(batchRunner);
+    batchRunStart.ArgumentList.Add("--manifest");
+    batchRunStart.ArgumentList.Add(batchManifest);
+    batchRunStart.ArgumentList.Add("--python");
+    batchRunStart.ArgumentList.Add(pythonExecutable);
+    batchRunStart.ArgumentList.Add("--model-dir");
+    batchRunStart.ArgumentList.Add(batchModelDir);
+    batchRunStart.ArgumentList.Add("--worker");
+    batchRunStart.ArgumentList.Add(fakeWorker);
+    batchRunStart.ArgumentList.Add("--output-dir");
+    batchRunStart.ArgumentList.Add(batchOutputDir);
+    batchRunStart.ArgumentList.Add("--runs-per-case");
+    batchRunStart.ArgumentList.Add("2");
+    batchRunStart.ArgumentList.Add("--timeout-seconds");
+    batchRunStart.ArgumentList.Add("60");
+    using var batchRunProcess = Process.Start(batchRunStart);
+    if (batchRunProcess is null)
+        throw new InvalidOperationException("Não foi possível executar o runner em lote.");
+    var batchRunOutputTask = batchRunProcess.StandardOutput.ReadToEndAsync();
+    var batchRunErrorTask = batchRunProcess.StandardError.ReadToEndAsync();
+    await batchRunProcess.WaitForExitAsync();
+    var batchRunOutput = await batchRunOutputTask;
+    var batchRunError = await batchRunErrorTask;
+    var batchSummaryPath = Path.Combine(batchOutputDir, "batch_summary.json");
+    Check(batchRunProcess.ExitCode == 0 &&
+          File.Exists(batchSummaryPath) &&
+          File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_01", "predicted_words.csv")) &&
+          File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_02", "predicted_words.csv")) &&
+          batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal),
+          "WhisperX batch runner repeats a local case and records SHA-256/CSV outputs; " + batchRunError);
+
     var referenceCsv = Path.Combine(evaluationRoot, "reference.csv");
     var predictedCsv = Path.Combine(evaluationRoot, "predicted.csv");
     var convertedJson = Path.Combine(evaluationRoot, "converted.json");
