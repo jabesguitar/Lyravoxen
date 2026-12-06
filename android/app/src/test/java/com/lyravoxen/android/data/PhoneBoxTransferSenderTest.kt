@@ -147,4 +147,116 @@ class PhoneBoxTransferSenderTest {
         assertTrue(outcome is PhoneBoxTransferSendOutcome.Failed)
         assertTrue(session.closed)
     }
+    private class TrackingInput(bytes: ByteArray) : ByteArrayInputStream(bytes) {
+        var wasClosed = false
+        override fun close() {
+            wasClosed = true
+            super.close()
+        }
+    }
+
+    private fun receiptForManifest(
+        sessionRef: () -> FakeSession,
+        accepted: Boolean
+    ): InputStream = object : InputStream() {
+        private var delegate: ByteArrayInputStream? = null
+        private fun stream(): ByteArrayInputStream {
+            if (delegate == null) {
+                val wire = ByteArrayInputStream(sessionRef().output.toByteArray())
+                val sentManifest = PhoneBoxTransferManifestCodec.decode(wire, 4096)
+                delegate = ByteArrayInputStream(receipt(sentManifest.transferId, accepted,
+                    if (accepted) "" else "INTEGRITY_REJECTED"))
+            }
+            return delegate!!
+        }
+        override fun read(): Int = stream().read()
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            stream().read(buffer, offset, length)
+    }
+
+    private fun tempDirectory(): File =
+        File.createTempFile("phonebox-send-coordinator-", ".dir").apply {
+            delete()
+            mkdirs()
+        }
+
+    @Test fun coordinatesSafStagingPinnedSendAndPrivateCacheCleanup() {
+        val payload = "SAF source to pinned PhoneBox peer".toByteArray()
+        lateinit var session: FakeSession
+        val receiptStream = receiptForManifest({ session }, accepted = true)
+        session = FakeSession(fingerprint, "TLSv1.3", receiptStream)
+        val connector = FakeConnector(session)
+        val directory = tempDirectory()
+        val input = TrackingInput(payload)
+        val phases = mutableListOf<PhoneBoxTransferSendPhase>()
+        val outcome = PhoneBoxTransferSendCoordinator(
+            PhoneBoxTransferSourceStager(directory, bufferSize = 3),
+            PhoneBoxTransferSender(connector, bufferSize = 5)
+        ).sendFromSaf(
+            source = input,
+            endpoint = endpoint,
+            expectedPeerFingerprint = fingerprint,
+            userConsented = true,
+            displayName = "shared.bin",
+            mimeType = "application/octet-stream",
+            maxBytes = 4096,
+            onProgress = { phases += it.phase }
+        )
+
+        assertTrue(outcome is PhoneBoxTransferSendOutcome.Delivered)
+        assertTrue(input.wasClosed)
+        assertTrue(session.closed)
+        assertEquals(1, connector.calls)
+        assertEquals(listOf(PhoneBoxTransferSendPhase.STAGING, PhoneBoxTransferSendPhase.SENDING), phases.distinct())
+        assertTrue("Temporary private source copy must be removed after sender completes",
+            directory.listFiles().isNullOrEmpty())
+        val wire = ByteArrayInputStream(session.output.toByteArray())
+        val sentManifest = PhoneBoxTransferManifestCodec.decode(wire, 4096)
+        assertEquals("shared.bin", sentManifest.fileName)
+        assertArrayEquals(payload, wire.readBytes())
+        directory.delete()
+    }
+
+    @Test fun refusesMissingConsentBeforeReadingSafSourceOrConnecting() {
+        val payload = "consent required".toByteArray()
+        val session = FakeSession(fingerprint, "TLSv1.3", ByteArrayInputStream(ByteArray(0)))
+        val connector = FakeConnector(session)
+        val directory = tempDirectory()
+        val input = TrackingInput(payload)
+        val outcome = PhoneBoxTransferSendCoordinator(
+            PhoneBoxTransferSourceStager(directory),
+            PhoneBoxTransferSender(connector)
+        ).sendFromSaf(
+            input, endpoint, fingerprint, userConsented = false,
+            displayName = "private.bin", mimeType = "application/octet-stream", maxBytes = 4096
+        )
+
+        assertEquals(PhoneBoxTransferSendOutcome.Rejected("CONSENT_REQUIRED"), outcome)
+        assertTrue("Rejected SAF stream must be closed", input.wasClosed)
+        assertEquals(0, connector.calls)
+        assertTrue(directory.listFiles().isNullOrEmpty())
+        directory.delete()
+    }
+
+    @Test fun cancellationDuringSafStagingLeavesNoPrivateOrNetworkArtifacts() {
+        val session = FakeSession(fingerprint, "TLSv1.3", ByteArrayInputStream(ByteArray(0)))
+        val connector = FakeConnector(session)
+        val directory = tempDirectory()
+        val input = TrackingInput("cancel before copy".toByteArray())
+        val outcome = PhoneBoxTransferSendCoordinator(
+            PhoneBoxTransferSourceStager(directory, bufferSize = 2),
+            PhoneBoxTransferSender(connector)
+        ).sendFromSaf(
+            input, endpoint, fingerprint, userConsented = true,
+            displayName = "cancel.bin", mimeType = "application/octet-stream", maxBytes = 4096,
+            isCancelled = { true }
+        )
+
+        assertEquals(PhoneBoxTransferSendOutcome.Cancelled(0L), outcome)
+        assertTrue(input.wasClosed)
+        assertEquals(0, connector.calls)
+        assertTrue(directory.listFiles().isNullOrEmpty())
+        directory.delete()
+    }
+
 }
