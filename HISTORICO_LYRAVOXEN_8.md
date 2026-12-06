@@ -333,3 +333,13 @@
 - Encontrado e removido um primeiro bloco duplicado/inválido da tentativa inicial de integração; teste consolidado usa o caminho de arquivo copiado no diretório de saída do projeto de testes.
 - O CI Windows ainda precisa executar após os commits deste lote para confirmar compatibilidade com o runner e disponibilidade do Python no PATH.
 - Checklist funcional permanece 92/100: sem evidência musical real e sem aceite físico, nenhum ponto adicional.
+
+
+## Lote 33 — avaliação executável integrada à suíte de CI (2026-12-06)
+
+- A suíte `Lyravoxen.TimelineTests` copia `tools/whisperx-aligner/evaluate_alignment.py` para sua pasta de saída e executa o CLI com fixture sintética.
+- O teste verifica as contagens (2 pareadas, 1 omitida, 0 extras), mediana sintética 70 ms e rejeição das tolerâncias inválidas -1, NaN e Infinity.
+- A fixture é artificial; valida o avaliador e sua integração, não qualidade do modelo, não precisão musical.
+- Run Windows #1880, Run ID `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`: no último acompanhamento estava in_progress, aguardando setup/restore/build/testes/empacotamento. Confirmar resultado terminal antes de declarar CI verde.
+- O push documental posterior avançou HEAD para `024a3cf420fe2c6bb11cf5b77a3a0b50f15ba67d`; esse commit não tem run associado no instante do registro. Se #1880 passar, ele valida a árvore de código-testes; docs posteriores não alteram binários.
+- Checklist permanece 92/100: 6 pontos dependem de áudio autorizado real, referência independente e medição; 2 pontos dependem do teste físico do usuário.
