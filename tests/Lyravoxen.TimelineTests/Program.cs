@@ -588,6 +588,18 @@ Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2") !=
       SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 3"),
       "revisão da letra: mudança textual altera hash");
 
+var boundedStatusFeed = new AiPreparationStatusFeed();
+for (var i = 0; i < 300; i++)
+{
+    var bounded = new AiPreparationStatus(
+        "retained-" + i, "video-" + i, AiPreparationMode.Hybrid,
+        AiPreparationPriority.Background, AiPreparationStage.Ready, DateTime.UtcNow.AddMilliseconds(i));
+    boundedStatusFeed.Publish(bounded);
+}
+Check(boundedStatusFeed.Snapshot().Count == 250 &&
+      boundedStatusFeed.Snapshot().Any(status => status.JobKey == "retained-299"),
+      "status feed: limita retenção a 250 faixas e mantém as mais recentes");
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {

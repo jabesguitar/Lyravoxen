@@ -21,6 +21,7 @@ internal sealed class AiPreparationStatusChangedEventArgs(AiPreparationStatus st
 /// <summary>Thread-safe preparation status feed. UI subscribers marshal updates to the dispatcher.</summary>
 internal sealed class AiPreparationStatusFeed
 {
+    private const int MaxRetainedStatuses = 250;
     private readonly object _gate = new();
     private readonly Dictionary<string, AiPreparationStatus> _items = new(StringComparer.OrdinalIgnoreCase);
     public event EventHandler<AiPreparationStatusChangedEventArgs>? Changed;
@@ -34,7 +35,19 @@ internal sealed class AiPreparationStatusFeed
 
     public void Publish(AiPreparationStatus status)
     {
-        lock (_gate) _items[status.JobKey] = status;
+        lock (_gate)
+        {
+            _items[status.JobKey] = status;
+            if (_items.Count > MaxRetainedStatuses)
+            {
+                var excess = _items.Values
+                    .OrderBy(item => item.UpdatedAtUtc)
+                    .Take(_items.Count - MaxRetainedStatuses)
+                    .Select(item => item.JobKey)
+                    .ToList();
+                foreach (var key in excess) _items.Remove(key);
+            }
+        }
         Changed?.Invoke(this, new AiPreparationStatusChangedEventArgs(status));
     }
 
