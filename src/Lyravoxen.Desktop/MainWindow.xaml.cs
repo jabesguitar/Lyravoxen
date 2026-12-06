@@ -2410,6 +2410,8 @@ public partial class MainWindow : Window
             AppLog.Error("[Holyrics word projection] Não foi possível iniciar a sequência por palavra; mantendo projeção por frase.", ex);
             Dispatcher.BeginInvoke(new Action(() =>
                 StatusText.Text = "Holyrics sem suporte à sequência por palavra; mantendo projeção por frase."));
+            if (!string.IsNullOrWhiteSpace(_currentProjectedLyric))
+                QueueHolyricsUpdate(_currentProjectedLyric);
             return false;
         }
     }
@@ -2462,6 +2464,8 @@ public partial class MainWindow : Window
             AppLog.Error("[Holyrics word projection] A navegação por palavra falhou; projeção por frase será retomada.", ex);
             Dispatcher.BeginInvoke(new Action(() =>
                 StatusText.Text = "Falha na navegação por palavra do Holyrics; projeção por frase retomada."));
+            if (!string.IsNullOrWhiteSpace(_currentProjectedLyric))
+                QueueHolyricsUpdate(_currentProjectedLyric);
         }
     }
 
