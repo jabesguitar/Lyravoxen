@@ -30,6 +30,7 @@ class PhoneBoxTransferReceiverTest {
         private val fingerprint: String
     ) : PhoneBoxTlsSocket {
         var closed = false
+        val written = ByteArrayOutputStream()
         override fun connect(host: String, port: Int, timeoutMs: Int) = Unit
         override fun setReadTimeout(timeoutMs: Int) = Unit
         override fun supportedProtocols() = listOf("TLSv1.3", "TLSv1.2")
@@ -39,7 +40,7 @@ class PhoneBoxTransferReceiverTest {
         override fun localClientCertificatePresented() = true
         override fun peerCertificateDer() = byteArrayOf(1, 2, 3)
         override fun inputStream(): InputStream = data
-        override fun outputStream(): OutputStream = ByteArrayOutputStream()
+        override fun outputStream(): OutputStream = written
         override fun close() { closed = true }
     }
 
@@ -159,9 +160,11 @@ class PhoneBoxTransferReceiverTest {
         PhoneBoxTransferManifestCodec.encode(manifest, wire)
         wire.write(payload)
 
+        val socket = FakeSocket(ByteArrayInputStream(wire.toByteArray()), fingerprint)
+        val peer = PhoneBoxMutualTlsConnection(socket, fingerprint, "TLSv1.3", certificate)
         val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
             .receiveFromPeer(
-                connection(ByteArrayInputStream(wire.toByteArray())),
+                peer,
                 destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
                 maxBytes = 4096,
                 expectedPeerFingerprint = fingerprint,
@@ -170,6 +173,9 @@ class PhoneBoxTransferReceiverTest {
         assertTrue(result is PhoneBoxStagingOutcome.Promoted)
         assertArrayEquals(payload, provider.output.toByteArray())
         assertEquals("manifest.bin", provider.renamedTo)
+        val receipt = PhoneBoxTransferReceiptCodec.decode(ByteArrayInputStream(socket.written.toByteArray()), "tx_wire_1")
+        assertTrue(receipt.accepted)
+        assertTrue(socket.closed)
     }
 
     @Test fun manifestTransferConsentAndFingerprintAreCheckedBeforeCreatingStaging() {
@@ -203,6 +209,41 @@ class PhoneBoxTransferReceiverTest {
             )
         assertTrue(mismatch is PhoneBoxStagingOutcome.PeerRejected)
         assertNull(mismatchProvider.createdName)
+    }
+
+
+    @Test fun rejectedManifestAuthorizationReturnsNegativeReceipt() {
+        val payload = "requires consent".toByteArray()
+        val manifest = PhoneBoxTransferManifest(
+            "tx_receipt_reject", "blocked.bin", "application/octet-stream",
+            payload.size.toLong(), sha(payload)
+        )
+        val wire = ByteArrayOutputStream()
+        PhoneBoxTransferManifestCodec.encode(manifest, wire)
+        wire.write(payload)
+        val provider = FakeProvider()
+        val socket = FakeSocket(ByteArrayInputStream(wire.toByteArray()), fingerprint)
+        val peer = PhoneBoxMutualTlsConnection(socket, fingerprint, "TLSv1.3", certificate)
+
+        val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider)).receiveFromPeer(
+            peer,
+            "content://com.example.documents/tree/primary%3ADownload",
+            4096,
+            fingerprint,
+            userConsented = false
+        )
+        assertEquals(
+            PhoneBoxTransferRejection.CONSENT_REQUIRED.name,
+            (result as PhoneBoxStagingOutcome.PeerRejected).reason
+        )
+        assertNull(provider.createdName)
+        val receipt = PhoneBoxTransferReceiptCodec.decode(
+            ByteArrayInputStream(socket.written.toByteArray()),
+            "tx_receipt_reject"
+        )
+        assertFalse(receipt.accepted)
+        assertEquals(PhoneBoxTransferRejection.CONSENT_REQUIRED.name, receipt.reason)
+        assertTrue(socket.closed)
     }
 
 }
