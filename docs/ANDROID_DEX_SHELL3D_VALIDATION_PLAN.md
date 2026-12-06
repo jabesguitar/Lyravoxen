@@ -1,0 +1,45 @@
+# DEX-SHELL-3D — taskbar focus and callback validation
+
+Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
+
+## Branch and ancestry
+- Branch: `feature/android-dex-shell3d-next-taskbar-validation`
+- Parent: `feature/android-dex-shell3c-rail-callback-contract`
+- Parent HEAD: `cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681`
+- Android-only; minSdk 23. Do not modify main, do not merge automatically, do not alter Windows/PC implementation, do not remove assertions or source originals.
+
+## Evidence inherited from parent gate
+- PR64 #688 / run 47594527722 on SHA cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681 completed successfully.
+- Job steps: source/resource compilation, unit tests, secondary-display emulator instrumentation, debug APK generation and upload, test report upload all succeeded.
+- Test report artifact: 15964282543. Parsed XML: 237 unit tests, 0 failures/errors/skips; 105 instrumentation tests, 0 failures/errors/skips; total 342/342.
+- `DesktopShellPolicyTest`: 12 tests, 0 failures/errors/skips.
+- APK artifact: 15964556863; compressed artifact size 17,120,429 bytes. GitHub artifact digest (ZIP): `sha256:1e36e8da0839d640c5cfa1ffc3977e2fa3fe21c43567debdc65d80cd383d98b4`. This digest is the artifact ZIP digest, not an independently calculated APK digest.
+- Physical-device HDMI/USB-C/mouse/keyboard/audio verification is NOT established by emulator CI.
+
+## Callback issue and verified fix
+- Kotlin trailing-lambda compatibility issue was observed: after optional callbacks were appended after `onClick`, a trailing lambda could bind to the final optional callback, leaving `onClick` unset.
+- PR61 HEAD commit `b4eab550f531de5de5ae53a3b433636f5e1df488` explicitly names `onClick = { ... }` at the Apps launcher callsite.
+- The corresponding PR63 fix is recorded as `665c7cb2f2e56682a766eaeaa0e9dba2b212a3dc`.
+- The callback fix is source-level confirmed in the PR61 commit diff; PR61 and PR63 current heads still require fresh CI gates.
+
+## Scope of this validation branch
+- This branch is a continuation candidate for the next taskbar validation slice, not a claim that DEX-SHELL-3D is complete.
+- First inspect the actual `ExternalDesktopController.kt` in this ancestry using Git Trees/blob APIs or repository checkout; don't guess paths. Verify every DesktopRailItem callsite supplies named `onClick`, and verify that selection, focus, secondary-click/context-menu and collapse state are all reducer-backed.
+- Add/extend tests only for uncovered behaviors: keyboard Tab/Shift+Tab focus traversal, mouse secondary-click callback, focus loss clearing stale focus, focus restoration after collapse/expand and selected/focused state synchronization. Keep existing assertions and add regression tests.
+- Avoid changing unrelated PhoneBox networking, Manifest, transport, storage, desktop Windows code, or main branch.
+
+## CI gates required on this branch
+1. Android resource + Kotlin compilation.
+2. Full unit test suite and XML totals.
+3. AndroidTest compilation.
+4. Instrumentation on secondary-display emulator.
+5. Debug APK generated and uploaded.
+6. Parse XML: zero failures/errors/skips; inspect test names.
+7. Record artifact IDs and distinguish artifact ZIP SHA from APK SHA-256.
+8. Physical devices remain a separate pending acceptance stage.
+
+## Current status
+- Branch created from validated PR64 head. No source code changed in this branch yet.
+- No CI has run on this new branch.
+- No new tests, APK, or approval are claimed.
+- This branch is safe staging for the next code slice; do not merge automatically.
