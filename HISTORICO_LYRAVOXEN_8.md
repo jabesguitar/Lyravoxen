@@ -443,3 +443,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Artefatos: app `16004858215`, portable `16004703680`, installer `16005222717`; hashes no registro de continuidade.
 - Testes verificam round-trip dos campos CPU/RSS/elapsed em SyncProfile.
 - Conversor CSV foi criado em commit posterior e aguarda CI; sem áudio real, 92/100.
+
+## CI #2000 e #2004 — métricas e conversor CSV
+- #2000 `47692490019` completed/success com três artefatos Windows: app `16005364522`, ZIP `16005617799`, installer `16005961159`.
+- #2004 `47692604985` Build/Test cue timeline success; pipeline de CSV manual para JSON e avaliação passou, incluindo separação de refrões/camadas.
+- #2012 valida a correção de flags offline herdadas no script de preparação; pendente na última leitura.
+- Não há validação acústica real; permanece 92/100.
