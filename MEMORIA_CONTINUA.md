@@ -248,4 +248,4 @@ O script empacotado tenta provisionar Python 3.11 e FFmpeg via WinGet em escopo 
 Instalável: runtime em %LOCALAPPDATA%\Lyravoxen, configuração em %APPDATA%\Lyravoxen. Portable: o workflow inclui lyravoxen.portable; runtime/configuração vão para data/ai-runtime se gravável, com fallback de runtime para %LOCALAPPDATA%\Lyravoxen se a pasta do portable for somente leitura. Scripts copiados para ai/whisperx-aligner.
 
 CI de validação e empacotamento disparado após as alterações; confirmar o resultado terminal no HEAD mais recente. Checklist continua 92/100, pois não há gravações pt-BR anotadas nem aceite físico.
-
+Complemento técnico do lote 44: o caminho absoluto do FFmpeg verificado é persistido em ffmpeg.path; o cliente WhisperX injeta seu diretório no PATH do subprocesso. IsPrepared exige Python, modelo, manifesto e FFmpeg existentes.
