@@ -430,3 +430,10 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - RAM é RSS ao final, não pico; telemetria ausente é null.
 - CI #1973 / `47692071078` em andamento no commit de teste de telemetria; confirmar resultado.
 - Nenhuma evidência musical real; permanece 92/100.
+
+## Lotes 44–45 — persistência de métricas WhisperX (2026-12-06)
+- Identificado que a telemetria estava apenas no resultado transitório e não era persistida no perfil.
+- Campos opcionais adicionados a SyncProfile; MainWindow salva valores CPU/RSS/elapsed e registra log.
+- Teste round-trip de SaveAsync/LoadAsync verifica os três campos.
+- CI #1988 / `47692337700` em andamento; conferir resultado.
+- Sem áudio autorizado, nenhuma precisão musical declarada; continua 92/100.
