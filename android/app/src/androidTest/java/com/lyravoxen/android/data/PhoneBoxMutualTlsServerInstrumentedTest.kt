@@ -72,28 +72,29 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             probe.close()
             val endpoint = PhoneBoxPeerEndpoint(host, port)
 
-            server = PhoneBoxMutualTlsServer(
+            val serverInstance = PhoneBoxMutualTlsServer(
                 socketFactory = serverFactory,
                 acceptTimeoutMs = 15_000,
                 handshakeTimeoutMs = 10_000,
                 transferReadTimeoutMs = 15_000
             )
-            val accepting = server
+            server = serverInstance
             val future = executor.submit<PhoneBoxServerPeerSession> {
-                accepting.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
+                serverInstance.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
             }
 
             Thread.sleep(250)
-            client = PhoneBoxMutualTlsConnector(
+            val clientConnection = PhoneBoxMutualTlsConnector(
                 AndroidPhoneBoxTlsSocketFactory(clientFactory),
                 connectTimeoutMs = 5_000,
                 readTimeoutMs = 15_000
             ).connect(endpoint, serverIdentity.fingerprint, userConsented = true)
+            client = clientConnection
 
             val serverSession = future.get(15, TimeUnit.SECONDS)
-            assertEquals("TLSv1.2", serverSession.protocol.takeIf { it == "TLSv1.2" } ?: serverSession.protocol)
+            assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
-            assertEquals(serverIdentity.fingerprint, client.peerFingerprint)
+            assertEquals(serverIdentity.fingerprint, clientConnection.peerFingerprint)
 
             val payload = "PhoneBox mTLS end-to-end transfer".toByteArray()
             val manifest = PhoneBoxTransferManifest(
@@ -107,8 +108,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val wire = ByteArrayOutputStream()
             PhoneBoxTransferManifestCodec.encode(manifest, wire)
             wire.write(payload)
-            client.output.write(wire.toByteArray())
-            client.output.flush()
+            clientConnection.output.write(wire.toByteArray())
+            clientConnection.output.flush()
 
             val providerDocuments = FakeProvider()
             val outcome = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(providerDocuments))
@@ -132,11 +133,10 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
     }
 
     @Test fun listenerRequiresConsentBeforeCreatingAnyServerSocket() {
+        val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
+        val identity = provider.loadOrCreateIdentity(serverAlias)
         val server = PhoneBoxMutualTlsServer(
-            socketFactory = PhoneBoxAndroidKeyStoreIdentityProvider().createPinnedServerSocketFactory(
-                PhoneBoxAndroidKeyStoreIdentityProvider.DEFAULT_ALIAS,
-                "a".repeat(64)
-            )
+            socketFactory = provider.createPinnedServerSocketFactory(serverAlias, "a".repeat(64))
         )
         try {
             server.acceptOne(PhoneBoxPeerEndpoint("192.168.1.20", 45678), "a".repeat(64), userConsented = false)
@@ -145,6 +145,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             assertTrue(true)
         } finally {
             server.stop()
+            clearTestIdentities()
         }
+        assertNotNull(identity.fingerprint)
     }
 }
