@@ -2838,3 +2838,13 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 - Run #47603609035 (749) valida o commit anterior 14122f812fdc869376e6d35e7f1befbfe5d6732b, que chamou assertIsDisplayed sem import explícito; seu resultado não deve ser aplicado ao head mais novo. Aguardar ambos e usar o SHA exato.
 - O erro #47603068589 (743) está documentado: assertExists/assertDoesNotExist não existem nesta versão da dependência; correção removeu esses imports não suportados e mantém a ação de menu/callback.
 - Não há novo crédito funcional. Global 62,25% até ledger oficial.
+
+
+
+## DIAGNÓSTICO mTLS E ESTADO PR92 — 06/12/2026
+
+- PR89 run 47603178006 (746) terminou FAILURE em 111 instrumentados, 1 falha E2E; reports artifact 15968710457. Trace revelou: server-alias-ready, client-alias-ready, server-choose-server-socket RSA selected=false e EC selected=true; nenhum evento client-trust-server-check ou client-choose-client antes do EOF. Isso localiza o corte antes da seleção de certificado cliente, mas não distingue ainda se o certificado do servidor foi transmitido/aceito nem se o cliente recebeu CertificateRequest.
+- PR89 recebeu diagnóstico de progressão de socket: client socket-created/protocols/TCP-connected/handshake-start/complete/error; server listener config/peer accepted/handshake-start/complete/error; protocolo, needClientAuth, cipher count e classes/mensagens curtas de erro. Commits ddf470272c2e12226f262991c4b4a837a739af16, 8c0233c7cfebc3aadb22892f858b12996f98eef8, 281b9ca3b79f9b9b68036a391aae3b9ebfc93a1c. Novo run #47604095818 (752) em andamento para extrair trace mais completo.
+- PR92 run 47603609035 (749) falhou em compileAndroidTestKotlin: unresolved assertIsDisplayed porque import ausente no SHA 14122f8. Corrigido no head b0524a11bc2b9cff55be0af549d78fda1c4f04ed com import explícito. Run #47603894118 (751) já compilou main e AndroidTest; instrumentação está em andamento.
+- PR94 run #47603417441 (747) compile SUCCESS; instrumentação ainda em andamento. PR93/PR86 continuam gates verdes auditados.
+- Não atribuir pontos sem pesos funcionais pré-registrados; global 62,25% permanece.
