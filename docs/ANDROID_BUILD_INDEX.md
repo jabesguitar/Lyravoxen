@@ -2909,3 +2909,10 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 
 ### Métrica
 - Global oficial permanece **62,25%**; não há peso funcional pré-registrado novo para PR92/93/94/95/96. Não converter testes ou APK em pontos sem vínculo ao ledger. Meta de 90% continua pendente de entregas pesadas e gates.
+
+
+## PBOX-6M/6N — correção de compilação e nova validação — 06/12/2026
+- PR95 run `47604536659` falhou em compileDebugUnitTestKotlin por um único erro no fake de teste: propriedade output ocultava membro da interface sem `override`. Corrigido no commit `b6bfccd167f0023dbc50698b06d8951aa161ee3b`; nenhuma lógica produtiva/assertion foi removida. Novo run `47604837565` IN_PROGRESS.
+- PR96 carrega a mesma correção de compatibilidade no commit `409ea0bd84507465ae2591a3d9e53bda7a848dab`; run `47604718430` IN_PROGRESS.
+- PR89 mTLS run `47604095818` continua com compile SUCCESS e instrumentação em execução; sem relatório final ainda.
+- PR92 stronger context-menu head `b0524a11bc2b9cff55be0af549d78fda1c4f04ed` run `47603894118` SUCCESS: 343/343, APK 17.814.104 bytes, SHA-256 `c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26`.
