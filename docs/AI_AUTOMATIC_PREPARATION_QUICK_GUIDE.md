@@ -250,3 +250,5 @@ O script não ativa o backend do app. Depois da verificação, configurar manual
 
 
 WhisperX usa explicitamente o alinhador pt `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; o verificador imprime esse identificador. Registre o hash/versão dos pesos obtidos e não trate o download como validação de precisão musical.
+
+O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
