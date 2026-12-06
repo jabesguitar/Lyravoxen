@@ -13,7 +13,7 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 - Lote 59 concluído: runner de aceite reforçado contra caminhos absolutos/path traversal (incluindo symlinks), duplicatas byte-a-byte de áudio, resposta worker inválida, duração/tempos/score/recursos inválidos e falso pareamento de tokens sem conteúdo normalizado.
 - Teste CI confirmou contrato de worker e guardas de entrada/saída; Build, Test cue timeline, portable ZIP, Windows x64, Inno Setup e instalador passaram.
 - Artefatos CI #2280: Windows x64 16008763986; portable ZIP 16009447275; instalador 16009183775.
-- Documentação atual (HEAD): 1f189916c6ad2648020a2007fd4672acc98a18da. Consultar branch antes de novas alterações.
+- HEAD documental: consultar a branch atual antes de novas alterações; não presumir SHA fixo entre atualizações.
 - main observada e não alterada: af1707305fc6851628fcf070f5a19b26b2471134.
 - Não aumentar pontuação pelo lote 59. Permanecem 6 pontos de validação acústica em três gravações reais distintas pt-BR, autorizadas e anotadas independentemente, e 2 pontos de aceite físico Windows/Holyrics/projeção.
 - Hashes SHA-256 distintos rejeitam duplicatas byte-a-byte, mas não provam independência musical (uma gravação reencodificada pode ter hash diferente); exigir conferência humana.
