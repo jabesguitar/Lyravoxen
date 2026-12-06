@@ -188,4 +188,6 @@ Arquivos novos/alterados principais:
 Portable recebe lyravoxen.portable no estágio do ZIP e usa data/ai-runtime se gravável; instalável usa %LOCALAPPDATA%\Lyravoxen e %APPDATA%\Lyravoxen. O script usa WinGet para provisionar Python 3.11 e FFmpeg ausentes. Primeira instalação requer internet, espaço em disco e consentimento. Não alegar que o modelo está incluído no pacote.
 
 Próxima ação: confirmar CI terminal do HEAD mais recente, corrigir qualquer falha de compilação/testes/empacotamento e verificar os assets no instalador e no ZIP. Depois fazer teste real em Windows com e sem WinGet, testar cancelamento e reinstalação. Checklist ponderado continua 92/100; sem gravações pt-BR/referência manual e sem aceite físico não subir percentual.
+## Estado CI do setup automático
 
+CI #2180 / Run 47695991895 passou parser PowerShell e Restore, mas falhou no Build por ambiguidade de MessageBox/ProgressBar WPF versus WinForms. Corrigido no SHA 35bcd4ee391c13d6d217a6b673e673911b26459e. Commits seguintes adicionaram handoff de FFmpeg e ainda precisam de build. O HEAD atual não possui CI verde confirmado. Ambiente atual sem dotnet; retomar pela verificação do CI Windows e não declarar o instalável/portable concluído até todos os jobs passarem.
