@@ -77,3 +77,18 @@ Implementar o coordenador idempotente, ligar primeiro Ao Vivo e Próxima música
 O Windows agora inicia a consulta de letra em segundo plano ao carregar uma faixa no Ao Vivo, ao preparar a próxima e ao verificar pedidos. Essas entradas reutilizam um coordenador compartilhado por ID de vídeo, com limite de duas consultas simultâneas. A subaba Assistente IA mostra a atividade mais recente.
 
 A implementação atual antecipa a identificação e descoberta da letra, mas ainda não gera novos tempos por palavra para uma gravação sem sincronismo. O indicador atual é global (última atividade), e não um painel independente de cada pedido. O player não aguarda a consulta. A compilação e o teste funcional Windows ainda estão pendentes.
+
+
+## Atualização do estado implementado (2026-12-06)
+
+A implementação parcial agora inclui:
+
+- Coordenador compartilhado com fila de prioridade e até dois workers.
+- Prioridades: música atual, próxima faixa, pedidos e background.
+- Promoção de trabalho ainda enfileirado sem duplicar uma análise já em execução.
+- Snapshot isolado da biblioteca para cada consulta.
+- Consulta de candidatos a perfis locais antes da descoberta de letras; perfis só são aplicáveis com fingerprint exato de arranjo e revisão da letra.
+- Estado individual por vídeo (na fila/em execução) visível nos cartões de pedidos e na fila remota.
+- Pesquisa offline de perfis salvos também ao reproduzir MP3/WAV da biblioteca.
+
+O player continua sem aguardar a consulta. A UI ainda não mostra todos os estados propostos (identificação, alinhamento, salvamento, pronto/revisão) e o alinhamento word-level de áudio cantado não está implementado. O assistente não pode ser descrito como sincronizador completo. Build e testes automatizados ainda aguardam execução no Windows CI.
