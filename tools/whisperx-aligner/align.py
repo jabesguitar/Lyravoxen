@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Local-only WhisperX forced alignment worker. Protocol v1: one JSON request on stdin, one JSON response on stdout."""
+import contextlib
+import json
+import os
+import sys
+from pathlib import Path
+
+# The application must never trigger an implicit model download.
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["OMP_NUM_THREADS"] = "2"
+os.environ["MKL_NUM_THREADS"] = "2"
+os.environ["OPENBLAS_NUM_THREADS"] = "2"
+
+
+def write_response(payload, exit_code=0):
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    sys.stdout.flush()
+    raise SystemExit(exit_code)
+
+
+def main():
+    request = json.load(sys.stdin)
+    if request.get("protocolVersion") != 1:
+        write_response({"protocol_version": 1, "status": "error", "error": "Unsupported protocol version"}, 2)
+
+    audio_path = Path(request.get("audioPath", "")).expanduser().resolve()
+    model_directory = Path(request.get("modelDirectory", "")).expanduser().resolve()
+    lyrics = str(request.get("lyricsText", "")).strip()
+    language = str(request.get("languageCode", "pt")).strip().lower()
+
+    if not audio_path.is_file():
+        write_response({"protocol_version": 1, "status": "error", "error": "Audio file not found"}, 2)
+    if not model_directory.is_dir():
+        write_response({"protocol_version": 1, "status": "error", "error": "Local model directory not found"}, 2)
+    if not lyrics or language != "pt":
+        write_response({"protocol_version": 1, "status": "error", "error": "Lyrics are required and language must be pt"}, 2)
+
+    try:
+        # Keep third-party progress/log output away from the machine-readable stdout channel.
+        with contextlib.redirect_stdout(sys.stderr):
+            import torch
+            import whisperx
+
+            torch.set_num_threads(2)
+            try:
+                torch.set_num_interop_threads(1)
+            except RuntimeError:
+                pass
+
+            audio = whisperx.load_audio(str(audio_path))
+            duration = float(len(audio)) / 16000.0
+            if not duration or duration <= 0:
+                raise ValueError("Audio has no usable duration")
+
+            align_model, metadata = whisperx.load_align_model(
+                language_code=language,
+                device="cpu",
+                model_dir=str(model_directory),
+            )
+            segments = [{"start": 0.0, "end": duration, "text": lyrics}]
+            aligned = whisperx.align(
+                segments,
+                align_model,
+                metadata,
+                audio,
+                "cpu",
+                return_char_alignments=False,
+            )
+
+        raw_words = aligned.get("word_segments", [])
+        words = []
+        for item in raw_words:
+            start = item.get("start")
+            end = item.get("end")
+            word = str(item.get("word", "")).strip()
+            score = item.get("score")
+            if start is None or end is None or not word:
+                continue
+            entry = {"start": float(start), "end": float(end), "word": word}
+            if score is not None:
+                try:
+                    entry["score"] = float(score)
+                except (TypeError, ValueError):
+                    pass
+            words.append(entry)
+
+        if len(words) < 2:
+            raise ValueError("WhisperX returned fewer than two aligned words")
+
+        write_response({
+            "protocol_version": 1,
+            "status": "ok",
+            "engine": "whisperx",
+            "language_code": language,
+            "duration_seconds": duration,
+            "words": words,
+        })
+    except SystemExit:
+        raise
+    except Exception as exc:
+        write_response({
+            "protocol_version": 1,
+            "status": "error",
+            "error": type(exc).__name__ + ": " + str(exc)[:1500],
+        }, 2)
+
+
+if __name__ == "__main__":
+    main()
