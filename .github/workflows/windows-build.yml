@@ -28,7 +28,11 @@ jobs:
       - name: Package portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path artifacts/windows-x64/* -DestinationPath artifacts/Lyravoxen-Windows-x64-portable.zip -CompressionLevel Optimal
+          $portableRoot = Join-Path $env:RUNNER_TEMP "Lyravoxen-portable"
+          New-Item -ItemType Directory -Force $portableRoot | Out-Null
+          Copy-Item artifacts/windows-x64/* $portableRoot -Recurse -Force
+          Set-Content -Path (Join-Path $portableRoot "lyravoxen.portable") -Value "portable-data-v1" -Encoding ascii
+          Compress-Archive -Path "$portableRoot/*" -DestinationPath artifacts/Lyravoxen-Windows-x64-portable.zip -CompressionLevel Optimal
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
