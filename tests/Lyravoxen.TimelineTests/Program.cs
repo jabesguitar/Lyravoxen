@@ -119,6 +119,17 @@ catch (InvalidDataException) { whisperXInvalidResourcesRejected = true; }
 Check(whisperXInvalidResourcesRejected,
     "WhisperX: rejeita métricas de recursos negativas ou inválidas");
 
+var whisperXUnexpectedModelRejected = false;
+try
+{
+    WhisperXForcedAlignmentClient.ParseWorkerOutput("""
+    {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","alignment_model":"unexpected/model","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"Cristo"}]}
+    """, "Jesus Cristo");
+}
+catch (InvalidDataException) { whisperXUnexpectedModelRejected = true; }
+Check(whisperXUnexpectedModelRejected,
+    "WhisperX: rejeita identificador de modelo não aprovado");
+
 var whisperXPartial = WhisperXForcedAlignmentClient.ParseWorkerOutput("""
 {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"outro"}]}
 """, "Jesus Cristo");
