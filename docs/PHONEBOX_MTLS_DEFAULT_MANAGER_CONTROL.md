@@ -26,3 +26,10 @@ PR #112 is draft. Exact-head run 47611735843 was IN_PROGRESS at the latest check
 - Four inherited failures remain the same AndroidKeyStore raw mTLS/server-auth tests. Software PKCS#12 controls passed all TLS1.2/1.3 server-auth and mTLS cases in PR109/110.
 - This proves PhoneBoxPinnedAliasKeyManager is not the root cause. Failure is below that wrapper: AndroidKeyStore certificate/key presentation to Conscrypt, or the generated AndroidKeyStore certificate profile.
 - Next control: test an AndroidKeyStore RSA identity using the default KeyManagerFactory. If RSA passes, investigate EC-specific AndroidKeyStore/Conscrypt behavior; if RSA fails, investigate provider/certificate profile more generally.
+
+
+## RSA AndroidKeyStore control added — 2026-12-06
+- Added TLS1.2/TLS1.3 server-auth tests using a 2048-bit AndroidKeyStore RSA signing key and the platform KeyManagerFactory, with the exact SHA-256 pin retained.
+- The tests record selected alias/key availability and the certificate profile (basicConstraints, keyUsage, EKU, SAN, signature algorithm and extension OIDs) without exposing private material.
+- Latest code SHA 23329dcb99d1abf5bd4619b5040e96bc9113d662; run 47612422706 IN_PROGRESS. Earlier run 47612373591 validates the preceding version without the full certificate-profile trace.
+- Interpretation: RSA pass + EC fail suggests EC-specific AndroidKeyStore/Conscrypt; RSA and EC fail suggests broader AndroidKeyStore certificate/key integration or cert profile. No production TLS changes yet.
