@@ -20,6 +20,8 @@ public sealed class LibraryVideo
     public bool IsOffline { get; set; }
     public string? LocalPath { get; set; }
     public string? Format { get; set; }
+    /// <summary>Fingerprint of normalized decoded local audio; cached to avoid repeated decoding.</summary>
+    public string AudioContentHash { get; set; } = "";
     // Full editable lyric saved independently from its optional timing cues.
     public string FullLyrics { get; set; } = "";
     public List<LyricCue> Cues { get; set; } = new();

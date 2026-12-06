@@ -521,6 +521,13 @@ Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: rejeita perfil que exige revisão");
 
+Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\r\\nlinha 2") ==
+      SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2"),
+      "revisão da letra: normaliza finais de linha");
+Check(SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 2") !=
+      SyncProfileStore.ComputeLyricsRevision("linha 1\\nlinha 3"),
+      "revisão da letra: mudança textual altera hash");
+
 var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
 try
 {

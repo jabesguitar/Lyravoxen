@@ -197,18 +197,62 @@ public partial class MainWindow
         {
             var candidates = await SyncProfileStore.FindCandidatesAsync(
                 SyncProfileStore.DefaultDirectory, compositionKey);
+
+            var audioHash = video.AudioContentHash;
+            if (string.IsNullOrWhiteSpace(audioHash) && !string.IsNullOrWhiteSpace(video.LocalPath))
+            {
+                var fingerprint = await LocalAudioFingerprintService.CreateAsync(
+                    video.LocalPath, track, video.Artist, video.Composer);
+                audioHash = fingerprint.AudioContentHash;
+                video.AudioContentHash = audioHash;
+                SaveLibrary();
+            }
+
+            var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
+            SyncProfile? exactValidated = null;
+            if (!string.IsNullOrWhiteSpace(audioHash) && !string.IsNullOrWhiteSpace(lyricsRevision))
+            {
+                exactValidated = await SyncProfileStore.FindBestExactArrangementAsync(
+                    SyncProfileStore.DefaultDirectory, compositionKey, audioHash, lyricsRevision,
+                    requireValidated: true);
+            }
+
             if (!ReferenceEquals(_currentVideo, video) &&
                 (string.IsNullOrWhiteSpace(video.LocalPath) ||
                  !string.Equals(_currentVideo?.LocalPath, video.LocalPath, StringComparison.OrdinalIgnoreCase)))
                 return;
 
+            if (exactValidated is not null &&
+                ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+                    exactValidated, compositionKey, audioHash, lyricsRevision, out var exactCues) &&
+                _isLocalAudioPlaying && ReferenceEquals(_currentVideo, video) &&
+                _cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
+            {
+                _cues.AddRange(exactCues);
+                CueList.ItemsSource = null;
+                CueList.ItemsSource = _cues;
+                _lastAutomaticCue = -1;
+                ProcessAudioCue();
+                LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato aplicado à gravação local.";
+                AiPreparationStatusText.Text = "Biblioteca offline: sincronização Validated recuperada e aplicada.";
+                AppLog.Info("[IA fingerprint] Perfil Validated exato aplicado: " + video.LocalPath);
+                return;
+            }
+
+            if (exactValidated is not null)
+            {
+                LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato encontrado; sincronização já existente foi preservada.";
+                AiPreparationStatusText.Text = "Biblioteca offline: perfil exato encontrado; letra/tempos atuais preservados.";
+                return;
+            }
+
             LiveAiPreparationStatusText.Text = candidates.Count == 0
-                ? "IA offline: nenhum perfil salvo desta composição; as letras/tempos já cadastrados continuam disponíveis."
-                : "IA offline: encontrados " + candidates.Count +
-                  " perfil(is) candidato(s). A identidade do arranjo precisa ser confirmada antes de aplicar tempos.";
+                ? "IA offline: fingerprint calculado; nenhum perfil salvo desta composição e gravação."
+                : "IA offline: " + candidates.Count +
+                  " perfil(is) candidato(s); nenhum corresponde exatamente à gravação e revisão da letra.";
             AiPreparationStatusText.Text = "Biblioteca offline: " + (candidates.Count == 0
-                ? "nenhum perfil de sincronização local encontrado."
-                : candidates.Count + " perfil(is) candidato(s) encontrado(s); aguardando identificação do arranjo.");
+                ? "nenhum perfil exato encontrado."
+                : candidates.Count + " perfil(is) candidato(s), aguardando correspondência exata.");
         }
         catch (Exception ex)
         {

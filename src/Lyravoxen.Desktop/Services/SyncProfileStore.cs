@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Globalization;
 using System.Text;
+using System.Security.Cryptography;
 using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
@@ -34,6 +35,14 @@ public static class SyncProfileStore
         var performer = NormalizePart(artist);
         var author = NormalizePart(composer);
         return string.Join("|", new[] { primary, performer, author }.Where(part => part.Length > 0));
+    }
+
+    public static string ComputeLyricsRevision(string? lyrics)
+    {
+        if (string.IsNullOrWhiteSpace(lyrics)) return "";
+        var normalized = lyrics.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+        return "sha256:" + hash;
     }
 
     public static string DefaultDirectory => Path.Combine(
