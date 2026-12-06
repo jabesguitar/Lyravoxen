@@ -63,6 +63,27 @@ internal class PhoneBoxAndroidKeyStoreIdentityProvider {
         return context.socketFactory
     }
 
+    fun createPinnedServerSocketFactory(alias: String, expectedClientFingerprint: String?): javax.net.ssl.SSLServerSocketFactory {
+        requireValidAlias(alias)
+        val normalizedPin = expectedClientFingerprint?.replace(":", "")?.trim()
+        require(!normalizedPin.isNullOrBlank() && normalizedPin.matches(Regex("^[0-9a-fA-F]{64}$"))) {
+            "A confirmed client fingerprint is required"
+        }
+
+        val keyStore = loadKeyStore()
+        check(keyStore.isKeyEntry(alias)) { "PhoneBox server identity must exist before TLS setup" }
+        val keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+        keyManagerFactory.init(keyStore, null)
+
+        val context = SSLContext.getInstance("TLS")
+        context.init(
+            keyManagerFactory.keyManagers,
+            arrayOf(PhoneBoxPinnedClientTrustManager(normalizedPin)),
+            SecureRandom()
+        )
+        return context.serverSocketFactory
+    }
+
     private fun generateIdentity(alias: String) {
         val now = System.currentTimeMillis()
         val generator = KeyPairGenerator.getInstance(
@@ -120,6 +141,36 @@ internal class PhoneBoxPinnedTrustManager(
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
         throw CertificateException("Client-mode trust manager cannot validate inbound client certificates")
+    }
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+
+/** Server-side trust manager; only the explicitly pinned client certificate is accepted. */
+internal class PhoneBoxPinnedClientTrustManager(
+    expectedFingerprint: String
+) : X509TrustManager {
+    private val normalizedFingerprint = expectedFingerprint.replace(":", "").trim()
+
+    init {
+        require(normalizedFingerprint.matches(Regex("^[0-9a-fA-F]{64}$")))
+    }
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+        val leaf = chain.firstOrNull() ?: throw CertificateException("Client certificate chain is empty")
+        try {
+            leaf.checkValidity()
+        } catch (error: Exception) {
+            throw CertificateException("Client certificate is outside its validity window", error)
+        }
+        if (!PhoneBoxTlsPolicy.matchesFingerprint(leaf.encoded, normalizedFingerprint)) {
+            throw CertificateException("Client certificate fingerprint does not match the confirmed pin")
+        }
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+        throw CertificateException("Server-mode trust manager cannot validate server certificates")
     }
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
