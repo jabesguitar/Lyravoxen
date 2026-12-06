@@ -2977,6 +2977,7 @@ internal fun PhoneBoxExportProgressPanel(
     }
 }
 
+@Composable
 private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
