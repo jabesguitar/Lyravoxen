@@ -61,4 +61,29 @@ class DesktopTaskbarInstrumentedTest {
         rail.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Enter) }
         compose.runOnIdle { assertEquals(2, clicks) }
     }
+
+    @Test
+    fun trailingClickLambdaRemainsSourceCompatibleWithOptionalRailCallbacks() {
+        var clicks = 0
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "⌂",
+                    label = "Início",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onFocusChanged = {},
+                    onContextMenu = {}
+                ) {
+                    clicks++
+                }
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Início").performClick()
+        compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
 }
