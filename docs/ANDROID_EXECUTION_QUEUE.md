@@ -1211,3 +1211,15 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 
 ### Não alterar a métrica por diagnóstico/correção até gate verde
 - Global oficial segue 62,25%; o fix mTLS é habilitador/hardening sem peso funcional novo pré-registrado. Não creditar antes do E2E completo e sem peso ledger.
+
+
+## FECHAMENTO DE DIAGNÓSTICO mTLS / CORREÇÕES DeX — 06/12/2026
+
+### Matriz AndroidKeyStore — evidência detalhada
+- Run PR113 #47618848977: instrumented 137, failures=16, errors=0, skipped=0. Os quatro testes `signOnlyAllDigests...`/`signVerifyAllDigests...` (DIGEST_NONE + SHA256 + SHA384 + SHA512) passaram em TLS1.2 e TLS1.3. Os perfis sem DIGEST_NONE falharam. Seis controles software PKCS#12 no mesmo harness passaram.
+- Trace dos casos sem DIGEST_NONE: `AndroidOpenSSL` provider, alias EC correto, AndroidKeyStoreECPrivateKey não exportável, private key/chain disponíveis, `SHA256withECDSA` sign/verify passa e `NONEwithECDSA` falha com Keystore operation failed. Isso fecha o diagnóstico da autorização raw-digest.
+- Produção PR89 atualiza KeyGenParameterSpec para DIGEST_NONE + SHA256 e alias v2, preservando key non-exportable e pinning. Runs #47619712001, #47619721086 e #47619741804 em andamento; aguardar mTLS E2E e APK.
+
+### PR118 DeX owner-token — sintaxe do policy fixada
+- Run #47619421034 falhou compile porque `ExternalDisplayPolicies.setFrameMonitoring` tinha expression body inválido com declaração local. Fix aplicado em PR118 commit 1111e65fd14aead52d61174c2178aa6fc74d87e4 e no PR63 original commit b0e26d08360a3434afbccb66e1716a290bf9d2d0.
+- Novo run PR118 #47619852356 IN_PROGRESS; aguardar compile/unit/instrumentação/APK.
