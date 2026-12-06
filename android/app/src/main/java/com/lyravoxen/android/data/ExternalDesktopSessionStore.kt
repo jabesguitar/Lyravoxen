@@ -15,20 +15,12 @@ object ExternalDesktopSessionStore {
     val closeRequests: StateFlow<Int?> = mutableCloseDisplayId.asStateFlow()
 
     @Volatile
-    var activeDisplayId: Int? = null
-        private set
+    private var sessionState = ExternalDisplaySessionState()
 
-    @Volatile
-    var pendingDisplayId: Int? = null
-        private set
-
-    @Volatile
-    var userDismissed: Boolean = false
-        private set
-
-    @Volatile
-    var frameMonitoringActive: Boolean = false
-        private set
+    val activeDisplayId: Int? get() = sessionState.activeDisplayId
+    val pendingDisplayId: Int? get() = sessionState.pendingDisplayId
+    val userDismissed: Boolean get() = sessionState.userDismissed
+    val frameMonitoringActive: Boolean get() = sessionState.frameMonitoringActive
 
     fun reduce(action: ExternalDesktopAction) = DesktopRepository.reduce(action)
     fun update(value: DesktopSnapshot) = DesktopRepository.replace(value)
@@ -36,47 +28,55 @@ object ExternalDesktopSessionStore {
     fun updateAudioState(title: String? = null, playing: Boolean? = null, queueCount: Int? = null) =
         DesktopRepository.updateAudioState(title, playing, queueCount)
 
+    @Synchronized
     fun setFrameMonitoringActive(active: Boolean) {
-        frameMonitoringActive = active
+        val displayId = sessionState.activeDisplayId ?: return
+        sessionState = ExternalDisplaySessionPolicy.setFrameMonitoring(sessionState, displayId, active)
     }
 
+    @Synchronized
     fun setFrameMonitoringActive(displayId: Int, active: Boolean) {
-        if (activeDisplayId == displayId) frameMonitoringActive = active
+        sessionState = ExternalDisplaySessionPolicy.setFrameMonitoring(sessionState, displayId, active)
     }
 
+    @Synchronized
     fun markUserDismissed() {
-        userDismissed = true
+        sessionState = ExternalDisplaySessionPolicy.userDismiss(sessionState)
     }
 
+    @Synchronized
     fun clearUserDismissed() {
-        userDismissed = false
+        sessionState = ExternalDisplaySessionPolicy.clearDismissal(sessionState)
     }
 
+    @Synchronized
     fun markLaunchRequested(displayId: Int) {
-        mutableCloseDisplayId.value = null
-        pendingDisplayId = displayId
-    }
-
-    fun clearPendingLaunch(displayId: Int) {
-        if (pendingDisplayId == displayId) pendingDisplayId = null
-    }
-
-    fun markActivityOpened(displayId: Int) {
-        pendingDisplayId = null
-        activeDisplayId = displayId
-        frameMonitoringActive = false
-    }
-
-    fun markActivityClosed(displayId: Int) {
-        if (activeDisplayId == displayId) {
-            activeDisplayId = null
-            frameMonitoringActive = false
+        val next = ExternalDisplaySessionPolicy.requestLaunch(sessionState, displayId)
+        if (next != sessionState) {
+            sessionState = next
+            mutableCloseDisplayId.value = null
         }
-        if (mutableCloseDisplayId.value == displayId) mutableCloseDisplayId.value = null
-        clearPendingLaunch(displayId)
     }
 
+    @Synchronized
+    fun clearPendingLaunch(displayId: Int) {
+        sessionState = ExternalDisplaySessionPolicy.launchFailed(sessionState, displayId)
+    }
+
+    @Synchronized
+    fun markActivityOpened(displayId: Int) {
+        sessionState = ExternalDisplaySessionPolicy.activityOpened(sessionState, displayId)
+    }
+
+    @Synchronized
+    fun markActivityClosed(displayId: Int) {
+        sessionState = ExternalDisplaySessionPolicy.activityClosed(sessionState, displayId)
+        if (mutableCloseDisplayId.value == displayId) mutableCloseDisplayId.value = null
+    }
+
+    @Synchronized
     fun requestClose() {
-        mutableCloseDisplayId.value = activeDisplayId ?: pendingDisplayId
+        val displayId = sessionState.activeDisplayId ?: sessionState.pendingDisplayId
+        if (displayId != null) mutableCloseDisplayId.value = displayId
     }
 }
