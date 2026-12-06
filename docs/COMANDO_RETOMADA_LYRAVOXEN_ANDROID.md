@@ -2201,3 +2201,12 @@ Continue executando em lotes independentes, com qualidade e velocidade. Preserve
 - Global oficial 62,25%; sem peso funcional pré-registrado para estes lotes novos, não atribuir pontos. 90% permanece meta, não status comprovado.
 
 **Ao retomar:** verificar os resultados finais #751 e #752; baixar XMLs/APKs/hash; corrigir falhas; atualizar docs de PR92/PR89; depois continuar a próxima funcionalidade PhoneBox/DeX aprovada. Preservar main/Windows, branches e drafts; sem merge automático.
+
+
+## Checkpoint de continuidade — 06/12/2026
+- PR92 DeX taskbar: run 47601202753 SUCCESS, 343/343; APK SHA-256 91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56.
+- PhoneBox: PR103 432/432; PR104 435/435; PR105 436/436; PR108 435/435, todos com APK auditado e sem merge automático.
+- mTLS ainda bloqueado. PR101 raw AndroidKeyStore TLS1.2/1.3 falha; PR106 server-auth-only também falha; PR107 empty issuer hint não resolve. PR109/110 tinham erros de compilação do teste corrigidos em commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 e 37b1e5d997a009e21cf954b08699ccd31cd99056; runs exatas 47610788179 e 47610792522 em andamento.
+- Próximo gate: verificar esses dois runs e determinar se PKCS12 software identity funciona com Conscrypt antes de alterar o código de produção. Não remover pinning, mTLS, TLS1.2/1.3 ou fail-closed.
+- Global oficial 62,25%; sem crédito percentual automático por esses PRs, pois não há peso funcional pré-registrado para os itens no ledger.
+- Preservar Android-only, minSdk23, branch feature/android-foundation como fonte documental, não tocar main/Windows, não fazer merge automático, manter PRs draft e atualizar memória/roadmap/build/queue após cada gate.
