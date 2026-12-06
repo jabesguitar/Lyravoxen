@@ -84,3 +84,8 @@ The latest coordinator route now performs local MP3/WAV fingerprinting, composit
 ## CI #1707 final result
 
 CI #1707 completed successfully: Windows publish, full console tests, portable ZIP, Inno Setup installer generation and artifact uploads. The manual Windows playback/audio/Holyrics acceptance points remain reserved.
+
+
+## Atualização de estabilidade — CI #1735–#1738
+
+Os quatro runs falharam após o publish da aplicação, na etapa de testes: #1735 WordCue→LyricCue; #1736/#1737 CS0128 por variável de teste duplicada; #1738 retenção do status feed (teste esperava 200, código mantinha 250). Correção aplicada no commit `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`, alinhando o limite a 200 e removendo constante morta. O run subsequente ainda precisa confirmar a correção. **Percentual funcional permanece 87/100**, sem crédito de conclusão por mera correção de regressão.
