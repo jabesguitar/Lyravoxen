@@ -74,9 +74,9 @@ internal object PhoneBoxTransferManifestCodec {
 
         val digest = ByteArray(32)
         data.readFully(digest)
-        val transferId = decodeUtf8(ByteArray(transferIdLength).also(data::readFully))
-        val fileName = decodeUtf8(ByteArray(fileNameLength).also(data::readFully))
-        val mime = decodeUtf8(ByteArray(mimeLength).also(data::readFully))
+        val transferId = decodeUtf8(readBytes(data, transferIdLength))
+        val fileName = decodeUtf8(readBytes(data, fileNameLength))
+        val mime = decodeUtf8(readBytes(data, mimeLength))
         val manifest = PhoneBoxTransferManifest(
             transferId = transferId,
             fileName = fileName,
@@ -101,6 +101,12 @@ internal object PhoneBoxTransferManifestCodec {
         require(manifest.transferId.toByteArray(StandardCharsets.UTF_8).size in 1..MAX_TRANSFER_ID_BYTES)
         require(manifest.fileName.toByteArray(StandardCharsets.UTF_8).size in 1..MAX_FILE_NAME_BYTES)
         require(manifest.mimeType.toByteArray(StandardCharsets.UTF_8).size in 1..MAX_MIME_BYTES)
+    }
+
+    private fun readBytes(input: DataInputStream, length: Int): ByteArray {
+        val bytes = ByteArray(length)
+        input.readFully(bytes)
+        return bytes
     }
 
     private fun decodeUtf8(bytes: ByteArray): String =
