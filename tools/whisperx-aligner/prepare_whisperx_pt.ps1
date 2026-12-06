@@ -3,6 +3,7 @@ param(
     [switch]$Install,
     [switch]$PreparePortugueseModel,
     [switch]$OfflineVerify,
+    [switch]$HashModelFiles,
     [string]$PythonVersion = "3.11",
     [string]$Root = (Join-Path $env:LOCALAPPDATA "Lyravoxen"),
     [string]$RepositoryRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -67,7 +68,10 @@ if ($OfflineVerify) {
     try {
         $env:HF_HUB_OFFLINE = "1"
         $env:TRANSFORMERS_OFFLINE = "1"
-        & $python $verifier --model-dir $modelDir --offline
+        $verifyArgs = @($verifier, "--model-dir", $modelDir, "--offline",
+            "--manifest-output", (Join-Path $Root "whisperx-pt-environment.json"))
+        if ($HashModelFiles) { $verifyArgs += "--hash-model-files" }
+        & $python @verifyArgs
         if ($LASTEXITCODE -ne 0) { throw "Modelo pt não carregou em modo offline." }
     } finally {
         $env:HF_HUB_OFFLINE = $oldHub
