@@ -352,6 +352,7 @@ public partial class MainWindow
                     .Where(word => word is not null && word.IsValid)
                     .OrderBy(word => word.StartSeconds)
                     .ToList();
+                await EnsureHolyricsWordSlidesAsync();
                 _cues.AddRange(exactCues);
                 CueList.ItemsSource = null;
                 CueList.ItemsSource = _cues;
@@ -370,6 +371,7 @@ public partial class MainWindow
                     .Where(word => word is not null && word.IsValid)
                     .OrderBy(word => word.StartSeconds)
                     .ToList();
+                await EnsureHolyricsWordSlidesAsync();
                 PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil exato encontrado; tempos existentes preservados.", AiPreparationMode.Offline);
                 LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato encontrado; sincronização já existente foi preservada.";
                 AiPreparationStatusText.Text = "Biblioteca offline: perfil exato encontrado; letra/tempos atuais preservados.";
