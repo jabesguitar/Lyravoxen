@@ -34,11 +34,11 @@ public static class ValidatedSyncProfileApplicator
             !string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal))
             return false;
 
-        var words = (profile.Words ?? new List<WordCue>())
-            .Where(word => word is not null && word.IsValid)
-            .OrderBy(word => word.StartSeconds)
-            .ToList();
-        if (words.Count == 0 || words.Any(word => word.Confidence < 0.82) ||
+        var sourceWords = profile.Words ?? new List<WordCue>();
+        if (sourceWords.Count == 0 || sourceWords.Any(word => word is null || !word.IsValid))
+            return false;
+        var words = sourceWords.OrderBy(word => word.StartSeconds).ToList();
+        if (words.Any(word => word.Confidence < 0.82) ||
             !WordCueTimelineValidator.IsValid(words)) return false;
 
         var cues = WordCueProjectionAdapter.ToPhraseCues(words);

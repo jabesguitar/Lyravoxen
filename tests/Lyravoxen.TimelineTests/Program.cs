@@ -999,6 +999,22 @@ var overlappingValidatedProfile = new SyncProfile
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     overlappingValidatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: rejeita palavras com sobreposição temporal excessiva");
+var profileWithInvalidWord = new SyncProfile
+{
+    CompositionKey = validatedProfile.CompositionKey,
+    ArrangementFingerprint = "audio-hash-001",
+    LyricsRevision = "lyrics-v3",
+    Status = SyncProfileStatus.Validated,
+    Confidence = 0.98,
+    Words = new List<WordCue>
+    {
+        new() { StartSeconds = 1.0, EndSeconds = 1.4, Text = "Santo", Confidence = 1.0 },
+        new() { StartSeconds = 1.5, EndSeconds = 1.5, Text = "Senhor", Confidence = 1.0 }
+    }
+};
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    profileWithInvalidWord, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: não descarta silenciosamente palavra com tempo inválido");
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v4", out _),
     "perfil validado: rejeita revisão diferente da letra");

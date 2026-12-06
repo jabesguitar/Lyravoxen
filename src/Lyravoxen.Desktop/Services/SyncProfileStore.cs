@@ -79,10 +79,8 @@ public static class SyncProfileStore
                     !string.Equals(BuildCompositionKey(profile.CompositionKey, ""), BuildCompositionKey(compositionKey, ""), StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                profile.Words = (profile.Words ?? new List<WordCue>())
-                    .Where(word => word is not null && word.IsValid)
-                    .OrderBy(word => word.StartSeconds)
-                    .ToList();
+                // Preserve invalid entries so validation can fail closed instead of silently dropping words.
+                profile.Words = (profile.Words ?? new List<WordCue>()).ToList();
                 if (profile.Words.Count > 0) matches.Add(profile);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -160,13 +158,13 @@ public static class SyncProfileStore
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
         }
-        var validWords = (profile.Words ?? new List<WordCue>())
-            .Where(word => word is not null && word.IsValid).ToList();
-        if (validWords.Count == 0)
+        var sourceWords = profile.Words ?? new List<WordCue>();
+        if (sourceWords.Count == 0 || sourceWords.Any(word => word is null || !word.IsValid))
         {
-            reason = "O rascunho não contém tempos de palavra válidos.";
+            reason = "O rascunho contém palavra sem intervalo temporal válido.";
             return false;
         }
+        var validWords = sourceWords.OrderBy(word => word.StartSeconds).ToList();
         if (validWords.Any(word => word.Confidence < 0.82))
         {
             reason = "Há palavras com similaridade textual individual abaixo de 82%; gere novo alinhamento ou revise manualmente.";
