@@ -135,7 +135,18 @@ O builder foi testado para slide por palavra, mapeamento de índice, destaque St
 A categoria Playback clock, seek/pause, projection and Holyrics integration sobe de 3/4 para 4/4. Total ponderado: **90/100**, restam **10 pontos** — 8 para forced alignment musical validado e 2 para aceite físico em PC/projeção.
 
 
-### Lote 28 — crédito de infraestrutura WhisperX
+### Lote 31 — avaliação independente de alinhamento pt-BR (2026-12-06)
+
+Preparação metodológica adicionada; nenhuma precisão musical foi medida.
+
+- Criado `tools/whisperx-aligner/evaluate_alignment.py`: lê JSON de referência manual independente e predição, pareia palavras por sequência, calcula cobertura, omissões, predições sem par, erro absoluto de ponto médio, mediana/P95 e tolerância descritiva. Também registra métricas de CPU/RAM/duração fornecidas pelo operador.
+- Criado `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md`: exige ao menos três gravações autorizadas, anotação independente, identificação de ocorrência de refrão, camadas separadas para voz principal/backing vocals, e avaliação de ad-libs, instrumental, pronúncia e andamento.
+- Criado `tests/fixtures/whisperx-evaluation/README.md`: documenta o formato de dados e proíbe versionar áudios/letras protegidas ou dados pessoais.
+- Limitação explicitada: pareamento LCS por texto não desambigua refrões idênticos sozinho; occurrence_id/section_id exige auditoria separada. Não inferir ad-lib a partir de palavra sem par.
+- Não foram usadas gravações reais nem modelos WhisperX nesta execução. Não há métricas de erro/CPU/RAM/duração observadas. Os 6 pontos de validação musical permanecem pendentes.
+- A execução do avaliador deve ser coberta por CI no próximo Windows build; nenhuma precisão musical ou ponto ponderado foi reivindicado neste lote.
+
+## Lote 28 — crédito de infraestrutura WhisperX
 
 Após o run #1809 (47686919441) concluir success em Restore, Build, Test cue timeline, ZIP, instalador e uploads, foram atribuídos **2 pontos** à infraestrutura efetivamente implementada e testada:
 - 1 ponto: worker local WhisperX CPU, protocolo JSON versionado, configuração explícita, modo offline, sem download automático, timeout e cancelamento.
