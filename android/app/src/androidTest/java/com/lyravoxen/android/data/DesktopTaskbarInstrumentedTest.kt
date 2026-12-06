@@ -14,9 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.press
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.release
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.MouseButton
 import org.junit.Assert.assertEquals
