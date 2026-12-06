@@ -66,7 +66,7 @@ public partial class MainWindow
     private static string SavedProfileNote(LyricsPreview preview) =>
         preview.SavedProfileCandidates.Count == 0
             ? ""
-            : "\\n\\n🧠 Existem " + preview.SavedProfileCandidates.Count +
+            : "\n\n🧠 Existem " + preview.SavedProfileCandidates.Count +
               " perfil(is) local(is) desta composição. A gravação/arranjo precisa ser confirmado antes de aplicar os tempos.";
 
     /// <summary>Atualiza a prévia da letra da música preparada como próxima (limpa se não houver próxima).</summary>
