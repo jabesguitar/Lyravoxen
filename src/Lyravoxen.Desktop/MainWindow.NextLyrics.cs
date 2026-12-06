@@ -22,14 +22,14 @@ public partial class MainWindow
     private readonly SemaphoreSlim _lyricsGate = new(1, 1);
 
     /// <summary>Starts pre-play lyric discovery without waiting for it on the playback path.</summary>
-    private async void QueueAiLyricsPreparation(string videoId, string source)
+    private async void QueueAiLyricsPreparation(string videoId, string source, AiPreparationPriority priority = AiPreparationPriority.Background)
     {
         try
         {
             AiPreparationStatusText.Text = source + ": identificando a música e procurando letra em segundo plano...";
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))
                 LiveAiPreparationStatusText.Text = "IA: identificando a música e procurando letra em segundo plano...";
-            var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+            var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library, priority);
             AiPreparationStatusText.Text = source + ": " + result.Headline;
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
                 string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
@@ -83,7 +83,7 @@ public partial class MainWindow
             AiPreparationStatusText.Text = "Próxima música: procurando letra em segundo plano...";
             var preview = force
                 ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)
-                : await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+                : await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
@@ -139,7 +139,7 @@ Prévia da letra:
             try
             {
                 AiPreparationStatusText.Text = "Pedidos: procurando letra em segundo plano (" + videoId + ")...";
-                var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+                var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.Request);
                 AiPreparationStatusText.Text = "Pedidos: " + result.Headline;
             }
             finally { _lyricsGate.Release(); }
