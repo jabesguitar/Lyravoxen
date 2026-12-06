@@ -2987,8 +2987,6 @@ private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
 }
 
 @Composable
-
-@Composable
 private fun BlockCard(index: Int, text: String, active: Boolean, fg: Color, surface: Color, accent: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.background(surface, RoundedCornerShape(14.dp))
         .border(if (active) 2.dp else 1.dp, if (active) accent else Muted.copy(alpha = .25f), RoundedCornerShape(14.dp))
