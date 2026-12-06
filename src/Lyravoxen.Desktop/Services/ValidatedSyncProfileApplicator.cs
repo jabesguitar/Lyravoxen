@@ -8,6 +8,26 @@ namespace Lyravoxen.Services;
 /// </summary>
 public static class ValidatedSyncProfileApplicator
 {
+    public static bool TryCreatePhraseCuesForSourceVideo(
+        SyncProfile? profile,
+        string compositionKey,
+        string sourceVideoId,
+        double sourceDurationSeconds,
+        string lyricsRevision,
+        out IReadOnlyList<LyricCue> phraseCues,
+        double minimumConfidence = 0.90)
+    {
+        phraseCues = Array.Empty<LyricCue>();
+        if (profile is null || !SyncProfileStore.IsExactValidatedSourceVideoProfile(
+                profile, compositionKey, sourceVideoId, sourceDurationSeconds, lyricsRevision, minimumConfidence))
+            return false;
+        var words = profile.Words.OrderBy(word => word.StartSeconds).ToList();
+        var cues = WordCueProjectionAdapter.ToPhraseCues(words);
+        if (cues.Count == 0) return false;
+        phraseCues = cues;
+        return true;
+    }
+
     public static bool TryCreatePhraseCues(
         SyncProfile? profile,
         string compositionKey,
