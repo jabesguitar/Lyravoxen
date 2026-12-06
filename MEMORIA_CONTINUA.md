@@ -4456,3 +4456,29 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - PR86 PBOX-6J commit `fac86eaa1a49799f0b430a81597ad612f9cc1571`, run `47602600876` ainda IN_PROGRESS na última consulta; inclui dois novos casos negativos de manifesto (message type e limite negativo).
 - PR89 PBOX-6L commit `3c6f838cd3f1fcb00a4d47b00f2c61096941cc24`, run `47602089442` ainda IN_PROGRESS na última consulta; compilação principal passou, instrumentação pendente; não declarar handshake corrigido.
 - Percentual global permanece 62,25%; não atribuir crédito automático a PRs/CI sem peso funcional pré-registrado no ledger.
+
+## CONTINUIDADE — 06/12/2026 — PR93 isolada, DeX context menu reforçado, mTLS diagnóstico
+
+### PR #93 — ANDROID-INTEGRATION-8 PhoneBox Storage + SAF (novo lote isolado)
+- Branch feature/android-phonebox-storage-saf-isolated, base exata PR88 head 22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e, head inicial d29efccbcc5af310407d01984b093fa7e7660311.
+- Copiados apenas os 8 arquivos de política/store/snapshot e testes de PR91; MainActivity recebeu os dois painéis PhoneBox Lite e localização SAF. Sem PR89/PR90 mTLS stack. PR91 permanece aberta e intacta.
+- PR93 criada draft: https://github.com/jabesguitar/Lyravoxen/pull/93. Run 47603017148 (742) em andamento; na última consulta ainda em setup/compile. Aguardar XML/APK/hash.
+- Não declarar storage funcionalmente homologado até gate integral; testes de provider SAF físico continuam pendentes.
+
+### PR #92 — teste de menu contextual mais forte
+- Código anterior SHA 66efcfb3de576458af9902849f04e602bd0d76c3 run 47601202753 verde, 343/343.
+- Novo commit 1361e7745569e1fa5fa65ed69347487c7b7ccb22: após right-click, exige que item visível 'Abrir seção: Letras' exista; clica; verifica callback de abertura exatamente uma vez e menu dispensado.
+- Run 47603068589 (743) em andamento; não reutilizar a aprovação anterior para este novo SHA.
+
+### PR #89 — mTLS: primeira correção não resolveu, diagnóstico aprofundado enviado
+- Run 47602089442 terminou FAILURE: compilação/unitários SUCCESS; instrumentação 111 testes, 1 falha em optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive; stack client SSLHandshakeException: connection closed, server SSLHandshakeException com EOF em acceptOne:startHandshake; artifact reports 15967886661; APK skipped.
+- Diagnóstico atual: alias explícito por si só não resolveu. Commits a618644841feeb2c082dcb406be8deeb489698ca, 724962ee3e6cea818b09f38fbe5e5f24d89af4d2, c6445b7cbcb524cbdc0b9eb07cefc25f4d48777d acrescentam trace não secreto de alias selecionado e trust-manager pin checks, e assertions que exigem seleção/pinning dos dois lados.
+- Novo run 47603178006 (746) QUEUED na última consulta. Próximo passo: extrair a trace do XML e identificar qual seleção/check não ocorre ou falha; não supor causa nem reduzir TLS.
+
+### PR #83 e #69 — gates anteriores auditados
+- PR83 PBOX-6I: 392/392, APK hash 189a29f1947f1ccd3ab47b73bb83112e3b43cf410b17063ab7461112bb90bf7e.
+- PR69 web receiver: 344/344, APK hash d50367bd1b6b42be5652403e8cea7fa14250d5ae1cd459b62abb5c0f34dbf698. Não confundir: PR69 é espelhamento web HTTP plaintext opt-in, não protocolo de arquivo PhoneBox mTLS.
+
+### Métrica
+- Global oficial permanece 62,25%. Não há peso funcional novo pré-registrado no ledger para PR69/83/86/89/92/93; não creditar automaticamente contagem de testes, APK ou branches. Meta do usuário segue 90%; diferença contábil atual 27,75 p.p., sem inventar avanço.
+- Preservar minSdk 23, Android-only, sem root/Shizuku obrigatório, sem APIs pagas, sem tocar main ou Windows. Todas as PRs permanecem draft e sem merge automático.
