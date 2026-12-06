@@ -91,6 +91,8 @@ class PresentationConnectionPolicyTest {
 }
 
 
+
+
 class ExternalDisplaySessionPolicyTest {
     @Test fun requestLaunchIsIdempotentForSamePendingOrActiveDisplay() {
         val pending = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
