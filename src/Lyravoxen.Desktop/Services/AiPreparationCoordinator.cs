@@ -3,66 +3,168 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
+internal enum AiPreparationPriority
+{
+    CurrentPlayback = 0,
+    NextTrack = 10,
+    Request = 20,
+    Background = 30
+}
+
 /// <summary>
-/// Single-flight coordinator for pre-play lyric discovery.
-/// This first stage deduplicates the existing lyric lookup; it does not claim
-/// to perform sung-word forced alignment yet.
+/// Shared single-flight scheduler for lyric discovery. Lower numeric priority runs first.
+/// Duplicate requests join one job; a later higher-priority request promotes that job.
 /// </summary>
 internal sealed class AiPreparationCoordinator
 {
-    private readonly ConcurrentDictionary<string, Lazy<Task<LyricsPreview>>> _inFlight =
-        new(StringComparer.OrdinalIgnoreCase);
-    private readonly SemaphoreSlim _capacity = new(2, 2);
+    private sealed class Job
+    {
+        public required string VideoId { get; init; }
+        public required IReadOnlyCollection<LibraryFolder> LibrarySnapshot { get; init; }
+        public required TaskCompletionSource<LyricsPreview> Completion { get; init; }
+        public AiPreparationPriority Priority { get; set; }
+        public long Revision { get; set; }
+    }
+
+    private readonly object _gate = new();
+    private readonly Dictionary<string, Job> _inFlight = new(StringComparer.OrdinalIgnoreCase);
+    private readonly PriorityQueue<(Job Job, long Revision), (int Priority, long Sequence)> _queue = new();
+    private readonly SemaphoreSlim _signal = new(0);
+    private readonly Task[] _workers;
+    private long _sequence;
+
+    public AiPreparationCoordinator(int workerCount = 2)
+    {
+        var count = Math.Clamp(workerCount, 1, 2);
+        _workers = Enumerable.Range(0, count)
+            .Select(_ => Task.Run(WorkerLoopAsync))
+            .ToArray();
+    }
 
     public Task<LyricsPreview> PrepareLyricsAsync(
         string videoId,
         IReadOnlyCollection<LibraryFolder> library,
+        AiPreparationPriority priority = AiPreparationPriority.Background,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(videoId))
             throw new ArgumentException("Video ID obrigatório.", nameof(videoId));
 
         var key = videoId.Trim();
-        var lazy = _inFlight.GetOrAdd(key, _ => new Lazy<Task<LyricsPreview>>(
-            () => RunLookupAsync(key, library, cancellationToken),
-            LazyThreadSafetyMode.ExecutionAndPublication));
+        Task<LyricsPreview> sharedTask;
 
-        return AwaitAndReleaseAsync(key, lazy);
+        lock (_gate)
+        {
+            if (_inFlight.TryGetValue(key, out var existing))
+            {
+                if (priority < existing.Priority)
+                {
+                    existing.Priority = priority;
+                    existing.Revision++;
+                    Enqueue(existing);
+                }
+                sharedTask = existing.Completion.Task;
+            }
+            else
+            {
+                var job = new Job
+                {
+                    VideoId = key,
+                    LibrarySnapshot = SnapshotLibrary(library),
+                    Priority = priority,
+                    Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
+                };
+                _inFlight.Add(key, job);
+                Enqueue(job);
+                sharedTask = job.Completion.Task;
+            }
+        }
+
+        return cancellationToken.CanBeCanceled
+            ? sharedTask.WaitAsync(cancellationToken)
+            : sharedTask;
     }
 
-    private async Task<LyricsPreview> AwaitAndReleaseAsync(
-        string key,
-        Lazy<Task<LyricsPreview>> lazy)
+    private void Enqueue(Job job)
     {
-        try { return await lazy.Value.ConfigureAwait(false); }
-        finally
-        {
-            if (_inFlight.TryGetValue(key, out var current) && ReferenceEquals(current, lazy))
-                _inFlight.TryRemove(key, out _);
-        }
+        _queue.Enqueue((job, job.Revision), ((int)job.Priority, ++_sequence));
+        _signal.Release();
     }
 
-    private async Task<LyricsPreview> RunLookupAsync(
-        string videoId,
-        IReadOnlyCollection<LibraryFolder> library,
-        CancellationToken cancellationToken)
+    private async Task WorkerLoopAsync()
     {
-        await _capacity.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        while (true)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            return await LyricsPreviewService.CheckAsync(videoId, library).ConfigureAwait(false);
-        }
-        finally
-        {
-            _capacity.Release();
+            await _signal.WaitAsync().ConfigureAwait(false);
+            Job? job = null;
+
+            lock (_gate)
+            {
+                while (_queue.TryDequeue(out var entry, out _))
+                {
+                    if (_inFlight.TryGetValue(entry.Job.VideoId, out var current) &&
+                        ReferenceEquals(current, entry.Job) &&
+                        current.Revision == entry.Revision)
+                    {
+                        job = current;
+                        break;
+                    }
+                }
+            }
+
+            if (job is null) continue;
+
+            try
+            {
+                var result = await LyricsPreviewService.CheckAsync(job.VideoId, job.LibrarySnapshot)
+                    .ConfigureAwait(false);
+                job.Completion.TrySetResult(result);
+            }
+            catch (Exception ex)
+            {
+                job.Completion.TrySetException(ex);
+            }
+            finally
+            {
+                lock (_gate)
+                {
+                    if (_inFlight.TryGetValue(job.VideoId, out var current) && ReferenceEquals(current, job))
+                        _inFlight.Remove(job.VideoId);
+                }
+            }
         }
     }
 
-    /// <summary>Allows a later explicit retry after a transient failed lookup.</summary>
+    private static IReadOnlyCollection<LibraryFolder> SnapshotLibrary(IReadOnlyCollection<LibraryFolder> library) =>
+        library.Select(folder => new LibraryFolder
+        {
+            Id = folder.Id,
+            Name = folder.Name,
+            Videos = folder.Videos.Select(video => new LibraryVideo
+            {
+                VideoId = video.VideoId,
+                Title = video.Title,
+                TrackName = video.TrackName,
+                Artist = video.Artist,
+                Composer = video.Composer,
+                Url = video.Url,
+                IsOffline = video.IsOffline,
+                LocalPath = video.LocalPath,
+                Format = video.Format,
+                FullLyrics = video.FullLyrics,
+                Cues = video.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
+                SavedAt = video.SavedAt
+            }).ToList()
+        }).ToArray();
+
+    /// <summary>Removes a completed or obsolete cache entry; active work is not force-cancelled.</summary>
     public void Forget(string videoId)
     {
-        if (!string.IsNullOrWhiteSpace(videoId))
-            _inFlight.TryRemove(videoId.Trim(), out _);
+        if (string.IsNullOrWhiteSpace(videoId)) return;
+        lock (_gate)
+        {
+            if (_inFlight.TryGetValue(videoId.Trim(), out var job) && job.Completion.Task.IsCompleted)
+                _inFlight.Remove(videoId.Trim());
+        }
     }
 }
