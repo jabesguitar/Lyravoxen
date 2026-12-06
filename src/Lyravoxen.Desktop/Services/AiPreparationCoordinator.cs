@@ -10,6 +10,10 @@ internal enum AiPreparationPriority { CurrentPlayback = 0, NextTrack = 10, Reque
 /// Shared single-flight scheduler for lyric discovery. Cache entries are isolated by mode and engine version.
 /// UI status events are raised from worker threads; subscribers must dispatch before touching controls.
 /// </summary>
+internal sealed record LocalAudioPreparationResult(
+    string AudioFingerprint, string CompositionKey, string LyricsRevision,
+    IReadOnlyList<SyncProfile> Candidates, SyncProfile? ExactValidatedProfile);
+
 internal sealed class AiPreparationCoordinator
 {
     private const string EngineVersion = "lyrics-discovery/2";
@@ -139,6 +143,60 @@ internal sealed class AiPreparationCoordinator
             }
         }
         if (cancelledStatus is not null) Publish(cancelledStatus);
+    }
+
+    public async Task<LocalAudioPreparationResult> PrepareLocalAudioAsync(
+        LibraryVideo video, AiPreparationPriority priority = AiPreparationPriority.CurrentPlayback,
+        string? profileDirectory = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        if (string.IsNullOrWhiteSpace(video.LocalPath))
+            throw new ArgumentException("Arquivo de áudio local obrigatório.", nameof(video));
+
+        var identity = !string.IsNullOrWhiteSpace(video.VideoId)
+            ? video.VideoId.Trim()
+            : "local:" + Path.GetFullPath(video.LocalPath);
+        var directory = profileDirectory ?? SyncProfileStore.DefaultDirectory;
+        var track = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title ?? "" : video.TrackName;
+        var compositionKey = SyncProfileStore.BuildCompositionKey(track, video.Artist, video.Composer);
+
+        PublishStatus(identity, AiPreparationMode.Offline, AiPreparationStage.Identifying,
+            "Identificando arquivo de áudio local...", priority);
+        try
+        {
+            var fingerprint = await LocalAudioFingerprintService.EnsureFingerprintAsync(video, cancellationToken)
+                .ConfigureAwait(false);
+            PublishStatus(identity, AiPreparationMode.Offline, AiPreparationStage.LookingUpProfile,
+                "Consultando perfis locais da gravação...", priority);
+
+            var candidates = compositionKey.Length == 0
+                ? Array.Empty<SyncProfile>()
+                : await SyncProfileStore.FindCandidatesAsync(directory, compositionKey, cancellationToken)
+                    .ConfigureAwait(false);
+            var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
+            SyncProfile? exact = null;
+            if (compositionKey.Length > 0 && !string.IsNullOrWhiteSpace(fingerprint) &&
+                !string.IsNullOrWhiteSpace(lyricsRevision))
+            {
+                exact = await SyncProfileStore.FindBestExactArrangementAsync(
+                    directory, compositionKey, fingerprint, lyricsRevision,
+                    requireValidated: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            PublishStatus(identity, AiPreparationMode.Offline,
+                exact is null ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
+                exact is null
+                    ? candidates.Count == 0 ? "Nenhum perfil local exato encontrado." : "Há perfis candidatos, mas nenhum corresponde exatamente ao áudio e à letra."
+                    : "Perfil Validated exato encontrado para o áudio local.",
+                priority);
+            return new LocalAudioPreparationResult(fingerprint, compositionKey, lyricsRevision, candidates, exact);
+        }
+        catch (Exception ex)
+        {
+            PublishStatus(identity, AiPreparationMode.Offline, AiPreparationStage.Failed,
+                "Falha na preparação do áudio local: " + ex.Message, priority);
+            throw;
+        }
     }
 
     public void PublishStatus(
