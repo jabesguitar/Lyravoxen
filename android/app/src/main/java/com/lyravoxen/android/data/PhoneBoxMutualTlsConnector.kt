@@ -31,8 +31,13 @@ internal class AndroidPhoneBoxTlsSocketFactory(
     private val delegate: SSLSocketFactory
 ) : PhoneBoxTlsSocketFactory {
     override fun create(): PhoneBoxTlsSocket {
-        val socket = delegate.createSocket() as? SSLSocket
-            ?: throw IllegalStateException("TLS provider did not create an SSLSocket")
+        val raw = delegate.createSocket()
+        val socket = raw as? SSLSocket
+        if (socket == null) {
+            runCatching { raw.close() }
+            throw IllegalStateException("TLS provider did not create an SSLSocket")
+        }
+        socket.useClientMode = true
         return AndroidPhoneBoxTlsSocket(socket)
     }
 }
