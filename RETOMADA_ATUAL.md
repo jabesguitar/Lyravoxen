@@ -3917,3 +3917,33 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 3. Continuar DeX display migration/reconnect e primary/secondary pointer; confirmar runs exatas para PR63/PR73 antes de aceitar.
 4. Homologar PR111/114 com Sharesheet, SD/USB e SAF em aparelhos reais (Moto G32, Note 13 e aparelhos antigos, quando disponíveis).
 5. Atualizar ledger somente por peso oficial; manter este checkpoint e os comandos de retomada.
+
+
+## CHECKPOINT DE EXECUÇÃO — 06/12/2026 — TOCTOU SAF + correções DeX em validação
+
+### PR114 — teste de integridade em concorrência
+- PR #114 head documental atual cca19708343c0b2d532d68bda81aceb35b8239c3; código TOCTOU commit 1ab4a1d1fbfcb05face272619a4ca36a7751063a.
+- Novo teste sourceMutationDuringStreamingIsRejectedBeforeSafPromotion altera o arquivo após o primeiro bloco de 32 KiB; exige IntegrityRejected, ausência de promoção do .partial e preservação da existência/tamanho da origem.
+- Runs exatas abertas: #47616585759 (head code 1ab4a1d; compilação SUCCESS, instrumentação em execução) e #47616662973 (head PR cca1970; setup/compilação em andamento). Não aceitar o novo teste até o run do head final concluir com XML/APK.
+- A evidência anterior permanece: #47613358096 no SHA 622ff7c: 440 unit +114 instrumented =554/554, APK 17.929.611 bytes, SHA-256 66d5393bf4c99e095b0e622f85d131e511ba7eeff51a71fa13a3f2a8a2a49fe9. Essa evidência NÃO cobre o novo teste.
+
+### PR63 — DeX Multi-display callback generation guard
+- Código de correção compile-safety commit acf6929c6f6788f4ba000c6c869e5341f21a61b2; docs commit cdf9e469eaefce9e0a45647225c204b27046ddf2; PR head cdf9e469...
+- 14 callable references overloaded markActivityClosed em cleanup de teste foram substituídas por lambdas explícitas de um argumento. Nenhuma assertion alterada.
+- Nenhum run exato apareceu na consulta de Actions; validação permanece pendente.
+
+### PR73 — DeX mouse primary/secondary separation
+- Código commit e70291dd37b828692eb0019648f763b6faadd35e; docs commit 0d6d3aa83dea19ecf7b1704baaf9fe3870f9758c; PR head 0d6d3aa...
+- Corrigida a sequência literal de caracteres \n que tornava o bloco Kotlin de mouse primário inválido; agora usa quebras de linha reais. Assertions continuam: primary => workspace callback 1/context 0; secondary => context 1/workspace 0.
+- Nenhum run exato apareceu na consulta de Actions; validação permanece pendente.
+
+### mTLS — conclusões negativas para orientar o próximo experimento
+- PR89 alias-client follow-up run #47602089442 FAILURE; não resolveu.
+- PR112 #47612422706: 440 unit +125 instrumented, 8 falhas TLS. AndroidKeyStore EC e RSA falham TLS1.2/1.3 antes do trust callback.
+- PR113 #47613488783: 440 unit +127 instrumented, 10 falhas TLS. CA-issued leaf com EKU/SAN no mesmo private key não exportável também falha; server-auth-only needClientAuth=false também falha.
+- Trace confirma alias EC selecionado, private key disponível, chainCount=1 e assinatura manual válida. A causa permanece não isolada. Não atribuir a issuer hint, client alias, EC/RSA, client-auth ou perfil X.509 isoladamente. Próximo lote deve comparar software PKCS#12 e AndroidKeyStore no mesmo harness e registrar provider, cipher suite, signature scheme, SSLSession e exceções completas de ambos os lados. Não usar chave exportável em produção nem relaxar pinning/mTLS/fail-closed.
+
+### Governança e métrica
+- PR114, PR63, PR73 e PR89 continuam draft; nenhum merge automático. Não tocar main nem Windows/PC.
+- Global oficial permanece 62,25%; nenhum ponto novo creditado por estes commits/tests sem peso funcional oficial e gates completos. Meta 90%, diferença aritmética 27,75 p.p.
+- Próxima ação: concluir #47616662973 e #47616585759; obter runs exatas PR63/73; depois prosseguir lote funcional sem duplicar trabalho, mantendo Android-only/minSdk23.
