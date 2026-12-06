@@ -86,7 +86,11 @@ internal class PhoneBoxTransferReceiver(
                     PhoneBoxStagingOutcome.PeerRejected(authorization.reason.name)
             }
         } catch (_: Exception) {
-            outcome = PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
+            outcome = if (isCancelled()) {
+                PhoneBoxStagingOutcome.PreflightCancelled
+            } else {
+                PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
+            }
         } finally {
             transferId?.let { id ->
                 runCatching {
