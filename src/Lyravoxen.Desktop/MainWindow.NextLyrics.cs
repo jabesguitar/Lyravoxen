@@ -211,8 +211,8 @@ public partial class MainWindow
     private async void QueueLocalProfileDiscovery(LibraryVideo video)
     {
         var track = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
-        var compositionKey = SyncProfileStore.BuildCompositionKey(track, video.Artist, video.Composer);
-        if (compositionKey.Length == 0) return;
+        var initialCompositionKey = SyncProfileStore.BuildCompositionKey(track, video.Artist, video.Composer);
+        if (initialCompositionKey.Length == 0) return;
 
         try
         {
