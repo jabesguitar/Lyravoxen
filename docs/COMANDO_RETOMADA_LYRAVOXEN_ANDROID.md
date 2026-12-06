@@ -2178,3 +2178,13 @@ Continue executando em lotes independentes, com qualidade e velocidade. Preserve
 - PR94 run #47603417441 (747) compile SUCCESS e instrumentação em andamento; teste negativo document URI vs tree URI.
 - PR89 run #47603178006 (746) compile SUCCESS e instrumentação em andamento; aguardar trace de alias/pin para root cause mTLS.
 - No início da retomada, consultar status final dos runs #749/#751/#747/#746; se houver falha, ler job logs e XMLs, corrigir causa e repetir em branch apropriada sem alterar main/Windows.
+
+
+
+## CHECKPOINT FINAL MAIS RECENTE — 06/12/2026 — PR94 verde; PR92/PR89 em validação
+
+- PR94 PHONEBOX-SAF-1: code SHA f8b16f3852fdd870668404e453a3386888c97cdb; run 47603417441 (747) SUCCESS; 315 unitários +112 instrumentados=427/427; APK artifact 15968577239, 17.879.641 bytes, SHA-256 8b5de276bd010aba08ca9e0b38bef853bb7633f56e27745bfc20e27d9ec53d1e. Teste de document URI recusada como tree URI aprovado; PR draft.
+- PR92 head b0524a11bc2b9cff55be0af549d78fda1c4f04ed; run 47603894118 (751): compile SUCCESS, instrumentação em andamento. Run 47603609035 (749) falhou por import assertIsDisplayed ausente; correção já está no head atual.
+- PR89 head 281b9ca3b79f9b9b68036a391aae3b9ebfc93a1c; run 47604095818 (752) em andamento, compile pendente na última consulta. Run 47603178006 (746) falhou no handshake; trace parcial mostrou server alias EC selecionado, nenhum client trust/client alias event antes de EOF. O novo commit inclui eventos de progressão client/server e precisa ser lido no XML se falhar.
+- PR93 green 426/426; APK hash 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83. PR86 green 402/402; APK hash 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
+- Global oficial 62,25%; não creditar PRs de segurança/testes sem peso funcional pré-registrado. 90% é meta, não estado comprovado.
