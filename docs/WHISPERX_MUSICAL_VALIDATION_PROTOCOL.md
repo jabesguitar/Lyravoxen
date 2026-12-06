@@ -72,3 +72,7 @@ O worker inclui duração real do processo e, quando `psutil` está disponível,
 ## Execução reproduzível em lote
 
 A ferramenta `tools/whisperx-aligner/run_validation_batch.py` executa o worker local duas vezes por faixa (configurável), grava a resposta bruta e cria CSV de previsão para anotação de seção/ocorrência/camada. O resumo inclui SHA-256 do áudio, duração e recursos disponíveis. Use manifesto local com pelo menos três gravações autorizadas, mantenha resultados fora do Git e depois passe CSV de referência/previsão pelo conversor e avaliador. Se o modelo não estiver em cache, a execução offline deve falhar claramente; não baixar modelo durante a avaliação.
+
+## Identidade explícita do modelo de alinhamento pt
+
+Worker e verificador agora fixam o modelo de alinhamento português `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`, em vez de depender apenas do mapeamento padrão mutável do WhisperX. O repositório oficial WhisperX lista esse modelo para o código de idioma `pt`. A preparação deve registrar a versão/hash dos pesos realmente baixados, a licença e a data; a disponibilidade do modelo não é prova de qualidade em canto. Fonte de implementação: https://github.com/m-bain/whisperX/blob/main/whisperx/alignment.py
