@@ -563,3 +563,6 @@ Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: todas as eta
 
 ## Lotes 53–54 — repetibilidade e drift
 Batch runner compara repetições por sequência e jitter temporal (mediana/P95/máximo). Avaliador mede drift assinado ms/min global e por grupo. Teste fake de 3 faixas/2 runs passou no CI #2107 Build/Test; ZIP em andamento. CI seguinte valida drift. Não confundir estabilidade com precisão; 92/100.
+
+## CI #2110–#2128 — drift por grupo
+Falha identificada: grupo de backing vocal existente só na previsão não possuía arrays de erro no default, causando KeyError ao calcular drift. Corrigido no SHA `801853a...`; CI #2128 / `47694615848` valida. Teste de refrão/backing cobre esse caso. Sem áudio real; 92/100.
