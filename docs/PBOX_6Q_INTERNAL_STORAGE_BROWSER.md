@@ -22,3 +22,8 @@ The internal receiver must use PhoneBoxInternalStorageCatalog.appPrivateRoot(con
 - Verifies rename occurs only after the rename dialog confirmation.
 - Verifies delete occurs only after the explicit delete confirmation.
 - Uses stable test tags and removes only its own test file in cleanup.
+
+
+## CI corrections
+- Added the missing Compose/JUnit imports for the instrumented file-browser test.
+- Aligned the inherited same-name rename assertion with the catalog's idempotent no-op contract.
