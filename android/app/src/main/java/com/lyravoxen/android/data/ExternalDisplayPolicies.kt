@@ -50,7 +50,8 @@ internal data class ExternalDisplaySessionState(
     val pendingDisplayId: Int? = null,
     val activeDisplayId: Int? = null,
     val userDismissed: Boolean = false,
-    val frameMonitoringActive: Boolean = false
+    val frameMonitoringActive: Boolean = false,
+    val activeSessionToken: Long? = null
 )
 
 /** Idempotent session transitions; a stale callback cannot close a different active display. */
@@ -64,23 +65,38 @@ internal object ExternalDisplaySessionPolicy {
     fun launchFailed(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState =
         if (state.pendingDisplayId == displayId) state.copy(pendingDisplayId = null) else state
 
-    fun activityOpened(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState {
+    fun activityOpened(
+        state: ExternalDisplaySessionState,
+        displayId: Int,
+        sessionToken: Long? = null
+    ): ExternalDisplaySessionState {
         if (displayId < 0 || state.userDismissed) return state
         return state.copy(
             pendingDisplayId = null,
             activeDisplayId = displayId,
-            frameMonitoringActive = false
+            frameMonitoringActive = false,
+            activeSessionToken = sessionToken
         )
     }
 
-    fun activityClosed(state: ExternalDisplaySessionState, displayId: Int): ExternalDisplaySessionState {
-        val closeActive = state.activeDisplayId == displayId
-        val closePending = state.pendingDisplayId == displayId
+    fun activityClosed(
+        state: ExternalDisplaySessionState,
+        displayId: Int,
+        sessionToken: Long? = null
+    ): ExternalDisplaySessionState {
+        // Token-aware Activity callbacks must match both display ID and the exact Activity
+        // instance. A late onDestroy from an old Activity must not close a new Activity that
+        // has already reused the same Android display ID.
+        val closeActive = state.activeDisplayId == displayId &&
+            (sessionToken == null || state.activeSessionToken == sessionToken)
+        // Only legacy, tokenless callers may clear a pending launch directly.
+        val closePending = sessionToken == null && state.pendingDisplayId == displayId
         if (!closeActive && !closePending) return state
         return state.copy(
             activeDisplayId = if (closeActive) null else state.activeDisplayId,
             pendingDisplayId = if (closePending) null else state.pendingDisplayId,
-            frameMonitoringActive = if (closeActive) false else state.frameMonitoringActive
+            frameMonitoringActive = if (closeActive) false else state.frameMonitoringActive,
+            activeSessionToken = if (closeActive) null else state.activeSessionToken
         )
     }
 
@@ -90,9 +106,12 @@ internal object ExternalDisplaySessionPolicy {
     fun setFrameMonitoring(
         state: ExternalDisplaySessionState,
         displayId: Int,
-        active: Boolean
+        active: Boolean,
+        sessionToken: Long? = null
     ): ExternalDisplaySessionState =
-        if (state.activeDisplayId == displayId) state.copy(frameMonitoringActive = active) else state
+        if (state.activeDisplayId == displayId &&
+            (sessionToken == null || state.activeSessionToken == sessionToken)
+        ) state.copy(frameMonitoringActive = active) else state
 
     fun userDismiss(state: ExternalDisplaySessionState): ExternalDisplaySessionState =
         state.copy(userDismissed = true, frameMonitoringActive = false)
