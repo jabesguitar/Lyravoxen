@@ -57,8 +57,8 @@ Escopo: Windows Desktop. Não alterar Android/APK nem main.
 - Executar reconhecimento por palavra em gravação local permitida.
 - Confirmar tempos originais do áudio, ordem das palavras e confiança individual.
 - Confirmar que perfil fica NeedsReview.
-- Tentar aprovar perfil com confiança global abaixo de 90% e confirmar bloqueio.
-- Tentar aprovar perfil com palavra abaixo de 82% e confirmar bloqueio.
+- Tentar aprovar perfil com similaridade textual média abaixo de 90% e confirmar bloqueio.
+- Tentar aprovar perfil com similaridade textual de palavra abaixo de 82% e confirmar bloqueio.
 - Aprovar perfil elegível e confirmar que a amostra temporizada aparece antes da confirmação.
 - Alterar letra ou áudio e confirmar que a revisão/fingerprint antigo não é aplicado.
 

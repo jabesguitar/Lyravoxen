@@ -24,6 +24,7 @@ public sealed class SyncProfile
     public string EngineVersion { get; set; } = "";
     public string ReferenceDescription { get; set; } = "";
     public SyncProfileStatus Status { get; set; } = SyncProfileStatus.Prepared;
+    /// <summary>Média da similaridade textual das palavras alinhadas; não é confiança acústica.</summary>
     public double Confidence { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;

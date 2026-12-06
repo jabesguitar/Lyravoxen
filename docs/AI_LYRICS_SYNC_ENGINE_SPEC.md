@@ -279,3 +279,12 @@ The normal path may save a synchronized lyric without manual result selection on
 Metrics are persisted with cache schema 2 and engine version 3. Live application additionally checks that the current song/session is still the same and no manual/full lyrics/cues exist. Next and request routes save only safe results. Missing, non-finite or ambiguous metrics fail closed.
 
 Weighted checklist: 84/100. This does not solve true sung-word forced alignment or exact YouTube arrangement identity.
+
+
+## Confidence terminology and route audit
+
+The WordCueAligner score is lexical similarity between expected lyric words and Whisper-recognized token text. It is not an acoustic probability, Whisper confidence or timing-accuracy estimate. `WordCueAlignmentResult.LexicalSimilarity` exposes the precise meaning; the legacy `Confidence` alias remains for compatibility. WordCue.Confidence and SyncProfile.Confidence retain stored values but are documented as lexical similarity for ASR-assisted drafts. The 82% per-word / 90% average thresholds are conservative text-match gates only.
+
+Route audit confirms Live, NextTrack, Requests, Remote req/lib/url queue, History and local MP3/WAV library playback all use the shared coordinator. Physical route acceptance remains manual.
+
+Weighted checklist: 85/100. The missing 15 points include real acoustic forced alignment, full temporal/tempo arrangement identity, remaining exact YouTube profile application, Holyrics word-level output and physical Windows acceptance.

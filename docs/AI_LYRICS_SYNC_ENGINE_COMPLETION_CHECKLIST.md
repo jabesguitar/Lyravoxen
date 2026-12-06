@@ -13,18 +13,18 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
 | Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 250-item retention, live alignment, cache save and profile-save states |
 | Local audio-content fingerprint | 11 | 9 | Streaming constant-memory exact hash plus transposition-invariant chroma signature persisted to library/drafts and composition candidate discovery; candidate-only (never auto-applied), temporal/tempo-invariant arrangement verification remains |
-| Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% confidence gate, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
-| Sung-word alignment | 19 | 10 | Whisper token timestamps, supplied-lyric prompt, ordered fuzzy word matching, per-word confidence retained and individual confidence gate below 82%; true music-aware forced alignment remains |
+| Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% average lexical-similarity gate and 82% per word, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
+| Sung-word alignment | 19 | 10 | Whisper token timestamps, supplied-lyric prompt, ordered fuzzy word matching and per-word lexical similarity gate (82% each/90% average); true music-aware forced alignment remains |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
-| All entry routes and remote/queue/history/library integration | 6 | 5 | Live/next/requests automatically save only high-confidence unambiguous synchronized matches; remote/history/library routes use the shared coordinator; final parity audit remains |
+| All entry routes and remote/queue/history/library integration | 6 | 6 | Ao Vivo/LoadVideo, Próxima, Pedidos, remote req/lib/url queue, history selection and local MP3/WAV all enter the shared coordinator; route audit completed |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 3 | Stateless word clock and active-word highlighting in local projection for exact Validated profiles; Holyrics word-level projection remains |
 | Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **84** | **16 weighted points remain** |
+| **TOTAL** | **100** | **85** | **15 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **84%**
-- Remaining weighted work: **16%**
+- Implementation and CI coverage: **85%**
+- Remaining weighted work: **15%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
 ## Calculation corrections

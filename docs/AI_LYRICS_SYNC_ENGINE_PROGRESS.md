@@ -617,3 +617,23 @@ Correções de CI:
 - #1721 está validando também os testes fail-closed para métricas ausentes ou não finitas.
 
 A checklist sobe de 83% para **84%** (rotas automáticas 5/6). Restam 16 pontos, principalmente forced alignment real, matching temporal/andamento de arranjo, integração palavra-a-palavra no Holyrics e aceite físico em Windows.
+
+
+## Lote 21 — auditoria final das rotas e semântica correta da confiança (2026-12-06)
+
+Auditoria de rotas concluída:
+- Ao Vivo: `LoadVideoAsync` chama `QueueAiLyricsPreparation` com prioridade CurrentPlayback.
+- Próxima música: `RefreshNextLyricsPreview` chama o coordenador com NextTrack.
+- Pedidos: `PrecheckRequestLyrics/QueueLyricsCheck` usam o coordenador com Request.
+- Controle remoto/fila: adicionar `req`, `lib` ou `url` chama `QueueLyricsCheckIfNeeded`, que usa o mesmo coordenador.
+- Histórico: `HistoryList_SelectionChanged` chama `LoadVideoAsync`, entrando no mesmo fluxo do Ao Vivo.
+- Biblioteca MP3/WAV: seleção local chama `QueueLocalProfileDiscovery` e `PrepareLocalAudioAsync`.
+As seis rotas estão conectadas; os testes físicos de ponta a ponta permanecem na etapa de aceite manual.
+
+Precisão terminológica adicionada:
+- O valor de `WordCue.Confidence` produzido por `WordCueAligner` mede similaridade textual entre a letra fornecida e os tokens reconhecidos. Não mede confiança acústica do Whisper nem precisão temporal.
+- A propriedade de compatibilidade `Confidence` foi preservada para não quebrar consumidores; o alinhador expõe também `LexicalSimilarity`.
+- Interface e documentação passam a dizer "compatibilidade/similaridade textual" para não induzir interpretação probabilística.
+- O limite de 82% por palavra e 90% médio é um filtro lexical conservador; continua faltando forced alignment acústico real.
+
+Checklist: **85% concluído / 15% restante**.

@@ -1407,7 +1407,7 @@ public partial class MainWindow : Window
                 _unmatchedTranscriptBlocks++;
                 if (_liveTranscriptBuffer.Length > 600)
                     _liveTranscriptBuffer.Remove(0, _liveTranscriptBuffer.Length - 400);
-                ManualSyncProgressText.Text = $"Comparando o áudio com a letra salva... confiança {confidence:P0}.";
+                ManualSyncProgressText.Text = $"Comparando o áudio com a letra salva... compatibilidade textual {confidence:P0}.";
                 return;
             }
 
@@ -1417,7 +1417,7 @@ public partial class MainWindow : Window
             PublishLiveAiStatus(AiPreparationStage.Aligning,
                 $"Alinhando palavras da frase {matchedIndex + 1} de {_manualDraftLines.Count}.");
             var wordAlignment = WordCueAligner.AlignLine(_manualDraftLines[matchedIndex], e.WordCues);
-            if (wordAlignment.Confidence >= 0.55 && wordAlignment.Cues.Count > 0)
+            if (wordAlignment.LexicalSimilarity >= 0.55 && wordAlignment.Cues.Count > 0)
             {
                 _manualDraftWordCues.AddRange(wordAlignment.Cues);
                 _manualDraftWordConfidenceTotal += wordAlignment.Confidence;
@@ -1508,10 +1508,10 @@ public partial class MainWindow : Window
             }
 
             var sampleWords = string.Join(Environment.NewLine,
-                draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text} ({word.Confidence:P0})"));
+                draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text} ({word.Confidence:P0} de similaridade textual)"));
             var confirmation = System.Windows.MessageBox.Show(
                 $"Rascunho de sincronização encontrado.\\n\\n" +
-                $"Palavras: {draft.Words.Count}\\nConfiança: {draft.Confidence:P0}\\n" +
+                $"Palavras: {draft.Words.Count}\\nCompatibilidade textual média: {draft.Confidence:P0}\\n" +
                 $"Amostra dos primeiros 12 tempos:\\n{sampleWords}\\n\\n" +
                 "Confirme somente se a letra e os tempos estiverem corretos. Aprovará este perfil para reutilização automática neste áudio exato.",
                 "Revisar sincronização antes de validar",
@@ -1532,7 +1532,7 @@ public partial class MainWindow : Window
             await SyncProfileStore.SaveAsync(draft);
             if (!ReferenceEquals(_currentVideo, targetVideo)) return;
             _activeWordCues = draft.Words.ToList();
-            SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, confiança {draft.Confidence:P0}.";
+            SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, compatibilidade textual média {draft.Confidence:P0}.";
             PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil de sincronização revisado e validado pelo operador.");
             if (_isLocalAudioPlaying) ProcessAudioCue();
         }

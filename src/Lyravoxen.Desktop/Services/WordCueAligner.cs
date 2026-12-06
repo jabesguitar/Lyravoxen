@@ -8,13 +8,15 @@ namespace Lyravoxen.Services;
 public sealed record WordCueAlignmentResult(
     IReadOnlyList<WordCue> Cues, int ExpectedWordCount, int MatchedWordCount, double AlignmentScore)
 {
-    public double Confidence => ExpectedWordCount == 0 ? 0 : AlignmentScore / ExpectedWordCount;
+    /// <summary>Similaridade lexical média; não estima confiança acústica nem precisão dos timestamps.</summary>
+    public double LexicalSimilarity => ExpectedWordCount == 0 ? 0 : AlignmentScore / ExpectedWordCount;
+    public double Confidence => LexicalSimilarity; // Compatibilidade com consumidores existentes.
 }
 
 /// <summary>
 /// Aligns recognized Whisper token-timed words to supplied lyrics in order.
-/// Exact and conservative near-spelling matches are supported. This remains an ASR-assisted draft,
-/// not a forced aligner; callers must keep generated profiles NeedsReview.
+/// Exact and conservative near-spelling matches are supported. Scores measure text similarity only;
+/// this remains an ASR-assisted draft, not a forced aligner or acoustic-confidence estimator.
 /// </summary>
 public static class WordCueAligner
 {
@@ -99,7 +101,7 @@ public static class WordCueAligner
                     StartSeconds = source.StartSeconds,
                     EndSeconds = source.EndSeconds,
                     Text = expected[expectedIndex],
-                    Confidence = match
+                    Confidence = match // lexical similarity, not acoustic confidence
                 });
                 alignmentScore += match;
                 expectedIndex++;

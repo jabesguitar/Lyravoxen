@@ -246,3 +246,20 @@ The lyric catalog now returns MatchScore, MatchMargin and CandidateCount. A safe
 Live auto-save only applies if the current song/session still matches and there are no existing/manual lyrics or cues. Next-track and request routes save only safe matches. Ambiguous duplicates, plain text, artist mismatch, missing/NaN metrics fail closed.
 
 CI #1720 passed build/tests for strong, ambiguous and plain-only matching. CI #1721 validates missing/invalid metric rejection. The weighted checklist moves to 84/100; remaining 16/100.
+
+
+## Batch 21 — route audit and lexical-score terminology
+
+Audited all six route families:
+- Live `LoadVideoAsync` → shared coordinator, CurrentPlayback.
+- Next track → shared coordinator, NextTrack.
+- Requests → shared coordinator, Request.
+- Remote queue req/lib/url → `QueueLyricsCheckIfNeeded` → shared coordinator.
+- History selection → `LoadVideoAsync` → same live coordinator path.
+- Local MP3/WAV library playback → `QueueLocalProfileDiscovery` → `PrepareLocalAudioAsync`.
+
+All route families are now wired; physical end-to-end validation remains manual.
+
+Important terminology correction: WordCueAligner scores lexical similarity between supplied lyrics and Whisper-recognized tokens. This is not acoustic confidence and does not measure timestamp precision. The model/UI/docs now use "lexical similarity" wording; legacy Confidence properties remain for compatibility. 82% per-word and 90% average are lexical gates only. True music-aware forced alignment is still outstanding.
+
+Weighted checklist: **85/100; 15/100 remaining**.

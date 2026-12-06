@@ -9,6 +9,7 @@ public sealed class WordCue
     public double StartSeconds { get; set; }
     public double EndSeconds { get; set; }
     public string Text { get; set; } = "";
+    /// <summary>Score de similaridade textual do alinhamento; não é confiança acústica nem probabilidade.</summary>
     public double Confidence { get; set; } = 1.0;
 
     public bool IsValid =>

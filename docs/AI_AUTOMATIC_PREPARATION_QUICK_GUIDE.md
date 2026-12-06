@@ -215,3 +215,12 @@ O score é heurística interna, não probabilidade estatística. Essa automaçã
 Aceite manual preparado em `docs/AI_LYRICS_SYNC_ENGINE_MANUAL_ACCEPTANCE.md`.
 
 Progresso ponderado: **84% concluído; 16% restante**.
+
+
+## Auditoria das rotas e interpretação da pontuação
+
+Foi confirmada a ligação ao mesmo coordenador em Ao Vivo, Próxima música, Pedidos, fila remota (req/lib/url), Histórico e reprodução local MP3/WAV.
+
+A pontuação de cada palavra é similaridade textual entre a letra e os tokens reconhecidos pelo Whisper. Não é probabilidade acústica nem garantia de precisão dos tempos. Os limites de 82% por palavra e 90% médio são filtros de correspondência textual; o alinhamento forçado acústico real continua pendente.
+
+Progresso ponderado: **85% concluído; 15% restante**.
