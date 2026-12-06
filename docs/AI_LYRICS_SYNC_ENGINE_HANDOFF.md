@@ -539,3 +539,6 @@ Worker devolve elapsed, CPU média aproximada e RSS RAM ao final; C# mantém em 
 
 ## Lotes 44–45 — telemetria persistida
 O resultado WhisperX já era usado para substituir timestamps no rascunho, mas CPU/RAM/tempo não eram guardados. Agora SyncProfile armazena os três campos opcionais, MainWindow preenche ao salvar NeedsReview e loga resumo; teste cobre round-trip JSON. Run #1988 / `47692337700` aguarda conclusão. RAM é RSS final, não pico. Peso 92/100 até áudio real e aceite físico.
+
+## CI #1988 — SUCCESS completo
+Run `47692337700` / SHA `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: Build, Test cue timeline, ZIP, app upload, installer e uploads concluídos com success. Testes cobriram persistência CPU/RSS/duração em SyncProfile. Artefatos: app `16004858215`, ZIP `16004703680`, installer `16005222717`; hashes registrados em RETOMADA_ATUAL e checklist. Isso ainda não mede música real. Conversor CSV adicionado depois e aguarda CI #2003+.
