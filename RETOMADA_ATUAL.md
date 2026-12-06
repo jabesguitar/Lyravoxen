@@ -90,3 +90,11 @@ Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco q
 - CI #1919 / Run `47690435999` foi iniciado especificamente no SHA `5385db3...`; confirmar estado final e logs dessa execução.
 - CI #1889 / Run `47689995404` permanece concluído com sucesso e artefatos; valida o código/teste anterior à extensão dos casos malformados.
 - Percentual ponderado permanece 92/100. Testes sintéticos não contam como validação musical e não concedem pontos.
+
+
+## CI #1919 — estado mais recente
+
+- Run `47690435999`, SHA de código `5385db378c033bd4ca79472ead1b321d9576ed20`.
+- Build Windows e Test cue timeline passaram; o teste integrado cobre CLI avaliador e payloads inválidos sintéticos.
+- ZIP portátil e upload do executável x64 concluídos; artifact IDs `16005410631` (app) e `16004816769` (ZIP). Inno Setup passou; confirmar o instalador final no run.
+- Não representa teste de WhisperX com áudio real. Percentual oficial continua 92/100.
