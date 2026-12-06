@@ -8,12 +8,15 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 ## Estado confirmado — atualização 2026-12-06
 
 - Branch exclusiva: feature/ai-lyrics-sync-engine; escopo Windows Desktop. Não alterar main, não fazer merge e não tocar em Android/APK/DeX/PhoneBox.
-- Progresso ponderado oficial: 92/100. A checklist ponderada é a fonte única.
-- Último código aprovado antes do lote 59: c5e12be21c51ac87e1851312fa6f70506b159f73, CI Windows #2259 / Run 47700139313, completed/success; executável, portable ZIP e instalador enviados.
-- Lote 59 em andamento: runner de validação musical endurecido contra path traversal, áudio duplicado, resposta worker inválida e falso pareamento de token vazio. Código do runner: f2759ea6f57862036c4b6000e2e1eb06e9484c0d; testes integrados: 6548700e582782b32f5163c5ed9b66191dd30125; correção de indentação do script Python embutido no teste: 9dce8e62acd41b4e21631c647c452938ac5fd71f. Consultar HEAD e CI atual antes de prosseguir.
-- Não aumentar a pontuação pelo hardening. Permanecem 6 pontos de validação acústica em três gravações reais distintas pt-BR, autorizadas e anotadas independentemente, e 2 pontos de aceite físico Windows/Holyrics/projeção.
-- CI #2259 validou código anterior ao lote 59 e não deve ser usado como evidência do lote 59.
-- main observada anteriormente: af1707305fc6851628fcf070f5a19b26b2471134; confirmar novamente, sem escrever nela.
+- Progresso ponderado oficial: **92/100**. A checklist ponderada é a fonte única.
+- Último código validado: a809c82407d5593856d1a27cd67c5aac7c9ccccd, CI Windows #2280 / Run 47701274348, completed/success.
+- Lote 59 concluído: runner de aceite reforçado contra caminhos absolutos/path traversal (incluindo symlinks), duplicatas byte-a-byte de áudio, resposta worker inválida, duração/tempos/score/recursos inválidos e falso pareamento de tokens sem conteúdo normalizado.
+- Teste CI confirmou contrato de worker e guardas de entrada/saída; Build, Test cue timeline, portable ZIP, Windows x64, Inno Setup e instalador passaram.
+- Artefatos CI #2280: Windows x64 16008763986; portable ZIP 16009447275; instalador 16009183775.
+- Documentação atual (HEAD): 1f189916c6ad2648020a2007fd4672acc98a18da. Consultar branch antes de novas alterações.
+- main observada e não alterada: af1707305fc6851628fcf070f5a19b26b2471134.
+- Não aumentar pontuação pelo lote 59. Permanecem 6 pontos de validação acústica em três gravações reais distintas pt-BR, autorizadas e anotadas independentemente, e 2 pontos de aceite físico Windows/Holyrics/projeção.
+- Hashes SHA-256 distintos rejeitam duplicatas byte-a-byte, mas não provam independência musical (uma gravação reencodificada pode ter hash diferente); exigir conferência humana.
 - A execução com áudio real e o aceite físico ainda não foram realizados. Não versionar áudio, letras protegidas ou dados pessoais.
 
 ## Arquivos centrais
