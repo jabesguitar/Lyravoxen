@@ -30,6 +30,12 @@ public sealed class SyncProfile
     public SyncProfileStatus Status { get; set; } = SyncProfileStatus.Prepared;
     /// <summary>Média da similaridade textual das palavras alinhadas; não é confiança acústica.</summary>
     public double Confidence { get; set; }
+    /// <summary>Average worker process CPU utilization; null means not measured.</summary>
+    public double? AlignmentCpuPercent { get; set; }
+    /// <summary>Worker process RSS after alignment in MB; this is not peak RSS.</summary>
+    public double? AlignmentRamMb { get; set; }
+    /// <summary>Wall-clock duration of the local alignment worker in seconds.</summary>
+    public double? AlignmentElapsedSeconds { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     public List<WordCue> Words { get; set; } = new();
