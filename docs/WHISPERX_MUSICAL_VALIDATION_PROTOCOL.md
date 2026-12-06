@@ -58,3 +58,9 @@ Não estabelecer limiar numérico retrospectivamente. Antes de olhar os resultad
 ## Artefatos
 - tools/whisperx-aligner/evaluate_alignment.py: compara JSON de referência independente com JSON previsto e gera cobertura, omissões/extras, erro mediano/P95 e lista de erros pareados.
 - tests/fixtures/whisperx-evaluation/README.md: esquema das anotações e orientação para amostras externas não versionadas.
+
+## Regras de pareamento de ocorrências e camadas (adicionado)
+
+Para cada palavra, registrar `section_id`, `occurrence_id` e `layer` na referência e na previsão. O avaliador agrupa pela tripla antes de executar LCS, impedindo que a palavra de um refrão seja pareada com a mesma palavra de outra ocorrência ou de backing vocal. IDs devem ser idênticos nos dois lados; IDs ausentes entram na sequência legada vazia e não podem ser misturados com grupos identificados.
+
+A saída apresenta contagens por grupo, omissões/extras, erros absolutos de início/fim/ponto médio e mediana/P95. Grupos presentes apenas na previsão também são reportados como extras. A separação por ID é um controle de avaliação, não um mecanismo de reconhecimento automático de camadas: a anotação humana precisa atribuir os IDs.
