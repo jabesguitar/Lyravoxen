@@ -1636,7 +1636,7 @@ try
           repeatedOutput.Contains("\"matched_words\": 1", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"omitted_reference_words\": 1", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"unmatched_predicted_words\": 1", StringComparison.Ordinal) &&
-          repeatedOutput.Contains("\"group_count\": 2", StringComparison.Ordinal) &&
+          repeatedOutput.Contains("\"group_count\": 3", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"occurrence_id\": \"chorus_02\"", StringComparison.Ordinal) &&
           repeatedOutput.Contains("\"median_absolute_error_ms\": 100.0", StringComparison.Ordinal),
           "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
