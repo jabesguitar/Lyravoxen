@@ -87,3 +87,5 @@ Cada execução gera \`worker_response.json\` e \`predicted_words.csv\` com time
 O `batch_summary.json` registra o SHA-256 de cada áudio, duração reportada pelo worker, quantidade de palavras, recursos medidos e cada repetição. CPU/RAM ausentes continuam null; RAM é RSS ao final, não pico. Compare as duas execuções para detectar variação antes de agregar resultados.
 
 O resumo também registra SHA-256 do arquivo de letra usado em cada execução e interrompe o lote se áudio ou letra mudar entre a primeira e a última repetição. Isso preserva a comparabilidade do par áudio/letra sem armazenar o conteúdo textual no resumo.
+
+O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
