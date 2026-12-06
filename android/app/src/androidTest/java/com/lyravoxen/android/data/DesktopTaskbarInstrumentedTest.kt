@@ -1,6 +1,7 @@
 package com.lyravoxen.android.data
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,16 +38,17 @@ class DesktopTaskbarInstrumentedTest {
     @Test
     fun enterActivatesFocusedWorkspaceAndPointerClickRemainsFunctional() {
         var clicks = 0
+        val selectedState = mutableStateOf(false)
         compose.setContent {
             MaterialTheme {
                 DesktopRailItem(
                     glyph = "♫",
                     label = "Letras",
-                    selected = false,
+                    selected = selectedState.value,
                     accent = androidx.compose.ui.graphics.Color.Cyan,
                     primary = androidx.compose.ui.graphics.Color.White,
                     muted = androidx.compose.ui.graphics.Color.Gray,
-                    onClick = { clicks++ }
+                    onClick = { clicks++; selectedState.value = true }
                 )
             }
         }
