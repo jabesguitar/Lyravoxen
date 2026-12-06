@@ -81,8 +81,9 @@ object DesktopTaskbarPolicy {
         state: DesktopTaskbarState,
         availableSections: Set<String> = DesktopShellPolicy.sections.map { it.section }.toSet()
     ): DesktopTaskbarState {
-        val allowed = DesktopShellPolicy.sections.map { it.section }.toSet()
-        val valid = allowed.intersect(availableSections)
+        val valid = DesktopShellPolicy.sections.map { it.section }
+            .filter { it in availableSections }
+            .toSet()
         val active = state.activeSection.takeIf { it in valid }
             ?: DesktopShellPolicy.sections.firstOrNull { it.section in valid }?.section
             ?: DesktopShellPolicy.sections.first().section
