@@ -512,3 +512,8 @@ CLI local passou fixture sintética e rejeitou seis entradas inválidas. Métric
 ## HEAD de código verificado — execução CI #1919
 
 Corrigido no SHA `5385db378c033bd4ca79472ead1b321d9576ed20` o import System.Diagnostics no topo e a referência pythonScript no loop de payloads inválidos. CI #1919 / Run `47690435999` foi iniciado para exatamente este SHA. Conferir resultado final. Não usar CI #1905 como validação desse HEAD.
+
+
+## Run #1919 — evidência de build e suíte
+
+Run `47690435999`, SHA testado `5385db378c033bd4ca79472ead1b321d9576ed20`: Build success, Test cue timeline success, portable ZIP success, upload app x64 artifact `16005410631` e portable artifact `16004816769` concluídos, Inno Setup success. Na última checagem, Build Windows installer estava em andamento; conferir upload/conclusion final. Isso não é medição WhisperX/acústica.
