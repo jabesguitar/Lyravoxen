@@ -1107,3 +1107,28 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - Global Android permanece último percentual aprovado 62,25%. DeX segue NÃO CLASSIFICADO até matriz de 100 pontos ser aprovada. Não atribuir % a documentação, número de PR ou testes.
 - Meta do usuário é >=90% preparado até meia-noite BRT; isso não permite declarar 90% funcional sem métricas aprovadas.
 - Próximo: verificar #612/#616, inspecionar logs/XML e APK; depois PR61 CI; integrar focus callback sem regressão; abrir lote Multi-display 4A após inspecionar ExternalDesktopController lifecycle; PhoneBox mantém gate seguro.
+## Checkpoint incremental — 05/12/2026 BRT — PR61/62/63
+
+### PR61 — DEX-SHELL-3B-A (draft; sem merge)
+- HEAD corrigido mais recente: 4f1368195545d6373e7a0836fde80135568be85a.
+- Correção da asserção: quando a seção anterior foi removida e as seções Ao vivo + Bíblia permanecem disponíveis, fallback oficial determinístico é Ao vivo (primeira entrada do registry). A assertion foi mantida e o teste atualizado para Ao vivo. Commit de teste 4f136819...
+- DesktopTaskbarPolicy oferece active/focus/expanded/context-menu e restauração allow-listed; 9 testes base + 2 regressões para ordem e preservação da seção válida.
+- ExternalDesktopController roteia navegação dos sete workspaces pelo reducer, sincroniza snapshot externo, expõe semantics selected/contentDescription e targets >=48dp; rail workspace passa foco e menu contextual para reducer. Apps permanece separado.
+- DesktopTaskbarInstrumentedTest cobre selected semantics, click e Enter. Ainda não valida tab traversal real do rail completo, integração de host externa completa ou todos os caminhos de mouse.
+- ExternalDisplaySessionPolicy + ExternalDesktopSessionStore integrado no HEAD PR61: estado único imutável sincronizado; transitions para pending/active, dismiss, frame lease, callbacks stale e close. Store tem testes antigos +2 novos para close repetido e stale close.
+- CI #617–#634 são todos de commits intermediários e falharam. #634 falhou unitário por expected Bíblia/actual Ao vivo; correção do teste no commit 4f136819. Nenhum run observado ainda para o HEAD corrigido; PR61 não aprovada.
+
+### PR62 — PBOX-6C-B (draft; sem merge)
+- Auditoria confirma CloudRequests HTTPS + Bearer header, RemoteControlClient legado aceita HTTP e coloca PIN em GET query, Manifest mantém usesCleartextTraffic=true global.
+- WebDesktopReceiver LAN existente: ServerSocket 8765, bind sem interface explícita, URL HTTP e token em query, timeout 4s e sem limites explícitos de concorrência/request/header. MainActivity.onDestroy chama stop, mas lifecycle/opt-in/interface ainda exigem auditoria.
+- Nenhum listener novo criado; nenhum cliente/Manifest/Windows foi alterado. PBOX-6C ainda bloqueado até hardening/migração segura.
+
+### PR63 — DEX-MULTI-4A (draft; sem merge)
+- HEAD d5d5b0e10436f5be35cac31445bca83cc3cfa98c, branch feature/android-dex-multi4a-session-reconnect, base PR61 head a82592f... (base no momento da abertura).
+- PR63 é incremental: reducer/store de sessão externa são herdados da base PR61; PR63 adiciona 7 testes de policy, 2 testes adicionais de store para handoff stale/close idempotente e contrato docs. Diff verificado.
+- Runs #640 (47590876063), #641 (47590898784), #642 (47590922136) em andamento; #642 corresponde ao HEAD d5d5b0e e ainda estava na compilação na última consulta. Sem XML/APK ainda.
+- Não dizer que multi-display está aprovado até #642 concluir unit, instrumentação secundária, APK e reports.
+
+### Métrica
+- Global Android continua último percentual aceito 62,25%. DeX permanece NÃO CLASSIFICADO porque matriz formal de 100 pontos ainda não foi aprovada. Meta 90% até meia-noite é preparação, não autorização para inventar conclusão funcional.
+- minSdk 23; targetSdk 35. Não houve homologação física de HDMI/USB-C/DisplayLink/mouse/keyboard nessa rodada.
