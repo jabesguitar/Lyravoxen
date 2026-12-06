@@ -578,3 +578,6 @@ Run `47694689019` / SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: todas as eta
 
 ## Dependência externa para 100%
 Não há áudio anexado nesta conversa nem gravações na Library. Os 6 pontos de precisão musical dependem de três gravações autorizadas pt-BR, letras e anotação manual independente; executar o runner local no Windows e trazer os relatórios/CSVs. Os 2 pontos restantes dependem de aceite físico Windows/Holyrics/projeção. Não fabricar evidência.
+
+## Templates de entrada para a validação real
+Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
