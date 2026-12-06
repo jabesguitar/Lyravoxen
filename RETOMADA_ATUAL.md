@@ -3176,3 +3176,24 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - Novos cenários a acrescentar: .part órfão após process death; MIME audio/* com payload inválido/extensão desconhecida; Save/Import cancelados pelo waiter UI mas concluídos no processo; corridas por requestId; pós-commit/readback falho; redirects maliciosos e streams truncados/sem Content-Length.
 - Cobertura já existente foi inventariada: integridade SHA/tamanho, backup/catálogo corrompido, falhas de commit mantendo áudio, purge/remove idempotentes, path externo e ContentResolver test provider. Preservar todas as assertions.
 - Próxima etapa permanece aguardando autorização explícita para código B. DeX: documento visual `docs/ANDROID_DEX_WORKSPACE_VISUAL_DIRECTION_2026-12-05.md`; três alternativas e primeira direção aprovada como referência-base, seleção final pendente. PNGs não foram commitados; não afirmar que assets binários estão no repositório.
+
+## CHECKPOINT DE RETOMADA — 06/12/2026 — DeX Shell / PhoneBox mTLS
+
+- Projeto ativo Android-only; minSdk 23; nunca alterar `main`, nunca merge automático, preservar PR21–PR91, assertions e originais.
+- PR92 `feature/android-dex-shell3d-next-taskbar-validation`, HEAD documental consultado `66efcfb3de576458af9902849f04e602bd0d76c3`; acrescentou teste instrumentado `secondaryMouseClickOpensContextMenuAndInvokesCallback` e plano técnico. O commit do teste é `84829aa9578626871bc3c3b69462f18c81658c98`; plano/documentação foi atualizado posteriormente. PR92 permanece draft.
+- CI PR92: runs 47601170856, 47601189390 e 47601202753 estavam IN_PROGRESS na última consulta; não contar como aprovação. Aguardar resultados por SHA.
+- Gate PR64 #688 (run 47594527722, SHA cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681) continua evidência verde: 237 unitários +105 instrumentados=342/342, zero failures/errors/skips; APK e relatórios enviados. Isso valida somente a ancestry PR64, não o novo teste PR92 nem dispositivos físicos.
+- Integração DeX/PhoneBox: PR85 run 47597478607 SUCCESS no SHA 0111be4d1f58266502a169b2ac47f8b33108f087; PR88 run 47597671487 SUCCESS no SHA 22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e. Esses gates são evidência positiva para integração multi-display/keystore nas SHAs citadas.
+- Bloqueio mTLS: PR90 run 47598725015 (SHA 58e39ed33b68d17099cdd2553c59c870d0803465), PR89 run 47599167384 (SHA d62d65647f7d69bc92261893ea94384f302c0e8e) e PR91 run 47599296994 (SHA 41ca4daf774043fe59efca5f94b88ed27640f390) falharam na instrumentação, não na compilação. Em todos, teste `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` falha no handshake com `SSLHandshakeException: connection closed` / EOF. Os outros testes instrumentados reportados na execução passaram (run 89: 113 testes totais, 1 falha; run 90: 111 testes, 1 falha; run 91: 111 testes, 1 falha). APK foi skipped nos runs falhos. Não remover o teste nem relaxar autenticação/pinning.
+- Arquivos relevantes mTLS em PR89: `PhoneBoxMutualTlsServer.kt`, `PhoneBoxMutualTlsConnector.kt`, `PhoneBoxAndroidKeyStoreIdentity.kt`, `PhoneBoxMutualTlsServerInstrumentedTest.kt`. Falha ocorre no handshake server-side (`PhoneBoxMutualTlsServer.acceptOne`, linha 115) e client-side (`PhoneBoxMutualTlsConnector.connect`, linha 128); evidência atual não isola ainda a causa TLS específica. Próxima ação: adicionar diagnóstico seguro de handshake nos dois lados e corrigir com teste, sem trust-all, sem cleartext, sem downgrade, sem retirar pin.
+- Branches DeX-MULTI-4B..4G, Windows2, Input1, Audio1, PhoneBox4/5/6 já existem; auditar CI por SHA antes de novos commits. PRs abertas/draft não equivalem a homologação.
+- Métrica funcional oficial permanece 62,25% segundo `docs/ANDROID_CONVERSATION_PROGRESS_METRIC.md` e `docs/ANDROID_EXECUTION_QUEUE.md`. Não elevar para 90% por número de PRs, hardening, commits, documentação ou CI sem peso funcional pré-registrado. Os pacotes DeX/PhoneBox atuais não têm pesos oficiais identificados nesta métrica; logo não há base de cálculo para novo percentual.
+- Não há teste em aparelho físico comprovado nesta sessão. HDMI/USB-C, mouse/teclado, áudio, SAF e mTLS em rede real seguem homologação física pendente.
+
+## Próxima sequência
+1. Aguardar e inspecionar runs 47601170856 / 47601189390 / 47601202753 da PR92; confirmar se o teste de mouse secundário passa.
+2. Corrigir o handshake mTLS com instrumentação diagnóstica em branch derivada da PR89/PR91, sem enfraquecer segurança; executar novamente PR89→90→91.
+3. Validar PR61/63 HEADs atuais e branches Multi4B–4G por workflow associado ao SHA exato.
+4. Executar Windows2, Input, Audio, PhoneBox4/5/6 em branches independentes, sem merge automático.
+5. Atualizar métricas somente quando pesos oficiais e critérios de aceitação forem satisfeitos.
+
