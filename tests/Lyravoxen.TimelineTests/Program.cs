@@ -45,6 +45,42 @@ Check(WordCueProjectionAdapter.ToPhraseCues(new[]
     { new WordCue { StartSeconds = 1.0, EndSeconds = 1.0, Text = "Inválida" } }).Count == 0,
     "projeção: não descarta silenciosamente palavra inválida");
 
+var whisperXValidJson = """
+{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
+""";
+var whisperXParsed = WhisperXForcedAlignmentClient.ParseWorkerOutput(whisperXValidJson, "Jesus Cristo");
+Check(whisperXParsed.Words.Count == 2 &&
+      whisperXParsed.LexicalCoverage == 1.0 &&
+      whisperXParsed.Words[0].AlignmentScore == 0.96 &&
+      whisperXParsed.Words[0].Confidence == 1.0,
+    "WhisperX: valida protocolo v1 e mantém score acústico separado da cobertura lexical");
+var whisperXOverlapRejected = false;
+try
+{
+    WhisperXForcedAlignmentClient.ParseWorkerOutput("""
+    {"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":1.2,"word":"Jesus"},{"start":0.7,"end":1.4,"word":"Cristo"}]}
+    """, "Jesus Cristo");
+}
+catch (InvalidDataException) { whisperXOverlapRejected = true; }
+Check(whisperXOverlapRejected,
+    "WhisperX: rejeita timeline com sobreposição acima de 80 ms");
+var whisperXProtocolRejected = false;
+try
+{
+    WhisperXForcedAlignmentClient.ParseWorkerOutput("""
+    {"protocol_version":2,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"Cristo"}]}
+    """, "Jesus Cristo");
+}
+catch (InvalidDataException) { whisperXProtocolRejected = true; }
+Check(whisperXProtocolRejected,
+    "WhisperX: rejeita versão de protocolo desconhecida");
+var whisperXPartial = WhisperXForcedAlignmentClient.ParseWorkerOutput("""
+{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"words":[{"start":0.5,"end":0.9,"word":"Jesus"},{"start":1.0,"end":1.4,"word":"outro"}]}
+""", "Jesus Cristo");
+Check(whisperXPartial.LexicalCoverage < 0.9 &&
+      whisperXPartial.Words.All(word => word.Confidence < 0.9),
+    "WhisperX: cobertura lexical parcial permanece abaixo do gate de aprovação");
+
 using var strongMatchDocument = JsonDocument.Parse("""
 [
   {"trackName":"Aleluia","artistName":"Cantor X","syncedLyrics":"[00:01.00]Aleluia\n[00:02.00]Senhor"}
