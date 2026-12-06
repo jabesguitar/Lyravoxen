@@ -1,0 +1,30 @@
+namespace Lyravoxen.Models;
+
+/// <summary>Estado de uma análise. Concluída não significa necessariamente validada.</summary>
+public enum SyncProfileStatus
+{
+    Prepared,
+    NeedsReview,
+    Validated
+}
+
+/// <summary>
+/// Perfil persistível de sincronização por arranjo/gravação.
+/// Perfis diferentes da mesma composição não devem sobrescrever uns aos outros.
+/// </summary>
+public sealed class SyncProfile
+{
+    public int SchemaVersion { get; set; } = 1;
+    public string ProfileId { get; set; } = Guid.NewGuid().ToString("N");
+    public string CompositionKey { get; set; } = "";
+    public string ArrangementFingerprint { get; set; } = "";
+    public string LyricsRevision { get; set; } = "";
+    public string EngineVersion { get; set; } = "";
+    public string ReferenceDescription { get; set; } = "";
+    public SyncProfileStatus Status { get; set; } = SyncProfileStatus.Prepared;
+    public double Confidence { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public List<WordCue> Words { get; set; } = new();
+    public List<string> AppliedCorrections { get; set; } = new();
+}
