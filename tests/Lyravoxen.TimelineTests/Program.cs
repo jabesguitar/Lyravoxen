@@ -42,21 +42,35 @@ var offlineHit = LyricsPreviewService.CheckLocal(offlineLibraryId, offlineLibrar
 Check(offlineHit.Availability == LyricsAvailability.Library,
     "offline lookup reuses lyrics already saved in the local library");
 
-var offlineNetworkCalls = 0;
-var modeProbe = new AiPreparationCoordinator(1, (videoId, _) =>
-{
-    Interlocked.Increment(ref offlineNetworkCalls);
-    return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
-});
+var hybridLookupCalls = 0;
+var onlineLookupCalls = 0;
+var modeProbe = new AiPreparationCoordinator(
+    1,
+    (videoId, _) =>
+    {
+        Interlocked.Increment(ref hybridLookupCalls);
+        return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+    },
+    (videoId, _) =>
+    {
+        Interlocked.Increment(ref onlineLookupCalls);
+        return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+    });
 var sameModeProbeId = "mode-probe-" + Guid.NewGuid().ToString("N");
 var strictOfflineResult = await modeProbe.PrepareLyricsAsync(
     sameModeProbeId, noLibrary, AiPreparationPriority.CurrentPlayback, AiPreparationMode.Offline, force: true);
-Check(strictOfflineResult.Availability == LyricsAvailability.OfflineNotFound && offlineNetworkCalls == 0,
-    "offline preparation never invokes the network-capable lookup, including force refresh");
+Check(strictOfflineResult.Availability == LyricsAvailability.OfflineNotFound &&
+      hybridLookupCalls == 0 && onlineLookupCalls == 0,
+    "offline preparation never invokes a network-capable lookup, including force refresh");
 await modeProbe.PrepareLyricsAsync(
     sameModeProbeId, noLibrary, AiPreparationPriority.CurrentPlayback, AiPreparationMode.Hybrid);
-Check(offlineNetworkCalls == 1,
-    "hybrid preparation remains a separate network-capable job for the same video ID");
+Check(hybridLookupCalls == 1 && onlineLookupCalls == 0,
+    "hybrid preparation uses the local-first fallback lookup");
+await modeProbe.PrepareLyricsAsync(
+    sameModeProbeId, noLibrary, AiPreparationPriority.CurrentPlayback, AiPreparationMode.Online);
+Check(onlineLookupCalls == 1,
+    "online preparation uses the external catalog lookup");
+
 var blockerTask = scheduler.PrepareLyricsAsync("blocker", noLibrary, AiPreparationPriority.Background);
 await schedulerStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
 var lowPriorityTask = scheduler.PrepareLyricsAsync("low", noLibrary, AiPreparationPriority.Background);
