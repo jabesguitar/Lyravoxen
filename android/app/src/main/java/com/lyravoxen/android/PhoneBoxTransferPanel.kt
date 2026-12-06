@@ -98,7 +98,11 @@ private data class PhoneBoxTransferPanelSnapshot(
  * receiver receipt before the sender reports Delivered.
  */
 @Composable
-internal fun PhoneBoxTransferPanel(fg: Color, surface: Color) {
+internal fun PhoneBoxTransferPanel(
+    fg: Color,
+    surface: Color,
+    receiveQuotaOverrideBytes: Long? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val peerStore = remember(context) { PhoneBoxPeerIdentityStore(context) }
@@ -186,7 +190,7 @@ internal fun PhoneBoxTransferPanel(fg: Color, surface: Color) {
                 if (localIpv4.isBlank() || snapshot.privateIpv4.none { it == localIpv4 }) {
                     localIpv4 = snapshot.privateIpv4.firstOrNull().orEmpty()
                 }
-                receiveQuotaBytes = snapshot.receiveQuotaBytes
+                receiveQuotaBytes = receiveQuotaOverrideBytes ?: snapshot.receiveQuotaBytes
                 sendLimitBytes = snapshot.sendLimitBytes
                 if (snapshot.privateIpv4.isEmpty()) {
                     status = "Nenhum IPv4 privado detectado. Conecte os aparelhos à mesma rede Wi-Fi/Ethernet ou informe um endereço privado válido."
