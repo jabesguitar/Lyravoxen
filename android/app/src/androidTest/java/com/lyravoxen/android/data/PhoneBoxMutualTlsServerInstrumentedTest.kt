@@ -241,16 +241,32 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
         )
         var server: PhoneBoxMutualTlsServer? = null
         var client: PhoneBoxMutualTlsConnection? = null
+        val peerStore = PhoneBoxPeerIdentityStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        var pairedFingerprints = emptyList<String>()
         try {
             val provider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
             val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
             val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
-            val serverFactory = provider.createPinnedServerSocketFactory(
-                serverAlias,
-                clientIdentity.fingerprint,
-                clientIdentity.certificate.encoded
+            val serverBundle = PhoneBoxPeerIdentityBundle(
+                serverIdentity.fingerprint,
+                serverIdentity.certificate.encoded,
+                serverIdentity.certificate.subjectX500Principal.name
             )
-            val clientFactory = provider.createPinnedSocketFactory(clientAlias, serverIdentity.fingerprint)
+            val clientBundle = PhoneBoxPeerIdentityBundle(
+                clientIdentity.fingerprint,
+                clientIdentity.certificate.encoded,
+                clientIdentity.certificate.subjectX500Principal.name
+            )
+            pairedFingerprints = listOf(serverBundle.fingerprint, clientBundle.fingerprint)
+            assertTrue(peerStore.save(serverBundle, userConfirmed = true))
+            assertTrue(peerStore.save(clientBundle, userConfirmed = true))
+            val confirmedServerPeer = peerStore.find(serverIdentity.fingerprint)
+                ?: error("Confirmed server peer identity was not found")
+            val confirmedClientPeer = peerStore.find(clientIdentity.fingerprint)
+                ?: error("Confirmed client peer identity was not found")
+            assertArrayEquals(serverIdentity.certificate.encoded, confirmedServerPeer.certificateDer)
+            assertArrayEquals(clientIdentity.certificate.encoded, confirmedClientPeer.certificateDer)
+            val pairedTlsFactory = PhoneBoxPairedPeerTlsFactory(provider, peerStore)
 
             val host = privateIpv4()
             val address = InetAddress.getByName(host)
@@ -259,8 +275,9 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             probe.close()
             val endpoint = PhoneBoxPeerEndpoint(host, port)
 
-            val serverInstance = PhoneBoxMutualTlsServer(
-                socketFactory = serverFactory,
+            val serverInstance = pairedTlsFactory.createOneShotServer(
+                serverAlias,
+                confirmedClientPeer.fingerprint,
                 acceptTimeoutMs = 15_000,
                 handshakeTimeoutMs = 10_000,
                 transferReadTimeoutMs = 15_000,
@@ -268,11 +285,12 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             )
             server = serverInstance
             val future = executor.submit<PhoneBoxServerPeerSession> {
-                serverInstance.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
+                serverInstance.acceptOne(endpoint, confirmedClientPeer.fingerprint, userConsented = true)
             }
 
-            val connector = PhoneBoxMutualTlsConnector(
-                AndroidPhoneBoxTlsSocketFactory(clientFactory),
+            val connector = pairedTlsFactory.createClientConnector(
+                clientAlias,
+                confirmedServerPeer.fingerprint,
                 connectTimeoutMs = 5_000,
                 readTimeoutMs = 15_000,
                 diagnostics = { event -> diagnostics += event }
@@ -282,7 +300,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val connectDeadline = System.currentTimeMillis() + 5_000L
             while (clientConnection == null && System.currentTimeMillis() < connectDeadline) {
                 try {
-                    clientConnection = connector.connect(endpoint, serverIdentity.fingerprint, userConsented = true)
+                    clientConnection = connector.connect(endpoint, confirmedServerPeer.fingerprint, userConsented = true)
                 } catch (error: java.net.ConnectException) {
                     lastConnectError = error
                     Thread.sleep(100)
@@ -305,8 +323,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 clientFailure.addSuppressed(IllegalStateException("PhoneBox TLS trace: ${diagnostics.joinToString()}"))
                 throw clientFailure
             }
-            assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
-            assertEquals(serverIdentity.fingerprint, connected.peerFingerprint)
+            assertEquals(confirmedClientPeer.fingerprint, serverSession.peerFingerprint)
+            assertEquals(confirmedServerPeer.fingerprint, connected.peerFingerprint)
             assertTrue("Client certificate selection failed: $diagnostics", diagnostics.any {
                 it.startsWith("client-choose-client:") && it.endsWith("selected=true")
             })
@@ -340,7 +358,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 serverSession,
                 destinationTreeUri = PhoneBoxTransferDestination.INTERNAL_URI,
                 maxBytes = 4096L,
-                expectedPeerFingerprint = clientIdentity.fingerprint,
+                expectedPeerFingerprint = confirmedClientPeer.fingerprint,
                 userConsented = true
             )
 
@@ -354,6 +372,9 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             runCatching { client?.close() }
             runCatching { server?.stop() }
             executor.shutdownNow()
+            pairedFingerprints.forEach { fingerprint ->
+                runCatching { peerStore.remove(fingerprint, userConfirmed = true) }
+            }
             clearTestIdentities()
             root.deleteRecursively()
         }
