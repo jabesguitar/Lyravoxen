@@ -1695,7 +1695,9 @@ try
         Check(setupSource.Contains("verified_offline", StringComparison.Ordinal) &&
               setupSource.Contains("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", StringComparison.Ordinal) &&
               setupSource.Contains("HasSamePath", StringComparison.Ordinal) &&
-              setupSource.Contains("HasBoolean(json, \"offline\", true)", StringComparison.Ordinal),
+              setupSource.Contains("HasBoolean(json, \"offline\", true)", StringComparison.Ordinal) &&
+              setupSource.Contains("if (!IsPrepared)", StringComparison.Ordinal) &&
+              setupSource.Contains("before writing enabled=true", StringComparison.Ordinal),
               "WhisperX readiness gate requires verified offline Portuguese CPU model and exact cache directory");
     }
 
