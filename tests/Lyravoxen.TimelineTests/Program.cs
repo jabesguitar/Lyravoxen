@@ -983,6 +983,22 @@ var transposedValidatedCandidate = new SyncProfile
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     transposedValidatedCandidate, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: assinatura harmônica semelhante nunca substitui o fingerprint exato");
+var overlappingValidatedProfile = new SyncProfile
+{
+    CompositionKey = validatedProfile.CompositionKey,
+    ArrangementFingerprint = "audio-hash-001",
+    LyricsRevision = "lyrics-v3",
+    Status = SyncProfileStatus.Validated,
+    Confidence = 0.98,
+    Words = new List<WordCue>
+    {
+        new() { StartSeconds = 1.0, EndSeconds = 1.8, Text = "Santo", Confidence = 1.0 },
+        new() { StartSeconds = 1.2, EndSeconds = 2.0, Text = "Senhor", Confidence = 1.0 }
+    }
+};
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    overlappingValidatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: rejeita palavras com sobreposição temporal excessiva");
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v4", out _),
     "perfil validado: rejeita revisão diferente da letra");

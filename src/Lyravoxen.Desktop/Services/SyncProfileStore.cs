@@ -169,7 +169,12 @@ public static class SyncProfileStore
         }
         if (validWords.Any(word => word.Confidence < 0.82))
         {
-            reason = "Há palavras com confiança individual abaixo de 82%; gere novo alinhamento ou revise manualmente.";
+            reason = "Há palavras com similaridade textual individual abaixo de 82%; gere novo alinhamento ou revise manualmente.";
+            return false;
+        }
+        if (!WordCueTimelineValidator.IsValid(validWords.OrderBy(word => word.StartSeconds).ToList()))
+        {
+            reason = "Os tempos de palavra estão fora de ordem ou têm sobreposição excessiva.";
             return false;
         }
 
