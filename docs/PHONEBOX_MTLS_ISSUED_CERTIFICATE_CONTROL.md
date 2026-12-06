@@ -37,3 +37,9 @@ PR #113 is draft. Exact-head CI, XML and APK are pending. No production code or 
 - Six server-auth-only controls compare sign-only vs sign+verify key purposes and SHA-256-only vs SHA-256+SHA-512 digest authorizations across TLS 1.2 and TLS 1.3.
 - All variants use the same loopback SSLServerSocket/SSLSocket harness, default AndroidKeyStore KeyManagerFactory, pinned SHA-256 trust manager, and non-exportable P-256 AndroidKeyStore private key. No client certificate request is made, so the experiment isolates server identity presentation/signing.
 - No production key generation, TLS policy, pinning, mutual-auth or trust behavior changes. Await exact-head Android CI before interpreting the matrix.
+
+
+## Authorization matrix refinement — explicit alias pinning — 2026-12-06
+- Follow-up commit `0e5387d1caa683cd358adce5cf1ffe15cdc578b2` now wraps the selected X509KeyManager with the same PhoneBoxPinnedAliasKeyManager used by production, pinned to the newly generated test alias.
+- This removes default AndroidKeyStore alias selection as a confounder. Diagnostic callbacks record server alias selection and certificate/private-key retrieval for every matrix case.
+- Prior matrix run `47617064417` failed all six new authorization-profile cases with connection closed, but because it used default KMF the selected alias was not explicitly pinned. The new exact-head run is required before concluding the authorization matrix.
