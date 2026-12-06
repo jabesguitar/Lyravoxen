@@ -57,3 +57,10 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 ## Test label alignment — 2026-12-06
 - Updated the copy-stage assertion to expect `Copiando: louvor.mp3` after the explicit phase label was introduced; preflight test expects `Verificando integridade`.
 - Test commit `3720702604589df39ef712f38c86fa65963cdff1`; exact-head CI pending.
+
+
+## First progress/cancel UI gate PASS — 2026-12-06 (intermediate code slice)
+- Run `47653356798` SUCCESS: 328 unit +116 instrumented =**444/444**, zero failures/errors/skipped.
+- `PhoneBoxExportProgressInstrumentedTest` 2/2 PASS (progress/bytes/cancel callback and clamping); `PhoneBoxExternalFileExporterTest` 6/6 PASS.
+- APK artifact `15989179027`; app-debug.apk 17,945,987 bytes; SHA-256 `db752bedf3bb077e938a4dc1cfe99d212a80aa246ffa6dc5e119cbaa09cad662`.
+- This run predates later lifecycle-cancel, final-promotion-boundary, explicit preflight/copy phase, and third UI test commits. It is an incremental green baseline, not acceptance of current PR head.
