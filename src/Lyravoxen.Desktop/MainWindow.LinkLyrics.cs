@@ -111,6 +111,62 @@ public partial class MainWindow
         else await CheckCurrentVideoLyricsAsync(_currentVideo.VideoId);
     }
 
+    // ----- reutilização segura de perfil validado para o mesmo vídeo YouTube -----
+
+    private async Task<bool> TryApplyValidatedYouTubeProfileAsync(string videoId, string lyricsText, int requestToken)
+    {
+        if (_currentVideo is null || _currentVideo.VideoId != videoId ||
+            string.IsNullOrWhiteSpace(lyricsText) || _cues.Count > 0)
+            return false;
+
+        var sourceVideoId = YouTubeLink.TryGetVideoId(_currentVideo.Url);
+        if (sourceVideoId is null || !string.Equals(sourceVideoId, videoId, StringComparison.Ordinal))
+        {
+            var typedSourceId = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+            sourceVideoId = string.Equals(typedSourceId, videoId, StringComparison.Ordinal)
+                ? typedSourceId : null;
+        }
+        if (sourceVideoId is null || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
+            return false;
+
+        var compositionKey = SyncProfileStore.BuildCompositionKey(
+            MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
+        var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(lyricsText);
+        if (compositionKey.Length == 0 || lyricsRevision.Length == 0) return false;
+
+        var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
+            SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
+            _playerDurationSeconds, lyricsRevision);
+        if (requestToken != _linkCheckToken || _currentVideo?.VideoId != videoId || profile is null)
+            return false;
+        if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
+                profile, compositionKey, sourceVideoId, _playerDurationSeconds,
+                lyricsRevision, out var exactCues))
+            return false;
+
+        _currentVideo.FullLyrics = lyricsText;
+        ManualLyricsBox.Text = lyricsText;
+        SaveCurrentFullLyrics();
+        _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
+        _cues.Clear();
+        _cues.AddRange(exactCues);
+        CueList.ItemsSource = null;
+        CueList.ItemsSource = _cues;
+        _lastAutomaticCue = -1;
+        PersistCurrentCues();
+        UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+
+        var applied = "Perfil Validated exato aplicado ao mesmo vídeo YouTube e duração; letra e tempos conferidos.";
+        LinkLyricsStatusText.Text = applied;
+        UrlLyricsHintText.Text = applied;
+        StatusText.Text = applied;
+        PublishLiveAiStatus(AiPreparationStage.Ready,
+            "Perfil Validated exato recuperado pelo mesmo ID de vídeo, duração e revisão da letra.");
+        AppLog.Info("[IA source ID] Perfil Validated exato aplicado ao vídeo " + sourceVideoId);
+        if (_isLocalAudioPlaying) ProcessAudioCue();
+        return true;
+    }
+
     // ----- já tem letra? -----
 
     private async Task CheckCurrentVideoLyricsAsync(string videoId)
@@ -133,6 +189,8 @@ public partial class MainWindow
             }
             if (!string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
             {
+                if (await TryApplyValidatedYouTubeProfileAsync(videoId, _currentVideo.FullLyrics, token))
+                    return;
                 headline = "🟡 Esta música tem a letra em texto, sem tempos. Use ⚡ Cadastro rápido (aba Cadastrar letra) para marcar por toque.";
                 LinkLyricsStatusText.Text = headline;
                 UrlLyricsHintText.Text = headline;
@@ -167,6 +225,11 @@ public partial class MainWindow
                         PlainText = vagalume.Text
                     };
             }
+
+            if (preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library &&
+                !string.IsNullOrWhiteSpace(preview.PlainText) &&
+                await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
+                return;
 
             var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
             var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
