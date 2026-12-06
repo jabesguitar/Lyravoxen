@@ -63,6 +63,7 @@ public partial class ProjectionWindow : Window
 
     public void SetTheme(string theme)
     {
+        _lastWordHighlightKey = "";
         _themeName = theme;
         var background = theme switch
         {
@@ -85,6 +86,7 @@ public partial class ProjectionWindow : Window
 
     public void SetMaxLines(int count)
     {
+        _lastWordHighlightKey = "";
         _maxLines = Math.Clamp(count, 1, 10);
         UpdateTextLayout(LyricDisplay.Text);
     }
@@ -102,6 +104,7 @@ public partial class ProjectionWindow : Window
 
     public void ShowBibleVerse(string reference, string verseText)
     {
+        _lastWordHighlightKey = "";
         _lastBibleReference = reference ?? "";
         _lastBibleText = verseText ?? "";
         _displayMode = ProjectionDisplayMode.Bible;
@@ -116,6 +119,7 @@ public partial class ProjectionWindow : Window
 
     public void ShowStandby()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Standby;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
@@ -126,6 +130,7 @@ public partial class ProjectionWindow : Window
 
     public void ShowEnding()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Ending;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Visibility = Visibility.Collapsed;
@@ -137,6 +142,7 @@ public partial class ProjectionWindow : Window
     // Tela limpa sem fechar a saída nem perder a frase atual.
     public void ClearDisplay()
     {
+        _lastWordHighlightKey = "";
         _displayMode = ProjectionDisplayMode.Blank;
         BibleVersePanel.Visibility = Visibility.Collapsed;
         LyricDisplay.Text = "";

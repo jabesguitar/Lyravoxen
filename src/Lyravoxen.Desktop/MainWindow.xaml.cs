@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private List<string> _manualDraftLines = new();
     private readonly List<LyricCue> _manualDraftCues = new();
     private readonly List<WordCue> _manualDraftWordCues = new();
+    private IReadOnlyList<WordCue> _activeWordCues = Array.Empty<WordCue>();
     private double _manualDraftWordConfidenceTotal;
     private int _manualDraftWordAlignmentCount;
     private LiveAudioTranscriptionService? _liveRecognition;
@@ -3093,9 +3094,33 @@ public partial class MainWindow : Window
         var seconds = LocalAudioPlayer.Position.TotalSeconds;
         _lastKnownPlaybackSeconds = seconds;
         var cueIndex = FindActiveCue(seconds);
-        if (cueIndex == _lastAutomaticCue) return;
-        _lastAutomaticCue = cueIndex;
-        PublishCueBlock(cueIndex);
+        if (cueIndex < 0)
+        {
+            if (_lastAutomaticCue != -1)
+            {
+                _lastAutomaticCue = -1;
+                PublishProjectionOnly("");
+            }
+            return;
+        }
+
+        if (cueIndex != _lastAutomaticCue)
+        {
+            _lastAutomaticCue = cueIndex;
+            PublishCueBlock(cueIndex);
+        }
+
+        if (_activeWordCues.Count == 0 || _projection is null) return;
+        var activeWord = WordCuePlaybackClock.FindActiveWord(_activeWordCues, seconds);
+        if (activeWord is not null)
+        {
+            var block = CueTimeline.BuildProjectionBlock(_cues, cueIndex, _maxProjectionLines);
+            _projection.ShowLyricWithWordHighlight(block, activeWord.Text, _cues[cueIndex].Text);
+        }
+        else if (_projection.HasWordHighlight)
+        {
+            _projection.ShowLyric(CueTimeline.BuildProjectionBlock(_cues, cueIndex, _maxProjectionLines));
+        }
     }
 
     private void LocalAudioPlayer_MediaEnded(object sender, RoutedEventArgs e)

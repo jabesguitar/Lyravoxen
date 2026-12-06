@@ -652,6 +652,17 @@ var unsafeFuzzyWordAlignment = WordCueAligner.AlignLine("Santo", new[]
 Check(unsafeFuzzyWordAlignment.MatchedWordCount == 0,
       "alinhador de palavras: rejeita semelhança fonética ambígua");
 
+var playbackWords = new List<WordCue>
+{
+    new() { StartSeconds = 1.0, EndSeconds = 1.5, Text = "Santo" },
+    new() { StartSeconds = 1.5, EndSeconds = 2.0, Text = "Senhor" }
+};
+Check(WordCuePlaybackClock.FindActiveWord(playbackWords, 1.2)?.Text == "Santo" &&
+      WordCuePlaybackClock.FindActiveWord(playbackWords, 1.5)?.Text == "Senhor" &&
+      WordCuePlaybackClock.FindActiveWord(playbackWords, 2.0) is null &&
+      WordCuePlaybackClock.FindActiveWord(playbackWords, 1.2)?.Text == "Santo",
+      "relógio de palavras: limites, pausa e seek para trás usam tempo absoluto");
+
 var partialWordAlignment = WordCueAligner.AlignLine("Santo, poderoso Senhor!", new[]
 {
     new WordCue { StartSeconds = 1.1, EndSeconds = 1.4, Text = "Santo" },

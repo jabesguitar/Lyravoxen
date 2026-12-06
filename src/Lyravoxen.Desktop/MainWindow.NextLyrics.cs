@@ -215,6 +215,7 @@ public partial class MainWindow
 
         try
         {
+            _activeWordCues = Array.Empty<WordCue>();
             PublishLiveAiStatus(AiPreparationStage.Identifying, "Identificando gravação local...");
             var audioHash = video.AudioContentHash;
             if (!string.IsNullOrWhiteSpace(video.LocalPath) &&
@@ -256,6 +257,10 @@ public partial class MainWindow
                 _isLocalAudioPlaying && ReferenceEquals(_currentVideo, video) &&
                 _cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
             {
+                _activeWordCues = exactValidated!.Words
+                    .Where(word => word is not null && word.IsValid)
+                    .OrderBy(word => word.StartSeconds)
+                    .ToList();
                 _cues.AddRange(exactCues);
                 CueList.ItemsSource = null;
                 CueList.ItemsSource = _cues;
@@ -270,6 +275,10 @@ public partial class MainWindow
 
             if (exactValidated is not null)
             {
+                _activeWordCues = exactValidated.Words
+                    .Where(word => word is not null && word.IsValid)
+                    .OrderBy(word => word.StartSeconds)
+                    .ToList();
                 PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil exato encontrado; tempos existentes preservados.");
                 LiveAiPreparationStatusText.Text = "IA offline: perfil Validated exato encontrado; sincronização já existente foi preservada.";
                 AiPreparationStatusText.Text = "Biblioteca offline: perfil exato encontrado; letra/tempos atuais preservados.";
