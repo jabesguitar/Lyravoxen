@@ -18,6 +18,10 @@ public sealed class SyncProfile
     public string ProfileId { get; set; } = Guid.NewGuid().ToString("N");
     public string CompositionKey { get; set; } = "";
     public string ArrangementFingerprint { get; set; } = "";
+    /// <summary>Exact YouTube source ID fallback when no local audio file/hash exists.</summary>
+    public string SourceVideoId { get; set; } = "";
+    /// <summary>Player-reported source duration; source-ID reuse requires a 0.5s match.</summary>
+    public double SourceDurationSeconds { get; set; }
     /// <summary>Fine temporal chroma feature sequence; similarity is candidate discovery only, never exact identity.</summary>
     public string ArrangementSignature { get; set; } = "";
     public string LyricsRevision { get; set; } = "";
