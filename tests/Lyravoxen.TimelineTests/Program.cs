@@ -659,6 +659,24 @@ try
     WriteTestTone(toneA, 440, 0.55);
     WriteTestTone(toneB, 440, 0.9);
     WriteTestTone(toneDifferent, 523.25, 0.55);
+    var silentTone = Path.Combine(fingerprintRoot, "silent.wav");
+    WriteTestTone(silentTone, 0, 0.55);
+    var temporarySpoolsBefore = Directory.GetFiles(
+        Path.GetTempPath(), "lyravoxen-fingerprint-*.tmp").Length;
+    var silentAudioRejected = false;
+    try
+    {
+        await LocalAudioFingerprintService.CreateAsync(silentTone);
+    }
+    catch (InvalidDataException)
+    {
+        silentAudioRejected = true;
+    }
+    var temporarySpoolsAfter = Directory.GetFiles(
+        Path.GetTempPath(), "lyravoxen-fingerprint-*.tmp").Length;
+    Check(silentAudioRejected && temporarySpoolsAfter == temporarySpoolsBefore,
+        "fingerprint local: rejeita áudio silencioso e limpa o arquivo temporário");
+
     var fpA = await LocalAudioFingerprintService.CreateAsync(toneA, "Teste", "Artista");
     var fpB = await LocalAudioFingerprintService.CreateAsync(toneB, "Teste", "Artista");
     var fpDifferent = await LocalAudioFingerprintService.CreateAsync(toneDifferent);
