@@ -861,6 +861,8 @@ try
     var progressionFToC = Path.Combine(fingerprintRoot, "progression-f-c.wav");
     var progressionCToFSlow = Path.Combine(fingerprintRoot, "progression-c-f-slow.wav");
     var progressionCToFTempoShift = Path.Combine(fingerprintRoot, "progression-c-f-tempo-shift.wav");
+    var progressionCToFGAm = Path.Combine(fingerprintRoot, "progression-c-f-g-am.wav");
+    var progressionCToFAmCut = Path.Combine(fingerprintRoot, "progression-c-f-am-cut.wav");
     WriteTestChordProgression(progressionCToF, new[]
     {
         new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
@@ -881,11 +883,23 @@ try
     {
         new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
     }, new[] { 3, 9 });
+    WriteTestChordProgressionVariable(progressionCToFGAm, new[]
+    {
+        new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 },
+        new[] { 392.00, 493.88, 587.33 }, new[] { 440.00, 523.25, 659.25 }
+    }, new[] { 6, 6, 6, 6 });
+    WriteTestChordProgressionVariable(progressionCToFAmCut, new[]
+    {
+        new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 },
+        new[] { 440.00, 523.25, 659.25 }
+    }, new[] { 6, 6, 6 });
     var sequenceOriginal = await LocalAudioFingerprintService.CreateAsync(progressionCToF);
     var sequenceTransposed = await LocalAudioFingerprintService.CreateAsync(progressionGToC);
     var sequenceReversed = await LocalAudioFingerprintService.CreateAsync(progressionFToC);
     var sequenceSlower = await LocalAudioFingerprintService.CreateAsync(progressionCToFSlow);
     var sequenceTempoShifted = await LocalAudioFingerprintService.CreateAsync(progressionCToFTempoShift);
+    var sequenceWithSection = await LocalAudioFingerprintService.CreateAsync(progressionCToFGAm);
+    var sequenceWithSectionCut = await LocalAudioFingerprintService.CreateAsync(progressionCToFAmCut);
     Check(sequenceOriginal.ArrangementHash == sequenceTransposed.ArrangementHash,
         "fingerprint temporal: mantém assinatura ao transpor progressão harmônica");
     Check(sequenceOriginal.ArrangementHash != sequenceReversed.ArrangementHash,
@@ -899,8 +913,11 @@ try
               sequenceOriginal.ArrangementFeatures, sequenceTempoShifted.ArrangementFeatures) >= 0.82,
         "fingerprint DTW: tolera mudança local de andamento entre seções");
     Check(LocalAudioFingerprintService.CompareArrangementFeatures(
-              sequenceOriginal.ArrangementFeatures, sequenceReversed.ArrangementFeatures) < 0.82,
+              sequenceOriginal.ArrangementFeatures, sequenceReversed.ArrangementFeatures) < 0.75,
         "fingerprint DTW: rejeita ordem harmônica invertida como candidato forte");
+    Check(LocalAudioFingerprintService.CompareArrangementFeatures(
+              sequenceWithSection.ArrangementFeatures, sequenceWithSectionCut.ArrangementFeatures) >= 0.75,
+        "fingerprint DTW: mantém candidato quando uma seção intermediária é removida");
     Check(!string.IsNullOrWhiteSpace(chromaCMajor.ArrangementHash) &&
           chromaCMajor.ArrangementHash == chromaGMajor.ArrangementHash,
           "fingerprint de arranjo: reconhece perfil harmônico equivalente transposto");
