@@ -11,3 +11,9 @@ Four raw socket tests compare:
 Both client and server use ordinary PKCS12 KeyManagerFactory instances and exact SHA-256 pinning trust managers. This isolates AndroidKeyStore-specific key handling and the current custom key-manager wrapper from generic Conscrypt socket behavior.
 
 If PKCS12 controls pass while AndroidKeyStore tests fail, the problem is isolated to AndroidKeyStore key-manager integration or certificate profile. If both fail, investigate SSLContext/socket configuration and provider behavior. Test fixture only; no production trust-all or TLS downgrade.
+
+
+## Build repair — 2026-12-06
+- Initial run `47610095801` did not reach TLS tests: AndroidTest compilation failed because `KeyManagerFactory` was imported from the wrong package and the fixture constant contained an unresolved `$fixture` placeholder.
+- Commit `f223cb7b6f7da1be5a022ad81d7f1fa945685bf2` corrects the import to `javax.net.ssl.KeyManagerFactory` and embeds a dedicated test-only PKCS#12 EC P-256 fixture (SAN localhost/127.0.0.1, digitalSignature, serverAuth/clientAuth, CA:TRUE). The fixture private key is not used by production.
+- Exact-head CI `47610788179` is IN_PROGRESS; wait for AndroidTest compile, four TLS controls and full reports. No production TLS behavior changed.
