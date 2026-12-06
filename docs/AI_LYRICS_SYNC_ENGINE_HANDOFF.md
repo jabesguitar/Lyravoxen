@@ -599,3 +599,8 @@ Important limitations:
 - The UI setup path is not yet a substitute for real singing validation. Checklist remains 92/100.
 - CI #2180 began on an earlier intermediate commit; check the run triggered by the latest HEAD before claiming build/test/package success.
 Follow-up hardening: the setup script records the absolute ffmpeg.exe path in ffmpeg.path. WhisperXSetupService requires that executable before declaring setup ready, and WhisperXForcedAlignmentClient prepends its directory to the worker process PATH. This avoids relying on the parent app's stale PATH after WinGet installs FFmpeg.
+## Batch 44 CI correction
+
+Run #2180 (47695991895) checked out intermediate SHA 13aa603b9b77fc11aec82b5ed5eff51bdcaa38c6. PowerShell parser validation and Restore passed; Build failed on ambiguous WPF/WinForms references to MessageBox and ProgressBar in MainWindow.AiQuickPanel.cs. Fixed in commit 35bcd4ee391c13d6d217a6b673e673911b26459e by fully qualifying WPF types.
+
+Subsequent commits added persistent FFmpeg path handoff and validation. They are newer than the failed CI checkout and have not been compiled by a later run. No green CI for current HEAD has been found; local environment has no dotnet SDK. Keep installer/portable validation pending.
