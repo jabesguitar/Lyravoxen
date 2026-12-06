@@ -4,6 +4,12 @@ plugins {
 }
 
 android {
+    // BouncyCastle is test-only; exclude duplicate license resources when merging the AndroidTest APK.
+    packaging {
+        resources {
+            excludes += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md")
+        }
+    }
     namespace = "com.lyravoxen.android"
     compileSdk = 37
 
