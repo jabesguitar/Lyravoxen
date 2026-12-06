@@ -83,6 +83,7 @@ public partial class MainWindow : Window
     private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
     private bool _loadingAiPreparationMode = true;
     private CancellationTokenSource? _modelDownloadCts;
+    private CancellationTokenSource? _forcedAlignmentCancellation;
     private bool _whisperModelConsentGranted;
 
     public MainWindow()
@@ -110,6 +111,7 @@ public partial class MainWindow : Window
         LoadLibrary();
         Closing += async (_, _) =>
         {
+            _forcedAlignmentCancellation?.Cancel();
             if (_liveRecognition is not null) await StopAutoRecognitionAsync(savePartial: false);
             _micService?.Dispose();
             _micService = null;
@@ -1545,6 +1547,7 @@ public partial class MainWindow : Window
 
     private async Task StopAutoRecognitionAsync(bool savePartial)
     {
+        if (!savePartial) _forcedAlignmentCancellation?.Cancel();
         _automaticLyricsActive = false;
         var service = _liveRecognition;
         _liveRecognition = null;
@@ -1581,8 +1584,18 @@ public partial class MainWindow : Window
                     {
                         PublishLiveAiStatus(AiPreparationStage.Aligning,
                             "Verificando backend local WhisperX opcional; sem baixar modelos ou acessar a rede.");
-                        forcedAlignmentResult = await WhisperXForcedAlignmentClient.TryAlignConfiguredAsync(
-                            localAudioPath, ManualLyricsBox.Text);
+                        using var alignmentCancellation = new CancellationTokenSource();
+                        _forcedAlignmentCancellation = alignmentCancellation;
+                        try
+                        {
+                            forcedAlignmentResult = await WhisperXForcedAlignmentClient.TryAlignConfiguredAsync(
+                                localAudioPath, ManualLyricsBox.Text, alignmentCancellation.Token);
+                        }
+                        finally
+                        {
+                            if (ReferenceEquals(_forcedAlignmentCancellation, alignmentCancellation))
+                                _forcedAlignmentCancellation = null;
+                        }
                         if (forcedAlignmentResult is not null)
                         {
                             _manualDraftWordCues.Clear();
