@@ -123,9 +123,8 @@ public partial class MainWindow
 
             NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
             AiPreparationStatusText.Text = "Próxima música: procurando letra em segundo plano...";
-            var preview = force
-                ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)
-                : await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack, _aiPreparationMode);
+            var preview = await _aiPreparation.PrepareLyricsAsync(
+                videoId, _library, AiPreparationPriority.NextTrack, _aiPreparationMode, force: force);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
@@ -257,7 +256,7 @@ public partial class MainWindow
 
         LyricsPreview preview;
         if (LyricsPreviewService.LibraryMatch(videoId, _library) is { } saved) preview = saved;
-        else if (track.Length == 0) preview = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack);
+        else if (track.Length == 0) preview = await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack, _aiPreparationMode);
         else preview = await LyricsPreviewService.SearchByNamesAsync(track, artist);
 
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId || token != _nextLyricsToken)
