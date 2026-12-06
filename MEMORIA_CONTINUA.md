@@ -4803,3 +4803,29 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - PR105 file browser Compose test run 47608886271 IN_PROGRESS; branch baseada no head PR104 anterior aa841d0c1dab135a1a3ffd57605aa7d2b6c06ffc. O run contém o teste UI inicial; aguardar falha/sucesso antes de atualizar branch. O follow-up precisa incluir os imports Compose/JUnit corretos e incorporar a correção de idempotência do PR104.
 - PR102 pairing UI base permanece 431/431 + APK/hash auditados. PR100 PBOX1 store permanece 431/431 + APK/hash auditados.
 - PR100/102 têm CI integral verde; PR101/103/104/105 ainda sem aceite integral na última consulta.
+
+
+## Atualização de lote — 06/12/2026 — diagnóstico mTLS por controles e file browser
+
+### PR106 — controle server-auth-only aberto
+- Branch feature/android-phonebox-mtls-server-auth-control; head d6fd6987e9fd7c20dd5db929d394d97d87a5f7d9; PR106 draft.
+- Adiciona dois testes raw de server-auth-only TLS 1.2/1.3, com needClientAuth=false e wantClientAuth=false, usando o mesmo AndroidKeyStore identity e pinned client trust manager.
+- Esperado: se server-auth-only passar e mTLS continuar falhando, o defeito está especificamente no CertificateRequest/seleção/apresentação do certificado cliente; se server-auth-only falhar, o problema é anterior, na apresentação/validação do certificado servidor.
+- Run 47609126731 IN_PROGRESS na última consulta. Não alterar produção antes do resultado.
+
+### PR104/105 — PhoneBox Lite internal file browser
+- PR104 first run 47608637486: 322 unit tests, uma falha no teste de rename idempotente (esperava false para mesmo nome). O catálogo retorna true como no-op seguro; corrigido no commit d38c8f810d725f40362bd50d0b0015c253f00aaf. Run de correção 47608946020 IN_PROGRESS.
+- PR105 first run 47608886271: herdou a asserção incorreta do PR104 e falhou em unit test; correções de import Compose/JUnit e idempotência commitadas na branch feature/android-phonebox-pbox6q-file-browser-ui-tests; head d16a96ad3985fc161d611f94f6e6022ce356e8fa.
+- PR105 test agora cobre renomear e excluir arquivo interno apenas após confirmação explícita; nova run 47609171410 IN_PROGRESS.
+- PR104/105 permanecem draft; ainda não há gate integral ou APK para o file browser. Receiver PBOX-6O deve usar exatamente filesDir/phonebox para alimentar a lista; integração ainda pendente.
+
+### Status das quatro trilhas que aguardam CI
+- PR101 run 47608452159: compile SUCCESS; raw mTLS instrumented em andamento.
+- PR103 run 47608710272: compile SUCCESS; pairing confirmation instrumented em andamento.
+- PR104 run 47608946020: SDK/Gradle setup; compile/test pendentes.
+- PR105 run 47609171410: SDK setup; compile/test pendentes.
+- PR106 run 47609126731: novo diagnóstico server-auth-only; pendente.
+
+### Regra de qualidade
+- PR100 e PR102 são gates verdes de 431/431 cada; PR92 343/343, PR93 426/426, PR94 427/427.
+- Nenhum desses lotes recebeu crédito percentual automático porque o ledger não identificou pesos funcionais pré-registrados para eles. Global oficial permanece 62,25%; não somar testes/PRs.
