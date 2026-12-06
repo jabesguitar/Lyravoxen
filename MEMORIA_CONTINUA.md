@@ -54,3 +54,10 @@ Executar protocolo no PC Windows do usuário com ambiente WhisperX real:
 
 ## Notas de continuidade
 No início de toda retomada, consultar HEAD real, CI e: RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, checklist, progress, handoff, spec, quick guide, manual acceptance, setup WhisperX e HISTORICO_LYRAVOXEN_8.md. Não assumir que todos existem: confirmar e recriar/atualizar se necessário.
+
+
+## Atualização Lote 33 — integração CI do avaliador
+- Teste CLI Python integrado à suíte TimelineTests e cópia do script para output de testes.
+- Verificações sintéticas de métricas e rejeição de tolerância inválida.
+- CI #1880 / Run `47689793580` ainda in_progress na última leitura; conferir conclusão depois.
+- Sem avanço ponderado, continua 92/100.
