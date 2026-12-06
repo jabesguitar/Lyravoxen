@@ -296,3 +296,11 @@
 3. Executar WhisperX em amostra autorizada de canto pt-BR e comparar tempos palavra a palavra com referência manual.
 4. Ajustar o alinhamento e os gates com evidência; atualizar checklist somente pelos pontos realmente validados.
 5. Depois, entregar ao usuário o artefato Windows para os testes físicos reservados.
+
+
+### Registro final da conversa — comando de retomada
+
+- Criado `COMANDO_RETOMADA_LYRAVOXEN_IA.md` na raiz da branch para iniciar a próxima conversa sem recomeçar.
+- Último HEAD documental: `885b04a656e364441fbbe03c094818d8515bb13a`; último código validado: `5730e9754f7bc4618997e44f0c16e6207a452988`.
+- Último CI completo de código: #1846, Run ID `47688160561`, **completed / success**.
+- Percentual funcional ponderado atual: **92/100**. Restam 6 pontos de validação real WhisperX em canto pt-BR e 2 pontos de aceite físico Windows/Holyrics/projeção.
