@@ -58,8 +58,12 @@ internal object PhoneBoxTransferReceiptCodec {
         if (transferIdLength !in 1..MAX_TRANSFER_ID_BYTES || reasonLength > MAX_REASON_BYTES) {
             throw IOException("PhoneBox receipt field length is invalid")
         }
-        val transferId = decodeUtf8(ByteArray(transferIdLength).also(data::readFully))
-        val reason = decodeUtf8(ByteArray(reasonLength).also(data::readFully))
+        val transferIdBytes = ByteArray(transferIdLength)
+        data.readFully(transferIdBytes)
+        val reasonBytes = ByteArray(reasonLength)
+        data.readFully(reasonBytes)
+        val transferId = decodeUtf8(transferIdBytes)
+        val reason = decodeUtf8(reasonBytes)
         if (transferId != expectedTransferId) throw IOException("PhoneBox receipt transfer ID mismatch")
         if (reason.any { it.isISOControl() }) throw IOException("PhoneBox receipt reason contains control characters")
         val accepted = status == ACCEPTED
