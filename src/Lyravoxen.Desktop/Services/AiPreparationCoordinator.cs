@@ -2,27 +2,16 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum AiPreparationMode
-{
-    Offline,
-    Hybrid,
-    Online
-}
-
-internal enum AiPreparationPriority
-{
-    CurrentPlayback = 0,
-    NextTrack = 10,
-    Request = 20,
-    Background = 30
-}
+internal enum AiPreparationMode { Offline, Hybrid, Online }
+internal enum AiPreparationPriority { CurrentPlayback = 0, NextTrack = 10, Request = 20, Background = 30 }
 
 /// <summary>
-/// Shared single-flight scheduler for lyric discovery. Lower numeric priority runs first.
-/// Duplicate requests join one job; a later higher-priority request promotes that job.
+/// Shared single-flight scheduler for lyric discovery. Cache entries are isolated by mode and engine version.
+/// UI status events are raised from worker threads; subscribers must dispatch before touching controls.
 /// </summary>
 internal sealed class AiPreparationCoordinator
 {
+    private const string EngineVersion = "lyrics-discovery/2";
     private sealed class Job
     {
         public required string Key { get; init; }
@@ -43,27 +32,31 @@ internal sealed class AiPreparationCoordinator
     private readonly Task[] _workers;
     private readonly Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>> _lookup;
     private readonly Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>> _onlineLookup;
+    private readonly PreparationResultCache _cache;
     private long _sequence;
+
+    public AiPreparationStatusFeed StatusFeed { get; } = new();
+    public event EventHandler<AiPreparationStatusChangedEventArgs>? StatusChanged;
 
     public AiPreparationCoordinator(
         int workerCount = 2,
         Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>>? lookup = null,
-        Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>>? onlineLookup = null)
+        Func<string, IReadOnlyCollection<LibraryFolder>, Task<LyricsPreview>>? onlineLookup = null,
+        PreparationResultCache? cache = null)
     {
         _lookup = lookup ?? ((videoId, library) => LyricsPreviewService.CheckAsync(videoId, library));
         _onlineLookup = onlineLookup ?? ((videoId, library) => LyricsPreviewService.CheckOnlineAsync(videoId, library));
+        _cache = cache ?? new PreparationResultCache(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Lyravoxen", "PreparationCache"), EngineVersion);
         var count = Math.Clamp(workerCount, 1, 2);
-        _workers = Enumerable.Range(0, count)
-            .Select(_ => Task.Run(WorkerLoopAsync))
-            .ToArray();
+        _workers = Enumerable.Range(0, count).Select(_ => Task.Run(WorkerLoopAsync)).ToArray();
     }
 
     public Task<LyricsPreview> PrepareLyricsAsync(
-        string videoId,
-        IReadOnlyCollection<LibraryFolder> library,
+        string videoId, IReadOnlyCollection<LibraryFolder> library,
         AiPreparationPriority priority = AiPreparationPriority.Background,
-        AiPreparationMode mode = AiPreparationMode.Hybrid,
-        bool force = false,
+        AiPreparationMode mode = AiPreparationMode.Hybrid, bool force = false,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(videoId))
@@ -72,6 +65,7 @@ internal sealed class AiPreparationCoordinator
         var key = videoId.Trim();
         var jobKey = ((int)mode).ToString() + ":" + key;
         Task<LyricsPreview> sharedTask;
+        AiPreparationStatus queuedStatus;
 
         lock (_gate)
         {
@@ -84,36 +78,31 @@ internal sealed class AiPreparationCoordinator
                     existing.Revision++;
                     Enqueue(existing);
                 }
+                queuedStatus = CreateStatus(existing, existing.IsRunning
+                    ? AiPreparationStage.FindingLyrics : AiPreparationStage.Queued);
                 sharedTask = existing.Completion.Task;
             }
             else
             {
                 var job = new Job
                 {
-                    Key = jobKey,
-                    VideoId = key,
-                    LibrarySnapshot = SnapshotLibrary(library),
-                    Priority = priority,
-                    Mode = mode,
-                    Force = force,
+                    Key = jobKey, VideoId = key, LibrarySnapshot = SnapshotLibrary(library),
+                    Priority = priority, Mode = mode, Force = force,
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
                 _inFlight.Add(jobKey, job);
                 Enqueue(job);
+                queuedStatus = CreateStatus(job, AiPreparationStage.Queued);
                 sharedTask = job.Completion.Task;
             }
         }
 
-        return cancellationToken.CanBeCanceled
-            ? sharedTask.WaitAsync(cancellationToken)
-            : sharedTask;
+        Publish(queuedStatus);
+        return cancellationToken.CanBeCanceled ? sharedTask.WaitAsync(cancellationToken) : sharedTask;
     }
 
-    public bool TryGetStatus(
-        string videoId,
-        AiPreparationMode mode,
-        out bool isRunning,
-        out AiPreparationPriority priority)
+    public bool TryGetStatus(string videoId, AiPreparationMode mode,
+        out bool isRunning, out AiPreparationPriority priority)
     {
         lock (_gate)
         {
@@ -125,10 +114,18 @@ internal sealed class AiPreparationCoordinator
                 return true;
             }
         }
-
         isRunning = false;
         priority = AiPreparationPriority.Background;
         return false;
+    }
+
+    private static AiPreparationStatus CreateStatus(Job job, AiPreparationStage stage, string? message = null) =>
+        new(job.Key, job.VideoId, job.Mode, job.Priority, stage, DateTime.UtcNow, message);
+
+    private void Publish(AiPreparationStatus status)
+    {
+        StatusFeed.Publish(status);
+        StatusChanged?.Invoke(this, new AiPreparationStatusChangedEventArgs(status));
     }
 
     private void Enqueue(Job job)
@@ -143,14 +140,12 @@ internal sealed class AiPreparationCoordinator
         {
             await _signal.WaitAsync().ConfigureAwait(false);
             Job? job = null;
-
             lock (_gate)
             {
                 while (_queue.TryDequeue(out var entry, out _))
                 {
                     if (_inFlight.TryGetValue(entry.Job.Key, out var current) &&
-                        ReferenceEquals(current, entry.Job) &&
-                        current.Revision == entry.Revision)
+                        ReferenceEquals(current, entry.Job) && current.Revision == entry.Revision)
                     {
                         current.IsRunning = true;
                         job = current;
@@ -158,33 +153,25 @@ internal sealed class AiPreparationCoordinator
                     }
                 }
             }
-
             if (job is null) continue;
 
             try
             {
-                var sourceVideo = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
-                    .FirstOrDefault(video => !video.IsOffline &&
-                        string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal));
-                var track = string.IsNullOrWhiteSpace(sourceVideo?.TrackName)
-                    ? sourceVideo?.Title ?? ""
-                    : sourceVideo.TrackName;
-                var compositionKey = SyncProfileStore.BuildCompositionKey(
-                    track, sourceVideo?.Artist, sourceVideo?.Composer);
-                IReadOnlyList<SyncProfile> savedProfiles = Array.Empty<SyncProfile>();
-                if (compositionKey.Length > 0)
+                Publish(CreateStatus(job, AiPreparationStage.Identifying));
+                if (!job.Force)
                 {
-                    try
+                    var cached = await _cache.TryGetAsync(job.VideoId, job.Mode).ConfigureAwait(false);
+                    if (cached is not null)
                     {
-                        savedProfiles = await SyncProfileStore.FindCandidatesAsync(
-                            SyncProfileStore.DefaultDirectory, compositionKey).ConfigureAwait(false);
-                    }
-                    catch (Exception profileError)
-                    {
-                        AppLog.Error("[IA preparação] Falha ao consultar perfis locais; continuando a busca de letra.", profileError);
+                        var cachedProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
+                        Publish(CreateStatus(job, AiPreparationStage.Ready, "Resultado recuperado do cache persistente."));
+                        job.Completion.TrySetResult(cached with { SavedProfileCandidates = cachedProfiles.ToList() });
+                        continue;
                     }
                 }
 
+                var profiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
+                Publish(CreateStatus(job, AiPreparationStage.FindingLyrics));
                 var result = job.Mode switch
                 {
                     AiPreparationMode.Offline => LyricsPreviewService.CheckLocal(job.VideoId, job.LibrarySnapshot),
@@ -193,13 +180,31 @@ internal sealed class AiPreparationCoordinator
                         ? await LyricsPreviewService.CheckAsync(job.VideoId, job.LibrarySnapshot, force: true).ConfigureAwait(false)
                         : await _lookup(job.VideoId, job.LibrarySnapshot).ConfigureAwait(false)
                 };
-                job.Completion.TrySetResult(result with
+
+                // Only cache positive findings; transient NotFound/Error must not suppress later discovery.
+                if (result.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library)
                 {
-                    SavedProfileCandidates = savedProfiles.ToList()
-                });
+                    var source = job.Mode switch
+                    {
+                        AiPreparationMode.Offline => "local-library",
+                        AiPreparationMode.Online => "online-catalog",
+                        _ => "hybrid-lookup"
+                    };
+                    await _cache.SaveAsync(job.VideoId, job.Mode, result, source).ConfigureAwait(false);
+                }
+
+                var finalStage = result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library
+                    ? AiPreparationStage.Ready
+                    : result.Availability == LyricsAvailability.PlainOnly
+                        ? AiPreparationStage.NeedsReview
+                        : result.Availability == LyricsAvailability.Error
+                            ? AiPreparationStage.Failed : AiPreparationStage.NeedsReview;
+                Publish(CreateStatus(job, finalStage, result.Headline));
+                job.Completion.TrySetResult(result with { SavedProfileCandidates = profiles.ToList() });
             }
             catch (Exception ex)
             {
+                Publish(CreateStatus(job, AiPreparationStage.Failed, ex.Message));
                 job.Completion.TrySetException(ex);
             }
             finally
@@ -213,35 +218,48 @@ internal sealed class AiPreparationCoordinator
         }
     }
 
+    private static async Task<IReadOnlyList<SyncProfile>> FindSavedProfilesAsync(Job job)
+    {
+        var sourceVideo = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
+            .FirstOrDefault(video => !video.IsOffline && string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal));
+        var track = string.IsNullOrWhiteSpace(sourceVideo?.TrackName) ? sourceVideo?.Title ?? "" : sourceVideo.TrackName;
+        var key = SyncProfileStore.BuildCompositionKey(track, sourceVideo?.Artist, sourceVideo?.Composer);
+        if (key.Length == 0) return Array.Empty<SyncProfile>();
+        try
+        {
+            return await SyncProfileStore.FindCandidatesAsync(SyncProfileStore.DefaultDirectory, key).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("[IA preparação] Falha ao consultar perfis locais; continuando a busca de letra.", ex);
+            return Array.Empty<SyncProfile>();
+        }
+    }
+
     private static IReadOnlyCollection<LibraryFolder> SnapshotLibrary(IReadOnlyCollection<LibraryFolder> library) =>
         library.Select(folder => new LibraryFolder
         {
-            Id = folder.Id,
-            Name = folder.Name,
+            Id = folder.Id, Name = folder.Name,
             Videos = (folder.Videos ?? new List<LibraryVideo>()).Select(video => new LibraryVideo
             {
-                VideoId = video.VideoId,
-                Title = video.Title,
-                TrackName = video.TrackName,
-                Artist = video.Artist,
-                Composer = video.Composer,
-                Url = video.Url,
-                IsOffline = video.IsOffline,
-                LocalPath = video.LocalPath,
-                Format = video.Format,
+                VideoId = video.VideoId, Title = video.Title, TrackName = video.TrackName,
+                Artist = video.Artist, Composer = video.Composer, Url = video.Url,
+                IsOffline = video.IsOffline, LocalPath = video.LocalPath, Format = video.Format,
                 FullLyrics = video.FullLyrics,
-                Cues = (video.Cues ?? new List<LyricCue>()).Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
+                Cues = (video.Cues ?? new List<LyricCue>())
+                    .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
                 SavedAt = video.SavedAt
             }).ToList()
         }).ToArray();
 
-    /// <summary>Removes a completed or obsolete cache entry; active work is not force-cancelled.</summary>
     public void Forget(string videoId)
     {
         if (string.IsNullOrWhiteSpace(videoId)) return;
         lock (_gate)
         {
-            foreach (var key in _inFlight.Where(pair => string.Equals(pair.Value.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) && pair.Value.Completion.Task.IsCompleted).Select(pair => pair.Key).ToList())
+            foreach (var key in _inFlight.Where(pair =>
+                string.Equals(pair.Value.VideoId, videoId.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                pair.Value.Completion.Task.IsCompleted).Select(pair => pair.Key).ToList())
                 _inFlight.Remove(key);
         }
     }
