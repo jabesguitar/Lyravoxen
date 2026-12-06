@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text;
+using Lyravoxen.Models;
 using NAudio.Wave;
 using Whisper.net;
 using Whisper.net.Ggml;
@@ -51,6 +53,7 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         _factory = WhisperDiagnostics.CreateFactory(ModelPath);
         _processor = _factory.CreateBuilder()
             .WithLanguage("pt")
+            .WithTokenTimestamps()
             .Build();
 
         _capture = new WasapiLoopbackCapture();
@@ -133,13 +136,54 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
                     var transcript = result.Text?.Trim();
                     if (string.IsNullOrWhiteSpace(transcript)) continue;
                     var start = segment.Start;
+                    var wordCues = BuildWordCues(result.Tokens, start);
                     TranscriptReceived?.Invoke(this, new LiveTranscriptEventArgs(
-                        Guid.NewGuid().ToString("N"), transcript, start + result.Start.TotalSeconds, true));
+                        Guid.NewGuid().ToString("N"), transcript, start + result.Start.TotalSeconds, true, wordCues));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
             catch (Exception ex) { StatusChanged?.Invoke(this, "Falha na transcrição local: " + ex.Message); }
         }
+    }
+
+
+    private static IReadOnlyList<WordCue> BuildWordCues(WhisperToken[]? tokens, double segmentStartSeconds)
+    {
+        var result = new List<WordCue>();
+        var current = new StringBuilder();
+        var wordStart = 0d;
+        var wordEnd = 0d;
+
+        void Flush()
+        {
+            var text = current.ToString().Trim();
+            if (text.Length > 0 && wordEnd > wordStart)
+                result.Add(new WordCue { StartSeconds = wordStart, EndSeconds = wordEnd, Text = text });
+            current.Clear();
+        }
+
+        foreach (var token in tokens ?? Array.Empty<WhisperToken>())
+        {
+            var tokenText = token.Text ?? "";
+            if (tokenText.Length == 0 || tokenText.StartsWith("<|", StringComparison.Ordinal))
+                continue;
+
+            if (char.IsWhiteSpace(tokenText[0]) && current.Length > 0)
+                Flush();
+            if (string.IsNullOrWhiteSpace(tokenText)) continue;
+
+            var start = segmentStartSeconds + token.Start / 100d;
+            var end = segmentStartSeconds + token.End / 100d;
+            if (!double.IsFinite(start) || !double.IsFinite(end) || start < 0 || end <= start)
+                continue;
+
+            if (current.Length == 0) wordStart = start;
+            current.Append(tokenText.Trim());
+            wordEnd = end;
+        }
+
+        Flush();
+        return result;
     }
 
     private static byte[] CreateWav16Khz(short[] source)
@@ -255,10 +299,13 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
     }
 }
 
-public sealed class LiveTranscriptEventArgs(string itemId, string transcript, double audioStartSeconds, bool isFinal) : EventArgs
+public sealed class LiveTranscriptEventArgs(
+    string itemId, string transcript, double audioStartSeconds, bool isFinal,
+    IReadOnlyList<WordCue>? wordCues = null) : EventArgs
 {
     public string ItemId { get; } = itemId;
     public string Transcript { get; } = transcript;
     public double AudioStartSeconds { get; } = audioStartSeconds;
     public bool IsFinal { get; } = isFinal;
+    public IReadOnlyList<WordCue> WordCues { get; } = wordCues ?? Array.Empty<WordCue>();
 }

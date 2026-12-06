@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     private readonly List<LyricCue> _cues = new();
     private List<string> _manualDraftLines = new();
     private readonly List<LyricCue> _manualDraftCues = new();
+    private readonly List<WordCue> _manualDraftWordCues = new();
+    private double _manualDraftWordConfidenceTotal;
+    private int _manualDraftWordAlignmentCount;
     private LiveAudioTranscriptionService? _liveRecognition;
     private readonly BibleReaderService _bibleReader = new();
     private IReadOnlyList<BibleBook> _bibleCatalog = Array.Empty<BibleBook>();
@@ -1283,6 +1286,9 @@ public partial class MainWindow : Window
         SaveCurrentFullLyrics();
         _manualDraftLines = lines;
         _manualDraftCues.Clear();
+        _manualDraftWordCues.Clear();
+        _manualDraftWordConfidenceTotal = 0;
+        _manualDraftWordAlignmentCount = 0;
         _liveTranscriptBuffer.Clear();
         _unmatchedTranscriptBlocks = 0;
         _manualDraftIndex = 0;
@@ -1362,7 +1368,17 @@ public partial class MainWindow : Window
             _unmatchedTranscriptBlocks = 0;
             _liveTranscriptBuffer.Clear();
             var matchedIndex = match;
-            var estimatedSeconds = Math.Max(0, e.AudioStartSeconds + 0.5);
+            var wordAlignment = WordCueAligner.AlignLine(_manualDraftLines[matchedIndex], e.WordCues);
+            if (wordAlignment.Confidence >= 0.55 && wordAlignment.Cues.Count > 0)
+            {
+                _manualDraftWordCues.AddRange(wordAlignment.Cues);
+                _manualDraftWordConfidenceTotal += wordAlignment.Confidence;
+                _manualDraftWordAlignmentCount++;
+            }
+
+            var estimatedSeconds = wordAlignment.Confidence >= 0.55 && wordAlignment.Cues.Count > 0
+                ? wordAlignment.Cues[0].StartSeconds
+                : Math.Max(0, e.AudioStartSeconds + 0.5);
             double? lastCueSeconds = _manualDraftCues.Count > 0 ? _manualDraftCues[^1].Seconds : null;
 
             // Frases puladas pelo reconhecimento continuam na letra sincronizada (com tempos estimados).
@@ -1384,14 +1400,14 @@ public partial class MainWindow : Window
             {
                 ManualCurrentLineText.Text = _manualDraftLines[_manualDraftIndex];
                 NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[_manualDraftIndex];
-                ManualSyncProgressText.Text = $"Reconhecidas {_manualDraftIndex} de {_manualDraftLines.Count} frases. Última: {confidence:P0} de confiança.";
+                ManualSyncProgressText.Text = $"Reconhecidas {_manualDraftIndex} de {_manualDraftLines.Count} frases. Última: {confidence:P0}. Palavras com tempo: {_manualDraftWordCues.Count}.";
                 StatusText.Text = "Frase reconhecida e enviada ao Holyrics: " + cue.Text;
             }
             else
             {
                 ManualCurrentLineText.Text = "Todas as frases foram reconhecidas. Sincronização concluída.";
                 NextProjectionPreviewText.Text = "Próxima: —";
-                ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} trechos identificados e sincronizados. Letra e tempos salvos na biblioteca.";
+                ManualSyncProgressText.Text = $"Concluído: {_manualDraftCues.Count} frases; {_manualDraftWordCues.Count} palavras com tempo. Perfil de palavras será salvo para revisão.";
                 _ = StopAutoRecognitionAsync(savePartial: true);
             }
         }));
@@ -1421,6 +1437,42 @@ public partial class MainWindow : Window
                 SaveCurrentFullLyrics();
             }
             _lastAutomaticCue = -1;
+
+            if (_currentVideo is not null && _manualDraftWordCues.Count > 0)
+            {
+                var compositionKey = SyncProfileStore.BuildCompositionKey(
+                    MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
+                var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
+                if (compositionKey.Length > 0 && lyricsRevision.Length > 0)
+                {
+                    var draftProfile = new SyncProfile
+                    {
+                        CompositionKey = compositionKey,
+                        ArrangementFingerprint = "",
+                        LyricsRevision = lyricsRevision,
+                        EngineVersion = "whisper.net-1.9.1-token-timestamps",
+                        ReferenceDescription = "Rascunho ASR com timestamps experimentais por token; fingerprint de arranjo pendente e revisão humana obrigatória.",
+                        Status = SyncProfileStatus.NeedsReview,
+                        Confidence = _manualDraftWordAlignmentCount == 0 ? 0 :
+                            _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount,
+                        Words = _manualDraftWordCues.Select(word => new WordCue
+                        {
+                            StartSeconds = word.StartSeconds,
+                            EndSeconds = word.EndSeconds,
+                            Text = word.Text
+                        }).ToList()
+                    };
+                    try
+                    {
+                        await SyncProfileStore.SaveAsync(draftProfile);
+                        AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count + " palavras.");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Error("[IA word cues] Não foi possível salvar o rascunho de palavras.", ex);
+                    }
+                }
+            }
         }
 
         if (AutoRecognitionButton is not null)

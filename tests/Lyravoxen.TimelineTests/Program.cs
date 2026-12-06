@@ -493,6 +493,23 @@ Check(statusFeed.Snapshot().Count == 1 && statusFeed.Snapshot()[0].Stage == AiPr
 statusFeed.Remove("1:status-video");
 Check(statusFeed.Snapshot().Count == 0, "status feed: remove estado concluído");
 
+var wordAlignment = WordCueAligner.AlignLine("Santo, Senhor!", new[]
+{
+    new WordCue { StartSeconds = 1.1, EndSeconds = 1.4, Text = "Santo," },
+    new WordCue { StartSeconds = 1.5, EndSeconds = 1.9, Text = "Senhor!" }
+});
+Check(wordAlignment.Confidence == 1 && wordAlignment.Cues.Count == 2 &&
+      wordAlignment.Cues[1].StartSeconds == 1.5 && wordAlignment.Cues[1].Text == "Senhor",
+      "alinhador de palavras: preserva tempos dos tokens e normaliza pontuação");
+var partialWordAlignment = WordCueAligner.AlignLine("Santo, poderoso Senhor!", new[]
+{
+    new WordCue { StartSeconds = 1.1, EndSeconds = 1.4, Text = "Santo" },
+    new WordCue { StartSeconds = 1.5, EndSeconds = 1.9, Text = "Senhor" }
+});
+Check(partialWordAlignment.MatchedWordCount == 2 && partialWordAlignment.ExpectedWordCount == 3 &&
+      Math.Abs(partialWordAlignment.Confidence - 2d / 3d) < 1e-9,
+      "alinhador de palavras: mantém confiança parcial sem inventar tempo ausente");
+
 var validatedProfile = new SyncProfile
 {
     CompositionKey = "louvor exemplo|interprete",
