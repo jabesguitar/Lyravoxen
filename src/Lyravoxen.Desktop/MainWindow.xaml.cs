@@ -1587,6 +1587,7 @@ public partial class MainWindow : Window
             ManualLyricsBox.Text = targetVideo.FullLyrics;
             SaveCurrentFullLyrics();
             _activeWordCues = draft.Words.ToList();
+            await EnsureHolyricsWordSlidesAsync();
             SyncProfileReviewText.Text = $"Perfil validado: {draft.Words.Count} palavras, compatibilidade textual média {draft.Confidence:P0}.";
             PublishLiveAiStatus(AiPreparationStage.Ready, "Perfil de sincronização revisado e validado pelo operador.");
             if (_isLocalAudioPlaying) ProcessAudioCue();
