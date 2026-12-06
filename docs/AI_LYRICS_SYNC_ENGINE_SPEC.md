@@ -171,3 +171,12 @@ Validated profile protection: `SyncProfileStore.SaveAsync` now reads any existin
 
 
 The first Whisper model download now requires explicit operator confirmation; refusing leaves playback available and does not start recognition. After successful installation, the local-model readiness indicator updates immediately. Percentage progress, dedicated cancel/retry controls, and integrity/hash verification are still pending.
+
+
+## Preparation status feed and result cache (2026-12-06)
+
+The coordinator exposes a thread-safe `AiPreparationStatusFeed` and `StatusChanged` event so WPF surfaces can show per-track lifecycle information. Current emitted stages reflect completed operations only: Queued, Identifying, FindingLyrics, Ready, NeedsReview and Failed. LookingUpProfile, Aligning and Saving are reserved stage values, not assertions of implementation.
+
+A disk cache under the Windows user's LocalAppData stores positive lyric discovery results atomically. Its key binds video ID, preparation mode and engine version. Entries include source provenance, schema version, timestamps, expiry, text and legacy cue timings. Offline results cannot read Hybrid/Online entries. Transient NotFound/Error outcomes are never cached.
+
+The cache is deliberately not a sync-profile store and does not change a profile's validation status. It must not be used as proof of an exact audio recording or arrangement.

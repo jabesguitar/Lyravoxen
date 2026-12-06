@@ -392,3 +392,26 @@ Commit: `e0d4cadca089468f6ac1a81c7d2f90a38088e2c7`.
 Created `docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md` with the current implemented scope, test coverage added, exact validation limitations, non-regression rules, and next execution batches.
 
 Handoff commit: `16efd567e1e791a981bd36a575b50c0d3e15454a`.
+
+
+## Lote 7 — estados granulares, cache persistente e proveniência (2026-12-06)
+
+Commits:
+- `82d017a202999633aeb31e595b7880b127500757` — feed de estado, cache persistente e testes de isolamento.
+- `4ee2f75ef9abae3afb96526f9ed700acbdc82b56` — integração do cache e do feed ao coordenador.
+
+Implementado:
+- `AiPreparationStatusFeed`: snapshot thread-safe e evento `Changed` para comunicar a etapa, chave do trabalho, vídeo, modo, prioridade, horário e mensagem.
+- O coordenador publica `Queued`, `Identifying`, `FindingLyrics`, `Ready`, `NeedsReview` e `Failed` nos pontos que realmente executa. As fases `LookingUpProfile`, `Aligning` e `Saving` estão modeladas, mas não são publicadas como concluídas porque o motor ainda não realiza alinhamento cantado nem grava perfil WordCue.
+- `PreparationResultCache` salva resultados positivos em JSON atômico no LocalAppData, com SHA-256 como chave, vídeo, modo, origem, versão do mecanismo, timestamps e expiração padrão de 30 dias.
+- Cache separa Offline, Hybrid e Online e rejeita versão/schema/identidade divergentes ou entrada expirada.
+- Resultados transitórios `NotFound`/`Error` não são persistidos, evitando que uma ausência temporária bloqueie novas descobertas.
+- Cache é consultada antes de perfis/letras quando não há force refresh. Resultado recuperado continua anexando candidatos de perfis locais.
+- Testes de regressão adicionados para recuperação de texto/tempos, isolamento do modo Offline e invalidação por versão do mecanismo.
+
+Limites e cuidados:
+- O campo de proveniência `Source` diferencia local-library, hybrid-lookup e online-catalog, mas os resultados disponíveis ainda vêm do atual LyricsPreviewService; isso não é reconhecimento de gravação nem alinhamento musical.
+- O cache não armazena nem marca perfil como Validated.
+- O evento é disparado de worker thread; UI deve usar Dispatcher antes de tocar controles WPF.
+- Ainda falta conectar o feed a uma lista visual por música/cartão. O estado atual é uma API interna reutilizável.
+- Não foi executado `dotnet build`, teste console ou teste Windows nesta sessão. Não declarar compilação validada.

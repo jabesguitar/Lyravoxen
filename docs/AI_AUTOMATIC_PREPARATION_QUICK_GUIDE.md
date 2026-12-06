@@ -112,3 +112,12 @@ No modo Offline, o reconhecimento Whisper também não inicia download se o mode
 
 
 The first Whisper model download now requires explicit operator confirmation; refusing leaves playback available and does not start recognition. After successful installation, the local-model readiness indicator updates immediately. Percentage progress, dedicated cancel/retry controls, and integrity/hash verification are still pending.
+
+
+## Atualização técnica — lote de estados/cache (2026-12-06)
+
+O coordenador agora publica eventos internos de fila, identificação, busca de letra e resultado final (pronta, precisa conferir ou falha). O feed permite que a interface WPF apresente estado individual por música; a ligação visual a cada cartão/linha ainda precisa ser concluída. As fases de alinhamento e salvamento estão reservadas, não são exibidas como concluídas.
+
+Resultados positivos da descoberta de letras são armazenados em cache local persistente com origem, versão do mecanismo, modo Offline/Híbrido/Online e expiração. Um resultado Híbrido/Online não pode ser recuperado como Offline. Ausências transitórias e erros não ficam cacheados. Isso acelera consultas repetidas, mas não substitui fingerprint de gravação nem perfil de sincronização validado.
+
+Os novos testes foram incluídos, porém não executados; build e validação Windows continuam pendentes.

@@ -93,3 +93,25 @@ Scope: Windows Desktop only. Do not alter main, do not merge, do not touch Andro
 - Never auto-apply a profile from a different arrangement.
 - Never overwrite Validated synchronization with a lower-confidence candidate.
 - Every new batch updates this handoff and docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md.
+
+
+## Batch 7 — coordinator event lifecycle + preparation cache
+
+Commits:
+- `82d017a202999633aeb31e595b7880b127500757`
+- `4ee2f75ef9abae3afb96526f9ed700acbdc82b56`
+
+Files:
+- `Services/AiPreparationStatusFeed.cs`
+- `Services/PreparationResultCache.cs`
+- `Services/AiPreparationCoordinator.cs`
+- `tests/Lyravoxen.TimelineTests/Program.cs`
+- `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj`
+
+The coordinator now consults an atomic, versioned preparation cache before external/local lyric discovery and only persists positive lookup outcomes. Cache identity includes video ID, explicit preparation mode and engine version; metadata records source, creation/expiry timestamps, lyrics and legacy cue timing. Offline, Hybrid and Online keys are isolated. NotFound/Error results are deliberately not cached.
+
+A thread-safe status feed is exposed via `StatusFeed` plus `StatusChanged`. Real transitions emitted today: Queued, Identifying, FindingLyrics, Ready, NeedsReview, Failed. LookingUpProfile/Aligning/Saving enum values are reserved, not falsely emitted as completed stages.
+
+The cache is for lyric discovery only. It does not establish recording fingerprint, generate sung-word alignment or create/apply a SyncProfile. Cache hit still reloads candidate sync profiles for UI/review visibility.
+
+New test cases cover persistence round-trip, mode isolation and engine-version invalidation. They were added but not executed in this environment. Windows build/functional validation remains pending.
