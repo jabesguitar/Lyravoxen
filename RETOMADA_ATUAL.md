@@ -252,3 +252,4 @@ Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e 
 - Correção aplicada no commit 35bcd4ee391c13d6d217a6b673e673911b26459e: MessageBox, MessageBoxButton, MessageBoxImage e ProgressBar foram qualificados explicitamente para WPF.
 - Depois foram adicionadas verificações de caminho absoluto do FFmpeg e injeção no PATH do worker (commits 11dac2..., b51b3f..., 4b5cde..., 6186d6..., e30a27...). O CI #2180 não contém essas últimas mudanças.
 - Não existe ainda CI terminal verde no HEAD atual; o ambiente local não possui dotnet. Não declarar build/teste/instalador concluídos. Próxima ação: executar CI Windows no HEAD atual e corrigir eventuais erros.
+Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope explícito), cujo manifesto cria o alias de comando ffmpeg. O pacote Gyan.FFmpeg.Shared não é mais usado. A instalação segue via WinGet com validação do executável localizado.
