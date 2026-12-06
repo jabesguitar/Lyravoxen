@@ -159,3 +159,6 @@ O drift por grupo foi corrigido para tratar grupos previstos sem referência (ba
 
 ## CI #2128
 Drift por grupo validado no run `47694615848`: Build/Test passaram, app `16006233132`, ZIP `16006447318`; installer pendente na última consulta. #2135 valida batch runner com fingerprint exato de letra. 92/100.
+
+## CI #2135
+Run `47694689019` SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: Build/Test passaram com batch runner, manifesto offline, 3 casos/2 runs, hash áudio/letra e jitter; app `16006786222`, ZIP `16007190349`; installer em construção. Sem áudio real, 92/100.
