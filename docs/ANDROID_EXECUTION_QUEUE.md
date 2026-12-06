@@ -397,3 +397,13 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 - Branch feature/android-phonebox-location-invalid-uri-test, base PR93 branch feature/android-phonebox-storage-saf-isolated at SHA d29efccbcc5af310407d01984b093fa7e7660311, head f8b16f3852fdd870668404e453a3386888c97cdb.
 - Adiciona teste instrumentado negativo: SAF document URI (content://.../document/...) deve ser rejeitada quando o método exige tree URI; resultado PERMISSION_REVOKED; nenhuma referência inválida fica persistida; estado interno continua INTERNAL_ONLY.
 - Código de produção não foi alterado; teste ainda aguarda run/CI, XML e APK. Não atribuir crédito antes do gate integral.
+
+
+
+## RESULTADO AUDITADO — 06/12/2026 — PBOX-6J PR86 GREEN
+
+- PR86 PBOX-6J código validado no SHA fac86eaa1a49799f0b430a81597ad612f9cc1571; run 47602600876 (741) SUCCESS.
+- XMLs: 296 unitários em 52 suítes +106 instrumentados = **402/402**, zero failures/errors/skipped. Inclui os dois novos testes negativos de tipo de mensagem e maxBytes negativo.
+- APK artifact 15967194762; app-debug.apk 17.846.863 bytes; SHA-256 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
+- Documento PBOX_6J e PR86 atualizados; atualização posterior é documental, código validado não mudou. PR86 permanece draft; sender independente e transferência física ainda pendentes.
+- Este gate não altera automaticamente o global 62,25%, pois PBOX-6J não possui peso funcional pré-registrado no ledger oficial.
