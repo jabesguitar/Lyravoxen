@@ -156,3 +156,6 @@ Batch runner compara repetibilidade (sequência e jitter start/end/midpoint medi
 
 ## Correção mais recente do avaliador
 O drift por grupo foi corrigido para tratar grupos previstos sem referência (backing/ad-lib extra) sem KeyError. SHA `801853ab059d848566e6ed19fc91817964143f27`; CI #2128 / `47694615848` em andamento. 92/100 até áudio real.
+
+## CI #2128
+Drift por grupo validado no run `47694615848`: Build/Test passaram, app `16006233132`, ZIP `16006447318`; installer pendente na última consulta. #2135 valida batch runner com fingerprint exato de letra. 92/100.
