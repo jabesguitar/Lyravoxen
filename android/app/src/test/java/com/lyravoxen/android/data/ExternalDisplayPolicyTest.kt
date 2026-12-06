@@ -162,4 +162,21 @@ class ExternalDisplaySessionPolicyTest {
         assertNull(ExternalDisplaySessionPolicy.launchFailed(state, 31).pendingDisplayId)
     }
 
+    @Test fun explicitDismissalClearAllowsAUserInitiatedLaunchAgain() {
+        val dismissed = ExternalDisplaySessionPolicy.userDismiss(ExternalDisplaySessionState())
+        assertNull(ExternalDisplaySessionPolicy.requestLaunch(dismissed, 41).pendingDisplayId)
+
+        val cleared = ExternalDisplaySessionPolicy.clearDismissal(dismissed)
+        val launched = ExternalDisplaySessionPolicy.requestLaunch(cleared, 41)
+        assertEquals(41, launched.pendingDisplayId)
+        assertFalse(launched.userDismissed)
+    }
+
+    @Test fun duplicateOpenCallbackForSameDisplayIsIdempotent() {
+        val opened = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 42)
+        assertEquals(opened, ExternalDisplaySessionPolicy.activityOpened(opened, 42))
+        assertEquals(42, opened.activeDisplayId)
+        assertNull(opened.pendingDisplayId)
+    }
+
 }
