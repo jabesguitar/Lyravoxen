@@ -26,3 +26,11 @@ Base: ANDROID-INTEGRATION-6 hardened LAN + opt-in mTLS server.
 
 ## Isolated validation lane — 2026-12-06
 This storage/SAF UI slice is also being validated on a clean integration base at PR88 head `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`, branch `feature/android-phonebox-storage-saf-isolated`. The isolation intentionally excludes PR90/PR89 mTLS handshake work so the independent storage/location code can receive its own compile/unit/instrumentation/APK result. It does not replace or close stacked PR91; no code is discarded. Full mTLS transfer UI remains a separate integration gate.
+
+
+
+## CI evidence — 2026-12-06
+- PR93 code head d29efccbcc5af310407d01984b093fa7e7660311; run 47603017148 (workflow run 742): SUCCESS.
+- Audited XMLs: 315 unit tests across 54 suites +111 instrumented = **426/426**, zero failures/errors/skipped.
+- APK artifact 15967798099; internal app-debug.apk 17,879,640 bytes; SHA-256 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83.
+- This validates internal-volume snapshot/quota and the storage/SAF location UI on the CI emulator. Real SD/USB/document-provider compatibility and user-selected transfer execution remain separate physical acceptance items. PR93 remains draft and unmerged.
