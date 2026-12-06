@@ -2,11 +2,20 @@
 """Run the local WhisperX worker repeatedly for an authorized musical test manifest."""
 import argparse
 import csv
+import hashlib
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main():
@@ -98,6 +107,8 @@ def main():
                     "run": run_index,
                     "status": "ok",
                     "word_count": len(response.get("words", [])),
+                    "audio_sha256": sha256_file(audio),
+                    "audio_duration_seconds": response.get("duration_seconds"),
                     "resources": response.get("resources", {})
                 })
         summary = {
