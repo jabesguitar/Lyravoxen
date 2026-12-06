@@ -4314,3 +4314,42 @@ APKs foram extraídos dos ZIPs de artifact Actions e SHA-256 calculado sobre o a
 - PR48 #593 / APK artifact 15953583225: 17.830.480 bytes; SHA-256 `a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c`.
 - PR49 #594 / APK artifact 15953668732: 17.781.325 bytes; SHA-256 `be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61`.
 Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (343); PR49=216+102 (318); all zero failures/errors/skips. minSdk23/targetSdk35 from Android app Gradle file.
+
+## Retomada de execução PR50/PR61/PR62 — 05/12/2026 (BRT)
+
+### Gates PR45/48/49 com APK hash interno
+- PR45 #592: unit 216 + instrumented 102 = 318, zero falhas/erros/skips. APK 17,814,096 bytes; SHA-256 f696b53cadd07c9e84a69be125bfc0351df7dfcde9a29da9e56ba6498966e441.
+- PR48 #593: 230 +113 =343, zero falhas/erros/skips. APK 17,830,480 bytes; SHA-256 a107c88284893d9eb3377bba8cca4b7fc9eae949c5370364d8847139f3edb73c.
+- PR49 #594: 216 +102 =318, zero falhas/erros/skips. APK 17,781,325 bytes; SHA-256 be93e6b098f21936aa48dd1d008ee177245d03977e0e9ae39b40a1771c52ff61.
+- Esses digests foram calculados extraindo app-debug.apk de cada ZIP Actions. Não são os digests dos ZIPs.
+- minSdk23 e targetSdk35 conferidos no android/app/build.gradle.kts.
+
+### PR50 e runs corretivos
+- PR50 ainda aberta e não mesclada.
+- #595 / run47571288328 / SHA d320a8f... falhou com 1/102 instrumentados em ActivityScenario destruído. Nenhum APK foi produzido.
+- Correção do teste enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65 preservando assertions e capturando snapshot durante lifecycle ativo.
+- Run #612 / 47589321251: compilação success; instrumentação ainda em andamento na última leitura.
+- Atualizações documentais posteriores dispararam run #616 / 47589375093: compilação success; instrumentação ainda em andamento.
+- Ambos aguardam XML/artefatos/APK; não creditar como green.
+
+### PR61 — DEX-SHELL-3B-A
+- Branch feature/android-dex-shell3b-taskbar-focus; PR #61, open/draft/not merged.
+- Contrato + policy real em DesktopShellPolicy.kt: DesktopTaskbarState e DesktopTaskbarPolicy para allow-list, seleção, foco, expand/collapse, menu contextual e restauração após recreação.
+- 9 unit tests adicionados cobrindo estado inicial, rejeição de IDs não permitidos, seleção, foco/menu, recolhimento e restauração.
+- Integração começou em ExternalDesktopController.kt: seleção de workspace de um seletor comum através dos pontos de navegação do rail, shortcuts da barra inferior, painel externo e menu Iniciar; sincronização de snapshot externo; semantics de acessibilidade contentDescription e selected; alvo min 48dp; Enter/Numpad Enter/Space e botão secundário existentes.
+- Instrumented file DesktopTaskbarInstrumentedTest.kt adicionado com testes de semântica selected, clique e Enter; o teste não valida ainda navegação integrada no controller nem Tab focus traversal. A instrumentação Compose ainda precisa gate.
+- Commits importantes: e187262... / 3fd22a... (policy e unit tests); fac1200... (integração inicial); 202c482... (seleção uniforme); 1eccec... (semantics/touch target); atualizações posteriores documentadas pelo HEAD atual.
+- Ainda falta integração completa do focus state com callback onFocusChanged e context menu state centralizado; taskbar não concluída.
+
+### PR62 — PBOX-6C-B endpoint audit
+- Branch feature/android-phonebox-pbox6b-endpoint-audit; PR #62 aberta/draft/not merged.
+- Requests service via CloudRequestsClient: HTTPS-only, bearer token em Authorization header, timeout 6/12s.
+- RemoteControlClient legado ainda aceita HTTP e HTTPS, passa PIN pela query GET /api e não configura rejeição de redirect explícita.
+- AndroidManifest tem usesCleartextTraffic=true global, uma ocorrência.
+- Não abrir listener nem ativar transporte LAN; não alterar Windows; planejar versão de protocolo/segurança compatível antes de restringir cleartext.
+- PR #62 doc commit inicial 94a6959... e atualização dccda4f...
+
+### Métrica e próximos
+- Global Android permanece último percentual aprovado 62,25%. DeX segue NÃO CLASSIFICADO até matriz de 100 pontos ser aprovada. Não atribuir % a documentação, número de PR ou testes.
+- Meta do usuário é >=90% preparado até meia-noite BRT; isso não permite declarar 90% funcional sem métricas aprovadas.
+- Próximo: verificar #612/#616, inspecionar logs/XML e APK; depois PR61 CI; integrar focus callback sem regressão; abrir lote Multi-display 4A após inspecionar ExternalDesktopController lifecycle; PhoneBox mantém gate seguro.
