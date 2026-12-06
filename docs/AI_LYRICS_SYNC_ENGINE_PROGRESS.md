@@ -769,3 +769,17 @@ Foi criado um backend opcional e isolado para alinhamento forçado em áudio loc
 Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1809 (47686919441) concluiu com success, incluindo Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads; validou também o cancelamento do worker ao fechar o app ou abandonar a tarefa. O run #1806 passou Build e Test cue timeline, mas o #1809 é a validação completa mais recente desse protótipo.
 
 **Sem aumento de percentual neste lote.** Ainda não houve execução com Python/WhisperX instalado e gravação real de canto pt-BR. A existência do adaptador e testes de protocolo não prova precisão musical; o pacote Sung-word alignment permanece 11/19 até validação acústica real.
+
+
+## Lote 29 — identidade exata de origem YouTube (2026-12-06)
+
+Foi criado um caminho separado de identidade para perfis de sincronização quando o vídeo YouTube não possui arquivo local:
+- SyncProfile grava SourceVideoId e SourceDurationSeconds.
+- Aprovação exige o mesmo ID YouTube, duração dentro de 0,5 segundo, composition key exata, lyrics revision exata, confiança lexical média >=90%, cada palavra >=82%, timeline válida e confirmação explícita do operador.
+- O caminho YouTube só aceita perfis sem ArrangementFingerprint local; o caminho SHA-256 local continua sendo autoridade para arquivos locais.
+- Reutilização automática só ocorre para o mesmo ID, mesma duração e mesma revisão da letra; não usa título, artista, semelhança de arranjo ou outro ID.
+- O ID é identificador estável de origem, não hash criptográfico do áudio; alteração do conteúdo sob o mesmo ID e mesma duração não é detectada.
+
+Testes cobrem ID diferente, duração diferente, revisão diferente, lookup exato e bloqueio de aplicação em outro ID. CI #1821 (47687330074) passou Restore, Build e Test cue timeline; ZIP/installer ainda estava em execução na última consulta. Runs #1816 e #1818 também passaram Build/Test para a integração.
+
+O pacote Safe Validated profile application passa a 9/9. Total ponderado: **89/100**, restam **11 pontos**.
