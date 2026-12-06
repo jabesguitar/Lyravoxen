@@ -174,10 +174,11 @@ internal sealed class AiPreparationCoordinator
                 ? Array.Empty<SyncProfile>()
                 : await SyncProfileStore.FindCandidatesAsync(directory, compositionKey, cancellationToken)
                     .ConfigureAwait(false);
-            var arrangementCandidates = string.IsNullOrWhiteSpace(video.ArrangementHash)
+            var arrangementCandidates = string.IsNullOrWhiteSpace(video.ArrangementFeatures)
                 ? Array.Empty<SyncProfile>()
                 : candidates.Where(profile =>
-                    string.Equals(profile.ArrangementSignature, video.ArrangementHash, StringComparison.Ordinal) &&
+                    LocalAudioFingerprintService.CompareArrangementFeatures(
+                        profile.ArrangementSignature, video.ArrangementFeatures) >= 0.82 &&
                     !string.Equals(profile.ArrangementFingerprint, fingerprint, StringComparison.Ordinal))
                     .ToArray();
             var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(video.FullLyrics);
@@ -198,7 +199,7 @@ internal sealed class AiPreparationCoordinator
                         : candidates.Count == 0 ? "Nenhum perfil local exato encontrado." : "Há perfis candidatos, mas nenhum corresponde exatamente ao áudio e à letra."
                     : "Perfil Validated exato encontrado para o áudio local.",
                 priority);
-            return new LocalAudioPreparationResult(fingerprint, video.ArrangementHash, compositionKey, lyricsRevision, candidates, arrangementCandidates, exact);
+            return new LocalAudioPreparationResult(fingerprint, video.ArrangementFeatures, compositionKey, lyricsRevision, candidates, arrangementCandidates, exact);
         }
         catch (Exception ex)
         {
@@ -410,6 +411,7 @@ internal sealed class AiPreparationCoordinator
                 IsOffline = video.IsOffline, LocalPath = video.LocalPath, Format = video.Format,
                 AudioContentHash = video.AudioContentHash,
                 ArrangementHash = video.ArrangementHash,
+                ArrangementFeatures = video.ArrangementFeatures,
                 AudioContentHashFileLength = video.AudioContentHashFileLength,
                 AudioContentHashLastWriteUtcTicks = video.AudioContentHashLastWriteUtcTicks,
                 FullLyrics = video.FullLyrics,
