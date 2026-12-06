@@ -15,9 +15,15 @@ public sealed record WhisperXAlignmentSettings
 }
 
 /// <summary>Result from the optional WhisperX aligner. LexicalCoverage is not acoustic confidence.</summary>
+public sealed record WhisperXAlignmentResources(
+    double? CpuPercent, double? RamMb, double? ElapsedSeconds);
+
 public sealed record WhisperXAlignmentResult(
     string Engine, string LanguageCode, double DurationSeconds,
-    double LexicalCoverage, IReadOnlyList<WordCue> Words);
+    double LexicalCoverage, IReadOnlyList<WordCue> Words)
+{
+    public WhisperXAlignmentResources? Resources { get; init; }
+}
 
 /// <summary>
 /// Runs an explicitly configured Python/WhisperX worker without network access.
@@ -148,6 +154,18 @@ public static class WhisperXForcedAlignmentClient
         var duration = root.TryGetProperty("duration_seconds", out var durationValue) ? durationValue.GetDouble() : 0;
         if (engine.Length == 0 || language != "pt" || !double.IsFinite(duration) || duration <= 0)
             throw new InvalidDataException("Metadados de alinhamento WhisperX inválidos.");
+
+        WhisperXAlignmentResources? resources = null;
+        if (root.TryGetProperty("resources", out var resourcesValue))
+        {
+            if (resourcesValue.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Métricas de recursos WhisperX inválidas.");
+            resources = new WhisperXAlignmentResources(
+                ReadOptionalNonNegativeResource(resourcesValue, "cpu_percent"),
+                ReadOptionalNonNegativeResource(resourcesValue, "ram_mb"),
+                ReadOptionalNonNegativeResource(resourcesValue, "elapsed_seconds"));
+        }
+
         if (!root.TryGetProperty("words", out var wordsValue) || wordsValue.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("O worker não retornou a lista de palavras.");
 
@@ -192,7 +210,20 @@ public static class WhisperXForcedAlignmentClient
 
         if (!WordCueTimelineValidator.IsValid(cues))
             throw new InvalidDataException("A timeline WhisperX foi rejeitada por ordem, duração ou sobreposição.");
-        return new WhisperXAlignmentResult(engine, language, duration, lexicalCoverage, cues);
+        return new WhisperXAlignmentResult(engine, language, duration, lexicalCoverage, cues)
+        {
+            Resources = resources
+        };
+    }
+
+    private static double? ReadOptionalNonNegativeResource(JsonElement resources, string name)
+    {
+        if (!resources.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetDouble(out var number) ||
+            !double.IsFinite(number) || number < 0)
+            throw new InvalidDataException($"Métrica WhisperX inválida: {name}.");
+        return number;
     }
 
     private static double CalculateSequenceSimilarity(IReadOnlyList<string> reference, IReadOnlyList<string> aligned)
