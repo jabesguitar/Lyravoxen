@@ -193,7 +193,7 @@ internal sealed class AiPreparationCoordinator
             PublishStatus(identity, AiPreparationMode.Offline,
                 exact is null ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
                 exact is null
-                    ? arrangementCandidates.Count > 0
+                    ? arrangementCandidates.Length > 0
                         ? $"{arrangementCandidates.Count} perfil(is) de arranjo semelhante encontrados; exigem revisão manual."
                         : candidates.Count == 0 ? "Nenhum perfil local exato encontrado." : "Há perfis candidatos, mas nenhum corresponde exatamente ao áudio e à letra."
                     : "Perfil Validated exato encontrado para o áudio local.",
