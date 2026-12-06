@@ -30,6 +30,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCuePlaybackClock.cs" Link="WordCuePlaybackClock.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Integration/HolyricsWordSlideBuilder.cs" Link="HolyricsWordSlideBuilder.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
+    <Content Include="../../tools/whisperx-aligner/evaluate_alignment.py" Link="tools/whisperx-aligner/evaluate_alignment.py" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/Lyravoxen.Desktop/Models/SyncProfile.cs" Link="SyncProfile.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/SyncProfileStore.cs" Link="SyncProfileStore.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/TrackTitleParser.cs" Link="TrackTitleParser.cs" />
