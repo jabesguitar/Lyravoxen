@@ -1469,3 +1469,37 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 2. Se PR128 passar, sender/receiver E2E com mTLS real fica validado na stack #89; depois ligar SAF source stager PR96 ao sender sem mutar o original.
 3. Se PR127 passar, pareamento público PBOX1 fica ligado ao pinning real do listener/connector; próxima etapa é UI de destino/consentimento/transferência e listener one-shot com controle explícito.
 4. Revalidar PR95/96 stacks atuais e PR122 internal receive; atualizar docs, métrica e retomada após cada gate.
+
+
+## CHECKPOINT — 06/12/2026 — API23 aprovado; stacks mTLS/paired-peer corrigidos e novos gates abertos
+
+### API 23 — aprovado em Android 6 AOSP x86
+- PR #124 run `47657031168` SUCCESS; artifact de XML `15990608792`: 302 unit +6 instrumented = **308/308**, zero failures/errors/skipped.
+- Seis instrumentados: AndroidKeyStore identity generation/reuse/non-exportable key; exact pin accept/reject; pinned issuer advertisement; malformed alias/missing pin rejection; full pinned mTLS + SAF receive; explicit consent before listener socket.
+- Workflow dedicado de compatibilidade não monta APK; normal workflow é o gate de APK. TCG fallback `ANDROID_I_WANT_MY_TCG=yes` resolveu o boot. Isto comprova API23 emulator compatibility, não hardware OEM.
+
+### Diagnóstico das validações intermediárias e correções de stack
+- PR #123 run `47656954149` e PR #128 run `47657684982` falharam apenas na compilação AndroidTest: um teste de consentimento ainda chamava server factory antigo sem o DER do certificado cliente. Corrigido criando identidade cliente de teste e passando fingerprint + DER.
+- PR #132: https://github.com/jabesguitar/Lyravoxen/pull/132; branch `feature/android-phonebox-pbox6m-sender-full-stack-validation`; head `4298a2aaca7bcb8f15c9865d15bfe9fdbcff1039`; run `47658482239` IN_PROGRESS. Inclui sender→receiver mTLS E2E, receipt positiva/negativa, source preservation e identidade atual PR89.
+- PR #127 run `47657585860` e PR #129 run `47657961208` falharam compilação porque foram iniciados antes do retarget para PR117 e não encontravam `PhoneBoxPeerIdentityStore`, `PhoneBoxPeerIdentityBundle` e `PhoneBoxInternalStorageCatalog`. PR #125/#127/#129 agora apontam para PR117 base.
+- PR #131: https://github.com/jabesguitar/Lyravoxen/pull/131; head `223dee2248863b2dd595cc9094e696c8ce5ff67e`; adiciona round-trip DER e valida paired TLS factory; aguardar CI exata.
+- PR #129 adiciona `PhoneBoxPairedPeerTlsFactory`: cria connector cliente e servidor one-shot apenas a partir de peers confirmados no `PhoneBoxPeerIdentityStore`; fingerprint não pareado é rejeitado antes de rede; server passa DER armazenado para issuer selection. A PR #131 é o gate de validação correto sobre PR117.
+
+### PBOX-6N source staging — stack mTLS atualizado
+- PR #126 run `47657150252` falhou no E2E mTLS herdado porque a stack ainda usava implementação antiga; não era falha de stream-close. PR #96 foi retargeted diretamente ao PR89 e recebeu o identity provider atual + chamada de server factory com certificado DER.
+- PR #133: https://github.com/jabesguitar/Lyravoxen/pull/133; head `4cbec26a7cb2736f959508439b933608e0fff98c`; inclui teste de stream close em sucesso/cancelamento/read-failure, limpeza de .part/.ready e remoção da cópia privada no close; CI exata pendente.
+
+### Estado de runs novos
+- #47658482239 (PR132) IN_PROGRESS.
+- PR131 e PR133: PRs abertas para exact-head validation; aguardar seus runs.
+- PR124 #47657031168 SUCCESS e XML auditado.
+
+### Métrica e integridade
+- Global oficial continua **62,25%**. Novas trilhas #89, #92, #114–#133 ainda não têm peso funcional adicional pré-registrado no ledger. Não creditar percentuais por CI/APK/contagem de testes; gap até 90% permanece 27,75 p.p.
+- PRs permanecem draft, sem merge automático. `main` e Windows/PC intactos. MinSdk 23 e Android-only preservados. Sem root/Shizuku/API paga; sem trust-all, cleartext ou downgrade.
+
+### Próximas ações
+1. Auditar #47658482239 e novos runs PR131/133; extrair XMLs, somar unit/instrumented sem dupla contagem, verificar APK/hash.
+2. Corrigir quaisquer chamadas de TLS API herdadas antes de executar runtime tests; base de mTLS deve ser sempre PR89 atual.
+3. Integrar paired TLS factory com UI de transferência/listener one-shot, exigindo peer confirmado, fingerprint verificado e consentimento explícito.
+4. Fechar sender→receiver E2E e SAF source staging; depois ligar o fluxo no browser PhoneBox interno e validar no emulador API23 e API35.
