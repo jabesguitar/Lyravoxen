@@ -33,7 +33,6 @@ public sealed record WhisperXAlignmentResult(
 public static class WhisperXForcedAlignmentClient
 {
     private const int ProtocolVersion = 1;
-    private const string SettingsFileName = "whisperx-alignment.json";
     private const string ExpectedAlignmentModel = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese";
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
