@@ -652,23 +652,30 @@ internal fun DesktopWorkspace(
                     DesktopRailItem(
                         "⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo",
                         accent, primary, muted,
-                        onClick = { selectTaskbarSection("Ao vivo") }
+                        onClick = { selectTaskbarSection("Ao vivo") },
+                        onFocusChanged = { focused ->
+                            taskbarState = DesktopTaskbarPolicy.focus(taskbarState, if (focused) "Ao vivo" else null) ?: taskbarState
+                        },
+                        onContextMenu = {
+                            taskbarState = DesktopTaskbarPolicy.openContextMenu(taskbarState, "Ao vivo") ?: taskbarState
+                        }
                     )
-                    if (showAppLauncher) {
-                        DesktopRailItem(
-                            "▦", "Apps", showInstalledApps, accent, primary, muted,
-                            onClick = {
-                                showInstalledApps = true
-                                showStartMenu = false
-                                onRequestApps()
-                            }
-                        )
+                    if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
+                        showInstalledApps = true
+                        showStartMenu = false
+                        onRequestApps()
                     }
                     sections.forEach { (section, glyph, label) ->
                         DesktopRailItem(
                             glyph, label, !showInstalledApps && activeTaskbarSection == section,
                             accent, primary, muted,
-                            onClick = { selectTaskbarSection(section) }
+                            onClick = { selectTaskbarSection(section) },
+                            onFocusChanged = { focused ->
+                                taskbarState = DesktopTaskbarPolicy.focus(taskbarState, if (focused) section else null) ?: taskbarState
+                            },
+                            onContextMenu = {
+                                taskbarState = DesktopTaskbarPolicy.openContextMenu(taskbarState, section) ?: taskbarState
+                            }
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -1240,7 +1247,9 @@ private fun DesktopRailItem(
     accent: Color,
     primary: Color,
     muted: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit = {},
+    onContextMenu: () -> Unit = {}
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
@@ -1260,7 +1269,7 @@ private fun DesktopRailItem(
                     this.selected = selected
                 }
                 .testTag("desktop-rail-$label")
-                .onFocusChanged { focused = it.isFocused }
+                .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
                 .onPreviewKeyEvent { event ->
@@ -1273,7 +1282,7 @@ private fun DesktopRailItem(
                 }
                 .focusable()
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-                .onDesktopSecondaryClick { contextMenuOpen = true }
+                .onDesktopSecondaryClick { contextMenuOpen = true; onContextMenu() }
         ) {
             Column(
                 Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
