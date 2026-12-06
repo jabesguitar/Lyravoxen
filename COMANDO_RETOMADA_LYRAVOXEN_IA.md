@@ -150,3 +150,6 @@ As falhas #2080 e #2083 eram fixtures de teste desatualizadas (manifesto obrigat
 
 ## CI #2084 — sucesso completo
 Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc` completed/success, incluindo installer. Artefatos app `16005853467`, ZIP `16005874832`, installer `16006615593`. Gate offline/batch testado com fixtures sintéticas, não com áudio real. 92/100.
+
+## Lotes 53–54
+Batch runner compara repetibilidade (sequência e jitter start/end/midpoint mediana/P95/máximo). Avaliador calcula drift assinado ms/min global e por grupo. CI #2107 `47694372578` passou Build/Test; pacote em andamento. Próximo CI valida drift. 92/100 sem áudio real.
