@@ -142,4 +142,24 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(second, ExternalDisplaySessionPolicy.launchFailed(second, 7))
         assertNull(ExternalDisplaySessionPolicy.launchFailed(first, 7).pendingDisplayId)
     }
+
+    @Test fun closeRequestDisablesFrameLeaseWithoutPrematurelyReleasingDisplayOwnership() {
+        val active = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 21),
+            21,
+            true
+        )
+        val requested = ExternalDisplaySessionPolicy.requestClose(active)
+        assertEquals(21, requested.activeDisplayId)
+        assertNull(requested.pendingDisplayId)
+        assertFalse(requested.frameMonitoringActive)
+        assertEquals(requested, ExternalDisplaySessionPolicy.requestClose(requested))
+    }
+
+    @Test fun staleLaunchFailureCannotClearDifferentPendingDisplay() {
+        val state = ExternalDisplaySessionState(pendingDisplayId = 31)
+        assertEquals(state, ExternalDisplaySessionPolicy.launchFailed(state, 32))
+        assertNull(ExternalDisplaySessionPolicy.launchFailed(state, 31).pendingDisplayId)
+    }
+
 }
