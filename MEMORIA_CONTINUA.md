@@ -201,3 +201,10 @@ Run `47694024147`, SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/suc
 - CI #2107 / Run `47694372578`: Build e Test cue timeline passaram; ZIP estava sendo gerado na última leitura.
 - A métrica de drift foi adicionada depois do run #2107 e aguarda a execução CI subsequente; consultar a lista atual de Actions para o ID e resultado exatos.
 - Repetibilidade não é precisão. Sem gravações autorizadas/referência independente, os 6 pontos musicais continuam pendentes; total 92/100.
+
+## Correção de grupos sem pareamentos no drift — CI #2110–#2128
+
+- CI #2110–#2115 falharam após adicionar drift por grupo: um grupo presente somente na previsão (backing vocal extra) não tinha as chaves `reference_midpoints` e `signed_midpoint` no dicionário padrão, gerando KeyError.
+- Corrigido em `801853ab059d848566e6ed19fc91817964143f27`: grupos sem palavras pareadas agora recebem arrays vazios e métricas null, mantendo extras visíveis sem interromper o relatório.
+- O cenário de regressão é o teste do refrão repetido com backing-only group; CI #2128 / Run `47694615848` valida a correção, ainda em preparação/checkout na última leitura.
+- Nenhuma gravação real processada; 92/100.
