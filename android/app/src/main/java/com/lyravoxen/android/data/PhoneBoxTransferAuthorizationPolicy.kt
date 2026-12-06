@@ -72,7 +72,7 @@ internal object PhoneBoxTransferAuthorizationPolicy {
 
         if (PhoneBoxTransferIntegrityVerifier.stagingName(request.finalName, request.transferId) == null ||
             request.mimeType.isBlank() ||
-            request.mimeType.any { it == '\\r' || it == '\\n' }
+            request.mimeType.any { it == '\r' || it == '\n' }
         ) return reject(PhoneBoxTransferRejection.INVALID_FILE_METADATA)
 
         if (request.expectedBytes < 0L || request.maxBytes < 0L ||
