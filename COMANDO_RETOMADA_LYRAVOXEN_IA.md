@@ -191,3 +191,4 @@ Próxima ação: confirmar CI terminal do HEAD mais recente, corrigir qualquer f
 ## Estado CI do setup automático
 
 CI #2180 / Run 47695991895 passou parser PowerShell e Restore, mas falhou no Build por ambiguidade de MessageBox/ProgressBar WPF versus WinForms. Corrigido no SHA 35bcd4ee391c13d6d217a6b673e673911b26459e. Commits seguintes adicionaram handoff de FFmpeg e ainda precisam de build. O HEAD atual não possui CI verde confirmado. Ambiente atual sem dotnet; retomar pela verificação do CI Windows e não declarar o instalável/portable concluído até todos os jobs passarem.
+Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope explícito), cujo manifesto cria o alias de comando ffmpeg. O pacote Gyan.FFmpeg.Shared não é mais usado. A instalação segue via WinGet com validação do executável localizado.
