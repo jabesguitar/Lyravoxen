@@ -45,6 +45,20 @@ sealed class PhoneBoxStagingOutcome {
 internal class PhoneBoxSafStagingExporter(
     private val provider: PhoneBoxDocumentProvider
 ) {
+
+    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
+        val request = grant.request
+        return begin(
+            request.destinationTreeUri,
+            request.finalName,
+            request.transferId,
+            request.mimeType,
+            request.expectedBytes,
+            request.expectedSha256,
+            request.maxBytes
+        )
+    }
+
     fun begin(
         parentTreeUri: String,
         finalName: String,
