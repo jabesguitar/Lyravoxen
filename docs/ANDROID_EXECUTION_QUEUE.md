@@ -637,3 +637,35 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 - A ocorrência foi corrigida imediatamente com commits de remoção em main: 536224003c9f70b66bf1909c2b7ccd0a4eed0545 e 388e671af1b572e1f4af122f5da0f7c4a4a6efd7.
 - Verificação posterior no ref main confirmou que ambos os caminhos estão ausentes. Nenhum arquivo de código existente foi editado; contudo, a história de main contém os commits de criação e remoção. Não fazer reset/force-push nem novas alterações em main; manter apenas a árvore restaurada.
 - Os arquivos corretos foram então incluídos na branch feature/android-phonebox-pbox6p-pairing-ui-tests por update_file em arquivos existentes. PR103 head final no checkpoint: d579b3ceb7c3bda38aa66d00f2f3933888a3d318.
+
+
+## ATUALIZAÇÃO DE EXECUÇÃO — 06/12/2026 — PR100 verde; diagnóstico TLS raw; UI PBOX1 instrumentada
+
+### PR100 PBOX-6P isolada — gate integral aprovado
+- Head validado 9cd154ac1c49377c0ba9e0873e04903873171a1b; run 47607501334 SUCCESS.
+- XML artifact 15970670820: 318 unit +113 instrumented =431/431, zero failures/errors/skipped.
+- APK artifact 15970351435; app-debug.apk 17.879.643 bytes; SHA-256 d3d1db551c0b0ddf08cba0b001729ff6689906710f34b6c620816169fc05e8fd.
+- Valida independentemente PBOX1 public cert bundle + peer store, sem herdar falha mTLS. Não valida handshake, QR pairing ou transferência. PR100 draft, sem merge.
+
+### PR101 mTLS raw socket — falha reproduzida nos dois protocolos
+- Head inicial 3617f481de32a2ecbc2c5eb08aed57f1689f9abe; run 47607594021 FAILURE na instrumentação; compile e unitários passaram.
+- XML artifact 15970725733: 315/315 unit +111/113 instrumented; duas falhas, ambas nos novos testes raw TLS 1.2 e TLS 1.3; ambas SSLHandshakeException connection closed/EOF. APK skipped.
+- Trace de ambos: server-trust-accepted-issuers:1; server alias EC selecionado; cadeia recuperada; nenhum callback client-choose-client ou client-trust-server-ok antes de EOF. O defeito aparece mesmo sem PhoneBox listener/connector wrappers, então não atribuir apenas à camada de transporte.
+- Follow-up commit 44bf2b085a221e0d1ffb4629d3717ae82f93d3aa: adiciona captura da exceção do lado servidor, metadados não secretos do certificado (issuer/subject/key usage/EKU/assinatura) e probes de assinatura ECDSA AndroidKeyStore para ambas as identidades. Não altera produção nem relaxa TLS.
+- Novo run 47608452159 no follow-up: IN_PROGRESS na última consulta. Acompanhar e usar o stack trace server-side e probes para isolar causa.
+
+### PR102/103 — interface de pareamento e teste UI
+- PR102 head eccc633d2feea3a335387abd828ac50af9ed10c5, run 47607814998: compilação Kotlin/main SUCCESS; instrumentação ainda IN_PROGRESS na última consulta.
+- PR103 head d579b3ceb7c3bda38aa66d00f2f3933888a3d318, run 47608166333: compilação Kotlin/main SUCCESS; instrumentação ainda IN_PROGRESS.
+- PR103 adiciona Compose test ao arquivo de testes existente; verifica que peer não é salvo antes da confirmação do fingerprint, é persistido depois, e continua salvo até confirmação explícita de remoção. Tags estáveis permitem teste determinístico. PRs draft; sem merge.
+
+### DeX-MULTI-4A
+- PR63 adicionou teste de reuso do mesmo display ID, garantindo que close request antigo e frame lease não contaminem a nova sessão. Commit a408d201fbd68cb9d4e676ad427871e0d1cd4d60.
+- Nenhum run CI apareceu para o commit na consulta; não creditar até pipeline exato. PR63 continua draft.
+
+### Integridade de main — transparência
+- Duas chamadas create_file sem branch causaram criação temporária de dois arquivos novos em main durante a montagem da PR103. Foram removidos imediatamente pelos commits 536224003c9f70b66bf1909c2b7ccd0a4eed0545 e 388e671af1b572e1f4af122f5da0f7c4a4a6efd7; a verificação confirmou os dois caminhos ausentes em main. Nenhum arquivo preexistente foi editado. A árvore atual foi restaurada, mas o histórico registra os commits de criação/remoção. Não resetar nem reescrever main; evitar novas operações na branch principal. Os arquivos corretos estão em PR103 por update_file na branch.
+
+### Métrica
+- Global oficial permanece 62,25%. PR100 agora tem gate completo técnico, mas não foi identificado peso funcional pré-registrado para PBOX-6P no ledger; não creditar automaticamente. A meta 90% continua pendente, diferença 27,75 p.p.
+- Próximos passos: terminar PR101 diagnóstico; concluir PR102/103 UI pairing; integrar peer store ao listener somente depois de mTLS aprovado; completar fluxo de recepção e file browser/retention do PhoneBox Lite; homologar hardware e SAF real.
