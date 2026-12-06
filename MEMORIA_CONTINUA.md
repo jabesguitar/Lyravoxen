@@ -104,3 +104,10 @@ Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco q
 - Build Windows e Test cue timeline passaram; o teste integrado cobre CLI avaliador e payloads inválidos sintéticos.
 - ZIP portátil e upload do executável x64 concluídos; artifact IDs `16005410631` (app) e `16004816769` (ZIP). Inno Setup passou; confirmar o instalador final no run.
 - Não representa teste de WhisperX com áudio real. Percentual oficial continua 92/100.
+
+## CI terminal #1919 confirmado
+
+- Run `47690435999` / #1919 / SHA `5385db378c033bd4ca79472ead1b321d9576ed20`: completed/success em todas as etapas, incluindo installer upload.
+- Artifacts: Windows x64 ID `16005410631`, portable ZIP ID `16004816769`, installer ID `16004882335`.
+- Hashes: app `5c37fb9e2e7b07f3adfdeb73a3e6e969b7b6274412d761d818c9eb6d0989b174`; ZIP `75b7f6ca7e70cfb739b75ae16c369ca5af351805f8b3bdcf59710d3671c8b9f5`; installer `30f0d82de48987e7164547a41428797a5e6287d9e3e7f13fb62a94e17d0cc5b5`.
+- Não representa validação musical: sem execução real WhisperX / gravações. Mantém 92/100.
