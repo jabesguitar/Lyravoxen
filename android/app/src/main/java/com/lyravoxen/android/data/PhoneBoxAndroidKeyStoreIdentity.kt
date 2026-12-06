@@ -28,9 +28,10 @@ internal data class PhoneBoxDeviceIdentity(
 internal class PhoneBoxAndroidKeyStoreIdentityProvider {
     fun loadOrCreateIdentity(alias: String = DEFAULT_ALIAS): PhoneBoxDeviceIdentity {
         requireValidAlias(alias)
-        val keyStore = loadKeyStore()
-        if (!keyStore.containsAlias(alias)) generateIdentity(alias)
+        val initialStore = loadKeyStore()
+        if (!initialStore.containsAlias(alias)) generateIdentity(alias)
 
+        val keyStore = loadKeyStore()
         check(keyStore.isKeyEntry(alias)) { "PhoneBox client identity key entry is unavailable" }
         val certificate = keyStore.getCertificate(alias) as? X509Certificate
             ?: throw IllegalStateException("PhoneBox client certificate is unavailable")
