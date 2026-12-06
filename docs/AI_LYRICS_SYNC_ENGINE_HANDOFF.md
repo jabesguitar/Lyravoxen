@@ -312,3 +312,11 @@ Diretrizes futuras solicitadas — independência do Holyrics/Rolyrics (não imp
 Estes itens são requisitos/propostas de roadmap, não funcionalidades implementadas nem aprovadas tecnicamente em detalhe. A frente atual continua focada em estabilizar e concluir a IA de sincronização.
 
 Progresso da IA: **87/100**, fonte única `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`; sem aumento até novo item funcional com validação CI. Não confundir com percentual do aplicativo completo.
+
+
+## Requisito de idioma e roadmap futuro — consolidado
+
+Idioma principal de letras: Português brasileiro (`pt-BR`), preservando originais, metadados e sincronismo; seleção manual quando houver variantes e nenhum uso de tradução automática não identificada.
+
+Independência Holyrics/Rolyrics a mapear e evoluir por módulos: projeção e controle remoto; catálogo próprio de letras; Bíblia modular e offline (incluir apenas versões com direito/licença verificados); Utilitários para imagens, vídeos, slides e sorteio; Temas com fundos próprios para letras/Bíblia/sorteio, imagens e animações; importação/exportação segura entre celular e computador; depósito próprio de letras e proveniência para alimentar a IA. Selecionar tecnologias depois de pesquisa de repositórios, qualidade, atividade, compatibilidade, licença, custo zero e desempenho CPU-first. Requisitos futuros, não entregues neste lote.
+
