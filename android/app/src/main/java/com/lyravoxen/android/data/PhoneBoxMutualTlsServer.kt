@@ -50,7 +50,8 @@ internal class PhoneBoxMutualTlsServer(
     private val socketFactory: SSLServerSocketFactory,
     private val acceptTimeoutMs: Int = 15_000,
     private val handshakeTimeoutMs: Int = 10_000,
-    private val transferReadTimeoutMs: Int = 30_000
+    private val transferReadTimeoutMs: Int = 30_000,
+    private val diagnostics: ((String) -> Unit)? = null
 ) {
     private val activeServer = AtomicReference<SSLServerSocket?>(null)
     private val activePeer = AtomicReference<SSLSocket?>(null)
@@ -98,6 +99,7 @@ internal class PhoneBoxMutualTlsServer(
             server.enabledProtocols = PhoneBoxTlsPolicy.requireEnabledProtocols(
                 server.supportedProtocols.toList()
             ).toTypedArray()
+            diagnostics?.invoke("server-listener-configured:protocols=${server.enabledProtocols.joinToString(",")}:needClientAuth=${server.needClientAuth}:cipherCount=${server.enabledCipherSuites.size}")
             server.soTimeout = acceptTimeoutMs
             server.bind(
                 InetSocketAddress(privateIpv4Address(endpoint.host), endpoint.port),
@@ -108,11 +110,14 @@ internal class PhoneBoxMutualTlsServer(
                 ?: throw IllegalStateException("TLS provider accepted a non-SSL socket")
             val acceptedSocket = accepted ?: throw IllegalStateException("Accepted TLS socket is unavailable")
             check(activePeer.compareAndSet(null, acceptedSocket)) { "A PhoneBox peer session is already active" }
+            diagnostics?.invoke("server-tcp-peer-accepted:${acceptedSocket.inetAddress.hostAddress}")
             acceptedSocket.useClientMode = false
             acceptedSocket.needClientAuth = true
             acceptedSocket.enabledProtocols = server.enabledProtocols
             acceptedSocket.soTimeout = handshakeTimeoutMs
+            diagnostics?.invoke("server-handshake-start:protocols=${acceptedSocket.enabledProtocols.joinToString(",")}:needClientAuth=${acceptedSocket.needClientAuth}")
             acceptedSocket.startHandshake()
+            diagnostics?.invoke("server-handshake-complete:${acceptedSocket.session.protocol}")
 
             val session = acceptedSocket.session
             check(session.protocol in server.enabledProtocols) { "Negotiated protocol is not TLS 1.2 or TLS 1.3" }
@@ -135,6 +140,10 @@ internal class PhoneBoxMutualTlsServer(
             accepted = null
             return result
         } catch (error: SocketTimeoutException) {
+            diagnostics?.invoke("server-handshake-timeout:${error.message?.take(180)}")
+            throw error
+        } catch (error: Exception) {
+            diagnostics?.invoke("server-handshake-error:${error.javaClass.simpleName}:${error.message?.take(180)}")
             throw error
         } finally {
             accepted?.let {
