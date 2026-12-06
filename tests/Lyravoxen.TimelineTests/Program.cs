@@ -7,6 +7,37 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
+var schedulerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var releaseSchedulerBlock = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
+var scheduledOrder = new List<string>();
+var schedulerOrderGate = new object();
+var scheduler = new AiPreparationCoordinator(1, async (videoId, _) =>
+{
+    if (videoId == "blocker")
+    {
+        schedulerStarted.TrySetResult();
+        return await releaseSchedulerBlock.Task;
+    }
+    lock (schedulerOrderGate) scheduledOrder.Add(videoId);
+    return new LyricsPreview { Availability = LyricsAvailability.NotFound };
+});
+var noLibrary = Array.Empty<LibraryFolder>();
+var blockerTask = scheduler.PrepareLyricsAsync("blocker", noLibrary, AiPreparationPriority.Background);
+await schedulerStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+var lowPriorityTask = scheduler.PrepareLyricsAsync("low", noLibrary, AiPreparationPriority.Background);
+var requestPriorityTask = scheduler.PrepareLyricsAsync("request", noLibrary, AiPreparationPriority.Request);
+var nextPriorityTask = scheduler.PrepareLyricsAsync("next", noLibrary, AiPreparationPriority.NextTrack);
+var currentPriorityTask = scheduler.PrepareLyricsAsync("current", noLibrary, AiPreparationPriority.CurrentPlayback);
+var promotedTaskA = scheduler.PrepareLyricsAsync("promoted", noLibrary, AiPreparationPriority.Background);
+var promotedTaskB = scheduler.PrepareLyricsAsync("promoted", noLibrary, AiPreparationPriority.CurrentPlayback);
+releaseSchedulerBlock.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+await Task.WhenAll(blockerTask, lowPriorityTask, requestPriorityTask, nextPriorityTask, currentPriorityTask, promotedTaskA, promotedTaskB)
+    .WaitAsync(TimeSpan.FromSeconds(5));
+Check(scheduledOrder.SequenceEqual(new[] { "current", "promoted", "next", "request", "low" }),
+    "scheduler orders current track, promoted next track, next, requests and background work");
+Check(ReferenceEquals(await promotedTaskA, await promotedTaskB),
+    "duplicate candidate joins the same in-flight preparation result");
+
 var normalized = CueTimeline.Normalize(new[]
 {
     new LyricCue { Seconds = 12, Text = "segunda" },
