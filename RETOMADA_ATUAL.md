@@ -62,3 +62,10 @@ Escopo: Windows Desktop do motor IA de sincronização de letras. Não alterar `
 - CI #1889 — Run `47689995404` — commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: Restore, Build, Test cue timeline, ZIP/artefatos e Install Inno Setup concluídos; no último acompanhamento, Build Windows installer estava em andamento.
 - Ambos confirmam que a falha por ausência de System.Diagnostics foi corrigida e que os novos casos executados até então passaram. A confirmação terminal de instalador precisa de atualização posterior.
 - O HEAD de documentação mais novo deve ser consultado na retomada; não usar estes SHAs intermediários como HEAD atual.
+
+
+## Confirmação final do CI de regressão do avaliador
+
+- CI #1889, Run `47689995404`, commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: todas as etapas de build, Test cue timeline, empacotamento ZIP, installer e uploads foram concluídas com sucesso.
+- O CI valida apenas ferramenta/testes sintéticos; não há medição real do WhisperX canto pt-BR.
+- Checklist segue 92/100. Próxima etapa: executar modelo pt local com três gravações autorizadas e referência independente, depois teste físico no PC/Holyrics.
