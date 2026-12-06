@@ -100,6 +100,7 @@ if (-not $ffmpeg -and $Install) {
 }
 if (-not $ffmpeg) { throw "FFmpeg não foi localizado. A instalação automática não conseguiu concluir; instale FFmpeg e tente novamente." }
 Write-Host "FFmpeg: $($ffmpeg.Source)"
+Set-Content -Path (Join-Path $Root "ffmpeg.path") -Value $ffmpeg.Source -Encoding utf8
 
 if ($PreparePortugueseModel) {
     Write-Warning "Esta etapa pode acessar a internet para baixar o modelo pt. Verifique licença e espaço em disco."
