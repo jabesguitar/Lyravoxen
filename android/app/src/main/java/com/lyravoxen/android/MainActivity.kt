@@ -121,6 +121,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private enum class Workspace(val label: String) {
     LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos"), OFFLINE_LIBRARY("Biblioteca Offline")
@@ -2951,6 +2953,31 @@ private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
 
 
 @Composable
+internal fun PhoneBoxExportProgressPanel(
+    fileName: String,
+    copiedBytes: Long,
+    totalBytes: Long,
+    isCopying: Boolean,
+    onCancel: () -> Unit
+) {
+    val safeTotal = totalBytes.coerceAtLeast(0L)
+    val safeCopied = copiedBytes.coerceIn(0L, safeTotal)
+    val fraction = if (safeTotal == 0L) 0f else safeCopied.toFloat() / safeTotal.toFloat()
+    val percent = (fraction * 100f).toInt()
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(if (isCopying) "Copiando: $fileName" else "Verificando integridade: $fileName", color = Cyan, fontSize = 11.sp)
+        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress-bar"))
+        Text("$percent% • $safeCopied / $safeTotal bytes", color = Muted, fontSize = 10.sp)
+        TextButton(onClick = onCancel, modifier = Modifier.testTag("phonebox-export-cancel")) {
+            Text("Cancelar exportação")
+        }
+    }
+}
+
+@Composable
 private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2974,6 +3001,9 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
     var deleteTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
     var renameValue by rememberSaveable { mutableStateOf("") }
     var exportingName by remember { mutableStateOf<String?>(null) }
+    var exportProgress by remember { mutableStateOf(0L to 0L) }
+    var exportIsCopying by remember { mutableStateOf(false) }
+    var exportCancellation by remember { mutableStateOf<AtomicBoolean?>(null) }
 
     fun refresh() {
         if (loading || exportingName != null) return
@@ -3035,7 +3065,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                             status = "Não foi possível abrir o arquivo: " + (failure.message ?: "erro desconhecido")
                         }
                     }) { Text("Abrir") }
-                    TextButton(onClick = {
+                    TextButton(enabled = exportingName == null, onClick = {
                         try {
                             val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
                                 .createShareIntent(context, catalog, file.name)
@@ -3060,13 +3090,31 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                 scope.launch {
                                     exportingName = file.name
                                     status = ""
+                                    exportProgress = 0L to file.sizeBytes
+                                    exportIsCopying = false
+                                    val cancellation = AtomicBoolean(false)
+                                    val lastReportedPercent = AtomicInteger(-1)
+                                    exportCancellation = cancellation
+                                    val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
                                     try {
-                                        val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
                                         val outcome = withContext(Dispatchers.IO) {
                                             externalExporter.exportManagedFile(
                                                 file.name,
                                                 destinationTree,
-                                                isCancelled = { exportJob?.isActive == false }
+                                                isCancelled = { cancellation.get() || exportJob?.isActive == false },
+                                                onProgress = { copied, total ->
+                                                    val percent = if (total <= 0L) 100 else
+                                                        ((copied * 100L) / total).toInt().coerceIn(0, 100)
+                                                    val previous = lastReportedPercent.get()
+                                                    if (percent != previous && lastReportedPercent.compareAndSet(previous, percent)) {
+                                                        scope.launch {
+                                                            if (exportCancellation === cancellation) {
+                                                                exportProgress = copied to total
+                                                                exportIsCopying = true
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                             )
                                         }
                                         status = when (outcome) {
@@ -3100,6 +3148,9 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     } catch (failure: Exception) {
                                         status = "Falha na exportação: " + (failure.message ?: "erro desconhecido")
                                     } finally {
+                                        exportCancellation = null
+                                        exportProgress = 0L to 0L
+                                        exportIsCopying = false
                                         exportingName = null
                                     }
                                 }
@@ -3113,6 +3164,15 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     TextButton(enabled = exportingName == null, onClick = { deleteTarget = file }) { Text("Excluir") }
                 }
             }
+        }
+        exportingName?.let { name ->
+            PhoneBoxExportProgressPanel(
+                fileName = name,
+                copiedBytes = exportProgress.first,
+                totalBytes = exportProgress.second,
+                isCopying = exportIsCopying,
+                onCancel = { exportCancellation?.set(true) }
+            )
         }
         if (status.isNotBlank()) Text(
             status,

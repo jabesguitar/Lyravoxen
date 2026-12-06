@@ -82,7 +82,7 @@ internal class PhoneBoxExternalFileExporter(
                     onProgress(copied, expectedBytes)
                 }
             }
-            session.finish()
+            if (isCancelled()) session.cancel() else session.finish()
         } catch (_: Exception) {
             session.failWrite()
         }

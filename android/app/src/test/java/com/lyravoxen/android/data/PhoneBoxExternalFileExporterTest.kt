@@ -93,6 +93,25 @@ class PhoneBoxExternalFileExporterTest {
     }
 
     @Test
+    fun cancellationAfterEndOfStreamStillPreventsSafPromotion() {
+        val root = temporaryFolder.newFolder("phonebox-finalize-cancel")
+        val payload = ByteArray(1024) { (it % 227).toByte() }
+        val source = File(root, "finalize-cancel.bin").apply { writeBytes(payload) }
+        val provider = MemoryDocumentProvider()
+        var cancellationChecks = 0
+
+        val result = exporter(root, provider).exportManagedFile(
+            sourceName = source.name,
+            destinationTreeUri = "content://selected/tree",
+            isCancelled = { ++cancellationChecks >= 7 }
+        )
+
+        assertEquals(PhoneBoxStagingOutcome.Cancelled("memory://staging"), result)
+        assertNull("Cancellation at the promotion boundary must not publish a final document", provider.promotedName)
+        assertArrayEquals(payload, source.readBytes())
+    }
+
+    @Test
     fun cancelledDuringPreflightHashDoesNotCreateSafStagingDocument() {
         val root = temporaryFolder.newFolder("phonebox-preflight-cancel")
         val payload = ByteArray(96 * 1024) { (it % 233).toByte() }
