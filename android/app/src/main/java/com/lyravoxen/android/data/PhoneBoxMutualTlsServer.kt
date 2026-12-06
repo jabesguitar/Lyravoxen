@@ -6,6 +6,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.security.cert.X509Certificate
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLServerSocketFactory
@@ -15,8 +16,10 @@ internal class PhoneBoxServerPeerSession internal constructor(
     private val socket: SSLSocket,
     override val peerFingerprint: String,
     override val protocol: String,
-    private val peerCertificateDer: ByteArray
+    private val peerCertificateDer: ByteArray,
+    private val onClosed: () -> Unit
 ) : PhoneBoxAuthenticatedPeerSession {
+    private val closed = AtomicBoolean(false)
     override val input: InputStream get() = socket.inputStream
     override val output: OutputStream get() = socket.outputStream
 
@@ -28,7 +31,15 @@ internal class PhoneBoxServerPeerSession internal constructor(
             expectedPeerFingerprint = expectedFingerprint
         )
 
-    override fun close() = socket.close()
+    override fun close() {
+        if (closed.compareAndSet(false, true)) {
+            try {
+                socket.close()
+            } finally {
+                onClosed()
+            }
+        }
+    }
 }
 
 /**
@@ -42,6 +53,7 @@ internal class PhoneBoxMutualTlsServer(
     private val transferReadTimeoutMs: Int = 30_000
 ) {
     private val activeServer = AtomicReference<SSLServerSocket?>(null)
+    private val activePeer = AtomicReference<SSLSocket?>(null)
 
     init {
         require(acceptTimeoutMs in 1..60_000)
@@ -51,6 +63,7 @@ internal class PhoneBoxMutualTlsServer(
 
     fun stop() {
         activeServer.getAndSet(null)?.let { runCatching { it.close() } }
+        activePeer.getAndSet(null)?.let { runCatching { it.close() } }
     }
 
     fun acceptOne(
@@ -66,8 +79,12 @@ internal class PhoneBoxMutualTlsServer(
             "A confirmed client fingerprint is required"
         }
 
-        val server = socketFactory.createServerSocket() as? SSLServerSocket
-            ?: throw IllegalStateException("TLS provider did not create an SSLServerSocket")
+        val rawServer = socketFactory.createServerSocket()
+        val server = rawServer as? SSLServerSocket
+        if (server == null) {
+            runCatching { rawServer.close() }
+            throw IllegalStateException("TLS provider did not create an SSLServerSocket")
+        }
         if (!activeServer.compareAndSet(null, server)) {
             runCatching { server.close() }
             throw IllegalStateException("A PhoneBox listener is already active")
@@ -105,11 +122,14 @@ internal class PhoneBoxMutualTlsServer(
             }
             accepted.soTimeout = transferReadTimeoutMs
 
+            check(activePeer.compareAndSet(null, accepted)) { "A PhoneBox peer session is already active" }
+            val acceptedSocket = accepted
             val result = PhoneBoxServerPeerSession(
-                socket = accepted,
+                socket = acceptedSocket,
                 peerFingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(peerCertificate.encoded),
                 protocol = session.protocol,
-                peerCertificateDer = peerCertificate.encoded.copyOf()
+                peerCertificateDer = peerCertificate.encoded.copyOf(),
+                onClosed = { activePeer.compareAndSet(acceptedSocket, null) }
             )
             accepted = null
             return result
