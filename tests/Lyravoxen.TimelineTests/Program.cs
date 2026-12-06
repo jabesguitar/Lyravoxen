@@ -1819,7 +1819,8 @@ try
           File.Exists(batchSummaryPath) &&
           File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_01", "predicted_words.csv")) &&
           File.Exists(Path.Combine(batchOutputDir, "fixture_01", "run_02", "predicted_words.csv")) &&
-          batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal),
+          batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal) &&
+          batchRunOutput.Contains("lyrics_sha256", StringComparison.Ordinal),
           "WhisperX batch runner repeats a local case and records SHA-256/CSV outputs; " + batchRunError);
 
     var referenceCsv = Path.Combine(evaluationRoot, "reference.csv");
