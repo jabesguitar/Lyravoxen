@@ -55,3 +55,11 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - Test commit `ad650dd3931d4f75fc08d5544b9273f67b5f99db`, run `47619721086`: failed at AndroidTest compilation, not TLS handshake. Exact compiler error: `PhoneBoxAndroidKeyStoreIdentityInstrumentedTest.kt:40:26 Argument type mismatch: actual type is 'Key!', but 'PrivateKey!' was expected.`
 - Corrected test by casting AndroidKeyStore result to `PrivateKey` and requiring a non-null result before KeyFactory/Signature calls. Follow-up commits: `d8f0020619b55307141e10d420140886a7935b7c` then `7c10032fc13d8892805da987ac16f74142084542` (non-null type refinement).
 - New exact-head CI is required for the corrected instrumentation source. Do not treat the earlier 414/414 as validating the new raw-digest test or claim the full production mTLS E2E is solved until the E2E test passes on the current code head.
+
+
+## Exact corrected-head validation — 2026-12-06
+- Run `47652340756` SUCCESS on corrected test head and documentation descendant `7eace5bd23850165f9bfbf2f6d2840dc2d38bac4`.
+- XML audit: 302 unit +112 instrumented = **414/414**, zero failures/errors/skipped.
+- Both `PhoneBoxAndroidKeyStoreIdentityInstrumentedTest.identityIsGeneratedReusedAndPrivateKeyIsNotExportable` and `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` PASS. This confirms non-exportable AndroidKeyStore key permissions (DIGEST_NONE + SHA256, NONEwithECDSA sign/verify) and the real pinned mTLS + SAF receive E2E in the same Android 15 emulator run.
+- APK artifact `15989156306`; app-debug.apk 17,863,255 bytes; SHA-256 `613e22fda0d6d3ab6376ef3f470666077665f07905d88d85a1ae5d89e93d316e`.
+- This is the current corrected test-source gate. Android 6/API23 compatibility is a separate PR121 gate and physical OEM validation remains pending.
