@@ -209,3 +209,16 @@ O avaliador rejeita elementos de referência/previsão malformados, timestamps n
 - CI #1919 / Run `47690435999` foi iniciado especificamente no SHA `5385db3...`; confirmar estado final e logs dessa execução.
 - CI #1889 / Run `47689995404` permanece concluído com sucesso e artefatos; valida o código/teste anterior à extensão dos casos malformados.
 - Percentual ponderado permanece 92/100. Testes sintéticos não contam como validação musical e não concedem pontos.
+
+
+## Run Windows #1919 — validação do HEAD de código corrigido (2026-12-06)
+
+- Run ID: `47690435999`
+- SHA de código testado: `5385db378c033bd4ca79472ead1b321d9576ed20`
+- Build Windows: success.
+- Test cue timeline: success, incluindo execução do avaliador Python com fixture sintética e validação de tolerâncias inválidas e estruturas JSON malformadas.
+- ZIP portátil: success.
+- Upload Windows x64: success; artifact ID `16005410631`.
+- Upload ZIP portátil: success; artifact ID `16004816769`.
+- Inno Setup: success; build do instalador estava em execução na última consulta. Confirmar upload/resultado final para declarar o workflow inteiro success.
+- O CI #1919 valida a árvore de código-testes, não executa WhisperX nem avalia canto. Checklist permanece 92/100.
