@@ -3013,6 +3013,32 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     )
                 }
                 TextButton(onClick = {
+                    try {
+                        val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                            .createOpenIntent(context, catalog, file.name)
+                        if (intent == null) {
+                            status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                        } else {
+                            context.startActivity(Intent.createChooser(intent, "Abrir arquivo com"))
+                        }
+                    } catch (failure: Exception) {
+                        status = "Não foi possível abrir o arquivo: " + (failure.message ?: "erro desconhecido")
+                    }
+                }) { Text("Abrir") }
+                TextButton(onClick = {
+                    try {
+                        val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                            .createShareIntent(context, catalog, file.name)
+                        if (intent == null) {
+                            status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                        } else {
+                            context.startActivity(Intent.createChooser(intent, "Compartilhar arquivo"))
+                        }
+                    } catch (failure: Exception) {
+                        status = "Não foi possível compartilhar o arquivo: " + (failure.message ?: "erro desconhecido")
+                    }
+                }) { Text("Compartilhar") }
+                TextButton(onClick = {
                     renameTarget = file
                     renameValue = file.name
                 }) { Text("Renomear") }
