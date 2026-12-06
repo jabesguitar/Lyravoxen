@@ -113,6 +113,12 @@ public static class SyncProfileStore
             .FirstOrDefault();
     }
 
+    public static Task SaveAsync(SyncProfile profile, CancellationToken cancellationToken = default) =>
+        SaveAsync(DefaultDirectory, profile, cancellationToken);
+
+    public static Task<SyncProfile?> LoadAsync(string profileId, CancellationToken cancellationToken = default) =>
+        LoadAsync(DefaultDirectory, profileId, cancellationToken);
+
     public static async Task SaveAsync(
         string directory,
         SyncProfile profile,
@@ -123,6 +129,11 @@ public static class SyncProfileStore
 
         if (!Guid.TryParseExact(profile.ProfileId, "N", out _))
             throw new InvalidOperationException("O identificador do perfil de sincronização é inválido.");
+
+        var existing = await LoadAsync(directory, profile.ProfileId, cancellationToken);
+        if (existing?.Status == SyncProfileStatus.Validated &&
+            (profile.Status != SyncProfileStatus.Validated || profile.Confidence < existing.Confidence))
+            throw new InvalidOperationException("Um perfil Validated não pode ser substituído por uma sincronização de menor confiança.");
 
         profile.Words = (profile.Words ?? new List<WordCue>())
             .Where(word => word is not null && word.IsValid)
