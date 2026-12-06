@@ -354,3 +354,15 @@ Commit: `78e1710ac69726ad294ed214af783b4b731f8572`.
 Commits: `c408a86029102ed3dd2686ee06e7cb7172165173` (proteção e overloads), `969833473fbf4b47ea695526bbc723c76f7dcabd` (testes).
 
 Limite: a proteção atua no armazenamento. A geração automática de fingerprints de arranjo e o alinhamento word-level ainda não alimentam o store.
+
+
+## Lote 6 — adaptador de palavra para projeção legada
+
+- Criado `WordCueProjectionAdapter` para converter timestamps de palavras válidos em `LyricCue` compatíveis com o projetor atual.
+- Agrupa por limite de palavras, pontuação terminal e pausas entre palavras.
+- Cada frase recebe o tempo real de início da primeira palavra do grupo; o adaptador não estima nem inventa tempos.
+- Testes adicionados para agrupamento, pausa, pontuação e descarte de timestamp inválido.
+
+Commits: `52853acf23052adcb3942424afae1510c4040345` (adaptador), `6b949d322760f4bdd45d40a2ba8e293f5172f11a` (inclusão na suíte), `6bd13fd5fc0b13e6009276fa7dbad5aa2a5b1b85` (testes).
+
+Limite: o adaptador só transforma WordCue já existentes; ainda falta produzir esses tempos por alinhamento real de áudio cantado e aplicar perfis após confirmação de fingerprint.
