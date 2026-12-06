@@ -1324,6 +1324,8 @@ public partial class MainWindow : Window
         {
             if (_automaticLyricsActive)
                 StatusText.Text = message;
+            if (message.Contains("Modelo gratuito instalado", StringComparison.OrdinalIgnoreCase))
+                AiModelStatusText.Text = "Modelo Whisper local instalado e pronto para uso sem internet.";
         }));
     }
 
