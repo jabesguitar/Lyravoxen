@@ -434,4 +434,39 @@ Check(VagalumeLyricsService.Parse("{\"type\":\"aprox\",\"mus\":[{\"name\":\"Pais
 Check(!VagalumeLyricsService.Parse("não é json", "x").Found && !VagalumeLyricsService.Parse("{\"type\":\"exact\",\"mus\":[{\"name\":\"X\",\"text\":\"curto\"}]}", "X").Found, "vagalume: resposta inválida ou texto curto");
 Check(LyricsSourceSettings.SafeKey("abc-123_DEF ;'\"") == "abc-123_DEF", "vagalume: chave só com letras, números, - e _");
 
-Console.WriteLine("Todos os testes da linha do tempo, projeção, referências bíblicas, voz e marcação por toque passaram.");
+
+var cacheRoot = Path.Combine(Path.GetTempPath(), "LyravoxenPrepCacheTests", Guid.NewGuid().ToString("N"));
+try
+{
+    var cache = new PreparationResultCache(cacheRoot, "test-engine/1", TimeSpan.FromHours(1));
+    var cacheResult = new LyricsPreview
+    {
+        Availability = LyricsAvailability.Synced,
+        TrackName = "Canção de teste",
+        Artist = "Artista",
+        PlainText = "Primeira linha\nSegunda linha",
+        Preview = "Primeira linha",
+        Cues = new List<LyricCue> { new() { Seconds = 12.5, Text = "Primeira linha" } },
+        ArtistMatches = true
+    };
+    await cache.SaveAsync("abcdefghijk", AiPreparationMode.Hybrid, cacheResult, "catalog:test");
+    var cacheHit = await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Hybrid);
+    Check(cacheHit?.Availability == LyricsAvailability.Synced &&
+          cacheHit.Cues.Count == 1 && cacheHit.Cues[0].Seconds == 12.5,
+          "cache persistente: restaura texto e tempos");
+
+    Check(await cache.TryGetAsync("abcdefghijk", AiPreparationMode.Offline) is null,
+          "cache persistente: modo Offline não reutiliza resultado Híbrido");
+    var otherEngine = new PreparationResultCache(cacheRoot, "test-engine/2");
+    Check(await otherEngine.TryGetAsync("abcdefghijk", AiPreparationMode.Hybrid) is null,
+          "cache persistente: versão do mecanismo invalida entrada anterior");
+    Check(PreparationResultCache.BuildKey("abcdefghijk", AiPreparationMode.Offline, "v1") !=
+          PreparationResultCache.BuildKey("abcdefghijk", AiPreparationMode.Online, "v1"),
+          "cache persistente: modos têm chaves isoladas");
+}
+finally
+{
+    if (Directory.Exists(cacheRoot)) Directory.Delete(cacheRoot, recursive: true);
+}
+
+Console.WriteLine("Todos os testes da linha do tempo, projeção, referências bíblicas, voz, cache de preparação e marcação por toque passaram.");
