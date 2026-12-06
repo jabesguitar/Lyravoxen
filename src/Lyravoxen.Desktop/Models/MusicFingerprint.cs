@@ -1,0 +1,19 @@
+namespace Lyravoxen.Models;
+
+/// <summary>
+/// Sinais usados para reconhecer uma composição/arranjo sem depender
+/// exclusivamente do título, do tom ou da duração total.
+/// </summary>
+public sealed class MusicFingerprint
+{
+    public string VideoId { get; set; } = "";
+    public string TrackTitle { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string Composer { get; set; } = "";
+    public double? DurationSeconds { get; set; }
+    public string Chromaprint { get; set; } = "";
+    public string ArrangementHash { get; set; } = "";
+    public double? EstimatedTempoBpm { get; set; }
+    public string EstimatedKey { get; set; } = "";
+    public DateTime CapturedAtUtc { get; set; } = DateTime.UtcNow;
+}
