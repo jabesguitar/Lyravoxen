@@ -68,3 +68,10 @@ No início de toda retomada, consultar HEAD real, CI e: RETOMADA_ATUAL.md, MEMOR
 - Build do aplicativo Windows passou; etapa Test cue timeline falhou por namespace ausente `System.Diagnostics` nos novos testes CLI.
 - Corrigido import e endurecido avaliador para JSON malformado; casos sintéticos e inválidos passaram localmente.
 - Confirmar novo CI Windows antes de dizer que integração está verde. Percentual ponderado permanece 92/100.
+
+
+## Confirmação final do CI de regressão do avaliador
+
+- CI #1889, Run `47689995404`, commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: todas as etapas de build, Test cue timeline, empacotamento ZIP, installer e uploads foram concluídas com sucesso.
+- O CI valida apenas ferramenta/testes sintéticos; não há medição real do WhisperX canto pt-BR.
+- Checklist segue 92/100. Próxima etapa: executar modelo pt local com três gravações autorizadas e referência independente, depois teste físico no PC/Holyrics.
