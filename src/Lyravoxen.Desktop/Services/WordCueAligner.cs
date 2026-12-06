@@ -6,23 +6,54 @@ using Lyravoxen.Models;
 namespace Lyravoxen.Services;
 
 public sealed record WordCueAlignmentResult(
-    IReadOnlyList<WordCue> Cues, int ExpectedWordCount, int MatchedWordCount)
+    IReadOnlyList<WordCue> Cues, int ExpectedWordCount, int MatchedWordCount, double AlignmentScore)
 {
-    public double Confidence => ExpectedWordCount == 0 ? 0 : (double)MatchedWordCount / ExpectedWordCount;
+    public double Confidence => ExpectedWordCount == 0 ? 0 : AlignmentScore / ExpectedWordCount;
 }
 
 /// <summary>
-/// Aligns recognized Whisper token-timed words to the supplied lyric line in order.
-/// This is an ASR-assisted draft aligner, not a forced aligner; callers must keep results NeedsReview.
+/// Aligns recognized Whisper token-timed words to supplied lyrics in order.
+/// Exact and conservative near-spelling matches are supported. This remains an ASR-assisted draft,
+/// not a forced aligner; callers must keep generated profiles NeedsReview.
 /// </summary>
 public static class WordCueAligner
 {
+    private const double MinimumFuzzySimilarity = 0.82;
+
     private static string NormalizeWord(string value)
     {
         var decomposed = value.Normalize(NormalizationForm.FormD);
         var withoutMarks = new string(decomposed.Where(character =>
             CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark).ToArray());
         return Regex.Replace(withoutMarks.ToLowerInvariant(), @"[^a-z0-9]+", "");
+    }
+
+    private static int EditDistance(string left, string right)
+    {
+        if (left.Length == 0) return right.Length;
+        if (right.Length == 0) return left.Length;
+        var previous = Enumerable.Range(0, right.Length + 1).ToArray();
+        var current = new int[right.Length + 1];
+        for (var i = 1; i <= left.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= right.Length; j++)
+            {
+                var substitution = previous[j - 1] + (left[i - 1] == right[j - 1] ? 0 : 1);
+                current[j] = Math.Min(substitution, Math.Min(previous[j] + 1, current[j - 1] + 1));
+            }
+            (previous, current) = (current, previous);
+        }
+        return previous[right.Length];
+    }
+
+    private static double MatchScore(string expected, string observed)
+    {
+        if (expected.Length == 0 || observed.Length == 0) return 0;
+        if (expected == observed) return 1;
+        if (Math.Min(expected.Length, observed.Length) < 4) return 0;
+        var similarity = 1d - (double)EditDistance(expected, observed) / Math.Max(expected.Length, observed.Length);
+        return similarity >= MinimumFuzzySimilarity ? similarity : 0;
     }
 
     public static WordCueAlignmentResult AlignLine(string expectedLine, IEnumerable<WordCue>? recognizedWords)
@@ -37,22 +68,30 @@ public static class WordCueAligner
             .ToList();
 
         if (expected.Count == 0 || observed.Count == 0)
-            return new WordCueAlignmentResult(Array.Empty<WordCue>(), expected.Count, 0);
+            return new WordCueAlignmentResult(Array.Empty<WordCue>(), expected.Count, 0, 0);
 
         var normalizedExpected = expected.Select(NormalizeWord).ToArray();
-        var dp = new int[normalizedExpected.Length + 1, observed.Count + 1];
+        var dp = new double[normalizedExpected.Length + 1, observed.Count + 1];
         for (var i = normalizedExpected.Length - 1; i >= 0; i--)
+        {
             for (var j = observed.Count - 1; j >= 0; j--)
-                dp[i, j] = normalizedExpected[i] == observed[j].Normalized
-                    ? 1 + dp[i + 1, j + 1]
-                    : Math.Max(dp[i + 1, j], dp[i, j + 1]);
+            {
+                var match = MatchScore(normalizedExpected[i], observed[j].Normalized);
+                dp[i, j] = Math.Max(match + dp[i + 1, j + 1],
+                    Math.Max(dp[i + 1, j], dp[i, j + 1]));
+            }
+        }
 
-        var aligned = new List<WordCue>(dp[0, 0]);
+        var aligned = new List<WordCue>();
         var expectedIndex = 0;
         var observedIndex = 0;
+        var alignmentScore = 0d;
         while (expectedIndex < normalizedExpected.Length && observedIndex < observed.Count)
         {
-            if (normalizedExpected[expectedIndex] == observed[observedIndex].Normalized)
+            var match = MatchScore(normalizedExpected[expectedIndex], observed[observedIndex].Normalized);
+            if (match > 0 &&
+                Math.Abs(dp[expectedIndex, observedIndex] -
+                    (match + dp[expectedIndex + 1, observedIndex + 1])) < 1e-9)
             {
                 var source = observed[observedIndex].Cue;
                 aligned.Add(new WordCue
@@ -61,6 +100,7 @@ public static class WordCueAligner
                     EndSeconds = source.EndSeconds,
                     Text = expected[expectedIndex]
                 });
+                alignmentScore += match;
                 expectedIndex++;
                 observedIndex++;
             }
@@ -70,6 +110,6 @@ public static class WordCueAligner
                 observedIndex++;
         }
 
-        return new WordCueAlignmentResult(aligned, expected.Count, aligned.Count);
+        return new WordCueAlignmentResult(aligned, expected.Count, aligned.Count, alignmentScore);
     }
 }

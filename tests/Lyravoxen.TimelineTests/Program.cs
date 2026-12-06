@@ -539,6 +539,21 @@ var wordAlignment = WordCueAligner.AlignLine("Santo, Senhor!", new[]
 Check(wordAlignment.Confidence == 1 && wordAlignment.Cues.Count == 2 &&
       wordAlignment.Cues[1].StartSeconds == 1.5 && wordAlignment.Cues[1].Text == "Senhor",
       "alinhador de palavras: preserva tempos dos tokens e normaliza pontuação");
+var fuzzyWordAlignment = WordCueAligner.AlignLine("Aleluia", new[]
+{
+    new WordCue { StartSeconds = 2.1, EndSeconds = 2.8, Text = "Aleluiah" }
+});
+Check(fuzzyWordAlignment.MatchedWordCount == 1 &&
+      Math.Abs(fuzzyWordAlignment.Confidence - 0.875) < 1e-9 &&
+      fuzzyWordAlignment.Cues[0].StartSeconds == 2.1,
+      "alinhador de palavras: aceita erro pequeno de reconhecimento sem alterar o tempo do áudio");
+var unsafeFuzzyWordAlignment = WordCueAligner.AlignLine("Santo", new[]
+{
+    new WordCue { StartSeconds = 2.1, EndSeconds = 2.8, Text = "Santa" }
+});
+Check(unsafeFuzzyWordAlignment.MatchedWordCount == 0,
+      "alinhador de palavras: rejeita semelhança fonética ambígua");
+
 var partialWordAlignment = WordCueAligner.AlignLine("Santo, poderoso Senhor!", new[]
 {
     new WordCue { StartSeconds = 1.1, EndSeconds = 1.4, Text = "Santo" },
