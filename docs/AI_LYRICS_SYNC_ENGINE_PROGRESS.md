@@ -335,3 +335,10 @@ Validação: conferência estática dos arquivos e XAML; build e execução dos 
 - Persisted mode values are validated; corrupt/unknown values safely fall back to Hybrid.
 
 Commits: `233b36c9184de2ca584fa61c4df061b6e0da37dc` (offline title/artist search), `0bcaafbb8eac434b1ed760d632d37ce421da9ced` (manual search offline path), `fb44d85e98454ddaea1bd37ed3226d36529c43da` (remote name lookup), `6c403779cb0d498aa8e21e5802572007f3868dbb` (offline search tests), `130aaeadcb14692589bfb81b586e2908cc661929` (help clarification), `44389079d0a1870180f65183bf313dc91414ad1e` (offline cache expiry), `38bd3c686da774e9ead5ab622035d0f9d90b0cee` (mode enum validation).
+
+
+### Proteção do reconhecimento local em Offline
+
+O serviço Whisper existente baixa o modelo na primeira execução. Para respeitar a escolha Offline, `StartAutoRecognitionAsync` agora bloqueia esse início se o modelo não estiver instalado e informa como instalá-lo uma única vez usando temporariamente Híbrido/Online com internet. Assim, selecionar Offline não dispara download implícito do modelo. O gerenciamento com consentimento explícito, barra de progresso, cancelamento e verificação de integridade ainda é pendente.
+
+Commit: `78e1710ac69726ad294ed214af783b4b731f8572`.
