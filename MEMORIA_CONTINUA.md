@@ -4902,3 +4902,39 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - Omitir o issuer hint não resolveu. Não mudar default de produção com base neste experimento.
 - PR106 e PR107 mostram falha mesmo sem client-auth e com issuer hint vazio. Foco permanece no certificado/chave servidor AndroidKeyStore e no caminho de assinatura/Conscrypt.
 - PR109 e PR110 (software PKCS12 control e wrapper de alias) seguem como evidência decisiva pendente.
+
+## CONTINUIDADE OPERACIONAL — 06/12/2026 — auditoria PR104/105/108 e diagnóstico mTLS aprofundado
+
+### Entregas PhoneBox com CI integral verde (sem crédito percentual automático)
+- PR103 pairing confirmation UI test: head 045c9289374ba3ed6dd1daabb6af17069b6cd327, run 47608710272 SUCCESS; 318 unit +114 instrumented = 432/432, zero failures/errors/skipped; APK artifact 15970602778, 17.896.021 bytes, SHA-256 e49e3b454edf03c5d6ca59f3869eed92612aa4a35a203c42459110375a8bc52b.
+- PR104 PBOX-6Q internal file browser: head d38c8f810d725f40362bd50d0b0015c253f00aaf, run 47608946020 SUCCESS; 322 unit +113 instrumented = 435/435; APK artifact 15969854530, 17.928.786 bytes, SHA-256 0eb81283c3ddf6e3e57c9adb55c8a35d9dc27d18e264d85540d1b85872166079.
+- PR105 internal file rename/delete confirmation UI: head d16a96ad3985fc161d611f94f6e6022ce356e8fa, run 47609171410 SUCCESS; 322 unit +114 instrumented = 436/436; APK artifact 15970229349, 17.928.788 bytes, SHA-256 63b4106c9e028006b195b63848d78ba5d93b866e3bcec67545205aee5bfffa21.
+- PR108 symlink hardening: head 9f21052b33b82afe6183a1635e73f08151be02c3, run 47609617524 SUCCESS; 322 unit +113 instrumented = 435/435; APK artifact 15971040963, 17.928.784 bytes, SHA-256 659b296a71a039dd1d23ee84195334bff20b0d30ca7ce1c74a35666bf7281bc2.
+- Esses gates são por SHA/branch e continuam draft; não equivalem a QA físico nem autorizam merge automático. Browser usa filesDir/phonebox, lista somente arquivos finais diretos, exclui .partial, traversal e symlink, com rename/delete mediante confirmação.
+
+### Diagnóstico mTLS — causa ainda não identificada; hipóteses estreitadas
+- PR89 exact-head run 47602089442 terminou FAILURE na instrumentação; compilação principal/unitários passaram; APK skipped. A tentativa de forçar alias cliente (3c6f838...) não resolveu.
+- PR101 raw AndroidKeyStore TLS 1.2/1.3: run 47608452159 FAILURE, 315 unit +111/113 instrumented; ambos os handshakes falharam. AndroidKeyStore ECDSA signing probes, alias EC, private key e cadeia de certificado passaram; cliente não chegou ao trust callback.
+- PR106 server-auth-only (needClientAuth=false) run 47609126731 FAILURE, 315 unit +111/115 instrumented; falharam TLS 1.2/1.3 mesmo sem client-auth. Portanto o bloqueio não é apenas seleção de certificado cliente.
+- PR107 empty accepted-issuer hint run 47609399155 FAILURE; omitir o issuer hint também não resolveu. Não alterar default de produção por esse experimento.
+- PR109 PKCS12 software-key control initial run 47610095801 e PR110 PKCS12 + pinned alias initial run 47610172108 falharam antes da instrumentação por erros do próprio teste: KeyManagerFactory importado de java.security e placeholder $fixture indefinido. Nenhum resultado TLS desses runs pode ser interpretado.
+- Correções enviadas: PR109 commit f223cb7b6f7da1be5a022ad81d7f1fa945685bf2; PR110 commit 37b1e5d997a009e21cf954b08699ccd31cd99056. Import corrigido para javax.net.ssl.KeyManagerFactory; incluído fixture PKCS#12 EC P-256 exclusivo de teste com SAN localhost/127.0.0.1, digitalSignature, serverAuth/clientAuth e CA:TRUE. Nenhuma mudança de produção TLS.
+- Novas CIs exatas: PR109 run 47610788179, PR110 run 47610792522; ambas IN_PROGRESS na última consulta. Aguardar compile, XML instrumentado e controles TLS antes de concluir se Conscrypt/PKCS12 funciona.
+- O commit inicial 3c6f838... do alias cliente não é correção comprovada; mTLS continua bloqueado. Manter TLS 1.2/1.3, mutual auth, pin SHA-256 e fail-closed. Não usar trust-all, cleartext fallback ou downgrade.
+
+### Estado de implementação e integração
+- PR97/98 PBOX-6O implementam destino interno filesDir/phonebox, staging .partial, quota Lite (reserva mínima 512 MiB; limite de import 512 MiB; cap de volume) e promoção após verificação de bytes/SHA-256; testes unitários de metadata inválida antes de criar staging passaram. Full CI desses PRs ainda herda o bloqueio mTLS e não gerou APK.
+- PR104/105/108 fornecem o navegador/ações seguras no mesmo root canônico, mas a integração do receiver mTLS real ao root e o fluxo de rede permanecem pendentes do gate PBOX-6L.
+- PR95/96 sender e SAF source staging têm unitários verdes, mas 110/111 instrumentados e o único bloqueio herdado é o E2E mTLS; não alegar transferência entregue.
+
+### Métrica e governança
+- Global oficial permanece 62,25%. Os novos PRs DeX/PhoneBox ainda não têm pesos funcionais formalmente pré-registrados no ledger atual; não atribuir pontos por contagem de testes, APK, hardening ou documentação.
+- Meta do usuário: 90%. Diferença aritmética: 27,75 p.p.; isso é meta, não progresso creditado.
+- Todas as PRs permanecem draft, sem merge automático. Não alterar main, nem a versão Windows/PC. Branches Android separadas; minSdk 23; compatibilidade com aparelhos modestos; APIs gratuitas/local-first.
+
+### Próximas ações obrigatórias
+1. Acompanhar runs 47610788179 e 47610792522; corrigir qualquer erro de compile/test no branch correto e auditar XMLs completos.
+2. Se PKCS12 raw TLS passar, comparar com AndroidKeyStore e wrapper; isolar o componente que falha antes de alterar produção. Se PKCS12 também falhar, inspecionar socket/provider/cert profile/SSLContext com trace completo.
+3. Depois do mTLS validado, reexecutar PR89/95/96/97/98 em SHAs atuais, validar receiver→staging→SHA→promotion→receipt e APK; só então integrar com browser PhoneBox.
+4. Continuar QA independente DeX: display migration/reconnect, taskbar focus/context menu, keyboard/mouse e audio; validar cada SHA e não confundir emulador com hardware.
+5. Atualizar métrica apenas com itens e pesos aprovados; atualizar todos os registros de continuidade e deixar comando de retomada com IDs/SHAs/run IDs.
