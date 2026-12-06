@@ -3371,3 +3371,9 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - Global Android permanece último percentual aprovado 62,25%. DeX segue NÃO CLASSIFICADO até matriz de 100 pontos ser aprovada. Não atribuir % a documentação, número de PR ou testes.
 - Meta do usuário é >=90% preparado até meia-noite BRT; isso não permite declarar 90% funcional sem métricas aprovadas.
 - Próximo: verificar #612/#616, inspecionar logs/XML e APK; depois PR61 CI; integrar focus callback sem regressão; abrir lote Multi-display 4A após inspecionar ExternalDesktopController lifecycle; PhoneBox mantém gate seguro.
+## PR63 validation correction — 06/12/2026
+- Run #642 / 47590922136 attempt 2 on SHA d5d5b0e10436f5be35cac31445bca83cc3cfa98c failed at Kotlin compilation. The initial attempt had transient AGP resolution failure; attempt 2 resolved Gradle/AGP successfully.
+- Exact compile issue: ExternalDesktopController.kt rail callsites in the PR63 merge context had an older DesktopRailItem callback contract; after PR61 added optional onFocusChanged/onContextMenu after onClick, trailing-lambda call syntax bound incorrectly and produced missing onClick / too-many-arguments errors. No tests ran, no APK/artifacts were produced.
+- Run #643 / 47591687128 on intermediate SHA edebf2ff3f6375dacbd3dc2e065e2762ab02a2e7 repeated a missing-onClick compile error in the Apps launcher callsite.
+- Fix commit 5ee3ba1f5dbf35f543df175fb252c6784b87950b synchronizes ExternalDesktopController.kt from current PR61 branch into PR63, aligning the taskbar callback contract and explicit onClick handling. This is a source compatibility fix; not yet CI-validated.
+- PR63 current HEAD must be validated by a fresh run. Do not credit the failed #642/#643 attempts; do not claim tests or APK.
