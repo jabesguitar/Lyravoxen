@@ -200,3 +200,61 @@ Commits: `faa3e2eec0d90fcdfa46a74deda33d603689a0e7` (live status label); `3a8746
 ### Error-state handling
 
 The live/next/request status indicator now changes to an explicit unavailable message when a lookup throws, instead of leaving a stale "searching" message visible. Commit: `6759a4325822b786dc96043183db898204a498f4` (newline correction after status error handling commit `450f56b73eb37fb4b5ce63d51f1639a05eb117c4`).
+
+
+## Lote 2 — prioridade real, snapshots e descoberta de perfis (2026-12-06)
+
+### Implementação
+
+- Reescrito `AiPreparationCoordinator` como fila de prioridade com até dois workers.
+- Prioridades explícitas: `CurrentPlayback` (máxima), `NextTrack`, `Request` e `Background`.
+- Uma solicitação duplicada entra no mesmo trabalho. Se ainda estiver aguardando, pode ser promovida sem criar uma segunda análise. Se já estiver em execução, não é duplicada.
+- Cada trabalho recebe uma cópia isolada dos dados relevantes da biblioteca para evitar leitura concorrente de objetos WPF mutáveis.
+- A música atual é enviada com prioridade máxima depois que seus metadados são resolvidos.
+- Próxima música e controle remoto usam a prioridade de próxima faixa.
+- Todos os pedidos são enfileirados, sem o antigo limitador serial local; a fila global decide a ordem e mantém o limite de workers.
+- O coordenador procura primeiro candidatos de perfis de sincronização locais. A busca de perfis é best-effort: falha de leitura não impede a pesquisa normal de letras.
+- `SyncProfileStore` ganhou descoberta de candidatos por composição e busca estrita por impressão digital do arranjo + revisão da letra. A busca estrita não devolve perfil de outra gravação.
+- A interface sinaliza quando há perfis candidatos locais, mas não aplica tempos automaticamente sem identidade de arranjo confirmada.
+
+### Testes adicionados (ainda não executados)
+
+- Teste determinístico do agendador com worker único e tarefa bloqueadora: verifica a ordem Música atual → Próxima promovida → Próxima faixa → Pedidos → Background.
+- Verifica que a promoção de um job já enfileirado não gera execução duplicada.
+- Verifica que chamadas duplicadas compartilham o mesmo resultado.
+- Testa descoberta de perfis mesmo com um arquivo JSON danificado na pasta.
+- Testa que a consulta estrita exige fingerprint de arranjo e revisão de letra correspondentes.
+- Testa normalização de identidade com acentos e pontuação.
+
+Arquivos de teste: `tests/Lyravoxen.TimelineTests/Program.cs` e `Lyravoxen.TimelineTests.csproj`.
+
+### Correção de integridade nesta rodada
+
+A revisão encontrou literais de string multilinha inválidos em `MainWindow.NextLyrics.cs`; eles foram convertidos para escapes C# válidos (`\n`). O arquivo foi conferido novamente para garantir que não restassem quebras físicas dentro de literais comuns.
+
+### Commits principais do lote
+
+- `4f39b1edb7396eaf42460370a77c75f33786c9f7` — scheduler com prioridades e snapshots.
+- `c042b2fa04c72ca833645ea92f0c6cb48841cb6a` — proteção contra job duplicado durante promoção.
+- `8c9ab9cc2adf07bff2653edc5f22ea9ddc883675` — prioridades por tipo de entrada.
+- `cb6f082081515062fd8885b146dcf2553d55ee4c` — pedidos enviados à fila global.
+- `2f18be2fe779a26b419e8fef9f3ce285e123f032` — descoberta segura de perfis locais.
+- `1e793d4872f1f7143c3b7bf2b7816b3d44eda7d1` — testes de perfis.
+- `253b1ea96bb837c4b5a6805f699a17e825a1d709` — falha de leitura de perfis não bloqueia a descoberta de letras.
+- `5049758b22fcbd242f3f138afeb52f9a22d36d8b` — correção dos literais multilinha C#.
+- `56d6a4fc9f79c82d56fe15d0cd5a475595bc5338` e `570514f2238fcc145259f26baf1379b24b0b160a` — indicadores de perfis candidatos.
+
+### Limites e validação
+
+- O mecanismo de prioridade organiza consultas de descoberta de letras, não executa ainda alinhamento forçado de áudio cantado.
+- Perfis locais são encontrados e apresentados como candidatos; aplicação automática exige fingerprint real do arranjo, ainda não gerado pelo motor de áudio.
+- Não foi executado `dotnet build` nem o projeto de testes nesta sessão. A compilação real e os testes continuam pendentes; não marcar este lote como validado em runtime.
+- Não houve execução de workflow CI nesta branch. Nenhuma alteração foi feita em `main` ou nos caminhos Android.
+
+### Próximo lote
+
+1. Integrar identidade e estado de preparação nas rotas de fila e controle remoto, incluindo promoção sem reconsulta.
+2. Implementar estado por item de pedido (aguardando, identificando, letra encontrada, perfil candidato, pronto, revisão, falha).
+3. Criar persistência do resultado de preparação e política de cache local/online/offline explícita.
+4. Definir a representação de perfil por composição + arranjo + revisão da letra e proteger perfis validados.
+5. Começar o adaptador de alinhamento word-level, mantendo compatibilidade com `LyricCue`.
