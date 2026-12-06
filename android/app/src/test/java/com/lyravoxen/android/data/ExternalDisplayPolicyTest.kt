@@ -91,11 +91,15 @@ class PresentationConnectionPolicyTest {
 }
 
 
+
+
 class ExternalDisplaySessionPolicyTest {
     @Test fun requestLaunchIsIdempotentForSamePendingOrActiveDisplay() {
         val pending = ExternalDisplaySessionPolicy.requestLaunch(ExternalDisplaySessionState(), 7)
         assertEquals(pending, ExternalDisplaySessionPolicy.requestLaunch(pending, 7))
         val active = ExternalDisplaySessionPolicy.activityOpened(pending, 7)
+        assertNull(active.pendingDisplayId)
+        assertEquals(7, active.activeDisplayId)
         assertEquals(active, ExternalDisplaySessionPolicy.requestLaunch(active, 7))
     }
 
@@ -140,4 +144,34 @@ class ExternalDisplaySessionPolicyTest {
         assertEquals(second, ExternalDisplaySessionPolicy.launchFailed(second, 7))
         assertNull(ExternalDisplaySessionPolicy.launchFailed(first, 7).pendingDisplayId)
     }
+
+    @Test fun closeRequestDisablesFrameLeaseWithoutPrematurelyReleasingDisplayOwnership() {
+        val active = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 21),
+            21,
+            true
+        )
+        val requested = ExternalDisplaySessionPolicy.requestClose(active)
+        assertEquals(21, requested.activeDisplayId)
+        assertNull(requested.pendingDisplayId)
+        assertFalse(requested.frameMonitoringActive)
+        assertEquals(requested, ExternalDisplaySessionPolicy.requestClose(requested))
+    }
+
+    @Test fun staleLaunchFailureCannotClearDifferentPendingDisplay() {
+        val state = ExternalDisplaySessionState(pendingDisplayId = 31)
+        assertEquals(state, ExternalDisplaySessionPolicy.launchFailed(state, 32))
+        assertNull(ExternalDisplaySessionPolicy.launchFailed(state, 31).pendingDisplayId)
+    }
+
+
+    @Test fun removedDisplayIdCanBeReusedAfterSessionOwnershipIsReleased() {
+        val opened = ExternalDisplaySessionPolicy.activityOpened(ExternalDisplaySessionState(), 44)
+        val removed = ExternalDisplaySessionPolicy.activityClosed(opened, 44)
+        assertNull(removed.activeDisplayId)
+        val reconnect = ExternalDisplaySessionPolicy.requestLaunch(removed, 44)
+        assertEquals(44, reconnect.pendingDisplayId)
+        assertNull(reconnect.activeDisplayId)
+    }
+
 }
