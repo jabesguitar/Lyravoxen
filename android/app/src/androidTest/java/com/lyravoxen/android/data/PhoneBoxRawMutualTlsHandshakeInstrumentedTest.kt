@@ -8,6 +8,7 @@ import java.security.KeyManagerFactory
 import java.net.InetAddress
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
+import javax.net.ssl.X509KeyManager
 import java.security.cert.CertificateException
 import org.junit.Assert.*
 import org.junit.Test
@@ -252,6 +253,11 @@ class PhoneBoxSoftwareKeyTlsControlInstrumentedTest {
             init(keyStore, password)
         }.keyManagers
 
+    private fun pinnedKeyManagers(keyStore: KeyStore, role: String, trace: MutableList<String>) : Array<javax.net.ssl.KeyManager> {
+        val delegate = keyManagers(keyStore).filterIsInstance<X509KeyManager>().first()
+        return arrayOf(PhoneBoxPinnedAliasKeyManager(delegate, "phonebox-test", role) { event -> trace += event })
+    }
+
     private fun pinnedTrustManager(
         certificate: X509Certificate,
         fingerprint: String,
@@ -275,17 +281,19 @@ class PhoneBoxSoftwareKeyTlsControlInstrumentedTest {
         override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf(certificate)
     }
 
-    private fun assertSoftwareKeyHandshake(protocol: String, mutualAuth: Boolean) {
+    private fun assertSoftwareKeyHandshake(protocol: String, mutualAuth: Boolean, usePinnedAlias: Boolean = false) {
         val trace = java.util.concurrent.CopyOnWriteArrayList<String>()
         val serverStore = testKeyStore()
         val clientStore = testKeyStore()
         val certificate = serverStore.getCertificate("phonebox-test") as X509Certificate
         val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate.encoded)
         val serverContext = SSLContext.getInstance("TLS").apply {
-            init(keyManagers(serverStore), arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
+            val managers = if (usePinnedAlias) pinnedKeyManagers(serverStore, "software-server", trace) else keyManagers(serverStore)
+            init(managers, arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
         }
         val clientContext = SSLContext.getInstance("TLS").apply {
-            init(keyManagers(clientStore), arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
+            val managers = if (usePinnedAlias) pinnedKeyManagers(clientStore, "software-client", trace) else keyManagers(clientStore)
+            init(managers, arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
         }
         val executor = Executors.newSingleThreadExecutor()
         var listener: SSLServerSocket? = null
@@ -360,4 +368,11 @@ class PhoneBoxSoftwareKeyTlsControlInstrumentedTest {
     companion object {
         private const val TEST_P12_BASE64 = "$fixture"
     }
+
+    @Test fun softwareKeyPinnedAliasMutualAuthenticationSucceedsWithTls12() =
+        assertSoftwareKeyHandshake("TLSv1.2", mutualAuth = true, usePinnedAlias = true)
+
+    @Test fun softwareKeyPinnedAliasMutualAuthenticationSucceedsWithTls13() =
+        assertSoftwareKeyHandshake("TLSv1.3", mutualAuth = true, usePinnedAlias = true)
+
 }
