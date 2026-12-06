@@ -12,6 +12,11 @@ internal interface PhoneBoxDocumentProvider {
     fun renameDocument(documentUri: String, newDisplayName: String): String?
 }
 
+/** Shared staging contract for user-selected SAF and app-private PhoneBox destinations. */
+internal interface PhoneBoxTransferStagingExporter {
+    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession
+}
+
 /** Android SAF implementation. All writes stay in the user-selected tree. */
 internal class AndroidSafPhoneBoxDocumentProvider(
     private val resolver: ContentResolver
@@ -48,9 +53,9 @@ sealed class PhoneBoxStagingOutcome {
  */
 internal class PhoneBoxSafStagingExporter(
     private val provider: PhoneBoxDocumentProvider
-) {
+) : PhoneBoxTransferStagingExporter {
 
-    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
+    override fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
         val request = grant.request
         return begin(
             request.destinationTreeUri,
