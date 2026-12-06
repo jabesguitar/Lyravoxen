@@ -1247,9 +1247,9 @@ private fun DesktopRailItem(
     accent: Color,
     primary: Color,
     muted: Color,
-    onClick: () -> Unit,
     onFocusChanged: (Boolean) -> Unit = {},
-    onContextMenu: () -> Unit = {}
+    onContextMenu: () -> Unit = {},
+    onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
