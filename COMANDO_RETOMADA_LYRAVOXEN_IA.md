@@ -126,3 +126,6 @@ O avaliador agora agrupa por section_id/occurrence_id/layer, calcula mediana/P95
 
 ## Atualização Lotes 41–43
 Worker inclui CPU média estimada, RSS RAM final e elapsed_seconds; psutil instalado pelo setup. C# preserva em WhisperXAlignmentResult.Resources e valida. Testes sintéticos cobrem contrato. RAM não é pico. Verificar CI #1973 / `47692071078`. Sem gravações reais, checklist segue 92/100.
+
+## Lotes 44–45
+Telemetria do worker agora persiste em SyncProfile (CPU média, RSS RAM final, elapsed). MainWindow preenche campos ao salvar NeedsReview e escreve resumo no AppLog. Teste round-trip adicionado; CI #1988 / `47692337700` pendente de resultado. RAM não é pico. Progresso oficial continua 92/100.
