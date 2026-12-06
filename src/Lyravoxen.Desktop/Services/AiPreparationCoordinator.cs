@@ -90,6 +90,26 @@ internal sealed class AiPreparationCoordinator
             : sharedTask;
     }
 
+    public bool TryGetStatus(
+        string videoId,
+        out bool isRunning,
+        out AiPreparationPriority priority)
+    {
+        lock (_gate)
+        {
+            if (_inFlight.TryGetValue(videoId, out var job))
+            {
+                isRunning = job.IsRunning;
+                priority = job.Priority;
+                return true;
+            }
+        }
+
+        isRunning = false;
+        priority = AiPreparationPriority.Background;
+        return false;
+    }
+
     private void Enqueue(Job job)
     {
         _queue.Enqueue((job, job.Revision), ((int)job.Priority, ++_sequence));
