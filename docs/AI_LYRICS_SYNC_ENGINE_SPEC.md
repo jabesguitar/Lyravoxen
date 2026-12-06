@@ -168,3 +168,6 @@ Validated profile protection: `SyncProfileStore.SaveAsync` now reads any existin
 ## Word-to-phrase projection adapter
 
 `Models/WordCueProjectionAdapter` now converts valid word-level start/end cues into legacy `LyricCue` phrase entries. It groups by configurable maximum words, terminal punctuation, and inter-word gap; each phrase cue starts at the first word's real timestamp. It is a deterministic projection compatibility adapter only and never invents word timings. Actual sung-audio alignment, arrangement fingerprint verification, and safe application of a validated profile remain separate implementation work.
+
+
+The first Whisper model download now requires explicit operator confirmation; refusing leaves playback available and does not start recognition. After successful installation, the local-model readiness indicator updates immediately. Percentage progress, dedicated cancel/retry controls, and integrity/hash verification are still pending.
