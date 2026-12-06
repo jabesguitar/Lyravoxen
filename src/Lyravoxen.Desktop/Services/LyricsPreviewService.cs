@@ -83,7 +83,7 @@ internal static class LyricsPreviewService
     /// <summary>Offline-only lookup. This method never performs HTTP requests.</summary>
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
-        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly } cached)
+        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.OfflineNotFound } cached)
             return cached;
 
         var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
@@ -149,7 +149,7 @@ internal static class LyricsPreviewService
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
-        if (!force && Cached(videoId) is { } hit) return hit;
+        if (!force && Cached(videoId) is { } hit && hit.Availability != LyricsAvailability.OfflineNotFound) return hit;
 
         var videos = library.SelectMany(folder => folder.Videos).Where(video => !video.IsOffline).ToList();
         var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
