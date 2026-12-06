@@ -28,7 +28,17 @@ public partial class MainWindow
             AiPreparationStatusText.Text = source + ": identificando a música e procurando letra em segundo plano...";
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal))
                 LiveAiPreparationStatusText.Text = "IA: identificando a música e procurando letra em segundo plano...";
-            var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library, priority);
+            var preparationLibrary = _library.ToList();
+            if (_currentVideo is { } current && current.VideoId == videoId &&
+                !preparationLibrary.SelectMany(folder => folder.Videos).Any(video => video.VideoId == videoId))
+            {
+                preparationLibrary.Add(new LibraryFolder
+                {
+                    Name = "Sessão atual",
+                    Videos = new List<LibraryVideo> { current }
+                });
+            }
+            var result = await _aiPreparation.PrepareLyricsAsync(videoId, preparationLibrary, priority);
             AiPreparationStatusText.Text = source + ": " + result.Headline + SavedProfileNote(result);
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
                 string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
