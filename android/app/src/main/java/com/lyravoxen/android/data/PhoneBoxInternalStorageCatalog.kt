@@ -27,8 +27,10 @@ internal class PhoneBoxInternalStorageCatalog(
     fun list(): List<PhoneBoxInternalStoredFile> =
         root.listFiles().orEmpty()
             .mapNotNull { candidate ->
+                val lexical = candidate.absoluteFile
                 val file = runCatching { candidate.canonicalFile }.getOrNull() ?: return@mapNotNull null
-                if (file.parentFile != root || !file.isFile || !isFinalManagedName(file.name)) return@mapNotNull null
+                // Reject every symlink, including links that resolve to another file inside root.
+                if (file != lexical || file.parentFile != root || !file.isFile || !isFinalManagedName(file.name)) return@mapNotNull null
                 PhoneBoxInternalStoredFile(file.name, file.length(), file.lastModified())
             }
             .sortedWith(compareByDescending<PhoneBoxInternalStoredFile> { it.lastModifiedMillis }.thenBy { it.name })
@@ -50,8 +52,9 @@ internal class PhoneBoxInternalStorageCatalog(
 
     private fun safeChild(name: String): File? {
         if (!isFinalManagedName(name)) return null
-        val file = runCatching { File(root, name).canonicalFile }.getOrNull() ?: return null
-        return file.takeIf { it.parentFile == root }
+        val lexical = File(root, name).absoluteFile
+        val file = runCatching { lexical.canonicalFile }.getOrNull() ?: return null
+        return file.takeIf { it == lexical && it.parentFile == root }
     }
 
     private fun isFinalManagedName(name: String): Boolean =
