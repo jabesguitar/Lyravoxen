@@ -216,6 +216,7 @@ public partial class MainWindow
         try
         {
             _activeWordCues = Array.Empty<WordCue>();
+            SyncProfileReviewText.Text = "Rascunhos novos precisam de revisão antes de serem reutilizados.";
             PublishLiveAiStatus(AiPreparationStage.Identifying, "Identificando gravação local...");
             var previousAudioHash = video.AudioContentHash;
             var audioHash = await LocalAudioFingerprintService.EnsureFingerprintAsync(video);
