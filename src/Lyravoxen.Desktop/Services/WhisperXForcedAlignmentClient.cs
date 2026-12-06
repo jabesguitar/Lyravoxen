@@ -34,6 +34,7 @@ public static class WhisperXForcedAlignmentClient
 {
     private const int ProtocolVersion = 1;
     private const string SettingsFileName = "whisperx-alignment.json";
+    private const string ExpectedAlignmentModel = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese";
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -152,7 +153,15 @@ public static class WhisperXForcedAlignmentClient
             throw new InvalidDataException("O worker WhisperX não retornou um alinhamento válido.");
         var engine = root.TryGetProperty("engine", out var engineValue) ? engineValue.GetString() ?? "" : "";
         var language = root.TryGetProperty("language_code", out var languageValue) ? languageValue.GetString() ?? "" : "";
-        var alignmentModel = root.TryGetProperty("alignment_model", out var modelValue) ? modelValue.GetString() ?? "" : "";
+        var alignmentModel = "";
+        if (root.TryGetProperty("alignment_model", out var modelValue))
+        {
+            if (modelValue.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("Identificador do modelo de alinhamento inválido.");
+            alignmentModel = modelValue.GetString() ?? "";
+            if (alignmentModel.Length > 0 && !string.Equals(alignmentModel, ExpectedAlignmentModel, StringComparison.Ordinal))
+                throw new InvalidDataException("O worker retornou um modelo de alinhamento não aprovado.");
+        }
         var duration = root.TryGetProperty("duration_seconds", out var durationValue) ? durationValue.GetDouble() : 0;
         if (engine.Length == 0 || language != "pt" || !double.IsFinite(duration) || duration <= 0)
             throw new InvalidDataException("Metadados de alinhamento WhisperX inválidos.");
