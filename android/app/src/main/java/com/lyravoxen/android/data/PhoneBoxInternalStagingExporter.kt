@@ -1,0 +1,121 @@
+package com.lyravoxen.android.data
+
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
+import java.net.URI
+import java.security.MessageDigest
+
+/** PhoneBox Lite private-storage budget: keep at least 512 MiB free and cap imports at 512 MiB. */
+internal object PhoneBoxInternalStorageQuotaPolicy {
+    const val MIB: Long = 1024L * 1024L
+    private const val MINIMUM_RESERVE_BYTES = 512L * MIB
+    private const val MAX_LITE_IMPORT_BYTES = 512L * MIB
+
+    fun recommendedBytes(totalBytes: Long, availableBytes: Long): Long {
+        require(totalBytes >= 0L)
+        require(availableBytes >= 0L && availableBytes <= totalBytes)
+        val reserve = maxOf(MINIMUM_RESERVE_BYTES, totalBytes / 8L)
+        val volumeCap = totalBytes / 5L
+        val aboveReserve = (availableBytes - reserve).coerceAtLeast(0L)
+        return minOf(volumeCap, aboveReserve, MAX_LITE_IMPORT_BYTES)
+    }
+}
+
+/**
+ * File-backed implementation scoped to one app-private directory. URI parsing is accepted only
+ * for files directly inside the canonical root; traversal, sibling paths and symlink escapes fail.
+ */
+internal class PhoneBoxInternalDocumentProvider(
+    rootDirectory: File
+) : PhoneBoxDocumentProvider {
+    private val root: File = rootDirectory.canonicalFile
+
+    init {
+        if (!root.exists() && !root.mkdirs()) {
+            throw IllegalStateException("PhoneBox internal directory could not be created")
+        }
+        require(root.isDirectory) { "PhoneBox internal path is not a directory" }
+    }
+
+    override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String? {
+        if (parentTreeUri != PhoneBoxTransferDestination.INTERNAL_URI) return null
+        if (!validName(displayName) || !validMimeType(mimeType)) return null
+        val file = safeChild(displayName) ?: return null
+        if (file.exists() || !file.createNewFile()) return null
+        return file.toURI().toString()
+    }
+
+    override fun openOutputStream(documentUri: String): OutputStream? {
+        val file = resolve(documentUri) ?: return null
+        if (!file.isFile) return null
+        return FileOutputStream(file, false)
+    }
+
+    override fun renameDocument(documentUri: String, newDisplayName: String): String? {
+        if (!validName(newDisplayName)) return null
+        val source = resolve(documentUri) ?: return null
+        val target = safeChild(newDisplayName) ?: return null
+        if (!source.isFile || target.exists()) return null
+        return if (source.renameTo(target)) target.toURI().toString() else null
+    }
+
+    private fun resolve(documentUri: String): File? {
+        val parsed = runCatching { URI(documentUri) }.getOrNull() ?: return null
+        if (parsed.scheme != "file") return null
+        val file = runCatching { File(parsed).canonicalFile }.getOrNull() ?: return null
+        return file.takeIf { it.parentFile == root }
+    }
+
+    private fun safeChild(name: String): File? {
+        if (!validName(name)) return null
+        val candidate = runCatching { File(root, name).canonicalFile }.getOrNull() ?: return null
+        return candidate.takeIf { it.parentFile == root }
+    }
+
+    private fun validName(name: String): Boolean =
+        name.isNotBlank() && name != "." && name != ".." &&
+            name.toByteArray(Charsets.UTF_8).size <= 255 &&
+            name.none { it.isISOControl() || it == '/' || it == '\\' }
+
+    private fun validMimeType(mimeType: String): Boolean =
+        mimeType.isNotBlank() && mimeType.toByteArray(Charsets.UTF_8).size <= 127 &&
+            mimeType.none { it.isISOControl() }
+}
+
+/** Authorized PhoneBox Lite destination. It never writes outside the app-private root. */
+internal class PhoneBoxInternalStagingExporter(
+    private val rootDirectory: File,
+    private val provider: PhoneBoxDocumentProvider = PhoneBoxInternalDocumentProvider(rootDirectory),
+    private val quotaBytesProvider: (File) -> Long = { root ->
+        PhoneBoxInternalStorageQuotaPolicy.recommendedBytes(root.totalSpace, root.usableSpace)
+    }
+) : PhoneBoxTransferStagingExporter {
+
+    override fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
+        val request = grant.request
+        require(request.destinationTreeUri == PhoneBoxTransferDestination.INTERNAL_URI) {
+            "PhoneBox internal destination marker is required"
+        }
+        require(request.expectedBytes <= request.maxBytes) { "Transfer exceeds request limit" }
+        val quota = quotaBytesProvider(rootDirectory)
+        require(quota >= 0L && request.expectedBytes <= quota) {
+            "PhoneBox internal quota does not allow this transfer"
+        }
+        val stagingName = PhoneBoxTransferIntegrityVerifier.stagingName(request.finalName, request.transferId)
+            ?: throw IllegalArgumentException("Unsafe PhoneBox internal filename")
+        val stagingUri = provider.createDocument(
+            PhoneBoxTransferDestination.INTERNAL_URI,
+            request.mimeType,
+            stagingName
+        ) ?: throw IllegalStateException("PhoneBox internal staging file could not be created")
+        val output = provider.openOutputStream(stagingUri)
+            ?: throw IllegalStateException("PhoneBox internal staging file could not be opened")
+        val verifier = PhoneBoxTransferIntegrityVerifier(
+            request.expectedBytes,
+            request.expectedSha256,
+            minOf(request.maxBytes, quota)
+        )
+        return PhoneBoxStagingSession(provider, stagingUri, request.finalName, output, verifier)
+    }
+}
