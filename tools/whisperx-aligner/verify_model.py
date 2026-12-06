@@ -16,7 +16,7 @@ def directory_fingerprint(directory):
     for path in sorted(item for item in directory.rglob("*") if item.is_file()):
         relative = path.relative_to(directory).as_posix()
         digest.update(relative.encode("utf-8"))
-        digest.update(b"\\0")
+        digest.update(b"\0")
         with path.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
@@ -67,7 +67,7 @@ def main():
         output = json.dumps(result, ensure_ascii=False, indent=2)
         if args.manifest_output:
             args.manifest_output.parent.mkdir(parents=True, exist_ok=True)
-            args.manifest_output.write_text(output + "\\n", encoding="utf-8")
+            args.manifest_output.write_text(output + "\n", encoding="utf-8")
         print(output)
         return 0
     except Exception as exc:
