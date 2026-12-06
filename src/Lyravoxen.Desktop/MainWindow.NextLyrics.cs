@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
 
@@ -13,6 +14,32 @@ public partial class MainWindow
     /// <summary>Vídeo a que _nextLyrics se refere (evita usar a letra de outra música).</summary>
     private string? _nextLyricsVideoId;
     private int _namesRev;
+
+    private void AiPreparationMode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingAiPreparationMode) return;
+        _aiPreparationMode = AiPreparationModeBox.SelectedIndex switch
+        {
+            0 => AiPreparationMode.Offline,
+            2 => AiPreparationMode.Online,
+            _ => AiPreparationMode.Hybrid
+        };
+        try
+        {
+            AiPreparationModeStore.Save(_aiPreparationMode);
+            AiPreparationStatusText.Text = _aiPreparationMode switch
+            {
+                AiPreparationMode.Offline => "Modo OFFLINE: nenhuma consulta automática fará chamadas de rede.",
+                AiPreparationMode.Online => "Modo ONLINE: a descoberta automática pode consultar fontes externas.",
+                _ => "Modo HÍBRIDO: procura primeiro dados locais e usa fontes online quando necessário."
+            };
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Não foi possível salvar o modo da IA.", ex);
+            StatusText.Text = "Não foi possível salvar o modo da IA: " + ex.Message;
+        }
+    }
     /// <summary>Nome/autor digitados no celular para a verificação atual.</summary>
     private (string VideoId, string Track, string Artist)? _nextTyped;
     /// <summary>Nome da próxima música quando vem de um pedido ou da biblioteca (para mostrar no celular).</summary>
@@ -38,7 +65,7 @@ public partial class MainWindow
                     Videos = new List<LibraryVideo> { current }
                 });
             }
-            var result = await _aiPreparation.PrepareLyricsAsync(videoId, preparationLibrary, priority);
+            var result = await _aiPreparation.PrepareLyricsAsync(videoId, preparationLibrary, priority, _aiPreparationMode);
             AiPreparationStatusText.Text = source + ": " + result.Headline + SavedProfileNote(result);
             if (source.StartsWith("Ao Vivo", StringComparison.Ordinal) &&
                 string.Equals(_currentVideo?.VideoId, videoId, StringComparison.Ordinal))
@@ -98,7 +125,7 @@ public partial class MainWindow
             AiPreparationStatusText.Text = "Próxima música: procurando letra em segundo plano...";
             var preview = force
                 ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)
-                : await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack);
+                : await _aiPreparation.PrepareLyricsAsync(videoId, _library, AiPreparationPriority.NextTrack, _aiPreparationMode);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
@@ -190,7 +217,7 @@ public partial class MainWindow
         {
             AiPreparationStatusText.Text = "Pedidos: adicionando consulta à fila inteligente (" + videoId + ")...";
             var result = await _aiPreparation.PrepareLyricsAsync(
-                videoId, _library, AiPreparationPriority.Request);
+                videoId, _library, AiPreparationPriority.Request, _aiPreparationMode);
             AiPreparationStatusText.Text = "Pedidos: " + result.Headline + SavedProfileNote(result);
         }
         catch (Exception ex)
