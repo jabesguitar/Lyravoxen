@@ -1892,7 +1892,7 @@ try
             raise AssertionError("invalid worker response was accepted")
     assert module.lcs_pairs([{"word": "!!!"}], [{"word": "???"}]) == []
     print("batch input/output guards passed")
-""");
+    """);
     batchGuardStart.ArgumentList.Add(batchRunner);
     using var batchGuardProcess = Process.Start(batchGuardStart);
     if (batchGuardProcess is null)
