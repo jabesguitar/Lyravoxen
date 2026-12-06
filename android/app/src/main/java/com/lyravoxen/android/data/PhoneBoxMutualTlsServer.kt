@@ -78,6 +78,7 @@ internal class PhoneBoxMutualTlsServer(
         require(!normalizedPin.isNullOrBlank() && normalizedPin.matches(Regex("^[0-9a-fA-F]{64}$"))) {
             "A confirmed client fingerprint is required"
         }
+        check(activePeer.get() == null) { "A PhoneBox peer session is already active" }
 
         val rawServer = socketFactory.createServerSocket()
         val server = rawServer as? SSLServerSocket
