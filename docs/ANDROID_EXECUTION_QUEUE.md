@@ -533,3 +533,9 @@ Run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`; XMLs 
 ## PR96 PBOX-6N — compile gate verde — 06/12/2026
 - Current head `409ea0bd84507465ae2591a3d9e53bda7a848dab`, run `47604846329`: main/Kotlin and unit compilation SUCCESS; secondary-display instrumentation is IN_PROGRESS. Await full XML/APK audit.
 - Older run `47604718430` belongs to the pre-correction head and failed only because the stacked FakeSession.output test property lacked override; fix is present in current head.
+
+
+## PBOX-6M/6N — compilação aprovada, instrumentação em andamento — 06/12/2026
+- PR95 head `b6bfccd167f0023dbc50698b06d8951aa161ee3b`, run `47604837565`: Kotlin/main + unit compilation SUCCESS; instrumentação secundária IN_PROGRESS.
+- PR96 head `409ea0bd84507465ae2591a3d9e53bda7a848dab`, run `47604846329`: Kotlin/main + unit compilation SUCCESS; instrumentação secundária IN_PROGRESS.
+- PR89 expanded mTLS diagnostics head `062632b8bc688f775d65b62a0629364717d2fb1f`, run `47604986549`: Gradle setup complete; main/Kotlin compilation IN_PROGRESS. No new handshake result yet.
