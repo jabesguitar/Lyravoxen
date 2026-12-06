@@ -3092,12 +3092,13 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     val cancellation = AtomicBoolean(false)
                                     val lastReportedPercent = AtomicInteger(-1)
                                     exportCancellation = cancellation
+                                    val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
                                     try {
                                         val outcome = withContext(Dispatchers.IO) {
                                             externalExporter.exportManagedFile(
                                                 file.name,
                                                 destinationTree,
-                                                isCancelled = { cancellation.get() },
+                                                isCancelled = { cancellation.get() || exportJob?.isActive == false },
                                                 onProgress = { copied, total ->
                                                     val percent = if (total <= 0L) 100 else
                                                         ((copied * 100L) / total).toInt().coerceIn(0, 100)
