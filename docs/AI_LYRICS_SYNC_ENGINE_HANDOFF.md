@@ -428,3 +428,16 @@ An optional local forced-alignment path has been added, but it is not yet counte
 CI #1794–#1800 exposed a missing System.IO import for InvalidDataException. Fixed in commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. Run #1809 (47686919441) completed success across Restore, Build, Test cue timeline, portable ZIP, installer and artifact uploads; it also includes cancellation on app close/task abandonment.
 
 No points added yet: a real Portuguese singing recording has not been aligned with an installed WhisperX model, and model availability/license/performance still require operator validation. Keep Sung-word alignment at 11/19 until that evidence exists. Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+
+
+## Current continuation — Lote 29: exact YouTube source identity (2026-12-06)
+
+Weighted progress: **89/100**. The checklist remains the calculation source.
+
+Profiles can now be manually approved and reused for a YouTube video without a local file through a separate source-identity path. SyncProfile stores SourceVideoId and SourceDurationSeconds. Validation/application require the exact same parsed YouTube ID, duration within 0.5 seconds, exact composition key, exact lyrics revision, >=90% average lexical similarity, >=82% per word, valid timeline and explicit operator approval. Source-ID profiles must have no local ArrangementFingerprint; local files continue to use exact SHA-256.
+
+No title/artist/arrangement or cross-video fallback is permitted. YouTube ID + duration is a stable source identifier, not a cryptographic audio hash; an in-place replacement preserving ID and duration is not detected.
+
+Tests cover wrong ID, wrong duration, wrong lyrics revision, exact lookup and rejection for another ID. CI #1821 (47687330074) passed Restore, Build and Test cue timeline; portable ZIP/installer was still running at last check. Verify terminal status and latest branch HEAD before handoff.
+
+Remaining 11 points: 8 forced-alignment/music validation, 1 Holyrics word-level projection, 2 real-PC/live/projection acceptance. The optional WhisperX adapter is still not scored until it is tested with an installed model and a real pt-BR singing recording.
