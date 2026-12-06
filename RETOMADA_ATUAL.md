@@ -4309,3 +4309,42 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 3. Quando #123 estiver verde, atualizar PR95/96 status e preparar integração de SAF source staging com sender (sem criar cópias externas desnecessárias; close limpa cache).
 4. Quando #125 estiver verde, validar fluxo de arquivo interno no browser via mTLS real; então ligar peer pairing PBOX-6P e UI sem pular confirmação de fingerprint/consentimento.
 5. Atualizar este checkpoint, RETOMADA_ATUAL, MEMORIA_CONTINUA, build index, queue, roadmap e métrica após cada gate.
+
+
+## CHECKPOINT DE INTEGRAÇÃO — 06/12/2026 — paired peer → mTLS + sender E2E + correções de stack
+
+### PR #123 / #128 — sender → receiver real com receipt
+- PR #123: https://github.com/jabesguitar/Lyravoxen/pull/123; branch `feature/android-phonebox-pbox6m-mtls-e2e-validation`; head de código atualizado `f7478c4c828ad89f9f3c6292d22720a99d6a27b1`; base direta PR89 atual.
+- Run inicial #47656954149 falhou em AndroidTest compile por API desatualizada na pilha: a identidade mTLS herdada tinha servidor de dois argumentos, mas o teste de E2E exigia certificado DER para seleção de emissor. Sem runtime test.
+- Correção: PR123 copia o arquivo `PhoneBoxAndroidKeyStoreIdentity.kt` da branch verde PR89 (`58c7ad35284349cbadaae28dd40191b515657c5f`) e atualiza a chamada do servidor com fingerprint + certificado DER (`f7478c4...`).
+- PR #128: https://github.com/jabesguitar/Lyravoxen/pull/128; head `986d37ca599b8f6d5cb0257a1fe3f2b4d7285174`; run `47657684982` IN_PROGRESS. Acrescenta prova de que o sender não altera o arquivo de origem após Delivered.
+- O E2E usa sender, connector, server AndroidKeyStore, receiver SAF, SHA-256 e receipt positiva do transferId; só retorna Delivered depois da receipt.
+
+### PR #125 / #127 — paired peer store alimenta os pins mTLS
+- PR #125 base foi corrigida para `feature/android-phonebox-pbox6o-mtls-internal-receive` (head PR122), que inclui API mTLS de três argumentos e catalog browser. Run anterior #47657064997 usou base incorreta e falhou no compile; não é gate válido para a base atual.
+- PR #127: https://github.com/jabesguitar/Lyravoxen/pull/127; head `06a219469c638994a563c13a3087eb8864991439`; run `47657585860` IN_PROGRESS.
+- Teste salva ambos os bundles públicos PBOX1 com confirmação explícita, lê-os do `PhoneBoxPeerIdentityStore` e usa fingerprint + DER persistidos como pins reais do handshake. Verifica persistência antes da conexão, TLS1.2/1.3, pins recíprocos e fluxo de recepção interno. Cleanup remove apenas registros públicos de teste e aliases AndroidKeyStore de teste.
+
+### API23 / SAF source lifecycle
+- PR #124 API23 TCG: run `47657031168` IN_PROGRESS; compile/unit concluído, emulador Android 6 E2E executando. Run anterior #47655018577 falhou somente porque o runner usou `-accel off` sem `ANDROID_I_WANT_MY_TCG=yes`; novo workflow exporta TCG.
+- PR #126 source InputStream lifecycle: run `47657150252` IN_PROGRESS na instrumentação; adiciona teste que verifica fechamento do InputStream SAF em sucesso/cancelamento e limpeza do cache.
+
+### Estado consolidado de CI verde nesta sequência
+- PR89 mTLS produção: run `47654921940`, 302 unit +112 instrumented =414/414, APK hash `513c1376e2471cd769005fff63ab494f62d877507eaf0ade6a9e95f97d4d6899`.
+- PR92 taskbar: 343/343, APK hash `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`.
+- PR117 internal receiver/browser fake peer: 448/448, APK hash `1f557d2bd0b0efe2a877519560853fc5ba2d01029ae290fb23125e24427d8dbe`.
+- PR118 DeX owner token: 352/352, APK hash `d59c56c6eef1efe1595eac06bfb1a367999f20ed6afabb95e23cf7cabe58b2be`.
+- PR119 DeX pointer/focus: 356/356, APK hash `53ca41f52e70cba0fa0ce874dcd4ae5d89ceadba912ebff4dec2fae4b9d273b1`.
+- PR120 export progress/cancel: 446/446, APK hash `45ee0afb32075641bd178252397cd77e524abadf52c23a34673447e028f596ab`.
+- PR114 SAF TOCTOU: 555/555; PR115 preflight cancellation: 556/556; PR116 DeX pointer/focus: 457/457. Hashes e artefatos constam nos checkpoints anteriores.
+
+### Governança e métrica
+- Global oficial permanece **62,25%**. P1-05/P2-06/P2-05A já estão aceitos/creditados historicamente; não recontar. Novos PRs DeX/PhoneBox não têm peso funcional adicional pré-registrado no ledger atual; não alterar percentual por CI, APK, hardening ou número de PRs.
+- Gap aritmético até 90% permanece 27,75 p.p. A meta é ativa, mas não é progresso creditado.
+- Nenhuma PR mesclada. `main` e Windows/PC intactos. Todas as novas PRs draft; minSdk23, Android-only, leve, sem root/Shizuku/API paga.
+
+### Próximas ações
+1. Auditar run #47657684982 (PR128), #47657585860 (PR127), #47657031168 (PR124), #47657150252 (PR126) e corrigir falhas reais.
+2. Se PR128 passar, sender/receiver E2E com mTLS real fica validado na stack #89; depois ligar SAF source stager PR96 ao sender sem mutar o original.
+3. Se PR127 passar, pareamento público PBOX1 fica ligado ao pinning real do listener/connector; próxima etapa é UI de destino/consentimento/transferência e listener one-shot com controle explícito.
+4. Revalidar PR95/96 stacks atuais e PR122 internal receive; atualizar docs, métrica e retomada após cada gate.
