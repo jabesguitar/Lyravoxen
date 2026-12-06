@@ -1,6 +1,14 @@
 package com.lyravoxen.android.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.security.SecureRandom
+import java.security.KeyManagerFactory
+import java.net.InetAddress
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509TrustManager
+import java.security.cert.CertificateException
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -226,4 +234,130 @@ class PhoneBoxRawMutualTlsHandshakeInstrumentedTest {
 
     @Test fun serverAuthenticationOnlySucceedsWithTls13() = assertServerAuthenticationOnly("TLSv1.3")
 
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class PhoneBoxSoftwareKeyTlsControlInstrumentedTest {
+    private val password = "phonebox-test".toCharArray()
+
+    private fun testKeyStore(): KeyStore =
+        KeyStore.getInstance("PKCS12").apply {
+            val bytes = Base64.decode(TEST_P12_BASE64, Base64.DEFAULT)
+            load(ByteArrayInputStream(bytes), password)
+        }
+
+    private fun keyManagers(keyStore: KeyStore) =
+        KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
+            init(keyStore, password)
+        }.keyManagers
+
+    private fun pinnedTrustManager(
+        certificate: X509Certificate,
+        fingerprint: String,
+        trace: MutableList<String>
+    ): X509TrustManager = object : X509TrustManager {
+        private fun verify(chain: Array<out X509Certificate>, label: String) {
+            val leaf = chain.firstOrNull() ?: throw CertificateException(label + " certificate chain is empty")
+            leaf.checkValidity()
+            if (!PhoneBoxTlsPolicy.matchesFingerprint(leaf.encoded, fingerprint)) {
+                throw CertificateException(label + " certificate pin mismatch")
+            }
+            trace += label + "-pin-ok"
+        }
+
+        override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) =
+            verify(chain, "client-server")
+
+        override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) =
+            verify(chain, "server-client")
+
+        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf(certificate)
+    }
+
+    private fun assertSoftwareKeyHandshake(protocol: String, mutualAuth: Boolean) {
+        val trace = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val serverStore = testKeyStore()
+        val clientStore = testKeyStore()
+        val certificate = serverStore.getCertificate("phonebox-test") as X509Certificate
+        val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate.encoded)
+        val serverContext = SSLContext.getInstance("TLS").apply {
+            init(keyManagers(serverStore), arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
+        }
+        val clientContext = SSLContext.getInstance("TLS").apply {
+            init(keyManagers(clientStore), arrayOf(pinnedTrustManager(certificate, fingerprint, trace)), SecureRandom())
+        }
+        val executor = Executors.newSingleThreadExecutor()
+        var listener: SSLServerSocket? = null
+        var client: SSLSocket? = null
+        var serverFuture: java.util.concurrent.Future<String>? = null
+        try {
+            val server = serverContext.serverSocketFactory.createServerSocket(
+                0, 1, InetAddress.getLoopbackAddress()
+            ) as SSLServerSocket
+            listener = server
+            server.useClientMode = false
+            server.needClientAuth = mutualAuth
+            server.enabledProtocols = arrayOf(protocol)
+            server.soTimeout = 10_000
+
+            serverFuture = executor.submit<String> {
+                server.accept().use { raw ->
+                    val accepted = raw as SSLSocket
+                    accepted.useClientMode = false
+                    accepted.needClientAuth = mutualAuth
+                    accepted.enabledProtocols = arrayOf(protocol)
+                    accepted.soTimeout = 10_000
+                    accepted.startHandshake()
+                    if (mutualAuth) {
+                        val peer = accepted.session.peerCertificates.first() as X509Certificate
+                        assertTrue(PhoneBoxTlsPolicy.matchesFingerprint(peer.encoded, fingerprint))
+                    }
+                    "software-server:" + accepted.session.protocol
+                }
+            }
+
+            val socket = clientContext.socketFactory.createSocket() as SSLSocket
+            client = socket
+            socket.useClientMode = true
+            socket.enabledProtocols = arrayOf(protocol)
+            socket.soTimeout = 10_000
+            socket.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), server.localPort), 5_000)
+            socket.startHandshake()
+            assertEquals(protocol, socket.session.protocol)
+            val peer = socket.session.peerCertificates.first() as X509Certificate
+            assertTrue(PhoneBoxTlsPolicy.matchesFingerprint(peer.encoded, fingerprint))
+            assertTrue(trace.contains("client-server-pin-ok"))
+            if (mutualAuth) assertTrue(trace.contains("server-client-pin-ok"))
+            else assertFalse(trace.contains("server-client-pin-ok"))
+            assertEquals("software-server:" + protocol, serverFuture?.get(12, TimeUnit.SECONDS))
+        } catch (failure: Throwable) {
+            failure.addSuppressed(IllegalStateException(
+                "Software-key TLS diagnostic protocol=" + protocol +
+                    " mutualAuth=" + mutualAuth + " trace=" + trace.joinToString()
+            ))
+            runCatching { serverFuture?.get(2, TimeUnit.SECONDS) }.onFailure(failure::addSuppressed)
+            throw failure
+        } finally {
+            runCatching { client?.close() }
+            runCatching { listener?.close() }
+            executor.shutdownNow()
+        }
+    }
+
+    @Test fun softwareKeyServerAuthenticationSucceedsWithTls12() =
+        assertSoftwareKeyHandshake("TLSv1.2", mutualAuth = false)
+
+    @Test fun softwareKeyServerAuthenticationSucceedsWithTls13() =
+        assertSoftwareKeyHandshake("TLSv1.3", mutualAuth = false)
+
+    @Test fun softwareKeyMutualAuthenticationSucceedsWithTls12() =
+        assertSoftwareKeyHandshake("TLSv1.2", mutualAuth = true)
+
+    @Test fun softwareKeyMutualAuthenticationSucceedsWithTls13() =
+        assertSoftwareKeyHandshake("TLSv1.3", mutualAuth = true)
+
+    companion object {
+        private const val TEST_P12_BASE64 = "$fixture"
+    }
 }
