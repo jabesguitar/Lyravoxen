@@ -1688,7 +1688,9 @@ try
     var helpError = await helpErrorTask;
     Check(helpProcess.ExitCode == 0 &&
           helpOutput.Contains("--offline", StringComparison.Ordinal) &&
-          helpOutput.Contains("--model-dir", StringComparison.Ordinal),
+          helpOutput.Contains("--model-dir", StringComparison.Ordinal) &&
+          helpOutput.Contains("--manifest-output", StringComparison.Ordinal) &&
+          helpOutput.Contains("--hash-model-files", StringComparison.Ordinal),
           "WhisperX model verifier CLI exposes offline and model-directory options; " + helpError);
 
     var alignWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "align.py");
