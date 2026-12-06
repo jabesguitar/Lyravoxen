@@ -105,6 +105,8 @@ internal class PhoneBoxMutualTlsServer(
 
             accepted = server.accept() as? SSLSocket
                 ?: throw IllegalStateException("TLS provider accepted a non-SSL socket")
+            val acceptedSocket = accepted ?: throw IllegalStateException("Accepted TLS socket is unavailable")
+            check(activePeer.compareAndSet(null, acceptedSocket)) { "A PhoneBox peer session is already active" }
             accepted.useClientMode = false
             accepted.needClientAuth = true
             accepted.enabledProtocols = server.enabledProtocols
@@ -123,7 +125,6 @@ internal class PhoneBoxMutualTlsServer(
             accepted.soTimeout = transferReadTimeoutMs
 
             val acceptedSocket = accepted ?: throw IllegalStateException("Accepted TLS socket is unavailable")
-            check(activePeer.compareAndSet(null, acceptedSocket)) { "A PhoneBox peer session is already active" }
             val result = PhoneBoxServerPeerSession(
                 socket = acceptedSocket,
                 peerFingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(peerCertificate.encoded),
@@ -136,7 +137,10 @@ internal class PhoneBoxMutualTlsServer(
         } catch (error: SocketTimeoutException) {
             throw error
         } finally {
-            accepted?.let { runCatching { it.close() } }
+            accepted?.let {
+                runCatching { it.close() }
+                activePeer.compareAndSet(it, null)
+            }
             activeServer.compareAndSet(server, null)
             runCatching { server.close() }
         }
