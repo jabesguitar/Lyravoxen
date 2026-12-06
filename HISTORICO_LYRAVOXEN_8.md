@@ -304,3 +304,13 @@
 - Último HEAD documental: `885b04a656e364441fbbe03c094818d8515bb13a`; último código validado: `5730e9754f7bc4618997e44f0c16e6207a452988`.
 - Último CI completo de código: #1846, Run ID `47688160561`, **completed / success**.
 - Percentual funcional ponderado atual: **92/100**. Restam 6 pontos de validação real WhisperX em canto pt-BR e 2 pontos de aceite físico Windows/Holyrics/projeção.
+
+
+## Lote 31 — avaliação independente WhisperX pt-BR (2026-12-06)
+
+- Criados `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md`, `tools/whisperx-aligner/evaluate_alignment.py` e `tests/fixtures/whisperx-evaluation/README.md`.
+- O protocolo prevê três ou mais gravações autorizadas, anotação manual independente, occurrence_id/section_id de refrões, camadas vocais e métricas de omissões, extras, erro mediano/P95, CPU, RAM e duração.
+- Teste sintético de lógica do pareador passou: 2 palavras pareadas, 1 omissão, 0 extras, mediana 70 ms. Esse valor é sintético e NÃO constitui precisão musical.
+- Checklist ponderada preservada em 92/100. Os 6 pontos musicais não são concedidos sem áudio real e anotação independente; 2 pontos físicos seguem pendentes.
+- Limitação de ambiente: não foi possível acessar o PC Windows, o modelo local ou gravações autorizadas nesta sessão. Não registrar métricas acústicas/recursos fictícias.
+- Atualizados progress, handoff e manual acceptance. Próximo passo: executar protocolo no Windows autorizado, em modo offline após cache do modelo pt.
