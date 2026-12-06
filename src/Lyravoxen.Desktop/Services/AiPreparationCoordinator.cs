@@ -24,6 +24,7 @@ internal sealed class AiPreparationCoordinator
         public bool Force { get; set; }
         public long Revision { get; set; }
         public bool IsRunning { get; set; }
+        public int ReferenceCount { get; set; }
     }
 
     private readonly object _gate = new();
@@ -66,6 +67,7 @@ internal sealed class AiPreparationCoordinator
         var key = videoId.Trim();
         var jobKey = ((int)mode).ToString() + ":" + key;
         Task<LyricsPreview> sharedTask;
+        Job selectedJob;
         AiPreparationStatus queuedStatus;
 
         lock (_gate)
@@ -79,6 +81,8 @@ internal sealed class AiPreparationCoordinator
                     existing.Revision++;
                     Enqueue(existing);
                 }
+                selectedJob = existing;
+                existing.ReferenceCount++;
                 queuedStatus = CreateStatus(existing, existing.IsRunning
                     ? AiPreparationStage.FindingLyrics : AiPreparationStage.Queued);
                 sharedTask = existing.Completion.Task;
@@ -92,6 +96,8 @@ internal sealed class AiPreparationCoordinator
                     Completion = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously)
                 };
                 _inFlight.Add(jobKey, job);
+                job.ReferenceCount = 1;
+                selectedJob = job;
                 Enqueue(job);
                 queuedStatus = CreateStatus(job, AiPreparationStage.Queued);
                 sharedTask = job.Completion.Task;
@@ -99,7 +105,40 @@ internal sealed class AiPreparationCoordinator
         }
 
         Publish(queuedStatus);
-        return cancellationToken.CanBeCanceled ? sharedTask.WaitAsync(cancellationToken) : sharedTask;
+        return AwaitSharedTaskAsync(selectedJob, sharedTask, cancellationToken);
+    }
+
+
+    private async Task<LyricsPreview> AwaitSharedTaskAsync(
+        Job job, Task<LyricsPreview> sharedTask, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return cancellationToken.CanBeCanceled
+                ? await sharedTask.WaitAsync(cancellationToken).ConfigureAwait(false)
+                : await sharedTask.ConfigureAwait(false);
+        }
+        finally
+        {
+            ReleaseJobReference(job);
+        }
+    }
+
+    private void ReleaseJobReference(Job job)
+    {
+        AiPreparationStatus? cancelledStatus = null;
+        lock (_gate)
+        {
+            if (job.ReferenceCount > 0) job.ReferenceCount--;
+            if (job.ReferenceCount == 0 && !job.IsRunning && !job.Completion.Task.IsCompleted &&
+                _inFlight.TryGetValue(job.Key, out var current) && ReferenceEquals(current, job))
+            {
+                _inFlight.Remove(job.Key);
+                cancelledStatus = CreateStatus(job, AiPreparationStage.Cancelled,
+                    "Todos os solicitantes cancelaram; tarefa removida antes de iniciar.");
+            }
+        }
+        if (cancelledStatus is not null) Publish(cancelledStatus);
     }
 
     public bool TryGetStatus(string videoId, AiPreparationMode mode,

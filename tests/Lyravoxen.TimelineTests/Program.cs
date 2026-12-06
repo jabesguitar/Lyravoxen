@@ -104,6 +104,46 @@ Check(ReferenceEquals(await promotedTaskA, await promotedTaskB),
 Check(ReferenceEquals(await blockerTask, await blockerDuplicateTask),
     "duplicate candidate joins an already running preparation without launching a second worker job");
 
+
+var cancellationStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+var releaseCancellationBlocker = new TaskCompletionSource<LyricsPreview>(TaskCreationOptions.RunContinuationsAsynchronously);
+var sharedLookupCalls = 0;
+var cancellationScheduler = new AiPreparationCoordinator(1, async (videoId, _) =>
+{
+    if (videoId == "cancel-blocker")
+    {
+        cancellationStarted.TrySetResult(true);
+        return await releaseCancellationBlocker.Task;
+    }
+    if (videoId == "shared-cancel-target") Interlocked.Increment(ref sharedLookupCalls);
+    return new LyricsPreview { Availability = LyricsAvailability.NotFound };
+});
+var cancellationBlockerTask = cancellationScheduler.PrepareLyricsAsync(
+    "cancel-blocker", noLibrary, AiPreparationPriority.CurrentPlayback);
+await cancellationStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+using (var oneCallerCancellation = new CancellationTokenSource())
+{
+    var callerOne = cancellationScheduler.PrepareLyricsAsync(
+        "shared-cancel-target", noLibrary, AiPreparationPriority.Request,
+        cancellationToken: oneCallerCancellation.Token);
+    var callerTwo = cancellationScheduler.PrepareLyricsAsync(
+        "shared-cancel-target", noLibrary, AiPreparationPriority.NextTrack);
+    oneCallerCancellation.Cancel();
+    try
+    {
+        await callerOne;
+        throw new Exception("Falha: cancelamento de um solicitante não deveria concluir como sucesso.");
+    }
+    catch (OperationCanceledException) { }
+    Check(cancellationScheduler.TryGetStatus("shared-cancel-target", AiPreparationMode.Hybrid,
+          out var sharedStillQueued, out _) && !sharedStillQueued,
+          "coordenador: cancelamento de um solicitante preserva trabalho ainda referenciado por outro");
+    releaseCancellationBlocker.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+    await Task.WhenAll(cancellationBlockerTask, callerTwo).WaitAsync(TimeSpan.FromSeconds(5));
+    Check(sharedLookupCalls == 1,
+          "coordenador: trabalho compartilhado continua uma única vez após cancelamento parcial");
+}
+
 var profileDirectory = Path.Combine(Path.GetTempPath(), "LyravoxenProfileTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(profileDirectory);
 try

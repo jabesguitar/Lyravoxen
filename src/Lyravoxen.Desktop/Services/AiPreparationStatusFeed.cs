@@ -5,7 +5,7 @@ namespace Lyravoxen.Services;
 internal enum AiPreparationStage
 {
     Received, Queued, Identifying, LookingUpProfile, FindingLyrics,
-    Aligning, Saving, Ready, NeedsReview, Failed
+    Aligning, Saving, Ready, NeedsReview, Failed, Cancelled
 }
 
 internal sealed record AiPreparationStatus(

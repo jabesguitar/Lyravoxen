@@ -37,6 +37,7 @@ public partial class MainWindow
             AiPreparationStage.Ready => "Preparação disponível",
             AiPreparationStage.NeedsReview => "Precisa conferir",
             AiPreparationStage.Failed => "Falha na preparação",
+            AiPreparationStage.Cancelled => "Preparação cancelada",
             _ => "Preparação em andamento"
         };
         var priority = status.Priority switch
@@ -279,6 +280,7 @@ public partial class MainWindow
                 AiPreparationStage.Ready => "Preparação disponível",
                 AiPreparationStage.NeedsReview => "Precisa conferir",
                 AiPreparationStage.Failed => "Falha na preparação",
+                AiPreparationStage.Cancelled => "Cancelada",
                 _ => "Preparando"
             };
             return "IA: " + stage;
