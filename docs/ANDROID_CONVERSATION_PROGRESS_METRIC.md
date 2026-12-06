@@ -1193,3 +1193,11 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - These gates validate the taskbar callback signature correction and trailing-lambda regression (PR64), plus focus-request callback instrumentation (PR65). They do not prove physical keyboard/mouse or HDMI compatibility.
 - Older #651/#652 failures were from a static selected=false test fixture; assertions were retained and the fixture now uses mutableStateOf so the click action updates selected semantics. The corrected HEADs are #669/#670 and both are fully green.
 - #671/#672 were intermediate failures due unsupported Compose mouse helper names; corrected branches now use MouseInjectionScope press/release with MouseButton.Secondary. New runs #676/#677 remain in progress.
+
+
+## Full gates #675–#677 — Multi-display and taskbar pointer/focus
+
+- PR75 DEX-MULTI-4G #675 / run_id 47593518044 / SHA 99bc8679317813437e542b70a1c576ca2b8411df: SUCCESS. Unit 245/245 + connected instrumentation 105/105 = 350/350; failures=0, errors=0, skipped=0. APK size 17,814,107 bytes; SHA-256 f5e51c439e1419c9448dfb93bd98f7449b3dbf3b77e655f57126891a9724976a.
+- PR68 DEX-SHELL-3E #676 / run_id 47593622429 / SHA 77b8707d897ee05bd8fc82e08d932656646769e0: SUCCESS. Unit 237/237 + instrumentation 107/107 = 344/344; failures=0, errors=0, skipped=0. Secondary pointer press/release invokes context-menu callback. APK size 17,814,102 bytes; SHA-256 b397797c8dcf8b396994e0a568298f45c21ba1489f2892011d6ad21b7ba387a6.
+- PR70 DEX-SHELL-3F #677 / run_id 47593625459 / SHA 598fbe2c3a5b039459697cb6c885ff442e3bffbd: SUCCESS. Unit 237/237 + instrumentation 108/108 = 345/345; failures=0, errors=0, skipped=0. Focus transfer emits focus-loss callback; primary and secondary pointer behavior remains distinct. APK size 17,814,100 bytes; SHA-256 56672718d46b8d7d738899a3c5db98eaafa9063abc1666e59fbd4b56fd504521.
+- PR75's consolidated tests cover pending/active handoff, display ID reuse, migration, stale close, invalid IDs, dismissal and late-open callback rejection. These are emulator + unit results; physical HDMI/USB-C reconnection remains untested.
