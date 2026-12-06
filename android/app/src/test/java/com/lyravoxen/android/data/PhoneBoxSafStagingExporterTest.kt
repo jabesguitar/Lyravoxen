@@ -95,4 +95,33 @@ class PhoneBoxSafStagingExporterTest {
         assertFalse(provider.deleted)
         assertEquals(data.size, provider.bytes.size())
     }
+
+    @Test fun authorizedGrantIsRequiredPathForPinnedPeerStaging() {
+        val provider = FakeProvider()
+        val data = "PhoneBox authorized".toByteArray()
+        val certificate = byteArrayOf(4, 2, 4, 2)
+        val fingerprint = PhoneBoxTlsPolicy.sha256Fingerprint(certificate)
+        val request = PhoneBoxTransferRequest(
+            destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
+            finalName = "PhoneBox.bin",
+            transferId = "tx_authorized",
+            mimeType = "application/octet-stream",
+            expectedBytes = data.size.toLong(),
+            expectedSha256 = sha256(data),
+            maxBytes = 1024
+        )
+        val result = PhoneBoxTransferAuthorizationPolicy.authorize(
+            request,
+            PhoneBoxTransferPeerEvidence("TLSv1.3", true, certificate, fingerprint),
+            userConsented = true
+        )
+        val grant = (result as PhoneBoxTransferAuthorizationResult.Authorized).grant
+        val session = PhoneBoxSafStagingExporter(provider).beginAuthorized(grant)
+        session.write(data)
+        assertTrue(session.finish() is PhoneBoxStagingOutcome.Promoted)
+        assertEquals("PhoneBox.bin", provider.renamedTo)
+        assertArrayEquals(data, provider.bytes.toByteArray())
+        assertFalse(provider.deleted)
+    }
+
 }
