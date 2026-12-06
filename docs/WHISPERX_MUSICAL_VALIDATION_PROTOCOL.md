@@ -1,0 +1,60 @@
+# Protocolo de validação musical WhisperX — pt-BR
+
+Status: preparado; execução com áudio real ainda pendente. Não atribui precisão por inspeção de código ou CI.
+
+## Objetivo
+Medir alinhamento palavra a palavra de canto em português brasileiro, comparando saída WhisperX local com anotação manual independente, sem promover automaticamente perfis.
+
+## Conjunto de avaliação
+Usar no mínimo três gravações com autorização de uso para teste. Preferir gravações distintas, não três cortes da mesma faixa. Guardar localmente os áudios e registrar somente identificadores internos/checksums no relatório; não versionar áudio, letra protegida ou dados pessoais no Git.
+
+Cobrir, entre as três faixas:
+- refrão repetido pelo menos duas vezes, com ocorrência de seção identificada;
+- ad-libs e backing vocals (anotar camada principal e secundária separadamente);
+- pausas instrumentais e introduções/interlúdios;
+- pronúncia regional, contrações, melismas e palavras sustentadas;
+- mudanças de andamento e rubato.
+
+## Referência manual independente
+1. Dois passes de anotação, separados do resultado WhisperX: anotador marca início/fim de cada palavra audível na faixa principal.
+2. Em caso de desacordo, registrar adjudicação e incerteza; não ajustar anotação para coincidir com WhisperX.
+3. Registrar versão exata da letra revisada, offsets, ocorrência de refrão, seção e camada vocal.
+4. Para ocorrências repetidas, usar occurrence_id/section_id para evitar associação do refrão 1 com o refrão 2.
+5. Não exigir anotação de palavra não audível; marcar como inaudível/variante, mantendo rastro da decisão.
+
+## Execução local
+- Instalar Python 3.10/3.11 64-bit, FFmpeg, PyTorch CPU e WhisperX em ambiente virtual dedicado, conforme WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+- Preparar modelo pt explicitamente, confirmar diretório, registrar versão/hash/licença e tamanho em disco.
+- Desconectar rede após cache/modelo pronto. Executar o worker pelo próprio app e também teste direto, registrando confirmação de ausência de tentativas de rede.
+- Usar mesmo áudio e letra exata da referência. Não truncar a música para caber no modelo; se particionar, manter offset global e sobreposição documentados.
+- Repetir cada execução ao menos duas vezes para identificar variação de saída/consumo.
+
+## Métricas obrigatórias
+- cobertura de palavras pareadas por sequência e omissões;
+- palavras extras/duplicadas;
+- erro absoluto de início, fim e ponto médio em ms;
+- mediana e P95 do erro absoluto;
+- deslocamentos entre ocorrências de refrão;
+- CPU média/pico, RAM pico e tempo total;
+- status do motor (NeedsReview obrigatório) e fallback/timeout/cancelamento.
+
+## Cenários específicos
+- Refrão repetido: cada ocorrência deve ser tratada separadamente; falso pareamento entre refrões é falha.
+- Ad-libs: não podem deslocar a sequência da voz principal.
+- Backing vocals: avaliar como camada separada, nunca misturar cegamente na ordem principal.
+- Instrumental: não inventar palavras nem distribuir artificialmente tempos pela pausa.
+- Pronúncia: reportar variantes fonéticas sem alterar a letra original/metadados.
+- Mudança de andamento: medir erro local por seção, não apenas média global.
+
+## Critério de aprovação
+Não estabelecer limiar numérico retrospectivamente. Antes de olhar os resultados, o responsável deve definir e registrar tolerâncias de aplicação; manter NeedsReview por padrão. Qualquer métrica ausente resulta em NÃO TESTADO, não zero erro. Precisão musical não será declarada com menos de três faixas, referência manual independente e relatório reproduzível.
+
+## Privacidade e integridade
+- Somente gravações autorizadas.
+- Não incluir os arquivos de áudio ou letra protegida no repositório.
+- Guardar relatório sem dados pessoais; usar IDs anonimizados.
+- Preservar letra original, pontuação, idioma e metadados; normalização serve apenas para avaliação.
+
+## Artefatos
+- tools/whisperx-aligner/evaluate_alignment.py: compara JSON de referência independente com JSON previsto e gera cobertura, omissões/extras, erro mediano/P95 e lista de erros pareados.
+- tests/fixtures/whisperx-evaluation/README.md: esquema das anotações e orientação para amostras externas não versionadas.
