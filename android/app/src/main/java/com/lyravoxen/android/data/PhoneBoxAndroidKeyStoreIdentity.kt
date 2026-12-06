@@ -241,7 +241,11 @@ private class PhoneBoxPinnedAliasKeyManager(
         keyType: String,
         issuers: Array<out Principal>?,
         socket: Socket?
-    ): String? = if (supports(keyType)) pinnedAlias else null
+    ): String? {
+        val selected = if (supports(keyType)) pinnedAlias else null
+        diagnostics?.invoke("$role-choose-server-socket:$keyType:selected=${selected != null}")
+        return selected
+    }
 
     override fun chooseEngineClientAlias(
         keyType: Array<out String>,
