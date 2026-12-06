@@ -95,13 +95,14 @@ class PhoneBoxTransferReceiverTest {
         assertEquals("short", provider.output.toString(Charsets.UTF_8.name()))
     }
 
-    @Test fun trailingBytesRejectBeforePromotion() {
+    @Test fun declaredLengthBoundsStagedPayloadAndReceiverDoesNotWaitForPeerEof() {
         val provider = FakeProvider()
         val data = "exact".toByteArray()
         val result = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(provider))
             .receive(connection(ByteArrayInputStream("exact-extra".toByteArray())), grant(data))
-        assertTrue(result is PhoneBoxStagingOutcome.ProtocolRejected)
-        assertNull(provider.renamedTo)
+        assertTrue(result is PhoneBoxStagingOutcome.Promoted)
+        assertArrayEquals(data, provider.output.toByteArray())
+        assertEquals("received.bin", provider.renamedTo)
     }
 
     @Test fun cancellationPreservesStagingDocumentAndNeverPromotes() {
