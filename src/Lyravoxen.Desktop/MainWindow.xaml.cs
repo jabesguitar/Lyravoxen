@@ -1634,6 +1634,15 @@ public partial class MainWindow : Window
                     AppLog.Error("[IA word cues] Não foi possível anexar fingerprint do áudio local; rascunho continuará sem identidade exata.", ex);
                 }
 
+                var sourceVideoId = YouTubeLink.TryGetVideoId(_currentVideo.Url);
+                if (sourceVideoId is null || !string.Equals(sourceVideoId, _currentVideo.VideoId, StringComparison.Ordinal))
+                {
+                    var typedSourceId = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+                    sourceVideoId = string.Equals(typedSourceId, _currentVideo.VideoId, StringComparison.Ordinal)
+                        ? typedSourceId : null;
+                }
+                var sourceDurationSeconds = sourceVideoId is not null && _playerDurationSeconds > 0
+                    ? _playerDurationSeconds : 0;
                 var compositionKey = SyncProfileStore.BuildCompositionKey(
                     MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
                 var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(ManualLyricsBox.Text);
@@ -1643,6 +1652,8 @@ public partial class MainWindow : Window
                     {
                         CompositionKey = compositionKey,
                         ArrangementFingerprint = arrangementFingerprint,
+                        SourceVideoId = sourceVideoId ?? "",
+                        SourceDurationSeconds = sourceDurationSeconds,
                         ArrangementSignature = _currentVideo?.ArrangementFeatures ?? "",
                         LyricsRevision = lyricsRevision,
                         EngineVersion = forcedAlignmentUsed
@@ -1651,7 +1662,9 @@ public partial class MainWindow : Window
                         ReferenceDescription = forcedAlignmentUsed
                             ? "Alinhamento forçado WhisperX local/CPU em português; score lexical separado do score acústico; rascunho NeedsReview, sem aplicação automática."
                             : string.IsNullOrWhiteSpace(arrangementFingerprint)
-                                ? "Rascunho ASR com timestamps experimentais por token; fingerprint local indisponível e revisão humana obrigatória."
+                                ? sourceVideoId is not null && sourceDurationSeconds > 0
+                                    ? "Rascunho ASR com identidade exata do ID de vídeo YouTube e duração; revisão humana obrigatória."
+                                    : "Rascunho ASR com timestamps experimentais por token; sem fingerprint ou identidade de vídeo verificável; revisão humana obrigatória."
                                 : "Rascunho ASR com fingerprint SHA-256 do áudio local; identidade exata do arquivo, não invariável a transposição/andamento; revisão humana obrigatória.",
                         Status = SyncProfileStatus.NeedsReview,
                         Confidence = _manualDraftWordAlignmentCount == 0 ? 0 :
