@@ -112,8 +112,8 @@ public partial class MainWindow
         var offlineStatus = new TextBlock
         {
             Text = modelReady
-                ? "● Modelo local de reconhecimento instalado. O reconhecimento de áudio pode funcionar sem internet."
-                : "○ Modelo local ainda não instalado. Na primeira utilização do reconhecimento, o Lyravoxen precisará baixá-lo uma vez; depois poderá trabalhar offline.",
+                ? "● Modelo Whisper de transcrição local instalado. O alinhador musical WhisperX pt-BR é preparado separadamente no botão abaixo."
+                : "○ Modelo Whisper de transcrição ainda não instalado. Ele é separado do alinhador musical WhisperX pt-BR, preparado pelo botão abaixo.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
             Margin = new Thickness(0, 0, 0, 8)
