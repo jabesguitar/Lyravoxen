@@ -34,6 +34,19 @@ The engine must prepare synchronization before playback whenever a lawful, acces
 - The Requests window's `OpenRequest` only opens a URL; `PrepareRequestAsNext` is the playback-preparation path. Do not mistake opening a link for loading it into the player.
 - Route every eligible source through one idempotent engine entry point and verify that queue promotion/auto-advance do not launch duplicate analysis jobs.
 
+## Online/offline operating modes and compact search
+
+- The AI must have three explicit operating modes: Offline, Online, and Hybrid.
+- Offline mode must not make network calls. It searches the local library, lyrics, history, cached metadata, and locally stored synchronization profiles. Local audio analysis uses installed local models.
+- Online mode may use embedded web search and approved lyric/reference sources. Network-dependent results must be clearly marked as online.
+- Hybrid mode checks local profiles/cache first, then offers online lookup if a connection exists; any accepted result is saved locally for later offline use.
+- Add a compact floating search window opened from the `✨ IA` toolbar button, without navigating away from the current workspace or interrupting playback. It has separate `Buscar offline` and `Buscar online` actions and displays local matches from the library.
+- Add a dedicated `✨ Assistente IA` subtab inside the existing `SyncTabs` area as the home/status view. It explains model readiness and opens the same compact search window.
+- The current Windows implementation already contains `LiveAudioTranscriptionService`, which uses Whisper.net and downloads `ggml-base.bin` on first use into `%LOCALAPPDATA%\\Lyravoxen\\Models`. Once present, the model is used locally; it does not upload captured audio. The compact UI must show whether this model is installed.
+- Important limitation: the existing Whisper.net live transcription is local speech recognition, not by itself a complete forced word-alignment solution for sung lyrics. Word-level forced alignment, pitch/tempo matching, shortened-arrangement matching, and vocal-reference transfer remain separate engine work.
+- Model downloads are one-time setup requirements, not runtime online dependencies. The app must explain this before download, provide progress/cancel/retry, verify file integrity, and never attempt network access when Offline mode is explicitly selected.
+- Heavy optional tools such as Demucs must be separately installable/optional and downloaded only with user consent. Keep a lightweight CPU-first profile for older PCs; do not bundle multi-gigabyte weights into the basic installer by default.
+
 ## Matching requirements
 
 - Same composition across original pitch and transposed versions (including one/two semitones or a full tone lower/higher).
