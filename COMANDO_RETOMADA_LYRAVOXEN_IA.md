@@ -168,3 +168,6 @@ Run `47694689019` completed/success em todas as etapas. Artefatos app `160067862
 
 ## Bloqueio real restante
 Não há gravações anexadas nesta conversa nem encontradas na Library. Para os 6 pontos musicais, o usuário precisa executar `run_validation_batch.py` no Windows com pelo menos três gravações autorizadas pt-BR e letras; compartilhar batch_summary.json, worker_response.json, predicted_words.csv e referências manuais. Os 2 pontos finais exigem PC/Holyrics/projeção reais. Não declarar 100% sem esses dados.
+
+## Templates de entrada para a validação real
+Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
