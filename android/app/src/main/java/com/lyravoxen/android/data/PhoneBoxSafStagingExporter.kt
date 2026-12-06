@@ -50,7 +50,7 @@ internal class PhoneBoxSafStagingExporter(
     private val provider: PhoneBoxDocumentProvider
 ) {
 
-    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
+    override fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
         val request = grant.request
         return begin(
             request.destinationTreeUri,
