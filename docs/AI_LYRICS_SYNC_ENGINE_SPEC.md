@@ -145,3 +145,8 @@ Before the existing lyric lookup, the coordinator searches local saved sync-prof
 Important: profile candidates are currently surfaced as candidates only. No profile is auto-applied until the engine can calculate/verify the current arrangement fingerprint. The scheduler orders lyric-discovery jobs; it is not yet the sung-audio word-alignment engine.
 
 Deterministic regression tests were added to the existing console test project for priority order, queued-job promotion, duplicate coalescing, damaged profile-file tolerance, exact arrangement/revision matching, and composition-key normalization. They have not yet been executed because no .NET build/test run was available during this implementation session.
+
+
+## Additional route/status implementation note — 2026-12-06
+
+The coordinator exposes queued/running state and effective priority by video ID. Windows request cards and remote queue items use that state to distinguish waiting from active preparation. Local MP3/WAV playback performs an offline lookup of saved composition profiles and reports candidates in the live workspace. The local audio lookup is guarded against stale completion when another file becomes current. As with YouTube profile candidates, local profiles are not applied without exact arrangement identity; local audio fingerprint extraction and automatic word-cue application remain future work.
