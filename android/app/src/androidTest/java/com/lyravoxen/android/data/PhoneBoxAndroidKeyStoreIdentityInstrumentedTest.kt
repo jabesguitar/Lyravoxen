@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import java.security.KeyStore
 import java.security.KeyFactory
 import java.security.Signature
+import java.security.PrivateKey
 import java.security.cert.CertificateException
 
 @RunWith(AndroidJUnit4::class)
@@ -26,7 +27,7 @@ class PhoneBoxAndroidKeyStoreIdentityInstrumentedTest {
             assertEquals(first.certificate.encoded.toList(), second.certificate.encoded.toList())
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            val privateKey = keyStore.getKey(alias, null)
+            val privateKey = keyStore.getKey(alias, null) as? PrivateKey
             assertNotNull(privateKey)
             assertNull("AndroidKeyStore private key must remain non-exportable", privateKey.encoded)
 
