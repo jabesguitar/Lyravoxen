@@ -328,3 +328,15 @@ Legacy profiles whose old arrangement signature exactly equals the coarse chroma
 When a local audio file is unavailable, a profile may be manually reviewed and bound to the exact YouTube video ID plus the player-reported duration. Validation and reuse require all of the following: exact source ID, duration difference no greater than 0.5 seconds, exact composition key, exact lyrics revision, Validated status, confidence gate and a valid word timeline. The profile must have no local ArrangementFingerprint; if a local fingerprint exists, the SHA-256 path remains authoritative.
 
 The source-ID route never falls back to title, artist, similar arrangement or another video ID. Reuse is allowed only for the same source ID and duration after operator approval. A YouTube video ID is a stable source identifier, not a cryptographic audio-content hash; this route does not claim to detect an in-place media replacement that preserves the ID and duration. Alternate video IDs continue to require manual review/candidate handling.
+
+
+## Holyrics word-level projection
+
+Validated WordCue timelines can be projected through the Holyrics API Server Local Quick Presentation. The adapter builds one slide per word; each slide retains the current phrase and highlights only the active word using Holyrics StyledText. Playback time updates the current slide through ActionGoToIndex for both local audio and YouTube player time events.
+
+Requirements and fallback:
+- Holyrics API Server Local v2.23+ for the QuickPresentation slides array.
+- ActionGoToIndex permission is optional and checked independently; phrase-level projection remains available without it.
+- If the permission is denied, the installed Holyrics version does not accept slides, or navigation fails, Lyravoxen falls back to the existing phrase-level Quick Presentation.
+- Word timing is not inferred by this adapter. It only consumes already validated word cues; all profile approval gates remain unchanged.
+- Playback end closes the Quick Presentation. Manual projection can override the automatic word-slide sequence.
