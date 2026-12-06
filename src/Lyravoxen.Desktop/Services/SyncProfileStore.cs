@@ -15,6 +15,83 @@ public static class SyncProfileStore
         PropertyNameCaseInsensitive = true
     };
 
+    public static string DefaultDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Lyravoxen", "SyncProfiles");
+
+    /// <summary>
+    /// Returns local profiles for the exact normalized composition key.
+    /// Candidates are not auto-applied unless the caller also confirms arrangement identity.
+    /// </summary>
+    public static async Task<IReadOnlyList<SyncProfile>> FindCandidatesAsync(
+        string directory,
+        string compositionKey,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(compositionKey);
+        if (!Directory.Exists(directory)) return Array.Empty<SyncProfile>();
+
+        var matches = new List<SyncProfile>();
+        foreach (var path in Directory.EnumerateFiles(directory, "*.sync.json"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await using var stream = new FileStream(
+                    path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    32 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var profile = await JsonSerializer.DeserializeAsync<SyncProfile>(
+                    stream, JsonOptions, cancellationToken);
+                if (profile is null ||
+                    !Guid.TryParseExact(profile.ProfileId, "N", out _) ||
+                    !string.Equals(profile.CompositionKey.Trim(), compositionKey.Trim(), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                profile.Words = (profile.Words ?? new List<WordCue>())
+                    .Where(word => word is not null && word.IsValid)
+                    .OrderBy(word => word.StartSeconds)
+                    .ToList();
+                if (profile.Words.Count > 0) matches.Add(profile);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                // One damaged profile must not prevent discovery of the remaining local profiles.
+            }
+        }
+
+        return matches
+            .OrderBy(profile => profile.Status == SyncProfileStatus.Validated ? 0 :
+                                profile.Status == SyncProfileStatus.NeedsReview ? 1 : 2)
+            .ThenByDescending(profile => profile.Confidence)
+            .ThenByDescending(profile => profile.UpdatedAtUtc)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Returns a profile only when composition, arrangement fingerprint and optional lyrics revision match exactly.
+    /// This strict method prevents applying timings from a different recording.
+    /// </summary>
+    public static async Task<SyncProfile?> FindBestExactArrangementAsync(
+        string directory,
+        string compositionKey,
+        string arrangementFingerprint,
+        string lyricsRevision = "",
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(arrangementFingerprint);
+        var candidates = await FindCandidatesAsync(directory, compositionKey, cancellationToken);
+        return candidates
+            .Where(profile =>
+                string.Equals(profile.ArrangementFingerprint, arrangementFingerprint, StringComparison.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(lyricsRevision) ||
+                 string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal)))
+            .OrderBy(profile => profile.Status == SyncProfileStatus.Validated ? 0 :
+                                profile.Status == SyncProfileStatus.NeedsReview ? 1 : 2)
+            .ThenByDescending(profile => profile.Confidence)
+            .FirstOrDefault();
+    }
+
     public static async Task SaveAsync(
         string directory,
         SyncProfile profile,
