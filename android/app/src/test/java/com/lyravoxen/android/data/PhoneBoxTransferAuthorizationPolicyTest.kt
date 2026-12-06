@@ -80,7 +80,7 @@ class PhoneBoxTransferAuthorizationPolicyTest {
         val requests = listOf(
             validRequest.copy(finalName = "../outside.bin"),
             validRequest.copy(transferId = "bad/id"),
-            validRequest.copy(mimeType = "audio/mpeg\\r\\nX-Injected: yes")
+            validRequest.copy(mimeType = "audio/mpeg\r\nX-Injected: yes")
         )
         requests.forEach { request ->
             val result = PhoneBoxTransferAuthorizationPolicy.authorize(request, peer(), true)
