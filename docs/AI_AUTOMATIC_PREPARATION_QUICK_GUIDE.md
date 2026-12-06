@@ -130,3 +130,12 @@ O áudio MP3/WAV local agora pode receber fingerprint SHA-256 do conteúdo decod
 Quando composição, fingerprint, revisão da letra e perfil Validated coincidem exatamente, e não existem tempos manuais/salvos a preservar, o aplicativo pode reutilizar os tempos do perfil na reprodução local. A confiança mínima é 0,90.
 
 Os testes correspondentes foram adicionados, mas ainda não executados. Progresso ponderado atualizado: 60% implementado, 40% restante. Consulte `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.
+
+
+## Atualização — tempos de palavras reconhecidas
+
+O reconhecimento local agora solicita timestamps experimentais por token do Whisper. O Lyravoxen agrupa os tokens em palavras e compara a sequência reconhecida com cada linha da letra. Palavras sem correspondência ficam sem tempo; o sistema não inventa posições.
+
+Ao concluir/parar, os tempos encontrados podem ser salvos como perfil `NeedsReview`. O perfil ainda não possui fingerprint de arranjo e exige revisão humana. Isso é uma primeira camada de alinhamento por reconhecimento de fala, não o alinhador forçado definitivo para canto.
+
+Progresso ponderado atualizado: 66% implementado, 34% restante. Testes adicionados, ainda sem execução.

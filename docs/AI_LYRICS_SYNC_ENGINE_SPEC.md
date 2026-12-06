@@ -189,3 +189,10 @@ The Windows local MP3/WAV path may calculate a deterministic SHA-256 fingerprint
 A local profile may be reused only when composition key, audio-content fingerprint and deterministic lyrics revision all match, profile status is Validated, confidence is at least 0.90, and no existing/manual cue set would be overwritten. This currently protects the local-audio path; broader recording/arrangement matching remains pending.
 
 Weighted implementation tracking is maintained in `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.
+
+
+## ASR token timing draft pipeline
+
+Whisper.net 1.9.1 exposes experimental token-level timestamps through `WithTokenTimestamps()`. Lyravoxen now groups these tokens into recognized words and aligns them in order against the supplied lyric line. Missing words receive no estimated timestamps. A partial alignment carries a proportional confidence score.
+
+These results are saved only as `NeedsReview` profiles with lyrics revision and no arrangement fingerprint. They must not be automatically applied or promoted to Validated. This pipeline is a useful first word-timing draft, but is not a forced aligner and may be less reliable on sung vocals, choir, backing tracks or dense instrumentation.

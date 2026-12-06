@@ -443,3 +443,20 @@ Commit: `096bdb7ebe2fbe14e9118d04b254c7d2e8ae2c09`
 ## Painel percentual ponderado — 2026-12-06
 
 A checklist oficial está em `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Pesos somam 100 pontos. Estado atual: **60% de implementação ponderada; 40% restante**. Isso não significa 60% validado em execução: o bloco Windows build/test permanece 0/10 porque o ambiente não tem .NET SDK e não existe execução CI no novo HEAD.
+
+
+## Lote 10 — timestamps experimentais por token e rascunho WordCue (2026-12-06)
+
+Commit: `ee94fee34c13e3d9d6041ef3dee460222ef922d9`
+
+- Whisper.net 1.9.1 agora usa `WithTokenTimestamps()` durante o reconhecimento local.
+- Cada segmento de transcrição expõe palavras com início/fim derivados dos timestamps dos tokens, convertidos para o relógio absoluto da reprodução.
+- `WordCueAligner` faz alinhamento ordenado por LCS entre palavras reconhecidas e a linha de letra fornecida; palavras ausentes não recebem tempos inventados.
+- Quando a confiança por linha é >= 0.55, as palavras alinhadas entram no rascunho.
+- Ao parar/concluir o reconhecimento, o aplicativo salva um perfil `NeedsReview` com revisão da letra, tempos de palavra e nota de que o fingerprint de arranjo ainda está pendente.
+- Perfil de rascunho nunca é aplicado automaticamente e não pode passar pelo gate de fingerprint exato.
+- Testes adicionados para alinhamento completo e parcial, preservação dos tempos e ausência de invenção de timestamps.
+
+Limite técnico: Whisper token timestamps são experimentais e correspondem a ASR, não a forced alignment de uma letra de referência. A precisão em canto, coral, instrumentos altos e backing vocals precisa ser medida em Windows com áudios reais. O engine não marca o resultado como Validated.
+
+A checklist ponderada atualiza a cobertura de implementação para **66%**, com **34% restantes**. Build/teste real continuam sem execução.

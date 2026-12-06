@@ -130,3 +130,14 @@ Local playback now computes a lyrics revision hash and looks for a profile whose
 Tests were added for fingerprint gain normalization, distinct audio, duration, status feed transitions, lyrics revision normalization and profile mismatch rejection. They remain unexecuted.
 
 Weighted completion source: `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Current implementation coverage 60%, remaining 40%; Windows build/test validation remains 0/10.
+
+
+## Batch 10 — Whisper token timestamps and reviewable word drafts
+
+Commit: `ee94fee34c13e3d9d6041ef3dee460222ef922d9`
+
+Whisper.net 1.9.1's experimental `WithTokenTimestamps()` is now enabled for local recognition. Token times are converted to absolute playback time and grouped into recognized words. `WordCueAligner` uses ordered LCS matching to map recognized words onto the supplied lyric line; unmatched lyric words are left without invented times.
+
+When a line match is sufficiently strong, aligned word cues are accumulated and saved at recognition stop as a `NeedsReview` SyncProfile with a deterministic lyrics revision and no arrangement fingerprint. Such drafts are discoverable but cannot be auto-applied. This is ASR-assisted word timing, not forced alignment; singing accuracy and runtime performance remain to be tested.
+
+Regression tests were added for complete and partial word matching. They have not been run.
