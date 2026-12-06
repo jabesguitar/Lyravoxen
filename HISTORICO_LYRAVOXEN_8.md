@@ -456,3 +456,11 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Batch runner exige 3 faixas autorizadas, repete execuções offline, salva worker_response/CSV, hashes de áudio/letra e métricas; interrompe se fontes mudarem.
 - Teste automatizado executa três casos/two runs com worker simulado; CI #2030 completo SUCCESS. CI #2037–#2041 Build/Test passaram; #2050 valida opções finais.
 - Sem gravações reais ou aceite físico: 92/100.
+
+## Lote 51 — persistência do identificador de alinhamento (2026-12-06)
+- Adicionado `alignment_model` ao protocolo do worker.
+- Cliente valida o modelo esperado e preserva ID no resultado.
+- SyncProfile persiste AlignmentModel; MainWindow transfere para NeedsReview e loga.
+- Testes cobrem identidade esperada, rejeição de modelo inesperado e persistência.
+- CI #2069 / `47693779897` aguarda conclusão.
+- Sem gravações reais, sem avanço de checklist (92/100).
