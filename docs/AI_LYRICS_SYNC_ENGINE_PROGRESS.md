@@ -736,3 +736,19 @@ Decisão provisória: não substituir o WordCueAligner nem afirmar forced alignm
 Fontes consultadas: https://github.com/m-bain/whisperX ; https://github.com/gabrielxcom/elysy ; https://github.com/Ax-Easy/Ax-Easy-Lyricist-Sync-Desktop ; https://github.com/rupakvignesh/Lyrics-to-Audio-Alignment ; https://github.com/wangjiqing/xingyu-lyrics-aligner .
 
 Progresso permanece **87/100**: esta etapa é pesquisa/arquitetura, não capacidade entregue ou CI validada.
+
+
+## Lote 27 — fingerprint temporal fino com DTW (2026-12-06)
+
+Implementado e integrado:
+- LibraryVideo.ArrangementFeatures e MusicFingerprint.ArrangementFeatures persistem a sequência cromática fina de 48 segmentos, mantendo ArrangementHash v2 para compatibilidade.
+- Extração continua em streaming e memória constante por duração; cada janela FFT alimenta a assinatura coarse existente e o vetor fino.
+- CompareArrangementFeatures aplica DTW com banda limitada e rotação global de pitch class. O score é apenas uma sugestão de semelhança; não é confiança acústica nem prova de identidade.
+- AiPreparationCoordinator consulta perfis da mesma composição e mostra candidatos com score >= 0.75, desde que o SHA-256 exato seja diferente. Perfis legados ainda são considerados quando a assinatura antiga coincide exatamente.
+- WordCue drafts passam a guardar ArrangementFeatures; snapshots do coordenador copiam a nova propriedade.
+
+Testes Windows no run #1785 (47686193761): Restore, Build e Test cue timeline passaram. Os novos testes incluem transposição global, mudança local de andamento, remoção de uma seção intermediária e rejeição de progressão invertida. Empacotamento/instalador ainda estava em execução na última consulta. O run #1780 (47686005874) já terminou completamente com success, incluindo ZIP portátil, instalador e uploads, para a versão anterior do mesmo lote.
+
+Commits principais: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29.
+
+Checklist ponderada atualizada para **88/100**. Os 12 pontos restantes continuam principalmente em forced alignment musical real, identidade segura de gravações YouTube/alternativas, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
