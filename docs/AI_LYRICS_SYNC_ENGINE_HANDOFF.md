@@ -283,3 +283,32 @@ Added `WordCueTimelineValidator`: word cues require positive duration, monotonic
 Tests cover zero duration, reversed interval, valid interval, tolerated 80ms overlap, excessive overlap and invalid word retained/rejected. CI #1727 passed full build/tests/portable/installer; CI #1728 passed build/tests and packaging was running.
 
 Weighted checklist: **87/100; 13/100 remaining**.
+
+
+## Lote 24 — handoff de retomada (2026-12-06)
+
+Último commit corretivo de código: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe` (retenção do status feed em 200 entradas, alinhada à regressão existente). Registro de diagnóstico: `9e3bcd2fba52909db5aec12adad8eaddb9459b17`.
+
+Runs Windows consultados:
+- #1734 / run 47683063513 / commit 44389dca6cdecf4086fab0c41995689c8783aed0: sucesso, último checkpoint verde antes dos ajustes.
+- #1735 / run 47683190931: falha na asserção WordCue→LyricCue.
+- #1736 / run 47683255714: CS0128, variável `boundedStatusFeed` duplicada.
+- #1737 / run 47683344777: mesma CS0128.
+- #1738 / run 47683495433: publish passou; regressão do feed esperava retenção em 200, implementação mantinha 250.
+
+Próxima ação: acompanhar o workflow acionado pelo commit corretivo; se não houver run automático, executar Windows build manualmente na mesma branch. Inspecionar logs, manter as regressões de projeção e retenção, gerar pacote somente quando a suíte concluir. Não iniciar novos lotes funcionais até estabilizar os testes.
+
+Diretriz nova do usuário — seleção de letras: priorizar Português do Brasil (pt-BR) como idioma padrão e preferencial na descoberta, comparação de candidatos e alinhamento. Não traduzir automaticamente letra de outra língua; preservar a versão original e apresentar alternativa/tradução claramente identificada. Permitir seleção manual de idioma/versão quando necessário. Quando houver múltiplos candidatos equivalentes, escolher primeiro a versão brasileira comprovadamente sincronizada e compatível com a gravação; jamais sacrificar identidade/qualidade temporal por preferência de idioma.
+
+Diretrizes futuras solicitadas — independência do Holyrics/Rolyrics (não implementar nesta frente de estabilização):
+1. Mapear dependências atuais separando integração de projeção, controle remoto, catálogo de letras e conteúdo bíblico. Manter adaptadores substituíveis e modo de operação independente, sem depender do Holyrics para funções essenciais.
+2. Bíblia: catálogo expansível de traduções, priorizando versões evangélicas e as usadas no Rolyrics/Holyrics quando houver fonte legalmente redistribuível. Antes da inclusão, validar licença, domínio público, autorização/termos e formato; repositórios públicos/gratuitos não significam automaticamente ausência de direitos. Criar provedores modulares, metadados por versão, índice local/offline, busca por referência/tema/palavra, comparação e projeção. Não copiar texto protegido sem licença.
+3. Nova área principal “Utilitários”, com subabas amplas: Imagens, Vídeos, Slides/Apresentações e Sorteios. Suportar importação de arquivos, organização, pré-visualização e projeção em tela; interface moderna e independente.
+4. Área “Temas”: gerenciar fundos distintos para Letras, Bíblia e Sorteios, com imagens estáticas e animações; seleção pelo operador, pré-visualização e persistência por tipo de conteúdo.
+5. Importação/exportação entre celular e computador: pacote portátil com biblioteca, letras, perfis de sincronismo, temas, slides e preferências; manifesto/versionamento, verificação de integridade, conflito/duplicidade, exportação seletiva e compatibilidade sem perda de metadados.
+6. Acervo próprio de letras: espaço de depósito/ingestão com origem, idioma, versão, artista, composição, gravação, direitos/termos e proveniência; IA seleciona, compara e alinha, preservando versões e aprovação humana quando ambíguo. Não depender do catálogo do Holyrics.
+7. Preparação tecnológica futura: pesquisar e validar bibliotecas/repositórios open source maduros antes de selecionar. Preferir formatos abertos, arquitetura modular, indexação local, cache, aceleração opcional e CPU-first para hardware modesto. Registrar licenças, manutenção, compatibilidade, custo zero e riscos de cada dependência. Não adicionar API paga ou serviço obrigatório.
+
+Estes itens são requisitos/propostas de roadmap, não funcionalidades implementadas nem aprovadas tecnicamente em detalhe. A frente atual continua focada em estabilizar e concluir a IA de sincronização.
+
+Progresso da IA: **87/100**, fonte única `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`; sem aumento até novo item funcional com validação CI. Não confundir com percentual do aplicativo completo.
