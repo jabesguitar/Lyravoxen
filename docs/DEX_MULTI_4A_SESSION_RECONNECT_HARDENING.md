@@ -36,3 +36,12 @@ Base: PR61 current reviewed head a82592f174c52d8e721e9025c0d14b0203e874d5. This 
 - The prior #642/#643 failures were not valid functional test evidence: #642 had dependency resolution trouble; the follow-up exposed the positional trailing-lambda compile issue, which was corrected by naming `onClick` at all affected rail call sites. The new duplicate-open/manual-dismiss tests preserve the original state assertions.
 - This documentation checkpoint requests a fresh exact-head Android CI. Do not credit PR63 until Kotlin, unit tests, secondary-display instrumentation and APK all pass on the resulting head.
 - Physical HDMI/USB-C, real dock reconnect, OEM display ID reuse and Activity/Presentation race remain hardware/device acceptance items; virtual display tests do not replace them.
+
+
+## Same-display-ID stale Activity race — 2026-12-06
+- Code audit found that the store previously identified an Activity owner only by displayId. If Android reuses the same display ID for a new ExternalDesktopActivity before the old Activity's late onDestroy/onStop callback arrives, the old callback could clear the new active session or frame lease.
+- Added a process-local monotonically increasing sessionOwnerToken per Activity instance. ExternalDesktopActivity now passes it to markActivityOpened, markActivityClosed and every frame-monitor update.
+- ExternalDisplaySessionState records activeSessionToken. Token-aware close/frame updates require both displayId and exact token; stale callbacks for a previous Activity instance are no-ops. Existing tokenless policy overloads remain for legacy tests/callers.
+- Added pure policy test staleActivityCallbacksCannotCloseOrClearFrameLeaseAfterDisplayIdReuse and store test staleActivityCallbacksCannotClearReusedDisplaySession.
+- Code commits: policy 0e5b05b221d3522424ba2864fa95a0c5fcd68be4; store 812f511e30f668184e803f5db6d79ff49f288d61; Activity 077abe595a3141365ffd943dec6f21b01af5a91e; tests dff413b48d14b6effff95ebea9ac53f622e86130 and 448638bd0f00da363d52d81592d376db6432bf48.
+- Exact-head CI for the final code commit is pending; no validation claim until unit + instrumentation + APK pass. This is a real lifecycle race hardening, not a percent-credit claim.
