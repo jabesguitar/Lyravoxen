@@ -100,4 +100,4 @@ A preparação tenta instalar Python 3.11 e FFmpeg para o usuário via WinGet qu
 - Portable: o ZIP contém lyravoxen.portable; se a pasta for gravável, ambiente e configuração ficam em data/ai-runtime. Se não for gravável, o ambiente usa %LOCALAPPDATA%\Lyravoxen.
 - Pré-requisito automático: WinGet/App Installer. Se estiver ausente ou indisponível, a interface informa o motivo; esse cenário ainda precisa de validação em máquinas Windows 10/11 reais.
 - A preparação verifica disponibilidade do ambiente, não precisão musical. Todo resultado continua NeedsReview.
-
+O assistente também registra o caminho absoluto de ffmpeg.exe em ffmpeg.path e o cliente injeta esse diretório no PATH do worker. Isso permite usar o FFmpeg instalado pelo WinGet mesmo que o processo principal do Lyravoxen tenha iniciado antes da instalação.
