@@ -483,3 +483,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Artefatos app `16005853467`, portable ZIP `16005874832`, installer `16006615593`; hashes no progresso/retomada.
 - Testes validaram manifesto verified_offline e diretório exato com fake worker. Não é execução WhisperX real.
 - 92/100 permanece até três gravações autorizadas e aceite físico.
+
+## Lotes 53–54 — repetibilidade e drift temporal (2026-12-06)
+- Batch runner mede estabilidade de sequência e jitter entre execuções repetidas.
+- Avaliador calcula drift assinado ms/min global e por seção/ocorrência/camada.
+- CI #2107 `47694372578` passou Build/Test cue timeline, incluindo batch fake de 3 casos/2 repetições.
+- Drift aguarda CI posterior; não há gravação real, total 92/100.
