@@ -543,7 +543,9 @@ public partial class MainWindow
         var artist = parsed.Artist;
         if (!parsed.Confident)
         {
-            var order = await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
+            var order = _aiPreparationMode == AiPreparationMode.Offline
+                ? null
+                : await LyricsPreviewService.ResolveOrderAsync(parsed.PartA, parsed.PartB);
             if (order == true) { track = parsed.PartA; artist = parsed.PartB; }
         }
         if (YouTubeLink.TryGetVideoId(_nextVideoUrl) != videoId) return "A próxima música mudou. Tente de novo.";
