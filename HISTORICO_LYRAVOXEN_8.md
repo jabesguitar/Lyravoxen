@@ -464,3 +464,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Testes cobrem identidade esperada, rejeição de modelo inesperado e persistência.
 - CI #2069 / `47693779897` aguarda conclusão.
 - Sem gravações reais, sem avanço de checklist (92/100).
+
+## Lote 52 — gate de manifesto offline no batch runner (2026-12-06)
+- Batch runner exige manifesto verificado offline e confere idioma, device CPU, ID do modelo e caminho exato do cache usado.
+- Teste fake worker cria manifesto/diretório e exercita três faixas e repetições.
+- CI #2080 `47693946232` Build/Test success; #2083 `47694000932` em andamento no último acompanhamento.
+- Perfil agora guarda AlignmentModel. Sem áudio real, 92/100.
