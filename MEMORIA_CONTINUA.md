@@ -4294,3 +4294,40 @@ O global 62,25% de arquivos antigos pertence ao aplicativo Android geral, não �
  
 ## PhoneBox proposal requested by user — 05/12/2026
 PhoneBox is added to Lyravoxen as an optional local resource/storage hub, not a new separate heavyweight app. Full design and acceptance tests in docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md. Recommendation: Lite internal-only default; Desktop mode shares user-selected files into DesktopWorkspace; Expanded uses Storage Access Framework/document providers and compatible SD/USB sources. Actual storage equals physical internal plus supported added volumes; no software capacity creation. Keep app-private critical metadata; SAF URI references for user archives; quota based on available storage; streaming I/O; no full-volume scans, no all-files permission, no auto-deletion of originals, no mandatory cloud/root/Shizuku, no background daemon. Reuse OfflineLibrary TTL, Peripheral Center, and single Media3 player/session.
+
+
+## Continuidade PR50 — auditoria #592–#595 — 05/12/2026
+
+PR45 #592 SUCCESS: 216 unitários +102 instrumentados, 318/318; APK artifact 15954373611. Digest SHA-256 do ZIP do artifact: 9d1699c54cda32e5b63543f438b9dedb20fd7ca2179429deeab03b317ae37bd2.
+PR48 #593 SUCCESS: 230 unitários +113 instrumentados, 343/343; APK artifact 15953583225. Digest SHA-256 do ZIP: 3a02e8142d891b9fe271e466da574b1653a1f386cc36194cf673f3048eaa9372.
+PR49 #594 SUCCESS: 216 unitários +102 instrumentados, 318/318; APK artifact 15953668732. Digest SHA-256 do ZIP: a007a1764da034c436adb36ef6d1e28691770c51faace8db12f7d82e34dcb7bf.
+PR50 #595 FAILURE no SHA d320a8f46eeb18738258c87b9db35a5702ad301d: 219 unitários +102 instrumentados, 1 instrumentado falhou. Causa: ActivityScenario callback executado após Activity destruída. Nenhum APK foi gerado; reports artifact 15954562630 (ZIP SHA-256 c92e2764cd61eaaf725e85666c3698c48a596cd1026a3466f8a89745b82e7a92).
+Correção PR50 enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65: captura DesktopWindowingCapabilitySnapshot enquanto Activity está ativa e verifica as mesmas três propriedades depois de fechar o cenário, com assertNotNull explícita. Novo run ainda deve ser confirmado por SHA.
+Manifest PR46/PR48: android:usesCleartextTraffic="true" ainda aparece uma vez. Transporte PBOX-6C bloqueado até auditoria de endpoints remotos, Network Security Config e migração HTTPS comprovada. Não abrir listener.
+Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO CLASSIFICADA, pois a matriz de 100 pontos ainda precisa aprovação formal. PRs recentes não recebem pontos por contagem de CI/PR.
+
+## PR50 reteste final — runs #612 e #616 aprovados — 05/12/2026 BRT
+
+### Run #612 — correção lifecycle da PR50
+- Run ID 47589321251, SHA exato 86a47549526311d18b9ecffbe4d298224f66cc65: SUCCESS em todas as etapas (compile, emulator secondary-display instrumentation, APK build, upload APK e reports).
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961829524; app-debug.apk 17.814.097 bytes; SHA-256 interno 436dcfa93440ab834009f1fe692db14ebe8cc22cd343be3979f3588446cac5f3.
+- Reports artifact 15961753855.
+
+### Run #616 — checkpoint atualizado da branch PR50
+- Run ID 47589375093, SHA exato e HEAD PR50 e85f67f99f42e8c20f3065ddc890d87676dff452: SUCCESS em todas as etapas, compile + instrumentação secundária + APK + uploads.
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961953407; app-debug.apk 17.814.101 bytes; SHA-256 interno 9b52e57a5144f9a4e03e9d895e4bcddc21f67b7ef05494339d378bb7597a33c5.
+- Reports artifact 15961898495.
+
+### Manifest e plataforma
+- Manifest SHA a1fc0addc3d7b510a88272d228dfd01cd9ccb92d na branch PR50: uma ocorrência android:usesCleartextTraffic=true; nenhuma alteração aplicada.
+- Gradle confirmado: minSdk 23, targetSdk 35.
+- PR50 permanece open/draft/unmerged; nenhum merge automático executado.
+
+### Interpretação
+- A correção do snapshot capturado durante lifecycle ativo eliminou a falha do #595 e foi validada em dois gates completos independentes. Ambos os APKs foram publicados e os hashes acima são do APK extraído, não do ZIP.
+### Correção de contagem dos XMLs do gate #616
+- A conferência posterior do XML agregado em outputs/androidTest-results/connected/debug/ confirmou 102/102 testes instrumentados; o primeiro somatório automático havia contado só a suíte top-level e subestimou 100 casos.
+- Contagem correta do gate completo #616 / run 47589375093 / SHA e85f67f99f42e8c20f3065ddc890d87676dff452: 219 unitários + 102 instrumentados = 321/321, failures=0, errors=0, skipped=0.
+- O #612 / run 47589321251 foi reteste de lifecycle separado, com 219 unitários +2 instrumentados =221/221 e APK próprio. Para a aprovação ampla da PR50, usar #616 (321/321) como gate integral; reter #612 como evidência complementar de correção.

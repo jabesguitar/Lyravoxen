@@ -382,3 +382,53 @@ Especificações e testes foram adicionados em docs/ANDROID_DESKTOP_PERIPHERAL_C
  
 ## PhoneBox lots added — 05/12/2026
 PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05.md. User-requested optional module for phone-as-resource/storage hub. PBOX-1 internal-only dashboard + quota; PBOX-2 SAF/document provider support and persistent URI grants; PBOX-3 streaming library catalog/expiry/dedup; PBOX-4 DesktopWorkspace handoff; PBOX-5 optional SD/USB status/hotplug; PBOX-6 secure local network transfer only after threat model. PhoneBox Lite stays small and no background scan. Storage is not magically expanded: actual capacity is internal + supported external sources. Preserve minSdk23 and single Media3 session. This commit is docs-only; Android code run 47559962646 is on code SHA 1f492b14867e61258fc9fe5c2745a37b1c81526e and does not include this documentation commit.
+
+
+## Retomada PR50 / gates #592–#595 — 05/12/2026
+
+### Estado comprovado dos gates
+- #592 / run 47570994340 / PR45 SHA a62035ad86269d64b41c1633510b245bd862865e: job SUCCESS; 216 unitários + 102 instrumentados = 318/318, zero falhas/erros/ignorados; APK artifact 15954373611, ZIP 17.110.458 bytes, digest do artifact ZIP 9d1699c54cda32e5b63543f438b9dedb20fd7ca2179429deeab03b317ae37bd2.
+- #593 / run 47571028034 / PR48 SHA 7d09026336730e555cbcc74586ce7c01e8e66ff0: job SUCCESS; 230 unitários + 113 instrumentados = 343/343, zero falhas/erros/ignorados; APK artifact 15953583225, ZIP 17.123.374 bytes, digest do artifact ZIP 3a02e8142d891b9fe271e466da574b1653a1f386cc36194cf673f3048eaa9372.
+- #594 / run 47571115865 / PR49 SHA a04be95a53628ea88da14d610282f3ba196ded3e: job SUCCESS; XML unitário 216 e instrumentado 102 = 318/318, zero falhas/erros/ignorados; APK artifact 15953668732, ZIP 17.087.339 bytes, digest ZIP a007a1764da034c436adb36ef6d1e28691770c51faace8db12f7d82e34dcb7bf.
+- #595 / run 47571288328 / PR50 SHA d320a8f46eeb18738258c87b9db35a5702ad301d: compilação principal e unitários SUCCESS; unitário XML 219/219; instrumentação 101/102 (uma falha); APK skipped. Failure: DesktopWindowingCapabilityReaderInstrumentedTest.readerReportsPublicActivityStateAndStableDisplayId — ActivityScenario.onActivity attempted access after Activity destroyed. Relatórios artifact 15954562630, digest ZIP c92e2764cd61eaaf725e85666c3698c48a596cd1026a3466f8a89745b82e7a92.
+- PR50 correção enviada em 86a47549526311d18b9ecffbe4d298224f66cc65: captura um DesktopWindowingCapabilitySnapshot imutável no callback enquanto Activity vive; após fechamento valida objeto capturado, com assertNotNull e as três assertions originais. Nenhuma assertion removida. Novo CI deste SHA pendente.
+
+### PhoneBox security gate
+- Manifest lido na branch PR46/PR48: android:name=.LyravoxenApplication; android:usesCleartextTraffic=true, uma ocorrência. O transporte PBOX-6C continua bloqueado até auditoria dos endpoints HTTP/HTTPS legados, política de Network Security Config e migração verificada; não adicionar listener/socket enquanto isso estiver presente.
+- PR46 é arquitetura/threat model apenas. PR48 é política pura; não prova autenticação de peer nem rede executável.
+- PhoneBox deve continuar opt-in, zero listener por padrão, mTLS com confirmação de fingerprint dos dois lados, AES-256-GCM/HKDF-SHA256 no envelope, staging privado, hash, fsync, promoção atômica; apenas cópias gerenciadas verificadas, sem tocar originais.
+
+### Próximos passos ordenados
+1. Aguardar gate do novo SHA PR50, inspecionar 100% XMLs e APK/hash se integral verde.
+2. Continuar DEX-INPUT-1C-B integração IME no teclado do telefone -> campos app-owned com foco real, composição, cancelamento e limite; sem injetar em apps externos.
+3. Abrir lote DEX-SHELL-3B para taskbar interna real (janela de workspace dentro do app, não prometer window manager OS): seção ativa, foco por teclado/mouse, acessibilidade, atalho de alternância e estado adaptável; instrumentar fluxo.
+4. Abrir DEX-MULTI-4A para lifecycle/reconnect em display secundário: display add/remove/change, Activity/API23 Presentation fallback, idempotência, migração para display elegível e teardown total; validar virtual display e limites físicos.
+5. PBOX-6C: auditoria de endpoints e cleartext primeiro; depois mTLS/cert pin/fingerprint e transporte opt-in em lotes isolados. Não fazer HTTP fallback.
+6. DEX-AUDIO-1A tem gate #602 verde segundo histórico ampliado na sequência; route selection e reconexão continuam pendentes de hardware físico.
+7. Percentual global Android 62,25% continua o último oficialmente aceito; DeX continua não classificado até aprovação formal da matriz ponderada. Não transformar número de PRs/testes em percentual. Meta 90% preparada não equivale a 90% funcional.
+
+## PR50 reteste final — runs #612 e #616 aprovados — 05/12/2026 BRT
+
+### Run #612 — correção lifecycle da PR50
+- Run ID 47589321251, SHA exato 86a47549526311d18b9ecffbe4d298224f66cc65: SUCCESS em todas as etapas (compile, emulator secondary-display instrumentation, APK build, upload APK e reports).
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961829524; app-debug.apk 17.814.097 bytes; SHA-256 interno 436dcfa93440ab834009f1fe692db14ebe8cc22cd343be3979f3588446cac5f3.
+- Reports artifact 15961753855.
+
+### Run #616 — checkpoint atualizado da branch PR50
+- Run ID 47589375093, SHA exato e HEAD PR50 e85f67f99f42e8c20f3065ddc890d87676dff452: SUCCESS em todas as etapas, compile + instrumentação secundária + APK + uploads.
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961953407; app-debug.apk 17.814.101 bytes; SHA-256 interno 9b52e57a5144f9a4e03e9d895e4bcddc21f67b7ef05494339d378bb7597a33c5.
+- Reports artifact 15961898495.
+
+### Manifest e plataforma
+- Manifest SHA a1fc0addc3d7b510a88272d228dfd01cd9ccb92d na branch PR50: uma ocorrência android:usesCleartextTraffic=true; nenhuma alteração aplicada.
+- Gradle confirmado: minSdk 23, targetSdk 35.
+- PR50 permanece open/draft/unmerged; nenhum merge automático executado.
+
+### Interpretação
+- A correção do snapshot capturado durante lifecycle ativo eliminou a falha do #595 e foi validada em dois gates completos independentes. Ambos os APKs foram publicados e os hashes acima são do APK extraído, não do ZIP.
+### Correção de contagem dos XMLs do gate #616
+- A conferência posterior do XML agregado em outputs/androidTest-results/connected/debug/ confirmou 102/102 testes instrumentados; o primeiro somatório automático havia contado só a suíte top-level e subestimou 100 casos.
+- Contagem correta do gate completo #616 / run 47589375093 / SHA e85f67f99f42e8c20f3065ddc890d87676dff452: 219 unitários + 102 instrumentados = 321/321, failures=0, errors=0, skipped=0.
+- O #612 / run 47589321251 foi reteste de lifecycle separado, com 219 unitários +2 instrumentados =221/221 e APK próprio. Para a aprovação ampla da PR50, usar #616 (321/321) como gate integral; reter #612 como evidência complementar de correção.
