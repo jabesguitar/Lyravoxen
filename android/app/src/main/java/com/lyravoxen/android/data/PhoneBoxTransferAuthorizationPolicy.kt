@@ -4,6 +4,11 @@ package com.lyravoxen.android.data
  * Evidence captured from an already-established TLS session. The transport layer must only
  * construct this after the handshake; this policy itself never opens sockets or listeners.
  */
+/** Exact internal destination marker; never accepts arbitrary file:// or app-private paths. */
+internal object PhoneBoxTransferDestination {
+    const val INTERNAL_URI = "lyravoxen://phonebox/internal"
+}
+
 internal data class PhoneBoxTransferPeerEvidence(
     val negotiatedProtocol: String,
     val clientCertificatePresented: Boolean,
@@ -71,9 +76,14 @@ internal object PhoneBoxTransferAuthorizationPolicy {
             return reject(PhoneBoxTransferRejection.PEER_FINGERPRINT_MISMATCH)
         }
 
-        if (!request.destinationTreeUri.startsWith("content://") ||
-            !request.destinationTreeUri.contains("/tree/")
-        ) return reject(PhoneBoxTransferRejection.SAF_TREE_REQUIRED)
+        val isInternalDestination =
+            request.destinationTreeUri == PhoneBoxTransferDestination.INTERNAL_URI
+        val isUserSelectedSafTree =
+            request.destinationTreeUri.startsWith("content://") &&
+                request.destinationTreeUri.contains("/tree/")
+        if (!isInternalDestination && !isUserSelectedSafTree) {
+            return reject(PhoneBoxTransferRejection.SAF_TREE_REQUIRED)
+        }
 
         if (PhoneBoxTransferIntegrityVerifier.stagingName(request.finalName, request.transferId) == null ||
             request.mimeType.isBlank() ||
