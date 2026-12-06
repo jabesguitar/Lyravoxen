@@ -130,7 +130,7 @@ A integração Holyrics agora transforma uma timeline WordCue Validated em uma Q
 
 ActionGoToIndex é permissão opcional, para não quebrar a projeção por frase existente. O recurso requer Holyrics API Server Local v2.23+ para o array de slides; se a permissão faltar, a versão não suportar o formato ou a navegação falhar, o app volta à projeção por frase. O fim da reprodução fecha a apresentação rápida. O modo de projeção manual pode substituir a sequência automática.
 
-O builder foi testado para slide por palavra, mapeamento de índice, destaque StyledText, escape de texto e rejeição de cues fora de ordem. CI #1838 (47687951804) passou Restore, Build, Test cue timeline, ZIP portátil e upload; instalação/compilação do instalador ainda estava em execução na última consulta. CI #1835 (47687850145) concluiu workflow completo com success para a versão imediatamente anterior. A aceitação física no Holyrics do usuário continua reservada no plano manual.
+O builder foi testado para slide por palavra, mapeamento de índice, destaque StyledText, escape de texto e rejeição de cues fora de ordem. CI #1846 (47688160561) concluiu **completed / success**, incluindo Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads. Também passaram #1838 e #1835. A aceitação física no Holyrics do usuário continua reservada no plano manual.
 
 A categoria Playback clock, seek/pause, projection and Holyrics integration sobe de 3/4 para 4/4. Total ponderado: **90/100**, restam **10 pontos** — 8 para forced alignment musical validado e 2 para aceite físico em PC/projeção.
 
