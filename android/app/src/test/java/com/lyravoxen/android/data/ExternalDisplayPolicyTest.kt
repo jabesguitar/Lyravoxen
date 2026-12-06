@@ -189,8 +189,13 @@ class ExternalDisplaySessionPolicyTest {
             second, 73, true, sessionToken = 1002L
         )
 
+        // Legacy tokenless callbacks are also prevented from mutating token-owned sessions.
+        val afterTokenlessClose = ExternalDisplaySessionPolicy.activityClosed(secondWithFrameLease, 73)
+        val afterTokenlessFrameStop = ExternalDisplaySessionPolicy.setFrameMonitoring(
+            afterTokenlessClose, 73, false
+        )
         val afterLateClose = ExternalDisplaySessionPolicy.activityClosed(
-            secondWithFrameLease, 73, sessionToken = 1001L
+            afterTokenlessFrameStop, 73, sessionToken = 1001L
         )
         val afterLateFrameStop = ExternalDisplaySessionPolicy.setFrameMonitoring(
             afterLateClose, 73, false, sessionToken = 1001L
