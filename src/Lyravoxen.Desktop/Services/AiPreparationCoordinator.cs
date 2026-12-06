@@ -248,7 +248,7 @@ internal sealed class AiPreparationCoordinator
                 VideoId = video.VideoId, Title = video.Title, TrackName = video.TrackName,
                 Artist = video.Artist, Composer = video.Composer, Url = video.Url,
                 IsOffline = video.IsOffline, LocalPath = video.LocalPath, Format = video.Format,
-                FullLyrics = video.FullLyrics,
+                AudioContentHash = video.AudioContentHash, FullLyrics = video.FullLyrics,
                 Cues = (video.Cues ?? new List<LyricCue>())
                     .Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList(),
                 SavedAt = video.SavedAt

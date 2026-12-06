@@ -453,6 +453,27 @@ finally
     if (File.Exists(modelProbePath)) File.Delete(modelProbePath);
 }
 
+var capturedAudioHash = "";
+var snapshotVideoId = "snapshot-audio-" + Guid.NewGuid().ToString("N");
+var snapshotCoordinator = new AiPreparationCoordinator(1, (id, library) =>
+{
+    capturedAudioHash = library.SelectMany(folder => folder.Videos)
+        .FirstOrDefault(video => video.VideoId == snapshotVideoId)?.AudioContentHash ?? "";
+    return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
+});
+await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
+{
+    new LibraryFolder
+    {
+        Videos = new List<LibraryVideo>
+        {
+            new() { VideoId = snapshotVideoId, AudioContentHash = "sha256:persisted-audio-fingerprint" }
+        }
+    }
+});
+Check(capturedAudioHash == "sha256:persisted-audio-fingerprint",
+    "coordinator: preserva fingerprint de áudio ao criar snapshot da biblioteca");
+
 var fingerprintRoot = Path.Combine(Path.GetTempPath(), "LyravoxenAudioFingerprintTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(fingerprintRoot);
 try
