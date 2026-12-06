@@ -12,19 +12,19 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Offline/Hybrid/Online policy and local-first lyric discovery | 7 | 7 | Persisted mode, strict Offline path and current library lyrics overriding stale cache |
 | Persistent preparation cache and provenance | 7 | 7 | Atomic JSON cache keyed by video, mode and engine version, source and expiry |
 | Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 200-item retention, live alignment, cache save and profile-save states |
-| Local audio-content fingerprint | 11 | 10 | Streaming constant-memory exact hash plus 12-segment temporal chroma sequence, global-transposition canonicalization, chord-order preservation and uniform duration/tempo scaling; candidate-only, local tempo/section changes remain |
+| Local audio-content fingerprint | 11 | 11 | Streaming constant-memory exact hash plus 12-segment coarse identity and 48-segment fine chroma sequence; bounded DTW handles global transposition, local tempo changes and tested section removal; candidate-only, never auto-applies |
 | Safe Validated profile application | 9 | 8 | Exact local audio hash + lyrics revision + composition + 90% average lexical-similarity gate and 82% per word, explicit operator review and confirmation; YouTube/alternate-arrangement identity remains |
 | Sung-word alignment | 19 | 11 | Whisper token timestamps, ordered lexical matching, positive-duration cues, monotonic timeline validation and rejection of material overlaps (>80 ms), plus lexical similarity gates; true music-aware forced alignment remains |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
 | All entry routes and remote/queue/history/library integration | 6 | 6 | Ao Vivo/LoadVideo, Próxima, Pedidos, remote req/lib/url queue, history selection and local MP3/WAV all enter the shared coordinator; route audit completed |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 3 | Stateless word clock and active-word highlighting in local projection for exact Validated profiles; Holyrics word-level projection remains |
 | Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **87** | **13 weighted points remain** |
+| **TOTAL** | **100** | **88** | **12 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **87%**
-- Remaining weighted work: **13%**
+- Implementation and CI coverage: **88%**
+- Remaining weighted work: **12%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
 ## Calculation corrections
@@ -99,3 +99,20 @@ Run 47684066288 (#1739) validou com sucesso Restore, Windows publish, `Test cue 
 ## CI #1739 — resultado final (2026-12-06)
 
 Run `47684066288` concluído com `success`. Windows Restore, publish/build, suíte `Test cue timeline`, pacote ZIP portátil, upload do executável, upload do ZIP, instalação do Inno Setup, geração do instalador Windows e upload do instalador passaram. A regressão de retenção do status feed em 200 entradas está validada. O percentual funcional permanece **87/100 (13 pontos restantes)**: correção de regressão e validação CI não acrescentam pontos funcionais. Aceite manual em PC/projeção continua pendente.
+
+
+## Lote 27 — fingerprint temporal fino com DTW (2026-12-06)
+
+A fingerprint local mantém o SHA-256 normalizado como identidade exata e acrescenta ArrangementFeatures, uma sequência cromática de 48 segmentos. Um DTW limitado compara sequências com uma única rotação global de semitons e tolera variações locais de andamento e uma seção intermediária removida. O recurso só descobre perfis candidatos da mesma composição; não altera a regra de aplicação, que continua exigindo fingerprint SHA-256 exato, revisão exata da letra e aprovação humana.
+
+Validações sintéticas adicionadas:
+- Progressão harmônica transposta: reconhecida como candidata.
+- Mudança local de duração entre seções: reconhecida.
+- Remoção de seção intermediária: reconhecida como candidata.
+- Progressão em ordem invertida: rejeitada como candidato forte.
+- Integração do coordenador: perfil de gravação alternativa aparece apenas em ArrangementCandidates; perfil exato Validated continua sendo escolhido somente por SHA-256 e revisão de letra.
+- Compatibilidade: assinaturas antigas chroma-temporal-v2 ainda podem gerar candidato por igualdade exata; não são convertidas em identidade exata.
+
+CI #1780 (47686005874) concluiu build, suíte Test cue timeline, ZIP portátil, instalador e uploads com success. CI #1785 (47686193761) passou Restore, Build e Test cue timeline com os testes de mudança local de andamento e seção; empacotamento/instalador estava em execução na última verificação. O run #1786, que inclui a regressão adicional de cópia de ArrangementFeatures nos snapshots do coordenador, deve ser conferido antes de encerrar.
+
+O item de fingerprint passa de 10/11 para 11/11. O total ponderado sobe de **87/100 para 88/100**; restam **12 pontos**. Não há crédito adicional para forced alignment, perfil remoto/YouTube, projeção palavra-a-palavra no Holyrics ou aceite físico em Windows.
