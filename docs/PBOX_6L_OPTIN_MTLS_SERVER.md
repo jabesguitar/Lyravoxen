@@ -32,3 +32,11 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - Commit `053b58201a5e38cd6a386c923806ed77870ec353` changes server factory setup to require the DER certificate corresponding to the confirmed client fingerprint; it validates the certificate fingerprint/validity and returns that self-signed certificate from `getAcceptedIssuers()`. The trust manager still checks the exact SHA-256 pin after handshake.
 - The E2E test now supplies `clientIdentity.certificate.encoded`; a new instrumented identity test checks the advertised issuer and pin mismatch.
 - This is a root-cause fix candidate. It is not accepted until the new E2E trace shows client alias selection + client trust + server client-trust callbacks and the full CI/APK gate passes. The future pairing UX must exchange/store both certificate DER and fingerprint; fingerprint-only pairing is insufficient for this Android provider path.
+
+
+## Diagnostic checkpoint — 2026-12-06
+- The client pinned-alias change in commit 3c6f838cd3f1fcb00a4d47b00f2c61096941cc24 did not resolve the handshake; exact run 47602089442 failed instrumented E2E with server Conscrypt Read error/client EOF.
+- PR101 raw AndroidKeyStore tests fail in TLS1.2 and TLS1.3 despite ECDSA sign probes, alias selection, private-key retrieval and one-certificate chain. PR106 server-auth-only also fails in both protocols with client-auth disabled. PR107 removing accepted-issuer hints does not resolve.
+- These controls move focus to AndroidKeyStore certificate presentation/provider integration rather than client alias selection alone. Root cause remains unproven.
+- PR109 and PR110 test-only software PKCS#12 identities, with and without PhoneBoxPinnedAliasKeyManager. Their initial test compile errors were fixed in commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 and 37b1e5d997a009e21cf954b08699ccd31cd99056. New exact runs 47610788179 and 47610792522 are in progress.
+- Do not change production TLS until these controls establish whether ordinary Conscrypt + PKCS#12 works. Keep pinning, TLS1.2/1.3, mTLS and fail-closed; no trust-all, cleartext or downgrade.
