@@ -32,6 +32,8 @@ internal class AndroidSafPhoneBoxDocumentProvider(
 }
 
 sealed class PhoneBoxStagingOutcome {
+    /** Cancellation during preflight hashing, before a SAF staging document exists. */
+    object PreflightCancelled : PhoneBoxStagingOutcome()
     data class Promoted(val documentUri: String) : PhoneBoxStagingOutcome()
     data class IntegrityRejected(val stagingUri: String) : PhoneBoxStagingOutcome()
     data class RenameUnavailable(val stagingUri: String) : PhoneBoxStagingOutcome()
