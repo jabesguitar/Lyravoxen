@@ -556,7 +556,7 @@ internal fun DesktopWorkspace(
     var taskbarState by remember {
         mutableStateOf(DesktopTaskbarPolicy.initialState(snapshot.section))
     }
-    androidx.compose.runtime.SideEffect {
+    androidx.compose.runtime.LaunchedEffect(snapshot.section) {
         if (DesktopShellPolicy.resolve(snapshot.section) != null &&
             taskbarState.activeSection != snapshot.section
         ) {
