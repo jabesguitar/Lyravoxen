@@ -822,3 +822,13 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - `evaluate_alignment.py` agora valida itens de palavra como objetos, timestamps numéricos, `resources` como objeto e tolerância finita/não negativa.
 - Nenhuma mudança na checklist ponderada; o lote é qualidade da ferramenta e não acrescenta pontos funcionais.
 - O smoke test de cálculo permanece sintético. A execução real do script e CI após este commit ainda precisam de confirmação.
+
+
+## Lote 33 — avaliação executável integrada à suíte de CI (2026-12-06)
+
+- A suíte `Lyravoxen.TimelineTests` copia `tools/whisperx-aligner/evaluate_alignment.py` para sua pasta de saída e executa o CLI com fixture sintética.
+- O teste verifica as contagens (2 pareadas, 1 omitida, 0 extras), mediana sintética 70 ms e rejeição das tolerâncias inválidas -1, NaN e Infinity.
+- A fixture é artificial; valida o avaliador e sua integração, não qualidade do modelo, não precisão musical.
+- Run Windows #1880, Run ID `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`: no último acompanhamento estava in_progress, aguardando setup/restore/build/testes/empacotamento. Confirmar resultado terminal antes de declarar CI verde.
+- O push documental posterior avançou HEAD para `024a3cf420fe2c6bb11cf5b77a3a0b50f15ba67d`; esse commit não tem run associado no instante do registro. Se #1880 passar, ele valida a árvore de código-testes; docs posteriores não alteram binários.
+- Checklist permanece 92/100: 6 pontos dependem de áudio autorizado real, referência independente e medição; 2 pontos dependem do teste físico do usuário.
