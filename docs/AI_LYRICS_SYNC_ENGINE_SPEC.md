@@ -232,3 +232,8 @@ Use `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` as the single percentag
 New WordCue drafts can include the normalized local audio-content hash. They remain NeedsReview until explicit operator approval. Approval gates: exact composition, exact local audio hash, exact non-empty lyrics revision, minimum 0.90 confidence, valid word cues and confirmation after a timestamped sample preview. No approval is automatic.
 
 A missing lyrics revision causes exact-profile lookup to fail closed. For exact Validated local profiles, a stateless playback clock highlights the current word in the local projection and naturally supports pause and seeks. This feature does not yet provide word-level highlighting to Holyrics or remote playback.
+
+
+## Whisper model integrity regression
+
+The console suite verifies a sparse, nominal-size but invalid-hash model is moved to a `.corrupt.*` quarantine path and rejected before any download attempt. The test is offline and deterministic. Model acceptance still requires both exact byte length and pinned SHA-256.

@@ -199,3 +199,8 @@ The local word-sync draft now stores a verified local audio-content hash when a 
 Exact profile lookup now fails closed if the lyrics revision is missing. A stateless word playback clock highlights the active word in the local ProjectionWindow for exact Validated profiles and supports pause/seek. Holyrics remains phrase-cue based.
 
 Weighted checklist: 79% complete / 21% remaining. See `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.
+
+
+## Batch 15 — model integrity regression
+
+Added a deterministic no-network regression that creates a sparse file with the expected model length but an invalid SHA-256. `EnsureInstalledAsync` must quarantine the file as `.corrupt.*`, throw `InvalidDataException`, and never accept it as installed. The test does not download the model. Weighted coverage remains 79% / 21%; this adds validation depth, not a new capability point.

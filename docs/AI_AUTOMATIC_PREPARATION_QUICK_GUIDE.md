@@ -170,3 +170,8 @@ A interface agora pode mostrar a consulta de perfil, a busca de letra, o alinham
 O rascunho de sincronização por palavra pode ser aprovado na aba de sincronização manual. A aprovação mostra uma amostra temporizada e exige áudio local exato, composição, revisão de letra, confiança mínima de 90% e confirmação do operador. Sem qualquer requisito, o perfil permanece NeedsReview.
 
 Depois de Validado, o mesmo arquivo local pode reaproveitar os tempos e destacar a palavra ativa na projeção local, inclusive após pause e seek. O Holyrics continua recebendo sincronização por frases.
+
+
+### Teste adicional de integridade Whisper
+
+A suíte automatizada agora verifica também o caso de arquivo com tamanho correto, mas conteúdo/hash incorreto. O gerenciador deve isolá-lo e rejeitá-lo sem iniciar download no teste. A execução desta nova regressão fica a cargo do próximo workflow Windows.

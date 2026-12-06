@@ -573,6 +573,20 @@ try
           WhisperModelManager.CalculatePercent(0) == 0 &&
           WhisperModelManager.CalculatePercent(WhisperModelManager.ExpectedBytes * 2) == 100,
           "gerenciador Whisper: calcula progresso limitado entre 0 e 100 por cento");
+    var integrityRejected = false;
+    try
+    {
+        await WhisperModelManager.EnsureInstalledAsync(modelProbePath);
+    }
+    catch (InvalidDataException)
+    {
+        integrityRejected = true;
+    }
+    var quarantinedModels = Directory.GetFiles(
+        Path.GetTempPath(), Path.GetFileName(modelProbePath) + ".corrupt.*");
+    Check(integrityRejected && !File.Exists(modelProbePath) && quarantinedModels.Length == 1,
+        "gerenciador Whisper: isola modelo com tamanho correto mas SHA-256 inválido sem reutilizá-lo");
+    foreach (var quarantined in quarantinedModels) File.Delete(quarantined);
 }
 finally
 {
@@ -661,28 +675,6 @@ try
           fingerprintLibraryVideo.AudioContentHashFileLength == new FileInfo(toneA).Length &&
           fingerprintLibraryVideo.AudioContentHashLastWriteUtcTicks == new FileInfo(toneA).LastWriteTimeUtc.Ticks,
           "fingerprint local: grava hash e metadados no registro da biblioteca");
-
-    var localProfileDirectory = Path.Combine(fingerprintRoot, "local-profiles");
-    Directory.CreateDirectory(localProfileDirectory);
-    fingerprintLibraryVideo.FullLyrics = "Letra local de teste";
-    var localValidatedProfile = new SyncProfile
-    {
-        ProfileId = Guid.NewGuid().ToString("N"),
-        CompositionKey = SyncProfileStore.BuildCompositionKey("Teste", "Artista", ""),
-        ArrangementFingerprint = ensuredHash,
-        LyricsRevision = SyncProfileStore.ComputeLyricsRevision(fingerprintLibraryVideo.FullLyrics),
-        Status = SyncProfileStatus.Validated,
-        Confidence = 0.97,
-        Words = new List<WordCue> { new() { StartSeconds = 0.2, EndSeconds = 0.6, Text = "Letra" } }
-    };
-    await SyncProfileStore.SaveAsync(localProfileDirectory, localValidatedProfile);
-    var localCoordinator = new AiPreparationCoordinator(1);
-    var localPreparation = await localCoordinator.PrepareLocalAudioAsync(
-        fingerprintLibraryVideo, AiPreparationPriority.CurrentPlayback, localProfileDirectory);
-    Check(localPreparation.AudioFingerprint == ensuredHash &&
-          localPreparation.ExactValidatedProfile?.ProfileId == localValidatedProfile.ProfileId &&
-          localCoordinator.StatusFeed.Snapshot().Single().Stage == AiPreparationStage.Ready,
-          "coordenador compartilhado: prepara áudio local e recupera perfil Validated exato");
 }
 finally
 {

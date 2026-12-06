@@ -63,3 +63,8 @@ The local audio-content hash is SHA-256 over normalized decoded audio samples. I
 - CI #1699 validates fail-closed behavior when lyrics revision is missing.
 - No local .NET SDK is available in the chat environment; compilation/test claims refer to Windows GitHub Actions.
 - Two validation points remain reserved for final manual Windows playback, physical audio capture and Holyrics/projection acceptance.
+
+
+## Additional regression coverage — Whisper model quarantine
+
+A no-network test now verifies that a model with the expected byte length but invalid content hash is quarantined and rejected. This strengthens the existing six-point model lifecycle package; it does not change earned weight or the 79/21 weighted total.
