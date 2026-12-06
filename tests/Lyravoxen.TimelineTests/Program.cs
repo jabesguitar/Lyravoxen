@@ -123,6 +123,32 @@ Check(offlineNameHit.Availability == LyricsAvailability.Library,
 var offlineNameMiss = LyricsPreviewService.SearchLocalByNames("música inexistente", "", offlineLibrary);
 Check(offlineNameMiss.Availability == LyricsAvailability.OfflineNotFound,
     "offline title search reports a miss without network fallback");
+var policyOnlineCalls = 0;
+Task<LyricsPreview> PolicyOnlineLookup(string _, string __)
+{
+    Interlocked.Increment(ref policyOnlineCalls);
+    return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.Synced });
+}
+var policyOfflineHit = await LyricsPreviewService.SearchByNamesAsync(
+    "Louvor local", "", offlineLibrary, AiPreparationMode.Offline, PolicyOnlineLookup);
+Check(policyOfflineHit.Availability == LyricsAvailability.Library && policyOnlineCalls == 0,
+    "política por nome: Offline encontra a biblioteca sem invocar rede");
+var policyOfflineMiss = await LyricsPreviewService.SearchByNamesAsync(
+    "Louvor inexistente", "", offlineLibrary, AiPreparationMode.Offline, PolicyOnlineLookup);
+Check(policyOfflineMiss.Availability == LyricsAvailability.OfflineNotFound && policyOnlineCalls == 0,
+    "política por nome: Offline não chama rede nem quando não encontra resultado");
+var policyHybridHit = await LyricsPreviewService.SearchByNamesAsync(
+    "Louvor local", "", offlineLibrary, AiPreparationMode.Hybrid, PolicyOnlineLookup);
+Check(policyHybridHit.Availability == LyricsAvailability.Library && policyOnlineCalls == 0,
+    "política por nome: Hybrid prioriza letra local e evita consulta externa desnecessária");
+var policyHybridMiss = await LyricsPreviewService.SearchByNamesAsync(
+    "Louvor inexistente", "", offlineLibrary, AiPreparationMode.Hybrid, PolicyOnlineLookup);
+Check(policyHybridMiss.Availability == LyricsAvailability.Synced && policyOnlineCalls == 1,
+    "política por nome: Hybrid usa fallback online somente após ausência local");
+var policyOnlineHit = await LyricsPreviewService.SearchByNamesAsync(
+    "Louvor local", "", offlineLibrary, AiPreparationMode.Online, PolicyOnlineLookup);
+Check(policyOnlineHit.Availability == LyricsAvailability.Synced && policyOnlineCalls == 2,
+    "política por nome: Online consulta catálogo externo mesmo quando existe letra local");
 
 var hybridLookupCalls = 0;
 var onlineLookupCalls = 0;
