@@ -533,3 +533,6 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 
 ## Lotes 36–40 — estado técnico
 Avaliador agora agrupa por seção/ocorrência/camada e mede erros absolutos de início/fim/ponto médio (mediana/P95). Adicionados scripts opt-in para instalar ambiente WhisperX CPU, preparar modelo pt e verificar carregamento offline; helper CLI e scripts são copiados para output de teste. Testes C# incluem ocorrência de refrão e camada backing separada. CI #1961 / `47691882283` verifica a assertion corrigida; conferir status terminal. Sem gravações reais, peso permanece 92/100.
+
+## Lotes 41–43 — telemetria de recursos
+Worker devolve elapsed, CPU média aproximada e RSS RAM ao final; C# mantém em Resources e valida finitude/não negatividade. psutil incluído no setup. Testes sintéticos cobrem parsing e rejeição de recurso negativo. RAM não é peak; campos nulos = não medido. Aguardar CI #1973 / `47692071078`. Sem áudio real: 92/100.
