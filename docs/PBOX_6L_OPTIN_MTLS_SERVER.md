@@ -70,3 +70,9 @@ Base: ANDROID-INTEGRATION-5 with PBOX-6K AndroidKeyStore identity and DeX Multi-
 - Both AndroidKeyStore identity (non-exportable key, DIGEST_NONE/SHA256, NONEwithECDSA) and pinned mTLS + SAF receive E2E pass again.
 - APK artifact `15989871077`; app-debug.apk 17,863,256 bytes; SHA-256 `b41fa8369c7e93a956020533be74f214ab132961c5016b41ca4afbbe85a1dd11`.
 - Confirms no source regression in the docs descendant; API23 and physical OEM QA remain separate.
+
+
+## Additional latest-head revalidation — 2026-12-06
+- Run `47654023146` SUCCESS; 302 unit +112 instrumented =414/414, zero failures/errors/skipped.
+- APK artifact `15989502641`; app-debug.apk 17,863,255 bytes; SHA-256 `4e0e247a8f3803b965a770d28c64ca074b41a27f9b2b5253ff08be525d17cd28`.
+- Confirms AndroidKeyStore DIGEST_NONE/SHA256 identity and pinned mTLS + SAF receive remain green after the documentation checkpoint.
