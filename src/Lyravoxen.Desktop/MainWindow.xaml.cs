@@ -1493,8 +1493,29 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (!SyncProfileStore.TryValidateDraft(
+            if (!SyncProfileStore.CanValidateDraft(
                 draft, compositionKey, fingerprint, lyricsRevision, 0.90, out var reason))
+            {
+                SyncProfileReviewText.Text = reason;
+                return;
+            }
+
+            var sampleWords = string.Join(" ", draft.Words.Take(20).Select(word => word.Text));
+            var confirmation = MessageBox.Show(
+                $"Rascunho de sincronização encontrado.\\n\\n" +
+                $"Palavras: {draft.Words.Count}\\nConfiança: {draft.Confidence:P0}\\n" +
+                $"Amostra: {sampleWords}\\n\\n" +
+                "Confirme somente se a letra e os tempos estiverem corretos. Aprovará este perfil para reutilização automática neste áudio exato.",
+                "Revisar sincronização antes de validar",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirmation != MessageBoxResult.Yes)
+            {
+                SyncProfileReviewText.Text = "Revisão não confirmada; rascunho permanece NeedsReview.";
+                return;
+            }
+
+            if (!SyncProfileStore.TryValidateDraft(
+                draft, compositionKey, fingerprint, lyricsRevision, 0.90, out reason))
             {
                 SyncProfileReviewText.Text = reason;
                 return;

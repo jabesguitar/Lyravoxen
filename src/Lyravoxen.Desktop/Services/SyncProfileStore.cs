@@ -125,7 +125,7 @@ public static class SyncProfileStore
             .FirstOrDefault();
     }
 
-    public static bool TryValidateDraft(
+    public static bool CanValidateDraft(
         SyncProfile profile, string expectedCompositionKey, string expectedArrangementFingerprint,
         string expectedLyricsRevision, double minimumConfidence, out string reason)
     {
@@ -159,16 +159,28 @@ public static class SyncProfileStore
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
         }
-        profile.Words = (profile.Words ?? new List<WordCue>())
-            .Where(word => word is not null && word.IsValid)
-            .OrderBy(word => word.StartSeconds)
-            .ToList();
-        if (profile.Words.Count == 0)
+        if (!(profile.Words ?? new List<WordCue>()).Any(word => word is not null && word.IsValid))
         {
             reason = "O rascunho não contém tempos de palavra válidos.";
             return false;
         }
 
+        reason = "Perfil elegível para revisão manual.";
+        return true;
+    }
+
+    public static bool TryValidateDraft(
+        SyncProfile profile, string expectedCompositionKey, string expectedArrangementFingerprint,
+        string expectedLyricsRevision, double minimumConfidence, out string reason)
+    {
+        if (!CanValidateDraft(profile, expectedCompositionKey, expectedArrangementFingerprint,
+            expectedLyricsRevision, minimumConfidence, out reason))
+            return false;
+
+        profile.Words = (profile.Words ?? new List<WordCue>())
+            .Where(word => word is not null && word.IsValid)
+            .OrderBy(word => word.StartSeconds)
+            .ToList();
         profile.Status = SyncProfileStatus.Validated;
         profile.ReferenceDescription = (profile.ReferenceDescription + " | Validado manualmente pelo operador").Trim();
         profile.UpdatedAtUtc = DateTime.UtcNow;
