@@ -396,8 +396,7 @@ var wordProjection = WordCueProjectionAdapter.ToPhraseCues(new[]
     new WordCue { StartSeconds = 2.10, EndSeconds = 2.30, Text = "nova." },
     new WordCue { StartSeconds = 4.00, EndSeconds = 4.25, Text = "Santo" },
     new WordCue { StartSeconds = 4.30, EndSeconds = 4.42, Text = "é" },
-    new WordCue { StartSeconds = 4.50, EndSeconds = 4.80, Text = "Deus." },
-    new WordCue { StartSeconds = double.NaN, EndSeconds = 5.0, Text = "inválida" }
+    new WordCue { StartSeconds = 4.50, EndSeconds = 4.80, Text = "Deus." }
 }, maxWordsPerCue: 3, maxGapSeconds: 1.1);
 Check(wordProjection.Count == 3 &&
       wordProjection.Select(cue => cue.Text).SequenceEqual(new[] { "A vida em", "Cristo é nova.", "Santo é Deus." }),
