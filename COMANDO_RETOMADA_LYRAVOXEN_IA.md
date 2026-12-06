@@ -39,7 +39,7 @@ Escopo desta frente: Windows Desktop / motor IA de letras e sincronização.
 
 Se algum caminho não existir, registre e localize o documento equivalente; não invente conteúdo.
 
-## Estado funcional registrado ao fim da conversa anterior
+## Estado funcional registrado nesta retomada (2026-12-06)
 
 **92/100** O percentual é baseado na checklist ponderada, não em estimativa livre.
 
@@ -68,6 +68,24 @@ Se algum caminho não existir, registre e localize o documento equivalente; não
 - 2 pontos de aceite físico: testar artefato Windows em PC real, Holyrics, projeção, pause/seek/retomada e desempenho. O usuário fará esse aceite em seu equipamento.
 - Portanto, 8 pontos permanecem. A checklist atual pode mudar após novas validações; sempre reler o arquivo e recalcular.
 
+
+## Lotes recentes registrados nesta conversa
+
+- Lote 31: protocolo independente para validar WhisperX pt-BR; script `tools/whisperx-aligner/evaluate_alignment.py`; README de fixtures locais não versionadas.
+- Lote 32: validação defensiva do avaliador, rejeitando JSON raiz inválido, item não objeto, tempos não numéricos/não finitos, resources inválido e tolerância inválida.
+- Lote 33: CLI sintético integrado a `tests/Lyravoxen.TimelineTests`, com script copiado para a pasta de saída e casos para métricas e entradas inválidas.
+- Corrigido CI #1880 (namespace `System.Diagnostics` ausente). O CI #1889 / Run `47689995404` completou Build, testes, ZIP, installer e uploads: SUCCESS. Artifacts: Windows x64, ZIP portátil e Installer. Essa versão validou as verificações sintéticas até então.
+- CI #1891 apresentou escopo de variável incorreto em teste de JSON inválido; CI #1905 verificou um commit intermediário que ainda não continha o import `System.Diagnostics`. Ambos são falhas de commits intermediários.
+- HEAD de código corrigido: `5385db378c033bd4ca79472ead1b321d9576ed20`. CI #1919 / Run `47690435999` foi iniciado especificamente para esse SHA; confirmar resultado terminal antes de tratar como validação completa.
+- O último HEAD real precisa ser consultado: os commits de documentação posteriores podem ter avançado a branch.
+- CLI local com fixture sintética passou e rejeitou seis entradas inválidas; métricas de exemplo (2 pareadas, 1 omissão, 0 extras, mediana 70 ms/P95 74,5 ms) são sintéticas, não medição acústica.
+- Documentos restaurados se estavam ausentes: `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md`.
+- Adicionados: `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md`, `tools/whisperx-aligner/evaluate_alignment.py`, `tests/fixtures/whisperx-evaluation/README.md`.
+
+## Setup WhisperX e limites de execução
+
+O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` já define Python 3.10/3.11 64-bit, PyTorch CPU, WhisperX e FFmpeg, além de cache explícito do alinhador pt por `whisperx.load_align_model(language_code='pt', device='cpu', model_dir=...)`. Depois de preparar modelo, confirmar offline. O hook do app executa WhisperX somente com arquivo de áudio local; uma URL YouTube sem arquivo local continua no caminho ASR/tap-sync.
+  
 ## Próxima execução
 
 1. Conferir HEAD atual de `feature/ai-lyrics-sync-engine`, último CI, artefatos e se há regressões após o commit de código validado.
