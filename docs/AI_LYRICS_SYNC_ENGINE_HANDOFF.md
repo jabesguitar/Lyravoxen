@@ -499,3 +499,8 @@ O primeiro Windows build do teste CLI do avaliador falhou somente em `Test cue t
 ## Evidência Windows CI #1889
 
 Run `47689995404` / commit `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`: Restore, Build, Test cue timeline com o CLI avaliador e casos inválidos, ZIP portátil, uploads do build/ZIP, Inno Setup, Build do instalador e upload do instalador concluídos com success. Código corrigiu import `System.Diagnostics` ausente que causou a falha #1880. O CI usa amostras sintéticas e não significa avaliação acústica real.
+
+
+## CI #1905 — correção mais recente do teste CLI
+
+Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco que testa JSON malformado. Run #1905 / `47690228901` iniciado; confirmar resultado final em nova consulta. Não substituir a evidência verde #1889, que valida o commit anterior sem o bloco de JSON inválido adicional.
