@@ -413,3 +413,14 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - CI #2222 `47699284267` completed/success no SHA `7d5c470238a5dd6a8910302b80bd4048fc0be097`; app, portable e instalador publicados.
 - Checklist ponderado permanece 92/100. A conclusão dos 8 pontos exige evidência externa: 3 gravações reais autorizadas com referência independente (6 pontos) e teste físico Windows/Holyrics/projeção (2 pontos). Não há como substituir essas evidências por commits, testes fake ou CI.
 - Roteiro: `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`.
+
+
+## Lote 58 — identidade obrigatória no aceite final (2026-12-06)
+
+- Reauditoria do avaliador encontrou que section_id, occurrence_id e layer eram aceitos como opcionais por compatibilidade histórica.
+- Isso permitia executar avaliação final sem separar explicitamente refrões repetidos e camadas vocais.
+- Adicionado modo fail-closed --require-identities: exige os três campos em toda palavra da referência e da previsão e rejeita previsão vazia.
+- Teste Windows integrado: pipeline CSV→JSON→avaliador usa modo estrito; fixture incompleta precisa terminar com exit code 2.
+- Runbook e protocolo atualizados para exigir o modo estrito na aceitação musical.
+- Não altera pesos nem percentual: permanece 92/100. É hardening do aceite, não evidência de precisão acústica.
+- Próxima ação: validar o commit no Windows CI; depois executar as três gravações autorizadas e o aceite físico.
