@@ -80,3 +80,5 @@ Worker e verificador agora fixam o modelo de alinhamento português `jonatasgros
 O passo `-OfflineVerify` grava `%LOCALAPPDATA%\Lyravoxen\whisperx-pt-environment.json` com timestamp UTC, Python, PyTorch, WhisperX, identificador do alinhador e caminho do cache. Para calcular SHA-256 consolidado dos arquivos do modelo (pode levar algum tempo), execute `-OfflineVerify -HashModelFiles`; o manifesto inclui hash da pasta, quantidade de arquivos e bytes totais. Guarde o manifesto junto dos relatórios de avaliação, fora do repositório se contiver caminhos locais.
 
 O runner em lote exige o manifesto produzido por `-OfflineVerify`; não inicia se o modelo não estiver verificado offline ou se o ID do alinhador não for o fixado. Isso vincula cada lote à identidade do modelo/ambiente usado.
+
+O resumo também compara cada repetição com a primeira: estabilidade da sequência de palavras, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo). Isso mede repetibilidade do worker, não precisão; só a comparação com referência manual independente mede erro musical.
