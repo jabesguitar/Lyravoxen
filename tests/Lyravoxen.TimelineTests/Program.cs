@@ -1802,6 +1802,8 @@ try
         status = "verified_offline",
         offline = true,
         language = "pt",
+        device = "cpu",
+        model_directory = batchModelDir,
         alignment_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
     }));
     await File.WriteAllTextAsync(fakeWorker, """
