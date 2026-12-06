@@ -1336,3 +1336,27 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 2. Finish PR92 run `47603894118`; audit XML/APK for the stronger context-menu action.
 3. Finish PR95 run `47604536659`; fix compile/unit failures if any, then audit XML/APK; only after PR89 mTLS green add integrated sender→receiver instrumented acceptance.
 4. Keep all PRs draft and unmerged; update this ledger only when a pre-registered weighted functional item and its complete gate are satisfied.
+
+
+## FECHAMENTO DE TESTE DeX + NOVO LOTE SAF — 06/12/2026
+
+### PR92 — menu contextual DeX completo validado
+- Head `b0524a11bc2b9cff55be0af549d78fda1c4f04ed`, run `47603894118`: SUCCESS.
+- XMLs auditados: 237 unit +106 instrumented =343/343, zero failures/errors/skipped.
+- Teste de clique secundário agora confirma callback do menu, ação visível “Abrir seção: Letras”, click na ação e callback de abertura exatamente uma vez.
+- APK artifact `15968815994`; app-debug.apk 17.814.104 bytes; SHA-256 `c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26`.
+- Hardware real ainda não homologado; PR permanece draft, sem merge.
+
+### PR96 — PBOX-6N SAF source staging
+- Branch `feature/android-phonebox-pbox6n-saf-source-staging`, PR draft https://github.com/jabesguitar/Lyravoxen/pull/96, base PR95.
+- Implementa cópia bounded de InputStream SAF para cache privado, SHA-256 e tamanho calculados durante o stream, nome/MIME validados, .part finalizado apenas dentro do cache, cleanup garantido em erro/cancelamento, handle closeable remove apenas cópia privada.
+- Testes cobrem hash/bytes exatos, limite, metadados inseguros, cancelamento, falha de leitura e arquivo vazio.
+- Head `c5f2c2c768dd13dd49dd191cba06d7eece03f912`, run `47604718430` IN_PROGRESS na última consulta; aguardar XML/APK e auditar. Não declarar validado antes do gate.
+
+### Runs simultâneos restantes
+- PR89 PBOX-6L mTLS diagnóstico: run `47604095818` IN_PROGRESS, compile SUCCESS, instrumentação em execução.
+- PR95 PBOX-6M sender/receipt: run `47604536659` IN_PROGRESS; sender exige receipt positiva vinculada ao transferId para retornar Delivered.
+- PR96 PBOX-6N: run `47604718430` IN_PROGRESS.
+
+### Métrica
+- Global oficial permanece **62,25%**; não há peso funcional pré-registrado novo para PR92/93/94/95/96. Não converter testes ou APK em pontos sem vínculo ao ledger. Meta de 90% continua pendente de entregas pesadas e gates.
