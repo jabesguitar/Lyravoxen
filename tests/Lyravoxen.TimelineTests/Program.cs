@@ -77,14 +77,15 @@ Check(holyricsUnsorted.Slides.Count == 0,
     "Holyrics: rejeita cues fora de ordem para preservar o mapeamento palavra-slide");
 
 var whisperXValidJson = """
-{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"resources":{"cpu_percent":32.5,"ram_mb":512.0,"elapsed_seconds":4.2},"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
+{"protocol_version":1,"status":"ok","engine":"whisperx","language_code":"pt","duration_seconds":8.0,"alignment_model":"jonatasgrosman/wav2vec2-large-xlsr-53-portuguese","resources":{"cpu_percent":32.5,"ram_mb":512.0,"elapsed_seconds":4.2},"words":[{"start":0.5,"end":0.9,"word":"Jesus","score":0.96},{"start":1.0,"end":1.4,"word":"Cristo","score":0.93}]}
 """;
 var whisperXParsed = WhisperXForcedAlignmentClient.ParseWorkerOutput(whisperXValidJson, "Jesus Cristo");
 Check(whisperXParsed.Words.Count == 2 &&
       whisperXParsed.LexicalCoverage == 1.0 &&
       whisperXParsed.Words[0].AlignmentScore == 0.96 &&
       whisperXParsed.Words[0].Confidence == 1.0 &&
-      whisperXParsed.Resources is { CpuPercent: 32.5, RamMb: 512.0, ElapsedSeconds: 4.2 },
+      whisperXParsed.Resources is { CpuPercent: 32.5, RamMb: 512.0, ElapsedSeconds: 4.2 } &&
+      whisperXParsed.AlignmentModel == "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
     "WhisperX: valida protocolo v1 e mantém score acústico separado da cobertura lexical");
 var whisperXOverlapRejected = false;
 try
@@ -449,6 +450,7 @@ var exactProfile = new SyncProfile
         AlignmentCpuPercent = 31.5,
         AlignmentRamMb = 640.0,
         AlignmentElapsedSeconds = 18.2,
+        AlignmentModel = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
         Words = new List<WordCue> { new() { StartSeconds = 1.2, EndSeconds = 1.6, Text = "Aleluia" } }
     };
     var alternateProfile = new SyncProfile
@@ -482,10 +484,11 @@ var exactProfile = new SyncProfile
     var protectedProfile = await SyncProfileStore.LoadAsync(profileDirectory, exactProfile.ProfileId);
     Check(protectedProfile?.Status == SyncProfileStatus.Validated && Math.Abs(protectedProfile.Confidence - 0.97) < 1e-9,
         "validated profile remains intact after rejected downgrade");
-    Check(protectedProfile.AlignmentCpuPercent == 31.5 &&
-          protectedProfile.AlignmentRamMb == 640.0 &&
-          protectedProfile.AlignmentElapsedSeconds == 18.2,
-        "sync profile persists WhisperX CPU, RSS RAM and elapsed telemetry");
+    Check(protectedProfile?.AlignmentCpuPercent == 31.5 &&
+          protectedProfile?.AlignmentRamMb == 640.0 &&
+          protectedProfile?.AlignmentElapsedSeconds == 18.2 &&
+          protectedProfile?.AlignmentModel == "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
+        "sync profile persists WhisperX model identity, CPU, RSS RAM and elapsed telemetry");
     await File.WriteAllTextAsync(Path.Combine(profileDirectory, "damaged.sync.json"), "{");
     var profileCandidates = await SyncProfileStore.FindCandidatesAsync(profileDirectory, "louvor exemplo|interprete");
     Check(profileCandidates.Count == 2, "local profile discovery ignores a damaged profile file");
