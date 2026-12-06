@@ -141,3 +141,18 @@ Whisper.net 1.9.1's experimental `WithTokenTimestamps()` is now enabled for loca
 When a line match is sufficiently strong, aligned word cues are accumulated and saved at recognition stop as a `NeedsReview` SyncProfile with a deterministic lyrics revision and no arrangement fingerprint. Such drafts are discoverable but cannot be auto-applied. This is ASR-assisted word timing, not forced alignment; singing accuracy and runtime performance remain to be tested.
 
 Regression tests were added for complete and partial word matching. They have not been run.
+
+
+## Batch 11 — cancellable and verified Whisper model installer
+
+Commit: `a9ecb44debd478f57c0ee83f654902690047c3f0`
+
+Added `WhisperModelManager` for the pinned Whisper.net 1.9.1 base-model artifact:
+- streaming HTTP download with percent/MB progress;
+- cancellation token passed to HTTP request and stream reads;
+- retry from the UI after cancellation or failure;
+- temporary file cleanup and atomic final move;
+- exact upstream size and SHA-256 validation before installation;
+- existing model is hash-checked before reuse; corrupt model is isolated.
+
+The Windows workflow now runs on pushes to this feature branch, in addition to its existing main/PR triggers. Run #1660 was started for this commit and was still in progress at handoff. No pass is claimed until the run finishes.

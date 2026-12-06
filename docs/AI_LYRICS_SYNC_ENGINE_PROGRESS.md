@@ -460,3 +460,19 @@ Commit: `ee94fee34c13e3d9d6041ef3dee460222ef922d9`
 Limite técnico: Whisper token timestamps são experimentais e correspondem a ASR, não a forced alignment de uma letra de referência. A precisão em canto, coral, instrumentos altos e backing vocals precisa ser medida em Windows com áudios reais. O engine não marca o resultado como Validated.
 
 A checklist ponderada atualiza a cobertura de implementação para **66%**, com **34% restantes**. Build/teste real continuam sem execução.
+
+
+## Lote 11 — gerenciador Whisper com progresso, cancelamento, retry e integridade (2026-12-06)
+
+Commit: `a9ecb44debd478f57c0ee83f654902690047c3f0`
+
+- Criado `WhisperModelManager` com URL oficial versionada v4 do modelo base utilizado por Whisper.net 1.9.1.
+- Download em streaming com progresso percentual e contagem de MB.
+- Cancelamento real durante requisição e cópia; arquivo temporário incompleto é descartado.
+- Botões Windows para cancelar e tentar novamente; o consentimento aceito é preservado durante retries da mesma sessão.
+- Validação do tamanho oficial (147.951.465 bytes) e SHA-256 oficial antes da promoção atômica do arquivo.
+- Modelo existente é verificado por SHA-256 antes de ser reutilizado; arquivo inválido é isolado e exige nova instalação.
+- Workflow Windows passou a executar também em push para `feature/ai-lyrics-sync-engine`, sem tocar no workflow Android.
+- GitHub Actions Windows build #1660 foi iniciado para o commit; resultado ainda estava em andamento na última consulta.
+
+Fonte do tamanho/hash: manifesto do modelo Whisper.net v4 no Hugging Face; detalhes registrados no checklist.

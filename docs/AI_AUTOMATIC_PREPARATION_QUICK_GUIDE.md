@@ -139,3 +139,10 @@ O reconhecimento local agora solicita timestamps experimentais por token do Whis
 Ao concluir/parar, os tempos encontrados podem ser salvos como perfil `NeedsReview`. O perfil ainda não possui fingerprint de arranjo e exige revisão humana. Isso é uma primeira camada de alinhamento por reconhecimento de fala, não o alinhador forçado definitivo para canto.
 
 Progresso ponderado atualizado: 66% implementado, 34% restante. Testes adicionados, ainda sem execução.
+
+
+## Gerenciador do modelo local
+
+O download inicial do Whisper agora mostra percentual e MB baixados, permite cancelar e tentar novamente. O arquivo é baixado para temporário, verificado pelo tamanho e SHA-256 oficial, e só então instalado. Se for interrompido ou falhar, o arquivo parcial é descartado e a reprodução continua disponível.
+
+A instalação usa o artefato versionado do Whisper.net 1.9.1; não baixa modelos diferentes silenciosamente.

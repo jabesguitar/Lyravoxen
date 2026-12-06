@@ -196,3 +196,10 @@ Weighted implementation tracking is maintained in `docs/AI_LYRICS_SYNC_ENGINE_CO
 Whisper.net 1.9.1 exposes experimental token-level timestamps through `WithTokenTimestamps()`. Lyravoxen now groups these tokens into recognized words and aligns them in order against the supplied lyric line. Missing words receive no estimated timestamps. A partial alignment carries a proportional confidence score.
 
 These results are saved only as `NeedsReview` profiles with lyrics revision and no arrangement fingerprint. They must not be automatically applied or promoted to Validated. This pipeline is a useful first word-timing draft, but is not a forced aligner and may be less reliable on sung vocals, choir, backing tracks or dense instrumentation.
+
+
+## Whisper model lifecycle manager
+
+The base model is downloaded from the versioned Whisper.net Hugging Face v4 artifact used by the pinned Whisper.net 1.9.1 downloader. The installer streams to a temporary file, reports percentage/bytes, accepts cancellation, cleans partial downloads, validates exact expected size and SHA-256, then atomically promotes the verified file. Existing model files are verified before reuse. UI exposes retry after a failed or cancelled download.
+
+Do not silently switch the model revision or accept a file whose size/hash differs from the pinned manifest.
