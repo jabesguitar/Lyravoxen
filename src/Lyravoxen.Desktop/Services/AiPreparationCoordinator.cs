@@ -122,9 +122,25 @@ internal sealed class AiPreparationCoordinator
 
             try
             {
+                var sourceVideo = job.LibrarySnapshot.SelectMany(folder => folder.Videos)
+                    .FirstOrDefault(video => !video.IsOffline &&
+                        string.Equals(video.VideoId, job.VideoId, StringComparison.Ordinal));
+                var track = string.IsNullOrWhiteSpace(sourceVideo?.TrackName)
+                    ? sourceVideo?.Title ?? ""
+                    : sourceVideo.TrackName;
+                var compositionKey = SyncProfileStore.BuildCompositionKey(
+                    track, sourceVideo?.Artist, sourceVideo?.Composer);
+                var savedProfiles = compositionKey.Length == 0
+                    ? Array.Empty<SyncProfile>()
+                    : await SyncProfileStore.FindCandidatesAsync(
+                        SyncProfileStore.DefaultDirectory, compositionKey).ConfigureAwait(false);
+
                 var result = await _lookup(job.VideoId, job.LibrarySnapshot)
                     .ConfigureAwait(false);
-                job.Completion.TrySetResult(result);
+                job.Completion.TrySetResult(result with
+                {
+                    SavedProfileCandidates = savedProfiles.ToList()
+                });
             }
             catch (Exception ex)
             {
