@@ -496,3 +496,72 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 ### Métrica
 - Global Android continua último percentual aceito 62,25%. DeX permanece NÃO CLASSIFICADO porque matriz formal de 100 pontos ainda não foi aprovada. Meta 90% até meia-noite é preparação, não autorização para inventar conclusão funcional.
 - minSdk 23; targetSdk 35. Não houve homologação física de HDMI/USB-C/DisplayLink/mouse/keyboard nessa rodada.
+
+## Checkpoint de continuidade — ciclo de lotes 63–72 (05/12/2026 BRT)
+
+### Correção do gate #642 e taskbar callback contract
+- #642 / run 47590922136 / SHA d5d5b0e10436f5be35cac31445bca83cc3cfa98c: tentativa 2 falhou em compileDebugKotlin por chamadas DesktopRailItem com trailing lambda após parâmetros opcionais. Erros: No value passed for onClick / Too many arguments. Não foi falha do AGP.
+- PR64 DEX-SHELL-3C: reordenou assinatura para onClick ser o último parâmetro, preservando trailing lambda. Commit de assinatura c7214bccfb094fca804a2a02a177bba7c4c4b840; teste adicional 97b7d19fe1b6635ba76508a5f67d90a9a1ff2aae; depois DesktopRailItem passou de private para internal para ser acessível pelos testes instrumentados (commit c9fc9817713d825e79dcaa83a605348184363340).
+- PR65 DEX-SHELL-3D: teste de foco ganho via SemanticsActions.RequestFocus; HEAD 8f4b379977198faaa6f71d935c3f788d4ae08df8.
+- PR68 DEX-SHELL-3E: teste de clique secundário/context menu; HEAD 34202da992e40eb6a138e521698113e46e15f6a5.
+- PR70 DEX-SHELL-3F: teste de perda de foco via ClearFocus; HEAD 81cf52ec93e307bc57b8d642f72447ec6a8b3c7e.
+- Runs #644/#645/#646 falharam em compileDebugAndroidTestKotlin porque DesktopRailItem era private. A correção internal está incluída nos HEADs seguintes, gates #651–#654. Não remover testes.
+
+### Multi-display e reconexão
+- PR63 DEX-MULTI-4A retargeted para base PR64. HEAD atualizado 1d9b44b9058e872f48869f9e0473d6f523d596b2 contém assertion corrigida de fallback Ao vivo, não Bíblia.
+- PR66 DEX-MULTI-4B retargeted para base PR64; HEAD 57d7a66460d3611c8d17ec391aad04f446747f8e; assertion pending -> active.
+- PR67 DEX-MULTI-4C retargeted para base PR64; HEAD 7db39d37414f21abaf0b0efe418e063abfd8a050; teste de reuso do display ID após remoção.
+- PR71 DEX-MULTI-4D; HEAD 9c4911c3e5d605df53713d16a3b4b50b7ffff205; teste de migração de display e callback stale da tela anterior.
+- PR72 DEX-MULTI-4E; HEAD a5861776325dbe63444b5666d6b84f9eae5b1336; guarda de IDs inválidos. Stack inclui a correção da assertion antiga e os lotes anteriores.
+- #647/#648 falharam por carregar cópia antiga do teste que ainda esperava Bíblia; XML confirmou expected Bíblia / actual Ao vivo. Os branches PR63/66/67/71 foram corrigidos para Ao vivo. Não creditar aprovação.
+
+### PhoneBox / receptor Web LAN
+- PR69 PBOX-6C-C; HEAD 6e5ed2a34ac7c502ad0153a08a3ea12eb63e6d90. Receptor Web opt-in agora vincula somente IPv4 site-local, usa fragmento da URL + Authorization Bearer em /state, parser HTTP limitado (request line 2 KiB, 32 headers, total 8 KiB), pool 4 workers + fila 16 e aviso claro de HTTP sem criptografia.
+- Não é mTLS e não é o transporte PhoneBox. Manifest usesCleartextTraffic, RemoteControlClient legado e Windows não foram alterados. Não abrir listener PhoneBox nem declarar transporte seguro concluído.
+
+### Gates atuais por SHA
+- #650 / 47592243001 / PR69 SHA 6e5ed2a: compile SUCCESS; instrumentação secondary-display IN_PROGRESS; sem APK/XML final.
+- #651 / 47592293409 / PR64 SHA c9fc981: compile SUCCESS; instrumentação IN_PROGRESS.
+- #652 / 47592298579 / PR65 SHA 8f4b379: compile SUCCESS; instrumentação IN_PROGRESS.
+- #653 / 47592302322 / PR68 SHA 34202da: compile SUCCESS; instrumentação IN_PROGRESS.
+- #654 / 47592336008 / PR70 SHA 81cf52e: compile SUCCESS; instrumentação IN_PROGRESS.
+- #655 / 47592350420 / PR71 SHA bebfa9c: compile SUCCESS; instrumentação IN_PROGRESS.
+- #656 / 47592430731 / PR64 HEAD documental 3a0f5e7: compile IN_PROGRESS na última consulta.
+- #643–#648 são falhas históricas de versões intermediárias; não usar como gate dos HEADs corrigidos.
+- Nenhum APK/Manifest/SHA novo foi validado para estes lotes ainda.
+
+### Matriz DeX
+- Criado docs/DEX_100_POINT_ACCEPTANCE_MATRIX_PROPOSAL.md em PR64 branch, pesos propostos totalizando 100, explicitamente DRAFT/NOT APPROVED. Nenhuma pontuação DeX deve ser calculada até aprovação do usuário.
+
+### Métrica e limites
+- Global Android: último percentual aceito 62,25%. Não aumentar por PRs, commits ou CI parcial.
+- DeX: UNRATED até aprovação da matriz.
+- minSdk 23, targetSdk 35. Sem homologação física de HDMI/USB-C/DisplayLink nesta rodada.
+- Todas PRs 61–72 permanecem draft/abertas/não mescladas. PRs anteriores PR21–PR50 preservadas. Não alterar main/Windows.
+
+
+## Correções instrumentadas adicionais — 05/12/2026 BRT
+
+- #653 / run 47592302322 / PR68 falhou em compileDebugAndroidTestKotlin: `rightClick` não estava resolvido no helper Compose; #654 também mostrou `SemanticsActions.ClearFocus` inexistente. Nenhuma assertion foi removida.
+- Correção aplicada nos ramos PR68, PR70 e PR73: clique secundário agora usa `click(button = MouseButton.Secondary)`; foco perdido é comprovado transferindo o foco para um segundo item e verificando callback false no primeiro.
+- Commits corretivos: PR68 `e93890bb246480937be23be29ea31ec550e14094`; PR70 `159522761533eee19b075e292d20256e22b5ec90`; PR73 `9889f870cfc94b39c014fb9656e75b2c109ea281`.
+- Novos runs após correção: #662 (PR68), #663 (PR70) em andamento; #661 (PR73) ainda valida SHA anterior. Não declarar instrumentação aprovada.
+- #650 (PR69) compile SUCCESS e instrumentação IN_PROGRESS. #651/#652/#655 compile SUCCESS e instrumentação IN_PROGRESS. #657/#658/#659/#660 também em execução; sem APK/XML final na última consulta.
+- PR72 HEAD atualizado `babe854e3b3067107846f14373ae319f5e5f41a7` com teste de dismiss manual e reconexão; nenhum run associado observado até agora.
+
+
+## DEX-SHELL-3C / 3D full gates — 05/12/2026 BRT
+
+- PR64 #669 / run_id 47593164624 / SHA 561b5aa41c7b80bf62236d581d7816d1e748d5f0: SUCCESS. Unit XML 237/237, connected instrumentation 105/105, combined 342/342, failures=0/errors=0/skipped=0. APK size 17,814,102 bytes; SHA-256 703e6b080efa34dc7a46510345d55f1d725a7deab290bb20a606235a81138fd1.
+- PR65 #670 / run_id 47593168963 / SHA 1174a220ddc815f758d817bed4d1be8889587c92: SUCCESS. Unit XML 237/237, connected instrumentation 106/106, combined 343/343, failures=0/errors=0/skipped=0. APK size 17,814,103 bytes; SHA-256 18b08edbe6dc20b7e4413c286bf8a322df2b5c3172a88af49a52a0d17455f426.
+- These gates validate the taskbar callback signature correction and trailing-lambda regression (PR64), plus focus-request callback instrumentation (PR65). They do not prove physical keyboard/mouse or HDMI compatibility.
+- Older #651/#652 failures were from a static selected=false test fixture; assertions were retained and the fixture now uses mutableStateOf so the click action updates selected semantics. The corrected HEADs are #669/#670 and both are fully green.
+- #671/#672 were intermediate failures due unsupported Compose mouse helper names; corrected branches now use MouseInjectionScope press/release with MouseButton.Secondary. New runs #676/#677 remain in progress.
+
+
+## Full gates #675–#677 — Multi-display and taskbar pointer/focus
+
+- PR75 DEX-MULTI-4G #675 / run_id 47593518044 / SHA 99bc8679317813437e542b70a1c576ca2b8411df: SUCCESS. Unit 245/245 + connected instrumentation 105/105 = 350/350; failures=0, errors=0, skipped=0. APK size 17,814,107 bytes; SHA-256 f5e51c439e1419c9448dfb93bd98f7449b3dbf3b77e655f57126891a9724976a.
+- PR68 DEX-SHELL-3E #676 / run_id 47593622429 / SHA 77b8707d897ee05bd8fc82e08d932656646769e0: SUCCESS. Unit 237/237 + instrumentation 107/107 = 344/344; failures=0, errors=0, skipped=0. Secondary pointer press/release invokes context-menu callback. APK size 17,814,102 bytes; SHA-256 b397797c8dcf8b396994e0a568298f45c21ba1489f2892011d6ad21b7ba387a6.
+- PR70 DEX-SHELL-3F #677 / run_id 47593625459 / SHA 598fbe2c3a5b039459697cb6c885ff442e3bffbd: SUCCESS. Unit 237/237 + instrumentation 108/108 = 345/345; failures=0, errors=0, skipped=0. Focus transfer emits focus-loss callback; primary and secondary pointer behavior remains distinct. APK size 17,814,100 bytes; SHA-256 56672718d46b8d7d738899a3c5db98eaafa9063abc1666e59fbd4b56fd504521.
+- PR75's consolidated tests cover pending/active handoff, display ID reuse, migration, stale close, invalid IDs, dismissal and late-open callback rejection. These are emulator + unit results; physical HDMI/USB-C reconnection remains untested.

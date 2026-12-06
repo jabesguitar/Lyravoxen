@@ -1240,16 +1240,16 @@ internal fun DesktopWorkspace(
 }
 
 @Composable
-private fun DesktopRailItem(
+internal fun DesktopRailItem(
     glyph: String,
     label: String,
     selected: Boolean,
     accent: Color,
     primary: Color,
     muted: Color,
-    onClick: () -> Unit,
     onFocusChanged: (Boolean) -> Unit = {},
-    onContextMenu: () -> Unit = {}
+    onContextMenu: () -> Unit = {},
+    onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
