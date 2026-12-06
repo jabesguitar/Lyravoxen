@@ -75,6 +75,7 @@ public partial class MainWindow : Window
     private readonly string _preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyravoxen", "preferences.json");
     private bool _loadingPreferences;
     private static readonly HttpClient MetadataHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private readonly AiPreparationCoordinator _aiPreparation = new();
 
     public MainWindow()
     {
@@ -928,6 +929,7 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
+        QueueAiLyricsPreparation(videoId, "Ao Vivo/Player");
         _isLoadingVideo = true;
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
