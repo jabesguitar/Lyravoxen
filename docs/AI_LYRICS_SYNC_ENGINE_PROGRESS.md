@@ -177,3 +177,14 @@ This batch automates and deduplicates **lyrics discovery/precheck**, not the com
 4. Integrate queue/remote/history/library routes and local media identity.
 5. Build actual forced alignment for sung lyrics and transfer validated timings to phrase/word projection.
 6. Add tests for single-flight deduplication, retry after transient errors, stale session suppression, and offline network prohibition.
+
+
+### Follow-up UI batch — shared preparation status
+
+- Added `AiPreparationStatusText` to the Assistente IA studio so the operator can see which entry point is currently checking lyrics.
+- Ao Vivo updates the shared status when its background lookup starts and completes.
+- Próxima música updates the same status while the preview is prepared.
+- Pedidos updates the status when a request precheck runs.
+- This is a single latest-activity indicator, not yet independent per-request progress cards or a multi-stage forced-alignment progress bar.
+
+Commit: `46b1118345177238c1b26bdf244b5794d4fecfdc` — status display; `f6f4935a02307aef967123aff55e8c0fa2e97a79` — status updates from entry points.
