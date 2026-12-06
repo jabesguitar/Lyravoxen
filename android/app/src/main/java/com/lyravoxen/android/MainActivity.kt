@@ -121,6 +121,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private enum class Workspace(val label: String) {
     LIVE("Ao vivo"), LYRICS("Letras"), NEXT("Próxima"), BIBLE("Bíblia"), HELP("Ajuda"), REQUESTS("Pedidos"), OFFLINE_LIBRARY("Biblioteca Offline")
@@ -2701,6 +2703,10 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
             Text("LIMITES IMPORTANTES", color = Cyan, fontWeight = FontWeight.Bold)
             Text("O receptor Web transmite a apresentação pela rede local; não transforma USB-C em HDMI. A interface completa no monitor já foi implementada e passou por compilação/testes automatizados; ainda faltam testes físicos de cabos, docks, teclado/mouse, áudio e hot-plug, além da decisão de licença para DisplayLink Direct.", color = Muted, fontSize = 12.sp)
         }
+        PhoneBoxStoragePanel(fg = fg, surface = surface)
+        PhoneBoxInternalFilesPanel(fg = fg, surface = surface)
+        PhoneBoxPeerPairingPanel(fg = fg, surface = surface)
+        PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
 
@@ -2876,6 +2882,586 @@ private fun DesktopAppFavoritesPanel(fg: Color, surface: Color) {
             }
         }
         Text("Favoritos são locais ao aparelho. O Android continua responsável por abrir e gerenciar janelas de outros aplicativos.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun PhoneBoxStoragePanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val reader = remember(context) { com.lyravoxen.android.data.PhoneBoxStorageSnapshotReader(context) }
+    val scope = rememberCoroutineScope()
+    var snapshot by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxStorageSnapshot?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    fun refresh() {
+        if (loading) return
+        scope.launch {
+            loading = true
+            error = ""
+            try {
+                snapshot = withContext(Dispatchers.IO) {
+                    reader.read(com.lyravoxen.android.data.PhoneBoxPerformanceTier.LITE)
+                }
+            } catch (failure: Exception) {
+                error = "Não foi possível consultar o armazenamento: ${failure.message ?: "erro desconhecido"}"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(reader) { refresh() }
+
+    CardPanel(surface) {
+        Text("PHONEBOX • ARMAZENAMENTO", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "PhoneBox Lite usa primeiro o armazenamento interno. A cota é conservadora e mantém espaço livre reservado para o Android.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { refresh() }, enabled = !loading) {
+            Text(if (loading) "Consultando…" else "Atualizar armazenamento")
+        }
+        snapshot?.let { value ->
+            Text("Armazenamento do volume interno: ${android.text.format.Formatter.formatShortFileSize(context, value.totalBytes)}", color = fg, fontSize = 12.sp)
+            Text("Espaço livre agora: ${android.text.format.Formatter.formatShortFileSize(context, value.availableBytes)}", color = fg, fontSize = 12.sp)
+            Text("Reserva protegida: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.reservedFreeBytes)}", color = Muted, fontSize = 11.sp)
+            Text("Cota recomendada PhoneBox Lite: ${android.text.format.Formatter.formatShortFileSize(context, value.recommendation.recommendedQuotaBytes)}", color = Cyan, fontWeight = FontWeight.Bold)
+            Text(
+                when (value.status) {
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE -> "Pouco espaço livre. Novas cópias devem aguardar liberação de espaço."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.QUOTA_REACHED -> "Cota PhoneBox atingida."
+                    com.lyravoxen.android.data.PhoneBoxStorageStatus.INTERNAL -> "Armazenamento interno disponível."
+                },
+                color = if (value.status == com.lyravoxen.android.data.PhoneBoxStorageStatus.LOW_SPACE) MaterialTheme.colorScheme.error else fg,
+                fontSize = 11.sp
+            )
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+        Text(
+            "Esta leitura não varre pastas nem altera arquivos. A pasta SD/USB pode ser selecionada opcionalmente via SAF; transferências seguras aguardam pareamento mTLS e confirmação do dispositivo.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+}
+
+
+
+
+
+
+@Composable
+internal fun PhoneBoxExportProgressPanel(
+    fileName: String,
+    copiedBytes: Long,
+    totalBytes: Long,
+    isCopying: Boolean,
+    onCancel: () -> Unit
+) {
+    val safeTotal = totalBytes.coerceAtLeast(0L)
+    val safeCopied = copiedBytes.coerceIn(0L, safeTotal)
+    val fraction = if (safeTotal == 0L) 0f else safeCopied.toFloat() / safeTotal.toFloat()
+    val percent = (fraction * 100f).toInt()
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(if (isCopying) "Copiando: $fileName" else "Verificando integridade: $fileName", color = Cyan, fontSize = 11.sp)
+        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().testTag("phonebox-export-progress-bar"))
+        Text("$percent% • $safeCopied / $safeTotal bytes", color = Muted, fontSize = 10.sp)
+        TextButton(onClick = onCancel, modifier = Modifier.testTag("phonebox-export-cancel")) {
+            Text("Cancelar exportação")
+        }
+    }
+}
+
+@Composable
+private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val root = remember(context) {
+        com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog.appPrivateRoot(context.filesDir)
+    }
+    val catalog = remember(root) { com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog(root) }
+    val locationStore = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    val externalExporter = remember(context, catalog) {
+        com.lyravoxen.android.data.PhoneBoxExternalFileExporter(
+            catalog,
+            com.lyravoxen.android.data.PhoneBoxSafStagingExporter(
+                com.lyravoxen.android.data.AndroidSafPhoneBoxDocumentProvider(context.contentResolver)
+            )
+        )
+    }
+    var files by remember { mutableStateOf<List<com.lyravoxen.android.data.PhoneBoxInternalStoredFile>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var renameTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
+    var deleteTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
+    var renameValue by rememberSaveable { mutableStateOf("") }
+    var exportingName by remember { mutableStateOf<String?>(null) }
+    var exportProgress by remember { mutableStateOf(0L to 0L) }
+    var exportIsCopying by remember { mutableStateOf(false) }
+    var exportCancellation by remember { mutableStateOf<AtomicBoolean?>(null) }
+
+    fun refresh() {
+        if (loading || exportingName != null) return
+        scope.launch {
+            loading = true
+            try {
+                files = withContext(Dispatchers.IO) { catalog.list() }
+                status = ""
+            } catch (failure: Exception) {
+                status = "Não foi possível listar os arquivos internos: " + (failure.message ?: "erro desconhecido")
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(catalog) { refresh() }
+
+    CardPanel(surface) {
+        Text("PHONEBOX LITE • MEUS ARQUIVOS", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Arquivos recebidos para o armazenamento privado do PhoneBox aparecem aqui. Esta lista não varre o cartão SD, USB nem pastas pessoais do aparelho.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { refresh() }, enabled = !loading && exportingName == null) {
+                Text(if (loading) "Atualizando…" else "Atualizar arquivos")
+            }
+            Text(files.size.toString() + " arquivo(s)", color = Muted, fontSize = 10.sp)
+        }
+        if (files.isEmpty() && !loading) {
+            Text("Nenhum arquivo recebido no PhoneBox Lite ainda.", color = Muted, fontSize = 11.sp)
+        }
+        files.forEach { file ->
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(file.name, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
+                        color = Muted,
+                        fontSize = 9.sp
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = exportingName == null, onClick = {
+                        try {
+                            val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                                .createOpenIntent(context, catalog, file.name)
+                            if (intent == null) {
+                                status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                            } else {
+                                context.startActivity(Intent.createChooser(intent, "Abrir arquivo com"))
+                            }
+                        } catch (failure: Exception) {
+                            status = "Não foi possível abrir o arquivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }) { Text("Abrir") }
+                    TextButton(enabled = exportingName == null, onClick = {
+                        try {
+                            val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
+                                .createShareIntent(context, catalog, file.name)
+                            if (intent == null) {
+                                status = "Arquivo indisponível ou fora da pasta PhoneBox."
+                            } else {
+                                context.startActivity(Intent.createChooser(intent, "Compartilhar arquivo"))
+                            }
+                        } catch (failure: Exception) {
+                            status = "Não foi possível compartilhar o arquivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }) { Text("Compartilhar") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = exportingName == null,
+                        onClick = {
+                            val destinationTree = locationStore.selectedTreeUriString(requireWrite = true)
+                            if (destinationTree.isNullOrBlank()) {
+                                status = "Selecione primeiro uma pasta SD/USB no painel de armazenamento externo."
+                            } else {
+                                scope.launch {
+                                    exportingName = file.name
+                                    status = ""
+                                    exportProgress = 0L to file.sizeBytes
+                                    exportIsCopying = false
+                                    val cancellation = AtomicBoolean(false)
+                                    val lastReportedPercent = AtomicInteger(-1)
+                                    exportCancellation = cancellation
+                                    val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+                                    try {
+                                        val outcome = withContext(Dispatchers.IO) {
+                                            externalExporter.exportManagedFile(
+                                                file.name,
+                                                destinationTree,
+                                                isCancelled = { cancellation.get() || exportJob?.isActive == false },
+                                                onProgress = { copied, total ->
+                                                    val percent = if (total <= 0L) 100 else
+                                                        ((copied * 100L) / total).toInt().coerceIn(0, 100)
+                                                    val previous = lastReportedPercent.get()
+                                                    if (percent != previous && lastReportedPercent.compareAndSet(previous, percent)) {
+                                                        scope.launch {
+                                                            if (exportCancellation === cancellation) {
+                                                                exportProgress = copied to total
+                                                                exportIsCopying = true
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        status = when (outcome) {
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Promoted ->
+                                                "Exportação concluída. O original interno foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.RenameUnavailable ->
+                                                "O destino não permite finalizar a cópia com segurança; o arquivo parcial permanece com nome temporário."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.IntegrityRejected ->
+                                                "A cópia externa não passou na verificação SHA-256; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.WriteFailed ->
+                                                "Falha ao gravar no destino externo; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Incomplete ->
+                                                "A cópia externa ficou incompleta; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.ProtocolRejected ->
+                                                "O destino rejeitou a operação de exportação."
+                                            com.lyravoxen.android.data.PhoneBoxStagingOutcome.PreflightCancelled ->
+                                                "Exportação cancelada durante a verificação inicial; nenhum arquivo externo foi criado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Cancelled ->
+                                                "Exportação cancelada; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.PeerRejected ->
+                                                when (outcome.reason) {
+                                                    "FILE_EXCEEDS_PHONEBOX_LITE_EXPORT_LIMIT" -> "Arquivo excede o limite de exportação do PhoneBox Lite (512 MiB)."
+                                                    "SOURCE_NOT_MANAGED" -> "Arquivo não pertence ao armazenamento interno gerenciado."
+                                                    "DESTINATION_NOT_AUTHORIZED" -> "Destino externo não autorizado."
+                                                    else -> "Não foi possível exportar: " + outcome.reason
+                                                }
+                                        }
+                                        files = withContext(Dispatchers.IO) { catalog.list() }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        status = "Falha na exportação: " + (failure.message ?: "erro desconhecido")
+                                    } finally {
+                                        exportCancellation = null
+                                        exportProgress = 0L to 0L
+                                        exportIsCopying = false
+                                        exportingName = null
+                                    }
+                                }
+                            }
+                        }
+                    ) { Text(if (exportingName == file.name) "Exportando…" else "Exportar SD/USB") }
+                    TextButton(enabled = exportingName == null, onClick = {
+                        renameTarget = file
+                        renameValue = file.name
+                    }) { Text("Renomear") }
+                    TextButton(enabled = exportingName == null, onClick = { deleteTarget = file }) { Text("Excluir") }
+                }
+            }
+        }
+        exportingName?.let { name ->
+            PhoneBoxExportProgressPanel(
+                fileName = name,
+                copiedBytes = exportProgress.first,
+                totalBytes = exportProgress.second,
+                isCopying = exportIsCopying,
+                onCancel = { exportCancellation?.set(true) }
+            )
+        }
+        if (status.isNotBlank()) Text(
+            status,
+            color = if (status.startsWith("Exportação concluída")) Cyan else MaterialTheme.colorScheme.error,
+            fontSize = 10.sp
+        )
+        Text(
+            "Exportar SD/USB copia para a pasta SAF selecionada, verifica SHA-256 e mantém o original interno. Renomear e excluir atuam somente nas cópias privadas do PhoneBox.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+
+    renameTarget?.let { file ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text("Renomear arquivo") },
+            text = {
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    singleLine = true,
+                    label = { Text("Novo nome") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val oldName = file.name
+                    val newName = renameValue.trim()
+                    renameTarget = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            val renamed = withContext(Dispatchers.IO) { catalog.rename(oldName, newName) }
+                            files = withContext(Dispatchers.IO) { catalog.list() }
+                            status = if (renamed) "Arquivo renomeado." else "Nome inválido, arquivo protegido ou destino já existente."
+                        } catch (failure: Exception) {
+                            status = "Falha ao renomear: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Salvar nome") }
+            },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancelar") } }
+        )
+    }
+
+    deleteTarget?.let { file ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Excluir cópia do PhoneBox?") },
+            text = { Text("Esta ação remove somente a cópia privada " + file.name + ". Não apaga o arquivo original.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = file.name
+                    deleteTarget = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            val deleted = withContext(Dispatchers.IO) { catalog.delete(name) }
+                            files = withContext(Dispatchers.IO) { catalog.list() }
+                            status = if (deleted) "Cópia removida do PhoneBox." else "Não foi possível remover esta cópia."
+                        } catch (failure: Exception) {
+                            status = "Falha ao excluir: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }) { Text("Excluir cópia") }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") } }
+        )
+    }
+}
+
+
+@Composable
+internal fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxPeerIdentityStore(context) }
+    var ownBundle by remember { mutableStateOf("") }
+    var ownFingerprint by remember { mutableStateOf("") }
+    var peerBundleInput by rememberSaveable { mutableStateOf("") }
+    var peers by remember { mutableStateOf<List<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle>>(emptyList()) }
+    var pendingPeer by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle?>(null) }
+    var pendingRemoval by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+
+    LaunchedEffect(store) {
+        loading = true
+        status = ""
+        try {
+            val identity = withContext(Dispatchers.IO) {
+                com.lyravoxen.android.data.PhoneBoxAndroidKeyStoreIdentityProvider().loadOrCreateIdentity()
+            }
+            ownFingerprint = identity.fingerprint
+            ownBundle = com.lyravoxen.android.data.PhoneBoxPeerIdentityBundleCodec.encode(identity.certificate.encoded)
+            peers = withContext(Dispatchers.IO) { store.list() }
+        } catch (failure: Exception) {
+            status = "Não foi possível preparar a identidade deste aparelho: " + (failure.message ?: "erro desconhecido")
+        } finally {
+            loading = false
+        }
+    }
+
+    CardPanel(surface) {
+        Text("PHONEBOX • PAREAMENTO DE DISPOSITIVOS", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Troque o código público PBOX1 entre os aparelhos. Antes de confirmar, compare o fingerprint SHA-256 por um canal confiável. A chave privada permanece protegida no AndroidKeyStore.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        if (loading) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text("Preparando identidade segura…", color = Muted, fontSize = 11.sp)
+            }
+        } else if (ownBundle.isNotBlank()) {
+            Text("Meu fingerprint SHA-256", color = Muted, fontSize = 10.sp)
+            Text(ownFingerprint.chunked(4).joinToString(":"), color = Cyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("PhoneBox PBOX1", ownBundle))
+                    status = if (clipboard != null) "Código público copiado. Compartilhe somente com o dispositivo escolhido." else "Não foi possível acessar a área de transferência."
+                },
+                modifier = Modifier.testTag("phonebox-copy-own-bundle")
+            ) { Text("Copiar meu código PBOX1") }
+        }
+
+        Text("Código PBOX1 recebido do outro aparelho", color = fg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        OutlinedTextField(
+            value = peerBundleInput,
+            onValueChange = { peerBundleInput = it },
+            modifier = Modifier.fillMaxWidth().testTag("phonebox-peer-bundle-input"),
+            minLines = 2,
+            maxLines = 4,
+            label = { Text("Cole o código público do outro aparelho") },
+            placeholder = { Text("PBOX1:…") }
+        )
+        Button(
+            onClick = {
+                try {
+                    val bundle = com.lyravoxen.android.data.PhoneBoxPeerIdentityBundleCodec.decode(peerBundleInput.trim())
+                    val certificate = java.security.cert.CertificateFactory.getInstance("X.509")
+                        .generateCertificate(java.io.ByteArrayInputStream(bundle.certificateDer)) as java.security.cert.X509Certificate
+                    certificate.checkValidity()
+                    require(bundle.fingerprint != ownFingerprint) { "Este código pertence a este mesmo aparelho" }
+                    pendingPeer = bundle
+                    status = ""
+                } catch (failure: Exception) {
+                    pendingPeer = null
+                    status = "Código recusado: " + (failure.message ?: "formato ou certificado inválido")
+                }
+            },
+            enabled = !loading && peerBundleInput.isNotBlank(),
+            modifier = Modifier.testTag("phonebox-validate-peer-bundle")
+        ) { Text("Validar código") }
+
+        if (peers.isEmpty()) {
+            Text("Nenhum dispositivo pareado ainda.", color = Muted, fontSize = 11.sp)
+        } else {
+            Text("DISPOSITIVOS CONFIRMADOS (" + peers.size + "/32)", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            peers.forEach { peer ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(peer.subject, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(peer.fingerprint.chunked(4).joinToString(":"), color = Muted, fontSize = 9.sp)
+                    }
+                    TextButton(onClick = { pendingRemoval = peer }, modifier = Modifier.testTag("phonebox-request-remove-peer")) { Text("Remover") }
+                }
+            }
+        }
+        if (status.isNotBlank()) {
+            Text(status, color = if (status.startsWith("Código recusado")) MaterialTheme.colorScheme.error else fg, fontSize = 10.sp)
+        }
+        Text(
+            "O pareamento salva somente certificado público e fingerprint. Ainda não inicia transferência: cada envio exigirá destino, consentimento explícito e validação mTLS.",
+            color = Muted,
+            fontSize = 10.sp
+        )
+    }
+
+    pendingPeer?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { pendingPeer = null },
+            title = { Text("Confirmar dispositivo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(peer.subject)
+                    Text("Fingerprint SHA-256:", fontWeight = FontWeight.Bold)
+                    Text(peer.fingerprint.chunked(4).joinToString(":"))
+                    Text("Confirme somente se esse fingerprint foi comparado com o outro aparelho por um canal confiável.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selected = peer
+                    pendingPeer = null
+                    scope.launch {
+                        loading = true
+                        try {
+                            withContext(Dispatchers.IO) { store.save(selected, userConfirmed = true) }
+                            peers = withContext(Dispatchers.IO) { store.list() }
+                            status = "Dispositivo pareado. Nenhuma chave privada foi compartilhada."
+                        } catch (failure: Exception) {
+                            status = "Não foi possível salvar o pareamento: " + (failure.message ?: "erro desconhecido")
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }, modifier = Modifier.testTag("phonebox-confirm-peer")) { Text("Confirmar fingerprint") }
+            },
+            dismissButton = { TextButton(onClick = { pendingPeer = null }) { Text("Cancelar") } }
+        )
+    }
+
+    pendingRemoval?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text("Remover dispositivo pareado?") },
+            text = { Text(peer.subject + "\n" + peer.fingerprint.chunked(4).joinToString(":")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selected = peer
+                    pendingRemoval = null
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { store.remove(selected.fingerprint, userConfirmed = true) }
+                            peers = withContext(Dispatchers.IO) { store.list() }
+                            status = "Dispositivo removido deste aparelho."
+                        } catch (failure: Exception) {
+                            status = "Não foi possível remover o dispositivo: " + (failure.message ?: "erro desconhecido")
+                        }
+                    }
+                }, modifier = Modifier.testTag("phonebox-confirm-remove-peer")) { Text("Remover") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancelar") } }
+        )
+    }
+}
+
+
+@Composable
+private fun PhoneBoxExternalLocationPanel(fg: Color, surface: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    var state by remember { mutableStateOf(store.current()) }
+    val treePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) state = store.persistTree(uri) else state = store.current()
+    }
+
+    CardPanel(surface) {
+        Text("PHONEBOX EXPANDIDO • SD / USB / PROVEDORES", color = Cyan, fontWeight = FontWeight.Bold)
+        Text(
+            "Opcional. Escolha uma pasta disponibilizada pelo Android para usar um cartão SD, unidade USB ou outro provedor compatível. A disponibilidade depende do aparelho e do provedor.",
+            color = fg,
+            fontSize = 12.sp
+        )
+        Button(onClick = { treePicker.launch(null) }) { Text("Conectar pasta ou unidade") }
+        Text(
+            when (state.status) {
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY -> "Somente armazenamento interno ativo."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PROVIDER_AVAILABLE -> "Pasta externa autorizada para leitura e gravação."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.READ_ONLY -> "Pasta externa autorizada somente para leitura."
+                com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED -> "A permissão da pasta foi revogada ou não pôde ser mantida. Selecione novamente."
+            },
+            color = if (state.status == com.lyravoxen.android.data.PhoneBoxLocationStatus.PERMISSION_REVOKED) MaterialTheme.colorScheme.error else fg,
+            fontSize = 11.sp
+        )
+        if (state.status != com.lyravoxen.android.data.PhoneBoxLocationStatus.INTERNAL_ONLY) {
+            OutlinedButton(onClick = { store.clear(); state = store.current() }) {
+                Text("Desconectar pasta")
+            }
+        }
+        Text(
+            "O PhoneBox guarda somente a referência SAF e a permissão escolhida. Nenhum original é movido ou apagado; a recepção segura exige pareamento mTLS, consentimento e validação SHA-256.",
+            color = Muted,
+            fontSize = 10.sp
+        )
     }
 }
 
