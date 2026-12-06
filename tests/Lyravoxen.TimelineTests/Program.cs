@@ -110,7 +110,11 @@ var offlineLibrary = new[]
         Name = "Local",
         Videos = new List<LibraryVideo>
         {
-            new() { VideoId = offlineLibraryId, TrackName = "Louvor local", FullLyrics = "Letra já salva" }
+            new()
+            {
+                VideoId = offlineLibraryId, TrackName = "Louvor local", FullLyrics = "Letra já salva",
+                Cues = new List<LyricCue> { new() { Seconds = 3.5, Text = "Letra já salva" } }
+            }
         }
     }
 };
@@ -131,8 +135,11 @@ Task<LyricsPreview> PolicyOnlineLookup(string _, string __)
 }
 var policyOfflineHit = await LyricsPreviewService.SearchByNamesAsync(
     "Louvor local", "", offlineLibrary, AiPreparationMode.Offline, PolicyOnlineLookup);
-Check(policyOfflineHit.Availability == LyricsAvailability.Library && policyOnlineCalls == 0,
-    "política por nome: Offline encontra a biblioteca sem invocar rede");
+Check(policyOfflineHit.Availability == LyricsAvailability.Library && policyOnlineCalls == 0 &&
+      policyOfflineHit.SourceVideoId == offlineLibraryId &&
+      policyOfflineHit.PlainText == "Letra já salva" && policyOfflineHit.Cues.Count == 1 &&
+      policyOfflineHit.Cues[0].Seconds == 3.5,
+    "política por nome: Offline recupera texto, tempos e origem local sem invocar rede");
 var policyOfflineMiss = await LyricsPreviewService.SearchByNamesAsync(
     "Louvor inexistente", "", offlineLibrary, AiPreparationMode.Offline, PolicyOnlineLookup);
 Check(policyOfflineMiss.Availability == LyricsAvailability.OfflineNotFound && policyOnlineCalls == 0,
