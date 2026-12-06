@@ -1,0 +1,95 @@
+# Lyravoxen AI Lyrics Sync Engine — handoff
+
+Updated: 2026-12-06
+Repository: https://github.com/jabesguitar/Lyravoxen
+Working branch: feature/ai-lyrics-sync-engine
+Scope: Windows Desktop only. Do not alter main, do not merge, do not touch Android/APK files or workflows.
+
+## Implemented in this work session
+
+1. Shared single-flight preparation coordinator with bounded priority queue (maximum two workers).
+2. Priority order: CurrentPlayback, NextTrack, Request, Background.
+3. Queued jobs can be promoted without duplicate execution; duplicate active jobs share the same completion task.
+4. Each job receives an isolated snapshot of the current library data.
+5. Explicit persisted modes:
+   - Offline: local library/cache/profile lookup only; no network-capable delegate; force refresh remains offline.
+   - Hybrid: local-first lookup with external fallback.
+   - Online: external metadata/catalog lookup.
+   - Job identity includes mode + video ID so Offline never joins a network-enabled job.
+6. Offline title/artist search for saved library lyrics; automatic preparation and manual Buscar letra respect Offline.
+7. Explicit online actions (e.g. compact panel Buscar online) remain online only when the operator chooses them.
+8. Saved local sync-profile candidates are discovered by normalized composition key. Exact-arrangement lookup requires a fingerprint and, by default, a Validated profile.
+9. Validated profiles cannot be overwritten by a lower-confidence or non-validated candidate.
+10. Local MP3/WAV playback starts offline saved-profile discovery; late results are ignored if another file became current.
+11. Request cards and remote queue expose queued/running state and effective priority.
+12. WordCueProjectionAdapter converts existing word timestamps to legacy LyricCue phrases without inventing timestamps.
+13. First Whisper model download now asks for explicit consent; Offline mode never starts a missing-model download. Model readiness updates after installation.
+14. Help, specification, quick guide and progress log updated.
+
+## Main code paths
+
+- src/Lyravoxen.Desktop/Services/AiPreparationCoordinator.cs
+- src/Lyravoxen.Desktop/Services/AiPreparationModeStore.cs
+- src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs
+- src/Lyravoxen.Desktop/Services/SyncProfileStore.cs
+- src/Lyravoxen.Desktop/Models/WordCueProjectionAdapter.cs
+- src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs
+- src/Lyravoxen.Desktop/MainWindow.xaml.cs
+- src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs
+- src/Lyravoxen.Desktop/MainWindow.xaml
+- tests/Lyravoxen.TimelineTests/Program.cs
+- tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj
+
+## Tests added, not yet executed
+
+- Priority ordering and queued job promotion.
+- Duplicate coalescing while queued and while running.
+- Per-song queued/running state.
+- Offline lookup never calls network delegates, including forced refresh.
+- Hybrid and Online use distinct lookup delegates.
+- Offline title search hit/miss.
+- Local profile discovery tolerates a damaged JSON file.
+- Exact arrangement + lyrics revision matching.
+- Validated profile downgrade protection.
+- Composition key normalization.
+- WordCue to LyricCue projection grouping, punctuation, gaps and timestamp validation.
+
+## Validation status
+
+- Static brace/string scan passed on modified C# source files.
+- XAML tag balance passed.
+- No physical newline remains inside ordinary C# string literals in modified desktop source.
+- .NET SDK is unavailable in the current environment (dotnet: command not found).
+- No Windows build or console tests were executed.
+- No CI run is associated with the current feature-branch HEAD; workflow dispatch is configured but no dispatch action was available here.
+- Do not claim compilation or runtime validation.
+
+## Important limitations
+
+- No actual sung-audio forced word-level alignment has been implemented yet.
+- Whisper transcription is not itself a music forced aligner.
+- Music/arrangement fingerprint extraction is not implemented; profile candidates are not auto-applied unless exact identity can be proven.
+- Local MP3/WAV profile lookup is implemented, but no automatic fingerprint extraction or word-profile application.
+- Whisper download still lacks percentage progress, dedicated cancellation/retry UI, and integrity/hash verification.
+- The online search panel remains an embedded Google search; it is not a fully integrated lyrics ingestion agent.
+- Heavy optional separation/alignment models remain unimplemented.
+
+## Next execution batches
+
+1. Add request-card stage detail and status event reporting from the coordinator.
+2. Persist a preparation-result cache with provenance and explicit mode/source markers.
+3. Add audio fingerprint extraction for local/user-provided media and a safe profile matching pipeline.
+4. Apply exact Validated word profiles through WordCueProjectionAdapter only after composition + arrangement + lyrics revision checks.
+5. Implement actual sung-word forced alignment with CPU-first optional local models and low-confidence handling.
+6. Add Whisper model manager: consent, progress, cancel, retry, integrity verification.
+7. Complete remote/history/library/queue integration checks and Windows event-flow tests.
+8. Run Windows CI manually on this branch; inspect build and test artifacts before marking any feature validated.
+
+## Required operating rules
+
+- Never change main or merge.
+- Never touch Android/APK project files, workflows, minSdk, or packaging.
+- Playback and projection must never wait for AI preparation.
+- Never auto-apply a profile from a different arrangement.
+- Never overwrite Validated synchronization with a lower-confidence candidate.
+- Every new batch updates this handoff and docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md.
