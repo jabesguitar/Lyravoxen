@@ -929,7 +929,6 @@ public partial class MainWindow : Window
             System.Windows.MessageBox.Show("Cole um link válido de vídeo do YouTube.", "Lyravoxen", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
-        QueueAiLyricsPreparation(videoId, "Ao Vivo/Player", AiPreparationPriority.CurrentPlayback);
         _isLoadingVideo = true;
         LoadYoutubeButton.IsEnabled = false;
         PlayNextButton.IsEnabled = false;
@@ -970,6 +969,7 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(_currentVideo.Composer)) _currentVideo.Composer = historyMetadata?.Composer ?? "";
             if (string.IsNullOrWhiteSpace(_currentVideo.Artist)) _currentVideo.Artist = historyMetadata?.Artist ?? "";
             MusicTrackBox.Text = _currentVideo.TrackName;
+            QueueAiLyricsPreparation(videoId, "Ao Vivo/Player", AiPreparationPriority.CurrentPlayback);
             MusicArtistBox.Text = _currentVideo.Artist;
             ManualLyricsBox.Text = _currentVideo.FullLyrics ?? "";
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(_currentVideo.FullLyrics)
