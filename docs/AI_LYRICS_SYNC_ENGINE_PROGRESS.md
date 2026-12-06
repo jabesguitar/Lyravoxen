@@ -342,3 +342,15 @@ Commits: `233b36c9184de2ca584fa61c4df061b6e0da37dc` (offline title/artist search
 O serviço Whisper existente baixa o modelo na primeira execução. Para respeitar a escolha Offline, `StartAutoRecognitionAsync` agora bloqueia esse início se o modelo não estiver instalado e informa como instalá-lo uma única vez usando temporariamente Híbrido/Online com internet. Assim, selecionar Offline não dispara download implícito do modelo. O gerenciamento com consentimento explícito, barra de progresso, cancelamento e verificação de integridade ainda é pendente.
 
 Commit: `78e1710ac69726ad294ed214af783b4b731f8572`.
+
+
+## Lote 5 — proteção de sincronizações validadas
+
+- `SyncProfileStore` agora oferece sobrecargas que usam a pasta padrão `%LOCALAPPDATA%\\Lyravoxen\\SyncProfiles`.
+- Antes de substituir um perfil existente, carrega o estado atual. Um perfil `Validated` não pode ser substituído por um candidato `Prepared`, `NeedsReview` ou por outro `Validated` com confiança inferior.
+- A escrita continua usando arquivo temporário e substituição atômica.
+- Testes cobrem rejeição de downgrade e preservação do perfil validado original.
+
+Commits: `c408a86029102ed3dd2686ee06e7cb7172165173` (proteção e overloads), `969833473fbf4b47ea695526bbc723c76f7dcabd` (testes).
+
+Limite: a proteção atua no armazenamento. A geração automática de fingerprints de arranjo e o alinhamento word-level ainda não alimentam o store.
