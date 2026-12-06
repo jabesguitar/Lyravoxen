@@ -1,6 +1,5 @@
 package com.lyravoxen.android.data
 
-import android.security.keystore.KeyStoreException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Test
