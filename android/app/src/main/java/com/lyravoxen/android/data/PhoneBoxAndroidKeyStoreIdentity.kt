@@ -169,7 +169,10 @@ internal class PhoneBoxPinnedTrustManager(
         throw CertificateException("Client-mode trust manager cannot validate inbound client certificates")
     }
 
-    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    override fun getAcceptedIssuers(): Array<X509Certificate> {
+        diagnostics?.invoke("client-trust-accepted-issuers:0")
+        return emptyArray()
+    }
 }
 
 
@@ -203,7 +206,10 @@ internal class PhoneBoxPinnedClientTrustManager(
         throw CertificateException("Server-mode trust manager cannot validate server certificates")
     }
 
-    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    override fun getAcceptedIssuers(): Array<X509Certificate> {
+        diagnostics?.invoke("server-trust-accepted-issuers:0")
+        return emptyArray()
+    }
 }
 
 
@@ -221,8 +227,11 @@ private class PhoneBoxPinnedAliasKeyManager(
             (algorithm.equals("EC", ignoreCase = true) && keyType.contains("EC", ignoreCase = true))
     }
 
-    override fun getClientAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
-        if (supports(keyType)) arrayOf(pinnedAlias) else null
+    override fun getClientAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? {
+        val supported = supports(keyType)
+        diagnostics?.invoke("$role-get-client-aliases:$keyType:selected=$supported:issuerCount=${issuers?.size ?: -1}")
+        return if (supported) arrayOf(pinnedAlias) else null
+    }
 
     override fun chooseClientAlias(
         keyType: Array<out String>,
@@ -234,8 +243,11 @@ private class PhoneBoxPinnedAliasKeyManager(
         return selected
     }
 
-    override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? =
-        if (supports(keyType)) arrayOf(pinnedAlias) else null
+    override fun getServerAliases(keyType: String, issuers: Array<out Principal>?): Array<String>? {
+        val supported = supports(keyType)
+        diagnostics?.invoke("$role-get-server-aliases:$keyType:selected=$supported:issuerCount=${issuers?.size ?: -1}")
+        return if (supported) arrayOf(pinnedAlias) else null
+    }
 
     override fun chooseServerAlias(
         keyType: String,
@@ -267,10 +279,18 @@ private class PhoneBoxPinnedAliasKeyManager(
         return selected
     }
 
-    override fun getCertificateChain(alias: String): Array<X509Certificate>? =
-        if (alias == pinnedAlias) delegate.getCertificateChain(alias) else null
+    override fun getCertificateChain(alias: String): Array<X509Certificate>? {
+        val selected = alias == pinnedAlias
+        val chain = if (selected) delegate.getCertificateChain(alias) else null
+        diagnostics?.invoke("$role-get-certificate-chain:selected=$selected:chainCount=${chain?.size ?: 0}")
+        return chain
+    }
 
-    override fun getPrivateKey(alias: String): PrivateKey? =
-        if (alias == pinnedAlias) delegate.getPrivateKey(alias) else null
+    override fun getPrivateKey(alias: String): PrivateKey? {
+        val selected = alias == pinnedAlias
+        val key = if (selected) delegate.getPrivateKey(alias) else null
+        diagnostics?.invoke("$role-get-private-key:selected=$selected:available=${key != null}")
+        return key
+    }
 }
 
