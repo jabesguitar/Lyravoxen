@@ -4,7 +4,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 import java.net.URI
-import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /** PhoneBox Lite private-storage budget: keep at least 512 MiB free and cap imports at 512 MiB. */
 internal object PhoneBoxInternalStorageQuotaPolicy {
@@ -30,6 +30,7 @@ internal class PhoneBoxInternalDocumentProvider(
     rootDirectory: File
 ) : PhoneBoxDocumentProvider {
     private val root: File = rootDirectory.canonicalFile
+    private val createdStagingUris = ConcurrentHashMap.newKeySet<String>()
 
     init {
         if (!root.exists() && !root.mkdirs()) {
@@ -43,21 +44,25 @@ internal class PhoneBoxInternalDocumentProvider(
         if (!validName(displayName) || !validMimeType(mimeType)) return null
         val file = safeChild(displayName) ?: return null
         if (file.exists() || !file.createNewFile()) return null
-        return file.toURI().toString()
+        return file.toURI().toString().also(createdStagingUris::add)
     }
 
     override fun openOutputStream(documentUri: String): OutputStream? {
+        if (documentUri !in createdStagingUris) return null
         val file = resolve(documentUri) ?: return null
-        if (!file.isFile) return null
+        if (!file.isFile || file.length() != 0L) return null
         return FileOutputStream(file, false)
     }
 
     override fun renameDocument(documentUri: String, newDisplayName: String): String? {
         if (!validName(newDisplayName)) return null
+        if (documentUri !in createdStagingUris) return null
         val source = resolve(documentUri) ?: return null
         val target = safeChild(newDisplayName) ?: return null
         if (!source.isFile || target.exists()) return null
-        return if (source.renameTo(target)) target.toURI().toString() else null
+        if (!source.renameTo(target)) return null
+        createdStagingUris.remove(documentUri)
+        target.toURI().toString()
     }
 
     private fun resolve(documentUri: String): File? {
