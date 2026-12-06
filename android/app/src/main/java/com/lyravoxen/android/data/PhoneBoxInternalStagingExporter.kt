@@ -114,11 +114,18 @@ internal class PhoneBoxInternalStagingExporter(
         require(request.destinationTreeUri == PhoneBoxTransferDestination.INTERNAL_URI) {
             "PhoneBox internal destination marker is required"
         }
+        require(request.expectedBytes >= 0L && request.maxBytes >= 0L) { "Transfer sizes cannot be negative" }
         require(request.expectedBytes <= request.maxBytes) { "Transfer exceeds request limit" }
         val quota = quotaBytesProvider(rootDirectory)
         require(quota >= 0L && request.expectedBytes <= quota) {
             "PhoneBox internal quota does not allow this transfer"
         }
+        // Validate the declared size/hash before creating any staging artifact.
+        val verifier = PhoneBoxTransferIntegrityVerifier(
+            request.expectedBytes,
+            request.expectedSha256,
+            minOf(request.maxBytes, quota)
+        )
         val stagingName = PhoneBoxTransferIntegrityVerifier.stagingName(request.finalName, request.transferId)
             ?: throw IllegalArgumentException("Unsafe PhoneBox internal filename")
         val stagingUri = provider.createDocument(
@@ -128,11 +135,6 @@ internal class PhoneBoxInternalStagingExporter(
         ) ?: throw IllegalStateException("PhoneBox internal staging file could not be created")
         val output = provider.openOutputStream(stagingUri)
             ?: throw IllegalStateException("PhoneBox internal staging file could not be opened")
-        val verifier = PhoneBoxTransferIntegrityVerifier(
-            request.expectedBytes,
-            request.expectedSha256,
-            minOf(request.maxBytes, quota)
-        )
         return PhoneBoxStagingSession(provider, stagingUri, request.finalName, output, verifier)
     }
 }
