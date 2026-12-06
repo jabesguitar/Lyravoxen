@@ -1,0 +1,50 @@
+# Lyravoxen AI Lyrics Sync Engine — weighted completion checklist
+
+Updated: 2026-12-06
+Branch: `feature/ai-lyrics-sync-engine`
+Scope: Windows Desktop only. `main` read-only; Android/APK untouched.
+
+This checklist is the calculation source for the engine's implementation percentage. Weights total exactly 100 points. Partial credit is awarded only for code present and connected to a real path; test execution is tracked separately and is not implied by source presence.
+
+| Work package | Weight | Earned | Evidence / remaining work |
+|---|---:|---:|---|
+| Shared coordinator, deduplication, priority queue and bounded workers | 14 | 14 | Implemented in the Windows live/next/request flows; runtime still awaits Windows tests |
+| Offline/Hybrid/Online policy and local-first lyric discovery | 8 | 8 | Persisted mode and strict Offline path are implemented |
+| Persistent preparation cache and provenance | 8 | 8 | Atomic JSON cache keyed by video, mode and engine version |
+| Per-song status feed and Windows UI surfaces | 8 | 8 | Events feed Ao Vivo, Próxima Música and request-card refresh/state |
+| Local audio-content fingerprint | 12 | 7 | Decoded MP3/WAV fingerprint with gain normalization is persisted and used for local profile matching; tempo/key-invariant arrangement matching remains |
+| Safe Validated profile application | 10 | 7 | Exact composition + local audio hash + lyrics revision + Validated + confidence gate; applies only when no existing cues would be overwritten |
+| Sung-word forced alignment | 20 | 0 | Not implemented; Whisper transcription is not a forced music aligner |
+| Whisper model lifecycle manager | 7 | 2 | Consent/readiness/offline guard exist; progress, cancel, retry and integrity verification remain |
+| All entry routes and remote/queue/history/library integration | 7 | 4 | Major Windows paths already route through preparation; complete route audit and local/remote parity remain |
+| Playback clock, seek/pause, projection and Holyrics integration | 4 | 2 | Legacy cue projection adapter and exact local profile reuse exist; full word-cue playback clock integration remains |
+| Windows build, automated execution and acceptance matrix | 10 | 0 | Tests are added but no .NET build/test execution or Windows CI result is available |
+| **TOTAL** | **100** | **60** | **40 weighted points remain** |
+
+## Current percentage
+
+- Implementation coverage: **60%**
+- Remaining implementation/validation work: **40%**
+- Windows build and test package: **0/10 points validated**
+- This is the weighted engine scope only, not the percentage of the entire Lyravoxen application.
+
+## Important interpretation
+
+The local audio fingerprint is a SHA-256 identity of normalized decoded audio content. It helps recognize the same local recording despite gain changes and avoids applying a profile to a different file. It is not Chromaprint, does not identify alternate performances, and is not invariant to pitch or tempo changes. Those capabilities belong to the remaining arrangement-analysis work.
+
+A profile is auto-applied to local playback only if:
+1. The profile is `Validated`.
+2. Composition key matches.
+3. Decoded local audio-content fingerprint matches exactly.
+4. Lyrics revision hash matches exactly.
+5. Confidence is at least 0.90.
+6. No saved/manual cue set is already present.
+
+The engine does not mark new analyses as Validated automatically.
+
+## Evidence status
+
+- Source changes are committed to the feature branch.
+- Regression cases were added for status feed, audio fingerprint, safe profile application and lyrics revision.
+- The current environment has no .NET SDK (`dotnet: command not found`); tests have not been executed.
+- Windows CI has not been dispatched for the feature branch. Do not mark any new code as build-verified until a real Windows run passes.

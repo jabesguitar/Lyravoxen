@@ -115,3 +115,18 @@ A thread-safe status feed is exposed via `StatusFeed` plus `StatusChanged`. Real
 The cache is for lyric discovery only. It does not establish recording fingerprint, generate sung-word alignment or create/apply a SyncProfile. Cache hit still reloads candidate sync profiles for UI/review visibility.
 
 New test cases cover persistence round-trip, mode isolation and engine-version invalidation. They were added but not executed in this environment. Windows build/functional validation remains pending.
+
+
+## Batches 8–9 — status UI, local audio identity and exact profile reuse
+
+Commits:
+- `58be143841f1da672bab5a9869f46048b89e148c`
+- `096bdb7ebe2fbe14e9118d04b254c7d2e8ae2c09`
+
+The status feed is now connected to the Windows live, next-track and request surfaces. The local audio fingerprint service decodes user-provided MP3/WAV via NAudio, normalizes gain, hashes the decoded mono signal and persists the hash on the library item. It is an exact local audio-content identity, not a tempo/key-invariant arrangement fingerprint.
+
+Local playback now computes a lyrics revision hash and looks for a profile whose composition, audio fingerprint and lyrics revision all match exactly. A profile is reused only when Validated, confidence >= 0.90, and no existing cue set would be overwritten. This path preserves saved/manual cues and checks that the same local track is still current before applying.
+
+Tests were added for fingerprint gain normalization, distinct audio, duration, status feed transitions, lyrics revision normalization and profile mismatch rejection. They remain unexecuted.
+
+Weighted completion source: `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Current implementation coverage 60%, remaining 40%; Windows build/test validation remains 0/10.

@@ -180,3 +180,12 @@ The coordinator exposes a thread-safe `AiPreparationStatusFeed` and `StatusChang
 A disk cache under the Windows user's LocalAppData stores positive lyric discovery results atomically. Its key binds video ID, preparation mode and engine version. Entries include source provenance, schema version, timestamps, expiry, text and legacy cue timings. Offline results cannot read Hybrid/Online entries. Transient NotFound/Error outcomes are never cached.
 
 The cache is deliberately not a sync-profile store and does not change a profile's validation status. It must not be used as proof of an exact audio recording or arrangement.
+
+
+## Local audio identity and strict profile reuse (2026-12-06)
+
+The Windows local MP3/WAV path may calculate a deterministic SHA-256 fingerprint from decoded mono audio, normalized for gain. This is an exact-content signal for a local recording. It must not be described as a tempo- or pitch-invariant arrangement fingerprint and must not be used to match alternate performances.
+
+A local profile may be reused only when composition key, audio-content fingerprint and deterministic lyrics revision all match, profile status is Validated, confidence is at least 0.90, and no existing/manual cue set would be overwritten. This currently protects the local-audio path; broader recording/arrangement matching remains pending.
+
+Weighted implementation tracking is maintained in `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.

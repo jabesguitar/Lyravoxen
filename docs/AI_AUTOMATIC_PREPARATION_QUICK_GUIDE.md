@@ -121,3 +121,12 @@ O coordenador agora publica eventos internos de fila, identificação, busca de 
 Resultados positivos da descoberta de letras são armazenados em cache local persistente com origem, versão do mecanismo, modo Offline/Híbrido/Online e expiração. Um resultado Híbrido/Online não pode ser recuperado como Offline. Ausências transitórias e erros não ficam cacheados. Isso acelera consultas repetidas, mas não substitui fingerprint de gravação nem perfil de sincronização validado.
 
 Os novos testes foram incluídos, porém não executados; build e validação Windows continuam pendentes.
+
+
+## Atualização — fingerprint local e perfis exatos (2026-12-06)
+
+O áudio MP3/WAV local agora pode receber fingerprint SHA-256 do conteúdo decodificado, normalizado por ganho. O resultado fica salvo na biblioteca para evitar recalcular em toda reprodução. Esse identificador reconhece o mesmo conteúdo local; não reconhece sozinho versões transpostas, mudanças de andamento ou gravações alternativas.
+
+Quando composição, fingerprint, revisão da letra e perfil Validated coincidem exatamente, e não existem tempos manuais/salvos a preservar, o aplicativo pode reutilizar os tempos do perfil na reprodução local. A confiança mínima é 0,90.
+
+Os testes correspondentes foram adicionados, mas ainda não executados. Progresso ponderado atualizado: 60% implementado, 40% restante. Consulte `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`.

@@ -415,3 +415,31 @@ Limites e cuidados:
 - O evento é disparado de worker thread; UI deve usar Dispatcher antes de tocar controles WPF.
 - Ainda falta conectar o feed a uma lista visual por música/cartão. O estado atual é uma API interna reutilizável.
 - Não foi executado `dotnet build`, teste console ou teste Windows nesta sessão. Não declarar compilação validada.
+
+
+## Lote 8 — UI de estados por faixa + identidade de áudio local (2026-12-06)
+
+Commit: `58be143841f1da672bab5a9869f46048b89e148c`
+
+- O feed de estados agora alimenta as superfícies Windows de Ao Vivo, Próxima Música e Pedidos.
+- A UI converte cada estágio real em texto claro e consulta o último estado por vídeo/modo, incluindo estados finais.
+- O coordenador publica também consulta de perfil e persistência do resultado em cache.
+- Adicionado fingerprint SHA-256 do áudio local decodificado via NAudio, normalizado por ganho e sem serviço externo.
+- O hash é guardado no item da biblioteca para evitar decodificação repetida.
+- Testes foram adicionados para identidade de áudio, ganho, duração e transições do feed.
+- Limitação explícita: fingerprint atual identifica conteúdo de áudio local, não é invariável a transposição/andamento e não substitui Chromaprint nem fingerprint de arranjo.
+
+## Lote 9 — revisão da letra e aplicação segura de perfil Validated (2026-12-06)
+
+Commit: `096bdb7ebe2fbe14e9118d04b254c7d2e8ae2c09`
+
+- Adicionado hash determinístico de revisão de letra, normalizando finais de linha.
+- Reprodução MP3/WAV calcula e persiste fingerprint quando ainda não existe.
+- O fluxo procura perfil Validated com composição, fingerprint de áudio e revisão de letra exatos.
+- O perfil só é convertido e aplicado ao relógio local quando não há cues existentes, preservando sincronização manual/salva.
+- A aplicação exige confiança mínima 0.90; perfil não exato ou NeedsReview não é aplicado.
+- Testes adicionados para rejeitar gravação diferente, revisão divergente e perfil que exige revisão.
+
+## Painel percentual ponderado — 2026-12-06
+
+A checklist oficial está em `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Pesos somam 100 pontos. Estado atual: **60% de implementação ponderada; 40% restante**. Isso não significa 60% validado em execução: o bloco Windows build/test permanece 0/10 porque o ambiente não tem .NET SDK e não existe execução CI no novo HEAD.
