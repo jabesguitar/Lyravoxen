@@ -14,17 +14,17 @@ This is the calculation source. Weights total exactly 100 points. Partial credit
 | Per-song status feed and Windows UI surfaces | 7 | 7 | Per-track feed, 200-item retention, live alignment, cache save and profile-save states |
 | Local audio-content fingerprint | 11 | 11 | Streaming constant-memory exact hash plus 12-segment coarse identity and 48-segment fine chroma sequence; bounded DTW handles global transposition, local tempo changes and tested section removal; candidate-only, never auto-applies |
 | Safe Validated profile application | 9 | 9 | Exact local SHA-256 path plus separate YouTube source-ID path requiring same video ID, duration within 0.5s, composition, lyrics revision, 90% average/82% per-word gates and explicit operator approval; no title/artist or cross-video fallback |
-| Sung-word alignment | 19 | 11 | Whisper token timestamps, ordered lexical matching, positive-duration cues, monotonic timeline validation and rejection of material overlaps (>80 ms), plus lexical similarity gates; true music-aware forced alignment remains |
+| Sung-word alignment | 19 | 13 | Existing Whisper token/lexical timeline pipeline plus optional local WhisperX CPU worker, versioned JSON protocol, offline model execution, timeout/cancellation, app integration, separate acoustic score and fail-closed NeedsReview; 6 points remain for real pt-BR singing/model accuracy validation |
 | Whisper model lifecycle manager | 6 | 6 | Consent, byte/percent progress, cancellation, retry, pinned model source, size and SHA-256 verification |
 | All entry routes and remote/queue/history/library integration | 6 | 6 | Ao Vivo/LoadVideo, Próxima, Pedidos, remote req/lib/url queue, history selection and local MP3/WAV all enter the shared coordinator; route audit completed |
 | Playback clock, seek/pause, projection and Holyrics integration | 4 | 4 | Stateless word clock and local active-word highlighting plus Holyrics QuickPresentation slides (one phrase slide per word), StyledText highlight and ActionGoToIndex updates for local/YouTube playback; optional permission/version fallback to phrase-level |
 | Windows build, automated execution and acceptance matrix | 10 | 8 | Windows build, tests, portable ZIP and installer have passed in prior CI; two points reserved for final real-PC/live/projection acceptance |
-| **TOTAL** | **100** | **90** | **10 weighted points remain** |
+| **TOTAL** | **100** | **92** | **8 weighted points remain** |
 
 ## Current percentage
 
-- Implementation and CI coverage: **90%**
-- Remaining weighted work: **10%**
+- Implementation and CI coverage: **92%**
+- Remaining weighted work: **8%**
 - This is the weighted AI synchronization engine scope only, not the percentage of the entire Lyravoxen application.
 
 ## Calculation corrections
@@ -133,3 +133,12 @@ ActionGoToIndex é permissão opcional, para não quebrar a projeção por frase
 O builder foi testado para slide por palavra, mapeamento de índice, destaque StyledText, escape de texto e rejeição de cues fora de ordem. CI #1838 (47687951804) passou Restore, Build, Test cue timeline, ZIP portátil e upload; instalação/compilação do instalador ainda estava em execução na última consulta. CI #1835 (47687850145) concluiu workflow completo com success para a versão imediatamente anterior. A aceitação física no Holyrics do usuário continua reservada no plano manual.
 
 A categoria Playback clock, seek/pause, projection and Holyrics integration sobe de 3/4 para 4/4. Total ponderado: **90/100**, restam **10 pontos** — 8 para forced alignment musical validado e 2 para aceite físico em PC/projeção.
+
+
+### Lote 28 — crédito de infraestrutura WhisperX
+
+Após o run #1809 (47686919441) concluir success em Restore, Build, Test cue timeline, ZIP, instalador e uploads, foram atribuídos **2 pontos** à infraestrutura efetivamente implementada e testada:
+- 1 ponto: worker local WhisperX CPU, protocolo JSON versionado, configuração explícita, modo offline, sem download automático, timeout e cancelamento.
+- 1 ponto: integração no fluxo local, validação estrita do payload/timeline, AlignmentScore separado de cobertura lexical, fallback ASR e status sempre NeedsReview.
+
+Os **6 pontos restantes** dentro da categoria Sung-word alignment dependem de executar o modelo instalado com gravação real de canto pt-BR e medir qualidade musical (refrões repetidos, ad-libs, instrumental, pronúncia e mudanças de andamento). Não afirmar que precisão musical foi validada.
