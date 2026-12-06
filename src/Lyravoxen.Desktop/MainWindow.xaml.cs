@@ -79,6 +79,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AiModelStatusText.Text = LiveAudioTranscriptionService.IsModelInstalled
+            ? "Modelo Whisper local instalado e pronto para uso sem internet."
+            : "Modelo local ainda não instalado. A primeira execução precisa de internet para baixar o modelo gratuito; depois o reconhecimento funciona offline.";
         InitializeBackup();
         InitializeRemote();
         InitializeRequests();
