@@ -119,3 +119,5 @@ jobs:
             android/app/build/reports/androidTests/connected/debug/
           if-no-files-found: warn
           retention-days: 14
+
+# PR95 sender-receiver E2E exact-head validation trigger; no workflow behavior change.

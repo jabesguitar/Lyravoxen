@@ -33,8 +33,8 @@ internal class PhoneBoxTransferStreamPump(
                 onProgress(received, expectedBytes)
             }
 
-            // The connection is dedicated to one declared-length transfer and is closed
-            // by the receiver after this method. Do not block waiting for peer EOF.
+            // The connection is dedicated to one declared-length transfer. The receiver writes
+            // a bounded receipt after integrity verification; it does not wait for peer EOF.
             session.finish()
         } catch (_: Exception) {
             session.failWrite()
@@ -44,7 +44,8 @@ internal class PhoneBoxTransferStreamPump(
 
 /**
  * Pulls one bounded transfer from a verified mTLS peer into user-selected SAF staging.
- * The peer pin must match the grant; the connection is always closed when the receive ends.
+ * A matching receipt is emitted only after the receive outcome is known. The connection is
+ * always closed after the receipt attempt.
  */
 internal class PhoneBoxTransferReceiver(
     private val exporter: PhoneBoxSafStagingExporter,
@@ -59,8 +60,12 @@ internal class PhoneBoxTransferReceiver(
         isCancelled: () -> Boolean = { false },
         onProgress: (receivedBytes: Long, expectedBytes: Long) -> Unit = { _, _ -> }
     ): PhoneBoxStagingOutcome {
-        return try {
+        var transferId: String? = null
+        var outcome: PhoneBoxStagingOutcome =
+            PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
+        try {
             val manifest = PhoneBoxTransferManifestCodec.decode(connection.input, maxBytes)
+            transferId = manifest.transferId
             val request = PhoneBoxTransferRequest(
                 destinationTreeUri = destinationTreeUri,
                 finalName = manifest.fileName,
@@ -70,21 +75,30 @@ internal class PhoneBoxTransferReceiver(
                 expectedSha256 = manifest.expectedSha256,
                 maxBytes = maxBytes
             )
-            when (val authorization = PhoneBoxTransferAuthorizationPolicy.authorize(
+            outcome = when (val authorization = PhoneBoxTransferAuthorizationPolicy.authorize(
                 request,
                 connection.authorizationEvidence(expectedPeerFingerprint),
                 userConsented
             )) {
                 is PhoneBoxTransferAuthorizationResult.Authorized ->
-                    receive(connection, authorization.grant, isCancelled, onProgress)
+                    receiveAuthorized(connection, authorization.grant, isCancelled, onProgress)
                 is PhoneBoxTransferAuthorizationResult.Rejected ->
                     PhoneBoxStagingOutcome.PeerRejected(authorization.reason.name)
             }
         } catch (_: Exception) {
-            PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
+            outcome = PhoneBoxStagingOutcome.PeerRejected("INVALID_TRANSFER_MANIFEST")
         } finally {
+            transferId?.let { id ->
+                runCatching {
+                    PhoneBoxTransferReceiptCodec.encode(
+                        receiptFor(id, outcome),
+                        connection.output
+                    )
+                }
+            }
             runCatching { connection.close() }
         }
+        return outcome
     }
 
     fun receive(
@@ -94,22 +108,56 @@ internal class PhoneBoxTransferReceiver(
         onProgress: (receivedBytes: Long, expectedBytes: Long) -> Unit = { _, _ -> }
     ): PhoneBoxStagingOutcome {
         return try {
-            if (connection.protocol !in listOf("TLSv1.2", "TLSv1.3")) {
-                return PhoneBoxStagingOutcome.PeerRejected("Unsupported TLS protocol")
-            }
-            if (!connection.peerFingerprint.equals(grant.verifiedPeerFingerprint, ignoreCase = true)) {
-                return PhoneBoxStagingOutcome.PeerRejected("Connected peer does not match the authorized transfer grant")
-            }
-            val session = exporter.beginAuthorized(grant)
-            pump.receive(
-                input = connection.input,
-                session = session,
-                expectedBytes = grant.request.expectedBytes,
-                isCancelled = isCancelled,
-                onProgress = onProgress
-            )
+            receiveAuthorized(connection, grant, isCancelled, onProgress)
         } finally {
             runCatching { connection.close() }
         }
     }
+
+    private fun receiveAuthorized(
+        connection: PhoneBoxAuthenticatedPeerSession,
+        grant: PhoneBoxTransferGrant,
+        isCancelled: () -> Boolean,
+        onProgress: (receivedBytes: Long, expectedBytes: Long) -> Unit
+    ): PhoneBoxStagingOutcome {
+        if (connection.protocol !in listOf("TLSv1.2", "TLSv1.3")) {
+            return PhoneBoxStagingOutcome.PeerRejected("UNSUPPORTED_TLS_PROTOCOL")
+        }
+        if (!connection.peerFingerprint.equals(grant.verifiedPeerFingerprint, ignoreCase = true)) {
+            return PhoneBoxStagingOutcome.PeerRejected("PEER_PIN_MISMATCH")
+        }
+        val session = exporter.beginAuthorized(grant)
+        return pump.receive(
+            input = connection.input,
+            session = session,
+            expectedBytes = grant.request.expectedBytes,
+            isCancelled = isCancelled,
+            onProgress = onProgress
+        )
+    }
+
+    private fun receiptFor(transferId: String, outcome: PhoneBoxStagingOutcome): PhoneBoxTransferReceipt =
+        when (outcome) {
+            is PhoneBoxStagingOutcome.Promoted ->
+                PhoneBoxTransferReceipt(transferId, accepted = true)
+            is PhoneBoxStagingOutcome.PeerRejected ->
+                PhoneBoxTransferReceipt(transferId, accepted = false, reason = safeReason(outcome.reason))
+            is PhoneBoxStagingOutcome.IntegrityRejected ->
+                PhoneBoxTransferReceipt(transferId, false, "INTEGRITY_REJECTED")
+            is PhoneBoxStagingOutcome.RenameUnavailable ->
+                PhoneBoxTransferReceipt(transferId, false, "PROMOTION_UNAVAILABLE")
+            is PhoneBoxStagingOutcome.WriteFailed ->
+                PhoneBoxTransferReceipt(transferId, false, "WRITE_FAILED")
+            is PhoneBoxStagingOutcome.Incomplete ->
+                PhoneBoxTransferReceipt(transferId, false, "INCOMPLETE_PAYLOAD")
+            is PhoneBoxStagingOutcome.ProtocolRejected ->
+                PhoneBoxTransferReceipt(transferId, false, "PROTOCOL_REJECTED")
+            is PhoneBoxStagingOutcome.Cancelled ->
+                PhoneBoxTransferReceipt(transferId, false, "CANCELLED")
+        }
+
+    private fun safeReason(value: String): String =
+        value.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+            .take(96)
+            .ifBlank { "PEER_REJECTED" }
 }
