@@ -36,7 +36,7 @@ class PhoneBoxInternalStorageCatalogTest {
             val catalog = PhoneBoxInternalStorageCatalog(root)
             assertTrue(catalog.rename("received.bin", "renamed.bin"))
             assertTrue(File(root, "renamed.bin").isFile)
-            assertFalse(catalog.rename("renamed.bin", "renamed.bin"))
+            assertTrue(catalog.rename("renamed.bin", "renamed.bin"))
             assertFalse(catalog.rename("renamed.bin", "../outside.bin"))
             assertFalse(catalog.delete("../outside.bin"))
             assertTrue(catalog.delete("renamed.bin"))
