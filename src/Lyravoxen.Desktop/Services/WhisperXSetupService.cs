@@ -56,21 +56,27 @@ public static class WhisperXSetupService
                     !File.Exists(manifestPath) || string.IsNullOrWhiteSpace(ffmpeg) || !File.Exists(ffmpeg))
                     return false;
 
-                using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
-                var json = manifest.RootElement;
-                if (json.ValueKind != JsonValueKind.Object ||
-                    !HasString(json, "status", "verified_offline") ||
-                    !HasString(json, "language", "pt") ||
-                    !HasString(json, "device", "cpu") ||
-                    !HasString(json, "alignment_model", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese") ||
-                    !HasBoolean(json, "offline", true) ||
-                    !HasSamePath(json, "model_directory", model))
-                    return false;
-
-                return true;
+                return IsValidOfflineManifest(manifestPath, model);
             }
             catch { return false; }
         }
+    }
+
+    internal static bool IsValidOfflineManifest(string manifestPath, string modelDirectory)
+    {
+        try
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            var json = manifest.RootElement;
+            return json.ValueKind == JsonValueKind.Object &&
+                HasString(json, "status", "verified_offline") &&
+                HasString(json, "language", "pt") &&
+                HasString(json, "device", "cpu") &&
+                HasString(json, "alignment_model", "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese") &&
+                HasBoolean(json, "offline", true) &&
+                HasSamePath(json, "model_directory", modelDirectory);
+        }
+        catch { return false; }
     }
 
     private static bool HasString(JsonElement root, string property, string expected) =>
