@@ -26,7 +26,9 @@ public partial class MainWindow
     {
         try
         {
+            AiPreparationStatusText.Text = source + ": identificando a música e procurando letra em segundo plano...";
             var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+            AiPreparationStatusText.Text = source + ": " + result.Headline;
             AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
         }
         catch (Exception ex)
@@ -70,10 +72,12 @@ public partial class MainWindow
             }
 
             NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
+            AiPreparationStatusText.Text = "Próxima música: procurando letra em segundo plano...";
             var preview = force\n                ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)\n                : await _aiPreparation.PrepareLyricsAsync(videoId, _library);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
+            AiPreparationStatusText.Text = "Próxima música: " + preview.Headline;
             NextLyricsText.Text = preview.Headline +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
@@ -113,7 +117,12 @@ public partial class MainWindow
         try
         {
             await _lyricsGate.WaitAsync();
-            try { await _aiPreparation.PrepareLyricsAsync(videoId, _library); }
+            try
+            {
+                AiPreparationStatusText.Text = "Pedidos: procurando letra em segundo plano (" + videoId + ")...";
+                var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+                AiPreparationStatusText.Text = "Pedidos: " + result.Headline;
+            }
             finally { _lyricsGate.Release(); }
         }
         catch (Exception ex) { AppLog.Error("Verificação de letra do pedido falhou", ex); }
