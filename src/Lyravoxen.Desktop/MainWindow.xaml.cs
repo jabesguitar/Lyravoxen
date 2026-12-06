@@ -1306,7 +1306,7 @@ public partial class MainWindow : Window
         NextProjectionPreviewText.Text = "Próxima: " + _manualDraftLines[0];
         _ = ClearHolyricsForLiveDraftAsync();
 
-        var service = new LiveAudioTranscriptionService(GetPlaybackSeconds);
+        var service = new LiveAudioTranscriptionService(GetPlaybackSeconds, ManualLyricsBox.Text);
         _modelDownloadCts?.Dispose();
         _modelDownloadCts = new CancellationTokenSource();
         var modelProgress = new Progress<WhisperModelDownloadProgress>(progress =>

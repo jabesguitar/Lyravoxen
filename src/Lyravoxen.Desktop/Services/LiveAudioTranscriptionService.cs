@@ -24,6 +24,7 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
     public static bool IsModelInstalled => WhisperModelManager.IsInstalled(ModelPath);
 
     private readonly Func<double> _playbackSeconds;
+    private readonly string _lyricPrompt;
     private readonly ConcurrentQueue<(short[] Samples, double Start)> _segments = new();
     private readonly SemaphoreSlim _segmentReady = new(0);
     private readonly CancellationTokenSource _stop = new();
@@ -39,7 +40,13 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
     public event EventHandler<LiveTranscriptEventArgs>? TranscriptReceived;
     public event EventHandler<string>? StatusChanged;
 
-    public LiveAudioTranscriptionService(Func<double> playbackSeconds) => _playbackSeconds = playbackSeconds;
+    public LiveAudioTranscriptionService(Func<double> playbackSeconds, string? lyricPrompt = null)
+    {
+        _playbackSeconds = playbackSeconds;
+        _lyricPrompt = string.Join(' ', (lyricPrompt ?? "").Split(
+            (char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (_lyricPrompt.Length > 1000) _lyricPrompt = _lyricPrompt[..1000];
+    }
 
     public async Task StartAsync(
         CancellationToken cancellationToken = default,
@@ -52,10 +59,12 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         await WhisperModelManager.EnsureInstalledAsync(ModelPath, modelProgress, linked.Token);
 
         _factory = WhisperDiagnostics.CreateFactory(ModelPath);
-        _processor = _factory.CreateBuilder()
+        var processorBuilder = _factory.CreateBuilder()
             .WithLanguage("pt")
-            .WithTokenTimestamps()
-            .Build();
+            .WithTokenTimestamps();
+        if (!string.IsNullOrWhiteSpace(_lyricPrompt))
+            processorBuilder.WithPrompt(_lyricPrompt);
+        _processor = processorBuilder.Build();
 
         _capture = new WasapiLoopbackCapture();
         _capture.DataAvailable += Capture_DataAvailable;
