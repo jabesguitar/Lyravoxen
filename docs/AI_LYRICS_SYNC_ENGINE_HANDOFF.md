@@ -451,7 +451,7 @@ Validated WordCue timelines now produce a Holyrics Quick Presentation with one f
 
 ActionGoToIndex permission is optional so phrase-level projection remains available. Slides require Holyrics API Server Local v2.23+; missing permission, unsupported version or navigation errors fall back to phrase-level. Playback end closes the quick presentation; manual projection can override the sequence.
 
-Tests cover per-word slide generation, stable index mapping, StyledText escaping and rejection of unsorted cues. Run #1846 (47688160561) completed success across Restore, Build, Test cue timeline, portable ZIP, installer and artifact uploads. Runs #1838 and #1835 also completed success. Latest branch HEAD at this handoff is f844061ed6f8daddb42614f9c139292656eee7f3 (documentation-only commits after the validated code SHA 5730e9754f7bc4618997e44f0c16e6207a452988).
+Tests cover per-word slide generation, stable index mapping, StyledText escaping and rejection of unsorted cues. Run #1846 (47688160561) completed success across Restore, Build, Test cue timeline, portable ZIP, installer and artifact uploads. Runs #1838 and #1835 also completed success. Latest branch HEAD at this handoff is d1e7299491236d2bf06c43d0c1d886b98f53b1ee (documentation-only commits after the validated code SHA 5730e9754f7bc4618997e44f0c16e6207a452988). CI #1846 (47688160561) completed success for that validated code SHA.
 
 Remaining 10 points: 8 for actual pt-BR singing forced-alignment validation with installed local model, and 2 for physical acceptance on the user's Windows PC/Holyrics/projection.
 
