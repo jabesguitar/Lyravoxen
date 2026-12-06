@@ -1352,3 +1352,33 @@ Serviço process-scoped de refresh e integração WorkManager validados no PR dr
 ## 06/12/2026 — DeX + PhoneBox delivery status
 
 The DeX/PhoneBox implementation queue is materially advanced but not 90% homologated. PR85 and PR88 have successful Android CI on their recorded SHAs. PR92 adds taskbar secondary-click instrumentation and has three active CI runs at the last audit. The latest PhoneBox mTLS server end-to-end slice is blocked by a reproducible handshake failure across PR89/90/91. The failure must be fixed without weakening mutual TLS, certificate pinning, or fail-closed behavior. Physical HDMI/USB-C, mouse/keyboard, audio, SAF, and real-network acceptance remain distinct from emulator CI. No percentage credit is assigned here because the official metric ledger has no pre-registered weights for these DeX/PhoneBox branches.
+
+
+## CHECKPOINT DE CONTINUIDADE — 06/12/2026 — PR92 DeX validada; PhoneBox mTLS em correção
+
+### PR #92 — DEX-SHELL-3D — validação concluída
+- Branch `feature/android-dex-shell3d-next-taskbar-validation`; SHA validado `66efcfb3de576458af9902849f04e602bd0d76c3`.
+- Run Android APK build `47601202753`: SUCCESS. Relatórios artifact `15966498729`; APK artifact `15966743168`.
+- XMLs auditados: 237/237 unitários + 106/106 instrumentados = **343/343**, zero failures/errors/skipped.
+- Teste novo `DesktopTaskbarInstrumentedTest.secondaryMouseClickOpensContextMenuAndInvokesCallback`: PASS.
+- APK interno `app-debug.apk`: 17.814.103 bytes; SHA-256 `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`.
+- Isso valida o SHA da PR92 em emulador secundário; não equivale à homologação física HDMI/USB-C, mouse/teclado ou aparelhos reais. PR continua draft; não mesclar automaticamente.
+
+### PhoneBox mTLS — falha reproduzida e correção candidata enviada
+- PR #89 branch `feature/android-phonebox-pbox6l-server-e2e`; commit `3c6f838cd3f1fcb00a4d47b00f2c61096941cc24`.
+- Auditoria do run #47599167384/artifact `15965699120`: 302 unitários +111 instrumentados =413; 1 falha instrumentada em `optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive`; client e server reportam EOF durante handshake TLS.
+- Inspeção identificou assimetria: `createPinnedServerSocketFactory` força o alias AndroidKeyStore com `pinnedKeyManagers`, mas `createPinnedSocketFactory` deixava o key manager escolher automaticamente. Como o trust manager de pin não anuncia CA issuers, a seleção automática pode omitir o certificado cliente.
+- Commit `3c6f838...` aplica o alias explicitamente também no cliente, mantendo TLS 1.2/1.3, pin SHA-256, mTLS, consentimento e fail-closed; sem trust-all, sem cleartext e sem downgrade.
+- Run para o novo commit: `47602089442`, IN_PROGRESS na última consulta. Não declarar resolvido até XML verde e APK. PR #89 permanece draft.
+- PR #90 run `47598725015`: 302 unitários +111 instrumentados, uma falha mTLS idêntica, APK skipped.
+- PR #91 run `47599296994`: 315 unitários +113 instrumentados, uma falha mTLS idêntica, APK skipped.
+
+### Métrica oficial
+- Global permanece **62,25%**. PR92 e a correção mTLS ainda não recebem pontos: não há peso funcional novo pré-registrado no ledger para esses itens, e a correção mTLS aguarda gate integral verde.
+- Não transformar contagem de testes, CI verde ou APK em percentual sem vínculo explícito com os pesos oficiais. Meta do usuário: chegar a 90%; diferença aritmética atual: 27,75 p.p., ainda sem crédito adicional neste checkpoint.
+
+### Próxima sequência
+1. Acompanhar run `47602089442`; se falhar, usar o relatório e a exceção do lado server/client para diagnóstico adicional, sem remover pinning nem relaxar autenticação.
+2. Com mTLS verde, auditar XMLs e APK/hash; validar o fluxo de transferência com consentimento e staging SAF.
+3. Continuar lotes DeX/PhoneBox em branches independentes; preservar PRs e nunca tocar `main` ou Windows/PC.
+4. Atualizar ledger apenas quando o peso oficial e todos os gates correspondentes forem satisfeitos.
