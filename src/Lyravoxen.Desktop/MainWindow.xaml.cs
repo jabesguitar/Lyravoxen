@@ -1602,7 +1602,7 @@ public partial class MainWindow : Window
 
                 PublishLiveAiStatus(AiPreparationStage.SavingProfile,
                     forcedAlignmentUsed
-                        ? "Salvando rascunho WhisperX por palavra; revisão humana obrigatória."
+                        ? $"Salvando rascunho WhisperX com {forcedAlignmentResult?.Words.Count ?? 0} palavras e cobertura lexical {forcedAlignmentResult?.LexicalCoverage:P0}; revisão humana obrigatória."
                         : "Salvando rascunho de sincronização por palavra para revisão.");
                 var arrangementFingerprint = "";
                 try
