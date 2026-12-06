@@ -41,6 +41,12 @@ var offlineLibrary = new[]
 var offlineHit = LyricsPreviewService.CheckLocal(offlineLibraryId, offlineLibrary);
 Check(offlineHit.Availability == LyricsAvailability.Library,
     "offline lookup reuses lyrics already saved in the local library");
+var offlineNameHit = LyricsPreviewService.SearchLocalByNames("Louvor local", "", offlineLibrary);
+Check(offlineNameHit.Availability == LyricsAvailability.Library,
+    "offline title search finds a saved local lyric by title");
+var offlineNameMiss = LyricsPreviewService.SearchLocalByNames("música inexistente", "", offlineLibrary);
+Check(offlineNameMiss.Availability == LyricsAvailability.OfflineNotFound,
+    "offline title search reports a miss without network fallback");
 
 var hybridLookupCalls = 0;
 var onlineLookupCalls = 0;
