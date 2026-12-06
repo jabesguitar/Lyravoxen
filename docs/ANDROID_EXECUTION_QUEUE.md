@@ -406,3 +406,25 @@ PBOX-0 architecture plan created at docs/ANDROID_PHONEBOX_MODULE_PLAN_2026-12-05
 5. PBOX-6C: auditoria de endpoints e cleartext primeiro; depois mTLS/cert pin/fingerprint e transporte opt-in em lotes isolados. Não fazer HTTP fallback.
 6. DEX-AUDIO-1A tem gate #602 verde segundo histórico ampliado na sequência; route selection e reconexão continuam pendentes de hardware físico.
 7. Percentual global Android 62,25% continua o último oficialmente aceito; DeX continua não classificado até aprovação formal da matriz ponderada. Não transformar número de PRs/testes em percentual. Meta 90% preparada não equivale a 90% funcional.
+
+## PR50 reteste final — runs #612 e #616 aprovados — 05/12/2026 BRT
+
+### Run #612 — correção lifecycle da PR50
+- Run ID 47589321251, SHA exato 86a47549526311d18b9ecffbe4d298224f66cc65: SUCCESS em todas as etapas (compile, emulator secondary-display instrumentation, APK build, upload APK e reports).
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961829524; app-debug.apk 17.814.097 bytes; SHA-256 interno 436dcfa93440ab834009f1fe692db14ebe8cc22cd343be3979f3588446cac5f3.
+- Reports artifact 15961753855.
+
+### Run #616 — checkpoint atualizado da branch PR50
+- Run ID 47589375093, SHA exato e HEAD PR50 e85f67f99f42e8c20f3065ddc890d87676dff452: SUCCESS em todas as etapas, compile + instrumentação secundária + APK + uploads.
+- XMLs: 219 unitários +2 instrumentados =221; failures=0, errors=0, skipped=0.
+- APK artifact 15961953407; app-debug.apk 17.814.101 bytes; SHA-256 interno 9b52e57a5144f9a4e03e9d895e4bcddc21f67b7ef05494339d378bb7597a33c5.
+- Reports artifact 15961898495.
+
+### Manifest e plataforma
+- Manifest SHA a1fc0addc3d7b510a88272d228dfd01cd9ccb92d na branch PR50: uma ocorrência android:usesCleartextTraffic=true; nenhuma alteração aplicada.
+- Gradle confirmado: minSdk 23, targetSdk 35.
+- PR50 permanece open/draft/unmerged; nenhum merge automático executado.
+
+### Interpretação
+- A correção do snapshot capturado durante lifecycle ativo eliminou a falha do #595 e foi validada em dois gates completos independentes. Ambos os APKs foram publicados e os hashes acima são do APK extraído, não do ZIP.
