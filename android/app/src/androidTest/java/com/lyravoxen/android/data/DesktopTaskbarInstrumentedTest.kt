@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.pressKey
@@ -110,6 +111,28 @@ class DesktopTaskbarInstrumentedTest {
         compose.onNodeWithTag("desktop-rail-Foco")
             .performSemanticsAction(SemanticsActions.RequestFocus)
         compose.runOnIdle { assertTrue(focused) }
+    }
+
+
+    @Test
+    fun secondaryPointerClickPublishesWorkspaceContextMenuIntent() {
+        var contextMenuRequests = 0
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Letras",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onContextMenu = { contextMenuRequests++ }
+                ) {}
+            }
+        }
+
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { rightClick() }
+        compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
 }
