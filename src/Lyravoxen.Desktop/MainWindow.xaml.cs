@@ -2906,6 +2906,7 @@ public partial class MainWindow : Window
             _audioTimer.Start();
             _currentVideo = video;
             MusicTrackBox.Text = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName;
+            QueueLocalProfileDiscovery(video);
             MusicArtistBox.Text = video.Artist;
             ManualLyricsBox.Text = video.FullLyrics ?? "";
             ManualSyncProgressText.Text = string.IsNullOrWhiteSpace(video.FullLyrics)
