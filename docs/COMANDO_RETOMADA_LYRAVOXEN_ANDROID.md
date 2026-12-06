@@ -2167,3 +2167,14 @@ Continue executando em lotes independentes, com qualidade e velocidade. Preserve
 3. Para PR92, se run 749 falhar, consultar logs de compile/test e corrigir API Compose sem remover o teste de menu.
 4. Para PR94, confirmar que document URI é recusada e estado interno preservado; se CI verde, atualizar PR e docs.
 5. Atualizar os arquivos de continuidade e métrica após cada gate. Não alterar main/Windows nem fazer merge sem autorização.
+
+
+
+## ÚLTIMA ALTERAÇÃO DO COMANDO — 06/12/2026 — PR92 import corrigido
+
+- PR92 head atual b0524a11bc2b9cff55be0af549d78fda1c4f04ed. Run #47603609035 (749) valida o commit anterior 14122f8 e está em andamento; run #47603894118 (751) valida o head atual com import explícito androidx.compose.ui.test.assertIsDisplayed. Não considerar #743 sucesso: falhou na compilação por assertExists/assertDoesNotExist. Não reutilizar a evidência antiga 343/343 para novos SHAs.
+- PR93 run #47603017148 está SUCCESS e XML/APK/hash foram auditados: 426/426; APK SHA-256 63e062ee5b46477a4f5a76d2cca1290c31daaa7776fe41a9009a9ffa7c0e6d83. PR93 draft, sem merge.
+- PR86 run #47602600876 SUCCESS: 402/402; APK SHA-256 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754. PR86 draft, sem merge.
+- PR94 run #47603417441 (747) compile SUCCESS e instrumentação em andamento; teste negativo document URI vs tree URI.
+- PR89 run #47603178006 (746) compile SUCCESS e instrumentação em andamento; aguardar trace de alias/pin para root cause mTLS.
+- No início da retomada, consultar status final dos runs #749/#751/#747/#746; se houver falha, ler job logs e XMLs, corrigir causa e repetir em branch apropriada sem alterar main/Windows.
