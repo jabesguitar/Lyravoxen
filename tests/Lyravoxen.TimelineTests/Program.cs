@@ -1682,6 +1682,30 @@ try
           helpOutput.Contains("--model-dir", StringComparison.Ordinal),
           "WhisperX model verifier CLI exposes offline and model-directory options; " + helpError);
 
+    var alignWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "align.py");
+    var evaluatorWorker = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "evaluate_alignment.py");
+    var syntaxStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    syntaxStart.ArgumentList.Add("-c");
+    syntaxStart.ArgumentList.Add("import ast,pathlib,sys; [ast.parse(pathlib.Path(p).read_text(encoding='utf-8'), filename=p) for p in sys.argv[1:]]");
+    syntaxStart.ArgumentList.Add(alignWorker);
+    syntaxStart.ArgumentList.Add(modelVerifier);
+    syntaxStart.ArgumentList.Add(evaluatorWorker);
+    using var syntaxProcess = Process.Start(syntaxStart);
+    if (syntaxProcess is null)
+        throw new InvalidOperationException("Não foi possível validar a sintaxe dos scripts Python.");
+    var syntaxErrorTask = syntaxProcess.StandardError.ReadToEndAsync();
+    await syntaxProcess.WaitForExitAsync();
+    var syntaxError = await syntaxErrorTask;
+    Check(syntaxProcess.ExitCode == 0, "WhisperX Python worker and tools pass AST syntax validation; " + syntaxError);
+
+
 }
 finally
 {
