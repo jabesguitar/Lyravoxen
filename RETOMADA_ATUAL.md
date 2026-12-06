@@ -3463,3 +3463,16 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 - Sender/receipt codec, source preflight e entrega condicionada a receipt positiva passaram nos unitários. Isso valida o protocolo local, não uma entrega real entre dispositivos.
 - PR96 run `47604846329`: 319/319 unitários; 110/111 instrumentados; mesma falha mTLS herdada; APK skipped.
 - PR97 primeira execução `47605438893` falhou na compilação por missing return em renameDocument; corrigido em `cbb8add5f67647aeaed206b020e7ef079e063ccc`; aguardar run do head corrigido.
+
+
+## PBOX-6L — certificado cliente anunciado no CertificateRequest — 06/12/2026
+- Trace run `47604986549`: servidor anunciava 0 accepted issuers; escolheu certificado EC e carregou private key/cadeia, mas Conscrypt não enumerou nem escolheu alias cliente e o handshake encerrou por EOF.
+- Hipótese técnica: CertificateRequest sem issuer DN não fez Conscrypt selecionar o certificado AndroidKeyStore self-signed, embora o trust manager tivesse o pin correto.
+- Fix candidato em `053b58201a5e38cd6a386c923806ed77870ec353`: createPinnedServerSocketFactory exige DER do certificado cliente correspondente ao pin; valida validade e fingerprint; PhoneBoxPinnedClientTrustManager retorna esse certificado em getAcceptedIssuers(). O pin SHA-256 continua sendo verificado em checkClientTrusted.
+- E2E test atualizado para fornecer clientIdentity.certificate.encoded; teste instrumentado novo confirma issuer e pin mismatch.
+- Run `47605753364` no código atualizado: compile SUCCESS, instrumentação IN_PROGRESS. Aceitar somente se trace mostrar client choose alias, client trust, server client trust e transferência SAF completa.
+- Nova dependência de produto: pairing futuro precisa trocar e persistir DER do certificado + fingerprint, não apenas fingerprint. PR permanece draft; sem merge.
+
+### PR97 PBOX-6O — correção de compilação e preflight
+- Run inicial `47605438893` falhou em Kotlin compile por retorno ausente em renameDocument. Corrigido em `cbb8add5f67647aeaed206b020e7ef079e063ccc`.
+- Follow-up `5d9a0a2430b60acfbbc68a923aaee4338bc177d4` valida tamanho/hash antes de criar staging interno, evitando partial vazio em metadata inválida. Novo CI do head mais recente ainda não apareceu na última consulta.
