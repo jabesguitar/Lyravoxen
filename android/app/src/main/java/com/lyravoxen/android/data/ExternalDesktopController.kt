@@ -79,6 +79,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleRegistry
@@ -1235,15 +1239,18 @@ private fun DesktopRailItem(
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    this.selected = selected
+                }
                 .testTag("desktop-rail-$label")
                 .onFocusChanged { focused = it.isFocused }
                 .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)) else Modifier)
                 .hoverable(interactionSource)
-                // The explicit focus node receives RequestFocus. Handle Enter on key-up here:
-                // the separate focusable node is not the clickable node, so clickable alone
-                // cannot activate it when a hardware keyboard sends Enter.
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyUp && event.key == Key.Enter) {
+                    if (event.type == KeyEventType.KeyUp &&
+                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                    ) {
                         onClick()
                         true
                     } else false
@@ -1252,8 +1259,12 @@ private fun DesktopRailItem(
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .onDesktopSecondaryClick { contextMenuOpen = true }
         ) {
-            Column(Modifier.padding(vertical = 7.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(vertical = 7.dp, horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(glyph, color = if (selected) accent else muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(label, color = if (selected) primary else muted, fontSize = 8.sp, maxLines = 1)
             }
