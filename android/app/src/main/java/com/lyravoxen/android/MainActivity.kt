@@ -2662,7 +2662,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         }
         CardPanel(surface) {
             Text("TELA EXTERNA POR REDE LOCAL", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("Inicie o receptor somente quando quiser compartilhar a tela. O endereço contém uma chave temporária de acesso; compartilhe apenas com a TV/TV Box desejada e desligue o receptor ao terminar.", color = fg)
+            Text("Inicie o receptor somente quando quiser compartilhar a tela. Ele aceita apenas uma interface IPv4 privada e usa uma chave temporária no fragmento do endereço (não enviada na requisição HTTP). ATENÇÃO: o conteúdo ainda trafega em HTTP sem criptografia; use somente em rede privada confiável, nunca em Wi-Fi público, e desligue o receptor ao terminar. Isto não é o transporte PhoneBox mTLS.", color = fg)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     if (receiver.isRunning()) {
