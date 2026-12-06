@@ -173,4 +173,41 @@ class PhoneBoxInternalStagingExporterTest {
         )
         assertEquals(0L, low)
     }
+
+    @Test fun invalidHashIsRejectedBeforeAnyInternalStagingFileIsCreated() {
+        val root = tempDirectory()
+        val payload = "metadata must validate first".toByteArray()
+        val invalidRequest = grant(payload, transferId = "tx_invalid_hash").request.copy(
+            expectedSha256 = "z".repeat(64)
+        )
+        val invalidGrant = PhoneBoxTransferGrant(invalidRequest, fingerprint)
+        val exporter = PhoneBoxInternalStagingExporter(
+            root,
+            PhoneBoxInternalDocumentProvider(root)
+        ) { 4096L }
+        assertThrows(IllegalArgumentException::class.java) {
+            exporter.beginAuthorized(invalidGrant)
+        }
+        assertEquals(0, root.listFiles()!!.size)
+        root.deleteRecursively()
+    }
+
+    @Test fun negativeDeclaredSizeIsRejectedBeforeStagingCreation() {
+        val root = tempDirectory()
+        val payload = "negative".toByteArray()
+        val invalidRequest = grant(payload, transferId = "tx_negative_size").request.copy(
+            expectedBytes = -1L,
+            maxBytes = 4096L
+        )
+        val exporter = PhoneBoxInternalStagingExporter(
+            root,
+            PhoneBoxInternalDocumentProvider(root)
+        ) { 4096L }
+        assertThrows(IllegalArgumentException::class.java) {
+            exporter.beginAuthorized(PhoneBoxTransferGrant(invalidRequest, fingerprint))
+        }
+        assertEquals(0, root.listFiles()!!.size)
+        root.deleteRecursively()
+    }
+
 }
