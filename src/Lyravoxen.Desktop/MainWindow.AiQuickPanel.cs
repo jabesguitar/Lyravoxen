@@ -177,7 +177,6 @@ public partial class MainWindow
                 return;
             }
 
-            var normalized = term.ToLowerInvariant();
             var matches = _library
                 .SelectMany(folder => folder.Videos)
                 .Where(video =>
@@ -186,7 +185,7 @@ public partial class MainWindow
                 .Take(100)
                 .Select(video => new AiLocalSearchResult(
                     video,
-                    LibraryLabel(video),
+                    LibraryLabel(video) + " — " +
                     (video.IsOffline ? "Áudio local" : "Vídeo") +
                     (video.Cues.Count > 0 ? " · letra sincronizada" :
                      !string.IsNullOrWhiteSpace(video.FullLyrics) ? " · letra salva" : " · sem letra salva")))
