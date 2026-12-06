@@ -26,9 +26,13 @@ The engine must prepare synchronization before playback whenever a lawful, acces
 - Próxima música: embedded browser -> `PrepareNext_Click`; then `PlayNextPrepared_Click`.
 - Pedidos window: `PrepareRequestAsNext` -> next-song state -> `PlayNextPrepared_Click`.
 - Remote control: request selection (`RequestPickForRemote`), library selection (`LibraryPickForRemote`), pasted URL (`SetNextFromUrlForRemote`), and queue additions (`QueueAddForRemote`).
-- Queue promotion: `PromoteQueue`; automatic advance: `ScheduleAutoAdvance` -> `PlayNextPrepared_Click`.
-- Local audio and YouTube playback share the Windows playback/projection lifecycle; ensure local imported audio is not silently excluded.
-- Review history/library reopen handlers and all other callers of `LoadVideoAsync` before integration; route all eligible song preparation through one idempotent engine entry point.
+- Queue promotion: `PromoteQueue`; automatic advance: `MaybeAutoAdvance` -> `PlayNextPrepared_Click`.
+- History: `HistoryList_SelectionChanged` -> `LoadVideoAsync`.
+- Library: `LibrarySong_SelectionChanged` -> `LoadVideoAsync`; offline MP3/WAV uses `PlayLocalAudio` and must receive the same sync-profile lookup/clock integration.
+- The main player has two direct YouTube load paths (`LoadYoutube_Click` and `PlayNextPrepared_Click`); keep both routed through the same idempotent engine coordinator.
+- Remote controls are served by the Windows desktop process (`RemoteControlServer` and the `MainWindow.Remote*` handlers). Update this Windows-hosted interface only; do not modify the Android APK project.
+- The Requests window's `OpenRequest` only opens a URL; `PrepareRequestAsNext` is the playback-preparation path. Do not mistake opening a link for loading it into the player.
+- Route every eligible source through one idempotent engine entry point and verify that queue promotion/auto-advance do not launch duplicate analysis jobs.
 
 ## Matching requirements
 
