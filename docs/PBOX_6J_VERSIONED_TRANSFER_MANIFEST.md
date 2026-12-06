@@ -22,3 +22,11 @@ Base: PBOX-6I bounded mTLS stream-to-SAF receiver.
 - Full compile/unit/secondary-display instrumentation/APK/XML/hash on final head.
 - Confirm minSdk 23 and targetSdk 35.
 - Test interoperability with an independently implemented sender using a known test vector before enabling production transfers.
+
+
+
+## CI evidence — 2026-12-06
+- Code head SHA fac86eaa1a49799f0b430a81597ad612f9cc1571; run 47602600876 (workflow run 741): SUCCESS.
+- Audited XMLs: 296 unit tests across 52 suites +106 instrumented = **402/402**, zero failures/errors/skipped. The two added negative-path cases (unsupported message type and negative maxBytes) are included in this head.
+- APK artifact 15967194762; internal app-debug.apk 17,846,863 bytes; SHA-256 9fc8eaa198f36d49781a0fd62e82cbd4b05ba66cf1ad3888303d0c87f3c0c754.
+- This is CI/emulator validation of the receiver-side framing. Independent sender interoperability and physical network transfer remain pending; PR stays draft and unmerged.
