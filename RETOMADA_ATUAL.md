@@ -244,4 +244,4 @@ Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e 
 - CI #2180 iniciou no commit 0ce76ab38b424edcd70d18e5a701d0d24bafe56; commits posteriores do lote criaram nova execução. Conferir CI do HEAD atual antes de declarar sucesso.
 - Limite honesto: primeira preparação exige internet, espaço em disco e confirmação; usa WinGet para pré-requisitos, então Windows sem App Installer/WinGet ainda exigirá que esse componente do Windows seja disponibilizado. O modelo não é embutido/reempacotado. A preparação automatizada não prova precisão musical.
 - Checklist funcional permanece 92/100. Não conceder pontos de precisão nem aceite físico com base nessa automação.
-
+- Complemento do lote 44: o script grava o caminho absoluto de ffmpeg.exe em ffmpeg.path; WhisperXSetupService exige esse arquivo para marcar o ambiente como preparado e WhisperXForcedAlignmentClient injeta o diretório no PATH do processo worker. Assim o FFmpeg instalado via WinGet também é encontrado pelo Python iniciado pelo app.
