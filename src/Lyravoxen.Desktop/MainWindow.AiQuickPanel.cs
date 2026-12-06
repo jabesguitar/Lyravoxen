@@ -183,7 +183,8 @@ public partial class MainWindow
                 MinHeight = 36,
                 HorizontalAlignment = WpfHorizontalAlignment.Right
             };
-            cancelSetup.Click += (_, _) => setupCancellation.Cancel();
+            RoutedEventHandler cancelHandler = (_, _) => setupCancellation.Cancel();
+            cancelSetup.Click += cancelHandler;
             setupRoot.Children.Add(setupStatus);
             setupRoot.Children.Add(setupBar);
             setupRoot.Children.Add(cancelSetup);
@@ -202,7 +203,7 @@ public partial class MainWindow
                 setupHint.Text = "Preparação concluída. Não será necessário abrir o PowerShell nas próximas utilizações.";
                 setupButton.Content = "↻ Verificar / reparar IA de canto";
                 cancelSetup.Content = "Fechar";
-                cancelSetup.Click -= (_, _) => setupCancellation.Cancel();
+                cancelSetup.Click -= cancelHandler;
                 cancelSetup.Click += (_, _) => setupDialog.Close();
             }
             catch (OperationCanceledException)
@@ -210,6 +211,7 @@ public partial class MainWindow
                 setupStatus.Text = "Preparação cancelada. Execute novamente quando desejar; arquivos temporários incompletos serão descartados.";
                 setupBar.IsIndeterminate = false;
                 cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= cancelHandler;
                 cancelSetup.Click += (_, _) => setupDialog.Close();
             }
             catch (Exception ex)
@@ -217,6 +219,7 @@ public partial class MainWindow
                 setupStatus.Text = "Não foi possível concluir a preparação: " + ex.Message;
                 setupBar.IsIndeterminate = false;
                 cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= cancelHandler;
                 cancelSetup.Click += (_, _) => setupDialog.Close();
             }
             finally
