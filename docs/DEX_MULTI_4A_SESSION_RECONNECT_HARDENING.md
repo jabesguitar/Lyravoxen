@@ -30,3 +30,9 @@ Base: PR61 current reviewed head a82592f174c52d8e721e9025c0d14b0203e874d5. This 
 - Corrected the three workspace rail call sites to bind `onClick = { ... }` explicitly. This avoids Kotlin binding the trailing lambda to the final optional callback and preserves Apps behavior.
 - Added regression tests for clearing manual dismissal before relaunch and duplicate `activityOpened` callbacks. Assertions retained.
 - Follow-up gate must be tied to PR63 latest head after these corrections; the failed #642/#643 runs are not evidence for the corrected head.
+
+## Revalidation checkpoint — 2026-12-06
+- Current PR63 code head before this checkpoint: `b6a25f6997eb7e1adc171050244104babd74e9c6`, based on validated PR64 head `cd9187aecfa33cadc1ca8f18215fbdb7a5fd7681`.
+- The prior #642/#643 failures were not valid functional test evidence: #642 had dependency resolution trouble; the follow-up exposed the positional trailing-lambda compile issue, which was corrected by naming `onClick` at all affected rail call sites. The new duplicate-open/manual-dismiss tests preserve the original state assertions.
+- This documentation checkpoint requests a fresh exact-head Android CI. Do not credit PR63 until Kotlin, unit tests, secondary-display instrumentation and APK all pass on the resulting head.
+- Physical HDMI/USB-C, real dock reconnect, OEM display ID reuse and Activity/Presentation race remain hardware/device acceptance items; virtual display tests do not replace them.
