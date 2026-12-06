@@ -268,3 +268,11 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Teste de persistência salva e recarrega perfil com CPU/RSS/duração e compara valores.
 - CI #1988 / Run `47692337700` valida esse teste; aguardar conclusão. Outros runs anteriores validaram camadas parciais: #1969 passou avaliador occurrence-aware; #1973/#1974 passaram Build/Test com telemetria C# antes do teste final de persistência.
 - Sem gravações reais, a checklist permanece 92/100.
+
+## CI #1988 — validação completa da telemetria persistente (2026-12-06)
+
+- Run `47692337700`, SHA testado `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP e installer upload.
+- Testes passaram para parser de recursos, persistência round-trip de CPU/RSS/duração em SyncProfile, e toda a suíte de regressão.
+- Artefatos: app x64 ID `16004858215` (75.761.780 bytes, SHA256 `5c44b0eba3fa54d620674e186fa24db7bdbc7b6b816c6460b79a6e898d13333e`); ZIP ID `16004703680` (75.796.841 bytes, SHA256 `bb4f36ce9a1cfa4b0d6e9cb68f85056ea9e64ff730f0a66c8b1d47c3958792e5`); instalador ID `16005222717` (53.287.705 bytes, SHA256 `609ae72b2999d427e2ff409f709a95f8bd143abe232171a399c101b9b9ea8402`).
+- O run #1988 valida o commit de telemetria persistente; alterações subsequentes de docs e conversor CSV continuam a exigir CI próprio.
+- Sem gravações musicais reais; checklist permanece 92/100.
