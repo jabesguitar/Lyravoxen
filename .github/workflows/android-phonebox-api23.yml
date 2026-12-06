@@ -94,3 +94,5 @@ jobs:
             android/app/build/reports/androidTests/connected/debug/
           if-no-files-found: warn
           retention-days: 14
+
+# Hosted Ubuntu runners may lack KVM; keep the explicit TCG fallback above for API 23 x86.
