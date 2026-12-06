@@ -65,11 +65,11 @@ O assistente bíblico poderá encontrar passagens por tema/referência, mostrar 
 
 ## Estado técnico conhecido
 
-A branch já contém modelos de palavra, perfil de sincronização, fingerprint, armazenamento JSON atômico, painel compacto de pesquisa e aba Assistente IA. Ainda falta implementar e integrar o coordenador automático compartilhado e o alinhador word-level de letras cantadas. A pesquisa offline atual filtra a biblioteca local; a pesquisa online atual abre resultados Google no WebView2. Nenhuma build real foi validada no ambiente desta etapa.
+A branch já contém modelos de palavra, perfil de sincronização, fingerprint, armazenamento JSON atômico, painel compacto de pesquisa, aba Assistente IA, coordenador compartilhado com prioridades, seletor Offline/Híbrido/Online, busca local de perfis candidatos e estados de fila por faixa. Ainda falta o alinhador word-level de áudio cantado, fingerprint real de arranjo e aplicação automática segura de perfis. A pesquisa offline do painel filtra a biblioteca local; a pesquisa online abre resultados Google no WebView2. Nenhuma build real foi validada no ambiente desta etapa.
 
 ## Próxima etapa
 
-Implementar o coordenador idempotente, ligar primeiro Ao Vivo e Próxima música, depois Pedidos e os demais caminhos, e validar que a reprodução nunca espera pela IA.
+Concluir o alinhamento word-level e a identidade de arranjo, integrar aplicação segura de perfis e completar a matriz de testes Windows/Offline/Online, mantendo a reprodução independente da IA.
 
 
 ## Implementado parcialmente na branch (2026-12-06)
