@@ -449,3 +449,10 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - #2004 `47692604985` Build/Test cue timeline success; pipeline de CSV manual para JSON e avaliação passou, incluindo separação de refrões/camadas.
 - #2012 valida a correção de flags offline herdadas no script de preparação; pendente na última leitura.
 - Não há validação acústica real; permanece 92/100.
+
+## Lotes 46–50 — modelo e batch runner reproduzíveis
+- Alinhador pt fixado ao modelo Hugging Face `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Manifesto de ambiente registra versão Python/PyTorch/WhisperX, modelo e hash opcional do diretório.
+- Batch runner exige 3 faixas autorizadas, repete execuções offline, salva worker_response/CSV, hashes de áudio/letra e métricas; interrompe se fontes mudarem.
+- Teste automatizado executa três casos/two runs com worker simulado; CI #2030 completo SUCCESS. CI #2037–#2041 Build/Test passaram; #2050 valida opções finais.
+- Sem gravações reais ou aceite físico: 92/100.
