@@ -44,3 +44,11 @@ Date: 2026-12-06 (UTC; Brazil local date 2026-12-05 evening)
 - No CI run has been published for the latest branch SHA `fdf83ee6801492e941124be2f9945a2ac94e7b3` at the time of this update. Both pull_request and push workflow-run queries returned no runs. The Android workflow has pull_request path filtering for `android/**`, which this change satisfies; investigate GitHub Actions event delivery/branch policy before claiming validation.
 - One new instrumentation test is committed. The three runs above are pending; no passing result or new APK is claimed.
 - This branch is safe staging for the next code slice; do not merge automatically.
+
+
+## CI concluída — 06/12/2026
+- Head validado: `66efcfb3de576458af9902849f04e602bd0d76c3`.
+- Run `47601202753`: SUCCESS; 237 unit +106 instrumented =343/343; zero failures/errors/skipped.
+- `secondaryMouseClickOpensContextMenuAndInvokesCallback`: PASS.
+- APK artifact `15966743168`; app-debug.apk 17.814.103 bytes; SHA-256 `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`.
+- Evidência do emulador; QA física continua pendente. PR permanece draft e sem merge automático.
