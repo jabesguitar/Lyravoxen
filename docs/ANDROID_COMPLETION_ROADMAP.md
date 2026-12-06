@@ -2208,3 +2208,16 @@ The DeX/PhoneBox implementation queue is materially advanced but not 90% homolog
 ### Governança e métrica
 - Global oficial permanece 62,25%; P1-05/P2-06/P2-05A já aceitos/creditados; não recontar. PR115/116 são entregas técnicas adicionais sem peso funcional novo pré-registrado, portanto não alteram o percentual.
 - 90% segue meta; 27,75 p.p. gap aritmético, sem crédito novo no ledger nesta etapa. Nenhum merge; main/Windows intactos.
+
+
+## DIAGNÓSTICO mTLS — 06/12/2026 — software key pass / AndroidKeyStore fail no mesmo harness
+
+- PR113 run #47617931672: 440 unit +133 instrumented; 16 instrumented failures, zero errors/skipped; APK skipped. Os seis testes software PKCS#12 (server-auth TLS1.2/1.3, mTLS TLS1.2/1.3, pinned alias mTLS TLS1.2/1.3) PASSARAM no mesmo harness.
+- Os seis testes AndroidKeyStore alias-pinned falharam em todos os perfis testados (sign-only vs sign+verify, SHA256-only vs SHA256+SHA512) e TLS1.2/1.3. Trace comprova alias EC selecionado, private key disponível/não exportável, chainCount=1, mas server handshake fecha antes do callback de trust do cliente.
+- Isso isola a falha ao caminho de identidade privada AndroidKeyStore / integração Conscrypt TLS, não a loopback, sockets, pinning, protocolo ou wrapper genérico. A operação interna exata ainda não foi identificada. Software PKCS#12 permanece test-only; não usar chave exportável em produção.
+- PR113 novo commit 010bfb36979166d348787784ae8bfbbea3f644ae adiciona quatro perfis com DIGEST_NONE+SHA256+SHA384+SHA512 e assinatura direta SHA256withECDSA/NONEwithECDSA; registra classe/format da private key e SSLContext provider. Runs #47618848967 (API36) e #47618848977 (Android APK) IN_PROGRESS.
+- API36 thermal lifecycle rerun #47617940598 SUCCESS, 4/4; artifact 15974363172.
+
+## PR117 PhoneBox internal receive/browser — execução em curso
+- PR draft #117, branch feature/android-phonebox-pbox6o-browser-integration, head 2e9f76bdfd669b6f8f7b4317d2e3f2e2c850d437.
+- Run #47618311457: Android main/Kotlin/resources/unit stage SUCCESS; secondary-display instrumentation IN_PROGRESS. Testes de receiver interno e visibilidade no PhoneBoxInternalStorageCatalog incluídos; aguardar XML/APK.
