@@ -837,6 +837,21 @@ validatedProfile.Confidence = 0.89;
 Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
     validatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
     "perfil validado: rejeita confiança abaixo do limite seguro");
+var lowWordValidatedProfile = new SyncProfile
+{
+    CompositionKey = "Louvor Exemplo|Intérprete",
+    ArrangementFingerprint = "audio-hash-001",
+    LyricsRevision = "lyrics-v3",
+    Status = SyncProfileStatus.Validated,
+    Confidence = 0.98,
+    Words = new List<WordCue>
+    {
+        new() { StartSeconds = 1.0, EndSeconds = 1.3, Text = "Santo", Confidence = 0.70 }
+    }
+};
+Check(!ValidatedSyncProfileApplicator.TryCreatePhraseCues(
+    lowWordValidatedProfile, "Louvor Exemplo|Intérprete", "audio-hash-001", "lyrics-v3", out _),
+    "perfil validado: rejeita confiança individual baixa de uma palavra");
 
 Check(SyncProfileStore.ComputeLyricsRevision("linha 1\r\nlinha 2") ==
       SyncProfileStore.ComputeLyricsRevision("linha 1\nlinha 2"),

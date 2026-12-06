@@ -38,7 +38,7 @@ public static class ValidatedSyncProfileApplicator
             .Where(word => word is not null && word.IsValid)
             .OrderBy(word => word.StartSeconds)
             .ToList();
-        if (words.Count == 0) return false;
+        if (words.Count == 0 || words.Any(word => word.Confidence < 0.82)) return false;
 
         var cues = WordCueProjectionAdapter.ToPhraseCues(words);
         if (cues.Count == 0) return false;
