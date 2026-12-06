@@ -340,3 +340,7 @@ Requirements and fallback:
 - If the permission is denied, the installed Holyrics version does not accept slides, or navigation fails, Lyravoxen falls back to the existing phrase-level Quick Presentation.
 - Word timing is not inferred by this adapter. It only consumes already validated word cues; all profile approval gates remain unchanged.
 - Playback end closes the Quick Presentation. Manual projection can override the automatic word-slide sequence.
+
+## Telemetria persistente do alinhamento local
+
+O worker WhisperX pode devolver `resources.cpu_percent`, `resources.ram_mb` e `resources.elapsed_seconds`. O cliente C# valida e preserva esses dados em `WhisperXAlignmentResult.Resources`. Ao salvar um perfil `NeedsReview`, os valores são persistidos em `SyncProfile.AlignmentCpuPercent`, `AlignmentRamMb` e `AlignmentElapsedSeconds`. CPU é média aproximada do processo; RAM é RSS observado após alinhamento, não pico. Campo null significa não medido. A telemetria não altera o gate de aprovação humana.
