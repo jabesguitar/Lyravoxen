@@ -1251,6 +1251,22 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!LiveAudioTranscriptionService.IsModelInstalled &&
+            _aiPreparationMode != AiPreparationMode.Offline)
+        {
+            var consent = System.Windows.MessageBox.Show(
+                this,
+                "O modelo Whisper gratuito ainda não está instalado. O Lyravoxen fará um download único para este computador. Depois, o reconhecimento poderá funcionar localmente sem internet. Deseja baixar agora?",
+                "Instalar modelo local de IA",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (consent != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Download do modelo cancelado pelo operador. A reprodução continua normalmente.";
+                return;
+            }
+        }
+
         var lines = ManualLyricsBox.Text
             .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
