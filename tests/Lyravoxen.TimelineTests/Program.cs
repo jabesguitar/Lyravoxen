@@ -84,9 +84,7 @@ Check(whisperXParsed.Words.Count == 2 &&
       whisperXParsed.LexicalCoverage == 1.0 &&
       whisperXParsed.Words[0].AlignmentScore == 0.96 &&
       whisperXParsed.Words[0].Confidence == 1.0 &&
-      whisperXParsed.Resources?.CpuPercent == 32.5 &&
-      whisperXParsed.Resources.RamMb == 512.0 &&
-      whisperXParsed.Resources.ElapsedSeconds == 4.2,
+      whisperXParsed.Resources is { CpuPercent: 32.5, RamMb: 512.0, ElapsedSeconds: 4.2 },
     "WhisperX: valida protocolo v1 e mantém score acústico separado da cobertura lexical");
 var whisperXOverlapRejected = false;
 try
