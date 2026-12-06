@@ -144,3 +144,6 @@ O worker informa `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; cliente C# 
 
 ## Lote 52
 O runner em lote exige manifesto offline verificado e valida que idioma=pt, device=cpu, modelo fixado e caminho do cache correspondam ao usado. SyncProfile também guarda AlignmentModel. CI #2080 passou Build/Test; #2083 valida caminho do modelo. Sem áudio real, 92/100.
+
+## Gate de manifesto offline — CI #2084
+As falhas #2080 e #2083 eram fixtures de teste desatualizadas (manifesto obrigatório ausente e depois campos device/model_directory ausentes). Corrigidas. CI #2084 `47694024147` passou Build/Test cue timeline e ZIP/uploads app/ZIP; installer em andamento. O batch runner exige manifesto verified_offline, pt/CPU, ID do modelo e diretório exato.
