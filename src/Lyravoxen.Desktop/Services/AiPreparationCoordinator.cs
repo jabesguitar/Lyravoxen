@@ -118,7 +118,7 @@ internal sealed class AiPreparationCoordinator
 
             try
             {
-                var result = await LyricsPreviewService.CheckAsync(job.VideoId, job.LibrarySnapshot)
+                var result = await _lookup(job.VideoId, job.LibrarySnapshot)
                     .ConfigureAwait(false);
                 job.Completion.TrySetResult(result);
             }
