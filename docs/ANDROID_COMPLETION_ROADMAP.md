@@ -1348,3 +1348,7 @@ Serviço process-scoped de refresh e integração WorkManager validados no PR dr
 - Lote C RemoveOfflineCopy: preparar remoção segura com proteção de mídia em reprodução; somente Media3/MediaSession existente.
 - Lote D PlayOfflineCopy: preparar playback por gateway da sessão existente; sem criar player/session adicional.
 - P0-03D é hardening arquitetural e não gera progresso funcional percentual sem peso previamente definido.
+
+## 06/12/2026 — DeX + PhoneBox delivery status
+
+The DeX/PhoneBox implementation queue is materially advanced but not 90% homologated. PR85 and PR88 have successful Android CI on their recorded SHAs. PR92 adds taskbar secondary-click instrumentation and has three active CI runs at the last audit. The latest PhoneBox mTLS server end-to-end slice is blocked by a reproducible handshake failure across PR89/90/91. The failure must be fixed without weakening mutual TLS, certificate pinning, or fail-closed behavior. Physical HDMI/USB-C, mouse/keyboard, audio, SAF, and real-network acceptance remain distinct from emulator CI. No percentage credit is assigned here because the official metric ledger has no pre-registered weights for these DeX/PhoneBox branches.
