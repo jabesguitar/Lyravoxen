@@ -581,3 +581,21 @@ Não há áudio anexado nesta conversa nem gravações na Library. Os 6 pontos d
 
 ## Templates de entrada para a validação real
 Criados `tests/fixtures/whisperx-evaluation/manifest.example.json` (3 faixas) e `annotations.example.csv` (colunas de palavra/tempo/seção/ocorrência/camada). Copiar para pasta local, preencher caminhos e anotações; manter áudios e resultados fora do Git.
+## Batch 44 — in-app WhisperX bootstrap for installer + portable (2026-12-06)
+
+User request: include the PowerShell preparation in both Windows installer and portable so the operator does not need to run commands manually.
+
+Implemented:
+- Services/WhisperXSetupService.cs runs the bundled script from the app, streams stdout/stderr lines to the UI, supports cancellation, verifies Python/venv/model/manifest outputs, then writes the enabled settings file only after successful offline verification.
+- Assistente IA → Biblioteca offline now has a Preparar IA de canto automaticamente button with explicit consent and a progress/status dialog.
+- The app package copies align.py, prepare_whisperx_pt.ps1, and verify_model.py to ai/whisperx-aligner.
+- The script attempts user-scope Python 3.11 and FFmpeg installation through WinGet when absent, then installs CPU PyTorch, WhisperX and psutil, prepares the pinned Portuguese model, and verifies offline loading/hash.
+- The portable ZIP staging folder receives lyravoxen.portable. Portable data/settings are stored in data/ai-runtime when writable; the installer continues using per-user LocalAppData/AppData.
+- CI parses the PowerShell script and asserts all three assets exist in the published output before packaging.
+
+Important limitations:
+- First setup requires internet, several GB of free space, and explicit confirmation. Model weights are downloaded at first run, not redistributed in installer/ZIP.
+- The bootstrap depends on WinGet/App Installer to provision missing Python/FFmpeg. If WinGet is absent or package installation is unavailable, the UI reports the failure; do not claim universal zero-touch setup until tested across supported Windows versions.
+- The UI setup path is not yet a substitute for real singing validation. Checklist remains 92/100.
+- CI #2180 began on an earlier intermediate commit; check the run triggered by the latest HEAD before claiming build/test/package success.
+
