@@ -600,3 +600,20 @@ Validação:
 - CI #1712–#1715 identificaram erros de tipo/contagem em array durante integração; corrigidos usando `Length` e revalidados em #1716/#1717.
 
 Checklist ponderada recalculada: **83% concluído; 17% restante**.
+
+
+## Lote 20 — seleção e aplicação automática somente de correspondências seguras (2026-12-06)
+
+Implementado:
+- `LyricsPreviewService` calcula score de correspondência de título/intérprete, margem para o segundo candidato comparável e quantidade de candidatos.
+- A política `IsSafeAutomaticMatch` só aceita letra sincronizada, intérprete compatível, score mínimo 6, candidato único ou margem mínima 1, ao menos duas frases e texto suficiente.
+- Score/margem/quantidade são persistidos na cache (schema 2; engine version 3) para que um resultado recuperado mantenha as mesmas travas.
+- Ao Vivo aplica e salva automaticamente apenas quando a música atual ainda é o mesmo objeto/sessão e não existe letra/cue manual. Próxima música e Pedidos salvam apenas correspondências seguras. Resultados ambíguos, plain text ou artista divergente não são aplicados automaticamente.
+- Proteção de métricas ausentes/NaN: candidato count precisa ser >0; score e margem precisam ser finitos. Testes específicos foram adicionados.
+
+Correções de CI:
+- #1718/#1719 apontaram métricas não preenchidas no caminho `Pick` e escopo de margem no caminho `PickByNames`. Ambos os caminhos agora calculam score, margem e quantidade.
+- #1720 passou build e testes para os caminhos de correspondência forte, ambígua e texto sem tempos.
+- #1721 está validando também os testes fail-closed para métricas ausentes ou não finitas.
+
+A checklist sobe de 83% para **84%** (rotas automáticas 5/6). Restam 16 pontos, principalmente forced alignment real, matching temporal/andamento de arranjo, integração palavra-a-palavra no Holyrics e aceite físico em Windows.

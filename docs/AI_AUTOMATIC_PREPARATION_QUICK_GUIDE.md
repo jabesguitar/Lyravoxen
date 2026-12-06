@@ -204,3 +204,14 @@ Cada palavra reconhecida também guarda sua própria confiança. Para aprovar um
 CI #1711 passou build, testes e instalador; CI #1716 e #1717 passaram build/testes da integração de candidatos e da trava de hash exato. Empacotamento dos dois últimos workflows estava em andamento na última consulta.
 
 Progresso ponderado: **83% concluído; 17% restante**.
+
+
+## Correspondência automática sem escolha manual
+
+O sistema pode salvar automaticamente uma letra sincronizada quando título/intérprete combinam com score suficiente, artista compatível, não há resultado concorrente semelhante e existem tempos para pelo menos duas frases. Resultados ambíguos, texto sem tempos ou artista incompatível ficam para revisão. A música atual só recebe o resultado se a sessão continuar igual e não houver letra/cues manuais.
+
+O score é heurística interna, não probabilidade estatística. Essa automação não substitui o alinhamento de palavras cantadas.
+
+Aceite manual preparado em `docs/AI_LYRICS_SYNC_ENGINE_MANUAL_ACCEPTANCE.md`.
+
+Progresso ponderado: **84% concluído; 16% restante**.

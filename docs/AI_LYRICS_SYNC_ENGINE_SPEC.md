@@ -270,3 +270,12 @@ This signature is not a complete arrangement fingerprint: it does not preserve c
 Each WordCue retains its own confidence. Manual validation requires global profile confidence >=90% and every valid word confidence >=82%. The UI confirmation preview displays individual confidence values. This reduces unsafe acceptance but does not replace a true forced aligner.
 
 Weighted checklist: 83/100; remaining 17/100.
+
+
+## Safe automatic catalog match policy
+
+The normal path may save a synchronized lyric without manual result selection only when the match is unambiguous: artist matches, internal title/artist score >=6, there is a single comparable candidate or score margin >=1, at least two timed cues exist and lyric text is nontrivial. Match score is an internal ranking heuristic, not a statistical probability.
+
+Metrics are persisted with cache schema 2 and engine version 3. Live application additionally checks that the current song/session is still the same and no manual/full lyrics/cues exist. Next and request routes save only safe results. Missing, non-finite or ambiguous metrics fail closed.
+
+Weighted checklist: 84/100. This does not solve true sung-word forced alignment or exact YouTube arrangement identity.

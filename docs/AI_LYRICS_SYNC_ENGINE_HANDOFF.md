@@ -237,3 +237,12 @@ WordCue now retains individual confidence. Profile approval requires overall con
 CI #1711 passed full Windows build/tests/portable ZIP/installer for chroma feature. CI #1716 and #1717 passed build/tests for candidate integration and exact-hash safety; packaging was still running at last check. Intermediate CI #1712–#1715 failures exposed array Count/Length and interpolation mistakes; fixes are in #1716/#1717.
 
 Weighted checklist: **83% complete / 17% remaining**. Remaining work includes full temporal/tempo arrangement verification, true music-aware forced alignment, full route parity, Holyrics word-level output and final physical Windows acceptance.
+
+
+## Batch 20 — safe automatic lyric selection/application
+
+The lyric catalog now returns MatchScore, MatchMargin and CandidateCount. A safe automatic match requires synchronized cues, matching artist, score >=6, one candidate or margin >=1, at least two cues and sufficient text. Metrics persist in cache schema 2 under engine version 3.
+
+Live auto-save only applies if the current song/session still matches and there are no existing/manual lyrics or cues. Next-track and request routes save only safe matches. Ambiguous duplicates, plain text, artist mismatch, missing/NaN metrics fail closed.
+
+CI #1720 passed build/tests for strong, ambiguous and plain-only matching. CI #1721 validates missing/invalid metric rejection. The weighted checklist moves to 84/100; remaining 16/100.

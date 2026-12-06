@@ -1,0 +1,85 @@
+# Lyravoxen — Aceite manual final da IA de sincronização
+
+Status: preparado; ainda não executado em hardware/equipamentos reais.
+Branch: feature/ai-lyrics-sync-engine
+Escopo: Windows Desktop. Não alterar Android/APK nem main.
+
+## Pré-condições
+- Usar o artefato Windows mais recente do CI verde da branch.
+- Fazer backup da biblioteca e dos perfis de sincronização antes do teste.
+- Confirmar que o modelo Whisper foi instalado com consentimento e verificação SHA-256.
+- Ter uma faixa local MP3/WAV com letra e um perfil Validated de referência.
+- Ter acesso ao destino de projeção local e ao Holyrics.
+
+## Cenários obrigatórios
+
+### 1. Inicialização e reprodução
+- Abrir a versão portátil e o instalador em Windows 10/11.
+- Confirmar que o player abre e reproduz normalmente.
+- Carregar um link no Ao Vivo e verificar que a reprodução não espera a IA.
+- Confirmar que projeção, pause, seek e avanço continuam respondendo durante a preparação.
+
+### 2. Próxima música e fila
+- Preparar a próxima faixa enquanto a atual toca.
+- Enviar a mesma faixa por fila/remoto e confirmar que a tarefa é reutilizada, não duplicada.
+- Promover uma faixa de Background/Request para NextTrack e confirmar prioridade atualizada.
+- Avançar para a próxima e verificar que a preparação concluída é reaproveitada.
+
+### 3. Pedidos, histórico, biblioteca e remoto
+- Importar pedido pelo formulário/serviço e confirmar preparação automática.
+- Adicionar URL e item da biblioteca pela interface remota.
+- Reabrir faixa do histórico e confirmar que entra no mesmo coordenador.
+- Abrir MP3/WAV local da biblioteca e confirmar fingerprint/perfil local.
+- Verificar que conclusão atrasada de faixa anterior não altera a faixa atual.
+
+### 4. Modos de rede
+- Offline: desconectar a rede e preparar faixa sem chamadas externas.
+- Offline com atualização forçada: confirmar que continua sem chamar catálogo.
+- Hybrid: confirmar busca local primeiro e fallback online quando necessário.
+- Online: confirmar consulta externa direta.
+- Sem modelo Whisper: recusar primeiro download e confirmar que player continua disponível.
+
+### 5. Modelos Whisper
+- Fazer instalação inicial com consentimento explícito.
+- Observar progresso percentual e bytes transferidos.
+- Cancelar e tentar novamente.
+- Confirmar verificação de tamanho e SHA-256.
+- Colocar um arquivo de teste inválido no caminho de modelo e confirmar que é isolado como .corrupt.* e não usado.
+
+### 6. Identidade de gravação e arranjo
+- Reproduzir o mesmo arquivo local duas vezes e confirmar fingerprint exato estável.
+- Reproduzir arquivo com ganho diferente e confirmar normalização.
+- Usar uma versão transposta da mesma composição: assinatura harmônica pode mostrar candidato, mas nunca aplica tempos automaticamente.
+- Usar música de harmonia diferente e confirmar que não é promovida como perfil exato.
+- Confirmar que perfil Validated de outro SHA-256 ou outra revisão da letra é recusado.
+
+### 7. Alinhamento e aprovação
+- Executar reconhecimento por palavra em gravação local permitida.
+- Confirmar tempos originais do áudio, ordem das palavras e confiança individual.
+- Confirmar que perfil fica NeedsReview.
+- Tentar aprovar perfil com confiança global abaixo de 90% e confirmar bloqueio.
+- Tentar aprovar perfil com palavra abaixo de 82% e confirmar bloqueio.
+- Aprovar perfil elegível e confirmar que a amostra temporizada aparece antes da confirmação.
+- Alterar letra ou áudio e confirmar que a revisão/fingerprint antigo não é aplicado.
+
+### 8. Projeção
+- Confirmar destaque palavra a palavra na projeção local para perfil Validated exato.
+- Testar pause, seek para frente, seek para trás e retomada.
+- Confirmar envio de cues por frase ao Holyrics sem tela vazia ou perda da letra.
+- Registrar explicitamente que Holyrics ainda não oferece destaque palavra a palavra nesta integração.
+
+### 9. Desempenho e estabilidade
+- Repetir em PC mais modesto (Xeon/Intel antigo, se disponível).
+- Confirmar que o limite de workers e o processamento por streaming não travam a reprodução.
+- Observar uso de memória durante faixa longa.
+- Deixar preparação em background e continuar operando as abas do aplicativo.
+
+## Registro do resultado
+
+Para cada cenário, anotar: PASSOU / FALHOU / NÃO TESTADO, Windows/build, dispositivo/CPU, faixa usada (sem compartilhar conteúdo protegido), modo de rede, etapa, mensagem de erro e evidência/log.
+
+## Critério de aceite
+
+A IA não pode interromper a reprodução, aplicar perfil por semelhança aproximada, sobrescrever perfil Validated com resultado inferior, fazer rede em Offline ou apresentar alinhamento experimental como sincronismo validado.
+
+Os pontos reservados à validação manual só podem ser marcados como concluídos depois que estes cenários forem executados em hardware real e projeção física.
