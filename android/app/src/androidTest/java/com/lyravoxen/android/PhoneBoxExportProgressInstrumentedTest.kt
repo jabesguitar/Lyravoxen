@@ -23,6 +23,7 @@ class PhoneBoxExportProgressInstrumentedTest {
                     fileName = "louvor.mp3",
                     copiedBytes = 50L,
                     totalBytes = 100L,
+                    isCopying = true,
                     onCancel = { cancelCalls++ }
                 )
             }
@@ -43,10 +44,28 @@ class PhoneBoxExportProgressInstrumentedTest {
                     fileName = "arquivo.bin",
                     copiedBytes = 150L,
                     totalBytes = 100L,
+                    isCopying = false,
                     onCancel = {}
                 )
             }
         }
         compose.onNodeWithText("100% • 100 / 100 bytes").assertIsDisplayed()
     }
+    @Test
+    fun exportProgressIdentifiesIntegrityPreflightBeforeCopyStarts() {
+        compose.setContent {
+            MaterialTheme {
+                PhoneBoxExportProgressPanel(
+                    fileName = "grande.mp3",
+                    copiedBytes = 0L,
+                    totalBytes = 8_000_000L,
+                    isCopying = false,
+                    onCancel = {}
+                )
+            }
+        }
+        compose.onNodeWithText("Verificando integridade: grande.mp3").assertIsDisplayed()
+        compose.onNodeWithText("0% • 0 / 8000000 bytes").assertIsDisplayed()
+    }
+
 }
