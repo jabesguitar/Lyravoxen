@@ -39,3 +39,18 @@ Execute:
 `python tools/whisperx-aligner/evaluate_alignment.py entrada.json --output relatorio.json`
 
 Não interpretar a tolerância como aprovação automática. O relatório não declara precisão musical; a referência deve ser independente, revisada e cobrir pelo menos três gravações autorizadas.
+
+## Anotação em planilha CSV
+
+Para facilitar a anotação independente, crie dois CSVs locais, um para referência manual e outro para previsão WhisperX, com cabeçalho:
+
+`word,start,end,section_id,occurrence_id,layer`
+
+Use segundos decimais e IDs idênticos para cada ocorrência/camada nos dois arquivos. Os arquivos devem permanecer fora do Git. Converta para JSON com:
+
+```powershell
+python tools/whisperx-aligner/annotations_to_json.py reference.csv predicted.csv --output evaluation.json --tolerance-ms 150 --cpu-percent 35.2 --ram-mb 812 --elapsed-seconds 46.7
+python tools/whisperx-aligner/evaluate_alignment.py evaluation.json --output report.json
+```
+
+Os argumentos de recurso são opcionais; omita-os se não foram medidos. Nunca preencha zeros para métricas ausentes.
