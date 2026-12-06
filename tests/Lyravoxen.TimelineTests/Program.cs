@@ -1595,6 +1595,7 @@ try
         "{ \"reference\": [null], \"predicted\": [] }",
         "[]",
         "{ \"reference\": [{ \"word\": \"amém\", \"start\": \"not-a-number\", \"end\": 1.0 }], \"predicted\": [] }",
+        "{ \"reference\": [{ \"word\": 42, \"start\": 1.0, \"end\": 1.4 }], \"predicted\": [] }",
         "{ \"reference\": [{ \"word\": \"amém\", \"start\": 1.0, \"end\": 1.4 }], \"predicted\": [], \"resources\": { \"ram_mb\": -1 } }"
     })
     {
