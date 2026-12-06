@@ -1746,7 +1746,8 @@ public partial class MainWindow : Window
                                 ? "Rascunho por palavra salvo; fingerprint local pendente."
                                 : "Rascunho por palavra salvo com fingerprint exato do áudio local; revisão humana obrigatória.");
                         AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count +
-                            " palavras; WhisperX CPU=" + (draftProfile.AlignmentCpuPercent?.ToString("F1") ?? "não medido") +
+                            " palavras; modelo=" + (string.IsNullOrWhiteSpace(draftProfile.AlignmentModel) ? "não informado" : draftProfile.AlignmentModel) +
+                            "; CPU=" + (draftProfile.AlignmentCpuPercent?.ToString("F1") ?? "não medido") +
                             "% RAM RSS=" + (draftProfile.AlignmentRamMb?.ToString("F1") ?? "não medido") +
                             " MB duração=" + (draftProfile.AlignmentElapsedSeconds?.ToString("F1") ?? "não medida") + " s.");
                     }
