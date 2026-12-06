@@ -720,11 +720,14 @@ finally
 }
 
 var capturedAudioHash = "";
+var capturedArrangementFeatures = "";
 var snapshotVideoId = "snapshot-audio-" + Guid.NewGuid().ToString("N");
 var snapshotCoordinator = new AiPreparationCoordinator(1, (id, library) =>
 {
-    capturedAudioHash = library.SelectMany(folder => folder.Videos)
-        .FirstOrDefault(video => video.VideoId == snapshotVideoId)?.ArrangementHash ?? "";
+    var snapshotVideo = library.SelectMany(folder => folder.Videos)
+        .FirstOrDefault(video => video.VideoId == snapshotVideoId);
+    capturedAudioHash = snapshotVideo?.ArrangementHash ?? "";
+    capturedArrangementFeatures = snapshotVideo?.ArrangementFeatures ?? "";
     return Task.FromResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
 });
 await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
@@ -733,12 +736,19 @@ await snapshotCoordinator.PrepareLyricsAsync(snapshotVideoId, new[]
     {
         Videos = new List<LibraryVideo>
         {
-            new() { VideoId = snapshotVideoId, AudioContentHash = "sha256:persisted-audio-fingerprint", ArrangementHash = "chroma-v1:snapshot" }
+            new()
+            {
+                VideoId = snapshotVideoId,
+                AudioContentHash = "sha256:persisted-audio-fingerprint",
+                ArrangementHash = "chroma-v1:snapshot",
+                ArrangementFeatures = "chroma-features-v1:snapshot"
+            }
         }
     }
 });
-Check(capturedAudioHash == "chroma-v1:snapshot",
-    "coordinator: preserva fingerprint de áudio ao criar snapshot da biblioteca");
+Check(capturedAudioHash == "chroma-v1:snapshot" &&
+      capturedArrangementFeatures == "chroma-features-v1:snapshot",
+    "coordinator: preserva hash e features de arranjo ao criar snapshot da biblioteca");
 
 var fingerprintCacheProbe = Path.Combine(Path.GetTempPath(), "LyravoxenFingerprintCache-" + Guid.NewGuid().ToString("N") + ".wav");
 try
