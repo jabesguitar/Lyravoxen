@@ -1859,7 +1859,9 @@ try
           batchRunOutput.Contains("\"case_count\": 3", StringComparison.Ordinal) &&
           batchRunOutput.Contains("jonatasgrosman/wav2vec2-large-xlsr-53-portuguese", StringComparison.Ordinal) &&
           batchRunOutput.Contains("audio_sha256", StringComparison.Ordinal) &&
-          batchRunOutput.Contains("lyrics_sha256", StringComparison.Ordinal),
+          batchRunOutput.Contains("lyrics_sha256", StringComparison.Ordinal) &&
+          batchRunOutput.Contains("\"stable_word_sequence\": true", StringComparison.Ordinal) &&
+          batchRunOutput.Contains("\"median_ms\": 0.0", StringComparison.Ordinal),
           "WhisperX batch runner repeats a local case and records SHA-256/CSV outputs; " + batchRunError);
 
     var referenceCsv = Path.Combine(evaluationRoot, "reference.csv");
