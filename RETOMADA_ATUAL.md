@@ -110,3 +110,16 @@ Commit `90a927826a9df790265a814a376bd3c95395657b` corrige a variável no bloco q
 ## Run #1919 — confirmação terminal
 
 O registro provisório de que o instalador ainda estava em execução está superado. Run `47690435999` / #1919 está `completed / success`, incluindo build e upload do instalador. Artefatos: app `16005410631`, portable `16004816769`, installer `16004882335`. Ainda 92/100; sem gravações reais.
+
+## Lotes 36–40 — expansão da validação e preparação WhisperX (2026-12-06)
+
+- Avaliador `tools/whisperx-aligner/evaluate_alignment.py` ampliado para parear por `section_id + occurrence_id + layer`, isolando refrões repetidos e camadas vocais; grupos que só aparecem na previsão também são reportados como extras.
+- Métricas separadas para erro absoluto de início, fim e ponto médio, com mediana e P95; validação de recursos CPU/RAM/duração e identidades.
+- Adicionado `tools/whisperx-aligner/verify_model.py` para preparar/carregar alinhador `pt` em CPU e verificar modo offline.
+- Adicionado `tools/whisperx-aligner/prepare_whisperx_pt.ps1` com instalação opt-in de venv, PyTorch CPU e WhisperX, preparação explícita do modelo e verificação offline. O script não habilita o backend do app.
+- README de fixtures e protocolo atualizados com IDs de seção/ocorrência/camada.
+- Testes C# adicionados para refrão repetido e separação lead/backing, além de verificar cópia/CLI do helper de modelo.
+- CI #1950–#1957 falharam em commits intermediários por assertion antiga que esperava o campo `median_absolute_midpoint_error_ms`; schema novo usa `metrics.midpoint.median_absolute_error_ms`. Corrigido no commit `c775c675306ec2b6608397dc27c2e7b5a62f7ccc`.
+- CI #1961 / Run `47691882283` está validando o commit com assertion atualizada. Consultar resultado terminal antes de declarar camada verde.
+- Nenhum áudio real foi processado; não houve mudança de pontuação ponderada. Checklist permanece 92/100 até evidência com três gravações autorizadas e aceite físico.
+
