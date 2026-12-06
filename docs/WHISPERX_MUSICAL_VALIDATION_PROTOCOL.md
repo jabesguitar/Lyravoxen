@@ -94,3 +94,6 @@ A execução final deve usar a opção --require-identities do evaluate_alignmen
 ## Integridade do conjunto e contrato do worker — lote 59
 
 O runner de aceite deve rejeitar caminhos absolutos ou que escapem da pasta do manifesto, inclusive por resolução de symlinks. Os três casos precisam ter hashes SHA-256 de áudio distintos. Cada resposta do worker deve declarar protocolo v1, engine whisperx, language_code pt e o modelo português fixado; duração e intervalos devem ser finitos, positivos, ordenados e contidos na duração, com pelo menos duas palavras. Score opcional deve ficar em [0,1], e métricas de CPU/RAM/tempo devem ser finitas e não negativas. Tokens normalizados vazios não podem ser pareados na comparação de repetibilidade. Os testes usam worker fake para validar contrato; não substituem áudio real.
+
+
+Nota de integridade: a checagem SHA-256 do runner exclui cópias byte-a-byte idênticas, mas não é um detector de identidade musical; a mesma gravação reencodificada pode ter hash diferente. A independência musical dos três casos exige revisão humana e comprovação de autorização.
