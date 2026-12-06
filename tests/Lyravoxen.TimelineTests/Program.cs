@@ -79,6 +79,7 @@ Check(onlineLookupCalls == 1,
 
 var blockerTask = scheduler.PrepareLyricsAsync("blocker", noLibrary, AiPreparationPriority.Background);
 await schedulerStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+var blockerDuplicateTask = scheduler.PrepareLyricsAsync("blocker", noLibrary, AiPreparationPriority.CurrentPlayback);
 var lowPriorityTask = scheduler.PrepareLyricsAsync("low", noLibrary, AiPreparationPriority.Background);
 var requestPriorityTask = scheduler.PrepareLyricsAsync("request", noLibrary, AiPreparationPriority.Request);
 var nextPriorityTask = scheduler.PrepareLyricsAsync("next", noLibrary, AiPreparationPriority.NextTrack);
@@ -94,12 +95,14 @@ Check(scheduler.TryGetStatus("promoted", AiPreparationMode.Hybrid, out var promo
       !promotedRunning && promotedPriority == AiPreparationPriority.CurrentPlayback,
     "queued duplicate is promoted and exposes its new priority");
 releaseSchedulerBlock.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
-await Task.WhenAll(blockerTask, lowPriorityTask, requestPriorityTask, nextPriorityTask, currentPriorityTask, promotedTaskA, promotedTaskB)
+await Task.WhenAll(blockerTask, blockerDuplicateTask, lowPriorityTask, requestPriorityTask, nextPriorityTask, currentPriorityTask, promotedTaskA, promotedTaskB)
     .WaitAsync(TimeSpan.FromSeconds(5));
 Check(scheduledOrder.SequenceEqual(new[] { "current", "promoted", "next", "request", "low" }),
     "scheduler orders current track, promoted next track, next, requests and background work");
 Check(ReferenceEquals(await promotedTaskA, await promotedTaskB),
     "duplicate candidate joins the same in-flight preparation result");
+Check(ReferenceEquals(await blockerTask, await blockerDuplicateTask),
+    "duplicate candidate joins an already running preparation without launching a second worker job");
 
 var profileDirectory = Path.Combine(Path.GetTempPath(), "LyravoxenProfileTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(profileDirectory);
