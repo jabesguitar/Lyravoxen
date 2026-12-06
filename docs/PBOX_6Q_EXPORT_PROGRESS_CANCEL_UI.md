@@ -25,3 +25,8 @@ Android only, minSdk 23; stacked on PR #115. No main/Windows changes, no merge.
 ## Compile correction — 2026-12-06
 - Initial run `47652663934` failed during Kotlin compilation because inserting the new progress composable displaced the existing `@Composable` annotation from `PhoneBoxInternalFilesPanel`.
 - Restored the annotation explicitly in commit `b41a6a468bee0bd7a39303083bfdf5fc242fa358`. No runtime logic or assertions were removed. Fresh exact-head CI is required.
+
+
+## Progress rendering efficiency — 2026-12-06
+- Exporter reports bounded 32 KiB chunk progress; UI now throttles Compose state updates to at most one update per integer percentage point using AtomicInteger. This avoids scheduling thousands of UI coroutines for a 512 MiB file while preserving responsive progress and cancellation.
+- Code commit: `d1157781158098386525f26b228e1ab672586fec`. Exact-head CI pending.
