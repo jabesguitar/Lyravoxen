@@ -3875,3 +3875,41 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 2. Corrigir quaisquer chamadas de TLS API herdadas antes de executar runtime tests; base de mTLS deve ser sempre PR89 atual.
 3. Integrar paired TLS factory com UI de transferência/listener one-shot, exigindo peer confirmado, fingerprint verificado e consentimento explícito.
 4. Fechar sender→receiver E2E e SAF source staging; depois ligar o fluxo no browser PhoneBox interno e validar no emulador API23 e API35.
+
+
+
+## CHECKPOINT DE EXECUÇÃO — 06/12/2026 — PhoneBox mTLS/SAF/transfer UI e DeX
+
+### Gates verdes auditados nesta etapa
+- PR92 DeX taskbar: run `47601202753`, SHA de código validado `66efcfb3de576458af9902849f04e602bd0d76c3`; 237 unit +106 instrumented =343/343; APK 17.814.103 bytes; SHA-256 `91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56`. Teste de clique secundário/context menu passou.
+- PR89 PhoneBox AndroidKeyStore mTLS: run `47654921940`, head `8f61926d6c9f089625a46fafa5c3a83e17a4a7cd`; 302 unit +112 instrumented=414/414; APK 17.863.253 bytes; SHA-256 `513c8d2c9e47e7d9320e1c4f33d21b04c02a98c4ecf0a8a6b6e2f3e0b75b4e0a`. Root cause validado: AndroidKeyStore EC precisa autorizar `DIGEST_NONE` e `SHA256` para o caminho TLS; alias padrão v2, sem reescrever a chave v1 nem aceitar automaticamente fingerprint novo. Novo pareamento explícito é requerido para identidade rotacionada.
+- PR117 PhoneBox Lite browser/receive: run `47653759417`; 334 unit +114 instrumented=448/448; APK 17.945.988 bytes; SHA-256 `1f557e9e7b1f6e1a` (hash completo registrado no corpo da PR).
+- PR119 DeX owner-token/pointer/focus: run `47653422499`; 246 unit +110 instrumented=356/356; APK 17.830.481 bytes; SHA-256 `53ca3f7f` (hash completo registrado no corpo da PR).
+- PR120 PhoneBox export progress/cancel: run `47654367506`; 329 unit +117 instrumented=446/446; APK 17.945.994 bytes; SHA-256 `45ee7d4f` (hash completo registrado no corpo da PR).
+- PR124 API23 Android 6 compatibility: run `47657031168`; 302 unit +6 instrumented=308/308; zero failures/errors/skipped. Workflow de compatibilidade não produz APK; homologação física Moto G7/G9 Play continua pendente.
+- PR132 sender→mTLS receiver→SAF promotion→receipt: run `47658482239`; 427/427, zero failures/errors/skipped; APK 17.879.635 bytes; SHA-256 `08480dc7a83d94f779a1558b91728930786b2b99e77524d344d9a4d9c12097a5`.
+- PR135 SAF send coordinator: run `47660788581`, head `76403550b70f11c24993322193bc4ae0c0f42fe0`; 434/434, zero failures/errors/skipped; APK 17.879.625 bytes; SHA-256 `fc5d230942d4bf023e72c5a6d8b0c634406f6392ebbe2a46b18314a979ec14b4`.
+- PR137 trace-only: run `47660506006`; 414/414; APK 17.863.258 bytes; SHA-256 `db080cd3510051ae6015e977d576aae05841e14267b7b060c46c0a965412ead3`. Diagnóstico redundante após PR89 verde; manter draft e não promover para produção sem regressão futura.
+
+### Correções e integrações em validação
+- PR134 PBOX-6P base foi completada com `PhoneBoxPeerIdentityBundleCodec.kt`, `PhoneBoxPeerIdentityStore.kt`, seus testes, `PhoneBoxInternalStorageCatalog.kt` e quatro testes do catálogo. Head PR134 `732b728adfa040eaaef6e35736a2446217b7a988`.
+- PR136 full internal transfer: run anterior `47661009498` falhou na compilação AndroidTest por falta do catálogo interno no merge base. O catálogo e os testes foram restaurados no PR134; PR136 head `a10fe42e9d0d46878675e9b2d1887796290a79c6` acrescenta assertion de que arquivos `.partial` nunca aparecem no browser. Run atualizado `47662747466` IN_PROGRESS; aguardar compile, AndroidTest, XML e APK.
+- PR138 PBOX-6R transfer UI integrada: branch `feature/android-phonebox-pboxr-transfer-ui-integrated`, head `3ecc891253b9833882b152282b2622f55d861bf7`, draft PR138. Integra pairing PBOX1, envio SAF→cache→mTLS, listener one-shot em IPv4 privado, recebimento no diretório app-private PhoneBox Lite, hash/promoção e receipt positivo. Testes novos: sem peer confirmado os botões ficam desabilitados; abrir diálogo de recebimento não inicia listener até confirmação explícita. Run inicial `47662561453` falhou por import explícito interno de `Modifier.weight`; removido no commit acima. Run atualizado `47662855014` IN_PROGRESS; aguardar gates integrais.
+- PR135 antigo call site de servidor atualizado para a assinatura com fingerprint + DER; o novo gate está verde.
+
+### Segurança/limites preservados
+- Android-only; minSdk 23; não alterar `main`, não mesclar automaticamente, não alterar Windows/PC.
+- mTLS TLS 1.2/1.3, pin SHA-256, AndroidKeyStore, identidade cliente/servidor, consentimento explícito e fail-closed permanecem obrigatórios.
+- Transfer UI usa apenas IPv4 privado literal e peer previamente pareado; listener de uso único, timeout 60s, sem DNS/public IP/cleartext/trust-all/downgrade.
+- Envio lê SAF, cria cópia temporária privada limitada pelo espaço de cache com reserva de 64 MiB, nunca move/apaga original; receptor grava em `filesDir/phonebox`, limita a 512 MiB e mantém reserva de espaço, valida tamanho/SHA-256, promove e só então envia receipt positivo.
+- CI de emulador não substitui QA físico Wi-Fi/Ethernet, OEM AndroidKeyStore, SAF provider, HDMI/USB-C, áudio, teclado/mouse e dispositivos alvo.
+
+### Métrica oficial
+- Global permanece **62,25%**. Nenhum percentual adicional foi creditado por PRs, branches, commits, CI ou APKs sem peso funcional pré-registrado no ledger e gates de aceitação correspondentes. Diferença para meta solicitada de 90%: **27,75 p.p.**
+- Não arredondar nem converter testes/documentação em percentual. Mapear entregas ao roadmap ponderado somente após aceite e gates completos.
+
+### Próximas ações
+1. Acompanhar run `47662747466` (PR136) e auditar XML/APK se verde; se falhar, corrigir a causa sem retirar asserções.
+2. Acompanhar run `47662855014` (PR138); corrigir compile/instrumentation com mudanças pequenas e revalidar até APK + XML + SHA.
+3. Auditar o fluxo real em dois dispositivos na mesma rede privada, incluindo recepção, receipt, cancelamento, arquivo grande, espaço insuficiente, peer não pareado e fingerprint errado.
+4. Atualizar os registros GitHub após cada gate, mantendo branches/PRs draft e sem merge automático.
