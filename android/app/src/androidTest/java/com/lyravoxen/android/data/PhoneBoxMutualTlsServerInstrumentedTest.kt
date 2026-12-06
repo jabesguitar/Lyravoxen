@@ -82,9 +82,12 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 clientIdentity.certificate.encoded,
                 clientIdentity.certificate.subjectX500Principal.name
             )
+            pairedFingerprints = listOf(serverBundle.fingerprint, clientBundle.fingerprint)
             assertTrue(peerStore.save(serverBundle, userConfirmed = true))
             assertTrue(peerStore.save(clientBundle, userConfirmed = true))
-            pairedFingerprints = listOf(serverBundle.fingerprint, clientBundle.fingerprint)
+            val persistedPins = peerStore.list().map { it.fingerprint }.toSet()
+            assertTrue("Confirmed server identity must be persisted", serverBundle.fingerprint in persistedPins)
+            assertTrue("Confirmed client identity must be persisted", clientBundle.fingerprint in persistedPins)
             val confirmedServerPeer = peerStore.find(serverIdentity.fingerprint)
                 ?: error("Confirmed server peer identity was not found")
             val confirmedClientPeer = peerStore.find(clientIdentity.fingerprint)
@@ -155,7 +158,6 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 clientFailure.addSuppressed(IllegalStateException("PhoneBox TLS trace: ${diagnostics.joinToString()}"))
                 throw clientFailure
             }
-            assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertTrue("Internal receive must negotiate TLS 1.2 or TLS 1.3: ${serverSession.protocol}",
                 serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
             assertEquals(confirmedClientPeer.fingerprint, serverSession.peerFingerprint)
