@@ -1544,3 +1544,11 @@ Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação execut
 ### CI #345 + InputManager — 04/12/2026
 
 #345 run 47359239111 SUCCESS, SHA de código 4470d19: 104/104 unitários, 28/28 instrumentados, zero falhas/erros/ignorados. APK artifact 15853871504, ZIP 16.770.566 bytes; APK extraído 17.469.631 bytes, SHA-256 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63. Reports artifact 15853871508, ZIP 120.887 bytes, SHA-256 262877c4883d823c54c44cb08846ac9306931da164abc2bac4cce4d66a286c7f. Commit 6bb3164 adiciona monitor InputManager e 3 testes de policy; commit 2d3f470 remove guard API26 incorreto para SOURCE_TOUCHPAD (API9), preservando guard API29 para isExternal. CI #346 cancelada antes de terminar por novo push; #347 queued. Não contar #346 como falha.
+
+## Checkpoint de continuidade — 06/12/2026
+- PR92 DeX taskbar: run 47601202753 SUCCESS, 343/343; APK SHA-256 91d2272ea46aac405a733cc0b13d9acb26ce2dba86715295190464c39f040d56.
+- PhoneBox: PR103 432/432; PR104 435/435; PR105 436/436; PR108 435/435, todos com APK auditado e sem merge automático.
+- mTLS ainda bloqueado. PR101 raw AndroidKeyStore TLS1.2/1.3 falha; PR106 server-auth-only também falha; PR107 empty issuer hint não resolve. PR109/110 tinham erros de compilação do teste corrigidos em commits f223cb7b6f7da1be5a022ad81d7f1fa945685bf2 e 37b1e5d997a009e21cf954b08699ccd31cd99056; runs exatas 47610788179 e 47610792522 em andamento.
+- Próximo gate: verificar esses dois runs e determinar se PKCS12 software identity funciona com Conscrypt antes de alterar o código de produção. Não remover pinning, mTLS, TLS1.2/1.3 ou fail-closed.
+- Global oficial 62,25%; sem crédito percentual automático por esses PRs, pois não há peso funcional pré-registrado para os itens no ledger.
+- Preservar Android-only, minSdk23, branch feature/android-foundation como fonte documental, não tocar main/Windows, não fazer merge automático, manter PRs draft e atualizar memória/roadmap/build/queue após cada gate.
