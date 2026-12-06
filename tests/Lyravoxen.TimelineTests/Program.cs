@@ -1570,6 +1570,33 @@ try
         await badProcess.WaitForExitAsync();
         Check(badProcess.ExitCode == 2, "WhisperX evaluator rejects invalid tolerance " + badTolerance);
     }
+    foreach (var malformedPayload in new[]
+    {
+        "{ \"reference\": [null], \"predicted\": [] }",
+        "[]",
+        "{ \"reference\": [{ \"word\": \"amém\", \"start\": \"not-a-number\", \"end\": 1.0 }], \"predicted\": [] }"
+    })
+    {
+        var malformedFixture = Path.Combine(evaluationRoot, "malformed-" + Guid.NewGuid().ToString("N") + ".json");
+        await File.WriteAllTextAsync(malformedFixture, malformedPayload);
+        var malformedStart = new ProcessStartInfo
+        {
+            FileName = "python",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        malformedStart.ArgumentList.Add(evaluatorScript);
+        malformedStart.ArgumentList.Add(malformedFixture);
+        using var malformedProcess = Process.Start(malformedStart);
+        if (malformedProcess is null)
+            throw new InvalidOperationException("Não foi possível iniciar o teste de JSON malformado.");
+        await malformedProcess.WaitForExitAsync();
+        Check(malformedProcess.ExitCode == 2,
+            "WhisperX evaluator rejects malformed JSON structure");
+    }
+
 }
 finally
 {
