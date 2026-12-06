@@ -5,9 +5,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
+import java.net.ConnectException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -16,6 +18,7 @@ import java.security.KeyStore
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class PhoneBoxMutualTlsServerInstrumentedTest {
@@ -356,6 +359,156 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             executor.shutdownNow()
             clearTestIdentities()
             root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun pairedPeerSafSendCoordinatorDeliversOverRealMtlsIntoPhoneBoxInternalBrowser() {
+        clearTestIdentities()
+        val diagnostics = CopyOnWriteArrayList<String>()
+        val executor = Executors.newSingleThreadExecutor()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val peerStore = PhoneBoxPeerIdentityStore(context)
+        val internalRoot = File(context.filesDir, "phonebox-e2e-${UUID.randomUUID()}")
+        val sourceCache = File(context.cacheDir, "phonebox-send-e2e-${UUID.randomUUID()}")
+        var server: PhoneBoxMutualTlsServer? = null
+        var pairedFingerprints: List<String> = emptyList()
+        try {
+            val identityProvider = PhoneBoxAndroidKeyStoreIdentityProvider { event -> diagnostics += event }
+            val serverIdentity = identityProvider.loadOrCreateIdentity(serverAlias)
+            val clientIdentity = identityProvider.loadOrCreateIdentity(clientAlias)
+            val serverBundle = PhoneBoxPeerIdentityBundle(
+                serverIdentity.fingerprint,
+                serverIdentity.certificate.encoded,
+                serverIdentity.certificate.subjectX500Principal.name
+            )
+            val clientBundle = PhoneBoxPeerIdentityBundle(
+                clientIdentity.fingerprint,
+                clientIdentity.certificate.encoded,
+                clientIdentity.certificate.subjectX500Principal.name
+            )
+            pairedFingerprints = listOf(serverBundle.fingerprint, clientBundle.fingerprint)
+            assertTrue(peerStore.save(serverBundle, userConfirmed = true))
+            assertTrue(peerStore.save(clientBundle, userConfirmed = true))
+
+            val pairedTlsFactory = PhoneBoxPairedPeerTlsFactory(identityProvider, peerStore)
+            val serverInstance = pairedTlsFactory.createOneShotServer(
+                serverAlias,
+                clientBundle.fingerprint,
+                acceptTimeoutMs = 15_000,
+                handshakeTimeoutMs = 10_000,
+                transferReadTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
+            )
+            server = serverInstance
+            val host = privateIpv4()
+            val address = InetAddress.getByName(host)
+            val probe = ServerSocket(0, 1, address)
+            val port = probe.localPort
+            probe.close()
+            val endpoint = PhoneBoxPeerEndpoint(host, port)
+
+            val receiverFuture = executor.submit<PhoneBoxStagingOutcome> {
+                val authenticatedPeer = serverInstance.acceptOne(
+                    endpoint,
+                    expectedClientFingerprint = clientBundle.fingerprint,
+                    userConsented = true
+                )
+                PhoneBoxTransferReceiver(
+                    PhoneBoxInternalStagingExporter(
+                        internalRoot,
+                        quotaBytesProvider = { Long.MAX_VALUE }
+                    )
+                ).receiveFromPeer(
+                    authenticatedPeer,
+                    destinationTreeUri = PhoneBoxTransferDestination.INTERNAL_URI,
+                    maxBytes = 4096,
+                    expectedPeerFingerprint = clientBundle.fingerprint,
+                    userConsented = true
+                )
+            }
+
+            val productionConnector = pairedTlsFactory.createClientConnector(
+                clientAlias,
+                serverBundle.fingerprint,
+                connectTimeoutMs = 5_000,
+                readTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
+            )
+            val retryingConnector = object : PhoneBoxPeerConnector {
+                override fun connect(
+                    endpoint: PhoneBoxPeerEndpoint,
+                    expectedPeerFingerprint: String?,
+                    userConsented: Boolean
+                ): PhoneBoxAuthenticatedPeerSession {
+                    val deadline = System.currentTimeMillis() + 5_000L
+                    var lastError: ConnectException? = null
+                    while (System.currentTimeMillis() < deadline) {
+                        try {
+                            return productionConnector.connect(endpoint, expectedPeerFingerprint, userConsented)
+                        } catch (error: ConnectException) {
+                            lastError = error
+                            Thread.sleep(100)
+                        }
+                    }
+                    throw lastError ?: IllegalStateException("PhoneBox internal listener did not become ready")
+                }
+            }
+
+            class TrackingInput(bytes: ByteArray) : ByteArrayInputStream(bytes) {
+                var closed = false
+                override fun close() {
+                    closed = true
+                    super.close()
+                }
+            }
+            val payload = "Real PhoneBox SAF source through paired mTLS into internal storage".toByteArray()
+            val input = TrackingInput(payload)
+            val phases = mutableListOf<PhoneBoxTransferSendPhase>()
+            val sendOutcome = PhoneBoxTransferSendCoordinator(
+                PhoneBoxTransferSourceStager(sourceCache, bufferSize = 7),
+                PhoneBoxTransferSender(retryingConnector, bufferSize = 9)
+            ).sendFromSaf(
+                source = input,
+                endpoint = endpoint,
+                expectedPeerFingerprint = serverBundle.fingerprint,
+                userConsented = true,
+                displayName = "phonebox-e2e.bin",
+                mimeType = "application/octet-stream",
+                maxBytes = 4096,
+                onProgress = { phases += it.phase }
+            )
+
+            assertTrue("Sender must report Delivered only after the receiver's matching positive receipt: $sendOutcome; $diagnostics",
+                sendOutcome is PhoneBoxTransferSendOutcome.Delivered)
+            assertTrue("The original SAF InputStream must be closed after staging", input.closed)
+            assertEquals(
+                listOf(PhoneBoxTransferSendPhase.STAGING, PhoneBoxTransferSendPhase.SENDING),
+                phases.distinct()
+            )
+
+            val receiveOutcome = receiverFuture.get(15, TimeUnit.SECONDS)
+            assertTrue("Internal receiver must promote the verified payload: $receiveOutcome", receiveOutcome is PhoneBoxStagingOutcome.Promoted)
+            val catalog = PhoneBoxInternalStorageCatalog(internalRoot)
+            val stored = catalog.list().single()
+            assertEquals("phonebox-e2e.bin", stored.name)
+            assertEquals(payload.size.toLong(), stored.sizeBytes)
+            assertArrayEquals(payload, catalog.resolveManagedFile(stored.name)!!.readBytes())
+            assertTrue("No hidden partial transfer may appear in the internal browser",
+                catalog.list().none { it.name.endsWith(".partial", ignoreCase = true) })
+            assertTrue("Private source staging cache must be empty after send",
+                sourceCache.listFiles().orEmpty().isEmpty())
+        } finally {
+            runCatching { server?.stop() }
+            executor.shutdownNow()
+            pairedFingerprints.forEach { fingerprint ->
+                runCatching { peerStore.remove(fingerprint, userConfirmed = true) }
+            }
+            clearTestIdentities()
+            internalRoot.listFiles().orEmpty().forEach { runCatching { it.delete() } }
+            runCatching { internalRoot.delete() }
+            sourceCache.listFiles().orEmpty().forEach { runCatching { it.delete() } }
+            runCatching { sourceCache.delete() }
         }
     }
 
