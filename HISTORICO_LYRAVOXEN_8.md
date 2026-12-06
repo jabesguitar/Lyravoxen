@@ -489,3 +489,9 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Avaliador calcula drift assinado ms/min global e por seção/ocorrência/camada.
 - CI #2107 `47694372578` passou Build/Test cue timeline, incluindo batch fake de 3 casos/2 repetições.
 - Drift aguarda CI posterior; não há gravação real, total 92/100.
+
+## Correção CI #2110–#2128 — grupo previsto sem referência
+- Drift por grupo gerou KeyError para grupo backing-only; default agora fornece listas vazias e métricas null.
+- Fix commit `801853ab059d848566e6ed19fc91817964143f27`.
+- Run #2128 / `47694615848` iniciado para confirmar.
+- Nenhum áudio real; 92/100.
