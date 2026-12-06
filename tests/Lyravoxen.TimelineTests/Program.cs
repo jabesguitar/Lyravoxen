@@ -166,6 +166,25 @@ finally
     if (Directory.Exists(profileDirectory)) Directory.Delete(profileDirectory, recursive: true);
 }
 
+var wordProjection = WordCueProjectionAdapter.ToPhraseCues(new[]
+{
+    new WordCue { StartSeconds = 1.00, EndSeconds = 1.20, Text = "A" },
+    new WordCue { StartSeconds = 1.25, EndSeconds = 1.50, Text = "vida" },
+    new WordCue { StartSeconds = 1.55, EndSeconds = 1.70, Text = "em" },
+    new WordCue { StartSeconds = 1.75, EndSeconds = 1.88, Text = "Cristo" },
+    new WordCue { StartSeconds = 1.90, EndSeconds = 2.00, Text = "é" },
+    new WordCue { StartSeconds = 2.10, EndSeconds = 2.30, Text = "nova." },
+    new WordCue { StartSeconds = 4.00, EndSeconds = 4.25, Text = "Santo" },
+    new WordCue { StartSeconds = 4.30, EndSeconds = 4.42, Text = "é" },
+    new WordCue { StartSeconds = 4.50, EndSeconds = 4.80, Text = "Deus." },
+    new WordCue { StartSeconds = double.NaN, EndSeconds = 5.0, Text = "inválida" }
+}, maxWordsPerCue: 3, maxGapSeconds: 1.1);
+Check(wordProjection.Count == 3 &&
+      wordProjection.Select(cue => cue.Text).SequenceEqual(new[] { "A vida em", "Cristo é nova.", "Santo é Deus." }),
+    "word-level profile cues convert to legacy projection phrases without inventing timestamps");
+Check(Math.Abs(wordProjection[0].Seconds - 1.0) < 1e-9 &&
+      Math.Abs(wordProjection[2].Seconds - 4.0) < 1e-9,
+    "legacy phrase cues start at the first actual word timestamp");
 var normalized = CueTimeline.Normalize(new[]
 {
     new LyricCue { Seconds = 12, Text = "segunda" },
