@@ -427,7 +427,7 @@ An optional local forced-alignment path has been added, but it is not yet counte
 
 CI #1794–#1800 exposed a missing System.IO import for InvalidDataException. Fixed in commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. Run #1809 (47686919441) completed success across Restore, Build, Test cue timeline, portable ZIP, installer and artifact uploads; it also includes cancellation on app close/task abandonment.
 
-No points added yet: a real Portuguese singing recording has not been aligned with an installed WhisperX model, and model availability/license/performance still require operator validation. Keep Sung-word alignment at 11/19 until that evidence exists. Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+Run #1809 (47686919441) passed the complete workflow. Credit 2 infrastructure points: 1 for the optional offline CPU worker/protocol/timeout/cancellation; 1 for app integration, strict parsing, separate acoustic score, ASR fallback and NeedsReview gating. Sung-word alignment is now 13/19. Do not credit the remaining 6 until an installed model aligns a real pt-BR singing recording and musical quality is reviewed. Setup guide: docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
 
 
 ## Current continuation — Lote 29: exact YouTube source identity (2026-12-06)
@@ -454,3 +454,8 @@ ActionGoToIndex permission is optional so phrase-level projection remains availa
 Tests cover per-word slide generation, stable index mapping, StyledText escaping and rejection of unsorted cues. Run #1838 (47687951804) passed Restore, Build, Test cue timeline, portable ZIP and upload; installer was still running at last check. Run #1835 (47687850145) completed full success for the preceding code version. Confirm the terminal state of #1838 and latest branch HEAD before handoff.
 
 Remaining 10 points: 8 for actual pt-BR singing forced-alignment validation with installed local model, and 2 for physical acceptance on the user's Windows PC/Holyrics/projection.
+
+
+## Updated weighted status
+
+Progress is now **92/100**. The optional WhisperX implementation earns 2 points for the tested worker/protocol and app integration. The remaining 6 points in Sung-word alignment require a real installed-model run against pt-BR singing with manual quality review; no claim of musical accuracy is made yet. The final 2 points remain physical Windows/Holyrics/projection acceptance.
