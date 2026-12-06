@@ -97,13 +97,20 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             assertThrows(IllegalArgumentException::class.java) {
                 pairedTlsFactory.createClientSocketFactory(clientAlias, "0".repeat(64))
             }
-            val serverFactory = pairedTlsFactory.createServerSocketFactory(
+            val serverInstance = pairedTlsFactory.createOneShotServer(
                 serverAlias,
-                confirmedClientPeer.fingerprint
+                confirmedClientPeer.fingerprint,
+                acceptTimeoutMs = 15_000,
+                handshakeTimeoutMs = 10_000,
+                transferReadTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
             )
-            val clientFactory = pairedTlsFactory.createClientSocketFactory(
+            val connector = pairedTlsFactory.createClientConnector(
                 clientAlias,
-                confirmedServerPeer.fingerprint
+                confirmedServerPeer.fingerprint,
+                connectTimeoutMs = 5_000,
+                readTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
             )
 
             val host = privateIpv4()
@@ -113,24 +120,11 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             probe.close()
             val endpoint = PhoneBoxPeerEndpoint(host, port)
 
-            val serverInstance = PhoneBoxMutualTlsServer(
-                socketFactory = serverFactory,
-                acceptTimeoutMs = 15_000,
-                handshakeTimeoutMs = 10_000,
-                transferReadTimeoutMs = 15_000,
-                diagnostics = { event -> diagnostics += event }
-            )
             server = serverInstance
             val future = executor.submit<PhoneBoxServerPeerSession> {
                 serverInstance.acceptOne(endpoint, confirmedClientPeer.fingerprint, userConsented = true)
             }
 
-            val connector = PhoneBoxMutualTlsConnector(
-                AndroidPhoneBoxTlsSocketFactory(clientFactory),
-                connectTimeoutMs = 5_000,
-                readTimeoutMs = 15_000,
-                diagnostics = { event -> diagnostics += event }
-            )
             var clientConnection: PhoneBoxMutualTlsConnection? = null
             var lastConnectError: java.net.ConnectException? = null
             val connectDeadline = System.currentTimeMillis() + 5_000L
