@@ -553,8 +553,15 @@ internal fun DesktopWorkspace(
     var showInstalledApps by remember { mutableStateOf(false) }
     var showStartMenu by remember { mutableStateOf(false) }
     var appSearch by remember { mutableStateOf("") }
-    var taskbarState by remember(snapshot.section) {
+    var taskbarState by remember {
         mutableStateOf(DesktopTaskbarPolicy.initialState(snapshot.section))
+    }
+    androidx.compose.runtime.SideEffect {
+        if (DesktopShellPolicy.resolve(snapshot.section) != null &&
+            taskbarState.activeSection != snapshot.section
+        ) {
+            taskbarState = DesktopTaskbarPolicy.initialState(snapshot.section, taskbarState.expanded)
+        }
     }
     val activeTaskbarSection = taskbarState.activeSection
     val selectTaskbarSection: (String) -> Unit = { target ->
@@ -563,13 +570,6 @@ internal fun DesktopWorkspace(
             showInstalledApps = false
             showStartMenu = false
             onSection(target)
-        }
-    }
-    androidx.compose.runtime.LaunchedEffect(snapshot.section) {
-        if (DesktopShellPolicy.resolve(snapshot.section) != null &&
-            taskbarState.activeSection != snapshot.section
-        ) {
-            taskbarState = DesktopTaskbarPolicy.initialState(snapshot.section, taskbarState.expanded)
         }
     }
     var showBibleVersionMenu by remember { mutableStateOf(false) }
