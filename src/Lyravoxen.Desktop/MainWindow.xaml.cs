@@ -1507,11 +1507,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var sampleWords = string.Join(" ", draft.Words.Take(20).Select(word => word.Text));
+            var sampleWords = string.Join(Environment.NewLine,
+                draft.Words.Take(12).Select(word => $"{word.StartSeconds:F2}s — {word.Text}"));
             var confirmation = System.Windows.MessageBox.Show(
                 $"Rascunho de sincronização encontrado.\\n\\n" +
                 $"Palavras: {draft.Words.Count}\\nConfiança: {draft.Confidence:P0}\\n" +
-                $"Amostra: {sampleWords}\\n\\n" +
+                $"Amostra dos primeiros 12 tempos:\\n{sampleWords}\\n\\n" +
                 "Confirme somente se a letra e os tempos estiverem corretos. Aprovará este perfil para reutilização automática neste áudio exato.",
                 "Revisar sincronização antes de validar",
                 MessageBoxButton.YesNo, MessageBoxImage.Question);
