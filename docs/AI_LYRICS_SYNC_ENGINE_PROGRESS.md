@@ -688,3 +688,8 @@ Português brasileiro (`pt-BR`) é o idioma prioritário para descoberta e sele�
 Roadmap futuro registrado em `AI_LYRICS_SYNC_ENGINE_HANDOFF.md`: independência do Holyrics/Rolyrics; catálogo bíblico modular com validação de licenças; Utilitários (imagens, vídeos, slides e sorteios); Temas independentes para letras/Bíblia/sorteio com fundos estáticos e animados; importação/exportação celular-PC; acervo próprio de letras e pesquisa prévia de bibliotecas/repositórios open source. Nada disso é declarado implementado nesta frente atual.
 
 Após correção do limite de retenção: build #1738 ainda falhou na asserção; correção publicada em `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`. Aguardar CI antes de marcar a regressão como resolvida.
+
+
+## CI #1739 — resultado parcial verificado (2026-12-06)
+
+Run `47684066288` / commit corretivo `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`: Restore, Windows Build, Test cue timeline e Package portable ZIP passaram. Upload Windows build e upload ZIP também concluíram. Inno Setup instalou; Build Windows installer continuava em execução no último polling. Não há confirmação de conclusão/artefato do instalador neste registro. Checklist segue **87%**.
