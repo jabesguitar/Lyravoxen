@@ -61,14 +61,18 @@ class PhoneBoxTransferSenderTest {
         val payload = "PhoneBox sender payload".toByteArray()
         val session = FakeSession(fingerprint, "TLSv1.3", ByteArrayInputStream(receipt("tx_sender_1", true)))
         val connector = FakeConnector(session)
+        val sourceFile = source(payload)
+        val originalSourceBytes = sourceFile.readBytes()
         val progress = mutableListOf<Pair<Long, Long>>()
         val outcome = PhoneBoxTransferSender(connector, bufferSize = 5).send(
-            endpoint, fingerprint, true, manifest(payload), source(payload), 4096,
+            endpoint, fingerprint, true, manifest(payload), sourceFile, 4096,
             onProgress = { sent, total -> progress += sent to total }
         )
         assertEquals(PhoneBoxTransferSendOutcome.Delivered(payload.size.toLong(), "TLSv1.3"), outcome)
         assertTrue(session.closed)
         assertEquals(payload.size.toLong(), progress.last().first)
+        assertArrayEquals("PhoneBox sender must never mutate the caller-owned source file", originalSourceBytes, sourceFile.readBytes())
+        sourceFile.delete()
         val wire = ByteArrayInputStream(session.output.toByteArray())
         assertEquals(manifest(payload), PhoneBoxTransferManifestCodec.decode(wire, 4096))
         assertArrayEquals(payload, wire.readBytes())
