@@ -16,10 +16,16 @@ public static class WordCueProjectionAdapter
         if (!double.IsFinite(maxGapSeconds) || maxGapSeconds < 0)
             throw new ArgumentOutOfRangeException(nameof(maxGapSeconds));
 
-        var ordered = (words ?? Array.Empty<WordCue>())
-            .Where(word => word is not null && word.IsValid)
-            .OrderBy(word => word.StartSeconds)
-            .ToList();
+        var source = (words ?? Array.Empty<WordCue>()).ToList();
+        if (source.Any(word => word is null || !word.IsValid))
+            return new List<LyricCue>();
+
+        var ordered = source.OrderBy(word => word.StartSeconds).ToList();
+        for (var i = 1; i < ordered.Count; i++)
+        {
+            if (ordered[i].StartSeconds < ordered[i - 1].EndSeconds - 0.08)
+                return new List<LyricCue>();
+        }
 
         var result = new List<LyricCue>();
         var current = new List<WordCue>();

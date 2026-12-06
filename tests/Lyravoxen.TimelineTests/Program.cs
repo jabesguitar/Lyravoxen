@@ -14,6 +14,25 @@ Check(!new WordCue { StartSeconds = 2.0, EndSeconds = 1.0, Text = "Aleluia" }.Is
     "word cue: rejeita fim anterior ao início");
 Check(new WordCue { StartSeconds = 1.0, EndSeconds = 1.25, Text = "Aleluia" }.IsValid,
     "word cue: aceita intervalo temporal positivo");
+var orderedWordTimeline = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.4, Text = "Santo" },
+    new WordCue { StartSeconds = 0.38, EndSeconds = 0.8, Text = "Senhor" }
+};
+var overlappingWordTimeline = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.6, Text = "Santo" },
+    new WordCue { StartSeconds = 0.35, EndSeconds = 0.8, Text = "Senhor" }
+};
+Check(WordCueTimelineValidator.IsValid(orderedWordTimeline),
+    "word timeline: aceita pequena sobreposição de até 80 ms");
+Check(!WordCueTimelineValidator.IsValid(overlappingWordTimeline),
+    "word timeline: rejeita sobreposição temporal excessiva");
+Check(WordCueProjectionAdapter.ToPhraseCues(overlappingWordTimeline).Count == 0,
+    "projeção: não transforma linha do tempo com sobreposição excessiva em frases");
+Check(WordCueProjectionAdapter.ToPhraseCues(new[]
+    { new WordCue { StartSeconds = 1.0, EndSeconds = 1.0, Text = "Inválida" } }).Count == 0,
+    "projeção: não descarta silenciosamente palavra inválida");
 
 using var strongMatchDocument = JsonDocument.Parse("""
 [
