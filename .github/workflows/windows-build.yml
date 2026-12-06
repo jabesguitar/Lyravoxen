@@ -15,6 +15,16 @@ jobs:
       - name: Generate application icon
         shell: pwsh
         run: ./tools/New-AppIcon.ps1
+      - name: Validate bundled WhisperX PowerShell setup
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path tools/whisperx-aligner/prepare_whisperx_pt.ps1), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            throw "PowerShell setup script has syntax errors."
+          }
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -23,6 +33,17 @@ jobs:
         run: dotnet restore src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj
       - name: Build
         run: dotnet publish src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows-x64
+      - name: Verify packaged WhisperX setup assets
+        shell: pwsh
+        run: |
+          $required = @(
+            "artifacts/windows-x64/ai/whisperx-aligner/align.py",
+            "artifacts/windows-x64/ai/whisperx-aligner/prepare_whisperx_pt.ps1",
+            "artifacts/windows-x64/ai/whisperx-aligner/verify_model.py"
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) { throw "Missing packaged AI setup asset: $path" }
+          }
       - name: Test cue timeline
         run: dotnet run --project tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj -c Release
       - name: Package portable ZIP
