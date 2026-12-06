@@ -50,7 +50,10 @@ public static class WhisperXSetupService
                 var python = Path.Combine(root, "whisperx-env", "Scripts", "python.exe");
                 var model = Path.Combine(root, "WhisperXModels");
                 var manifest = Path.Combine(root, "whisperx-pt-environment.json");
-                return File.Exists(python) && Directory.Exists(model) && File.Exists(manifest);
+                var ffmpegPathFile = Path.Combine(root, "ffmpeg.path");
+                var ffmpeg = File.Exists(ffmpegPathFile) ? File.ReadAllText(ffmpegPathFile).Trim() : "";
+                return File.Exists(python) && Directory.Exists(model) && File.Exists(manifest) &&
+                    !string.IsNullOrWhiteSpace(ffmpeg) && File.Exists(ffmpeg);
             }
             catch { return false; }
         }
