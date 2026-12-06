@@ -15,7 +15,7 @@ internal static class AiPreparationModeStore
         {
             if (!File.Exists(FilePath)) return AiPreparationMode.Hybrid;
             var value = JsonSerializer.Deserialize<string>(File.ReadAllText(FilePath));
-            return Enum.TryParse<AiPreparationMode>(value, ignoreCase: true, out var mode)
+            return Enum.TryParse<AiPreparationMode>(value, ignoreCase: true, out var mode) && Enum.IsDefined(mode)
                 ? mode
                 : AiPreparationMode.Hybrid;
         }
