@@ -1,0 +1,150 @@
+package com.lyravoxen.android.data
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.security.KeyStore
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+@RunWith(AndroidJUnit4::class)
+class PhoneBoxMutualTlsServerInstrumentedTest {
+    private val serverAlias = "test.phonebox.server.e2e"
+    private val clientAlias = "test.phonebox.client.e2e"
+
+    private class FakeProvider : PhoneBoxDocumentProvider {
+        val bytes = ByteArrayOutputStream()
+        var stagingName: String? = null
+        var promotedName: String? = null
+
+        override fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String {
+            stagingName = displayName
+            return "content://provider/document/$displayName"
+        }
+        override fun openOutputStream(documentUri: String): OutputStream = bytes
+        override fun renameDocument(documentUri: String, newDisplayName: String): String? {
+            promotedName = newDisplayName
+            return "content://provider/document/$newDisplayName"
+        }
+    }
+
+    private fun privateIpv4(): String {
+        val addresses = NetworkInterface.getNetworkInterfaces().toList()
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<Inet4Address>()
+        return addresses.firstOrNull { address ->
+            !address.isLoopbackAddress &&
+                PhoneBoxPeerEndpointPolicy.validate(PhoneBoxPeerEndpoint(address.hostAddress ?: "", 45678)) == null
+        }?.hostAddress ?: error("No private IPv4 interface is available for the mTLS emulator test")
+    }
+
+    private fun clearTestIdentities() {
+        KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+            if (containsAlias(serverAlias)) deleteEntry(serverAlias)
+            if (containsAlias(clientAlias)) deleteEntry(clientAlias)
+        }
+    }
+
+    @Test fun optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive() {
+        clearTestIdentities()
+        val executor = Executors.newSingleThreadExecutor()
+        var server: PhoneBoxMutualTlsServer? = null
+        var client: PhoneBoxMutualTlsConnection? = null
+        try {
+            val provider = PhoneBoxAndroidKeyStoreIdentityProvider()
+            val serverIdentity = provider.loadOrCreateIdentity(serverAlias)
+            val clientIdentity = provider.loadOrCreateIdentity(clientAlias)
+            val serverFactory = provider.createPinnedServerSocketFactory(serverAlias, clientIdentity.fingerprint)
+            val clientFactory = provider.createPinnedSocketFactory(clientAlias, serverIdentity.fingerprint)
+
+            val host = privateIpv4()
+            val address = InetAddress.getByName(host)
+            val probe = ServerSocket(0, 1, address)
+            val port = probe.localPort
+            probe.close()
+            val endpoint = PhoneBoxPeerEndpoint(host, port)
+
+            server = PhoneBoxMutualTlsServer(
+                socketFactory = serverFactory,
+                acceptTimeoutMs = 15_000,
+                handshakeTimeoutMs = 10_000,
+                transferReadTimeoutMs = 15_000
+            )
+            val accepting = server
+            val future = executor.submit<PhoneBoxServerPeerSession> {
+                accepting.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
+            }
+
+            Thread.sleep(250)
+            client = PhoneBoxMutualTlsConnector(
+                AndroidPhoneBoxTlsSocketFactory(clientFactory),
+                connectTimeoutMs = 5_000,
+                readTimeoutMs = 15_000
+            ).connect(endpoint, serverIdentity.fingerprint, userConsented = true)
+
+            val serverSession = future.get(15, TimeUnit.SECONDS)
+            assertEquals("TLSv1.2", serverSession.protocol.takeIf { it == "TLSv1.2" } ?: serverSession.protocol)
+            assertEquals(clientIdentity.fingerprint, serverSession.peerFingerprint)
+            assertEquals(serverIdentity.fingerprint, client.peerFingerprint)
+
+            val payload = "PhoneBox mTLS end-to-end transfer".toByteArray()
+            val manifest = PhoneBoxTransferManifest(
+                transferId = "tx_mtls_e2e",
+                fileName = "mTLS-received.bin",
+                mimeType = "application/octet-stream",
+                expectedBytes = payload.size.toLong(),
+                expectedSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(payload).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            )
+            val wire = ByteArrayOutputStream()
+            PhoneBoxTransferManifestCodec.encode(manifest, wire)
+            wire.write(payload)
+            client.output.write(wire.toByteArray())
+            client.output.flush()
+
+            val providerDocuments = FakeProvider()
+            val outcome = PhoneBoxTransferReceiver(PhoneBoxSafStagingExporter(providerDocuments))
+                .receiveFromPeer(
+                    serverSession,
+                    destinationTreeUri = "content://com.example.documents/tree/primary%3ADownload",
+                    maxBytes = 4096,
+                    expectedPeerFingerprint = clientIdentity.fingerprint,
+                    userConsented = true
+                )
+            assertTrue(outcome is PhoneBoxStagingOutcome.Promoted)
+            assertArrayEquals(payload, providerDocuments.bytes.toByteArray())
+            assertEquals("mTLS-received.bin", providerDocuments.promotedName)
+            assertTrue(providerDocuments.stagingName!!.endsWith(".partial"))
+        } finally {
+            runCatching { client?.close() }
+            runCatching { server?.stop() }
+            executor.shutdownNow()
+            clearTestIdentities()
+        }
+    }
+
+    @Test fun listenerRequiresConsentBeforeCreatingAnyServerSocket() {
+        val server = PhoneBoxMutualTlsServer(
+            socketFactory = PhoneBoxAndroidKeyStoreIdentityProvider().createPinnedServerSocketFactory(
+                PhoneBoxAndroidKeyStoreIdentityProvider.DEFAULT_ALIAS,
+                "a".repeat(64)
+            )
+        )
+        try {
+            server.acceptOne(PhoneBoxPeerEndpoint("192.168.1.20", 45678), "a".repeat(64), userConsented = false)
+            fail("Expected explicit consent requirement")
+        } catch (_: IllegalStateException) {
+            assertTrue(true)
+        } finally {
+            server.stop()
+        }
+    }
+}
