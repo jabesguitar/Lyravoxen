@@ -1638,6 +1638,34 @@ try
           repeatedOutput.Contains("\"median_absolute_error_ms\": 100.0", StringComparison.Ordinal),
           "WhisperX evaluator keeps repeated chorus occurrences isolated; " + repeatedError);
 
+
+    var modelVerifier = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "verify_model.py");
+    var setupScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "prepare_whisperx_pt.ps1");
+    Check(File.Exists(modelVerifier), "WhisperX Portuguese model verifier is copied to test output");
+    Check(File.Exists(setupScript), "WhisperX Windows setup script is copied to test output");
+    var helpStart = new ProcessStartInfo
+    {
+        FileName = "python",
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        CreateNoWindow = true
+    };
+    helpStart.ArgumentList.Add(modelVerifier);
+    helpStart.ArgumentList.Add("--help");
+    using var helpProcess = Process.Start(helpStart);
+    if (helpProcess is null)
+        throw new InvalidOperationException("Não foi possível iniciar o verificador do modelo WhisperX.");
+    var helpOutputTask = helpProcess.StandardOutput.ReadToEndAsync();
+    var helpErrorTask = helpProcess.StandardError.ReadToEndAsync();
+    await helpProcess.WaitForExitAsync();
+    var helpOutput = await helpOutputTask;
+    var helpError = await helpErrorTask;
+    Check(helpProcess.ExitCode == 0 &&
+          helpOutput.Contains("--offline", StringComparison.Ordinal) &&
+          helpOutput.Contains("--model-dir", StringComparison.Ordinal),
+          "WhisperX model verifier CLI exposes offline and model-directory options; " + helpError);
+
 }
 finally
 {
