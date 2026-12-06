@@ -3963,3 +3963,16 @@ PR36 #602 (322/322), PR45 #592 (318/318), PR48 #593 (343/343), PR49 #594 (314/31
 - Reports artifact id 15963960700; ZIP SHA-256 961f61ba4093a99f9b573bfba0ef6a56bc2093a56207b14b6781facc71e63526.
 - Manifest/build config inspected: minSdk=23, targetSdk=35; usesCleartextTraffic=true remains globally present and unchanged. This gate does not approve mTLS or PhoneBox transport.
 - PR69 still draft/open/unmerged. No physical Wi-Fi/TV test claimed. HTTP remains plaintext; only private IPv4 binding + bearer header/fragment token + bounded request handling were validated by CI.
+
+
+## PBOX-6C-C end-to-end gate #674 — current receiver HEAD
+
+- Run #674 / run_id 47593286021 / HEAD SHA 0705fc47a33bd2e336b81ed23f44fdd43436247a — SUCCESS.
+- Unit XML: 230 tests, 0 failures, 0 errors, 0 skipped.
+- Connected Android instrumentation XML: 114 tests, 0 failures, 0 errors, 0 skipped. Includes WebDesktopReceiverInstrumentedTest.stateEndpointRequiresBearerTokenAndServesAuthorizedSnapshot: unauthenticated /state returns 401 and exact Bearer token returns 200 with snapshot content.
+- Combined: 344/344, failures=0, errors=0, skipped=0.
+- APK artifact id 15963454167; extracted app-debug.apk size 17,830,488 bytes; SHA-256 e71768ab7071fab399be804fbe419f937e034baf0ac15023f6bfd3c72e4cf7ed.
+- APK ZIP artifact SHA-256 0ea9bfb2c38e248d71a75e1e3f702deb713fdd00233d7b08e27a0831ea16baca.
+- Reports artifact id 15963359693; ZIP SHA-256 a341d7d42b9bfd15a8d22a54ecbda3aab7db03bd68bae550a662ff9761ab40f5.
+- Manifest/build config remains minSdk 23 / targetSdk 35. usesCleartextTraffic=true remains unchanged globally. HTTP is still plaintext and the receiver is not PhoneBox mTLS.
+- PR69 remains draft/open/unmerged. No physical TV/Wi-Fi validation claimed.
