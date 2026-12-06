@@ -237,6 +237,30 @@ internal static class LyricsPreviewService
         }
     }
 
+    /// <summary>
+    /// Name-based lookup that obeys the selected preparation mode. Hybrid checks the local library first;
+    /// Offline never invokes the online delegate; Online intentionally bypasses local matches.
+    /// </summary>
+    internal static async Task<LyricsPreview> SearchByNamesAsync(
+        string track,
+        string artist,
+        IEnumerable<LibraryFolder> library,
+        AiPreparationMode mode,
+        Func<string, string, Task<LyricsPreview>>? onlineLookup = null)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        var snapshot = library.ToArray();
+        if (mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
+        {
+            var local = SearchLocalByNames(track, artist, snapshot);
+            if (local.Availability == LyricsAvailability.Library || mode == AiPreparationMode.Offline)
+                return local;
+        }
+
+        var lookup = onlineLookup ?? SearchByNamesAsync;
+        return await lookup(track, artist).ConfigureAwait(false);
+    }
+
     /// <summary>Consulta o catálogo (lrclib) em paralelo, uma consulta de texto livre (q=) por termo.</summary>
     private static Task<List<JsonElement>> SearchCatalogAsync(IEnumerable<string> terms) =>
         SearchCatalogQueriesAsync(terms.Select(term => "q=" + Uri.EscapeDataString(term)));
