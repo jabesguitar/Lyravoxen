@@ -2958,15 +2958,25 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
         com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog.appPrivateRoot(context.filesDir)
     }
     val catalog = remember(root) { com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog(root) }
+    val locationStore = remember(context) { com.lyravoxen.android.data.PhoneBoxLocationStore(context) }
+    val externalExporter = remember(context, catalog) {
+        com.lyravoxen.android.data.PhoneBoxExternalFileExporter(
+            catalog,
+            com.lyravoxen.android.data.PhoneBoxSafStagingExporter(
+                com.lyravoxen.android.data.AndroidSafPhoneBoxDocumentProvider(context.contentResolver)
+            )
+        )
+    }
     var files by remember { mutableStateOf<List<com.lyravoxen.android.data.PhoneBoxInternalStoredFile>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var renameTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
     var deleteTarget by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxInternalStoredFile?>(null) }
     var renameValue by rememberSaveable { mutableStateOf("") }
+    var exportingName by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
-        if (loading) return
+        if (loading || exportingName != null) return
         scope.launch {
             loading = true
             try {
@@ -2990,7 +3000,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
             fontSize = 12.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { refresh() }, enabled = !loading) {
+            Button(onClick = { refresh() }, enabled = !loading && exportingName == null) {
                 Text(if (loading) "Atualizando…" else "Atualizar arquivos")
             }
             Text(files.size.toString() + " arquivo(s)", color = Muted, fontSize = 10.sp)
@@ -3012,7 +3022,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
+                    TextButton(enabled = exportingName == null, onClick = {
                         try {
                             val intent = com.lyravoxen.android.data.PhoneBoxInternalFileAccess
                                 .createOpenIntent(context, catalog, file.name)
@@ -3040,17 +3050,75 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                     }) { Text("Compartilhar") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
+                    TextButton(
+                        enabled = exportingName == null,
+                        onClick = {
+                            val destinationTree = locationStore.selectedTreeUriString(requireWrite = true)
+                            if (destinationTree.isNullOrBlank()) {
+                                status = "Selecione primeiro uma pasta SD/USB no painel de armazenamento externo."
+                            } else {
+                                scope.launch {
+                                    exportingName = file.name
+                                    status = ""
+                                    try {
+                                        val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+                                        val outcome = withContext(Dispatchers.IO) {
+                                            externalExporter.exportManagedFile(
+                                                file.name,
+                                                destinationTree,
+                                                isCancelled = { exportJob?.isActive == false }
+                                            )
+                                        }
+                                        status = when (outcome) {
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Promoted ->
+                                                "Exportação concluída. O original interno foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.RenameUnavailable ->
+                                                "O destino não permite finalizar a cópia com segurança; o arquivo parcial permanece com nome temporário."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.IntegrityRejected ->
+                                                "A cópia externa não passou na verificação SHA-256; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.WriteFailed ->
+                                                "Falha ao gravar no destino externo; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Incomplete ->
+                                                "A cópia externa ficou incompleta; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.ProtocolRejected ->
+                                                "O destino rejeitou a operação de exportação."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Cancelled ->
+                                                "Exportação cancelada; o original foi preservado."
+                                            is com.lyravoxen.android.data.PhoneBoxStagingOutcome.PeerRejected ->
+                                                when (outcome.reason) {
+                                                    "FILE_EXCEEDS_PHONEBOX_LITE_EXPORT_LIMIT" -> "Arquivo excede o limite de exportação do PhoneBox Lite (512 MiB)."
+                                                    "SOURCE_NOT_MANAGED" -> "Arquivo não pertence ao armazenamento interno gerenciado."
+                                                    "DESTINATION_NOT_AUTHORIZED" -> "Destino externo não autorizado."
+                                                    else -> "Não foi possível exportar: " + outcome.reason
+                                                }
+                                        }
+                                        files = withContext(Dispatchers.IO) { catalog.list() }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        status = "Falha na exportação: " + (failure.message ?: "erro desconhecido")
+                                    } finally {
+                                        exportingName = null
+                                    }
+                                }
+                            }
+                        }
+                    ) { Text(if (exportingName == file.name) "Exportando…" else "Exportar SD/USB") }
+                    TextButton(enabled = exportingName == null, onClick = {
                         renameTarget = file
                         renameValue = file.name
                     }) { Text("Renomear") }
-                    TextButton(onClick = { deleteTarget = file }) { Text("Excluir") }
+                    TextButton(enabled = exportingName == null, onClick = { deleteTarget = file }) { Text("Excluir") }
                 }
             }
         }
-        if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+        if (status.isNotBlank()) Text(
+            status,
+            color = if (status.startsWith("Exportação concluída")) Cyan else MaterialTheme.colorScheme.error,
+            fontSize = 10.sp
+        )
         Text(
-            "Renomear e excluir atuam somente em cópias privadas administradas pelo PhoneBox. Arquivos originais e destinos SAF externos não são alterados.",
+            "Exportar SD/USB copia para a pasta SAF selecionada, verifica SHA-256 e mantém o original interno. Renomear e excluir atuam somente nas cópias privadas do PhoneBox.",
             color = Muted,
             fontSize = 10.sp
         )
