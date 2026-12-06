@@ -465,3 +465,9 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 - Global Android permanece último percentual aprovado 62,25%. DeX segue NÃO CLASSIFICADO até matriz de 100 pontos ser aprovada. Não atribuir % a documentação, número de PR ou testes.
 - Meta do usuário é >=90% preparado até meia-noite BRT; isso não permite declarar 90% funcional sem métricas aprovadas.
 - Próximo: verificar #612/#616, inspecionar logs/XML e APK; depois PR61 CI; integrar focus callback sem regressão; abrir lote Multi-display 4A após inspecionar ExternalDesktopController lifecycle; PhoneBox mantém gate seguro.
+## DEX-SHELL-3B-A gate #634 — correção de assertion
+- Run #634 / 47590002378 validou merge ref com HEAD PR61 anterior 37050e6b146fceb7edb41deebe059221ef9d6753. Kotlin compile SUCCESS; unit tests 225/226 com uma falha; instrumentação e APK skipped.
+- Falha exata: DesktopShellPolicyTest.recreationDropsTransientFocusAndMenuAndRejectsRemovedWorkspace, expected Bíblia but was Ao vivo (line 82). XML artifact 15962347190; unit suite 226 tests total, 1 failure, zero errors/skips.
+- Commit corretivo b0659a5dcc3ba24926dc5c82bc165e8e7d10b94f preserva assertion e determina fallback pela primeira workspace disponível na ordem oficial do registry.
+- A consulta Actions listou #633, #634, ambos disparados antes do commit corretivo. Nenhum novo run apareceu até o checkpoint; esperar/forçar nova validação via push de correção na branch sem alterar workflow/main. PR61 continua draft, sem merge, sem APK aprovado.
+- Gate #634 não deu crédito de conclusão para PR61. Não omitir nem converter falha em skip.
