@@ -815,3 +815,10 @@ Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOM
 - Teste local sintético da lógica de pareamento: PASS (2 correspondências, 1 omissão, 0 extras; mediana de erro de ponto médio 70 ms). É teste de cálculo sintético, não validação acústica/musical.
 - Observação: o avaliador por LCS sequencial não desambigua ocorrências idênticas de refrão; o protocolo exige section_id/occurrence_id em registro auxiliar e revisão manual. Resultado sem evidência recebe NÃO TESTADO.
 - Nenhuma gravação real ou modelo foi executado nesta sessão. Não há CPU/RAM/duração ou erro musical real medidos. A pontuação continua 92/100; os 6 pontos de avaliação musical e 2 pontos de aceite físico permanecem pendentes.
+
+
+## Lote 32 — endurecimento do avaliador (2026-12-06)
+
+- `evaluate_alignment.py` agora valida itens de palavra como objetos, timestamps numéricos, `resources` como objeto e tolerância finita/não negativa.
+- Nenhuma mudança na checklist ponderada; o lote é qualidade da ferramenta e não acrescenta pontos funcionais.
+- O smoke test de cálculo permanece sintético. A execução real do script e CI após este commit ainda precisam de confirmação.
