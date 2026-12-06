@@ -30,3 +30,10 @@ PR #113 is draft. Exact-head CI, XML and APK are pending. No production code or 
 - This is a test-APK resource merge conflict, not a TLS test failure. No instrumented result was produced and no APK was generated.
 - Follow-up commit bfb5d2af295c6ac96e190994b0c395083b29f72a adds packaging excludes for duplicate LICENSE/NOTICE metadata. BouncyCastle remains androidTestImplementation only; no production runtime dependency is added.
 - Await exact-head rerun before interpreting certificate replacement or TLS behavior.
+
+
+## AndroidKeyStore authorization profile matrix — 2026-12-06
+- Test-only file: PhoneBoxAndroidKeyStoreAuthorizationProfileTlsControlInstrumentedTest.kt.
+- Six server-auth-only controls compare sign-only vs sign+verify key purposes and SHA-256-only vs SHA-256+SHA-512 digest authorizations across TLS 1.2 and TLS 1.3.
+- All variants use the same loopback SSLServerSocket/SSLSocket harness, default AndroidKeyStore KeyManagerFactory, pinned SHA-256 trust manager, and non-exportable P-256 AndroidKeyStore private key. No client certificate request is made, so the experiment isolates server identity presentation/signing.
+- No production key generation, TLS policy, pinning, mutual-auth or trust behavior changes. Await exact-head Android CI before interpreting the matrix.
