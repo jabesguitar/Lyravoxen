@@ -188,3 +188,10 @@ This batch automates and deduplicates **lyrics discovery/precheck**, not the com
 - This is a single latest-activity indicator, not yet independent per-request progress cards or a multi-stage forced-alignment progress bar.
 
 Commit: `46b1118345177238c1b26bdf244b5794d4fecfdc` — status display; `f6f4935a02307aef967123aff55e8c0fa2e97a79` — status updates from entry points.
+
+
+### Live workspace status strip
+
+Added `LiveAiPreparationStatusText` immediately below the YouTube/control toolbar. When Ao Vivo starts a background lyrics lookup, the operator sees the activity on the live workspace itself; when the result returns, it displays the lookup outcome only if that video is still the current player item. This avoids a late result from a previous track overwriting the current live status. The AI Studio also retains the latest activity from Ao Vivo, Próxima música, and Pedidos.
+
+Commits: `faa3e2eec0d90fcdfa46a74deda33d603689a0e7` (live status label); `3a87460caa9e61655bb33ab137774ddbc532efb6` (status updates and current-video guard).
