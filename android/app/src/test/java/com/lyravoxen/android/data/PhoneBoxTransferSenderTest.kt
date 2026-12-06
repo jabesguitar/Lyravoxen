@@ -80,12 +80,16 @@ class PhoneBoxTransferSenderTest {
 
     @Test fun reportsReceiverRejectionInsteadOfClaimingDelivery() {
         val payload = "rejected".toByteArray()
+        val sourceFile = source(payload)
+        val originalSourceBytes = sourceFile.readBytes()
         val session = FakeSession(fingerprint, "TLSv1.2", ByteArrayInputStream(receipt("tx_sender_1", false, "INTEGRITY_REJECTED")))
         val outcome = PhoneBoxTransferSender(FakeConnector(session)).send(
-            endpoint, fingerprint, true, manifest(payload), source(payload), 4096
+            endpoint, fingerprint, true, manifest(payload), sourceFile, 4096
         )
         assertEquals(PhoneBoxTransferSendOutcome.Rejected("INTEGRITY_REJECTED"), outcome)
         assertTrue(session.closed)
+        assertArrayEquals("Rejected transfer must leave caller-owned source untouched", originalSourceBytes, sourceFile.readBytes())
+        sourceFile.delete()
     }
 
     @Test fun refusesOversizedAndWrongLengthSourceBeforeConnecting() {
