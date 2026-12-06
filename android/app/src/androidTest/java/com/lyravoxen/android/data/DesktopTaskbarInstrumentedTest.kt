@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.pressKey
@@ -132,33 +132,45 @@ class DesktopTaskbarInstrumentedTest {
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { rightClick() }
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { click(button = MouseButton.Secondary) }
         compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
 
     @Test
-    fun clearingWorkspaceRailFocusPublishesFocusLoss() {
-        var focused = false
+    fun movingFocusToAnotherWorkspacePublishesFocusLossForPreviousItem() {
+        var firstFocused = false
+        var secondFocused = false
         compose.setContent {
             MaterialTheme {
-                DesktopRailItem(
-                    glyph = "♫",
-                    label = "Foco",
-                    selected = false,
-                    accent = androidx.compose.ui.graphics.Color.Cyan,
-                    primary = androidx.compose.ui.graphics.Color.White,
-                    muted = androidx.compose.ui.graphics.Color.Gray,
-                    onFocusChanged = { focused = it }
-                ) {}
+                androidx.compose.foundation.layout.Column {
+                    DesktopRailItem(
+                        glyph = "♫", label = "Foco", selected = false,
+                        accent = androidx.compose.ui.graphics.Color.Cyan,
+                        primary = androidx.compose.ui.graphics.Color.White,
+                        muted = androidx.compose.ui.graphics.Color.Gray,
+                        onFocusChanged = { firstFocused = it }
+                    ) {}
+                    DesktopRailItem(
+                        glyph = "▦", label = "Outro", selected = false,
+                        accent = androidx.compose.ui.graphics.Color.Cyan,
+                        primary = androidx.compose.ui.graphics.Color.White,
+                        muted = androidx.compose.ui.graphics.Color.Gray,
+                        onFocusChanged = { secondFocused = it }
+                    ) {}
+                }
             }
         }
 
-        val rail = compose.onNodeWithTag("desktop-rail-Foco")
-        rail.performSemanticsAction(SemanticsActions.RequestFocus)
-        compose.runOnIdle { assertTrue(focused) }
-        rail.performSemanticsAction(SemanticsActions.ClearFocus)
-        compose.runOnIdle { assertTrue(!focused) }
+        compose.onNodeWithTag("desktop-rail-Foco")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle { assertTrue(firstFocused) }
+        compose.onNodeWithTag("desktop-rail-Outro")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle {
+            assertTrue(!firstFocused)
+            assertTrue(secondFocused)
+        }
     }
 
 
