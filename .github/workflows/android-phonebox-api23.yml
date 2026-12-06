@@ -62,6 +62,9 @@ jobs:
         working-directory: android
         run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon --max-workers=2
 
+      - name: Enable Android Emulator TCG fallback for API 23
+        run: echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+
       - name: Run PhoneBox identity and mTLS E2E on Android 6 / API 23
         uses: reactivecircus/android-emulator-runner@v2
         with:
