@@ -943,3 +943,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Artefatos: app x64 ID `16004858215` (75.761.780 bytes, SHA256 `5c44b0eba3fa54d620674e186fa24db7bdbc7b6b816c6460b79a6e898d13333e`); ZIP ID `16004703680` (75.796.841 bytes, SHA256 `bb4f36ce9a1cfa4b0d6e9cb68f85056ea9e64ff730f0a66c8b1d47c3958792e5`); instalador ID `16005222717` (53.287.705 bytes, SHA256 `609ae72b2999d427e2ff409f709a95f8bd143abe232171a399c101b9b9ea8402`).
 - O run #1988 valida o commit de telemetria persistente; alterações subsequentes de docs e conversor CSV continuam a exigir CI próprio.
 - Sem gravações musicais reais; checklist permanece 92/100.
+
+## CI #2000 — regressão de recursos e build Windows completo
+
+- Run `47692490019`, SHA `b5f7ddf9dfabc07473658b50370b2707057718e4`: completed/success, incluindo build, Test cue timeline, ZIP e instalador.
+- Testes incluem rejeição de métricas de recursos inválidas no avaliador (RAM negativa), além de persistência de recursos no perfil.
+- Artefatos: app x64 ID `16005364522`, ZIP ID `16005617799`, installer ID `16005961159`. Hashes SHA256: app `94d86e1f6ce1c7c52293809d720345ad2ed834ea4dc1286f1c69178b656a75e7`; ZIP `79296e8886b30c593d38028e9a8ee621d0ab26bbc1d8f679654ae36b178b0672`; installer `f0fc2fb7b7daca56e9542ac7826c6cfcb29887b9b7bdb54bdf645ef65293e60d`.
+- CI #2004 / Run `47692604985`, SHA `1a1d6cfd66d1090a27eef53f493ce8caecc1a415`: Build e Test cue timeline passaram, incluindo conversão CSV -> JSON -> avaliador com refrão repetido e camada backing. ZIP e uploads passaram; Inno Setup estava em execução na última leitura.
+- CI #2012 / Run `47692711113` valida ajuste do script PowerShell que limpa flags offline herdadas somente durante preparação explícita do modelo pt; aguardar resultado.
+- Nenhum áudio real processado. Checklist permanece 92/100.
