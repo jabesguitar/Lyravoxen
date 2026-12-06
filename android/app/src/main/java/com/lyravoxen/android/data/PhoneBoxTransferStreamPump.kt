@@ -48,7 +48,7 @@ internal class PhoneBoxTransferStreamPump(
  * always closed after the receipt attempt.
  */
 internal class PhoneBoxTransferReceiver(
-    private val exporter: PhoneBoxSafStagingExporter,
+    private val exporter: PhoneBoxTransferStagingExporter,
     private val pump: PhoneBoxTransferStreamPump = PhoneBoxTransferStreamPump()
 ) {
     fun receiveFromPeer(
