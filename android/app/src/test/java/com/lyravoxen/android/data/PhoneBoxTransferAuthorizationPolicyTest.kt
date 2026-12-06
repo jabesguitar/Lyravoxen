@@ -55,6 +55,18 @@ class PhoneBoxTransferAuthorizationPolicyTest {
         )
     }
 
+    @Test fun rejectsEmptyPeerCertificateBeforeFingerprintComparison() {
+        val result = PhoneBoxTransferAuthorizationPolicy.authorize(
+            validRequest,
+            PhoneBoxTransferPeerEvidence("TLSv1.3", true, byteArrayOf(), PhoneBoxTlsPolicy.sha256Fingerprint(byteArrayOf())),
+            true
+        )
+        assertEquals(
+            PhoneBoxTransferRejection.PEER_CERTIFICATE_REQUIRED,
+            (result as PhoneBoxTransferAuthorizationResult.Rejected).reason
+        )
+    }
+
     @Test fun rejectsMissingOrMismatchedPeerFingerprint() {
         for (expected in listOf(null, "0".repeat(64), "not-a-fingerprint")) {
             val result = PhoneBoxTransferAuthorizationPolicy.authorize(
