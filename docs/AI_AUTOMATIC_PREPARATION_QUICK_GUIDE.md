@@ -1,0 +1,72 @@
+# Lyravoxen — Guia rápido de preparação automática de músicas
+
+Status: fluxo-alvo aprovado; automação compartilhada ainda em implementação.
+Branch: feature/ai-lyrics-sync-engine
+Escopo: Windows Desktop. Não alterar Android/APK nem main.
+
+## Objetivo
+
+O operador não deve precisar abrir o assistente IA, pesquisar artista/título, escolher um resultado e carregar manualmente a música para sincronizar. A preparação deve acompanhar as ações normais do aplicativo e acontecer em segundo plano.
+
+## Fluxo do operador
+
+### Ao Vivo
+1. Cole o link no campo atual.
+2. Clique em Carregar YouTube.
+3. O player começa a carregar sem esperar a IA.
+4. A preparação roda em paralelo: identifica a gravação, procura perfil salvo, procura letra e prepara sincronismo.
+5. Se já existir perfil validado para aquela gravação, ele é reaproveitado.
+6. Se a análise não terminar a tempo, toque normalmente; a análise continua em segundo plano.
+
+### Próxima música
+1. Cole ou abra o link no fluxo já existente.
+2. Clique em Preparar.
+3. A música atual continua tocando enquanto a próxima é analisada.
+4. Ao clicar em Tocar próxima, o aplicativo reaproveita o que já foi preparado.
+
+### Pedidos
+1. A solicitação chega pelo formulário, serviço online ou importação permitida.
+2. O aplicativo adiciona o pedido à lista e inicia a preparação automaticamente.
+3. O cartão informa a etapa e o resultado.
+4. Preparar como próxima aumenta a prioridade e reutiliza a análise em andamento/concluída.
+
+### Biblioteca, Histórico, Fila e Controle remoto
+Esses caminhos devem consultar o mesmo perfil e enviar a faixa ao mesmo coordenador. Não podem criar análises duplicadas ao promover a fila ou avançar automaticamente.
+
+## Estados visíveis sugeridos
+
+- Recebida
+- Identificando música
+- Procurando letra
+- Sincronizando
+- Salvando sincronização
+- Pronta
+- Precisa conferir
+- Não foi possível preparar (a reprodução continua disponível)
+
+## Regras para eventos ao vivo
+
+- A IA nunca bloqueia o player, a projeção ou o Holyrics.
+- O trabalho da música atual e da próxima tem prioridade sobre análises da biblioteca.
+- A mesma música/versão não é analisada duas vezes em paralelo.
+- Uma gravação diferente recebe perfil separado.
+- Uma sincronização validada ou corrigida manualmente não é substituída por resultado inferior.
+- Modo Offline não faz chamadas de rede.
+- Fontes online e modelos opcionais obedecem licenças e consentimento.
+- Não extrair áudio de streams do YouTube por métodos não suportados.
+
+## Assistente IA separado
+
+O botão IA é uma ferramenta opcional de pesquisa e produtividade. Não é necessário para preparar música. A automação acontece no fluxo normal do Ao Vivo, Próxima música, Pedidos, Biblioteca e Fila.
+
+## Bíblia com IA — proposta
+
+O assistente bíblico poderá encontrar passagens por tema/referência, mostrar referências cruzadas, preparar esboços de estudo e sequências de leitura, resumir capítulos e montar uma sequência de versículos para projeção. Deve sempre mostrar a versão bíblica usada, separar citação literal de explicação gerada, respeitar licenças do Holyrics e funcionar offline quando o texto e o índice estiverem instalados. Nenhuma dessas ações deve substituir os controles atuais nem ser apresentada como já implementada.
+
+## Estado técnico conhecido
+
+A branch já contém modelos de palavra, perfil de sincronização, fingerprint, armazenamento JSON atômico, painel compacto de pesquisa e aba Assistente IA. Ainda falta implementar e integrar o coordenador automático compartilhado e o alinhador word-level de letras cantadas. A pesquisa offline atual filtra a biblioteca local; a pesquisa online atual abre resultados Google no WebView2. Nenhuma build real foi validada no ambiente desta etapa.
+
+## Próxima etapa
+
+Implementar o coordenador idempotente, ligar primeiro Ao Vivo e Próxima música, depois Pedidos e os demais caminhos, e validar que a reprodução nunca espera pela IA.
