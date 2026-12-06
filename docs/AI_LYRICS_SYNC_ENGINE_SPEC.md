@@ -300,3 +300,15 @@ Synthetic tests verify transposed C→F / G→C progressions match, reversed F�
 ## Word timeline integrity
 
 A WordCue must have strictly positive duration. Before a draft can be validated or a profile applied, the timeline must be ordered and material overlaps must not exceed 80 ms. A small overlap is tolerated for ASR token boundaries. Invalid words are preserved during profile loading and cause a fail-closed rejection rather than being silently dropped. This is a structural timing check, not forced alignment or acoustic confidence.
+
+
+## Forced-alignment backend evaluation — 2026-12-06
+
+Candidate research only; no dependency selected:
+- WhisperX: phoneme-level forced alignment via dynamic programming; candidate optional backend, but Python/PyTorch/model download and Windows CPU packaging must be validated.
+- ELYSY: MIT reference workflow using Demucs vocal separation + WhisperX + lyric matching + manual tap refinement; inspect maturity and Portuguese quality before reuse.
+- Ax-Easy Lyricist Sync Desktop: singing-oriented pipeline using Demucs, MMS_FA, vocal activity and Whisper timing cross-checks; audit licensing/model terms and pt-BR support.
+- Lyrics-to-Audio-Alignment: HMM + structural segmentation research reference; legacy prerequisites make it unsuitable as a direct dependency without modernization.
+- Xingyu Lyrics Aligner: local-first CTC worker reference; current focus appears CJK, so do not assume pt-BR quality.
+
+Any implementation must be an optional isolated backend with a versioned JSON contract, cancellation, timeouts, CPU/RAM limits, model consent/integrity verification, offline behavior, and fail-closed fallback to NeedsReview. Validate on licensed Brazilian Portuguese singing samples, repeated choruses, ad-libs, instrumental tracks and tempo/structure edits. Never award completion points for research or an unvalidated prototype.
