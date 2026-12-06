@@ -4066,3 +4066,10 @@ Lote B Save/Import tem plano de testes revisado, mas precisa autorização expl�
 ## PR117 PhoneBox internal receive/browser — execução em curso
 - PR draft #117, branch feature/android-phonebox-pbox6o-browser-integration, head 2e9f76bdfd669b6f8f7b4317d2e3f2e2c850d437.
 - Run #47618311457: Android main/Kotlin/resources/unit stage SUCCESS; secondary-display instrumentation IN_PROGRESS. Testes de receiver interno e visibilidade no PhoneBoxInternalStorageCatalog incluídos; aguardar XML/APK.
+
+
+## NOVO LOTE DeX — 06/12/2026 — PR118 owner-token guard sobre Shell 3D
+- PR draft #118: https://github.com/jabesguitar/Lyravoxen/pull/118; branch feature/android-dex-multi4a-session-token-shell3d; base PR92 Shell 3D.
+- Portou do PR63 o ExternalDesktopSessionStore com métodos token-aware, ExternalDesktopActivity com token monotônico exclusivo por instância e testes ampliados de session store/display policy. Stale onDestroy/frame callbacks só afetam sessão quando display ID e owner token coincidem.
+- Preserva ExternalDesktopController/taskbar mais novos da PR92; não sobrescreve o shell. PR63 permanece preservada, PR118 é stack atual para validar integração.
+- Head 0a429371d239b084cbb3d07d275ce96b42098916; run #47619153821 IN_PROGRESS na última consulta. Aguardar compile/unit/instrumentação/APK.
