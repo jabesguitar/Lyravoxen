@@ -705,3 +705,19 @@ Run `47684066288` / commit corretivo `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`:
 - Inno Setup: instalação, compilação do instalador e upload concluídos.
 - Percentual ponderado permanece **87/100**, pois este lote corrigiu regressão e recuperou a validação/empacotamento; não implementou novo item de capacidade da checklist.
 - Próxima etapa: avançar nos pontos funcionais restantes com os testes protegendo o estado estável. O aceite físico do PC/projeção ainda requer validação do usuário.
+
+
+## Lote 25 — avaliação técnica para forced alignment musical (2026-12-06)
+
+Pesquisa de referências open source para os pontos restantes do alinhamento:
+- WhisperX (`m-bain/whisperX`, BSD-2-Clause conforme documentação/repositório): alinhamento fonético por dynamic programming e timestamps de palavras. Bom candidato de backend opcional; requer runtime Python/PyTorch/modelos, tem custo de instalação/armazenamento e precisa ser medido em CPU Windows antes de adoção. Não resolve sozinho as repetições/estrutura de canto; exige segmentação e validação.
+- ELYSY (`gabrielxcom/elysy`, MIT): aplicação de referência que combina separação vocal Demucs, WhisperX, correspondência da letra e refinamento manual/tap. O repositório declara suporte a português, mas a atividade e maturidade aparentes são pequenas (5 commits e 11 stars no resultado consultado); usar como estudo de fluxo e não como dependência central sem auditoria e teste.
+- Ax-Easy Lyricist Sync Desktop: fluxo relevante para canto: Demucs → detecção/reconhecimento de linhas → alinhamento MMS_FA → verificação por atividade vocal e timestamps Whisper. Precisa auditar licença, modelos, suporte a pt-BR e compatibilidade de empacotamento antes de reutilizar.
+- Lyrics-to-Audio-Alignment (Rupak Vignesh): pesquisa de alinhamento de voz cantada monofônica por segmentação estrutural + HMM, mas depende de ferramentas/modelos antigos; referência acadêmica, não integração direta.
+- Xingyu Lyrics Aligner: referência local-first para alinhamento de letra confiável com WhisperX CTC e worker CPU, mas a descrição é orientada a CJK; não assumir qualidade pt-BR.
+
+Decisão provisória: não substituir o WordCueAligner nem afirmar forced alignment real com base nesses projetos. Próxima implementação deve criar um backend opcional e isolado, contrato JSON versionado, execução cancelável e timeout, gestão de modelo sob consentimento, limite de memória/CPU, fallback ao fluxo atual NeedsReview e validação temporal fail-closed. Prototipar com amostras pt-BR autorizadas e instrumental/vocal antes de conceder pontos. Nenhum modelo grande deve ser obrigatório no instalador base.
+
+Fontes consultadas: https://github.com/m-bain/whisperX ; https://github.com/gabrielxcom/elysy ; https://github.com/Ax-Easy/Ax-Easy-Lyricist-Sync-Desktop ; https://github.com/rupakvignesh/Lyrics-to-Audio-Alignment ; https://github.com/wangjiqing/xingyu-lyrics-aligner .
+
+Progresso permanece **87/100**: esta etapa é pesquisa/arquitetura, não capacidade entregue ou CI validada.
