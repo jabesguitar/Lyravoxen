@@ -575,3 +575,6 @@ Run `47694689019` / SHA `dea3099d...`: Build/Test passaram com batch de 3 casos/
 
 ## CI #2135 — SUCCESS completo
 Run `47694689019` / SHA `dea3099dcb647e3dcd579c1709fc42747c8b048b`: todas as etapas Windows passaram. Artefatos app `16006786222`, ZIP `16007190349`, instalador `16007245199`; hashes no progresso/checklist. Testes usam worker fake e fixtures sintéticas, não canto real. 92/100.
+
+## Dependência externa para 100%
+Não há áudio anexado nesta conversa nem gravações na Library. Os 6 pontos de precisão musical dependem de três gravações autorizadas pt-BR, letras e anotação manual independente; executar o runner local no Windows e trazer os relatórios/CSVs. Os 2 pontos restantes dependem de aceite físico Windows/Holyrics/projeção. Não fabricar evidência.
