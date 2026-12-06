@@ -130,6 +130,25 @@ try
     };
     await SyncProfileStore.SaveAsync(profileDirectory, exactProfile);
     await SyncProfileStore.SaveAsync(profileDirectory, alternateProfile);
+    var downgradeRejected = false;
+    try
+    {
+        await SyncProfileStore.SaveAsync(profileDirectory, new SyncProfile
+        {
+            ProfileId = exactProfile.ProfileId,
+            CompositionKey = exactProfile.CompositionKey,
+            ArrangementFingerprint = exactProfile.ArrangementFingerprint,
+            LyricsRevision = exactProfile.LyricsRevision,
+            Status = SyncProfileStatus.Prepared,
+            Confidence = 0.25,
+            Words = new List<WordCue> { new() { StartSeconds = 0.1, EndSeconds = 0.2, Text = "rascunho" } }
+        });
+    }
+    catch (InvalidOperationException) { downgradeRejected = true; }
+    Check(downgradeRejected, "validated profile rejects lower-confidence overwrite");
+    var protectedProfile = await SyncProfileStore.LoadAsync(profileDirectory, exactProfile.ProfileId);
+    Check(protectedProfile?.Status == SyncProfileStatus.Validated && Math.Abs(protectedProfile.Confidence - 0.97) < 1e-9,
+        "validated profile remains intact after rejected downgrade");
     await File.WriteAllTextAsync(Path.Combine(profileDirectory, "damaged.sync.json"), "{");
     var profileCandidates = await SyncProfileStore.FindCandidatesAsync(profileDirectory, "louvor exemplo|interprete");
     Check(profileCandidates.Count == 2, "local profile discovery ignores a damaged profile file");
