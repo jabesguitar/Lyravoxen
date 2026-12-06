@@ -2443,9 +2443,25 @@ public partial class MainWindow : Window
             _holyricsSendQueue = _holyricsSendQueue.ContinueWith(async _ =>
             {
                 if (version != Interlocked.Read(ref _holyricsUpdateVersion)) return;
-                await _holyrics.GoToSlideAsync(slideIndex);
+                await SendHolyricsWordSlideAsync(slideIndex);
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             _ = ObserveHolyricsQueueAsync(_holyricsSendQueue);
+        }
+    }
+
+    private async Task SendHolyricsWordSlideAsync(int slideIndex)
+    {
+        try { await _holyrics.GoToSlideAsync(slideIndex); }
+        catch (Exception ex)
+        {
+            _holyricsWordSlidesPreparing = false;
+            _holyricsWordSlidesActive = false;
+            _holyricsWordSlideSequence = null;
+            _holyricsWordSlidesVideoId = "";
+            _lastHolyricsWordSlideIndex = -1;
+            AppLog.Error("[Holyrics word projection] A navegação por palavra falhou; projeção por frase será retomada.", ex);
+            Dispatcher.BeginInvoke(new Action(() =>
+                StatusText.Text = "Falha na navegação por palavra do Holyrics; projeção por frase retomada."));
         }
     }
 
