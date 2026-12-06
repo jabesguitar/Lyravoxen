@@ -48,6 +48,11 @@ def main():
         expected_model = "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
         if environment.get("alignment_model") != expected_model:
             raise ValueError("environment manifest does not identify the pinned Portuguese alignment model")
+        if environment.get("language") != "pt" or environment.get("device") != "cpu":
+            raise ValueError("environment manifest must confirm Portuguese CPU alignment")
+        verified_model_dir = Path(str(environment.get("model_directory", ""))).resolve()
+        if verified_model_dir != args.model_dir.resolve():
+            raise ValueError("batch model directory differs from the offline-verified model directory")
         args.output_dir.mkdir(parents=True, exist_ok=True)
         results = []
         seen = set()
