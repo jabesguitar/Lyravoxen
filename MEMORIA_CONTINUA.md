@@ -5412,3 +5412,27 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 - PR121 API23 first run failed only AVD profile selection (nexus_5 missing); updated to pixel_2; run `47653330187` in progress.
 - PR120 export progress/cancel code corrected for exactly one @Composable annotation per helper/panel; run `47653356798` in progress. Previous run `47653261925` failed before build due transient AGP 9.1.1 plugin resolution, not Kotlin source.
 - PR89 exact corrected source/test run `47652340756` SUCCESS 414/414 with AndroidKeyStore identity + real mTLS/SAF E2E. Docs descendant `47653193202` still in progress.
+
+
+## NOVA INTEGRAÇÃO PHONEBOX — 06/12/2026 — PR122 mTLS + armazenamento interno
+
+- PR draft #122: https://github.com/jabesguitar/Lyravoxen/pull/122; branch `feature/android-phonebox-pbox6o-mtls-internal-receive`, base PR117.
+- Integra o mTLS AndroidKeyStore corrigido (DIGEST_NONE + SHA256, alias v2, chave não exportável, pinning) ao PBOX-6O InternalStagingExporter e PhoneBoxInternalStorageCatalog.
+- Copiou a identidade e teste de identidade corrigidos de PR89, preservou o PhoneBoxPeerConnector e o receiver genérico da stack PBOX-6O e adicionou um segundo E2E instrumentado com servidor/cliente mTLS reais que recebe no diretório privado e confirma que o browser lista o arquivo final verificado.
+- Mantém E2E SAF existente, consentimento explícito, limite/quota, hash/byte count, staging oculto, no-overwrite, canonical path, sem trust-all/cleartext/downgrade.
+- Run Android #47654840698 IN_PROGRESS; setup concluiu e compilação em execução. Nenhum resultado antecipado.
+
+### API23 — resultado e próxima tentativa
+- Run #47653330187: compile + unitários SUCCESS; falhou antes da instrumentação por timeout de boot: ADB nunca encontrou emulator-5554. XMLs mostram unitários verdes; nenhuma asserção API23 foi executada. É falha de infraestrutura do emulador, não falha mTLS.
+- Workflow alterado em commit `2e50efe13696a62aa0813d91b56cf27d656d2edf`: Android 6 AOSP default x86 32-bit, perfil pixel_2, software renderer, 2 GiB, timeout de boot 900s. Docs commit `9f36bd6705e7b5f16dcfbe88c3a2b66e1b43bd28`; aguardar novo run.
+
+### PR120 — progresso/cancelamento de exportação PhoneBox
+- Run intermediário #47653356798 SUCCESS: 328 unit +116 instrumented=444/444, zero failures/errors/skipped; UI progress/cancel 2/2. APK artifact 15989179027, 17,945,987 bytes, SHA-256 db752bedf3bb077e938a4dc1cfe99d212a80aa246ffa6dc5e119cbaa09cad662. Este SHA precede os commits posteriores de lifecycle cancel, cancelamento na promoção final e rótulo de pré-flight.
+- Runs para slices mais recentes #47654168373 e #47654367506 IN_PROGRESS; #47654367506 é posterior ao rótulo de fase e teste de pré-flight. Aguardar XML/APK do head atual.
+
+### PR89 — mTLS production revalidation
+- Run #47654023146 SUCCESS: 302 unit +112 instrumented=414/414; APK artifact 15989502641, 17,863,255 bytes, SHA-256 4e0e247a8f3803b965a770d28c64ca074b41a27f9b2b5253ff08be525d17cd28. E2E mTLS + SAF e KeyInfo identity seguem verdes.
+
+### Métrica
+- Global oficial permanece 62,25%; nenhuma destas trilhas novas tem peso funcional adicional pré-registrado no ledger. Não converter builds/APKs/testes em percentuais.
+- Nenhuma PR mesclada; main e Windows/PC intactos; branches Android draft preservadas.
