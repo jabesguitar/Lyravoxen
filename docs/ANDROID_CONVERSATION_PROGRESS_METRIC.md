@@ -1375,3 +1375,8 @@ PR88 run 47597671487 SUCCESS no SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`. 
 - Isso delimita a falha ao avanço do handshake antes da validação do certificado servidor/seleção do certificado cliente; não comprova causa final.
 - Commit `062632b8bc688f775d65b62a0629364717d2fb1f` adiciona diagnóstico não secreto de getClientAliases/getServerAliases, cadeia/private key e contagem de accepted issuers.
 - Novo run `47604986549` QUEUED. Próxima ação: ler o trace ampliado para distinguir se Conscrypt enumera alias cliente, rejeita keyType ou encerra antes da seleção. Não alterar TLS 1.2/1.3, pinning, mTLS ou fail-closed.
+
+
+## PR96 PBOX-6N — compile gate verde — 06/12/2026
+- Current head `409ea0bd84507465ae2591a3d9e53bda7a848dab`, run `47604846329`: main/Kotlin and unit compilation SUCCESS; secondary-display instrumentation is IN_PROGRESS. Await full XML/APK audit.
+- Older run `47604718430` belongs to the pre-correction head and failed only because the stacked FakeSession.output test property lacked override; fix is present in current head.
