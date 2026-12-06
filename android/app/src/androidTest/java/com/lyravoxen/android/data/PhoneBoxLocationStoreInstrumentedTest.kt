@@ -15,5 +15,7 @@ class PhoneBoxLocationStoreInstrumentedTest {
         val store = PhoneBoxLocationStore(context)
         store.clear()
         assertEquals(PhoneBoxLocationStatus.INTERNAL_ONLY, store.current().status)
+        assertEquals(null, store.selectedTreeUri())
+        assertEquals(null, store.selectedTreeUriString())
     }
 }
