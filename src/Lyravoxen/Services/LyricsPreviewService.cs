@@ -29,8 +29,6 @@ internal sealed record LyricsPreview
     public string Preview { get; init; } = "";
     /// <summary>Frases com tempo da letra do catálogo (vazio se só houver texto ou se veio da biblioteca).</summary>
     public List<LyricCue> Cues { get; init; } = new();
-    /// <summary>Local word-sync profiles for the same composition; not auto-applied without arrangement identity.</summary>
-    public List<SyncProfile> SavedProfileCandidates { get; init; } = new();
     /// <summary>Letra completa em texto, sem tempos.</summary>
     public string PlainText { get; init; } = "";
     public DateTime CreatedAt { get; init; } = DateTime.Now;
