@@ -410,3 +410,8 @@
 - Artefato instalador: ID `16004882335`, 53,28 MB, SHA256 `30f0d82de48987e7164547a41428797a5e6287d9e3e7f13fb62a94e17d0cc5b5`.
 - Esse CI valida a árvore de código/testes e pacote Windows. O teste do avaliador usa dados sintéticos e não executa WhisperX nem mede alinhamento acústico real.
 - Checklist ponderada permanece 92/100. Próximos 6 pontos precisam de pelo menos três gravações autorizadas pt-BR com anotação independente; 2 pontos finais dependem de teste físico Windows/Holyrics/projeção.
+
+
+## Retificação Run #1919 — conclusão terminal (2026-12-06)
+
+Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/success com todas as etapas, inclusive build e upload do instalador. Artifact IDs: `16005410631`, `16004816769`, `16004882335`. O CI não é validação acústica; peso oficial 92/100.
