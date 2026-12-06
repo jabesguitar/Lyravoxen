@@ -71,8 +71,8 @@ public static class LocalAudioFingerprintService
             var fraction = sourcePosition - left;
             var normalized = Math.Clamp(
                 (mono[left] + (mono[right] - mono[left]) * fraction) / rms, -4d, 4d);
-            // RMS normalization removes gain differences; 8-bit quantization tolerates decoder rounding.
-            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 127d), -508, 508);
+            // RMS normalization removes gain differences; 5-bit quantization absorbs PCM rounding noise.
+            var quantized = (short)Math.Clamp((int)Math.Round(normalized * 31d), -124, 124);
             BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), quantized);
         }
 
