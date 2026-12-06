@@ -68,14 +68,14 @@ private class AndroidPhoneBoxTlsSocket(
 
 internal class PhoneBoxMutualTlsConnection internal constructor(
     private val socket: PhoneBoxTlsSocket,
-    val peerFingerprint: String,
-    val protocol: String,
+    override val peerFingerprint: String,
+    override val protocol: String,
     private val peerCertificateDer: ByteArray
-) : Closeable {
-    val input: InputStream get() = socket.inputStream()
-    val output: OutputStream get() = socket.outputStream()
+) : PhoneBoxAuthenticatedPeerSession {
+    override val input: InputStream get() = socket.inputStream()
+    override val output: OutputStream get() = socket.outputStream()
 
-    fun authorizationEvidence(expectedFingerprint: String?): PhoneBoxTransferPeerEvidence =
+    override fun authorizationEvidence(expectedFingerprint: String?): PhoneBoxTransferPeerEvidence =
         PhoneBoxTransferPeerEvidence(
             negotiatedProtocol = protocol,
             clientCertificatePresented = true,
