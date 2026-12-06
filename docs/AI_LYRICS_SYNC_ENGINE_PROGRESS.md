@@ -509,3 +509,14 @@ Validação:
 - CI #1679: build concluído e bateria de testes em execução para o último commit de serialização do fingerprint.
 - O ambiente desta conversa não possui .NET SDK; todas as validações de compilação citadas vêm do runner Windows do GitHub Actions.
 - Checklist ponderada: **82% implementado, 18% restante**. Os dois pontos finais de validação estão reservados para teste manual em PC Windows real, captura de áudio e projeção/Holyrics.
+
+## Correção/expansão dos estados publicados (2026-12-06)
+
+O feed agora publica explicitamente:
+- `LookingUpProfile`: antes de procurar perfis locais.
+- `Saving`: somente enquanto persiste resultado de descoberta no cache local.
+- `Aligning`: enquanto compara palavras reconhecidas por Whisper com a linha de letra.
+- `SavingProfile`: enquanto grava o perfil WordCue como `NeedsReview`.
+- `NeedsReview`: após salvar o rascunho; não significa sincronização validada.
+
+`Aligning` é um alinhamento ASR assistido e experimental, não forced alignment musical. O perfil continua sem fingerprint de arranjo quando não há identidade local exata e nunca é promovido automaticamente para Validated.

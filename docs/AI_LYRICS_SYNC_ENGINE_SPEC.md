@@ -212,3 +212,12 @@ Do not silently switch the model revision or accept a file whose size/hash diffe
 - For Offline and Hybrid discovery, current lyrics already saved in the local library take precedence over an older preparation-cache entry. Offline library items are included.
 - A preparation job has waiter references. Cancelling one waiter leaves shared work active for other consumers. If the final waiter cancels while the job is still queued, remove it from the in-flight registry and publish Cancelled. Running shared jobs are allowed to finish rather than disrupting playback.
 - Status feed retains at most 250 recent track states.
+
+## Actual emitted status semantics
+
+- `LookingUpProfile`: local saved profile lookup is running.
+- `Saving`: positive lyric discovery result is being written to the persistent cache; this does not mean a sync profile was saved.
+- `Aligning`: Whisper-recognized token words are being matched to the current lyric line.
+- `SavingProfile`: a word-timing draft is being saved with status `NeedsReview`.
+- `NeedsReview`: the draft requires human review and an exact arrangement fingerprint before any safe reuse.
+- `Aligning` does not assert a music-aware forced alignment. It is the experimental ASR-assisted matcher.

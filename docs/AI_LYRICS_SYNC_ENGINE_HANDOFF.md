@@ -182,3 +182,7 @@ Weighted checklist: 82% implementation coverage, 18% remaining. The checklist is
 - CI #1679 is the current run for the serialized local fingerprint worker; build passed and test execution was still underway at the last check.
 - No local .NET SDK is installed in the chat environment; do not claim a local build.
 - Two completion points remain reserved for real-device Windows live playback, audio capture and projection/Holyrics smoke acceptance.
+
+## Per-track stage publication clarification
+
+The live coordinator publishes `LookingUpProfile` before local profile lookup. `Saving` means writing the lyric-discovery cache only. The live Whisper word-matching path now publishes `Aligning`, then `SavingProfile` while persisting a `NeedsReview` WordCue draft, followed by `NeedsReview`. This is ASR-assisted timing, not true forced alignment; it is never auto-promoted to Validated.

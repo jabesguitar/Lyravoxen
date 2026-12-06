@@ -157,3 +157,7 @@ A instalação usa o artefato versionado do Whisper.net 1.9.1; não baixa modelo
 - O histórico de estados mantém no máximo 250 faixas recentes.
 
 Progresso ponderado: 82% implementado; 18% restante.
+
+## Estados por música — atualização
+
+A interface agora pode mostrar a consulta de perfil, a busca de letra, o alinhamento ASR de palavras e o salvamento do rascunho para revisão. O estado `Salvando` da descoberta significa cache de letra; `Salvando perfil` é o perfil WordCue `NeedsReview`. Nenhum dos dois significa perfil validado.
