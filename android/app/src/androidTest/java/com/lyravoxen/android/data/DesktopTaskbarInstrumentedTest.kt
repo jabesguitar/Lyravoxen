@@ -135,4 +135,29 @@ class DesktopTaskbarInstrumentedTest {
         compose.runOnIdle { assertEquals(1, contextMenuRequests) }
     }
 
+
+    @Test
+    fun clearingWorkspaceRailFocusPublishesFocusLoss() {
+        var focused = false
+        compose.setContent {
+            MaterialTheme {
+                DesktopRailItem(
+                    glyph = "♫",
+                    label = "Foco",
+                    selected = false,
+                    accent = androidx.compose.ui.graphics.Color.Cyan,
+                    primary = androidx.compose.ui.graphics.Color.White,
+                    muted = androidx.compose.ui.graphics.Color.Gray,
+                    onFocusChanged = { focused = it }
+                ) {}
+            }
+        }
+
+        val rail = compose.onNodeWithTag("desktop-rail-Foco")
+        rail.performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.runOnIdle { assertTrue(focused) }
+        rail.performSemanticsAction(SemanticsActions.ClearFocus)
+        compose.runOnIdle { assertTrue(!focused) }
+    }
+
 }
