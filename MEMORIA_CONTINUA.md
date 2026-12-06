@@ -5317,3 +5317,33 @@ Android exclusivamente; minSdk 23; sem mudanças em main; sem merge automático;
 ### PR118 DeX owner-token — sintaxe do policy fixada
 - Run #47619421034 falhou compile porque `ExternalDisplayPolicies.setFrameMonitoring` tinha expression body inválido com declaração local. Fix aplicado em PR118 commit 1111e65fd14aead52d61174c2178aa6fc74d87e4 e no PR63 original commit b0e26d08360a3434afbccb66e1716a290bf9d2d0.
 - Novo run PR118 #47619852356 IN_PROGRESS; aguardar compile/unit/instrumentação/APK.
+
+
+## CHECKPOINT DE EXECUÇÃO CONTÍNUA — 06/12/2026 BRT — PhoneBox mTLS E2E verde; DeX integração; export UI
+
+### PhoneBox mTLS — causa e E2E de produção confirmados
+- Diagnóstico PR113 confirmou a causa: AndroidOpenSSL/AndroidKeyStore ECDSA precisa de `NONEwithECDSA` para assinar digest TLS pré-calculado; chave EC AndroidKeyStore antiga não autorizava `DIGEST_NONE`. Perfis com `DIGEST_NONE + DIGEST_SHA256` passaram TLS1.2/1.3 no harness de diagnóstico; PKCS#12 foi apenas controle de teste.
+- Produção PR89 commit `d6f4b6726b82466c56c7a68b4d5a768bd4e9d9bb`, run `47619712001`: SUCCESS. XMLs re-auditados: 302 unit +112 instrumented = **414/414**, zero failures/errors/skipped. O teste `PhoneBoxMutualTlsServerInstrumentedTest.optInPrivateInterfaceServerCompletesPinnedMutualTlsAndSafReceive` PASSOU no mesmo run. APK artifact `15975465674`; app-debug.apk 17,863,251 bytes; SHA-256 `f007526af74ccfd67aab06f055ba4966d387bb82fc311c44b56ab8beab579577`.
+- Identidade de produção segue EC P-256 não exportável, PURPOSE_SIGN, `DIGEST_NONE + DIGEST_SHA256`, TLS1.2/1.3, SHA-256 pinning, mutual auth, consentimento e fail-closed. Alias default migrou de v1 para v2; pares com fingerprint antigo precisam fazer novo pareamento; a chave v1 não é sobrescrita silenciosamente.
+- A extensão de teste KeyInfo/raw-digest teve erro de tipo em AndroidTest (Key! vs PrivateKey). Corrigida com cast explícito e validação não nula nos commits `d8f0020619b55307141e10d420140886a7935b7c` e `7c10032fc13d8892805da987ac16f74142084542`. Runs `47652204181` e docs descendant `47652340756` estão IN_PROGRESS; aguardar XMLs. O E2E de produção já passou no SHA de código acima; não confundir com o novo teste de identidade.
+
+### PhoneBox Lite — browser, transfer, export e cancelamento
+- PR104 internal file browser corrected gate `47608946020`: 322 unit +113 instrumented =435/435; APK artifact `15969854530`, SHA-256 `0eb81283c3ddf6e3e57c9adb55c8a35d9dc27d18e264d85540d1b85872166079`.
+- PR105 explicit rename/delete confirmation gate `47609171410`: 322 unit +114 instrumented =436/436; APK artifact `15970229349`, SHA-256 `63b4106c9e028006b195b63848d78ba5d93b866e3bcec67545205aee5bfffa21`.
+- PR108 symlink alias hardening gate `47609617524`: 322 unit +113 instrumented =435/435; APK artifact `15971040963`, SHA-256 `659b296a71a039dd1d23ee84195334bff20b0d30ca7ce1c74a35666bf7281bc2`.
+- PR111 open/share read-only FileProvider scope gate `47612634541`: 436/436, including rejection of sibling files outside filesDir/phonebox; APK artifact `15972386380`.
+- PR114 export to selected SD/USB SAF exact current head: run `47616662973` SUCCESS; 441 unit +114 instrumented =555/555; TOCTOU source mutation test PASS; APK artifact `15973743690`, 17,929,609 bytes, SHA-256 `25c0f2fb03e07a5c268bdd07823536b3d63d1fa0fbc039c3a3be42c07cecb0a1`. PR114's physical SD/USB provider tests remain pending.
+- PR115 preflight cancellation gate `47617509453`: 442 unit +114 instrumented =556/556; preflight cancel creates no SAF staging; streaming cancellation and TOCTOU PASS; APK artifact `15974506685`, SHA-256 `1621100782c94599519f7bc602ca8a3e43cc08528ea870495a704efbc60a01f8`.
+- PR117 internal receive/browser gate `47618311457`: audit correction is **334 unit +114 instrumented =448/448** (not 448 unit +114); zero failures/errors/skipped. Seven internal staging tests PASS using authenticated fake session; this does not replace real mTLS E2E. APK artifact `15973864512`, 17,945,985 bytes, SHA-256 `f58c7d3d23ef699fe1582c2bc502cf640584ab475966d34acf6af51bde1b8886`. A documentation-only descendant run `47652352381` is IN_PROGRESS.
+- PR120 created: live PhoneBox export progress (percent + bytes) and cooperative user cancellation; disable conflicting Open/Share/Rename/Delete/Refresh while export runs. Cancellation signals existing bounded preflight/stream checks through AtomicBoolean; source and integrity gates preserved. New Compose instrumented tests cover progress/cancel and clamping. Run `47652663934` IN_PROGRESS; no acceptance until exact-head XML/APK.
+
+### DeX Shell / Multi-display
+- PR116 primary/secondary pointer + focus: run `47617761690` SUCCESS; 347 unit +110 instrumented =457/457; APK artifact `15974456962`, SHA-256 `556241178dce05747c80745d48256c16655d5984cf0e464e5d35cdd06edc75d1`.
+- PR118 owner-token lifecycle: run `47619852356` SUCCESS; 246 unit +106 instrumented =352/352; APK artifact `15975142420`, app-debug.apk 17,830,482 bytes; SHA-256 `7ba65164ecf9d15ed11f7d8524d94402589f10fd72aede0725d3d56fde0a409b`. The subsequent docs-head run `47652345241` failed before source compilation because Gradle could not resolve AGP 9.1.1; failed job was re-run (dependency-resolution transient, not Kotlin failure).
+- PR119 created as a new integration stack on PR118, porting the validated PR116 pointer/focus instrumented suite onto owner-token multi-display lifecycle. No production code change; exact-head CI run `47652449363` IN_PROGRESS. Draft, no merge.
+- Physical HDMI/USB-C, display hotplug/reconnect, OEM display-ID reuse, physical mouse/keyboard/touchpad remain separate hardware acceptance gates.
+
+### Governança e métrica
+- Global oficial continua **62,25%**; gap aritmético até 90% =27,75 p.p. Não houve peso funcional novo pré-registrado para estas trilhas DeX/PhoneBox; CI verde, APK, hardening e contagem de PRs não geram pontos por si só. P1-05/P2-06/P2-05A já foram aceitos/creditados historicamente; não recontar.
+- Nenhuma PR foi mesclada. main e Windows/PC não foram alterados. Todas as novas frentes permanecem draft até revisão/aceitação explícita.
+- Prioridade imediata: concluir runs `47652204181`, `47652340756`, `47652352381`, `47652449363`, `47652663934` e retry PR118; auditar XMLs/APKs por SHA; seguir para QA físico SAF SD/USB e DeX HDMI/USB-C.
