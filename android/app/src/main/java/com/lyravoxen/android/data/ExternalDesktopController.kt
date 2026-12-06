@@ -565,6 +565,13 @@ internal fun DesktopWorkspace(
             onSection(target)
         }
     }
+    androidx.compose.runtime.LaunchedEffect(snapshot.section) {
+        if (DesktopShellPolicy.resolve(snapshot.section) != null &&
+            taskbarState.activeSection != snapshot.section
+        ) {
+            taskbarState = DesktopTaskbarPolicy.initialState(snapshot.section, taskbarState.expanded)
+        }
+    }
     var showBibleVersionMenu by remember { mutableStateOf(false) }
     var showBibleBookMenu by remember { mutableStateOf(false) }
     val background = Color(0xFF071321)
