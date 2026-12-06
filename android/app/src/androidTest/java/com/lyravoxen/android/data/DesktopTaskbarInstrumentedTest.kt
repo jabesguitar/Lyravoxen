@@ -118,7 +118,8 @@ class DesktopTaskbarInstrumentedTest {
 
 
     @Test
-    fun secondaryPointerClickPublishesWorkspaceContextMenuIntent() {
+    fun secondaryPointerClickPublishesContextMenuWithoutActivatingWorkspace() {
+        var clicks = 0
         var contextMenuRequests = 0
         compose.setContent {
             MaterialTheme {
@@ -129,13 +130,20 @@ class DesktopTaskbarInstrumentedTest {
                     accent = androidx.compose.ui.graphics.Color.Cyan,
                     primary = androidx.compose.ui.graphics.Color.White,
                     muted = androidx.compose.ui.graphics.Color.Gray,
-                    onContextMenu = { contextMenuRequests++ }
-                ) {}
+                    onContextMenu = { contextMenuRequests++ },
+                    onClick = { clicks++ }
+                )
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput { press(button = MouseButton.Secondary); release(button = MouseButton.Secondary) }
-        compose.runOnIdle { assertEquals(1, contextMenuRequests) }
+        compose.onNodeWithTag("desktop-rail-Letras").performMouseInput {
+            press(button = MouseButton.Secondary)
+            release(button = MouseButton.Secondary)
+        }
+        compose.runOnIdle {
+            assertEquals(1, contextMenuRequests)
+            assertEquals(0, clicks)
+        }
     }
 
 
@@ -195,7 +203,7 @@ class DesktopTaskbarInstrumentedTest {
             }
         }
 
-        compose.onNodeWithTag("desktop-rail-Clique").performClick()
+        compose.onNodeWithTag("desktop-rail-Clique").performMouseInput {\n            press(button = MouseButton.Primary)\n            release(button = MouseButton.Primary)\n        }
         compose.runOnIdle {
             assertEquals(1, clicks)
             assertEquals(0, contextMenuRequests)
