@@ -114,3 +114,48 @@ Run this only on a real Windows PC connected to the target Holyrics installation
 ## Lote 31 — preparo da validação manual independente
 
 O protocolo e avaliador estão em `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md` e `tools/whisperx-aligner/evaluate_alignment.py`. Use pelo menos três faixas autorizadas pt-BR, anotadas independentemente. Para refrões, registrar cada ocorrência com section_id/occurrence_id; anotar backing vocals e ad-libs como camadas separadas. Medir omissões/extras, erro absoluto mediano/P95 de timestamps, CPU, RAM e duração. A amostra sintética do avaliador não é evidência de precisão. Sem áudio real e referência independente, registrar NÃO TESTADO e manter 6 pontos pendentes.
+
+## Registro obrigatório de execução WhisperX pt-BR
+
+Preencher uma cópia local deste bloco por gravação autorizada. Não commitar áudio, letra integral protegida ou dados pessoais.
+
+- ID anonimizado da gravação:
+- SHA-256 do áudio local:
+- Duração / formato / sample rate:
+- Autorização de uso confirmada:
+- Identificador e revisão da letra:
+- Python / WhisperX / PyTorch / FFmpeg:
+- Identificador, origem, versão/hash e licença do modelo de alinhamento pt:
+- Verificação offline: PASS / FAIL / NÃO EXECUTADA
+- Repetição da execução (1 ou 2):
+- CPU média (%):
+- RSS RAM final (MB; não é pico):
+- Duração do worker (s):
+- Palavras referência / previsão / pareadas / omitidas / extras:
+- Erro absoluto início mediana/P95 (ms):
+- Erro absoluto fim mediana/P95 (ms):
+- Erro absoluto ponto médio mediana/P95 (ms):
+- Refrões: section_id / occurrence_id e falsos cruzamentos:
+- Camadas: lead / backing / ad-lib e erros de atribuição:
+- Pausas instrumentais / palavras inventadas:
+- Pronúncia, melismas, palavras sustentadas e mudanças de andamento:
+- Fallback / timeout / cancelamento / erros:
+- Estado final do perfil: deve continuar NeedsReview até aprovação humana.
+- Observações independentes e decisão: PASS / FAIL / NÃO TESTADO.
+
+Não usar zeros para campos não medidos. Usar NÃO MEDIDO. Uma execução não representa aprovação do conjunto; repetir conforme o protocolo e registrar todas as faixas.
+
+## Aceite físico Windows/Holyrics
+
+Registrar em máquina real:
+- Windows build e hardware/CPU/RAM:
+- versão do Lyravoxen e SHA do build:
+- versão do Holyrics/API Server:
+- conexão local/permissões ActionGoToIndex:
+- áudio local e vídeo YouTube testados separadamente:
+- deriva temporal observada, palavras perdidas, flicker e atraso:
+- fallback para frase após retirar permissão:
+- encerramento da Quick Presentation no fim:
+- projeção manual substitui a automática:
+- resultado final e evidência: PASS / FAIL / NÃO TESTADO.
+
