@@ -106,3 +106,6 @@ O modo é lembrado no Windows. O botão explícito Buscar online do painel compa
 
 
 No modo Offline, o botão manual Buscar letra e a busca de nomes pelo controle remoto consultam somente letras já salvas. Ações explicitamente online, como Buscar online no painel compacto, continuam exigindo conexão porque são escolhas diretas do operador.
+
+
+No modo Offline, o reconhecimento Whisper também não inicia download se o modelo ainda não estiver instalado. Instale o modelo uma única vez em Híbrido/Online com internet e depois retorne ao Offline. O gerenciador de instalação com consentimento e progresso ainda será implementado.
