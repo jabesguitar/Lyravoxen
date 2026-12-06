@@ -30,6 +30,14 @@ var nextPriorityTask = scheduler.PrepareLyricsAsync("next", noLibrary, AiPrepara
 var currentPriorityTask = scheduler.PrepareLyricsAsync("current", noLibrary, AiPreparationPriority.CurrentPlayback);
 var promotedTaskA = scheduler.PrepareLyricsAsync("promoted", noLibrary, AiPreparationPriority.Background);
 var promotedTaskB = scheduler.PrepareLyricsAsync("promoted", noLibrary, AiPreparationPriority.CurrentPlayback);
+Check(scheduler.TryGetStatus("blocker", out var blockerRunning, out _) && blockerRunning,
+    "scheduler exposes running state for the active track");
+Check(scheduler.TryGetStatus("low", out var lowRunning, out var lowPriority) &&
+      !lowRunning && lowPriority == AiPreparationPriority.Background,
+    "scheduler exposes queued state for background requests");
+Check(scheduler.TryGetStatus("promoted", out var promotedRunning, out var promotedPriority) &&
+      !promotedRunning && promotedPriority == AiPreparationPriority.CurrentPlayback,
+    "queued duplicate is promoted and exposes its new priority");
 releaseSchedulerBlock.TrySetResult(new LyricsPreview { Availability = LyricsAvailability.NotFound });
 await Task.WhenAll(blockerTask, lowPriorityTask, requestPriorityTask, nextPriorityTask, currentPriorityTask, promotedTaskA, promotedTaskB)
     .WaitAsync(TimeSpan.FromSeconds(5));
