@@ -652,15 +652,14 @@ internal fun DesktopWorkspace(
                     DesktopRailItem(
                         "⌂", "Início", !showInstalledApps && activeTaskbarSection == "Ao vivo",
                         accent, primary, muted,
+                        onClick = { selectTaskbarSection("Ao vivo") },
                         onFocusChanged = { focused ->
                             taskbarState = DesktopTaskbarPolicy.focus(taskbarState, if (focused) "Ao vivo" else null) ?: taskbarState
                         },
                         onContextMenu = {
                             taskbarState = DesktopTaskbarPolicy.openContextMenu(taskbarState, "Ao vivo") ?: taskbarState
                         }
-                    ) {
-                        selectTaskbarSection("Ao vivo")
-                    }
+                    )
                     if (showAppLauncher) DesktopRailItem("▦", "Apps", showInstalledApps, accent, primary, muted) {
                         showInstalledApps = true
                         showStartMenu = false
@@ -670,15 +669,14 @@ internal fun DesktopWorkspace(
                         DesktopRailItem(
                             glyph, label, !showInstalledApps && activeTaskbarSection == section,
                             accent, primary, muted,
+                            onClick = { selectTaskbarSection(section) },
                             onFocusChanged = { focused ->
                                 taskbarState = DesktopTaskbarPolicy.focus(taskbarState, if (focused) section else null) ?: taskbarState
                             },
                             onContextMenu = {
                                 taskbarState = DesktopTaskbarPolicy.openContextMenu(taskbarState, section) ?: taskbarState
                             }
-                        ) {
-                            selectTaskbarSection(section)
-                        }
+                        )
                     }
                     Spacer(Modifier.weight(1f))
                     Text("●", color = accent, fontSize = 11.sp)
