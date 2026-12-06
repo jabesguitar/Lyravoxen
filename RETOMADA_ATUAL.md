@@ -157,3 +157,12 @@ Run `47692337700` completed/success em todas as etapas. SHA testado `b4a9c0b7654
 - `run_validation_batch.py` exige pelo menos três gravações, permite repetição, gera CSV/JSON, registra hashes áudio/letra e recursos, e detecta alterações entre runs.
 - CI #2030 / `47693066041` completed/success; #2037/#2038/#2039/#2041 passaram Build/Test cue timeline; #2050 em validação final.
 - Não foram executadas gravações reais. Checklist segue 92/100.
+
+## Lote 51 — identidade do modelo preservada por perfil (2026-12-06)
+
+- Worker inclui `alignment_model` no protocolo com o ID exato `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Cliente C# lê o ID e rejeita um modelo não aprovado; respostas antigas sem o campo continuam compatíveis com string vazia, mas não são consideradas evidência de modelo fixado.
+- `SyncProfile.AlignmentModel` persiste o identificador exato junto de CPU/RSS/duração e palavras; MainWindow preenche ao salvar NeedsReview e registra no log.
+- Testes verificam parse do ID, rejeição de modelo inesperado e persistência round-trip no perfil.
+- CI #2069 / Run `47693779897` foi iniciado para o commit de validação do modelo; aguardar Build/Test cue timeline e installer.
+- Sem execução de áudio cantado real; checklist continua 92/100.
