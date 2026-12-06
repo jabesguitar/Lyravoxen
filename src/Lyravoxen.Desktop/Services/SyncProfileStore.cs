@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Globalization;
+using System.Text;
 using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
@@ -14,6 +16,25 @@ public static class SyncProfileStore
         WriteIndented = true,
         PropertyNameCaseInsensitive = true
     };
+
+    public static string BuildCompositionKey(string? track, string? artist, string? composer = null)
+    {
+        static string NormalizePart(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            var decomposed = value.Normalize(NormalizationForm.FormD);
+            var chars = decomposed
+                .Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+                .ToArray();
+            return System.Text.RegularExpressions.Regex.Replace(
+                new string(chars).ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim();
+        }
+
+        var primary = NormalizePart(track);
+        var performer = NormalizePart(artist);
+        var author = NormalizePart(composer);
+        return string.Join("|", new[] { primary, performer, author }.Where(part => part.Length > 0));
+    }
 
     public static string DefaultDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -45,7 +66,7 @@ public static class SyncProfileStore
                     stream, JsonOptions, cancellationToken);
                 if (profile is null ||
                     !Guid.TryParseExact(profile.ProfileId, "N", out _) ||
-                    !string.Equals(profile.CompositionKey.Trim(), compositionKey.Trim(), StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(BuildCompositionKey(profile.CompositionKey, ""), BuildCompositionKey(compositionKey, ""), StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 profile.Words = (profile.Words ?? new List<WordCue>())
