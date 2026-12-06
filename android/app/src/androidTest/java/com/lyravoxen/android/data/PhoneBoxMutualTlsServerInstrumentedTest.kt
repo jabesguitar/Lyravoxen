@@ -79,7 +79,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 socketFactory = serverFactory,
                 acceptTimeoutMs = 15_000,
                 handshakeTimeoutMs = 10_000,
-                transferReadTimeoutMs = 15_000
+                transferReadTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
             )
             server = serverInstance
             val future = executor.submit<PhoneBoxServerPeerSession> {
@@ -89,7 +90,8 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val connector = PhoneBoxMutualTlsConnector(
                 AndroidPhoneBoxTlsSocketFactory(clientFactory),
                 connectTimeoutMs = 5_000,
-                readTimeoutMs = 15_000
+                readTimeoutMs = 15_000,
+                diagnostics = { event -> diagnostics += event }
             )
             var clientConnection: PhoneBoxMutualTlsConnection? = null
             var lastConnectError: java.net.ConnectException? = null
