@@ -3061,14 +3061,19 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                     exportingName = file.name
                                     status = ""
                                     try {
+                                        val exportJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
                                         val outcome = withContext(Dispatchers.IO) {
-                                            externalExporter.exportManagedFile(file.name, destinationTree)
+                                            externalExporter.exportManagedFile(
+                                                file.name,
+                                                destinationTree,
+                                                isCancelled = { exportJob?.isActive == false }
+                                            )
                                         }
                                         status = when (outcome) {
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.Promoted ->
                                                 "Exportação concluída. O original interno foi preservado."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.RenameUnavailable ->
-                                                "O destino não permite finalizar a cópia com segurança; o arquivo parcial permanece oculto."
+                                                "O destino não permite finalizar a cópia com segurança; o arquivo parcial permanece com nome temporário."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.IntegrityRejected ->
                                                 "A cópia externa não passou na verificação SHA-256; o original foi preservado."
                                             is com.lyravoxen.android.data.PhoneBoxStagingOutcome.WriteFailed ->
@@ -3088,6 +3093,8 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                                                 }
                                         }
                                         files = withContext(Dispatchers.IO) { catalog.list() }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
                                     } catch (failure: Exception) {
                                         status = "Falha na exportação: " + (failure.message ?: "erro desconhecido")
                                     } finally {
@@ -3105,7 +3112,11 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
                 }
             }
         }
-        if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+        if (status.isNotBlank()) Text(
+            status,
+            color = if (status.startsWith("Exportação concluída")) Cyan else MaterialTheme.colorScheme.error,
+            fontSize = 10.sp
+        )
         Text(
             "Exportar SD/USB copia para a pasta SAF selecionada, verifica SHA-256 e mantém o original interno. Renomear e excluir atuam somente nas cópias privadas do PhoneBox.",
             color = Muted,
