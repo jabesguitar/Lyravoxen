@@ -3,6 +3,7 @@ package com.lyravoxen.android.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 
 enum class PhoneBoxLocationStatus {
     INTERNAL_ONLY,
@@ -24,6 +25,9 @@ class PhoneBoxLocationStore(context: Context) {
     private val preferences = appContext.getSharedPreferences("phonebox_locations", Context.MODE_PRIVATE)
 
     fun persistTree(uri: Uri): PhoneBoxLocationSnapshot {
+        if (!DocumentsContract.isTreeUri(uri)) {
+            return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        }
         val readFlag = Intent.FLAG_GRANT_READ_URI_PERMISSION
         val writeFlag = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         runCatching { resolver.takePersistableUriPermission(uri, readFlag or writeFlag) }
@@ -38,11 +42,27 @@ class PhoneBoxLocationStore(context: Context) {
         return current()
     }
 
+    /** Returns only a persisted, readable tree; writes require the user-granted write flag too. */
+    fun selectedTreeUri(requireWrite: Boolean = true): Uri? {
+        val raw = preferences.getString(KEY_TREE_URI, null) ?: return null
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
+        if (!DocumentsContract.isTreeUri(uri)) return null
+        val grant = resolver.persistedUriPermissions.firstOrNull { it.uri == uri } ?: return null
+        if (!grant.isReadPermission || (requireWrite && !grant.isWritePermission)) return null
+        return uri
+    }
+
+    fun selectedTreeUriString(requireWrite: Boolean = true): String? =
+        selectedTreeUri(requireWrite)?.toString()
+
     fun current(): PhoneBoxLocationSnapshot {
         val raw = preferences.getString(KEY_TREE_URI, null)
             ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.INTERNAL_ONLY, true, true)
         val uri = runCatching { Uri.parse(raw) }.getOrNull()
             ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        if (!DocumentsContract.isTreeUri(uri)) {
+            return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
+        }
         val grant = resolver.persistedUriPermissions.firstOrNull { it.uri == uri }
             ?: return PhoneBoxLocationSnapshot(PhoneBoxLocationStatus.PERMISSION_REVOKED, false, false)
         val status = PhoneBoxLocationPolicy.resolve(
