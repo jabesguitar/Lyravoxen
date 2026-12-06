@@ -33,3 +33,10 @@ PR #112 is draft. Exact-head run 47611735843 was IN_PROGRESS at the latest check
 - The tests record selected alias/key availability and the certificate profile (basicConstraints, keyUsage, EKU, SAN, signature algorithm and extension OIDs) without exposing private material.
 - Latest code SHA 23329dcb99d1abf5bd4619b5040e96bc9113d662; run 47612422706 IN_PROGRESS. Earlier run 47612373591 validates the preceding version without the full certificate-profile trace.
 - Interpretation: RSA pass + EC fail suggests EC-specific AndroidKeyStore/Conscrypt; RSA and EC fail suggests broader AndroidKeyStore certificate/key integration or cert profile. No production TLS changes yet.
+
+
+## RSA control result — 2026-12-06
+- Run 47612422706: 440 tests, 8 failures, 0 errors/skipped; compile SUCCESS, instrumentation FAILURE, APK skipped.
+- Both new AndroidKeyStore RSA default-manager server-auth tests failed TLS1.2/TLS1.3. The EC default-manager controls also failed both protocols. This is not EC-specific and not caused by PhoneBoxPinnedAliasKeyManager.
+- Certificate profile recorded for both generated AndroidKeyStore identities: basicConstraints=-1, keyUsage=digitalSignature only, extendedKeyUsage=null, SAN=null, critical OIDs only keyUsage; key and certificate chain are available to KeyManagerFactory, but the peer connection closes before pin trust callback.
+- Software PKCS#12 EC certificates with explicit CA/leaf profile, EKU and SAN pass TLS1.2/TLS1.3. PR113 tests replacing the AndroidKeyStore certificate chain while retaining the same non-exportable private key; await that result before selecting production remediation.
