@@ -153,3 +153,6 @@ Run `47694024147` / SHA `864de56c3bb6ac0035b800aa163a7f93612d3cdc` completed/suc
 
 ## Lotes 53–54
 Batch runner compara repetibilidade (sequência e jitter start/end/midpoint mediana/P95/máximo). Avaliador calcula drift assinado ms/min global e por grupo. CI #2107 `47694372578` passou Build/Test; pacote em andamento. Próximo CI valida drift. 92/100 sem áudio real.
+
+## Correção mais recente do avaliador
+O drift por grupo foi corrigido para tratar grupos previstos sem referência (backing/ad-lib extra) sem KeyError. SHA `801853ab059d848566e6ed19fc91817964143f27`; CI #2128 / `47694615848` em andamento. 92/100 até áudio real.
