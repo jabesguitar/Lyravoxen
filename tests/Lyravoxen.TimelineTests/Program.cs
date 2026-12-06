@@ -1752,6 +1752,14 @@ try
     var setupScript = Path.Combine(AppContext.BaseDirectory, "tools", "whisperx-aligner", "prepare_whisperx_pt.ps1");
     Check(File.Exists(modelVerifier), "WhisperX Portuguese model verifier is copied to test output");
     Check(File.Exists(setupScript), "WhisperX Windows setup script is copied to test output");
+    if (File.Exists(setupScript))
+    {
+        var setupScriptText = await File.ReadAllTextAsync(setupScript);
+        Check(setupScriptText.Contains("pip check", StringComparison.Ordinal) &&
+              setupScriptText.Contains("import torch, whisperx, psutil", StringComparison.Ordinal) &&
+              setupScriptText.Contains("torch.version.cuda is None", StringComparison.Ordinal),
+              "WhisperX bootstrap repairs dependency state and verifies CPU-only imports before model preparation");
+    }
     var helpStart = new ProcessStartInfo
     {
         FileName = "python",
