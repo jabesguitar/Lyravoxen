@@ -101,3 +101,4 @@ A preparação tenta instalar Python 3.11 e FFmpeg para o usuário via WinGet qu
 - Pré-requisito automático: WinGet/App Installer. Se estiver ausente ou indisponível, a interface informa o motivo; esse cenário ainda precisa de validação em máquinas Windows 10/11 reais.
 - A preparação verifica disponibilidade do ambiente, não precisão musical. Todo resultado continua NeedsReview.
 O assistente também registra o caminho absoluto de ffmpeg.exe em ffmpeg.path e o cliente injeta esse diretório no PATH do worker. Isso permite usar o FFmpeg instalado pelo WinGet mesmo que o processo principal do Lyravoxen tenha iniciado antes da instalação.
+Ajuste do provisionamento FFmpeg: usar o pacote WinGet Gyan.FFmpeg (sem --scope explícito), cujo manifesto cria o alias de comando ffmpeg. O pacote Gyan.FFmpeg.Shared não é mais usado. A instalação segue via WinGet com validação do executável localizado.
