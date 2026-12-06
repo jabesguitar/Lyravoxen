@@ -207,7 +207,7 @@ internal sealed class AiPreparationCoordinator
                 lock (_gate)
                 {
                     if (_inFlight.TryGetValue(job.Key, out var current) && ReferenceEquals(current, job))
-                        _inFlight.Remove(job.VideoId);
+                        _inFlight.Remove(job.Key);
                 }
             }
         }
