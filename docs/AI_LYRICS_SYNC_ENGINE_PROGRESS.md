@@ -581,3 +581,22 @@ Checklist atual: **81% concluído / 19% restante**.
 ## Resultado final CI #1707 (2026-12-06)
 
 CI #1707 concluiu com sucesso todas as etapas: build/publish Windows, testes console, pacote portátil, geração do instalador Inno Setup e upload dos artefatos. A regressão de áudio silencioso confirmou que o spool temporário é removido mesmo quando o fingerprint falha. Checklist permanece em 81% concluído / 19% restante; os pontos restantes de validação exigem PC e equipamentos reais.
+
+
+## Lotes 18–19 — assinatura harmônica transposta e confiança individual por palavra (2026-12-06)
+
+Implementado:
+- Fingerprint local calcula um perfil de energia por classe de altura via FFT janelada, normaliza e canonicaliza rotações de 12 semitons. O resultado `chroma-v1` é salvo em `LibraryVideo.ArrangementHash` e copiado no snapshot do coordenador.
+- Rascunhos WordCue passam a guardar `ArrangementSignature`; o fluxo local consulta perfis da mesma composição com assinatura harmônica correspondente, mas fingerprint exato diferente, e mostra esses perfis como candidatos de possível outra tonalidade.
+- A assinatura harmônica é apenas filtro de candidatos. Ela não substitui o SHA-256 exato, não comprova sequência temporal/andamento e nunca autoriza aplicação automática. A aplicação continua exigindo gravação exata, letra exata e perfil Validated.
+- Testes usam acordes sintéticos transpostos (C maior/G maior) para confirmar assinatura comum, e C menor para confirmar distinção. Outra regressão confirma que uma assinatura harmônica semelhante não ultrapassa a trava de fingerprint exato.
+- `WordCue.Confidence` é mantida em cada palavra. A aprovação de perfil exige confiança global mínima de 90% e nenhuma palavra válida abaixo de 82%; a prévia de confirmação mostra a confiança individual.
+
+Validação:
+- CI #1709 e #1710 passaram build e regressões da confiança individual.
+- CI #1711 passou build, testes, pacote portátil e instalador com assinatura chroma v1.
+- CI #1716 passou build e testes para candidatos de arranjo e revisão da assinatura; geração do pacote portátil estava em andamento.
+- CI #1717 passou build e testes, incluindo a trava de fingerprint exato para candidatos transpostos; empacotamento estava em andamento.
+- CI #1712–#1715 identificaram erros de tipo/contagem em array durante integração; corrigidos usando `Length` e revalidados em #1716/#1717.
+
+Checklist ponderada recalculada: **83% concluído; 17% restante**.

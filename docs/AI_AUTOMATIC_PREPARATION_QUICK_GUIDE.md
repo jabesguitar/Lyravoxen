@@ -193,3 +193,14 @@ CI #1706 concluiu compilação, testes, pacote portátil, instalador e upload co
 ## CI Windows concluído
 
 O CI #1707 passou em compilação, testes, pacote portátil, instalador e upload dos artefatos. A limpeza do spool temporário em áudio silencioso também foi validada. Ainda falta o teste manual em PC real e projeção/Holyrics.
+
+
+## Assinatura harmônica para encontrar versões em outros tons
+
+A preparação local agora calcula também uma assinatura harmônica aproximada, baseada em FFT e classes de altura, que pode localizar perfis da mesma composição possivelmente transpostos. Esses perfis aparecem como candidatos para revisão. A assinatura não é prova da mesma sequência de acordes ou arranjo e nunca aplica tempos sozinha: o fingerprint exato do áudio e a revisão exata da letra continuam obrigatórios.
+
+Cada palavra reconhecida também guarda sua própria confiança. Para aprovar um perfil, a confiança geral precisa ser de pelo menos 90% e cada palavra precisa ter ao menos 82%.
+
+CI #1711 passou build, testes e instalador; CI #1716 e #1717 passaram build/testes da integração de candidatos e da trava de hash exato. Empacotamento dos dois últimos workflows estava em andamento na última consulta.
+
+Progresso ponderado: **83% concluído; 17% restante**.

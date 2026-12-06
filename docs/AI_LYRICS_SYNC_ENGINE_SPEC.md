@@ -257,3 +257,16 @@ MP3/WAV fingerprinting and exact local profile lookup are now routed through the
 ## Final CI evidence
 
 CI #1707 completed Windows publish, tests, portable package, installer build and artifact uploads successfully. The remaining manual acceptance criteria require real Windows playback, physical audio capture and Holyrics/projection.
+
+
+## Transposition-invariant chroma candidate signature
+
+Local fingerprint generation also computes a coarse 12-bin pitch-class energy profile from overlapping FFT windows. The profile is normalized and canonicalized across all 12 semitone rotations, then persisted as `chroma-v1` on the library item and in WordCue drafts. Same-composition profiles with matching chroma signature but different exact audio hash can be surfaced as possible alternate-key candidates.
+
+This signature is not a complete arrangement fingerprint: it does not preserve chord order, rhythm, tempo or temporal structure. It is candidate discovery only. It cannot validate or apply a profile; exact audio SHA-256 and exact lyrics revision remain mandatory. Regression uses synthetic transposed major chords and a minor chord control, plus a fail-closed test for exact-hash mismatch.
+
+## Per-word confidence
+
+Each WordCue retains its own confidence. Manual validation requires global profile confidence >=90% and every valid word confidence >=82%. The UI confirmation preview displays individual confidence values. This reduces unsafe acceptance but does not replace a true forced aligner.
+
+Weighted checklist: 83/100; remaining 17/100.

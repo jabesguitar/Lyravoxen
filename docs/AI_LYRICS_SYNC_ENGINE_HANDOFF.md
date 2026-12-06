@@ -224,3 +224,16 @@ CI #1706 completed successfully with Windows publish, regression suite, portable
 ## CI #1707 final result
 
 CI #1707 completed successfully: Windows publish, full console regression suite, portable ZIP, Inno Setup installer and artifact uploads. Manual PC/audio/Holyrics acceptance remains outstanding.
+
+
+## Batches 18–19 — chroma candidate signatures and per-word confidence gates
+
+A local audio fingerprint now also produces a coarse transposition-invariant chroma signature (`chroma-v1`) using windowed FFT pitch-class energy and canonical 12-semitone rotation. It is stored on the library item and copied through the coordinator snapshot. Word-sync drafts persist the signature. Local preparation returns same-composition profiles with the same chroma signature but a different exact audio hash as alternate-key candidates.
+
+Critical safety boundary: chroma is only a candidate filter. It is not proof of the temporal arrangement, does not replace exact SHA-256 identity and never authorizes automatic application. Applying a Validated profile still requires exact recording fingerprint and exact non-empty lyrics revision. Synthetic C-major/G-major transposition and C-minor distinction tests pass; a regression verifies a matching chroma signature cannot bypass the exact-hash gate.
+
+WordCue now retains individual confidence. Profile approval requires overall confidence >=90% and every valid word >=82%. The review preview shows each word's confidence.
+
+CI #1711 passed full Windows build/tests/portable ZIP/installer for chroma feature. CI #1716 and #1717 passed build/tests for candidate integration and exact-hash safety; packaging was still running at last check. Intermediate CI #1712–#1715 failures exposed array Count/Length and interpolation mistakes; fixes are in #1716/#1717.
+
+Weighted checklist: **83% complete / 17% remaining**. Remaining work includes full temporal/tempo arrangement verification, true music-aware forced alignment, full route parity, Holyrics word-level output and final physical Windows acceptance.
