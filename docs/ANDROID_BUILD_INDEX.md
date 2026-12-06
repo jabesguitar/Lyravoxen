@@ -3368,3 +3368,45 @@ Head `c4896501dc31ddde515871a852c3291b59e9a819`; run #47551640067 SUCCESS. 191 u
 ### Métrica
 - Global oficial continua 62,25%; nenhuma nova pontuação sem peso funcional pré-registrado. Meta 90%; gap aritmético 27,75 p.p. Não converter testes, APK, CI ou docs em progresso funcional.
 - Preservar Android-only, minSdk 23, sem main/Windows, sem merge automático. Manter produção leve; BouncyCastle apenas no source set androidTest.
+
+
+## CHECKPOINT DE ENTREGA — 06/12/2026 — PhoneBox SAF export validado; diagnóstico mTLS aprofundado
+
+### PR114 — exportação PhoneBox Lite para SD/USB/SAF — gate integral concluído
+- PR draft: https://github.com/jabesguitar/Lyravoxen/pull/114.
+- Código SHA deb559aea9d8ca748f8fa07b32e0c2d80b0d12de; head documental/PR SHA 622ff7c496b32f46c0db8ac1a37be073cbbbf89b.
+- Android CI #47613358096 SUCCESS no head exato.
+- Relatório artifact 15972846612: 440 unitários +114 instrumentados = 554/554, zero failures/errors/skipped.
+- APK artifact 15973105481; app-debug.apk 17.929.611 bytes; SHA-256 66d5393bf4c99e095b0e622f85d131e511ba7eeff51a71fa13a3f2a8a2a49fe9.
+- Serviço copia apenas arquivos gerenciados em filesDir/phonebox, 32 KiB por bloco, máximo 512 MiB, calcula/verifica SHA-256 e tamanho, usa staging SAF e promoção por rename; fonte interna não é removida. UI bloqueia mutações concorrentes durante export e cancela cooperativamente.
+- QA física ainda pendente: cartão SD e USB reais, SAF provider específico do fabricante, remoção/reconexão e espaço disponível. PR draft, sem merge automático.
+
+### PR111 — abrir/compartilhar + escopo FileProvider
+- Follow-up SHA 83fb987746e84c08322165ef9783404abe2a5fb9, run #47612634541 SUCCESS.
+- Reports artifact 15972640495: 436/436, zero falhas/erros/skipped. APK artifact 15972386380, 17.929.610 bytes, SHA-256 e6b6fa5dadb5307bb3da37edca061d33c345c9fa5d7c3d1a701d5f44cf3d7024.
+- Teste comprova que FileProvider rejeita arquivos irmãos fora de filesDir/phonebox; mantém provider privado e grants somente leitura. Sharesheet/Open-with físico pendente.
+
+### PR92 — DeX taskbar
+- Último código validado SHA b0524a11bc2b9cff55be0af549d78fda1c4f04ed, run #47603894118 SUCCESS: 237 unit +106 instrumented =343/343.
+- Teste cobre clique direito, menu contextual e seleção “Abrir seção: Letras”, que chama workspace callback exatamente uma vez.
+- APK artifact 15968815994, 17.814.104 bytes, SHA-256 c80e12c10fcbf959ea1e3c972afb7012e71d9925adaff98a09baf8ee9a175a26.
+
+### mTLS — evidência negativa atualizada; não resolvido
+- PR89 follow-up alias cliente commit 3c6f838cd3f1fcb00a4d47b00f2c61096941cc24, run #47602089442 FAILURE: compilação e unitários passaram; instrumentação falhou; APK skipped. Forçar alias no cliente não resolveu.
+- PR112 default KMF/RSA AndroidKeyStore, run #47612422706: 440 unit +125 instrumented; 8 falhas TLS, 0 errors/skipped; APK skipped. Alias/private key/fingerprint presentes; certificado AndroidKeyStore gerado tinha basicConstraints=-1, digitalSignature-only, EKU/SAN ausentes. RSA e EC falharam em TLS1.2/1.3.
+- PR113 cadeia CA-issued anexada ao mesmo private key AndroidKeyStore não exportável, run #47613488783: 440 unit +127 instrumented; 10 falhas TLS, 0 errors/skipped; APK skipped. Certificado CA-issued com EKU serverAuth/clientAuth, SAN localhost/127.0.0.1, CA=false e chave não exportável também falhou.
+- Trace raw demonstra alias EC selecionado, private key disponível, chainCount=1, assinatura AndroidKeyStore manual validada; mesmo assim handshake fecha antes do trust callback do cliente. Server-auth-only com needClientAuth=false também falha. Portanto não atribuir causa a client-cert issuer hint, mTLS client selection, algoritmo EC/RSA ou apenas perfil de certificado. A causa permanece não isolada; não alterar produção TLS até nova hipótese comprovada.
+- Controles software PKCS#12 nos PR109/110 passaram seus casos TLS, mas isso não autoriza usar chave exportável em produção. BouncyCastle em PR113 é androidTestImplementation apenas.
+- Próxima investigação: comparar SSLContext/socket factory e provider/alias/certificado de software PKCS#12 versus AndroidKeyStore em um mesmo harness controlado, capturando SSLSession, cipher suite, negotiated signature scheme, exceções completas server/client e KeyManager callbacks; validar em API/emulador compatível. Preservar AndroidKeyStore não exportável, TLS1.2+, pin SHA-256, mTLS e fail-closed. Não usar trust-all, cleartext, downgrade ou remover testes.
+
+### Estado geral e métrica
+- PRs DeX/PhoneBox permanecem draft, sem merge automático; não tocar main nem Windows/PC; Android-only, minSdk 23, APIs gratuitas/local-first, dispositivos modestos.
+- Global oficial continua 62,25%. PR111/114/92 e outros gates são entregas técnicas reais, mas o ledger não tem peso funcional pré-registrado para creditar esses lotes. Não aumentar percentual por teste/CI/APK/documentação.
+- Meta do usuário 90%; gap aritmético 27,75 p.p. permanece até que pesos oficiais e homologação funcional sejam atendidos.
+
+### Próxima execução
+1. Abrir novo lote diagnóstico mTLS focado em diferença AndroidKeyStore versus software key sob o mesmo harness, sem tocar produção até a causa ser provada.
+2. Auditar/avançar integração receiver PBOX-6O com browser filesDir/phonebox, sender PBOX-6M e source staging PBOX-6N; reexecutar gates completos depois que mTLS estiver verde.
+3. Continuar DeX display migration/reconnect e primary/secondary pointer; confirmar runs exatas para PR63/PR73 antes de aceitar.
+4. Homologar PR111/114 com Sharesheet, SD/USB e SAF em aparelhos reais (Moto G32, Note 13 e aparelhos antigos, quando disponíveis).
+5. Atualizar ledger somente por peso oficial; manter este checkpoint e os comandos de retomada.
