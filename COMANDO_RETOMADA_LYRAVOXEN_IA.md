@@ -41,7 +41,7 @@ Se algum caminho não existir, registre e localize o documento equivalente; não
 
 ## Estado funcional registrado ao fim da conversa anterior
 
-<badge>92/100</badge> O percentual é baseado na checklist ponderada, não em estimativa livre.
+**92/100** O percentual é baseado na checklist ponderada, não em estimativa livre.
 
 Último código validado integralmente:
 - Commit de código: `5730e9754f7bc4618997e44f0c16e6207a452988`
