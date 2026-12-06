@@ -1725,6 +1725,9 @@ public partial class MainWindow : Window
                         Status = SyncProfileStatus.NeedsReview,
                         Confidence = _manualDraftWordAlignmentCount == 0 ? 0 :
                             _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount,
+                        AlignmentCpuPercent = forcedAlignmentResult?.Resources?.CpuPercent,
+                        AlignmentRamMb = forcedAlignmentResult?.Resources?.RamMb,
+                        AlignmentElapsedSeconds = forcedAlignmentResult?.Resources?.ElapsedSeconds,
                         Words = _manualDraftWordCues.Select(word => new WordCue
                         {
                             StartSeconds = word.StartSeconds,
@@ -1741,7 +1744,10 @@ public partial class MainWindow : Window
                             string.IsNullOrWhiteSpace(arrangementFingerprint)
                                 ? "Rascunho por palavra salvo; fingerprint local pendente."
                                 : "Rascunho por palavra salvo com fingerprint exato do áudio local; revisão humana obrigatória.");
-                        AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count + " palavras.");
+                        AppLog.Info("[IA word cues] Rascunho NeedsReview salvo com " + draftProfile.Words.Count +
+                            " palavras; WhisperX CPU=" + (draftProfile.AlignmentCpuPercent?.ToString("F1") ?? "não medido") +
+                            "% RAM RSS=" + (draftProfile.AlignmentRamMb?.ToString("F1") ?? "não medido") +
+                            " MB duração=" + (draftProfile.AlignmentElapsedSeconds?.ToString("F1") ?? "não medida") + " s.");
                     }
                     catch (Exception ex)
                     {
