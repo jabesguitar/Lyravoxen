@@ -470,3 +470,10 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Teste fake worker cria manifesto/diretório e exercita três faixas e repetições.
 - CI #2080 `47693946232` Build/Test success; #2083 `47694000932` em andamento no último acompanhamento.
 - Perfil agora guarda AlignmentModel. Sem áudio real, 92/100.
+
+## CI #2080–#2084 — fixture do manifesto offline
+- #2080: teste fake não fornecia --environment-manifest.
+- #2083: manifesto fake sem device=cpu e model_directory.
+- Atualizados fixture e argumentos; gate permanece estrito.
+- #2084: Build/Test cue timeline passaram, ZIP e uploads app/ZIP concluídos; installer em andamento.
+- Não é erro de modelo real; não houve áudio. 92/100.
