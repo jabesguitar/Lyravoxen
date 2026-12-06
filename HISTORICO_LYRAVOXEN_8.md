@@ -422,3 +422,11 @@ Atualiza o estado provisório: Run #1919 `47690435999` concluiu completed/succes
 - Testes de regressão para refrão repetido e backing vocals; CI valida o CLI e a distribuição dos scripts, não carrega o modelo real.
 - Falha intermediária por assertion de métrica obsoleta corrigida no SHA `c775c675306ec2b6608397dc27c2e7b5a62f7ccc`; CI #1961 / `47691882283` em andamento.
 - Sem áudios reais ou teste físico; checklist permanece 92/100.
+
+## Lotes 41–43 — telemetria CPU/RAM/duração (2026-12-06)
+- Adicionado ao worker: elapsed_seconds, CPU média do processo e RSS RAM ao fim via psutil opcional.
+- Setup instala psutil. C# parseia/preserva métricas e rejeita valores inválidos.
+- Testes sintéticos adicionados para valores válidos e CPU negativa.
+- RAM é RSS ao final, não pico; telemetria ausente é null.
+- CI #1973 / `47692071078` em andamento no commit de teste de telemetria; confirmar resultado.
+- Nenhuma evidência musical real; permanece 92/100.
