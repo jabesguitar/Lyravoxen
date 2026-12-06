@@ -18,7 +18,7 @@ public sealed class SyncProfile
     public string ProfileId { get; set; } = Guid.NewGuid().ToString("N");
     public string CompositionKey { get; set; } = "";
     public string ArrangementFingerprint { get; set; } = "";
-    /// <summary>Coarse transposition-invariant chroma signature for candidate discovery only.</summary>
+    /// <summary>Temporal chroma signature canonicalized across global transposition; candidate discovery only.</summary>
     public string ArrangementSignature { get; set; } = "";
     public string LyricsRevision { get; set; } = "";
     public string EngineVersion { get; set; } = "";

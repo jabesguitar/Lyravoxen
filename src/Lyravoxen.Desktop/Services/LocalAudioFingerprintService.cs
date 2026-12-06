@@ -19,6 +19,7 @@ public static class LocalAudioFingerprintService
     private const int ChromaFftSize = 4096;
     private const int ChromaFftOrder = 12;
     private const int ChromaHopSize = 2048;
+    private const int ChromaSegmentCount = 12;
     private const string FingerprintPrefix = "sha256:v2:";
     private static readonly SemaphoreSlim FingerprintGate = new(1, 1);
 
@@ -41,7 +42,7 @@ public static class LocalAudioFingerprintService
 
         if (IsCacheValid(video.LocalPath, video.AudioContentHash,
             video.AudioContentHashFileLength, video.AudioContentHashLastWriteUtcTicks) &&
-            !string.IsNullOrWhiteSpace(video.ArrangementHash))
+            video.ArrangementHash.StartsWith("chroma-temporal-v2:", StringComparison.Ordinal))
             return video.AudioContentHash;
 
         var before = new FileInfo(video.LocalPath);
@@ -105,28 +106,49 @@ public static class LocalAudioFingerprintService
     }
 
     /// <summary>Coarse transposition-invariant pitch-class candidate signature; never validates a sync profile.</summary>
-    private static string BuildTranspositionInvariantChromaHash(double[] chroma)
+    private static string BuildTranspositionInvariantChromaHash(double[][] segments)
     {
-        var total = chroma.Sum();
-        if (!double.IsFinite(total) || total <= 1e-9) return "";
-        var quantized = chroma.Select(value =>
-            (byte)Math.Clamp((int)Math.Round(value / total * 15d), 0, 15)).ToArray();
-        var bestShift = 0;
-        for (var shift = 1; shift < quantized.Length; shift++)
+        var quantized = new byte[ChromaSegmentCount][];
+        for (var segment = 0; segment < ChromaSegmentCount; segment++)
         {
-            for (var i = 0; i < quantized.Length; i++)
+            var values = segments[segment];
+            var total = values.Sum();
+            quantized[segment] = new byte[12];
+            if (!double.IsFinite(total) || total <= 1e-9) continue;
+            for (var pitch = 0; pitch < 12; pitch++)
+                quantized[segment][pitch] = (byte)Math.Clamp(
+                    (int)Math.Round(values[pitch] / total * 15d), 0, 15);
+        }
+
+        // Choose one global pitch-class rotation for the whole temporal sequence.
+        // This preserves chord order while tolerating a global transposition.
+        var bestShift = 0;
+        for (var shift = 1; shift < 12; shift++)
+        {
+            for (var segment = 0; segment < ChromaSegmentCount; segment++)
             {
-                var candidate = quantized[(i + shift) % quantized.Length];
-                var best = quantized[(i + bestShift) % quantized.Length];
-                if (candidate == best) continue;
-                if (candidate < best) bestShift = shift;
-                break;
+                var decided = false;
+                for (var pitch = 0; pitch < 12; pitch++)
+                {
+                    var candidate = quantized[segment][(pitch + shift) % 12];
+                    var best = quantized[segment][(pitch + bestShift) % 12];
+                    if (candidate == best) continue;
+                    if (candidate < best) bestShift = shift;
+                    decided = true;
+                    break;
+                }
+                if (decided) break;
             }
         }
-        var canonical = new byte[quantized.Length];
-        for (var i = 0; i < quantized.Length; i++)
-            canonical[i] = quantized[(i + bestShift) % quantized.Length];
-        return "chroma-v1:" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+
+        var canonical = new byte[ChromaSegmentCount * 12];
+        var offset = 0;
+        for (var segment = 0; segment < ChromaSegmentCount; segment++)
+        for (var pitch = 0; pitch < 12; pitch++)
+            canonical[offset++] = quantized[segment][(pitch + bestShift) % 12];
+
+        if (canonical.All(value => value == 0)) return "";
+        return "chroma-temporal-v2:" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
     }
 
     private static MusicFingerprint Create(
@@ -145,7 +167,9 @@ public static class LocalAudioFingerprintService
         double nextOutputPosition = 0;
         var chromaWindow = new float[ChromaFftSize];
         var chromaFft = new Complex[ChromaFftSize];
-        var chromaEnergy = new double[12];
+        var chromaSegments = Enumerable.Range(0, ChromaSegmentCount)
+            .Select(_ => new double[12]).ToArray();
+        var durationSeconds = Math.Max(0.5, reader.TotalTime.TotalSeconds);
         var chromaWindowCount = 0;
         var interleaved = new float[ReadBufferSamples];
 
@@ -172,7 +196,9 @@ public static class LocalAudioFingerprintService
                         chromaWindow[chromaWindowCount++] = (float)sample;
                         if (chromaWindowCount == ChromaFftSize)
                         {
-                            AccumulateChroma(chromaWindow, chromaFft, format.SampleRate, chromaEnergy);
+                            var segment = Math.Clamp((int)((frameCount / (double)format.SampleRate / durationSeconds) *
+                                ChromaSegmentCount), 0, ChromaSegmentCount - 1);
+                            AccumulateChroma(chromaWindow, chromaFft, format.SampleRate, chromaSegments[segment]);
                             Array.Copy(chromaWindow, ChromaHopSize, chromaWindow, 0, ChromaFftSize - ChromaHopSize);
                             chromaWindowCount = ChromaFftSize - ChromaHopSize;
                         }
@@ -224,7 +250,7 @@ public static class LocalAudioFingerprintService
                 }
             }
 
-            var arrangementHash = BuildTranspositionInvariantChromaHash(chromaEnergy);
+            var arrangementHash = BuildTranspositionInvariantChromaHash(chromaSegments);
             return new MusicFingerprint
             {
                 TrackTitle = trackTitle.Trim(),

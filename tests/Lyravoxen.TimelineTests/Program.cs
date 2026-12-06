@@ -710,6 +710,26 @@ try
         writer.Flush();
     }
 
+    static void WriteTestChordProgression(string path, double[][] chords)
+    {
+        const int sampleRate = 16000;
+        const int secondsPerChord = 6;
+        var samples = new byte[sampleRate * secondsPerChord * chords.Length * 2];
+        using var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(sampleRate, 16, 1));
+        var totalFrames = sampleRate * secondsPerChord * chords.Length;
+        for (var i = 0; i < totalFrames; i++)
+        {
+            var chordIndex = Math.Min(chords.Length - 1, i / (sampleRate * secondsPerChord));
+            var signal = chords[chordIndex].Sum(frequency =>
+                Math.Sin(2 * Math.PI * frequency * i / sampleRate)) / Math.Max(1, chords[chordIndex].Length);
+            var value = (short)Math.Clamp((int)Math.Round(signal * 0.55 * short.MaxValue),
+                short.MinValue, short.MaxValue);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(i * 2, 2), value);
+        }
+        writer.Write(samples, 0, samples.Length);
+        writer.Flush();
+    }
+
     static void WriteTestChord(string path, double[] frequencies)
     {
         var format = new NAudio.Wave.WaveFormat(16000, 16, 1);
@@ -742,6 +762,28 @@ try
     var chromaCMajor = await LocalAudioFingerprintService.CreateAsync(chordCMajor);
     var chromaGMajor = await LocalAudioFingerprintService.CreateAsync(chordGMajor);
     var chromaCMinor = await LocalAudioFingerprintService.CreateAsync(chordCMinor);
+    var progressionCToF = Path.Combine(fingerprintRoot, "progression-c-f.wav");
+    var progressionGToC = Path.Combine(fingerprintRoot, "progression-g-c.wav");
+    var progressionFToC = Path.Combine(fingerprintRoot, "progression-f-c.wav");
+    WriteTestChordProgression(progressionCToF, new[]
+    {
+        new[] { 261.63, 329.63, 392.00 }, new[] { 349.23, 440.00, 523.25 }
+    });
+    WriteTestChordProgression(progressionGToC, new[]
+    {
+        new[] { 392.00, 493.88, 587.33 }, new[] { 261.63, 329.63, 392.00 }
+    });
+    WriteTestChordProgression(progressionFToC, new[]
+    {
+        new[] { 349.23, 440.00, 523.25 }, new[] { 261.63, 329.63, 392.00 }
+    });
+    var sequenceOriginal = await LocalAudioFingerprintService.CreateAsync(progressionCToF);
+    var sequenceTransposed = await LocalAudioFingerprintService.CreateAsync(progressionGToC);
+    var sequenceReversed = await LocalAudioFingerprintService.CreateAsync(progressionFToC);
+    Check(sequenceOriginal.ArrangementHash == sequenceTransposed.ArrangementHash,
+        "fingerprint temporal: mantém assinatura ao transpor progressão harmônica");
+    Check(sequenceOriginal.ArrangementHash != sequenceReversed.ArrangementHash,
+        "fingerprint temporal: distingue ordem diferente de acordes");
     Check(!string.IsNullOrWhiteSpace(chromaCMajor.ArrangementHash) &&
           chromaCMajor.ArrangementHash == chromaGMajor.ArrangementHash,
           "fingerprint de arranjo: reconhece perfil harmônico equivalente transposto");
