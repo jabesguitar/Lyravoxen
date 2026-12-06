@@ -21,6 +21,20 @@ public partial class MainWindow
     private readonly HashSet<string> _lyricsQueued = new();
     private readonly SemaphoreSlim _lyricsGate = new(1, 1);
 
+    /// <summary>Starts pre-play lyric discovery without waiting for it on the playback path.</summary>
+    private async void QueueAiLyricsPreparation(string videoId, string source)
+    {
+        try
+        {
+            var result = await _aiPreparation.PrepareLyricsAsync(videoId, _library);
+            AppLog.Info("[IA preparação] " + source + " · " + videoId + " · " + result.Headline);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("[IA preparação] Falha ao preparar letra de " + videoId, ex);
+        }
+    }
+
     private void InitializeNextLyrics() => Loaded += (_, _) =>
     {
         RefreshNextLyricsPreview();
@@ -56,7 +70,7 @@ public partial class MainWindow
             }
 
             NextLyricsText.Text = "🔎 Verificando se esta música já tem letra…";
-            var preview = await LyricsPreviewService.CheckAsync(videoId, _library, force);
+            var preview = force\n                ? await LyricsPreviewService.CheckAsync(videoId, _library, force: true)\n                : await _aiPreparation.PrepareLyricsAsync(videoId, _library);
             if (token != _nextLyricsToken) return; // outra música foi preparada enquanto verificava
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
@@ -99,7 +113,7 @@ public partial class MainWindow
         try
         {
             await _lyricsGate.WaitAsync();
-            try { await LyricsPreviewService.CheckAsync(videoId, _library); }
+            try { await _aiPreparation.PrepareLyricsAsync(videoId, _library); }
             finally { _lyricsGate.Release(); }
         }
         catch (Exception ex) { AppLog.Error("Verificação de letra do pedido falhou", ex); }
