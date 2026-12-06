@@ -44,11 +44,16 @@ internal class PhoneBoxExternalFileExporter(
             return PhoneBoxStagingOutcome.PeerRejected("FILE_EXCEEDS_PHONEBOX_LITE_EXPORT_LIMIT")
         }
 
+        if (isCancelled()) return PhoneBoxStagingOutcome.PreflightCancelled
+
         val expectedSha256 = try {
-            sha256(source)
+            sha256(source, isCancelled)
+        } catch (_: ExportPreflightCancelledException) {
+            return PhoneBoxStagingOutcome.PreflightCancelled
         } catch (_: Exception) {
             return PhoneBoxStagingOutcome.PeerRejected("SOURCE_UNREADABLE")
         }
+        if (isCancelled()) return PhoneBoxStagingOutcome.PreflightCancelled
         val session = try {
             stagingExporter.begin(
                 parentTreeUri = destinationTreeUri,
@@ -83,11 +88,12 @@ internal class PhoneBoxExternalFileExporter(
         }
     }
 
-    private fun sha256(file: File): String {
+    private fun sha256(file: File, isCancelled: () -> Boolean): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(BUFFER_SIZE)
             while (true) {
+                if (isCancelled()) throw ExportPreflightCancelledException()
                 val count = input.read(buffer)
                 if (count < 0) break
                 if (count == 0) throw IOException("PhoneBox hash stream made no progress")
@@ -96,6 +102,8 @@ internal class PhoneBoxExternalFileExporter(
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+
+    private class ExportPreflightCancelledException : Exception()
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 512L * 1024L * 1024L
