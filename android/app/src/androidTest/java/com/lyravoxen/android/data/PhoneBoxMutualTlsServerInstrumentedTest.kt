@@ -83,13 +83,27 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
                 serverInstance.acceptOne(endpoint, clientIdentity.fingerprint, userConsented = true)
             }
 
-            Thread.sleep(250)
-            val clientConnection = PhoneBoxMutualTlsConnector(
+            val connector = PhoneBoxMutualTlsConnector(
                 AndroidPhoneBoxTlsSocketFactory(clientFactory),
                 connectTimeoutMs = 5_000,
                 readTimeoutMs = 15_000
-            ).connect(endpoint, serverIdentity.fingerprint, userConsented = true)
-            client = clientConnection
+            )
+            var clientConnection: PhoneBoxMutualTlsConnection? = null
+            var lastConnectError: java.net.ConnectException? = null
+            val connectDeadline = System.currentTimeMillis() + 5_000L
+            while (clientConnection == null && System.currentTimeMillis() < connectDeadline) {
+                try {
+                    clientConnection = connector.connect(
+                        endpoint, serverIdentity.fingerprint, userConsented = true
+                    )
+                } catch (error: java.net.ConnectException) {
+                    lastConnectError = error
+                    Thread.sleep(100)
+                }
+            }
+            val connected = clientConnection ?: throw (lastConnectError
+                ?: IllegalStateException("PhoneBox mTLS server did not become ready"))
+            client = connected
 
             val serverSession = future.get(15, TimeUnit.SECONDS)
             assertTrue(serverSession.protocol in listOf("TLSv1.2", "TLSv1.3"))
