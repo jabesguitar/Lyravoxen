@@ -80,6 +80,34 @@ internal static class LyricsPreviewService
         return preview;
     }
 
+    /// <summary>Searches only saved local library lyrics by title/artist; never accesses the network.</summary>
+    public static LyricsPreview SearchLocalByNames(
+        string track,
+        string artist,
+        IEnumerable<LibraryFolder> library)
+    {
+        var normalizedTrack = Normalize(track);
+        var normalizedArtist = Normalize(artist);
+        if (normalizedTrack.Length == 0)
+            return new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound };
+
+        var match = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .Where(HasLyrics)
+            .Where(video =>
+            {
+                var savedTrack = Normalize(string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName);
+                var savedArtist = Normalize(video.Artist);
+                return savedTrack.Contains(normalizedTrack, StringComparison.Ordinal) &&
+                       (normalizedArtist.Length == 0 || savedArtist.Contains(normalizedArtist, StringComparison.Ordinal));
+            })
+            .OrderByDescending(video => video.Cues?.Count ?? 0)
+            .FirstOrDefault();
+
+        return match is null
+            ? new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound }
+            : FromLibrary(match, match.Title);
+    }
+
     /// <summary>Offline-only lookup. This method never performs HTTP requests.</summary>
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
