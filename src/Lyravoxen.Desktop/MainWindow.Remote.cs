@@ -167,7 +167,7 @@ public partial class MainWindow
                     case "clear": ClearBibleProjection_Click(this, new RoutedEventArgs()); break;
                     case "aiopen":
                         OpenAiQuickPanel_Click(this, new RoutedEventArgs());
-                        return "Assistente IA aberto dentro do layout atual do Lyravoxen no computador."
+                        return "Assistente IA aberto dentro do layout atual do Lyravoxen no computador.";
                     case "state": break;
                     default: return "Comando desconhecido.";
                 }
