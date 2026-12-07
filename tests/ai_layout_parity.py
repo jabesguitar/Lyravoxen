@@ -95,16 +95,22 @@ require("src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background)",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)",
         "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)",
-        "TryApplyValidatedYouTubeProfileAsync")
+        "TryApplyValidatedYouTubeProfileAsync",
+        "HasExactSourceIdentityForVideo(preview, videoId)",
+        "Revisar candidata (NeedsReview)")
 require("src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request",
         "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)",
-        "LyricsPreviewService.IsSafeAutomaticMatch(preview)",
+        "LyricsPreviewService.IsSafeAutomaticMatch(preview, videoId)",
+        "RequiresSyncReviewForVideo(preview, videoId)",
+        "BuildSyncReviewMessage(preview, videoId)",
+        "autoSync = exactSourceTimeline",
         "SaveAutomaticLyricsPreview(videoId")
 require("src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
         "SearchLocalByNames(", "AiPreparationMode mode",
-        "LyricsAvailability.OfflineNotFound", "IsSafeAutomaticMatch(")
+        "LyricsAvailability.OfflineNotFound", "IsSafeAutomaticMatch(",
+        "HasExactSourceIdentityForVideo", "RequiresSyncReviewForVideo")
 require("src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
         "PreparationStateText(item.VideoId)")
 require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
