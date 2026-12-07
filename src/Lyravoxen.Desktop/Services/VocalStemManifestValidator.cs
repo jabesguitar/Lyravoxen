@@ -102,6 +102,11 @@ public static class VocalStemManifestValidator
         var seenKinds = new HashSet<VocalStemKind>();
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var root = Path.GetFullPath(outputDirectory);
+        if (!Directory.Exists(root))
+            Reject("output_missing", "Stem output directory was not found.");
+        else if (HasReparsePoint(root))
+            Reject("output_reparse_point", "Stem output directory cannot be a symlink/junction.");
+
         foreach (var stem in manifest.Stems ?? Array.Empty<AudioStemDescriptor>())
         {
             if (!seenKinds.Add(stem.Kind))
@@ -118,6 +123,11 @@ public static class VocalStemManifestValidator
             if (!fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 Reject("path_traversal", "Stem path escapes the output directory.");
+                continue;
+            }
+            if (HasReparsePoint(fullPath))
+            {
+                Reject("stem_reparse_point", "Stem files cannot be reached through symlinks/junctions.");
                 continue;
             }
             if (!seenPaths.Add(fullPath))
@@ -152,12 +162,16 @@ public static class VocalStemManifestValidator
                 Reject("encoding", $"Stem encoding is not lossless/allowed: {stem.RelativePath}.");
         }
 
-        if (seenKinds.Contains(VocalStemKind.Vocals) &&
-            seenKinds.Contains(VocalStemKind.Instrumental) &&
-            seenKinds.Count < 2)
-            Reject("stem_set", "Vocal and instrumental stems must be distinct outputs.");
-
         return new StemValidationResult(issues.Count == 0, issues);
+    }
+
+    private static bool HasReparsePoint(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+        catch (IOException) { return true; }
+        catch (UnauthorizedAccessException) { return true; }
     }
 
     private static bool IsSha256(string? value) =>
