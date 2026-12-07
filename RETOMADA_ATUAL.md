@@ -848,3 +848,12 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Próximo lote: corrigir os dois fixtures; mostrar \`SyncReviewMessage\` no status do Ao Vivo; impedir confirmação remota para identidade exata; atualizar Ajuda e testar NeedsReview/autoSync no controle remoto.
 - Não liberar instalador antes de CI completo e teste físico Windows. Não tocar \`main\`, não fazer merge, não misturar layouts.
 - Progresso oficial: **92/100**.
+
+
+## Retomada — prioridade regressão Pedidos / preservar baseline pré-IA (2026-12-07)
+- Diretriz reafirmada pelo usuário: funcionalidades que já estavam aprovadas antes da IA devem continuar como antes. IA é adição; não reescrever/reduzir o produto existente. O único problema funcional que se pretende resolver estruturalmente é sincronização de letras em versões sem cues.
+- Lote atual: corrigir fixture duplicado \`CueCount\` (CI Equipe #2624 CS1912), validar harness remoto, diagnosticar rolagem/foco da janela Pedidos e reduzir moderadamente a janela (não a fonte), mantendo ações e conteúdo.
+- A janela Pedidos atual é criada em \`MainWindow.Requests.cs\` (920x760, min 720x560), com ScrollViewer vertical; refresh reconstrói toda a árvore e tenta restaurar offset/foco. Investigar se o rebuild/atualizações assíncronas causam perda de interação.
+- HEADs no início do lote: Principal \`86b8b2d327c2a0ee4add8bc8613749280f155ed3\`; Equipe \`cdd0559b7f449b61b9f3e5b4758fb2186017101b\`. Não tocar \`main\`, não fazer merge, layouts separados.
+- Próximo: corrigir o erro de compilação confirmado; testar scroll/foco com atualizações; atualizar Ajuda; executar CI completo nas duas variantes. Sem liberação antes de teste físico Windows/Holyrics.
+- Progresso oficial permanece 92/100.

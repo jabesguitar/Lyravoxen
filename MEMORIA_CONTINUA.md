@@ -3832,3 +3832,12 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Pendências de acabamento A1: exibir \`SyncReviewMessage\` no status já existente do Ao Vivo; ocultar Confirmar letra no controle remoto quando \`exactSourceTimeline\` for verdadeiro; atualizar Ajuda para a regra exata de VideoId; cobrir NeedsReview e autoSync sem confirmação no teste móvel.
 - A regra registrada permanece: fichas salvas e resultados externos sem VideoId de origem exato ficam em NeedsReview; nunca aplicar cues automaticamente por semelhança de título/intérprete. Perfis Validated e fichas originais permanecem protegidos.
 - Progresso oficial permanece **92/100** até validação ponderada por evidência.
+
+
+## Pré-registro — regressão Pedidos e estabilização A1 (2026-12-07)
+- Pedido do usuário: preservar todas as funcionalidades Windows que já funcionavam antes da IA; IA deve ser camada adicional. A sincronização musical é o único fluxo a redesenhar tecnicamente; manter player, projeção, pedidos, offline, navegação, controle remoto, Holyrics e layouts aprovados.
+- Escopo deste lote: corrigir a duplicidade de inicialização \`CueCount\` no fixture \`catalogCandidate\`/ \`exactCatalogCandidate\` da Equipe; estabilizar o teste Playwright do controle remoto com navegação pelos tabs reais; corrigir a janela Pedidos para manter rolagem/foco durante atualização assíncrona e reduzir discretamente suas dimensões sem reduzir fonte ou remover funções.
+- Arquivos previstos: \`tests/Lyravoxen.TimelineTests/Program.cs\`, \`tests/js/phone.test.mjs\`, \`src/Lyravoxen.Desktop/MainWindow.Requests.cs\`, Ajuda e os três documentos de continuidade. Aplicar funcionalidade nas branches Principal e Equipe sem copiar XAML nem alterar geometria global.
+- Diagnóstico CI Equipe #2624 / run 47876625498: cloud-worker-tests SUCCESS; build falhou por CS1912 em Program.cs linhas 308 e 329: inicialização duplicada de \`CueCount\`. A propriedade já estava preenchida nos fixtures; remover apenas as duas inicializações duplicadas introduzidas.
+- Principal #2626 / run 47877242996 contém apenas job cloud-worker-tests no momento da leitura; aguardando resultado e confirmar se build Windows foi disparado pelo workflow de produto.
+- Nenhum progresso funcional ponderado será creditado por ajustes de teste/UI até validação dos critérios. Oficial permanece 92/100.

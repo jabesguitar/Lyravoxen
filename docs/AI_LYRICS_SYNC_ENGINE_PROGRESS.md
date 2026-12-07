@@ -1365,3 +1365,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Teste de timeline: falhou no fixture \`catalogCandidate\`, pois o teste preencheu a lista \`Cues\` mas omitiu \`CueCount=2\`. A falha não demonstra regressão no motor; corrigir o fixture e repetir a validação.
 - Acabamento pendente: status NeedsReview visível no Ao Vivo, confirmação remota oculta para timeline exata, Ajuda atualizada e teste móvel correspondente.
 - Progresso funcional oficial permanece **92/100**; A1 ainda não está concluído.
+
+
+## A1 — regressão de CI e Pedidos (2026-12-07)
+- Equipe #2624: cloud-worker-tests SUCCESS; build falhou com CS1912: \`CueCount\` inicializado duas vezes em cada fixture de catálogo. Correção planejada: remover apenas as duas linhas extras no início dos objetos, mantendo a inicialização original.
+- Principal #2626: workflow com job cloud-worker-tests em andamento; não declarar compilação/build até confirmar job Windows.
+- Janela Pedidos: usa ScrollViewer vertical e refresh assíncrono que recria os controles, preservando offset/foco. Solicitação do usuário: corrigir a rolagem que travou e reduzir ligeiramente a janela, mantendo fonte, conteúdo e ações. Testar chegada de pedidos, pré-checagem IA, atualização de bloqueios e foco.
+- Nova diretriz de aceitação: regressão de qualquer funcionalidade pré-IA bloqueia conclusão; IA não substitui nem altera fluxos já aprovados.
+- Progresso ponderado oficial: 92/100, sem alteração.
