@@ -1,3 +1,7 @@
+### A1 — regra adicional de segurança
+
+- Resultados LRCLIB `Synced` não têm `SourceVideoId`, mas o caminho atual os autoaplica com base em título/intérprete. O lote A1 vai torná-los candidatos NeedsReview até que a origem declare o mesmo VideoId de destino; a ação manual continuará disponível sem sobrescrever a ficha de origem.
+
 ## RESULTADO VALIDADO — Principal CI #2612 (2026-12-07)
 
 - Branch: `feature/ai-sync-original-left`; commit de código validado `d9fbf97744c169c65a04a60c5024d982e7faa298`.
