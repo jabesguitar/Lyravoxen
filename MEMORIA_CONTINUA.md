@@ -837,3 +837,13 @@ public partial class MainWindow
 - Equipe installer ID 16098476465, SHA-256 b6f0cf8987f9d1b7d6246fa7256d23afd2fdf3df9af51334fcfc7f39d63fedfd; portable ID 16097758496, SHA-256 e4e6a2a205fe270fc2fbd140feb8ce682370b2c2ee2a26bb52225731996d53cb; Windows x64 ID 16097429100, SHA-256 85f65904676b3f5a87e3dccae3f6e7dd9315b85601612fcb08492dbc251f6936.
 - Os seis artefatos C6a expiram em 07/03/2027. São builds CI, não substituem teste de instalação/execução física e não validam B2 acústico.
 - Score musical continua 92/100; NeedsReview permanece; aceite físico e evidência acústica real ainda pendentes.
+
+
+## Preparação do sublote C7a — cancelamento/timeout do worker C# (07/12/2026)
+- Proposta técnica do agente, ainda não implementada nem aprovada como definição histórica do lote C7/C7a: endurecer o ciclo de vida do processo local iniciado por WhisperXForcedAlignmentClient.
+- Auditoria do código atual identificou que o timeout/cancelamento cobre WriteAsync e WaitForExitAsync, mas a leitura final de stdout/stderr ocorre fora do bloco que captura OperationCanceledException. A drenagem dos streams pode cancelar fora do tratamento que mata o processo.
+- Escopo planejado: mover espera e drenagem dos streams para o escopo protegido por cancelamento; centralizar encerramento da árvore do worker, aguardar término com limite de limpeza, observar tarefas stdout/stderr canceladas e preservar distinção entre cancelamento solicitado e timeout interno.
+- Teste planejado: processo filho de fixture, sem rede/modelos/áudio, com stdout/stderr redirecionados; validar que o helper termina o processo e observa as tarefas de saída. Não usar PowerShell.
+- Arquivos previstos: WhisperXForcedAlignmentClient.cs, OfflineTests/Program.cs, OfflineTests/WhisperXContractTestShims.cs ou novo helper de fixture, além de documentação. Não alterar layout ou política NeedsReview.
+- Gate: não enviar código para uma branch enquanto a CI C6b dessa branch estiver pendente/em execução, por cancel-in-progress=true. Só iniciar após confirmação terminal C6b e executar uma branch por vez.
+- Este sublote é uma proposta do agente dentro do pedido amplo do usuário. Não atribuir escopo histórico a C7 sem confirmação documental.
