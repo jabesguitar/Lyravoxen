@@ -363,10 +363,10 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="pinbox"><input id="pin" inputmode="numeric" placeholder="PIN mostrado no computador" autocomplete="off">
 <div class="row"><button class="main" onclick="savePin()">Entrar</button></div></div>
 <div id="app" style="display:none">
-<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
+<div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 <button class="gap" style="margin-bottom:4px" onclick="showQr()">📲 QR code dos pedidos online</button>
 
-<div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Assistente IA</h2><p class="dim">Abra o assistente no computador para preparar a música, consultar a biblioteca e revisar a sincronização. A IA não aplica sincronizações sem sua confirmação.</p><button class="main gap" onclick="act('aiopen')">Abrir IA no computador</button></div></div><div id="p-live" style="display:none">
 <div class="card"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div>
   <div class="dim" id="nowinfo"></div>
