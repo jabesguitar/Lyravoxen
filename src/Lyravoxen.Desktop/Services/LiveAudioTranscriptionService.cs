@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text;
+using Lyravoxen.Models;
 using NAudio.Wave;
 using Whisper.net;
-using Whisper.net.Ggml;
 
 namespace Lyravoxen.Services;
 
@@ -20,9 +21,10 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Lyravoxen", "Models");
     internal static readonly string ModelPath = Path.Combine(ModelFolder, "ggml-base.bin");
-    public static bool IsModelInstalled => File.Exists(ModelPath) && new FileInfo(ModelPath).Length > 10_000_000;
+    public static bool IsModelInstalled => WhisperModelManager.IsInstalled(ModelPath);
 
     private readonly Func<double> _playbackSeconds;
+    private readonly string _lyricPrompt;
     private readonly ConcurrentQueue<(short[] Samples, double Start)> _segments = new();
     private readonly SemaphoreSlim _segmentReady = new(0);
     private readonly CancellationTokenSource _stop = new();
@@ -38,20 +40,31 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
     public event EventHandler<LiveTranscriptEventArgs>? TranscriptReceived;
     public event EventHandler<string>? StatusChanged;
 
-    public LiveAudioTranscriptionService(Func<double> playbackSeconds) => _playbackSeconds = playbackSeconds;
+    public LiveAudioTranscriptionService(Func<double> playbackSeconds, string? lyricPrompt = null)
+    {
+        _playbackSeconds = playbackSeconds;
+        _lyricPrompt = string.Join(' ', (lyricPrompt ?? "").Split(
+            (char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (_lyricPrompt.Length > 1000) _lyricPrompt = _lyricPrompt[..1000];
+    }
 
-    public async Task StartAsync(CancellationToken cancellationToken = default)
+    public async Task StartAsync(
+        CancellationToken cancellationToken = default,
+        IProgress<WhisperModelDownloadProgress>? modelProgress = null)
     {
         if (_capture is not null) throw new InvalidOperationException("O reconhecimento já está ativo.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
 
         StatusChanged?.Invoke(this, "Verificando o modelo gratuito de reconhecimento local...");
-        await EnsureModelAsync(linked.Token);
+        await WhisperModelManager.EnsureInstalledAsync(ModelPath, modelProgress, linked.Token);
 
         _factory = WhisperDiagnostics.CreateFactory(ModelPath);
-        _processor = _factory.CreateBuilder()
+        var processorBuilder = _factory.CreateBuilder()
             .WithLanguage("pt")
-            .Build();
+            .WithTokenTimestamps();
+        if (!string.IsNullOrWhiteSpace(_lyricPrompt))
+            processorBuilder.WithPrompt(_lyricPrompt);
+        _processor = processorBuilder.Build();
 
         _capture = new WasapiLoopbackCapture();
         _capture.DataAvailable += Capture_DataAvailable;
@@ -60,30 +73,6 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         _worker = ProcessSegmentsAsync(_stop.Token);
         _capture.StartRecording();
         StatusChanged?.Invoke(this, "Reconhecimento local ativo. O áudio permanece neste computador; não há API paga.");
-    }
-
-    private async Task EnsureModelAsync(CancellationToken cancellationToken)
-    {
-        if (File.Exists(ModelPath) && new FileInfo(ModelPath).Length > 10_000_000)
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(ModelFolder);
-        var temporaryPath = ModelPath + ".download";
-        try
-        {
-            using var modelStream = await WhisperGgmlDownloader.Default.GetGgmlModelAsync(GgmlType.Base);
-            await using (var output = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                await modelStream.CopyToAsync(output, cancellationToken);
-            File.Move(temporaryPath, ModelPath, true);
-            StatusChanged?.Invoke(this, "Modelo gratuito instalado. Próximas utilizações não precisarão baixá-lo novamente.");
-        }
-        catch
-        {
-            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
-            throw;
-        }
     }
 
     private void Capture_DataAvailable(object? sender, WaveInEventArgs e)
@@ -133,13 +122,54 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
                     var transcript = result.Text?.Trim();
                     if (string.IsNullOrWhiteSpace(transcript)) continue;
                     var start = segment.Start;
+                    var wordCues = BuildWordCues(result.Tokens, start);
                     TranscriptReceived?.Invoke(this, new LiveTranscriptEventArgs(
-                        Guid.NewGuid().ToString("N"), transcript, start + result.Start.TotalSeconds, true));
+                        Guid.NewGuid().ToString("N"), transcript, start + result.Start.TotalSeconds, true, wordCues));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
             catch (Exception ex) { StatusChanged?.Invoke(this, "Falha na transcrição local: " + ex.Message); }
         }
+    }
+
+
+    private static IReadOnlyList<WordCue> BuildWordCues(WhisperToken[]? tokens, double segmentStartSeconds)
+    {
+        var result = new List<WordCue>();
+        var current = new StringBuilder();
+        var wordStart = 0d;
+        var wordEnd = 0d;
+
+        void Flush()
+        {
+            var text = current.ToString().Trim();
+            if (text.Length > 0 && wordEnd > wordStart)
+                result.Add(new WordCue { StartSeconds = wordStart, EndSeconds = wordEnd, Text = text });
+            current.Clear();
+        }
+
+        foreach (var token in tokens ?? Array.Empty<WhisperToken>())
+        {
+            var tokenText = token.Text ?? "";
+            if (tokenText.Length == 0 || tokenText.StartsWith("<|", StringComparison.Ordinal))
+                continue;
+
+            if (char.IsWhiteSpace(tokenText[0]) && current.Length > 0)
+                Flush();
+            if (string.IsNullOrWhiteSpace(tokenText)) continue;
+
+            var start = segmentStartSeconds + token.Start / 100d;
+            var end = segmentStartSeconds + token.End / 100d;
+            if (!double.IsFinite(start) || !double.IsFinite(end) || start < 0 || end <= start)
+                continue;
+
+            if (current.Length == 0) wordStart = start;
+            current.Append(tokenText.Trim());
+            wordEnd = end;
+        }
+
+        Flush();
+        return result;
     }
 
     private static byte[] CreateWav16Khz(short[] source)
@@ -255,10 +285,13 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
     }
 }
 
-public sealed class LiveTranscriptEventArgs(string itemId, string transcript, double audioStartSeconds, bool isFinal) : EventArgs
+public sealed class LiveTranscriptEventArgs(
+    string itemId, string transcript, double audioStartSeconds, bool isFinal,
+    IReadOnlyList<WordCue>? wordCues = null) : EventArgs
 {
     public string ItemId { get; } = itemId;
     public string Transcript { get; } = transcript;
     public double AudioStartSeconds { get; } = audioStartSeconds;
     public bool IsFinal { get; } = isFinal;
+    public IReadOnlyList<WordCue> WordCues { get; } = wordCues ?? Array.Empty<WordCue>();
 }
