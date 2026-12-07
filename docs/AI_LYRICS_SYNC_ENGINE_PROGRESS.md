@@ -1967,3 +1967,21 @@ Auditoria confirmada nesta sessão:
 - Pontuação musical oficial permanece 92/100. Sem áudio real PT-BR, sem dupla anotação humana, sem seis execuções B2, sem aceite físico Windows/Holyrics nesta sessão.
 - Próximos arquivos planejados: portar D1d seletivamente para Equipe após pré-registro; criar testes D2 de ocorrências/refrões/ordem/drift sem inventar timestamps; projetar E1 como roteador que nunca substitui o original e força NeedsReview em divergências. D2/E1 precisam de arquitetura e testes específicos, não prometer precisão fonética sem motor comprovado.
 - Não alterar MainWindow.xaml, geometrias, worker, layouts ou main. Não implementar engine fonética externa nem baixar modelos até licença/runtime/compatibilidade e comparação controlada validados.
+
+
+## Pré-registro de continuidade D1d → D2 → E1 — 07/12/2026
+Protocolo: seguir AGENTS.md e docs/WINDOWS_LAYOUT_RELEASE_POLICY.md antes de qualquer implementação. Pedido do usuário: Lyravoxen Windows apenas; manter branches Principal/Equipe separadas; preservar layouts; não alterar main nem realizar merge; não repetir builds aprovados.
+
+Auditoria GitHub:
+- D1d Principal código SHA 4dfd38bbec46a9a661b13d1b8ae77d0f69d657f5; CI #2729/run 47933265198 COMPLETED/SUCCESS.
+- Artefatos dessa CI: Windows x64 ID 16111896468 (87,963,457 bytes); Portable ID 16112340420 (87,961,945 bytes); Installer ID 16110217942 (62,515,198 bytes); todos não expirados na consulta.
+- HEAD documental posterior da Principal: 06d1a1c41fb8765ab5970c56b2d2aa28ae6c66a9. Não confundir SHA documental com SHA validado pela CI.
+- Equipe ainda não contém src/Lyravoxen.Desktop/Services/WaveAudioSignalAnalyzer.cs (consulta 404). HEAD documental consultado da Equipe antes dos novos registros: 125fb5611208fe2b0d897f6db7d128c40b0249ac.
+- Quatro documentos centrais foram lidos na Equipe e atualizados em commits separados antes de qualquer implementação: MEMORIA_CONTINUA, RETOMADA_ATUAL, AI_LYRICS_SYNC_ENGINE_PROGRESS e D1_VOCAL_SEPARATION_ARCHITECTURE.
+- Workflow .github/workflows/windows-build.yml lido na Equipe: evento push inclui Equipe, não Principal; job build também não inclui Principal em push. workflow_dispatch está habilitado. concurrency group por ref tem cancel-in-progress=true. Não empilhar pushes; Principal precisa de disparo por workflow_dispatch seguro para validação futura.
+- AGENTS.md e WINDOWS_LAYOUT_RELEASE_POLICY.md lidos. Preservar os dois XAML e as geometrias; artefatos de ambas as variantes necessários.
+- D1d analisa WAV PCM inteiro 8/16/24/32 em streaming e calcula peak, RMS, DC offset, clipping e near-silence. Flags apenas diagnósticas; WAV float, FLAC e comprimidos seguem fora do parser.
+- WordCueAligner existente é lexical/ASR e normaliza para ASCII após remover diacríticos; não é alinhador fonético PT-BR nem confiança acústica calibrada.
+- B2 ainda sem corpus real: faltam 3 gravações cantadas PT-BR autorizadas, 2 anotações independentes por gravação, 2 execuções por gravação (6 execuções), adjudicação e medições comparativas; falta aceite físico Windows/Holyrics/projeção.
+- Progresso funcional permanece 92/100. Não acrescentar pontos por CI sintética.
+- Próximas etapas: D1d Equipe seletiva após confirmar os mesmos testes e referências locais; D2 com ocorrências/refrões/ordem/drift e contrato explícito sem inventar tempo; E1 router com comparação, preservação do original e NeedsReview obrigatório. Não reivindicar fonemas PT-BR até existir um motor implementado e avaliado. Não baixar modelos/weights antes de licença, hash, runtime e compatibilidade.
