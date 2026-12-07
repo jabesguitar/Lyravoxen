@@ -1222,3 +1222,10 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
 - Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
 - Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
+
+## Métrica — checkpoint PhoneBox 07/12/2026
+
+- Percentual global permanece em 62,25%, último valor explicitamente validado pelo usuário.
+- #901 aprovado não altera automaticamente a métrica: conferir pesos oficiais e critérios funcionais do roadmap.
+- #902 falhou na compilação de androidTest; #903 está em andamento no SHA 46cdaaa386c798c28e5f135b0556e91c7c5bf97a. Nenhum crédito pelo #903 até CI integral e gates do item.
+- Não transformar commits, documentação, número de testes ou builds parciais em pontos funcionais. Atualizar somente após evidência e cálculo ponderado.
