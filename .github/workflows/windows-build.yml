@@ -45,6 +45,8 @@ jobs:
         run: python tests/ai_layout_parity.py
       - name: Verify source assets and AI worker payload
         run: python tests/asset_integrity.py
+      - name: Test WhisperX evaluator diagnostics
+        run: python tests/whisperx_evaluator_tests.py
       - name: Extract and test Cloudflare Worker
         working-directory: tests/js
         run: |
