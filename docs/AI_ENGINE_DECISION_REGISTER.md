@@ -324,3 +324,10 @@ Continuar A1/A2 no código existente, primeiro removendo aplicação automática
 
 ### Comando exato de retomada
 Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recomeçar**. Primeiro consultar os resultados dos CIs #2604 (Principal) e #2607 (Equipe) e o conteúdo de AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e os documentos AI. Corrigir apenas falhas comprovadas, sem pushes em sequência que cancelem os workflows. Prosseguir com o fluxo visual NeedsReview para correspondências entre VideoIds diferentes, timeline única exata por VideoId nas três áreas, auditoria Whisper.NET Runtime.NoAvx vs WhisperX Python, ASR separado de forced alignment, shadow mode turbo-lyrics/turbo-roformer, Pedidos scroll/offline, failover posição+volume e controle remoto Liravox. Espelhar correções nas branches Principal e Equipe mantendo layouts separados. Atualizar documentação antes/depois. Não tocar main, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes. Manter 92/100 até critérios ponderados validados e não liberar instalador antes do teste físico PC/Holyrics.
+
+
+## Atualização de continuidade — baseline pré-IA e pedidos (2026-12-07)
+- Diretriz explícita do usuário: todas as funcionalidades existentes antes da integração IA devem permanecer funcionais; a IA é camada adicional. O fluxo de sincronização musical é o único fluxo que se pretende solucionar de modo novo, sem substituir player, pedidos, biblioteca/offline, projeção, controle remoto ou Holyrics.
+- A projeção automática deve continuar em blocos configuráveis de 1 a 10 linhas (preferência de uso 3–5), avançando sem repetir linhas antigas. A preparação da próxima faixa deve ocorrer em segundo plano sem interromper a música atual.
+- CI #2629 Principal e #2630 Equipe passaram integralmente; hashes e artefatos estão no histórico/retomada. Não há validação física.
+- Próximo ajuste de UI é explicitamente limitado à janela Pedidos: 860x680, mínimo 680x500, scroll wheel explícito, foco/offset preservados, sem reduzir fontes ou retirar conteúdo/ações. Layout Principal/Equipe não será redesenhado.

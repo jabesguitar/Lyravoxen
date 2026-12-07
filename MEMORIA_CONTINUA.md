@@ -3841,3 +3841,23 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Diagnóstico CI Equipe #2624 / run 47876625498: cloud-worker-tests SUCCESS; build falhou por CS1912 em Program.cs linhas 308 e 329: inicialização duplicada de \`CueCount\`. A propriedade já estava preenchida nos fixtures; remover apenas as duas inicializações duplicadas introduzidas.
 - Principal #2626 / run 47877242996 contém apenas job cloud-worker-tests no momento da leitura; aguardando resultado e confirmar se build Windows foi disparado pelo workflow de produto.
 - Nenhum progresso funcional ponderado será creditado por ajustes de teste/UI até validação dos critérios. Oficial permanece 92/100.
+
+
+## Resultado CI Windows #2630 — 2026-12-07
+- Branch \`feature/ai-sync-equipe-right\`; HEAD validado \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`; run \`47878459015\`: completed/success.
+- cloud-worker-tests SUCCESS: protocolo de continuidade, mídia offline, cobertura da Ajuda, C# static checks, paridade IA, assets/worker, diagnóstico WhisperX, Cloudflare Worker, formulário de Pedidos e teste mobile remoto.
+- Build SUCCESS: Restore, toolchain Rust/adblock, build WPF, verificação de assets publicados, empacotamento adblock/uBlock, Test cue timeline, portable ZIP, Windows x64 e instalador.
+- Artefatos (não expirados):
+  - Equipe Windows x64 — ID \`16085193620\` — SHA-256 \`9511c0691776398723a05fa95d2c9be68a266f7014f1b02d4fbe8f3daa2a6d34\`
+  - Equipe portable — ID \`16084998993\` — SHA-256 \`72725daea10c06733c8b149304c335e44405189461acf21055e12ce6cfca0016\`
+  - Equipe installer — ID \`16084854911\` — SHA-256 \`a9d8a2f5565176552385e09d53e95b8fe9382f7d415a7f323d5e7618c645bfae\`
+- Pacotes são candidatos para teste físico; não há aceite PC/Holyrics. Progresso funcional permanece 92/100.
+
+
+## Retomada após CI #2629/#2630 — próximo lote Pedidos (2026-12-07)
+- Principal #2629 / run \`47878433491\`: completed/success, HEAD \`581966e8688f1c30808b7a48a6586d570bd16786\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Equipe #2630 / run \`47878459015\`: completed/success, HEAD \`ff74ad9bd45267dea7b9cec069e1cddf4169e449\`. Artefatos Windows, portable e installer publicados com hashes registrados no histórico.
+- Os dois CIs passaram em cloud-worker-tests e build, inclusive Test cue timeline e mobile remote. Isso não substitui teste físico.
+- Próximo lote já pré-registrado: reduzir discretamente a janela Pedidos de 920x760 para 860x680 (mínimo 680x500), manter todas as fontes/conteúdo/ações, reforçar rolagem com PreviewMouseWheel e foco; atualizar Ajuda e lint. Aplicar nas duas branches, sem alterar layout global.
+- Depois do lote: CIs completos nas duas variantes; testar rolagem real com muitos pedidos, atualização assíncrona, foco, download offline e troca de faixa sem interromper música atual.
+- Progresso oficial: 92/100; não pontuar sem evidência funcional ponderada. Não liberar até PC/Holyrics.
