@@ -90,3 +90,15 @@ Identifique sempre:
 - **Decisão pendente/rejeitada**.
 
 Uma sugestão do agente não vira requisito aprovado sem confirmação do usuário. Em dúvida, mantenha-a como proposta. Nunca apresente teste não executado ou recurso não implementado como concluído.
+
+
+## 8. Regra permanente — duas versões oficiais do Lyravoxen Windows
+
+Leia e cumpra também [`docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`](docs/WINDOWS_LAYOUT_RELEASE_POLICY.md) em toda tarefa que afete o produto Windows.
+
+- Manter sempre as duas variantes: **Principal/Original** (navegação à esquerda) e **Equipe** (navegação à direita).
+- Toda alteração funcional Windows deve ser portada e validada nas duas variantes, salvo impedimento documentado ou autorização expressa do usuário.
+- Preservar integralmente a geometria e a organização visual aprovadas de cada layout: dimensões, alturas, larguras, margens, espaçamentos, proporções, alinhamentos, ordem e posição. Não redesenhar nem trocar XAMLs entre variantes.
+- O padrão de entrega é quatro artefatos: Principal instalável, Principal portable, Equipe instalável e Equipe portable. Uma entrega incompleta deve ser identificada como parcial.
+- Confirmar CI e artefatos reais para ambas as variantes antes de declarar conclusão. Registrar SHA, execução, artefatos, testes e pendências em `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md`.
+- “Principal” não é a branch Git `main`. Não alterar `main`, não fazer merge automático e não misturar Android, ArteMica ou quizzes.
