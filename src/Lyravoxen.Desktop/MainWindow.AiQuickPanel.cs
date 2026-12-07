@@ -17,32 +17,27 @@ namespace Lyravoxen;
 
 public partial class MainWindow
 {
-    private Window? _aiQuickPanel;
+    private bool _aiWorkspaceInitialized
 
     private sealed record AiLocalSearchResult(LibraryVideo Video, string DisplayTitle, string Detail);
 
     private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e)
     {
-        if (_aiQuickPanel is { IsVisible: true })
+        if (_aiWorkspaceInitialized)
         {
-            _aiQuickPanel.Activate();
+            WorkspaceTabs.SelectedItem = AiWorkspaceTab;
             return;
         }
 
-        var background = new SolidColorBrush(Color.FromRgb(16, 27, 37));
-        var panel = new Window
-        {
-            Title = "Lyravoxen · Assistente IA",
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 820,
-            Height = 640,
-            MinWidth = 680,
-            MinHeight = 500,
-            Background = background,
-            Foreground = Brushes.White,
-            ShowInTaskbar = false
-        };
+        // The assistant is hosted inside the active Lyravoxen workspace, never in a detached legacy window.
+        var background = Brushes.Transparent;
+        var panelSurface = TryFindResource("Panel") as Brush ?? new SolidColorBrush(Color.FromRgb(11, 36, 80));
+        var inputSurface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
+        var previewSurface = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
+        var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
+        var muted = TryFindResource("TextMuted") as Brush ?? muted;
+        var border = TryFindResource("Brush_245B88") as Brush ?? new SolidColorBrush(Color.FromRgb(36, 91, 136));
+        var textBrush = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
 
         var root = new Grid { Margin = new Thickness(16) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -56,13 +51,13 @@ public partial class MainWindow
             Text = "✨ ASSISTENTE IA",
             FontSize = 21,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromRgb(38, 198, 184))
+            Foreground = accent
         });
         heading.Children.Add(new TextBlock
         {
             Text = "Pesquise na sua biblioteca sem internet ou consulte fontes online sem sair do Lyravoxen.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Foreground = muted,
             Margin = new Thickness(0, 3, 0, 0)
         });
 
@@ -72,14 +67,14 @@ public partial class MainWindow
             Text = "PREPARAÇÃO IA",
             VerticalAlignment = VerticalAlignment.Center,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromRgb(38, 198, 184)),
+            Foreground = accent,
             Margin = new Thickness(0, 0, 10, 0)
         });
         var aiModeSelector = new System.Windows.Controls.ComboBox
         {
             Width = 290,
             MinHeight = 30,
-            Background = new SolidColorBrush(Color.FromRgb(28, 43, 55)),
+            Background = inputSurface,
             Foreground = Brushes.White,
             ToolTip = "Escolha onde a IA pode procurar letras e sincronizações."
         };
@@ -92,7 +87,7 @@ public partial class MainWindow
         {
             Text = _lastAiPreparationMessage,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Foreground = muted,
             Margin = new Thickness(0, 5, 0, 0)
         };
         heading.Children.Add(aiPreparationStatus);
@@ -116,7 +111,7 @@ public partial class MainWindow
             MinHeight = 40,
             Margin = new Thickness(6, 2, 2, 2),
             Padding = new Thickness(14, 6, 14, 6),
-            Background = new SolidColorBrush(Color.FromRgb(23, 110, 104))
+            Background = accent
         };
         var onlineSearch = new Button
         {
@@ -147,7 +142,7 @@ public partial class MainWindow
                 ? "● Modelo Whisper de transcrição local instalado. O alinhador musical WhisperX pt-BR é preparado separadamente no botão abaixo."
                 : "○ Modelo Whisper de transcrição ainda não instalado. Ele é separado do alinhador musical WhisperX pt-BR, preparado pelo botão abaixo.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Foreground = muted,
             Margin = new Thickness(0, 0, 0, 8)
         };
         var setupButton = new Button
@@ -156,7 +151,7 @@ public partial class MainWindow
             MinHeight = 38,
             Padding = new Thickness(14, 6, 14, 6),
             HorizontalAlignment = WpfHorizontalAlignment.Left,
-            Background = new SolidColorBrush(Color.FromRgb(23, 110, 104))
+            Background = accent
         };
         var setupHint = new TextBlock
         {
@@ -164,7 +159,7 @@ public partial class MainWindow
                 ? "Ambiente e modelo local encontrados. Você pode verificar novamente."
                 : "Prepara Python, FFmpeg, WhisperX e o modelo português. A primeira preparação exige internet.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(151, 176, 190)),
+            Foreground = muted,
             Margin = new Thickness(0, 4, 0, 0)
         };
         var setupPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -186,14 +181,14 @@ public partial class MainWindow
             var setupDialog = new Window
             {
                 Title = "Preparação da IA de canto",
-                Owner = panel,
+                Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 560,
                 Height = 230,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
-                Background = background,
-                Foreground = Brushes.White
+                Background = panelSurface,
+                Foreground = textBrush
             };
             var setupRoot = new StackPanel { Margin = new Thickness(18) };
             var setupStatus = new TextBlock
@@ -262,9 +257,9 @@ public partial class MainWindow
 
         var results = new ListBox
         {
-            Background = new SolidColorBrush(Color.FromRgb(9, 17, 24)),
+            Background = previewSurface,
             Foreground = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(53, 80, 100)),
+            BorderBrush = border,
             DisplayMemberPath = nameof(AiLocalSearchResult.DisplayTitle),
             Margin = new Thickness(0, 0, 0, 8)
         };
@@ -277,7 +272,7 @@ public partial class MainWindow
             MinHeight = 38,
             Padding = new Thickness(16, 6, 16, 6),
             HorizontalAlignment = WpfHorizontalAlignment.Right,
-            Background = new SolidColorBrush(Color.FromRgb(23, 110, 104))
+            Background = accent
         };
         Grid.SetRow(loadLocal, 2);
         offlineGrid.Children.Add(loadLocal);
@@ -291,11 +286,11 @@ public partial class MainWindow
         {
             Text = "A pesquisa online usa o navegador incorporado. Ela exige conexão; os resultados que você salvar na biblioteca poderão ser reutilizados offline.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Foreground = muted,
             Margin = new Thickness(0, 0, 0, 8)
         };
         onlineGrid.Children.Add(onlineHint);
-        var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(9, 17, 24) };
+        var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
         Grid.SetRow(browser, 1);
         onlineGrid.Children.Add(browser);
         onlineTab.Content = onlineGrid;
@@ -309,7 +304,7 @@ public partial class MainWindow
         {
             Text = "Modo híbrido: use a internet para descobrir; salve letras, referências e sincronizações para reutilizar localmente.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Foreground = muted,
             Margin = new Thickness(2, 10, 2, 0)
         };
         Grid.SetRow(footer, 3);
@@ -376,7 +371,7 @@ public partial class MainWindow
         loadLocal.Click += async (_, _) =>
         {
             if (results.SelectedItem is not AiLocalSearchResult selected) return;
-            panel.Close();
+            WorkspaceTabs.SelectedIndex = 0;
             if (selected.Video.IsOffline && !string.IsNullOrWhiteSpace(selected.Video.LocalPath))
                 PlayLocalAudio(selected.Video);
             else if (!string.IsNullOrWhiteSpace(selected.Video.Url))
@@ -385,21 +380,17 @@ public partial class MainWindow
         results.MouseDoubleClick += async (_, _) =>
         {
             if (results.SelectedItem is not AiLocalSearchResult selected) return;
-            panel.Close();
+            WorkspaceTabs.SelectedIndex = 0;
             if (selected.Video.IsOffline && !string.IsNullOrWhiteSpace(selected.Video.LocalPath))
                 PlayLocalAudio(selected.Video);
             else if (!string.IsNullOrWhiteSpace(selected.Video.Url))
                 await LoadVideoAsync(selected.Video.Url, true);
         };
 
-        panel.Content = root;
-        panel.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_aiQuickPanel, panel)) _aiQuickPanel = null;
-            try { browser.Dispose(); } catch { }
-        };
-        _aiQuickPanel = panel;
-        panel.Show();
+        AiWorkspaceHost.Children.Clear();
+        AiWorkspaceHost.Children.Add(root);
+        _aiWorkspaceInitialized = true;
+        WorkspaceTabs.SelectedItem = AiWorkspaceTab;
         query.Focus();
     }
 }
