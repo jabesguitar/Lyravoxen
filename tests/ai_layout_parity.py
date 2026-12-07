@@ -159,3 +159,26 @@ require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
 
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
+
+
+# Continuidade do failover online/offline e controles remotos: o estado de reprodução é compartilhado.
+require("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
+        "_lastYoutubeVolume", "OfflineVolumeSlider.Value = _lastYoutubeVolume",
+        "startVolume: resumeVolume", "player.setVolume(",
+        "PersistCurrentPlaybackPosition(position, force: true)")
+require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "root.TryGetProperty(\"volume\", out var volumeElement)",
+        "_lastYoutubeVolume = Math.Clamp(volumePercent / 100d, 0d, 1d)",
+        "LocalAudioPlayer.Volume = volume;",
+        "player.setVolume(")
+require("src/Lyravoxen.Desktop/YouTubePlayerPage.cs",
+        "double startVolume = 1d", "player.getVolume()", "resumeVolume")
+require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
+        "LocalAudioPlayer.Position = TimeSpan.FromSeconds(target)",
+        "PersistCurrentPlaybackPosition(target, force: true)",
+        "Volume offline ", "Som offline ligado",
+        "var adjustedOfflineVolume = Math.Clamp(LocalAudioPlayer.Volume + offlineStep / 100d, 0d, 1d)")
+require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
+        "_requestsScrollViewer", "ScrollToVerticalOffset(offset)",
+        "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
+        "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
