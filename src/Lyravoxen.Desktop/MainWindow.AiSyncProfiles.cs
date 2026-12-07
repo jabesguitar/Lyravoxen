@@ -131,6 +131,7 @@ public partial class MainWindow
             return false;
         }
 
+        // Confidence stores lexical compatibility for the final cue source, never calibrated acoustic confidence.
         var profileLexicalCompatibility = forcedAlignmentUsed && forcedAlignmentResult is not null
             ? forcedAlignmentResult.LexicalCoverage
             : _manualDraftWordAlignmentCount == 0
