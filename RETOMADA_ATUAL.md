@@ -1309,3 +1309,12 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - **Limitações a investigar:** desempenho e disponibilidade real dependem da GPU/VRAM/driver/disco. Computadores sem GPU compatível devem oferecer geração remota opcional ou explicar indisponibilidade, sem fingir geração local. Não integrar engenharia reversa de APIs privadas, bypass de licença, DRM ou autenticação; somente interoperabilidade documentada e código com licença compatível.
 - **Progresso:** permanece 92/100. Este lote não produz evidência acústica das três gravações reais nem aceite físico Windows/Holyrics.
 - **Proteções:** não alterar `main`; sem merge/fechar PR; preservar os layouts; não misturar Android/DeX/ArteMica/quizzes; não substituir motores existentes.
+
+
+## 2026-12-07 — Correção de gate de continuidade D1
+
+- CI Principal #2677 / run 47892754098 não chegou à compilação: `cloud-worker-tests` falhou em `Check project continuity protocol` porque `MEMORIA_CONTINUA.md` não começava pelos marcadores `PRIORIDADE ATUAL` e `PROTOCOLO obrigatório`. O job `build` foi skipped.
+- A memória foi corrigida no commit `40d8cce55b81b6d400ff724120bd054439a9e8a7`, restaurando ambos os marcadores sem apagar o histórico. A correção de código `System.Windows.Controls.ComboBox` permanece no commit anterior `e6a32cf2803fbf2e45d0fbcdb96d7dc0cf5fdcba`.
+- Nova CI precisa ser acionada por mudança de código ou workflow, pois commit apenas documental não iniciou run. Não repetir build antes de resolver o gate.
+- Equipe #2678 / run 47892772163 ainda estava em execução ao iniciar o diagnóstico; confirmar conclusão e artefatos antes de planejar a repetição.
+- Progresso oficial permanece 92/100.
