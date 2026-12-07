@@ -382,6 +382,7 @@ public partial class MainWindow
             if (_currentVideo is null || _currentVideo.VideoId != videoId) return;
             _urlHintFor = videoId;
             UpdateSavedLyricsToggleForCurrentVideo();
+
             if (_cues.Count > 0)
             {
                 var headline = "✅ Letra sincronizada já cadastrada (" + _cues.Count + " frases). Pronta para projetar.";
@@ -399,10 +400,12 @@ public partial class MainWindow
                 UrlLyricsHintText.Text = headline;
                 return;
             }
+
             LinkLyricsStatusText.Text = "🔎 IA: procurando letra e perfil exato…";
             UrlLyricsHintText.Text = LinkLyricsStatusText.Text;
             var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
             if (token != _linkCheckToken || _currentVideo?.VideoId != videoId) return;
+
             if (preview.Availability == LyricsAvailability.NotFound &&
                 _aiPreparationMode != AiPreparationMode.Offline &&
                 _lyricSources.VagalumeKey.Length > 0 &&
@@ -417,15 +420,16 @@ public partial class MainWindow
                         Availability = LyricsAvailability.PlainOnly,
                         FoundTrack = vagalume.Track,
                         FoundArtist = vagalume.Artist,
-                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('
-')),
+                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('\n')),
                         PlainText = vagalume.Text
                     };
             }
+
             if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
                 !string.IsNullOrWhiteSpace(preview.PlainText) &&
                 await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
                 return;
+
             if (preview.Availability == LyricsAvailability.Synced &&
                 TryApplyCatalogSynchronizedLyrics(videoId, preview))
             {
@@ -436,10 +440,9 @@ public partial class MainWindow
                 StatusText.Text = automaticHeadline + " Use Conferir / editar somente se esta for a versão errada.";
                 return;
             }
+
             var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
-            var lines = preview.Preview.Length > 0 ? "
-" + string.Join(" / ", preview.Preview.Split('
-').Take(3)) : "";
+            var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
                 : preview.Headline + lines;
