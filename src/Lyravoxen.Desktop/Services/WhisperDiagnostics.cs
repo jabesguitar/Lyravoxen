@@ -74,7 +74,7 @@ internal static class WhisperDiagnostics
     {
         // F16C is CPUID leaf 1, ECX bit 29; .NET 8 does not expose a dedicated F16C intrinsic class.
         return X86Base.IsSupported && Avx.IsSupported &&
-            (X86Base.CpuId(1, 0).GetElement(2) & (1 << 29)) != 0;
+            (X86Base.CpuId(1, 0).Ecx & (1 << 29)) != 0;
     }
     private static bool IsNativeLoadFailure(Exception ex)
     {
