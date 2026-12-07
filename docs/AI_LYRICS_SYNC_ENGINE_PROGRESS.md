@@ -1,3 +1,11 @@
+
+
+## Atualização dos testes de CI de recuperação (2026-12-07)
+- A falha inicial #2677 foi no continuity guard: os cabeçalhos obrigatórios da memória tinham sido deslocados no checkout daquele run; o build foi ignorado. Os marcadores de raiz foram restaurados nas duas branches.
+- Equipe #2678: Build e validação de assets terminaram SUCCESS, mas o workflow foi cancelado durante Test cue timeline por push subsequente. Sem artefatos; run não é aprovação terminal.
+- Principal #2679 e Equipe #2680: a adição do teste estático gerou primeiro TypeError de path, depois NameError de Path. A auditoria do log revelou ainda que o bloco estava posicionado após sys.exit. O bloco foi reposicionado antes da saída e alterado para usar ROOT_DIR.
+- Estado corrente: Principal #2685 run 47893995107 SHA `e241aee180746c1696f760a0336a1958a195fc7d`; Equipe #2686 run 47894005898 SHA `8d27ab4f4c2c3e50b16ea241593f758c68cdaebf`. As duas estavam queued/pending na última leitura. Não considerar aprovadas nem afirmar artefatos antes da conclusão.
+- Progresso ponderado permanece 92/100.
 # AI Lyrics Sync Engine — Progress Record
 
 Updated: 2026-12-06
