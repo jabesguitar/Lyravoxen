@@ -1330,3 +1330,11 @@ Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO 
 - PBOX-6U PR #141 / CI #910: tentativa inicial falhou antes do compile por plugin com.android.application:9.1.1 não resolvido; retry somente do job falho, attempt 2 em andamento.
 - PBOX-6V branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508 adiciona teste instrumentado de limpeza no startup/refresh do painel, preservando arquivos finais e hidden não relacionados; ainda sem PR/CI.
 - Progresso global permanece 62,25%, alvo 75%, gap 12,75 p.p.; não atribuir crédito até pesos e gates oficiais.
+
+ 
+## Estado atualizado — PR #143 / CI #911 — 07/12/2026
+
+PR #143 PBOX-6V: branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; CI #911 run 47854729249 queued. Novo teste instrumentado abre PhoneBoxTransferPanel e confirma limpeza de .partial na primeira atualização, preservando arquivos finais e ocultos não relacionados.
+CI #909 (PBOX-6T) está em instrumentação após compile/unit SUCCESS. CI #910 (PBOX-6U) attempt 2 está em instrumentação após compile SUCCESS; attempt 1 foi falha ambiental de resolução do plugin 9.1.1 antes do compile.
+PBOX-6S / CI #908 é o gate verde: 484/484, APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+Todos os PRs continuam draft/sem merge. Progresso global segue 62,25%; meta 75%; gap 12,75 p.p.
