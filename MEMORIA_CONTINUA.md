@@ -3048,3 +3048,12 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 7. Registrar resultados, dificuldades e SHAs reais neste arquivo e em MEMORIA_CONTINUA.md.
 
 Próxima ação: concluir a integração seletiva do motor IA no layout novo e no controle remoto atual; não pedir ao usuário para executar PowerShell. Não declarar concluído nem enviar pacote sem a IA acessível no aplicativo.
+
+
+## 2026-12-07 — Resultado final das execuções #2358/#2359
+
+- Principal run 47740037463: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente os artefatos Lyravoxen-Principal-Windows-x64 (ID 16025711352) e Lyravoxen-Principal-Windows-x64-portable (ID 16024874545). Não há artefato de instalador nesta execução.
+- Equipe run 47740043104: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente Lyravoxen-Equipe-Windows-x64 (ID 16025672725) e Lyravoxen-Equipe-Windows-x64-portable (ID 16025572276). Não há artefato de instalador nesta execução.
+- Os ZIPs são resultados de build do estado desses commits, não uma entrega da integração IA na interface. A entrada visual IA e a integração no controle remoto atual ainda não foram concluídas; não apresentar esses pacotes como versão IA pronta para teste.
+- O usuário solicitou não usar PowerShell: toda preparação/instalação necessária deve estar no instalador/aplicativo. O instalador ainda não foi publicado por esses runs.
+- Próxima ação: finalizar integração da IA nas duas interfaces novas e nos controles remotos atuais; ajustar workflow para completar o job build e publicar os instaladores; executar novamente e verificar os quatro artefatos.
