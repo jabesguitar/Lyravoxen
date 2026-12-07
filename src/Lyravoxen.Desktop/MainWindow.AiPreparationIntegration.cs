@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using Lyravoxen.Models;
@@ -12,6 +13,7 @@ public partial class MainWindow
     private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
     private System.Windows.Controls.ComboBox? _aiPreparationModeSelector;
     private TextBlock? _aiPreparationStatusText;
+    private string _lastValidatedSourceProbeKey = "";
     private string _lastAiPreparationMessage = "IA em modo híbrido: prioriza a biblioteca e usa a rede quando necessário.";
 
     private void InitializeAiPreparationIntegration()
@@ -69,6 +71,7 @@ public partial class MainWindow
             return;
         }
         var status = e.Status;
+        if (status.Mode != _aiPreparationMode) return;
         var stage = status.Stage switch
         {
             AiPreparationStage.Received => "Recebida",
@@ -98,8 +101,6 @@ public partial class MainWindow
         if (status.Priority == AiPreparationPriority.NextTrack &&
             string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.OrdinalIgnoreCase))
             NextLyricsText.Text = message;
-        if (status.Priority == AiPreparationPriority.Request)
-            RefreshRequestsWindow();
     }
 
     private void PublishAiPreparationMessage(string message)
@@ -107,8 +108,6 @@ public partial class MainWindow
         _lastAiPreparationMessage = message;
         if (_aiPreparationStatusText is not null)
             _aiPreparationStatusText.Text = message;
-        if (LyricsEditorStatus is not null)
-            LyricsEditorStatus.Text = message;
     }
 
     private Task<LyricsPreview> PrepareAiLyricsAsync(
@@ -152,7 +151,8 @@ public partial class MainWindow
         var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
             _playerDurationSeconds, lyricsRevision);
-        if (requestToken != _linkCheckToken || _currentVideo?.VideoId != videoId || profile is null)
+        if (requestToken != _linkCheckToken || _currentVideo?.VideoId != videoId ||
+            _cues.Count > 0 || profile is null)
             return false;
         if (!ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo(
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
@@ -177,6 +177,27 @@ public partial class MainWindow
         PublishAiPreparationMessage(applied);
         AppLog.Info("[IA source ID] Perfil Validated exato aplicado ao vídeo " + sourceVideoId);
         return true;
+    }
+
+    private async Task TryApplyCurrentValidatedProfileWhenDurationKnownAsync()
+    {
+        var video = _currentVideo;
+        if (video is null || _cues.Count > 0 || !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
+            return;
+        var lyrics = string.IsNullOrWhiteSpace(video.FullLyrics) ? ManualLyricsBox.Text : video.FullLyrics;
+        if (string.IsNullOrWhiteSpace(lyrics)) return;
+        var videoId = video.VideoId;
+        var sourceVideoId = YouTubeLink.TryGetVideoId(video.Url);
+        if (!string.Equals(sourceVideoId, videoId, StringComparison.Ordinal))
+            sourceVideoId = YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text);
+        if (sourceVideoId is null || !string.Equals(sourceVideoId, videoId, StringComparison.Ordinal)) return;
+        var revision = SyncProfileStore.ComputeLyricsRevision(lyrics);
+        var probeKey = _linkCheckToken.ToString(CultureInfo.InvariantCulture) + "|" + sourceVideoId + "|" +
+            Math.Round(_playerDurationSeconds, 1).ToString("0.0", CultureInfo.InvariantCulture) + "|" + revision;
+        if (string.Equals(probeKey, _lastValidatedSourceProbeKey, StringComparison.Ordinal)) return;
+        _lastValidatedSourceProbeKey = probeKey;
+        try { await TryApplyValidatedYouTubeProfileAsync(videoId, lyrics, _linkCheckToken); }
+        catch (Exception ex) { AppLog.Error("[IA source ID] Falha ao revalidar perfil após receber a duração do vídeo.", ex); }
     }
 
     private async Task PrepareLocalAudioProfileAsync(LibraryVideo video)

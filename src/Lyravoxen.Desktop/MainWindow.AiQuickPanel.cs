@@ -66,7 +66,7 @@ public partial class MainWindow
             Margin = new Thickness(0, 3, 0, 0)
         });
 
-        var aiModeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 9, 0, 0) };
+        var aiModeRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 9, 0, 0) };
         aiModeRow.Children.Add(new TextBlock
         {
             Text = "PREPARAÇÃO IA",

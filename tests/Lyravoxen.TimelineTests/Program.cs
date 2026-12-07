@@ -7,6 +7,30 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
+var wordTimeline = new List<WordCue>
+{
+    new() { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça", Confidence = 0.99 },
+    new() { StartSeconds = 0.35, EndSeconds = 0.55, Text = "e", Confidence = 0.99 },
+    new() { StartSeconds = 0.60, EndSeconds = 0.90, Text = "paz.", Confidence = 0.99 }
+};
+Check(WordCueTimelineValidator.IsValid(wordTimeline), "validador aceita linha do tempo de palavras ordenada");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, 0.15) == 0, "relógio identifica primeira palavra");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, 0.40) == 1, "relógio identifica palavra no meio da frase");
+Check(WordCuePlaybackClock.FindActiveWord(wordTimeline, 0.40)?.Text == "e", "relógio devolve a palavra ativa");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, 0.32) == -1, "relógio respeita intervalo entre palavras");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, 0.20) == 0, "seek para trás recalcula palavra sem estado residual");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, 0.90) == -1, "fim da palavra é limite exclusivo");
+Check(WordCuePlaybackClock.FindActiveWordIndex(wordTimeline, double.NaN) == -1, "relógio rejeita tempo inválido");
+var projectedWords = WordCueProjectionAdapter.ToPhraseCues(wordTimeline, maxWordsPerCue: 2, maxGapSeconds: 0.5);
+Check(projectedWords.Count == 2 && projectedWords[0].Text == "Graça e" && projectedWords[1].Text == "paz.",
+    "adaptador agrupa palavras em frases sem inventar tempos");
+var overlappingWords = new List<WordCue>
+{
+    new() { StartSeconds = 0.10, EndSeconds = 0.30, Text = "não", Confidence = 0.99 },
+    new() { StartSeconds = 0.15, EndSeconds = 0.40, Text = "validar", Confidence = 0.99 }
+};
+Check(!WordCueTimelineValidator.IsValid(overlappingWords), "validador rejeita sobreposição excessiva entre palavras");
+
 var normalized = CueTimeline.Normalize(new[]
 {
     new LyricCue { Seconds = 12, Text = "segunda" },

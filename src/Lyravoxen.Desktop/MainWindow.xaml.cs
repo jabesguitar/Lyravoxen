@@ -2812,7 +2812,14 @@ public partial class MainWindow : Window
             _youtubePlaybackHealth.Observe(state, seconds, DateTime.UtcNow);
             if (state == 1) _youtubePlaybackIntended = true;
             else if (state == 2 && !(_isLocalAudioPlaying && _wasAutomaticallySwitchedToOffline)) _youtubePlaybackIntended = false;
-            if (root.TryGetProperty("duration", out var durationElement) && durationElement.TryGetDouble(out var durationValue)) _playerDurationSeconds = durationValue;
+            if (root.TryGetProperty("duration", out var durationElement) && durationElement.TryGetDouble(out var durationValue))
+            {
+                var previousDuration = _playerDurationSeconds;
+                _playerDurationSeconds = durationValue;
+                if (durationValue > 0 &&
+                    (previousDuration <= 0 || Math.Abs(durationValue - previousDuration) > 0.25))
+                    _ = TryApplyCurrentValidatedProfileWhenDurationKnownAsync();
+            }
             if (state != _lastPlayerState)
             {
                 _lastPlayerState = state;
