@@ -131,13 +131,15 @@ public partial class MainWindow
 
     private void UpdateHolyricsWordSlide(double seconds)
     {
-        if (!_holyricsWordSlidesActive || _manualProjectionMode || !double.IsFinite(seconds)) return;
+        // A projeção local é independente do Holyrics; somente o envio da sequência remota é opcional.
+        if (_manualProjectionMode || !double.IsFinite(seconds) || _activeWordCues.Count == 0) return;
         for (var index = 0; index < _activeWordCues.Count; index++)
         {
             var word = _activeWordCues[index];
             if (seconds >= word.StartSeconds && seconds < word.EndSeconds)
             {
-                QueueHolyricsWordSlide(index);
+                if (_holyricsWordSlidesActive)
+                    QueueHolyricsWordSlide(index);
                 var cueIndex = FindActiveCue(seconds);
                 if (cueIndex >= 0 && _projection is not null)
                     _projection.ShowLyricWithWordHighlight(_currentProjectedLyric, word.Text, _cues[cueIndex].Text);
