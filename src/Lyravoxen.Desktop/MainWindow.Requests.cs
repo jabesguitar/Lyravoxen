@@ -386,21 +386,21 @@ public partial class MainWindow
         }));
     }
 
-    private static T? FindVisualChildByRequestTag<T>(DependencyObject parent, string requestId)
-        where T : FrameworkElement
+        private static FrameworkElement? FindVisualChildByRequestTag(DependencyObject parent, string requestId)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {
             var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is T element && string.Equals(element.Tag as string, requestId, StringComparison.Ordinal))
+            if (child is FrameworkElement element &&
+                string.Equals(element.Tag as string, requestId, StringComparison.Ordinal))
                 return element;
-            var nested = FindVisualChildByRequestTag<T>(child, requestId);
+            var nested = FindVisualChildByRequestTag(child, requestId);
             if (nested is not null) return nested;
         }
         return null;
     }
 
-    private void RebuildRequestsWindowContent()
+private void RebuildRequestsWindowContent()
     {
         if (_requestsPanel is null) return;
         _requestsPanel.Children.Clear();
