@@ -21,6 +21,8 @@ for relative in [
     "Services/AiPreparationCoordinator.cs",
     "Services/AiPreparationModeStore.cs",
     "Services/AiPreparationStatusFeed.cs",
+    "Services/PreparationResultCache.cs",
+    "Services/LocalAudioFingerprintService.cs",
     "Services/LyricsPreviewService.cs",
     "Services/LiveAudioTranscriptionService.cs",
     "Services/WhisperDiagnostics.cs",
@@ -32,6 +34,7 @@ for relative in [
     "Services/WordCueTimelineValidator.cs",
     "Services/SyncProfileStore.cs",
     "Services/ValidatedSyncProfileApplicator.cs",
+    "Models/MusicFingerprint.cs",
     "Models/SyncProfile.cs",
     "Models/WordCue.cs",
     "Models/WordCueProjectionAdapter.cs",
@@ -53,10 +56,15 @@ require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
 require("src/Lyravoxen.Desktop/MainWindow.LinkLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background)",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)",
+        "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)",
         "TryApplyValidatedYouTubeProfileAsync")
 require("src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
         "PrepareAiLyricsAsync(videoId, AiPreparationPriority.NextTrack",
-        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request")
+        "PrepareAiLyricsAsync(videoId, AiPreparationPriority.Request",
+        "SearchByNamesAsync(track, artist, _library, _aiPreparationMode)")
+require("src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
+        "SearchLocalByNames(", "AiPreparationMode mode",
+        "IsSafeAutomaticMatch(")
 require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "Offline — somente biblioteca e perfis locais",
         "Híbrido — local primeiro, internet se necessário",
