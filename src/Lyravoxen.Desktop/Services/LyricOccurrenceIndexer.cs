@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 namespace Lyravoxen.Services;
 
 /// <summary>
-/// Stable lexical occurrence identity for lyric tokens. This is text indexing only:
-/// it does not infer audio timestamps, phonemes, sections, or acoustic confidence.
+/// Stable lexical occurrence identity for lyric tokens, including source line/stanza positions.
+/// This is text indexing only: it does not infer audio timestamps, phonemes, or acoustic confidence.
 /// </summary>
 public sealed record LyricWordOccurrence(
     int WordIndex,
