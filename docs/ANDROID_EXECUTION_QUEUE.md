@@ -586,3 +586,11 @@ Branch `feature/android-phonebox-pbox6b-endpoint-audit`, PR #62 draft/sem merge.
 - Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
 - Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
 - Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
+ 
+## Fila incremental — 07/12/2026
+
+1. PBOX-6S / PR #139: aguardar CI #908 run 47851549518; compile/unit passaram, instrumentação secundária ainda pendente. Não repetir 481/481 de #906. Se #908 falhar, corrigir a falha específica.
+2. PBOX-6T: branch feature/android-phonebox-pbox6t-transfer-recovery-verification, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a. Depois de #908 verde, abrir PR draft base PR #139; testar política de grants, races de metadata, output-open/write failures, protocol reject, symlink e SAF non-deletion.
+3. PBOX-6U: branch feature/android-phonebox-pbox6u-send-cache-lifecycle, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1. Depois de PBOX-6T green, abrir PR draft empilhado; testar cleanup de cache privado em mTLS connection failure, cancellation, consent/pin rejection.
+4. Docs/paridade: branch feature/android-continuity-pbox6s-20261207; concluir matriz Windows→DeX, registrar checkpoints/artefatos/tecnologias, atualizar RETOMADA/MEMORIA/BUILD_INDEX/QUEUE/METRIC/COMMAND. Não tocar main/Windows.
+5. Métrica: 62,25% global, meta 75%, gap 12,75 p.p.; sem crédito antecipado; DeX sem classificação oficial.

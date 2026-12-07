@@ -2509,3 +2509,10 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - Fix commit `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`: uses `onAllNodesWithText(...).assertCountEquals(0)` for both absence assertions; no assertions removed.
 - #903 run 47845631376, PR #138, exact SHA `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`: IN_PROGRESS at checkpoint. Follow https://github.com/jabesguitar/Lyravoxen/actions/runs/47845631376. Record final step outcomes, test counts, XML reports, APK artifact and standalone APK SHA-256 only after run completes.
 - Never treat #901 artifact ZIP digest as APK digest. No progress credit before reconciling official roadmap weights.
+
+ 
+## PBOX-6R/S — 07/12/2026
+
+- #906 run 47848018112, SHA 924ec19e6c3929aaa4061a023cb0f98198b97db8: SUCCESS; 356 unit +125 instrumented =481/481; APK artifact 16073747291, 18,027,904 bytes, SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430; reports artifact 16073378346.
+- #907 run 47850716109, SHA 8eeed9956128948fd737000a3675ae525a1ceab5: FAILURE; 355/356 unit, única falha regex cleanupRemovesOnlyPhoneBoxPartialFiles... esperava 1 e recebeu 0. Reports artifact 16072743471. Sem APK.
+- Fix regex commit cf5a181c83debec0c24f675393f914c14d4f4966. #908 run 47851549518: compile/unit SUCCESS; instrumentação secundária em andamento; APK e upload pendentes.

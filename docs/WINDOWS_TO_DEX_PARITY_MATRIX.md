@@ -1,0 +1,36 @@
+# WINDOWS → ANDROID DEX — MATRIZ DE PARIDADE FUNCIONAL
+
+**Estado:** inventário inicial, não é certificação de paridade total. Atualizado em 07/12/2026. Revisar sempre que houver commit funcional em src/Lyravoxen.Desktop.
+
+## Regra obrigatória
+Toda funcionalidade, fluxo, correção ou melhoria adicionada/alterada na versão Windows deve ser avaliada para Android DeX e portada funcionalmente quando aplicável. Adaptar para Kotlin/Compose, ciclo de vida Android, displays externos, toque, mouse e teclado; não copiar cegamente a interface WPF. Preservar o shell DeX Android próprio e não usar layout Windows antigo. Nenhuma alteração Windows é autorizada por esta matriz.
+
+## Inventário inicial
+
+| Windows — evidência | Android — evidência localizada | Estado prudente | Pendência/validação |
+|---|---|---|---|
+| Holyrics: HolyricsSettingsWindow.cs, Integration/HolyricsClient.cs | Nenhum cliente Android Holyrics correspondente localizado | Não mapeado / provável ausência | Auditar protocolo e fluxos; implementar após contrato e testes Android |
+| Bíblia: BibleReaderService.cs, MainWindow.BibleKeys.cs, MainWindow.QuickBible.cs | BibleRepository.kt | Parcial | Comparar catálogo, busca, navegação, projeção e offline |
+| Voz Bíblia: VoiceBibleCommandInterpreter.cs, VoiceBibleReferenceParser.cs, WindowsSpeechReferenceRecognizer.cs, MainWindow.Voice.cs | Nenhum recognizer/command interpreter Android equivalente localizado | Não implementado / não verificado | Portar parsing/comandos com reconhecimento gratuito/local; testar fala e ruído |
+| Microfone/transcrição: MicrophoneReferenceService.cs, LiveAudioTranscriptionService.cs, WhisperDiagnostics.cs | Nenhum pipeline Android equivalente localizado | Não implementado / não verificado | Definir captura, permissões, lifecycle, engine local gratuito e limites de hardware |
+| Prévia/associação de letras: LyricsPreviewService.cs, MainWindow.LinkLyrics.cs | LyricTimingPolicy.kt, AndroidLibraryStore.kt e fluxo de letras existente | Parcial / fluxo completo não verificado | Comparar busca, prévia, fonte, metadados e atualização da letra |
+| Vagalume: VagalumeLyricsService.cs | Nenhum serviço Vagalume Android localizado | Não implementado / não verificado | Avaliar compatibilidade/licença e alternativa gratuita |
+| TapSync: TapSyncPlanner.cs, MainWindow.TapSync.cs | LyricTimingPolicy.kt | Parcial | Verificar UI de toque, gravação de cues, edição e sincronização end-to-end |
+| Próximas letras/músicas: MainWindow.NextLyrics.cs | PreparedNextSongStore.kt, LocalAudioQueueControls.kt, AudioQueueStore.kt | Parcial | Comparar fila, busca YouTube, pré-carregamento, projeção e persistência |
+| Pedidos: CloudRequestClient.cs, SongRequestStore.cs, OfflineRequestForm.cs, MainWindow.Requests.cs | CloudRequests.kt, OfflineRequestStore.kt, RequestTokenVault.kt, RequestCommandAckPolicy.kt | Parcial | Validar formulário, moderação, token, offline, notificações e fluxo ponta a ponta |
+| WhatsApp: WhatsAppSettings.cs | Nenhuma integração WhatsApp Android equivalente localizada | Não implementado / não verificado | Mapear compartilhamento e pedidos sem API paga; validar UX/privacidade |
+| Controle remoto/ao vivo/fila: RemoteControlServer.cs, MainWindow.Remote.cs, MainWindow.RemoteLive.cs, MainWindow.RemoteQueue.cs | RemoteControlClient.kt, RemoteControlPinVault.kt, WebDesktopReceiver.kt e policies | Parcial / arquitetura diferente | Comparar comandos, autenticação, TLS, lifecycle, acknowledgements e segurança |
+| Backup: BackupService.cs, MainWindow.Backup.cs | LibraryBackupCodec.kt, LibraryBackupControlsInstrumentedTest.kt | Parcial | Concluir SAF export/import e merge atômico; áudio permanece referência; nunca exportar credenciais |
+| Pastas de biblioteca: Models/LibraryFolder.cs | LibraryFolderPolicy.kt, AndroidLibraryStore.kt | Parcial / validar UX | Confirmar criação/edição/filtros/ordenação e round-trip instrumentado |
+| Ajuda/diagnóstico: MainWindow.Help.cs, MainWindow.Diagnostics.cs | DesktopCapabilityReport.kt, DesktopCapabilityReportReader.kt e diagnósticos Android | Parcial | Comparar conteúdo, exportação e ações de suporte |
+| Shell/desktop externo: MainWindow.xaml, ProjectionWindow.xaml | ExternalDesktopActivity.kt, ExternalDesktopController.kt, DesktopShellPolicy.kt e gestores de display | Shell Android próprio implementado; paridade funcional parcial | Validar fluxos, hotplug, múltiplos displays, mouse/teclado e homologação física |
+| Identificador MyA | Literal não localizado na auditoria anterior | Pendente de definição | Solicitar nome/fluxo exato; não inferir significado |
+
+## Evidência e limites
+- Inventário Windows: 53 arquivos C#/XAML em src/Lyravoxen.Desktop na árvore auditada.
+- Android contém módulos de DeX, BibleRepository, AndroidLibraryStore, requests/offline, remote control, backup codec, PhoneBox, audio queue e lyric timing.
+- PR #9 branch feature/integrated-bible-microphone-holyrics foi observada anteriormente aberta/draft; última atualização visível 24/11/2026. Não foram identificados commits Windows posteriores nas branches examinadas, mas isso não exclui alterações locais/não enviadas ou branches não auditadas.
+- Esta matriz é inventário inicial, não aprovação do usuário nem métrica DeX de 100 pontos. Proposta de matriz DeX ponderada permanece DRAFT/NOT APPROVED; não calcular percentual DeX.
+
+## Critério de atualização
+Para cada novo commit Windows: registrar arquivo/feature, comportamento alterado, equivalente Android, gap, prioridade, branch/PR Android, testes unitários/instrumentados, CI/APK e eventual homologação física. Status só passa a paridade validada após testes do fluxo funcional, não pela mera existência de arquivo/classe.

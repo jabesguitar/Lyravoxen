@@ -2093,3 +2093,25 @@ PhoneBox: manter pareamento explícito, AndroidKeyStore, mTLS TLS 1.2/1.3, pin S
 
 Progresso global registrado: 62,25%; não alterar sem pesos oficiais e gates completos. Próximo: fechar #903; corrigir eventual falha; concluir PBOX-6R; avançar lotes DeX de entrada/multi-display/integração; atualizar memória, build index, roadmap, matriz de paridade e novo comando. Não declarar concluído no primeiro CI verde; validar APK, XML, hashes e homologação física aplicável.
 ```
+
+ 
+## COMANDO DE RETOMADA — PBOX-6S/T/U — 07/12/2026
+
+```text
+CONTINUE LYRAVOXEN ANDROID EXATAMENTE DO ESTADO ATUAL DO GITHUB. NÃO RECOMECE.
+Repo: https://github.com/jabesguitar/Lyravoxen
+Não alterar main, Windows, ArteMica ou quizzes. Não fazer merge. Manter PRs draft.
+
+PR #138 base PBOX-6R: branch feature/android-phonebox-pboxr-transfer-ui-integrated, HEAD 924ec19e6c3929aaa4061a023cb0f98198b97db8. CI #906 SUCCESS, 481/481, APK SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430.
+PR #139 PBOX-6S: branch feature/android-phonebox-pbox6s-saf-grants-staging-cleanup, HEAD cf5a181c83debec0c24f675393f914c14d4f4966. Acompanhar CI #908: https://github.com/jabesguitar/Lyravoxen/actions/runs/47851549518. Compile e unit SUCCESS; instrumentação secundária estava IN_PROGRESS; APK/upload pendentes.
+CI #907 falhou 355/356 por regex escapada excessivamente; correção enviada no commit cf5a181c... Não remover assertion.
+
+Após #908: se green, baixar XMLs/APK e calcular SHA-256 do APK extraído. Abrir PR draft #140 para PBOX-6T contra branch PR #139: feature/android-phonebox-pbox6t-transfer-recovery-verification, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a. Testar SAF grant policy, metadados IO, races, falha de abertura/escrita, protocolo, symlink e garantir SAF não destrutivo.
+Depois de #140 green, abrir PR draft #141 PBOX-6U: feature/android-phonebox-pbox6u-send-cache-lifecycle, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1. Validar limpeza de cache privado em falha mTLS, cancelamento, consentimento e pin ausentes.
+
+Branch documental: feature/android-continuity-pbox6s-20261207. Atualizar RETOMADA_ATUAL.md, MEMORIA_CONTINUA.md, BUILD_INDEX, FEATURE_PARITY, EXECUTION_QUEUE, PROGRESS_METRIC, COMANDO_RETOMADA e WINDOWS_TO_DEX_PARITY_MATRIX.md; não afirmar que foi atualizado antes do commit.
+
+Regras: SAF nunca apaga documentos do usuário. Só o exporter interno apaga URI temporária criada/rastreada por ele; sweep limitado ao diretório privado, nome .partial reconhecido, filho direto, arquivo regular e sem symlink. Preservar AndroidKeyStore, mTLS TLS1.2/1.3, SHA-256 pinning, pares confirmados, consentimento, IPv4 privado, limites e integrity/receipt. Sem cleartext fallback/trust-all/TOFU/downgrade/root/Shizuku obrigatório/APIs pagas. minSdk23, targetSdk35, compileSdk37.
+
+Progresso global oficial 62,25%; alvo 75,00%; gap 12,75 p.p. Não creditar PBOX-6S/T/U antes dos gates e pesos oficiais. DeX sem percentual aprovado. Regra Windows→DeX: auditar cada feature/change Windows e portar funcionalmente para Android DeX; MyA permanece sem mapeamento literal e não deve ser adivinhado.
+```

@@ -1229,3 +1229,13 @@ minSdk23 and targetSdk35 confirmed in android/app/build.gradle.kts. This is arti
 - #901 aprovado não altera automaticamente a métrica: conferir pesos oficiais e critérios funcionais do roadmap.
 - #902 falhou na compilação de androidTest; #903 está em andamento no SHA 46cdaaa386c798c28e5f135b0556e91c7c5bf97a. Nenhum crédito pelo #903 até CI integral e gates do item.
 - Não transformar commits, documentação, número de testes ou builds parciais em pontos funcionais. Atualizar somente após evidência e cálculo ponderado.
+
+ 
+## Registro de progresso — 07/12/2026 — PBOX-6R/S/T/U
+
+- Base oficial permanece 62,25%; meta do ciclo 75,00%; gap 12,75 p.p.
+- #906 validou PBOX-6R: 356 unit +125 instrumented =481/481 e APK SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430. É evidência de build/qualidade do estado PBOX-6R, não um peso novo de funcionalidade nesta métrica.
+- #907 falhou 355/356 por regex de limpeza parcial; fix no commit cf5a181c83debec0c24f675393f914c14d4f4966.
+- #908 no mesmo commit: compile e unit success; instrumentação secundária pendente na última consulta; APK ainda não gerado.
+- PBOX-6S/T/U permanecem sem crédito funcional até implementação completa, gates e pesos oficiais correspondentes. Não somar número de commits/testes como pontos.
+- DeX permanece sem percentual oficial até matriz de 100 pontos aprovada.

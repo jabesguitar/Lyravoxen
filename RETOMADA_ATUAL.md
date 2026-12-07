@@ -3524,3 +3524,43 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 4. Retomar lotes DeX de entrada, multi-display e integração conforme roadmap, sem repetir gates já aprovados.
 5. Reconciliar roadmap/pesos e só então atualizar percentual.
 6. Aplicar a regra Windows → DeX em todos os próximos lotes e na documentação de retomada.
+
+ 
+## CHECKPOINT DE CONTINUIDADE — 07/12/2026 — PBOX-6R / PBOX-6S / PBOX-6T / PBOX-6U
+
+### Estado exato do GitHub
+- Repositório jabesguitar/Lyravoxen. Escopo Android/PhoneBox/DeX; não tocar main, Windows, ArteMica ou quizzes; nenhum merge automático; PRs em draft.
+- PR #138 / branch feature/android-phonebox-pboxr-transfer-ui-integrated permanece aberto/draft. HEAD: 924ec19e6c3929aaa4061a023cb0f98198b97db8.
+- PR #139 / branch feature/android-phonebox-pbox6s-saf-grants-staging-cleanup permanece aberto/draft, base PR #138. HEAD: cf5a181c83debec0c24f675393f914c14d4f4966.
+- PBOX-6T branch feature/android-phonebox-pbox6t-transfer-recovery-verification, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, quatro commits à frente do PBOX-6S corrigido.
+- PBOX-6U branch feature/android-phonebox-pbox6u-send-cache-lifecycle, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1; adiciona testes do ciclo de vida da cópia privada de envio. Ainda sem PR/CI próprio.
+- Branch documental preparada: feature/android-continuity-pbox6s-20261207, baseada no PBOX-6U.
+
+### CI e artefatos verificados
+- CI #906, run 47848018112, SHA 924ec19e6c3929aaa4061a023cb0f98198b97db8: SUCCESS; 356 unitários +125 instrumentados = 481/481, zero falhas/erros/skips. APK artifact ID 16073747291; app-debug.apk 18.027.904 bytes; SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430. Reports artifact ID 16073378346. Este APK valida PBOX-6R antes de PBOX-6S.
+- CI #907, run 47850716109, SHA 8eeed9956128948fd737000a3675ae525a1ceab5: FAILURE; 356 unitários, 355 PASS /1 FAIL, 0 errors/skips. Única falha: PhoneBoxInternalStorageCatalogTest.cleanupRemovesOnlyPhoneBoxPartialFilesAndPreservesFinalHiddenAndSymlinkTargets, linha 44, esperava 1 remoção e recebeu 0. Causa: escaping excessivo da Regex de staging.
+- Correção #907 no commit cf5a181c83debec0c24f675393f914c14d4f4966; padrão Kotlin corrigido para reconhecer ponto inicial literal, nome, ID permitido e sufixo .partial. A asserção não foi removida nem relaxada.
+- CI #908, run 47851549518, SHA cf5a181c83debec0c24f675393f914c14d4f4966: compilação Kotlin e testes unitários concluíram SUCCESS; emulador de display secundário/instrumentação estava IN_PROGRESS na última consulta; geração/upload APK pendentes. Não declarar PBOX-6S aprovado até resultado final.
+
+### Implementações por lote
+- PBOX-6R (#138): painel PhoneBox integrado a envio/recebimento pareado mTLS; artefato #906 validado.
+- PBOX-6S (#139): tentativa de persistir grant SAF, metadados nome/MIME em Dispatchers.IO, deleteDocument opt-in, cleanupOnAbort exclusivo do exporter interno e sweep de .partial no refresh ocioso. SAF mantém comportamento não destrutivo: provider padrão deleteDocument=false e sessões SAF cleanupOnAbort=false. Só provider interno pode apagar URI que ele mesmo criou, rastreada, filha direta, arquivo regular e sem symlink.
+- PBOX-6T (branch preparada): política injetável PhoneBoxSafReadGrantPolicy com testes para sucesso, SecurityException e UnsupportedOperationException; bloqueio do botão enviar durante resolução de metadados; URI/metadata não são salvos para evitar restaurar URI sem grant persistente; testes de falha de escrita, rejeição de protocolo, falha ao abrir stream e symlink substituindo staging; teste SAF usa provider de teste que oferece deleteDocument=true para provar que a sessão SAF não chama exclusão.
+- PBOX-6U (branch preparada): testes do coordenador de envio SAF → cache privado → sender, cobrindo falha de conexão mTLS, cancelamento durante staging, falta de consentimento e falta de fingerprint; verifica fechamento da origem SAF e ausência de arquivos .part/.ready residuais.
+
+### Regras de segurança preservadas
+- Não apagar arquivos SAF/originais do usuário. Cleanup automático só para staging interno .partial no diretório privado PhoneBox, com validação canônica, filho direto, arquivo regular, padrão específico e ausência de symlink.
+- Manter AndroidKeyStore, mTLS TLS 1.2/1.3, pin SHA-256, par previamente pareado/confirmado, consentimento explícito, bind IPv4 privado, limites de tamanho, integridade e receipt. Sem cleartext fallback, trust-all, TOFU, downgrade, root/Shizuku obrigatório ou API paga.
+- minSdk 23, targetSdk 35, compileSdk 37. Não tocar no app Windows nem em main.
+- Regra permanente Windows → DeX: cada funcionalidade/fluxo/correção adicionada ao Windows deve ser auditada e portada funcionalmente ao Android DeX; não copiar UI WPF cegamente; preservar o shell DeX próprio. Identificador MyA continua sem mapeamento de código; não adivinhar.
+
+### Progresso e aceitação
+- Progresso global funcional oficial permanece 62,25%. Meta solicitada 75,00%; faltam 12,75 p.p.
+- Nenhum crédito PBOX-6S/T/U até CI integral, instrumentação secundária, APK/relatórios e critérios de aceitação aplicáveis. Preparação de branches, commits e testes repetidos não contam como avanço funcional.
+- DeX continua sem percentual oficial: matriz de 100 pontos ainda não aprovada. Não inferir pontuação.
+
+### Próximas ações
+1. Fechar CI #908; baixar XMLs e APK, contar testes e calcular SHA-256 do APK extraído. Se falhar, corrigir somente falhas reais e preservar assertions.
+2. Se #908 SUCCESS, abrir PR draft #140 de PBOX-6T contra branch PR #139, executar CI completo e auditar XML/APK.
+3. Depois do gate #140, abrir PR draft #141 de PBOX-6U contra branch PBOX-6T, validar o novo teste de cache lifecycle e CI completo.
+4. Consolidar documentação/paridade Windows→DeX e atualizar todos os registros após os gates; só depois reconciliar pesos oficiais e progresso.

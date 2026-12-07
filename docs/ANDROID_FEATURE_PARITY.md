@@ -1102,3 +1102,10 @@ P1-05 fila local passa gate de UI e persistência: enfileirar, carregar, mover, 
 - P1-03/P1-04/P1-05 são históricos já creditados (#421/#435), não recontar.
 - P2-05B continua proposta não aprovada, +2,50 p.p. propostos, 0,00 creditado. Só iniciar implementação após confirmação do usuário. Objetivo: ZIP portátil com manifesto, bytes de áudio, hash SHA-256, deduplicação, SAF, staging/rollback, validação zip-slip e remapeamento de URIs para armazenamento privado.
 - Próximo comando: pedir confirmação para P2-05B; se autorizado, executar em dois lotes, sem APIs pagas/root/Shizuku, preservando Media3/MediaSession única, validar testes completos e APK do mesmo SHA.
+
+ 
+## Regra de continuidade — 07/12/2026
+Toda mudança funcional Windows deve ser auditada para paridade funcional no Android DeX. Não é cópia visual/WPF; adaptar ao shell Android DeX, controles touch/keyboard/mouse, ciclo de vida e limites Android. Nenhuma alteração Windows é autorizada por este registro. O mapeamento detalhado fica em docs/WINDOWS_TO_DEX_PARITY_MATRIX.md. MyA é um identificador citado pelo usuário, ainda sem correspondência literal encontrada no código; manter pendente.
+
+## Checkpoint PhoneBox — PBOX-6S/T/U
+PR #139 HEAD cf5a181c83debec0c24f675393f914c14d4f4966; CI #908 em instrumentação após compile/unit success. PBOX-6S inclui grants SAF, metadata IO, cleanup interno com proteção symlink e preservação de SAF. PBOX-6T branch feature/android-phonebox-pbox6t-transfer-recovery-verification HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a adiciona política testável de grant e regressões de abort. PBOX-6U branch feature/android-phonebox-pbox6u-send-cache-lifecycle HEAD 565c2535a04e58b8a8024de12a87183cc21615f1 adiciona testes de limpeza de cópia privada do envio. Nenhum destes lotes novos conta no progresso até CI integral verde.
