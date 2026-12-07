@@ -1,7 +1,9 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
 using System.Text;
 using Whisper.net;
+using Whisper.net.LibraryLoader;
 
 namespace Lyravoxen.Services;
 
@@ -24,6 +26,34 @@ internal static class WhisperDiagnostics
         }
     }
 
+    public static string DescribeRuntime()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var nativeFiles = new List<string>();
+        try
+        {
+            var runtimes = Path.Combine(baseDir, "runtimes");
+            if (Directory.Exists(runtimes))
+                nativeFiles.AddRange(Directory.EnumerateFiles(runtimes, "whisper.dll", SearchOption.AllDirectories));
+            var rootLibrary = Path.Combine(baseDir, "whisper.dll");
+            if (File.Exists(rootLibrary)) nativeFiles.Add(rootLibrary);
+        }
+        catch (Exception ex) { AppLog.Error("Falha ao enumerar DLLs Whisper", ex); }
+
+        var text = new StringBuilder();
+        text.AppendLine("Runtime nativo selecionado: " + (RuntimeOptions.LoadedLibrary?.ToString() ?? "não identificado"));
+        text.AppendLine("Versão gerenciada Whisper.net: " + (typeof(WhisperFactory).Assembly.GetName().Version?.ToString() ?? "desconhecida"));
+        text.AppendLine("Sistema operacional: " + RuntimeInformation.OSDescription);
+        text.AppendLine("Arquitetura do processo: " + RuntimeInformation.ProcessArchitecture);
+        text.AppendLine("CPU ISA: AVX=" + (Avx.IsSupported ? "sim" : "não") +
+            "; AVX2=" + (Avx2.IsSupported ? "sim" : "não") +
+            "; FMA=" + (Fma.IsSupported ? "sim" : "não") +
+            "; F16C=" + (F16c.IsSupported ? "sim" : "não"));
+        text.AppendLine("DLL whisper.dll encontradas: " + nativeFiles.Count);
+        foreach (var file in nativeFiles)
+            text.AppendLine(" - " + Path.GetRelativePath(baseDir, file));
+        return text.ToString();
+    }
     private static bool IsNativeLoadFailure(Exception ex)
     {
         for (var current = ex; current is not null; current = current.InnerException!)
