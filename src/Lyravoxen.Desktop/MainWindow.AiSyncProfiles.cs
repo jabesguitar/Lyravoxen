@@ -131,6 +131,12 @@ public partial class MainWindow
             return false;
         }
 
+        var profileLexicalCompatibility = forcedAlignmentUsed && forcedAlignmentResult is not null
+            ? forcedAlignmentResult.LexicalCoverage
+            : _manualDraftWordAlignmentCount == 0
+                ? words.Average(word => word.Confidence)
+                : _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount;
+
         var profile = new SyncProfile
         {
             CompositionKey = compositionKey,
@@ -142,18 +148,16 @@ public partial class MainWindow
             ExpectedWordCount = expectedWordCount,
             EngineVersion = forcedAlignmentUsed
                 ? "whisperx-pt-forced-alignment-v1"
-                : "whisper.net-1.9.1-token-timestamps",
+                : "whisper.net-1.8.1-token-timestamps",
             ReferenceDescription = forcedAlignmentUsed
-                ? $"WhisperX local/CPU em português; cobertura {Math.Min(1.0, words.Count / (double)expectedWordCount):P0}; exige revisão humana."
+                ? $"WhisperX local/CPU em português; cobertura de palavras {Math.Min(1.0, words.Count / (double)expectedWordCount):P0}; similaridade lexical {forcedAlignmentResult.LexicalCoverage:P0}; exige revisão humana."
                 : string.IsNullOrWhiteSpace(arrangementFingerprint)
                     ? sourceVideoId is not null && sourceDurationSeconds > 0
                         ? "Rascunho ASR com ID exato do vídeo e duração do player; exige revisão humana."
                         : "Rascunho ASR por token sem identidade exata de gravação; exige revisão humana."
                     : "Rascunho ASR com fingerprint SHA-256 do arquivo local; exige revisão humana.",
             Status = SyncProfileStatus.NeedsReview,
-            Confidence = _manualDraftWordAlignmentCount == 0
-                ? words.Average(word => word.Confidence)
-                : _manualDraftWordConfidenceTotal / _manualDraftWordAlignmentCount,
+            Confidence = profileLexicalCompatibility,
             AlignmentCpuPercent = forcedAlignmentResult?.Resources?.CpuPercent,
             AlignmentRamMb = forcedAlignmentResult?.Resources?.RamMb,
             AlignmentElapsedSeconds = forcedAlignmentResult?.Resources?.ElapsedSeconds,

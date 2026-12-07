@@ -428,6 +428,22 @@ else:
     problems.append("Assistente IA: MainWindow.AiQuickPanel.cs is missing")
 
 
+# AI sync profile metadata must match the pinned Whisper.NET package and the final cue source.
+ai_sync_profiles = __import__("pathlib").Path(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs"
+if ai_sync_profiles.is_file():
+    ai_sync_source = ai_sync_profiles.read_text(encoding="utf-8")
+    if '"whisper.net-1.8.1-token-timestamps"' not in ai_sync_source:
+        problems.append("Sincronismo IA: engine version must match the pinned Whisper.NET 1.8.1 package")
+    if '"whisper.net-1.9.1-token-timestamps"' in ai_sync_source:
+        problems.append("Sincronismo IA: stale Whisper.NET 1.9.1 engine identifier is not allowed")
+    if "Confidence = profileLexicalCompatibility" not in ai_sync_source:
+        problems.append("Sincronismo IA: persisted lexical compatibility must match the final cue source")
+    if "profileLexicalCompatibility = forcedAlignmentUsed && forcedAlignmentResult is not null" not in ai_sync_source:
+        problems.append("Sincronismo IA: accepted WhisperX cues must use their own lexical coverage metric")
+else:
+    problems.append("Sincronismo IA: MainWindow.AiSyncProfiles.cs is missing")
+
+
 if problems:
     print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
 print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
