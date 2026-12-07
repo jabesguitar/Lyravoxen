@@ -57,7 +57,7 @@ def main() -> int:
         raise AssertionError("script de splash não gera o arquivo declarado no csproj.")
 
     whisper_diagnostics = (ROOT / "src/Lyravoxen.Desktop/Services/WhisperDiagnostics.cs").read_text(encoding="utf-8")
-    for token in ("RuntimeOptions.LoadedLibrary", "Avx.IsSupported", "Avx2.IsSupported", "Fma.IsSupported", "IsF16CSupported()", "X86Base.CpuId(1, 0).GetElement(2)", "1 << 29", "DescribeRuntime"):
+    for token in ("RuntimeOptions.LoadedLibrary", "Avx.IsSupported", "Avx2.IsSupported", "Fma.IsSupported", "IsF16CSupported()", "X86Base.CpuId(1, 0).Ecx", "1 << 29", "DescribeRuntime"):
         if token not in whisper_diagnostics:
             raise AssertionError(f"diagnóstico Whisper não informa runtime/ISA exigidos: {token}")
     live_whisper = (ROOT / "src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs").read_text(encoding="utf-8")
