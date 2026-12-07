@@ -206,6 +206,8 @@ next_path=os.path.join(D,'MainWindow.NextLyrics.cs')
 next_text=open(next_path,encoding='utf-8').read()
 requests_path=os.path.join(D,'MainWindow.Requests.cs')
 requests_text=open(requests_path,encoding='utf-8').read()
+if 'Width = 860' not in requests_text or 'Height = 680' not in requests_text or 'PreviewMouseWheel += RequestsScrollViewer_PreviewMouseWheel' not in requests_text or 'ScrollToVerticalOffset(scroll.VerticalOffset - e.Delta)' not in requests_text:
+    problems.append('Pedidos: janela compacta deve manter rolagem vertical explícita e dimensões legíveis')
 store_path=os.path.join(D,'Services','SongRequestStore.cs')
 store_text=open(store_path,encoding='utf-8').read()
 archive_path=os.path.join(D,'Services','PermanentLyricsArchive.cs')
