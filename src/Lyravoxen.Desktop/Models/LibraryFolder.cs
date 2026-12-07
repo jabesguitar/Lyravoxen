@@ -11,6 +11,9 @@ public sealed class LibraryFolder
 
 public sealed class LibraryVideo
 {
+    /// <summary>Mensagem transitória de revisão de identidade; não faz parte da ficha persistida.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SyncReviewMessage { get; set; } = "";
     public string VideoId { get; set; } = "";
     public string Title { get; set; } = "";
     public string TrackName { get; set; } = "";
