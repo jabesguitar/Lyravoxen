@@ -1,3 +1,16 @@
+## RESULTADO VALIDADO — Equipe CI #2611 (2026-12-07)
+
+- Branch: `feature/ai-sync-equipe-right`; HEAD de código validado `addf6dffff7c31392d07aa46ec70d15bfb0c5be6`.
+- Run `47871157403`: cloud-worker-tests SUCCESS; build SUCCESS.
+- Build Windows x64 / dotnet publish, asset integrity, teste CueTimeline, portable ZIP e instalador: SUCCESS; artifacts presentes no run.
+- IDs: installer `16081164592`; Windows build `16081054796`; portable `16080679983`.
+- Este resultado é validação de CI e geração de artefatos; ainda não houve teste físico Windows/Holyrics/projeção. Não é liberação final.
+- Principal: CI #2612 / run `47871921676` em andamento após estabilização do teste remoto; build ainda depende de cloud-worker-tests.
+- Próxima ação: concluir CI Principal e, em seguida, iniciar lote A1 NeedsReview sem alterar layout antigo.
+- Progresso ponderado oficial: 92/100, inalterado.
+
+---
+
 ## EM ANDAMENTO — correção mínima dos CIs Windows #2604/#2607 (2026-12-07)
 
 - Branches protegidas: Principal `feature/ai-sync-original-left`; Equipe `feature/ai-sync-equipe-right`.
