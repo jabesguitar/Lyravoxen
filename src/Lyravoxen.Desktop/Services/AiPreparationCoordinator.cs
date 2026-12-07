@@ -3,7 +3,6 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum AiPreparationMode { Offline, Hybrid, Online }
 internal enum AiPreparationPriority { CurrentPlayback = 0, NextTrack = 10, Request = 20, Background = 30 }
 
 /// <summary>
