@@ -143,7 +143,8 @@ elif 'TabStripPlacement="Left"' not in xaml_source:
     raise AssertionError("layout Principal deve manter a navegação lateral esquerda com a aba IA integrada")
 require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "AiWorkspaceHost.Children.Add(root)", "WorkspaceTabs.SelectedItem = AiWorkspaceTab",
-        "private bool _aiWorkspaceInitialized")
+        "private bool _aiWorkspaceInitialized", "TryFindResource(\"Accent\")",
+        "setupStatus.Visibility = Visibility.Visible", "setupBar.Visibility = Visibility.Visible")
 legacy_ai_panel = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
 for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "new Window", "panel.Show();", "panel.Content = root;"):
     if forbidden in legacy_ai_panel:
