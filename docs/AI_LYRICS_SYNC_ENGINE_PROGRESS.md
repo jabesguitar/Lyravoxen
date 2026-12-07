@@ -2019,3 +2019,10 @@ Auditoria GitHub:
 ## Observação de runner CI #2736 (07/12/2026)
 - Run 47937188019, SHA cf05a63620b5bbc1a65cc93a7412b088f4f73392: no último estado consultado, job cloud-worker-tests permanece in_progress; steps 7–13 SUCCESS; step 14 Install Playwright Chromium in_progress; Test public request form e Test mobile remote page ainda pending; build Windows depende do job cloud e ainda não iniciou; nenhum artefato disponível na consulta.
 - A consulta via API repetida não avançou o updated_at após 22:44:14Z, mas isso não é evidência suficiente para cancelar/reiniciar o run. Não fazer push concorrente nem declarar CI pendente permanentemente. Próxima sessão deve verificar run #2736 antes de qualquer novo push.
+## Portagem seletiva D2-A/D2-B/E1-A para Equipe — 07/12/2026
+- Serviços adicionados sem tocar em layouts/XAML: `LyricOccurrenceIndexer.cs` (commit 2cfc5c7c49d5b005469bb2148ee468d6cb0089a9) e `LyricEngineShadowRouter.cs` (commit e37002981d13ed58a02f59d18ddf4c308ba3e6f9).
+- OfflineTests csproj atualizado para compilar ambos: commit 9537642719a498a1b75d7d5722f30737bfae74f0.
+- Casos de teste D2-B e E1-A portados seletivamente ao Program.cs da Equipe: commit a1db4b3ea3237a8e392c7a8462b57663c7eceda3. A portagem preservou os testes D1d locais já existentes, incluindo o helper BuildD1dPcmWav.
+- Não houve substituição integral de Program.cs ou csproj; os deltas foram acrescentados aos arquivos próprios da Equipe.
+- CI ainda não disparada para estes commits. A CI D1d #2736 continuava ativa na última leitura, então não empilhar push na branch Equipe antes de encerrar o run.
+- Paridade de código/testes proposta concluída no working tree Git, mas aceitação depende de CI e inspeção de diff; não declarar D2-B/E1-A concluídos/validados.
