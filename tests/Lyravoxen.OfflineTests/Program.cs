@@ -15,11 +15,8 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
 
 if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 {
-    Console.In.Dispose();
-    Console.OpenStandardInput().Dispose();
     Console.WriteLine("worker-ready");
     Console.Error.WriteLine("worker-error");
-    await Task.Delay(Timeout.InfiniteTimeSpan);
     return;
 }
 
@@ -283,6 +280,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
         await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
         throw;
     }
+    await brokenPipeWorker.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
     var brokenPipeDetected = false;
     var remainingOutputTask = brokenPipeWorker.StandardOutput.ReadToEndAsync();
     var stopped = false;
