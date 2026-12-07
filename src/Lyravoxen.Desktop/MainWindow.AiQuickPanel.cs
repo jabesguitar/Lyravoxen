@@ -192,6 +192,7 @@ public partial class MainWindow
         setupPanel.Children.Add(cancelSetup);
         offlineGrid.Children.Add(setupPanel);
 
+        RoutedEventHandler? closeSetupHandler = null;
         setupButton.Click += async (_, _) =>
         {
             var confirmation = System.Windows.MessageBox.Show(
@@ -202,6 +203,8 @@ public partial class MainWindow
             if (confirmation != MessageBoxResult.Yes) return;
 
             using var setupCancellation = new CancellationTokenSource();
+            if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+            closeSetupHandler = null;
             setupStatus.Text = "Iniciando preparação automática...";
             setupStatus.Visibility = Visibility.Visible;
             setupBar.IsIndeterminate = true;
@@ -211,7 +214,6 @@ public partial class MainWindow
             cancelSetup.Visibility = Visibility.Visible;
             cancelSetup.IsEnabled = true;
             RoutedEventHandler cancelHandler = (_, _) => setupCancellation.Cancel();
-            RoutedEventHandler? closeSetupHandler = null;
             cancelSetup.Click += cancelHandler;
             setupButton.IsEnabled = false;
 
