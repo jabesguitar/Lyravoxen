@@ -141,7 +141,7 @@ ok(remoteCommandSource.includes('case "biblebook"')&&remoteCommandSource.include
 ok(bibleWindowSource.includes('selectedVerseStart = 1')&&bibleWindowSource.includes('await ProjectBibleSelectionAsync();'),'localizador do PC seleciona o primeiro versículo para capítulo remoto');
 await page.setViewportSize({width:360,height:900});
 const mainTabRects=await page.locator('.tabs button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width};}));
-ok(mainTabRects.length===4&&mainTabRects.every(r=>r.width>0&&Math.abs(r.top-mainTabRects[0].top)<2),'as quatro abas principais permanecem na mesma linha em tela de 360 px');
+ok(mainTabRects.length===5&&mainTabRects.every(r=>r.width>0&&Math.abs(r.top-mainTabRects[0].top)<2),'as cinco abas principais (Bíblia, Ao vivo, Letras, IA e Ajuda) permanecem na mesma linha em tela de 360 px');
 await page.setViewportSize({width:390,height:900});
 
 // Ajuda do controle móvel deve abrir sem comandar player, fila ou sincronização.
