@@ -2,7 +2,7 @@
 
 Antes de qualquer alteração, consultar `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e os documentos de escopo citados pela retomada. Registrar pedido, intenção, arquivos planejados e estado antes de implementar. Não apagar o histórico existente; acrescentar registros cronológicos. Não alterar `main`, não fazer merge sem autorização e preservar as duas variantes Principal/Equipe.
 
-## PRIORIDADE ATUAL
+# PRIORIDADE ATUAL
 
 Recuperar os builds D1 das branches Windows e continuar o escopo multimídia da aba Assistente IA sem alterar os layouts aprovados. O progresso funcional ponderado do motor IA musical permanece em 92/100 até evidências acústicas reais e aceite físico.
 
