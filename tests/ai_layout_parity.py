@@ -71,6 +71,12 @@ require_order("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
         "service.TranscriptReceived -= LiveRecognition_TranscriptReceived;",
         "_automaticLyricsActive = false;");
 require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
+        "GetCurrentAiPreparationIdentity",
+        "var isCurrentLocalAudio",
+        "if (status.Mode != _aiPreparationMode && !isCurrentLocalAudio) return;",
+        "LyricsEditorStatus.Text = message",
+        "RefreshRequestsWindow();");
+require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "AiPreparationCoordinator", "AiPreparationModeStore.Load()",
         "AiPreparationModeStore.Save", "AiPreparationPriority.NextTrack",
         "AiPreparationPriority.Request", "PrepareAiLyricsAsync",
@@ -106,6 +112,8 @@ require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "Híbrido — local primeiro, internet se necessário",
         "Online — descoberta externa permitida",
         "AttachAiPreparationControls")
+require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
+        "sourceDurationSeconds > 0 && candidate.SourceDurationSeconds > 0");
 require("src/Lyravoxen.Desktop/MainWindow.AiSyncProfiles.cs",
         "SaveAiSyncDraftProfileAsync", "ValidateAiSyncProfile_Click",
         "SyncProfileStatus.NeedsReview", "SyncProfileStatus.Validated",
