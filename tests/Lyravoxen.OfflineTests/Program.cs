@@ -88,6 +88,16 @@ var emptyLyricsAlignment = WordCueAligner.AlignLine("   ", new[]
 Assert(emptyLyricsAlignment.MatchedWordCount == 0 && emptyLyricsAlignment.ExpectedWordCount == 0,
     "alinhador não cria cues para referência vazia");
 
+var outOfOrderAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
+{
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" },
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" }
+});
+Assert(outOfOrderAlignment.MatchedWordCount == 3 &&
+       outOfOrderAlignment.Cues.Select(cue => cue.Text).SequenceEqual(new[] { "Graça", "e", "paz" }),
+    "alinhador ordena tokens por tempo antes de associar a letra de referência");
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
