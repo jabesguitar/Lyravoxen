@@ -27,6 +27,12 @@ internal sealed record LyricsPreview
     public int CueCount { get; init; }
     /// <summary>Quantos resultados o catálogo devolveu na busca (ajuda a entender um "não encontrada").</summary>
     public int CatalogResults { get; init; }
+    /// <summary>Perfis salvos candidatos para revisão humana.</summary>
+    public List<SyncProfile> SavedProfileCandidates { get; init; } = new();
+    /// <summary>Confiança da correspondência textual; sinal auxiliar, nunca validação acústica.</summary>
+    public double MatchScore { get; init; }
+    public double MatchMargin { get; init; }
+    public int CandidateCount { get; init; }
     /// <summary>Primeiras linhas da letra, para o operador conferir se é o mesmo louvor.</summary>
     public string Preview { get; init; } = "";
     /// <summary>Frases com tempo da letra do catálogo (vazio se só houver texto ou se veio da biblioteca).</summary>
