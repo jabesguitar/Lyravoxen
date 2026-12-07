@@ -1493,3 +1493,13 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Resultado do D1: validado integralmente por CI/build Windows na Principal; código/testes estão espelhados, mas a Equipe ainda não foi validada integralmente. A entrega dupla permanece parcial até #2724 success e seus três artefatos.
 - Não foi executado separador neural, não foi baixado modelo, não houve teste acústico PT-BR ou aceite físico Windows/Holyrics. NeedsReview permanece. Pontuação continua 92/100.
 - Próxima ação: monitorar #2724 sem novo push. Se o runner concluir Chromium, exigir formulário, remote page, build Windows e três artifacts. Se terminar com falha, obter log/causa e corrigir apenas Equipe, sem refazer Principal.
+
+
+## Bloqueio de infraestrutura Actions — Equipe #2724 (07/12/2026)
+- Run Equipe #2724 / ID `47925072891` / SHA funcional `62c6eecf8e5fd2e84ec3ce64e34bdfd5e2222ad2` segue `in_progress`; job `cloud-worker-tests` ID `146998101524` sem conclusão terminal.
+- Treze passos concluídos com sucesso: checkout, setup Node/Python/.NET, protocolo, OfflineTests, Help, C# static checks, paridade do layout, assets/payload IA, diagnostics WhisperX e Cloudflare Worker.
+- O step `Install Playwright Chromium` iniciou às 2026-12-07 21:38:16 UTC e não apresenta `completed_at` na consulta. Testes do formulário e do controle móvel não começaram. Build Windows dependente também não começou.
+- `fetch_workflow_job_logs` retornou 404 BlobNotFound para o job; causa do atraso não pode ser determinada com os logs disponíveis. Isso é atraso/bloqueio do runner ou storage de logs, não evidência de falha de código.
+- Não cancelar nem fazer push adicional nesta branch enquanto #2724 está ativo. Próxima retomada: consultar run #2724 e step 14; se terminar, analisar o resultado e prosseguir build. Se continuar bloqueado ou terminar falhando, usar Run UI/job logs no GitHub Actions para identificar problema do runner Chromium; só então decidir rerun de job específico ou ajuste de workflow, sem refazer Principal.
+- A Principal #2723 (run `47925058719`) continua `COMPLETED / SUCCESS` com três artefatos D1 listados; não repetir seu build.
+- D1 permanece parcial no produto: ainda não há separador neural real nem comparação acústica; score permanece 92/100, NeedsReview, teste acústico PT-BR e aceite físico pendentes.
