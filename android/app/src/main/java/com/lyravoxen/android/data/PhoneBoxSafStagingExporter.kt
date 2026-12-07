@@ -42,15 +42,20 @@ sealed class PhoneBoxStagingOutcome {
     data class PeerRejected(val reason: String) : PhoneBoxStagingOutcome()
 }
 
+/** Strategy contract for a validated, authorized PhoneBox destination. */
+internal interface PhoneBoxTransferStagingExporter {
+    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession
+}
+
 /**
  * SAF staging writer. It never deletes the source or staging document. Promotion is a
  * same-provider rename request; SAF providers do not guarantee filesystem-level atomicity.
  */
 internal class PhoneBoxSafStagingExporter(
     private val provider: PhoneBoxDocumentProvider
-) {
+) : PhoneBoxTransferStagingExporter {
 
-    fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
+    override fun beginAuthorized(grant: PhoneBoxTransferGrant): PhoneBoxStagingSession {
         val request = grant.request
         return begin(
             request.destinationTreeUri,

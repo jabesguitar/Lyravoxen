@@ -11,6 +11,10 @@ internal data class PhoneBoxTransferPeerEvidence(
     val expectedPeerFingerprint: String?
 )
 
+internal object PhoneBoxTransferDestination {
+    const val INTERNAL_URI = "phonebox-internal://default"
+}
+
 internal data class PhoneBoxTransferRequest(
     val destinationTreeUri: String,
     val finalName: String,
@@ -45,7 +49,7 @@ internal sealed class PhoneBoxTransferAuthorizationResult {
 
 /**
  * Fail-closed gate before a PhoneBox staging write. A grant is issued only after explicit user
- * consent, TLS 1.2+, client-certificate evidence, pinned peer identity and bounded SAF metadata.
+ * consent, TLS 1.2+, client-certificate evidence, pinned peer identity and bounded destination metadata (app-private internal or user-selected SAF tree).
  */
 internal object PhoneBoxTransferAuthorizationPolicy {
     fun authorize(
@@ -71,9 +75,12 @@ internal object PhoneBoxTransferAuthorizationPolicy {
             return reject(PhoneBoxTransferRejection.PEER_FINGERPRINT_MISMATCH)
         }
 
-        if (!request.destinationTreeUri.startsWith("content://") ||
-            !request.destinationTreeUri.contains("/tree/")
-        ) return reject(PhoneBoxTransferRejection.SAF_TREE_REQUIRED)
+        val internalDestination = request.destinationTreeUri == PhoneBoxTransferDestination.INTERNAL_URI
+        val safTreeDestination = request.destinationTreeUri.startsWith("content://") &&
+            request.destinationTreeUri.contains("/tree/")
+        if (!internalDestination && !safTreeDestination) {
+            return reject(PhoneBoxTransferRejection.SAF_TREE_REQUIRED)
+        }
 
         if (PhoneBoxTransferIntegrityVerifier.stagingName(request.finalName, request.transferId) == null ||
             request.mimeType.isBlank() ||
