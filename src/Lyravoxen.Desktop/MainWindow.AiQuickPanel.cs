@@ -65,6 +65,38 @@ public partial class MainWindow
             Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
             Margin = new Thickness(0, 3, 0, 0)
         });
+
+        var aiModeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 9, 0, 0) };
+        aiModeRow.Children.Add(new TextBlock
+        {
+            Text = "PREPARAÇÃO IA",
+            VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(38, 198, 184)),
+            Margin = new Thickness(0, 0, 10, 0)
+        });
+        var aiModeSelector = new ComboBox
+        {
+            Width = 290,
+            MinHeight = 30,
+            Background = new SolidColorBrush(Color.FromRgb(28, 43, 55)),
+            Foreground = Brushes.White,
+            ToolTip = "Escolha onde a IA pode procurar letras e sincronizações."
+        };
+        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Offline — somente biblioteca e perfis locais" });
+        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Híbrido — local primeiro, internet se necessário" });
+        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Online — descoberta externa permitida" });
+        aiModeRow.Children.Add(aiModeSelector);
+        heading.Children.Add(aiModeRow);
+        var aiPreparationStatus = new TextBlock
+        {
+            Text = _lastAiPreparationMessage,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(177, 194, 205)),
+            Margin = new Thickness(0, 5, 0, 0)
+        };
+        heading.Children.Add(aiPreparationStatus);
+        AttachAiPreparationControls(aiModeSelector, aiPreparationStatus);
         root.Children.Add(heading);
 
         var searchRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
