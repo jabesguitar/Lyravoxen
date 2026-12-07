@@ -1283,3 +1283,16 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Ambos os runs passaram pelos testes cloud, C# static, timeline, Help coverage, asset integrity, WhisperX evaluator, testes do formulário público/controle remoto e build Windows. Os detalhes individuais estão nos logs dos runs #2661 e #2662.
 - A2/A3 ficam aprovados por CI. Ainda pendem: teste físico de rajada de Pedidos/rolagem/foco, validação física de áudio/Whisper em Windows 10 e teste real de projeção no Holyrics. Não declarar esses itens aprovados.
 - Progresso funcional ponderado permanece 92/100 porque o critério de incremento requer validação acústica e física, não apenas build.
+
+
+## D1 — navegação geral e Ajuda do Assistente IA implementadas; CI pendente (2026-12-07)
+
+- MainWindow.AiQuickPanel.cs: seletor de escopo da pesquisa online com padrão Música e letras (preserva o sufixo musical anterior) e opção Pesquisa geral (sem sufixo). O modo de preparação IA Offline/Híbrido/Online permanece separado e inalterado.
+- WebView2 recebeu barra de endereço HTTP/HTTPS, busca Google quando o texto não é URL, e comandos Voltar/Avançar/Atualizar/Ir. Não foi adicionada API paga nem dependência externa nova; a pesquisa geral é navegação web integrada, não um chatbot conversacional.
+- MainWindow.Help.cs: AiWorkspaceTab agora abre AiHelp própria, com biblioteca offline, busca musical/geral, endereço, navegação, preparação Whisper/WhisperX, NeedsReview/Validated e limitações do controle remoto.
+- RemoteControlServer.cs: Ajuda móvel explica que Abrir IA no computador abre o assistente no Windows; a navegação geral e a barra de endereço são operadas no PC, não pelo celular. Nenhum comando remoto foi alterado.
+- tests/help_coverage.py ampliado para exigir mapeamento AiWorkspaceTab, documentação dos controles do navegador e explicação na Ajuda remota.
+- Commits D1 Principal: AiQuickPanel `25f633f6443967a023caa302234849f363146015`; Help `df960dd667677305baf6c07b0540bf98a908c2c5`; RemoteControlServer `4a21852c34c061514071c56ed4ae443aca52bc97`; help_coverage `889d41c136195c82664fab626993ee1a07ef153c`. CI #2669 / run 47888972363 em execução.
+- Commits D1 Equipe: AiQuickPanel `c84327027d82bf0e1d9347b4a13ba6efc77c20b7`; Help `23f9da41bf9e6c0eecf5975d530c356778e6ce23`; RemoteControlServer `1c7a9fa4adfc1e6cb5c3f19948ae48b5b7ee599c`; help_coverage `140e748e92fde6663882a54dd52b1297e189f9df`. CI #2670 / run 47888985125 em execução/fila.
+- Limite: pesquisa geral é feita pelo navegador WebView2 integrado; não existe ainda uma conversa/chat de IA geral independente. O controle remoto móvel apenas abre a aba no desktop.
+- Progresso ponderado continua 92/100 até validação acústica/física e aceite do usuário.
