@@ -14,7 +14,11 @@ public sealed record LyricWordOccurrence(
     string Text,
     string NormalizedText,
     int CharacterStart,
-    int CharacterLength);
+    int CharacterLength,
+    int LineIndex = 0,
+    int StanzaIndex = 0,
+    int SectionIndex = 0,
+    string? SectionLabel = null);
 
 public static class LyricOccurrenceIndexer
 {
@@ -25,8 +29,21 @@ public static class LyricOccurrenceIndexer
 
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var occurrences = new List<LyricWordOccurrence>();
+        var lineStarts = GetLineStarts(lyrics);
+        var lineIndex = 0;
+        var stanzaIndex = 0;
+
         foreach (Match match in Regex.Matches(lyrics, @"[\p{L}\p{N}]+"))
         {
+            while (lineIndex + 1 < lineStarts.Count && lineStarts[lineIndex + 1] <= match.Index)
+                lineIndex++;
+
+            var lineStart = lineStarts[lineIndex];
+            var lineEnd = lineIndex + 1 < lineStarts.Count ? lineStarts[lineIndex + 1] : lyrics.Length;
+            var lineText = lyrics.AsSpan(lineStart, lineEnd - lineStart);
+            if (string.IsNullOrWhiteSpace(lineText))
+                stanzaIndex++;
+
             var normalized = Normalize(match.Value);
             if (normalized.Length == 0)
                 continue;
@@ -40,10 +57,23 @@ public static class LyricOccurrenceIndexer
                 match.Value,
                 normalized,
                 match.Index,
-                match.Length));
+                match.Length,
+                lineIndex,
+                stanzaIndex));
         }
 
         return occurrences;
+    }
+
+    private static List<int> GetLineStarts(string lyrics)
+    {
+        var starts = new List<int> { 0 };
+        for (var index = 0; index < lyrics.Length; index++)
+        {
+            if (lyrics[index] == '\\n')
+                starts.Add(index + 1);
+        }
+        return starts;
     }
 
     private static string Normalize(string value)
