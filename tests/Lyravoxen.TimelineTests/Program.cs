@@ -1920,6 +1920,34 @@ try
     assert observed["sampling_method"] == "periodic_process_tree"
     assert observed["peak_ram_mb"] == 1.0 and observed["peak_metrics_status"] == "measured"
     assert observed["elapsed_seconds"] >= 0.5
+    import textwrap, time
+    sampler_script = root / "sampler_child.py"
+    sampler_script.write_text(textwrap.dedent("""
+        import json,sys,time
+        sys.stdin.read()
+        print(json.dumps({"probe":"ok"}), flush=True)
+        time.sleep(0.8)
+    """))
+    from unittest.mock import patch
+    class FakeProbe:
+        def __init__(self): self.started = time.perf_counter()
+        def children(self, recursive=True): return []
+        def memory_info(self):
+            class Info: rss = 3 * 1024 * 1024
+            return Info()
+        def cpu_times(self):
+            class Times: user = 0.2; system = 0.1
+            return Times()
+    class FakePsutil:
+        class Error(Exception): pass
+        Process = lambda self, pid: FakeProbe()
+    with patch.dict(sys.modules, {"psutil": FakePsutil()}):
+        sampled, telemetry = module.run_worker(
+            [sys.executable, str(sampler_script)], {"check": True}, 5, 0.05)
+    assert sampled.returncode == 0 and json.loads(sampled.stdout)["probe"] == "ok"
+    assert telemetry["sampling_method"] == "periodic_process_tree"
+    assert telemetry["peak_ram_mb"] == 3.0 and telemetry["peak_metrics_status"] == "measured"
+    assert telemetry["elapsed_seconds"] >= 0.6
     print("batch resource sampling contract passed")
     print("batch input/output guards passed")
     """);
