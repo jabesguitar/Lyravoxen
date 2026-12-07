@@ -6,6 +6,8 @@ def norm(t):
     t=unicodedata.normalize('NFD',t); t=''.join(c for c in t if unicodedata.category(c)!='Mn')
     return re.sub(r'[^a-z0-9]+',' ',t.lower()).strip()
 help_text=norm(open(os.path.join(D,'MainWindow.Help.cs'),encoding='utf-8').read())
+help_source=open(os.path.join(D,'MainWindow.Help.cs'),encoding='utf-8').read()
+remote_source=open(os.path.join(D,'Services','RemoteControlServer.cs'),encoding='utf-8').read()
 sources=[open(os.path.join(D,f),encoding='utf-8').read() for f in ['MainWindow.xaml']+[f for f in os.listdir(D) if f.startswith('MainWindow.') and f.endswith('.cs') and f!='MainWindow.Help.cs']]
 labels=set()
 for src in sources:
@@ -13,6 +15,13 @@ for src in sources:
     labels|=set(re.findall(r'(?:RequestButton|Button\s*\{\s*Content\s*=)\(?\s*"([^"]{4,})"',src))
 ignore={'Fechar','Salvar','Importar','Abrir','Cancelar','Testar conexão','Nova senha','Copiar senha'}
 missing=[]
+if 'ReferenceEquals(tab, AiWorkspaceTab) return AiHelp;' not in help_source:
+    missing.append('Assistente IA: aba deve abrir sua página de Ajuda específica')
+for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated'):
+    if norm(required) not in help_text:
+        missing.append('Assistente IA: falta documentar ' + required)
+if 'Assistente IA e navegação geral' not in remote_source:
+    missing.append('Controle remoto: falta documentar a navegação geral do Assistente IA')
 for label in sorted(labels):
     n=norm(label)
     if len(n)<4 or label in ignore or re.search(r'\(\d+\)$',label): continue  # rótulos com contador, ex.: Pedidos (0)
