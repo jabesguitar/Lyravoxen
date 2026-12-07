@@ -193,6 +193,7 @@ public partial class MainWindow
     }
 
     private readonly HashSet<string> _requestMetadataInFlight = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _requestMetadataGate = new(2, 2);
 
     private void QueueRequestMetadataResolution(SongRequest request)
     {
@@ -204,8 +205,11 @@ public partial class MainWindow
 
     private async Task ResolveRequestMetadataAsync(string requestId, string videoId)
     {
+        var metadataGateAcquired = false;
         try
         {
+            await _requestMetadataGate.WaitAsync();
+            metadataGateAcquired = true;
             var metadata = await LyricsPreviewService.ResolveVideoMetadataAsync(videoId, KnownArtists());
             if (metadata is null) return; // Falha transitória: pode tentar novamente na próxima atualização.
             await Dispatcher.InvokeAsync(() =>
@@ -245,6 +249,7 @@ public partial class MainWindow
         }
         finally
         {
+            if (metadataGateAcquired) _requestMetadataGate.Release();
             _requestMetadataInFlight.Remove(requestId);
         }
     }
