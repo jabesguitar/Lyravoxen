@@ -578,7 +578,7 @@ public partial class MainWindow
             var preview = _nextLyricsVideoId == nextId ? _nextLyrics : null;
             var needsReview = preview is not null &&
                 LyricsPreviewService.RequiresSyncReviewForVideo(preview, nextId);
-            var exactSourceTimeline = preview is not null && preview.CueCount > 0 &&
+            var exactSourceTimeline = preview is not null && preview.Cues.Count > 0 &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(preview, nextId);
             var status = preview is null ? "checking" : needsReview ? "needsreview" : preview.Availability switch
             {
@@ -623,9 +623,9 @@ public partial class MainWindow
                 : null);
             var savedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(savedPreview, id);
             var cachedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, id);
-            var savedExact = savedPreview is not null &&
+            var savedExact = savedPreview is not null && savedPreview.Cues.Count > 0 &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(savedPreview, id);
-            var cachedExact = cached is not null &&
+            var cachedExact = cached is not null && cached.Cues.Count > 0 &&
                 LyricsPreviewService.HasExactSourceIdentityForVideo(cached, id);
             var requestLyrics = id is null
                 ? "Sem link de vídeo do YouTube"

@@ -304,6 +304,7 @@ var catalogCandidate = new LyricsPreview
     ArtistMatches = true,
     MatchScore = 8.0,
     CandidateCount = 1,
+    CueCount = 2,
     PlainText = "Estamos de pé para te adorar",
     Cues = new List<LyricCue>
     {
@@ -318,9 +319,12 @@ var exactCatalogCandidate = new LyricsPreview
 {
     Availability = LyricsAvailability.Synced,
     SourceVideoId = "target-video-002",
+    FoundTrack = "Estamos de Pé",
+    FoundArtist = "Marcus Sales",
     ArtistMatches = true,
     MatchScore = 8.0,
     CandidateCount = 1,
+    CueCount = 2,
     PlainText = "Estamos de pé para te adorar",
     Cues = new List<LyricCue>
     {

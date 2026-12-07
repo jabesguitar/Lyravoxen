@@ -533,13 +533,15 @@ internal static class LyricsPreviewService
         string.Equals(preview.SourceVideoId, targetVideoId, StringComparison.Ordinal);
 
     public static bool IsExactSavedTimelineForVideo(LyricsPreview? preview, string? targetVideoId) =>
-        preview is { Availability: LyricsAvailability.Library, CueCount: > 0 } &&
+        preview is { Availability: LyricsAvailability.Library } &&
+        preview.Cues.Count > 0 &&
         HasExactSourceIdentityForVideo(preview, targetVideoId);
 
     /// <summary>Catalog or saved cues without the exact source VideoId are review candidates, never auto-applied.</summary>
     public static bool RequiresSyncReviewForVideo(LyricsPreview? preview, string? targetVideoId) =>
-        preview is { CueCount: > 0 } &&
-        preview.Availability is LyricsAvailability.Library or LyricsAvailability.Synced &&
+        preview is not null &&
+        preview.Cues.Count > 0 &&
+        (preview.Availability is LyricsAvailability.Library or LyricsAvailability.Synced) &&
         !HasExactSourceIdentityForVideo(preview, targetVideoId);
 
     public static string BuildSyncReviewMessage(LyricsPreview preview, string? targetVideoId)
