@@ -1,3 +1,9 @@
+
+
+## Próxima etapa — IA visual/multimídia
+- Nova solicitação: ampliar Assistente IA para pesquisa, geração de imagem e geração de vídeo, com JSON fácil de importar/exportar e preparação automática no app, sem PowerShell.
+- Ainda não foi implementada geração visual. Manter WebView2 e pesquisa musical/geral; não alterar Whisper/WhisperX nem layouts.
+- Pré-registro em MEMORIA_CONTINUA e docs/AI_LYRICS_SYNC_ENGINE_PROGRESS. Estudar backend local e licenças antes de empacotar, especialmente ComfyUI GPL-3.0 e pesos LTX-2.5 sob licença própria. Detectar hardware e baixar modelos sob demanda.
 ## Pedido novo e etapa seguinte — Assistente IA multimídia (2026-12-07)
 - O usuário quer que a aba IA seja não apenas pesquisa; deverá gerar imagem e vídeo com alta qualidade, incluir opção de workflows JSON para exportar/importar e oferecer preparação automática dentro do app, sem PowerShell nem configuração manual.
 - Situação real: tab atual tem Biblioteca offline e Pesquisa online WebView2; não é ainda gerador nem chatbot geral. Preparação musical Offline/Híbrido/Online e coordenador WhisperX continuam independentes.
