@@ -448,7 +448,12 @@ await page.click('#t-ai');
 await page.waitForFunction(()=>document.getElementById('p-ai').style.display==='block');
 await page.click('#p-ai button'); await page.waitForTimeout(250);
 ok(lastCall('aiopen')!==undefined, 'aba IA do celular envia aiopen ao computador');
+// Reafirma a sessão do mock antes de iniciar o cenário de troca de PIN;
+// evita que uma resposta 401 de uma requisição anterior deixe a navegação oculta.
+await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');pin='1234';show();});
+await page.waitForSelector('#app',{state:'visible'});
 await page.click('#t-live');
+await page.waitForTimeout(300); // aguarda o pollLive disparado pela navegação concluir.
 
 // 14) PIN trocado no computador: volta a pedir
 S.pin='7777'; await page.click('#t-live'); await page.waitForFunction(()=>document.getElementById('pinbox').style.display==='block',null,{timeout:6000});
