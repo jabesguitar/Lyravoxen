@@ -1911,3 +1911,9 @@ Status desta etapa: apenas pré-registro; sem implementação e sem CI própria.
 - O serviço não executa engines, não baixa modelos, não promove resultados nem modifica o original. Cada candidato é observado isoladamente e NeedsReview é sempre true.
 - Limitação: consome resultados já produzidos; ainda não está integrado à execução de processos reais nem à UI.
 - Nenhum build local .NET foi possível nesta sessão; CI D2-A #2739 já estava ativa durante a edição. Não declarar E1-A validado até CI específica após conclusão segura da rodada.
+
+## E1-A — hardening de limite computacional (07/12/2026)
+- Revisão estática do novo roteador identificou que o comparador LCS subjacente aloca matriz O(n*m). Para evitar que um resultado candidato muito grande provoque alocação excessiva, foi adicionado limite prévio de 4.000.000 células antes de chamar o comparador.
+- Commit: `454b65df3a8994ab1bcc75e0999f3b2439290e47`; arquivo `LyricEngineShadowRouter.cs`.
+- Quando o limite é excedido, o candidato recebe observação não utilizável, falha diagnóstica e NeedsReview permanece true; o original continua efetivo.
+- Revisão do diff/compilação ainda pendente; não há CI E1-A específica e não atribuir aprovação.
