@@ -120,7 +120,6 @@ internal fun PhoneBoxTransferPanel(
     var receiveQuotaBytes by remember { mutableStateOf(0L) }
     var sendLimitBytes by remember { mutableStateOf(0L) }
     var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var selectedUriGrantPersisted by rememberSaveable { mutableStateOf(false) }
     var selectedFileName by rememberSaveable { mutableStateOf("") }
     var selectedMimeType by rememberSaveable { mutableStateOf("application/octet-stream") }
     var loading by remember { mutableStateOf(false) }
@@ -153,7 +152,6 @@ internal fun PhoneBoxTransferPanel(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            selectedUriGrantPersisted = persistedGrant
             scope.launch {
                 val metadata = withContext(Dispatchers.IO) {
                     phoneBoxDisplayName(context, uri) to (
@@ -166,8 +164,8 @@ internal fun PhoneBoxTransferPanel(
                     selectedFileName = metadata.first
                     selectedMimeType = metadata.second
                     status = if (persistedGrant) {
-                    "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
-                } else {
+                        "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
+                    } else {
                         "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
                     }
                 }
