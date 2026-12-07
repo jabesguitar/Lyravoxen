@@ -360,8 +360,12 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         try:
             process.stdin.write(payload)
             process.stdin.close()
-        except BrokenPipeError:
-            pass
+        except (BrokenPipeError, OSError, ValueError) as exc:
+            sampling_errors.append("worker stdin closed before request completed: " + str(exc))
+            try:
+                process.stdin.close()
+            except (OSError, ValueError):
+                pass
 
         deadline = started + timeout_seconds
         sample_tree()
