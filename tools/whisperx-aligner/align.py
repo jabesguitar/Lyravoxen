@@ -40,6 +40,13 @@ def main():
         write_response({"protocol_version": 1, "status": "error", "error": "Lyrics are required and language must be pt"}, 2)
 
     started_at = time.perf_counter()
+    timings = {
+        "imports_seconds": None,
+        "audio_load_seconds": None,
+        "model_load_seconds": None,
+        "alignment_seconds": None,
+        "postprocess_seconds": None,
+    }
     process_probe = None
     cpu_before = None
     try:
@@ -53,8 +60,10 @@ def main():
     try:
         # Keep third-party progress/log output away from the machine-readable stdout channel.
         with contextlib.redirect_stdout(sys.stderr):
+            phase_started = time.perf_counter()
             import torch
             import whisperx
+            timings["imports_seconds"] = round(time.perf_counter() - phase_started, 3)
 
             torch.set_num_threads(2)
             try:
@@ -62,18 +71,23 @@ def main():
             except RuntimeError:
                 pass
 
+            phase_started = time.perf_counter()
             audio = whisperx.load_audio(str(audio_path))
+            timings["audio_load_seconds"] = round(time.perf_counter() - phase_started, 3)
             duration = float(len(audio)) / 16000.0
             if not duration or duration <= 0:
                 raise ValueError("Audio has no usable duration")
 
+            phase_started = time.perf_counter()
             align_model, metadata = whisperx.load_align_model(
                 language_code=language,
                 device="cpu",
                 model_name="jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
                 model_dir=str(model_directory),
             )
+            timings["model_load_seconds"] = round(time.perf_counter() - phase_started, 3)
             segments = [{"start": 0.0, "end": duration, "text": lyrics}]
+            phase_started = time.perf_counter()
             aligned = whisperx.align(
                 segments,
                 align_model,
@@ -82,7 +96,9 @@ def main():
                 "cpu",
                 return_char_alignments=False,
             )
+            timings["alignment_seconds"] = round(time.perf_counter() - phase_started, 3)
 
+        phase_started = time.perf_counter()
         raw_words = aligned.get("word_segments", [])
         words = []
         for item in raw_words:
@@ -99,6 +115,7 @@ def main():
                 except (TypeError, ValueError):
                     pass
             words.append(entry)
+        timings["postprocess_seconds"] = round(time.perf_counter() - phase_started, 3)
 
         if len(words) < 2:
             raise ValueError("WhisperX returned fewer than two aligned words")
@@ -126,6 +143,7 @@ def main():
             "language_code": language,
             "alignment_model": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
             "duration_seconds": duration,
+            "timings": {**timings, "worker_total_seconds": round(elapsed_seconds, 3)},
             "resources": resources,
             "words": words,
         })
