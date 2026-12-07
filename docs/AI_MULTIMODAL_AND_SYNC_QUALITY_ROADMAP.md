@@ -1,5 +1,14 @@
 
 
+## Descoberta de modelo PT-BR adicional — MFA (2026-12-07)
+- O repositório oficial `MontrealCorpusTools/mfa-models` contém modelo acústico `Portuguese MFA acoustic model v2.0.0` e dicionário separado `Portuguese (Brazil) MFA dictionary v2.0.0`. Isso é mais específico para PT-BR do que o modelo acústico português genérico.
+- Model card do acústico: idioma Portuguese, dialeto não especificado, GMM-HMM, MFCC + pitch, treinado em 2022-03-25, licença CC BY 4.0, compatível com MFA 2.0.0. O README declara que foi treinado em fala lida/ambiente de baixo ruído e que condições divergentes podem exigir ajuste de beam; isso é uma limitação importante para canto, reverb, backing vocals e instrumentos.
+- Dicionário brasileiro: dialect Brazil, 32.841 palavras, phone set MFA, versão 2.0.0, licença CC BY 4.0. O README orienta acrescentar variantes de pronúncia reduzida, o que pode ser relevante para contrações/canto; novas pronúncias precisam respeitar o phone set.
+- URLs: https://github.com/MontrealCorpusTools/mfa-models/tree/main/acoustic/portuguese/mfa/v2.0.0 e https://github.com/MontrealCorpusTools/mfa-models/tree/main/dictionary/portuguese/brazil_mfa/v2.0.0.
+- Proposta: harness experimental MFA PT-BR com o dicionário brasileiro, comparado contra WhisperX existente nas mesmas três gravações reais. Não substituir WhisperX nem somar score sem corpus cantado. MFA pode falhar em notas sustentadas, melismas, palavras cantadas fora da pronúncia lexical, ad-libs e sobreposição vocal; manter revisão humana e fallback.
+- Compliance: CC BY 4.0 exige atribuição e indicação de alterações; manter LICENSE/README/citação junto do modelo se redistribuído. Preferir download direto pelo app e registrar hash, licença e versão. Não copiar o corpus de treinamento para o Lyravoxen.
+
+
 ## Auditoria de consistência do motor — achado para correção após CI #2689/#2690 (2026-12-07)
 - Em `MainWindow.AiSyncProfiles.cs`, a versão persistida como engine para o caminho ASR declara `whisper.net-1.9.1-token-timestamps`, mas o `.csproj` das duas variantes fixa Whisper.NET 1.8.1. Corrigir o identificador para 1.8.1 para que cache/diagnóstico não atribua versão falsa.
 - Quando `forcedAlignmentUsed` é true, o perfil substitui os tempos pelos cues WhisperX, mas `SyncProfile.Confidence` continua escolhendo a média de similaridade dos alinhamentos manuais anteriores quando `_manualDraftWordAlignmentCount > 0`. O perfil pode, portanto, salvar métrica textual que não corresponde ao conjunto final de cues. Corrigir para usar `forcedAlignmentResult.LexicalCoverage` quando o WhisperX foi realmente aceito; manter o valor explicitamente descrito como cobertura/similaridade lexical, nunca confiança acústica.
