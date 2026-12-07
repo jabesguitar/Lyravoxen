@@ -32,6 +32,7 @@ public static class LyricOccurrenceIndexer
         var lineStarts = GetLineStarts(lyrics);
         var lineIndex = 0;
         var stanzaIndex = 0;
+        var insideBlankLineRun = false;
 
         foreach (Match match in Regex.Matches(lyrics, @"[\p{L}\p{N}]+"))
         {
@@ -41,8 +42,10 @@ public static class LyricOccurrenceIndexer
             {
                 var previousLineStart = lineStarts[lineIndex];
                 var previousLineEnd = lineStarts[lineIndex + 1];
-                if (string.IsNullOrWhiteSpace(lyrics.AsSpan(previousLineStart, previousLineEnd - previousLineStart)))
+                var isBlankLine = string.IsNullOrWhiteSpace(lyrics.AsSpan(previousLineStart, previousLineEnd - previousLineStart));
+                if (isBlankLine && !insideBlankLineRun)
                     stanzaIndex++;
+                insideBlankLineRun = isBlankLine;
                 lineIndex++;
             }
 
