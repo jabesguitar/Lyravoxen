@@ -55,6 +55,9 @@ public static class ValidatedSyncProfileApplicator
             return false;
 
         var sourceWords = profile.Words ?? new List<WordCue>();
+        if (profile.ExpectedWordCount > 0 &&
+            sourceWords.Count < Math.Ceiling(profile.ExpectedWordCount * 0.90))
+            return false;
         if (sourceWords.Count == 0 || sourceWords.Any(word => word is null || !word.IsValid))
             return false;
         var words = sourceWords.OrderBy(word => word.StartSeconds).ToList();
