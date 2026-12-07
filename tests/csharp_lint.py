@@ -212,8 +212,12 @@ archive_path=os.path.join(D,'Services','PermanentLyricsArchive.cs')
 archive_text=open(archive_path,encoding='utf-8').read()
 if 'FindEquivalentSavedVideo' not in preview_text or 'SourceVideoId = video.VideoId' not in preview_text:
     problems.append('Pedidos: prévia da Biblioteca deve identificar a ficha-fonte da letra salva')
-if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'CreateEquivalentSavedPlaybackSnapshot' not in main_text:
-    problems.append('Pedidos: Tocar próxima deve reutilizar uma ficha salva equivalente sem alterar a original')
+if 'GetPreparedLyricsPreviewForPlaybackAsync(videoId)' not in main_text or 'preparedLyricsPreview.SourceVideoId != videoId' not in main_text:
+    problems.append('Ao Vivo: preparação pode consultar equivalências, mas só pode aplicar timeline do VideoId exato')
+if 'Correspondência ambígua nunca projeta' in main_text or 'FindEquivalentSavedVideo' not in main_text:
+    problems.append('Ao Vivo: manter descoberta de candidatas; exigir revisão para gravações diferentes')
+if 'SyncReviewMessage' not in main_text or 'Candidata de sincronização de gravação diferente encontrada' not in main_text:
+    problems.append('Ao Vivo: identificar explicitamente candidatas de sincronização que exigem NeedsReview')
 next_lyrics_path=os.path.join(D,'MainWindow.NextLyrics.cs')
 next_lyrics_text=open(next_lyrics_path,encoding='utf-8').read()
 remote_queue_path=os.path.join(D,'MainWindow.RemoteQueue.cs')
