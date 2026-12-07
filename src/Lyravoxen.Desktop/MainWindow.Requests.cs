@@ -122,6 +122,7 @@ public partial class MainWindow
     private System.Windows.Controls.ScrollViewer? _requestsScrollViewer;
     private System.Windows.Controls.StackPanel? _requestsPanel;
     private bool _requestsRefreshPending;
+    private bool _requestsRefreshQueuedAgain;
     private WhatsAppSettings _whatsApp = new();
     private DispatcherTimer? _clipTimer;
     private string _lastClip = "";
@@ -340,7 +341,11 @@ public partial class MainWindow
             RebuildRequestsWindowContent();
             return;
         }
-        if (_requestsRefreshPending) return;
+        if (_requestsRefreshPending)
+        {
+            _requestsRefreshQueuedAgain = true;
+            return;
+        }
         _requestsRefreshPending = true;
         var scroll = _requestsScrollViewer;
         var offset = scroll.VerticalOffset;
@@ -351,14 +356,33 @@ public partial class MainWindow
             try
             {
                 RebuildRequestsWindowContent();
-                scroll.ScrollToVerticalOffset(offset);
-                if (!string.IsNullOrWhiteSpace(focusedRequestId))
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                 {
-                    var replacement = FindVisualChildByRequestTag(_requestsPanel, focusedRequestId);
-                    replacement?.Focus();
-                }
+                    scroll.UpdateLayout();
+                    scroll.ScrollToVerticalOffset(offset);
+                    if (!string.IsNullOrWhiteSpace(focusedRequestId))
+                    {
+                        var replacement = FindVisualChildByRequestTag(_requestsPanel, focusedRequestId);
+                        replacement?.Focus();
+                    }
+                    _requestsRefreshPending = false;
+                    if (_requestsRefreshQueuedAgain)
+                    {
+                        _requestsRefreshQueuedAgain = false;
+                        RefreshRequestsWindow();
+                    }
+                }));
             }
-            finally { _requestsRefreshPending = false; }
+            catch
+            {
+                _requestsRefreshPending = false;
+                if (_requestsRefreshQueuedAgain)
+                {
+                    _requestsRefreshQueuedAgain = false;
+                    RefreshRequestsWindow();
+                }
+                throw;
+            }
         }));
     }
 
