@@ -3582,3 +3582,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Commits D1 Equipe: AiQuickPanel `c84327027d82bf0e1d9347b4a13ba6efc77c20b7`; Help `23f9da41bf9e6c0eecf5975d530c356778e6ce23`; RemoteControlServer `1c7a9fa4adfc1e6cb5c3f19948ae48b5b7ee599c`; help_coverage `140e748e92fde6663882a54dd52b1297e189f9df`. CI #2670 / run 47888985125 em execução/fila.
 - Limite: pesquisa geral é feita pelo navegador WebView2 integrado; não existe ainda uma conversa/chat de IA geral independente. O controle remoto móvel apenas abre a aba no desktop.
 - Progresso ponderado continua 92/100 até validação acústica/física e aceite do usuário.
+
+
+## D1 — correção do teste de cobertura da Ajuda (2026-12-07)
+
+- CIs iniciais D1: Principal #2669 / 47888972363 e Equipe #2670 / 47888985125 falharam somente na nova asserção de mapeamento da aba IA. A página AiHelp e o mapeamento já estavam presentes; o teste procurava a substring sem o segundo parêntese de fechamento da expressão ReferenceEquals.
+- Correção de teste aplicada: exigir a expressão exata `if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;`.
+- Novo CI Principal #2671 / 47889309219, commit 744c8df9bde9d61bbc9b9b2b0945affbe4aafe2c, em execução. Novo CI Equipe #2672 / 47889319781, commit c3e3ae8194057a495c109396366f16c085f34090, em execução.
+- A falha anterior foi do teste estático recém-adicionado, não da compilação WPF nem da funcionalidade WebView2; build foi skipped porque cloud-worker-tests falhou.
