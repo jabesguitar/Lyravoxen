@@ -462,7 +462,7 @@ public partial class MainWindow
             var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
-                : preview.Headline + lines;
+                : preview.Headline + lines + SavedProfileNote(preview);
             UrlLyricsHintText.Text = preview.Headline;
             if (found && !SavedLyricsOptOutActiveForCurrentVideo &&
                 string.IsNullOrWhiteSpace(MusicArtistBox.Text) && !string.IsNullOrWhiteSpace(preview.FoundArtist))
