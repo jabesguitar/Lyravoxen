@@ -286,6 +286,33 @@ Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
     !d2Invalid.Comparison.IsComparable,
     "D2-C safely reports invalid input without fabricating segment metrics");
 
+var engineManifest = new TechnologyEngineManifest(
+    "whisperx", "WhisperX", "3.1.0", "https://example.invalid/whisperx",
+    "MIT", new string('a', 64), new[] { "windows-x64", "cpu" }, true, DateTimeOffset.UtcNow);
+var engineManifestValidation = TechnologyEngineRegistry.Validate(engineManifest);
+Assert(engineManifestValidation.IsValid,
+    "V1 validates local engine manifest metadata without downloading payloads");
+var invalidEngineManifest = engineManifest with { Sha256 = "not-a-hash", LicenseId = "" };
+Assert(!TechnologyEngineRegistry.Validate(invalidEngineManifest).IsValid,
+    "V1 rejects missing license and malformed SHA-256 metadata");
+var candidateEngineManifest = engineManifest with
+{
+    Version = "3.2.0",
+    Sha256 = new string('b', 64),
+    SupportedRuntimes = new[] { "windows-x64", "cpu", "avx2" }
+};
+var upgradeAssessment = TechnologyEngineRegistry.Compare(engineManifest, candidateEngineManifest);
+Assert(upgradeAssessment.IsSameEngine && upgradeAssessment.IsNewerVersion &&
+    upgradeAssessment.HashChanged && upgradeAssessment.RuntimeCompatibilityChanged &&
+    upgradeAssessment.RequiresHumanApproval &&
+    upgradeAssessment.RollbackManifest == engineManifest,
+    "V1 compares upgrade metadata and retains current manifest as rollback without promotion");
+using var hashPayload = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"));
+var expectedPayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+    System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"))).ToLowerInvariant();
+Assert(TechnologyEngineRegistry.VerifyPayloadHash(hashPayload, expectedPayloadHash),
+    "V1 verifies payload SHA-256 independently of engine installation");
+
 var shadowOriginal = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
