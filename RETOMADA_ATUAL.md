@@ -1,3 +1,11 @@
+
+
+## 2026-12-07 — Estado retomado: correção de CI e expansão do Assistente IA
+
+- Correção aplicada na Equipe: `fc8ff456920ac6db5997c801b6d545c83152b2ea`; Principal: `e6a32cf2803fbf2e45d0fbcdb96d7dc0cf5fdcba`. Os builds novos precisam ser consultados no estado terminal; não declarar sucesso antes disso.
+- Causa: CS0104 em ComboBox no seletor do escopo de pesquisa; qualificado como controle WPF. Nenhuma alteração visual ou nos XAMLs.
+- Próxima ação: executar/consultar CI e confirmar artefatos; depois auditar contratos da aba IA e desenhar integração de geração multimídia, com JSON opcional, sem comandos PowerShell para o usuário.
+- Progresso 92/100 mantido.
 ### A1 — regra adicional de segurança
 
 - Resultados LRCLIB `Synced` não têm `SourceVideoId`, mas o caminho atual os autoaplica com base em título/intérprete. O lote A1 vai torná-los candidatos NeedsReview até que a origem declare o mesmo VideoId de destino; a ação manual continuará disponível sem sobrescrever a ficha de origem.
