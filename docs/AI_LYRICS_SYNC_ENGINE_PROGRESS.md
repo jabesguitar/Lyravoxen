@@ -1844,3 +1844,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 ### Precisão do escopo dos testes C7b
 - Os asserts BrokenPipe exercitam a fixture de processo: confirmam que um processo filho encerrado fecha o pipe, a escrita do processo pai gera IOException e WorkerProcessLifecycle conclui o cleanup. O catch IOException do AlignAsync está integrado e compilado, mas não foi exercitado por um teste end-to-end chamando AlignAsync com worker falso.
 - Não descrever esse teste como benchmark WhisperX, teste com áudio, ou prova de precisão acústica.
+
+
+### C7b — Principal terminal success; Equipe em build
+- Principal #2709 / run 47912022714: completed/success, SHA f612b45ec3e076f974de4f778e6d50a1c36b0650. Jobs cloud-worker-tests e build Windows passaram.
+- Artefatos Principal: Windows x64 ID 16100129233 SHA-256 e22a2b1ab0d4769551d8f5dda2c927a5e894e53946d5415a5e7be648dc809c10; Portable ID 16102516164 SHA-256 08ae0eff629393266c98de0f0ed93db2d95f8875d1d18959270eb8c337ccc4ab; Installer ID 16101157629 SHA-256 78dcca93a25b537ef9974c235d61dca053143c90144c27f8ccc7acb42a8a7ddf.
+- Equipe #2710 / run 47912476277, SHA 8529bd6a6987675ea3664358c7cad87b5c66759c: cloud-worker-tests success; build Windows em upload do pacote Portable na última consulta. Artefatos parciais ainda não indicam conclusão até installer.
+- C7b não está terminal nas duas variantes até Equipe concluir build/installer.
