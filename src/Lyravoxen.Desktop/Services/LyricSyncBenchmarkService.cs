@@ -50,7 +50,8 @@ public static class LyricSyncBenchmarkService
 
         var relevantAnnotations = annotations.Where(item => item.RecordingId == recordingId).ToArray();
         var relevantRuns = executions.Where(item => item.RecordingId == recordingId).ToArray();
-        var annotatorCount = relevantAnnotations.Select(item => item.AnnotatorId)
+        var annotatorCount = relevantAnnotations.Where(item => !item.IsAdjudicated)
+            .Select(item => item.AnnotatorId)
             .Where(item => !string.IsNullOrWhiteSpace(item)).Distinct(StringComparer.Ordinal).Count();
         var adjudicated = relevantAnnotations.Where(item => item.IsAdjudicated).ToArray();
         var issues = new List<string>();
