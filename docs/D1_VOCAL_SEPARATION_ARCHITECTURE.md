@@ -108,3 +108,12 @@ Não há requisito de GPU para o contrato nem para a aplicação-base.
 - Testes sintéticos foram adicionados para acentos, deslocamento temporal, estatísticas, palavras ausentes/extras, repetição de refrão e timeline inválida.
 - CI #2727 / run `47930421114` está em andamento no SHA exato; OfflineTests e C# static checks já passaram na última consulta, Chromium Playwright ainda em execução. Build Windows/artefatos ainda pendentes.
 - O comparador é um instrumento diagnóstico; não mede qualidade do separador e não substitui referência humana. Nenhum áudio real ou engine neural executados.
+
+
+## D1c — Principal CI/build Windows concluídos (07/12/2026)
+- Commit de código: `233fae2c8402974c7c0edfc3c08c69b4a2e00887`. Run #2727 / `47930421114`: COMPLETED / SUCCESS. Cloud tests e build Windows aprovados.
+- Cloud: OfflineTests com comparator D1c, C# static checks, Help, AI layout parity, asset integrity, WhisperX evaluator, Cloudflare Worker, formulário público e controle remoto móvel aprovados.
+- Windows: Rust native engine, .NET/WPF build, payload IA, bundle nativo, uBlock Lite, cue timeline, Portable, Windows x64 e Installer aprovados.
+- Artefatos Principal D1c: Windows x64 ID `16109898009` (87.959.577 bytes); Portable ID `16109947922` (87.958.741 bytes); Installer ID `16109459736` (62.515.199 bytes). Não expirados.
+- Próxima ação: portar seletivamente o serviço/testes D1c para Equipe e validar CI/build Windows. Não repetir Principal.
+- D1c é comparação sintética de timelines; não prova qualidade de separação nem precisão acústica. NeedsReview permanece. Score continua 92/100.
