@@ -7,6 +7,28 @@ static void Check(bool condition, string name)
     Console.WriteLine("OK: " + name);
 }
 
+using (var capturedSegments = new LiveAudioSegmentQueue())
+{
+    capturedSegments.Enqueue(new short[] { 1, 2, 3 }, 0.0);
+    capturedSegments.Enqueue(new short[] { 4, 5 }, 5.0);
+    capturedSegments.Enqueue(new short[] { 6 }, 10.0);
+    capturedSegments.Complete();
+    var drainedSegments = new List<LiveAudioSegment>();
+    await foreach (var segment in capturedSegments.ReadAllAsync())
+        drainedSegments.Add(segment);
+    Check(drainedSegments.Count == 3 &&
+          drainedSegments.Select(segment => segment.StartSeconds).SequenceEqual(new[] { 0.0, 5.0, 10.0 }) &&
+          drainedSegments[2].Samples.SequenceEqual(new short[] { 6 }),
+        "reconhecimento: encerramento drena todos os segmentos completos e o último bloco já capturado");
+}
+using (var emptyCapturedSegments = new LiveAudioSegmentQueue())
+{
+    emptyCapturedSegments.Complete();
+    var emptyDrainCount = 0;
+    await foreach (var _ in emptyCapturedSegments.ReadAllAsync()) emptyDrainCount++;
+    Check(emptyDrainCount == 0, "reconhecimento: fila vazia concluída encerra sem bloquear");
+}
+
 var wordTimeline = new List<WordCue>
 {
     new() { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça", Confidence = 0.99 },
