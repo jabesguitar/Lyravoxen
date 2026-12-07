@@ -57,14 +57,14 @@ for relative in [
 require("src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs",
         "await foreach (var segment in _segments.ReadAllAsync())",
         "_segments.Complete()", "await _worker.ConfigureAwait(false)",
-        "if (_automaticLyricsStopping) return");
+        "Todos os segmentos capturados foram processados.");
 require("tests/Lyravoxen.TimelineTests/Program.cs",
         "encerramento drena todos os segmentos completos",
         "fila vazia concluída encerra sem bloquear");
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
         "private bool _automaticLyricsStopping;",
         "Dispatcher.Invoke(new Action(() =>",
-        "Todos os segmentos capturados foram processados");
+        "if (_automaticLyricsStopping) return");
 require_order("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
         "private async Task StopAutoRecognitionAsync(bool savePartial)",
         "await service.DisposeAsync();",
