@@ -255,15 +255,29 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
             candidates = [root_probe] + root_probe.children(recursive=True)
             total_rss = 0
             total_cpu = 0.0
+            readable_processes = 0
             for candidate in candidates:
                 try:
-                    total_rss += candidate.memory_info().rss
+                    memory = candidate.memory_info()
                     cpu = candidate.cpu_times()
-                    total_cpu += cpu.user + cpu.system
-                except (psutil.Error, OSError):
+                except (psutil.Error, OSError) as exc:
+                    sampling_errors.append(str(exc))
                     continue
-            peak_rss = total_rss if peak_rss is None else max(peak_rss, total_rss)
-            cpu_samples.append((time.perf_counter(), total_cpu))
+                if not isinstance(memory.rss, int) or memory.rss < 0:
+                    sampling_errors.append("process RSS sample was invalid")
+                    continue
+                cpu_seconds = cpu.user + cpu.system
+                if not math.isfinite(cpu_seconds) or cpu_seconds < 0:
+                    sampling_errors.append("process CPU sample was invalid")
+                    continue
+                total_rss += memory.rss
+                total_cpu += cpu_seconds
+                readable_processes += 1
+            if readable_processes:
+                peak_rss = total_rss if peak_rss is None else max(peak_rss, total_rss)
+                cpu_samples.append((time.perf_counter(), total_cpu))
+            else:
+                sampling_errors.append("no readable processes in process-tree sample")
         except (psutil.Error, OSError) as exc:
             sampling_errors.append(str(exc))
 
@@ -314,7 +328,9 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         "sampling_method": "periodic_process_tree" if root_probe is not None else "unavailable",
         "sampling_error": "; ".join(sampling_errors) if sampling_errors else None,
         "peak_metrics_status": "measured" if peak_rss is not None else "not_measured",
-        "sampling_note": "Periodic process-tree samples; brief peaks between samples may be missed."
+        "cpu_metrics_status": "measured" if cpu_percent is not None else "not_measured",
+        "sampling_error_count": len(sampling_errors),
+        "sampling_note": "Periodic process-tree samples; brief peaks between samples may be missed. Inaccessible child processes are excluded and recorded as sampling errors."
     }
 
 def main():
