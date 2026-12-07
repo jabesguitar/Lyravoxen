@@ -1,3 +1,10 @@
+## Novo escopo multimídia registrado — separado da conclusão musical (2026-12-07)
+- Nova solicitação: o Assistente IA também deverá oferecer criação de imagens e vídeos, além de pesquisa; o operador quer a opção JSON e não quer abrir PowerShell.
+- A tab atual é pesquisa WebView2 + biblioteca offline; não há geração visual ainda. A implementação deve ser um painel interno novo, sem alterar as abas superiores/identidade visual, com motor visual independente de Whisper/WhisperX.
+- Arquitetura preliminar a avaliar: adaptador de runtime local iniciado/parado pelo próprio Lyravoxen; preparação e downloads guiados; detecção de VRAM; workflows JSON seguros/import-export; presets iniciais incluídos no pacote; diretório de modelos fora do installer base; fallback online só opcional e após configuração/consentimento.
+- Modelos candidatos e licenças estão em seção de pesquisa acima. Nenhuma tecnologia foi integrada até este registro.
+- Não adicionar a multimídia ao percentual funcional 92/100 do motor musical. Criar métricas próprias quando houver implementação verificável.
+
 
 
 ## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
