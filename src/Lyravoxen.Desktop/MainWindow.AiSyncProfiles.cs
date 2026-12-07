@@ -261,7 +261,7 @@ public partial class MainWindow
             }
 
             var sample = string.Join(Environment.NewLine, draft.Words.Take(12).Select(word =>
-                $"{TimeSpan.FromSeconds(word.StartSeconds):mm\:ss\.ff}–{TimeSpan.FromSeconds(word.EndSeconds):mm\:ss\.ff}  {word.Text}"));
+                $"{FormatAiWordTime(word.StartSeconds)}–{FormatAiWordTime(word.EndSeconds)}  {word.Text}"));
             var replaceWarning = CurrentVideoHasSavedSynchronization()
                 ? Environment.NewLine + Environment.NewLine + "ATENÇÃO: a aprovação substituirá os tempos de frase atualmente salvos nesta gravação."
                 : "";
@@ -312,6 +312,9 @@ public partial class MainWindow
             StatusText.Text = "Não foi possível revisar o perfil IA: " + ex.Message;
         }
     }
+
+    private static string FormatAiWordTime(double seconds) =>
+        TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss\.ff");
 
     private static bool FailValidation(string message, out string reason)
     {
