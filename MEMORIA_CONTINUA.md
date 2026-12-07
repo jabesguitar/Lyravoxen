@@ -3636,3 +3636,14 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - O progresso ponderado permanece **92/100**. Instrumentação de desempenho e CI não comprovam precisão musical. Permanecem 6 pontos condicionados a três gravações cantadas pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; e 2 pontos condicionados ao aceite físico Windows/Holyrics.
 - Próxima ação: concluir os runs finais, registrar os três artefatos e hashes por variante, depois executar o lote offline com três áudios reais e as duas repetições por faixa. Manter resultados/áudios/letras fora do Git.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Complemento — CI #2574 Equipe finalizado (2026-12-07)
+- Run 47790617774: `cloud-worker-tests` e `build` completed/success. HEAD de código validado: `3ce680fca4e8c281ebce2893ee597fe8a95faceb`.
+- Todos os passos do build passaram: Restore, Build native adblock engine, Build, Verify published assets and AI worker payload, cue timeline, portable ZIP, upload Windows x64, upload portable, instalação Inno Setup, build installer e upload installer.
+- Artefatos publicados, não expirados na consulta:
+  - Lyravoxen-Equipe-Windows-x64 — ID 16045684616 — sha256:23c1b4d27335babcc4d2085594b76fd0a1c57cedaa72f74a006d6e6607c43aa3
+  - Lyravoxen-Equipe-Windows-x64-portable — ID 16047181991 — sha256:6f93bf8404fa91af80b15d7853a0e92cd263ab421a5e657bdc655f5a479baeae
+  - Lyravoxen-Equipe-Installer-Windows-x64 — ID 16045934141 — sha256:6457d34b4117b2d55a09ee4ea1c551ee435102d396fc0e6ce4de694f6226dc1d
+- O novo lote de telemetria por fase foi incluído nesse build. A validação de nuvem confirmou os testes de diagnóstico WhisperX/CTC e os testes novos de tempos por fase.
+- Limite inalterado: build aprovado não valida precisão em canto real nem aceite físico Windows/Holyrics. Motor segue 92/100 até fechar os gates acústico e físico.
