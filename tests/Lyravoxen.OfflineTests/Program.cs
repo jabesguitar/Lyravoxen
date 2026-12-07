@@ -256,6 +256,64 @@ Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
     clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
     "D1d identifies clipped PCM and DC offset without modifying the audio");
 
+var d2Original = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "e" },
+    new WordCue { StartSeconds = 0.6, EndSeconds = 0.8, Text = "paz" },
+    new WordCue { StartSeconds = 0.9, EndSeconds = 1.2, Text = "sempre" }
+};
+var d2Vocal = new[]
+{
+    new WordCue { StartSeconds = 0.05, EndSeconds = 0.25, Text = "Graça" },
+    new WordCue { StartSeconds = 0.35, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.58, EndSeconds = 0.70, Text = "nova" },
+    new WordCue { StartSeconds = 0.75, EndSeconds = 0.95, Text = "paz" },
+    new WordCue { StartSeconds = 1.20, EndSeconds = 1.50, Text = "sempre" }
+};
+var d2Diagnostics = VocalAlignmentDiagnosticsService.Analyze(d2Original, d2Vocal, 2);
+Assert(d2Diagnostics.NeedsReview && d2Diagnostics.Segments.Count == 2,
+    "D2-C always requires review and returns deterministic word-count segments");
+Assert(d2Diagnostics.Comparison.MissingFromVocalCount == 0 &&
+    d2Diagnostics.Comparison.ExtraInVocalCount == 1 &&
+    d2Diagnostics.Segments.Sum(segment => segment.ExtraWordCount) == 1,
+    "D2-C counts an inserted word exactly once across diagnostic segments");
+Assert(d2Diagnostics.Segments[0].InitialStartOffsetMilliseconds.HasValue &&
+    d2Diagnostics.Segments[1].SegmentDriftMilliseconds.HasValue,
+    "D2-C reports observed start offsets and segment drift separately from acoustic confidence");
+var d2Invalid = VocalAlignmentDiagnosticsService.Analyze(Array.Empty<WordCue>(), d2Vocal, 2);
+Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
+    !d2Invalid.Comparison.IsComparable,
+    "D2-C safely reports invalid input without fabricating segment metrics");
+
+
+var engineManifest = new TechnologyEngineManifest(
+    "whisperx", "WhisperX", "3.1.0", "https://example.invalid/whisperx",
+    "MIT", new string('a', 64), new[] { "windows-x64", "cpu" }, true, DateTimeOffset.UtcNow);
+var engineManifestValidation = TechnologyEngineRegistry.Validate(engineManifest);
+Assert(engineManifestValidation.IsValid,
+    "V1 validates local engine manifest metadata without downloading payloads");
+var invalidEngineManifest = engineManifest with { Sha256 = "not-a-hash", LicenseId = "" };
+Assert(!TechnologyEngineRegistry.Validate(invalidEngineManifest).IsValid,
+    "V1 rejects missing license and malformed SHA-256 metadata");
+var candidateEngineManifest = engineManifest with
+{
+    Version = "3.2.0",
+    Sha256 = new string('b', 64),
+    SupportedRuntimes = new[] { "windows-x64", "cpu", "avx2" }
+};
+var upgradeAssessment = TechnologyEngineRegistry.Compare(engineManifest, candidateEngineManifest);
+Assert(upgradeAssessment.IsSameEngine && upgradeAssessment.IsNewerVersion &&
+    upgradeAssessment.HashChanged && upgradeAssessment.RuntimeCompatibilityChanged &&
+    upgradeAssessment.RequiresHumanApproval &&
+    upgradeAssessment.RollbackManifest == engineManifest,
+    "V1 compares upgrade metadata and retains current manifest as rollback without promotion");
+using var hashPayload = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"));
+var expectedPayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+    System.Text.Encoding.UTF8.GetBytes("lyravoxen-engine-fixture"))).ToLowerInvariant();
+Assert(TechnologyEngineRegistry.VerifyPayloadHash(hashPayload, expectedPayloadHash),
+    "V1 verifies payload SHA-256 independently of engine installation");
+
 var shadowOriginal = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
