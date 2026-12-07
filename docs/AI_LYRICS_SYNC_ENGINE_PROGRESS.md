@@ -1847,3 +1847,9 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - C7b Principal run #2708 / 47911605817 está em execução no SHA 056f52d876ee9b5967212b591fcceee906c6cdc8; OfflineTests ainda ativo na última consulta. Não declarar C7b aprovado ainda.
 - C7b ainda não foi espelhado na Equipe. Aguardar #2708 terminal; depois espelhar e validar a segunda variante.
 - Score musical permanece 92/100. C7a é robustez de processo; não soma pontos de precisão acústica nem substitui corpus PT-BR real/aceite físico.
+
+
+### C7b — correção do teste BrokenPipe após evidência CI
+- Run #2708 / 47911605817 falhou no OfflineTests: o fixture que tentou fechar stdin com Console.In/OpenStandardInput não encerrou o pipe nativo como esperado; a escrita de 1 MiB atingiu o limite de 5 s e lançou OperationCanceledException. O cleanup em finally foi executado; nenhum build Windows ocorreu.
+- Correção no commit f612b45ec3e076f974de4f778e6d50a1c36b0650: fixture agora escreve sinal de prontidão e encerra o processo; teste aguarda a saída real do worker antes de escrever, garantindo que o pipe do filho foi fechado pelo SO. Escrita continua limitada a 5 s e cleanup permanece em finally.
+- Run #2709 / 47912022714 no SHA f612b45ec3e076f974de4f778e6d50a1c36b0650 está em execução. C7b continua pendente até testes/build terminal.
