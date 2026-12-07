@@ -581,6 +581,28 @@ try
     catch (InvalidDataException) { rejectedHtml = true; }
     Assert(rejectedHtml, "recusa página HTML apresentada como arquivo de áudio");
 
+    // D1d: physical PCM signal-quality diagnostics (flags are advisory only).
+    var healthyPcm = CreatePcmWave(new short[] { 12000, -12000, 6000, -6000 });
+    var healthyPcmPath = Path.Combine(root, "signal-healthy.wav");
+    await File.WriteAllBytesAsync(healthyPcmPath, healthyPcm);
+    var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyPcmPath);
+    Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude > 0.36 && healthySignal.RmsAmplitude > 0.25,
+        "D1d calcula peak, RMS e contagem em PCM saudável");
+    Assert(!healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
+        "D1d não sinaliza clipping, offset DC ou silêncio no PCM saudável");
+
+    var silentPcmPath = Path.Combine(root, "signal-silent.wav");
+    await File.WriteAllBytesAsync(silentPcmPath, CreatePcmWave(new short[] { 0, 0, 0, 0 }));
+    var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentPcmPath);
+    Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1,
+        "D1d identifica PCM totalmente silencioso");
+
+    var clippedPcmPath = Path.Combine(root, "signal-clipped.wav");
+    await File.WriteAllBytesAsync(clippedPcmPath, CreatePcmWave(new short[] { short.MaxValue, short.MinValue, 12000, -12000 }));
+    var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedPcmPath);
+    Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 0.5,
+        "D1d calcula fração de amostras clipped em PCM");
+
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/pagead/interaction/"), new[] { "youtube.com", "googlevideo.com" }, new[] { "doubleclick.net" }, Array.Empty<string>()),
         "bloqueia endpoint conhecido de anúncios do YouTube");
     Assert(BrowserRequestPolicy.ShouldBlockRequest(new Uri("https://www.youtube.com/api/stats/ads"), new[] { "youtube.com", "googlevideo.com" }, Array.Empty<string>(), Array.Empty<string>()),
