@@ -116,3 +116,9 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 ## Lote 61 — auditoria de telemetria externa (2026-12-06)
 
 A auditoria identificou que o worker retorna CPU média do processo e RSS observado no fim, enquanto o protocolo de validação pede CPU/RAM de pico. O runner em lote passou a separar recursos reportados pelo worker e campos observados pelo runner; o novo caminho está em validação e ainda não foi aceito como medição de pico até o teste automatizado e CI terminarem. Amostragem periódica pode perder picos transitórios entre amostras; o intervalo e o método devem constar no relatório. Nunca rotular RSS final como RAM de pico.
+## Limites de telemetria e evidência de CI — Lote 61 (2026-12-06)
+
+- O runner coleta amostras periódicas da árvore de processos para estimar CPU e RAM. `peak_ram_mb` deve ser interpretado como máximo observado no intervalo, não como máximo absoluto; picos mais curtos que o intervalo podem não ser observados.
+- Registrar método, intervalo, erros, CPU/RAM amostrados e estado `not_measured` em caso de indisponibilidade do sampler. Não converter ausência de medição em zero.
+- CI #2318 / Run `47725991915` e #2319 / Run `47726072160` completed/success validam teste integrado, build e empacotamento Windows, mas não validam precisão acústica em gravação real.
+- Manter protocolo de três gravações autorizadas pt-BR, letras exatas, anotações independentes, adjudicação e avaliação estrita. Nenhum ganho dos 6 pontos acústicos por CI.

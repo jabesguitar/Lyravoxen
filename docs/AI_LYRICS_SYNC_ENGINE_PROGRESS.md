@@ -1223,3 +1223,14 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Progresso ponderado permanece **92/100**. Esta é instrumentação e hardening do pipeline; não soma os seis pontos acústicos nem os dois pontos físicos.
 - Próximos passos: aguardar resultado terminal #2318; corrigir apenas o erro concreto remanescente. Depois adicionar cenários específicos de timeout e ausência/falha de psutil, sempre com saída explícita `not_measured`. Executar três gravações autorizadas pt-BR com letras exatas e anotações humanas independentes; finalmente concluir aceite físico no PC Windows/Holyrics/projeção.
 - main observada: `af1707305fc6851628fcf070f5a19b26b2471134`; não alterada. Sem merge; sem Android/APK/DeX/PhoneBox; NeedsReview/aprovação humana preservados.
+
+## Fechamento do Lote 61 — telemetria e execução Windows (2026-12-06)
+
+- Código de teste/runner validado: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`.
+- CI #2318 / Run `47725991915`: **completed / success**. CI #2319 / Run `47726072160`: **completed / success** no HEAD documental posterior. Ambas as execuções passaram Restore, Build, assets WhisperX, Test cue timeline, ZIP portable, Windows x64, Inno Setup e installer upload.
+- Artefatos #2318: Windows x64 `16020075442`, 75,772,102 bytes, SHA-256 `85199977e762eb59bcc920c74e2bde1c1ab615289e5d3e49b038be42013f7f6e`; portable `16020055232`, 75,806,558 bytes, SHA-256 `69a444cb96254eee95d3d4e552bd1c1001944b65d4b806c177dd66c645b7f0b2`; installer `16020205094`, 53,296,612 bytes, SHA-256 `d5ec93e39007620201c32266d34e0388aaef7a2bfa414e89f9c841eddf4877c3`.
+- Artefatos #2319: Windows x64 `16019424476`, 75,772,103 bytes, SHA-256 `d55461fce4b0822978504c13e7e842aa645e0cb938522fb03722effafd23fd6d`; portable `16020165251`, 75,806,684 bytes, SHA-256 `7efb941ed08e9cc9e396bf6f2c1e71b7c72de74cb0841f8740c95d6131fb7717`; installer `16019970849`, 53,293,067 bytes, SHA-256 `d9f1e42b52fbe09c52df193a490991f5d5ac89ff3a25785d2c1605757162e387`.
+- Telemetria do runner: RAM máxima por amostragem da árvore; pode perder pico curto entre amostras. Reportar intervalo e limitação. Ausência/falha de sampler = `not_measured`.
+- Testes automatizados e empacotamento passaram, mas não houve inferência WhisperX em áudio cantado pt-BR real nem aceite físico nesta sessão.
+- Progresso ponderado continua **92/100**; 6 pts exigem as 3 gravações autorizadas e anotação independente/adjudicação; 2 pts exigem teste PC Windows/Holyrics/projeção com evidências.
+- Lote 59 não repetido. `NeedsReview` mantido.

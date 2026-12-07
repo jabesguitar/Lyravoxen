@@ -393,3 +393,18 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - A implementação requer validação adicional: sampling process tree, stdout/stderr, encerramento por timeout e ausência de psutil. Não marcar lote concluído nem aceitar os campos de pico antes de testes Windows/CI.
 - Progresso oficial permanece 92/100. Os 6 pontos acústicos e 2 físicos continuam bloqueados por evidência real.
 - Branch exclusiva `feature/ai-lyrics-sync-engine`; `main` não alterada.
+## Atualização de continuidade — Lote 61 aprovado / CI #2318 e #2319 (2026-12-06)
+
+- Projeto: motor IA de sincronização musical Windows; branch exclusiva `feature/ai-lyrics-sync-engine`.
+- Código validado: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`. HEAD documental antes desta atualização: `e9eef2111abb1bfcd510f2135e8fffaa229f96c4`.
+- Lote 61: amostragem externa periódica de CPU/RAM da árvore de processos, com teste de worker filho de longa duração. O teste Python embutido foi refatorado para construir linhas com `string.Join(Environment.NewLine, ...)`, eliminando raw strings C# aninhadas.
+- CI Windows #2318 / Run `47725991915`: completed/success no commit de código. Restore, Build, assets WhisperX, Test cue timeline, portable ZIP, upload Windows x64, upload portable, Inno Setup, build/upload installer e cleanup passaram.
+- CI Windows #2319 / Run `47726072160`: completed/success no HEAD documental `e9eef211...`; Build, Test cue timeline e os três pacotes também passaram.
+- Artefatos #2318: Windows x64 `16020075442` (75,772,102 bytes; SHA-256 `85199977e762eb59bcc920c74e2bde1c1ab615289e5d3e49b038be42013f7f6e`); portable ZIP `16020055232` (75,806,558 bytes; SHA-256 `69a444cb96254eee95d3d4e552bd1c1001944b65d4b806c177dd66c645b7f0b2`); instalador `16020205094` (53,296,612 bytes; SHA-256 `d5ec93e39007620201c32266d34e0388aaef7a2bfa414e89f9c841eddf4877c3`).
+- Artefatos #2319: Windows x64 `16019424476` (75,772,103 bytes; SHA-256 `d55461fce4b0822978504c13e7e842aa645e0cb938522fb03722effafd23fd6d`); portable ZIP `16020165251` (75,806,684 bytes; SHA-256 `7efb941ed08e9cc9e396bf6f2c1e71b7c72de74cb0841f8740c95d6131fb7717`); instalador `16019970849` (53,293,067 bytes; SHA-256 `d9f1e42b52fbe09c52df193a490991f5d5ac89ff3a25785d2c1605757162e387`).
+- Limite metodológico: `peak_ram_mb` é máximo entre amostras da árvore de processos, não pico absoluto garantido; picos entre amostras podem escapar. Ausência/falha de psutil/amostragem deve ser `not_measured`, nunca zero.
+- Progresso ponderado oficial continua **92/100**. CI e fixtures não concedem os seis pontos de precisão musical nem os dois pontos de aceite físico.
+- Pendência A (6 pts): três gravações autorizadas, distintas musicalmente, cantadas pt-BR, letras exatas; WhisperX CPU/offline/modelo português; duas execuções por faixa; anotações humanas independentes com seção/ocorrência/camada e adjudicação; métricas cobertura, omissões, extras, mediana, P95, drift, estabilidade, CPU, RAM e duração.
+- Pendência B (2 pts): PC Windows físico, áudio local, pause/resume/seek/troca, projeção palavra a palavra, Holyrics QuickPresentation/permissões/fallback e evidências/versões.
+- Nenhum áudio real nem PC/Holyrics físico foi validado nesta sessão. Não declarar 100%.
+- `NeedsReview` e aprovação humana continuam preservados. Sem alteração em `main`, sem merge, sem Android/APK/DeX/PhoneBox. Main observada: `af1707305fc6851628fcf070f5a19b26b2471134`.

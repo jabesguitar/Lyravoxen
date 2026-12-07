@@ -753,3 +753,12 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não houve execução WhisperX em gravação real, nem validação manual independente, nem aceite físico Windows/Holyrics. Pontuação não muda: **92/100**; lote 59 não repetido.
 - Próxima ação: confirmar conclusão do CI #2307; se verde, avançar para preparação no PC Windows com três gravações autorizadas, letras exatas e anotação independente; os dois pontos físicos permanecem pendentes até o aceite real.
 - Restrições preservadas: sem alterações em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox, `NeedsReview` e aprovação humana mantidos.
+
+## Handoff — Lote 61 fechado em CI (2026-12-06)
+
+- Branch `feature/ai-lyrics-sync-engine`; código validado `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`; HEAD documental antes deste fechamento `e9eef2111abb1bfcd510f2135e8fffaa229f96c4`.
+- CI #2318 (`47725991915`) e #2319 (`47726072160`) completed/success. Build, Test cue timeline e geração/upload de Windows x64, portable ZIP e instalador passaram.
+- Artefatos e SHA-256 estão listados em `RETOMADA_ATUAL.md` e `AI_LYRICS_SYNC_ENGINE_PROGRESS.md`.
+- Teste Python inline C# foi estabilizado sem raw string aninhada. Telemetria CPU/RAM periódica implementada; RAM é máximo observado entre amostras e não pico absoluto.
+- Pontuação continua 92/100. Próxima fase obrigatória: validação com 3 gravações reais autorizadas pt-BR com letras e anotações independentes, depois aceite físico PC Windows/Holyrics. Não conceder 8 pontos por CI/fixtures/documentação.
+- `NeedsReview` e aprovação humana permanecem obrigatórios; não aplicar perfil por conta própria.

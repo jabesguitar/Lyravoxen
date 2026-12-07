@@ -391,3 +391,16 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
 - Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
 - Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+## 2026-12-06 — Lote 61 concluído em CI — Lyravoxen AI Sync
+
+- Instrumentação externa periódica do processo/árvore para observar CPU e RAM, mantendo métricas worker-reported separadas de runner-observed. Teste de processo filho prolongado integrado.
+- Teste C# com script Python inline simplificado com `string.Join(Environment.NewLine, ...)`; remove raw strings aninhadas que causaram regressões. Import JSON explicitado no script.
+- Código validado: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`.
+- CI #2318 / Run `47725991915` completed/success no código. CI #2319 / Run `47726072160` completed/success no HEAD documental. Ambos passaram Build, Test cue timeline e empacotamento Windows.
+- Artefatos #2318: Windows `16020075442`, portable `16020055232`, installer `16020205094`; hashes e tamanhos completos em RETOMADA_ATUAL.md e AI_LYRICS_SYNC_ENGINE_PROGRESS.md.
+- Artefatos #2319: Windows `16019424476`, portable `16020165251`, installer `16019970849`; hashes e tamanhos completos em RETOMADA_ATUAL.md.
+- RAM de `run_validation_batch.py` é máximo observado entre amostras; não é pico absoluto garantido. Sampler sem psutil/falha = `not_measured`.
+- Progresso oficial permanece 92/100; 6 pontos dependem de validação acústica real, 2 de aceite físico Windows/Holyrics. Nada concedido por CI ou fixture.
+- Ausentes nesta sessão: três gravações pt-BR autorizadas + letras exatas e equipamento físico Windows/Holyrics para aceite. NeedsReview e aprovação humana permanecem.
+- Main `af1707305fc6851628fcf070f5a19b26b2471134` não foi alterada; sem merge e sem escopo Android.

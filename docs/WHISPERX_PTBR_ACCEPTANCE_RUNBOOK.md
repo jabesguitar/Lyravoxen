@@ -122,3 +122,10 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não houve execução WhisperX em gravação real, nem validação manual independente, nem aceite físico Windows/Holyrics. Pontuação não muda: **92/100**; lote 59 não repetido.
 - Próxima ação: confirmar conclusão do CI #2307; se verde, avançar para preparação no PC Windows com três gravações autorizadas, letras exatas e anotação independente; os dois pontos físicos permanecem pendentes até o aceite real.
 - Restrições preservadas: sem alterações em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox, `NeedsReview` e aprovação humana mantidos.
+
+## Evidência de build atualizada — Lote 61 (2026-12-06)
+
+- CI #2318 / Run `47725991915`: completed/success. CI #2319 / Run `47726072160`: completed/success. Ambos passaram Test cue timeline e empacotamento Windows (Windows x64, portable e installer).
+- A amostragem externa de CPU/RAM é observacional; pico de RAM é o máximo entre amostras. Picos curtos entre amostras podem faltar. Se psutil/amostragem falhar, marcar `not_measured`.
+- Esta aprovação não atende aos critérios acústicos: ainda são necessárias três gravações autorizadas distintas cantadas em pt-BR, letras exatas, duas execuções por caso e referências humanas independentes com adjudicação.
+- A precisão ponderada não recebe pontos até completar relatório acústico real; aceite físico Windows/Holyrics continua separado.

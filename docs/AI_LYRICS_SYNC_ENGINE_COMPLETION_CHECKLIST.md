@@ -480,3 +480,10 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - O runner emite section_id/occurrence_id vazios para anotação humana deliberada; converter/avaliar requerem identidade completa no modo de aceite. Não automatizar classificação de refrão/camada.
 - Não foi possível executar WhisperX real: este contexto não contém três gravações autorizadas, suas letras exatas e referências humanas independentes. O teste físico Windows/Holyrics também não foi realizado.
 - Nenhum ponto novo concedido; total ponderado permanece 92/100. Lote 59 não repetido.
+
+## Evidência adicional — Lote 61 (2026-12-06)
+
+- Telemetria externa de CPU/RAM e teste integrado de processo filho prolongado validados nos CI #2318 / Run `47725991915` e #2319 / Run `47726072160`, ambos completed/success.
+- Empacotamentos Windows x64, portable ZIP e instalador gerados e publicados em ambos os runs. IDs/hashes estão em `AI_LYRICS_SYNC_ENGINE_PROGRESS.md`.
+- O pico de RAM é máximo observado entre amostras da árvore de processos e não representa garantia de pico absoluto.
+- Pontuação e pesos sem alteração: **92/100**. Permanecem 6 pontos da validação acústica real e 2 do aceite físico Windows/Holyrics.
