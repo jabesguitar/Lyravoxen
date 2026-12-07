@@ -10,7 +10,7 @@ public partial class MainWindow
 {
     private readonly AiPreparationCoordinator _aiPreparation = new();
     private AiPreparationMode _aiPreparationMode = AiPreparationMode.Hybrid;
-    private ComboBox? _aiPreparationModeSelector;
+    private System.Windows.Controls.ComboBox? _aiPreparationModeSelector;
     private TextBlock? _aiPreparationStatusText;
     private string _lastAiPreparationMessage = "IA em modo híbrido: prioriza a biblioteca e usa a rede quando necessário.";
 
@@ -20,7 +20,7 @@ public partial class MainWindow
         _aiPreparation.StatusChanged += AiPreparation_StatusChanged;
     }
 
-    private void AttachAiPreparationControls(ComboBox selector, TextBlock status)
+    private void AttachAiPreparationControls(System.Windows.Controls.ComboBox selector, TextBlock status)
     {
         _aiPreparationModeSelector = selector;
         _aiPreparationStatusText = status;
@@ -34,7 +34,7 @@ public partial class MainWindow
         status.Text = _lastAiPreparationMessage;
     }
 
-    private void AiPreparationMode_Changed(object sender, SelectionChangedEventArgs e)
+    private void AiPreparationMode_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_aiPreparationModeSelector is null) return;
         _aiPreparationMode = _aiPreparationModeSelector.SelectedIndex switch
