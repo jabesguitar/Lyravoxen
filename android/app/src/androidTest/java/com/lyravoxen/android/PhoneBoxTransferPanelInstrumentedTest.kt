@@ -17,16 +17,53 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.lyravoxen.android.data.PhoneBoxAndroidKeyStoreIdentityProvider
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle
 import com.lyravoxen.android.data.PhoneBoxPeerIdentityStore
+import com.lyravoxen.android.data.PhoneBoxInternalStorageCatalog
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class PhoneBoxTransferPanelInstrumentedTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun panelStartupCleansOnlyPhoneBoxPartialFilesAndPreservesFinalAndUnrelatedHiddenFiles() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = PhoneBoxInternalStorageCatalog.appPrivateRoot(context.filesDir)
+        assertTrue(root.exists() || root.mkdirs())
+        val abandoned = File(root, ".startup-song.mp3.tx_startup.partial").apply { writeBytes(byteArrayOf(1)) }
+        val finalFile = File(root, "keep-final.bin").apply { writeBytes(byteArrayOf(2)) }
+        val unrelatedHidden = File(root, ".keep-note").apply { writeBytes(byteArrayOf(3)) }
+        try {
+            compose.setContent {
+                MaterialTheme {
+                    PhoneBoxTransferPanel(
+                        fg = Color.White,
+                        surface = Color.DarkGray,
+                        receiveQuotaOverrideBytes = 1024L * 1024L
+                    )
+                }
+            }
+            compose.waitUntil(10_000) {
+                runCatching {
+                    compose.onNodeWithTag("phonebox-transfer-panel").assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
+            }
+            compose.waitUntil(10_000) { !abandoned.exists() }
+            assertFalse(abandoned.exists())
+            assertTrue(finalFile.exists())
+            assertTrue(unrelatedHidden.exists())
+        } finally {
+            abandoned.delete()
+            finalFile.delete()
+            unrelatedHidden.delete()
+        }
+    }
 
     @Test
     fun sendAndReceiveStayDisabledWithoutAConfirmedPairedPeer() {
