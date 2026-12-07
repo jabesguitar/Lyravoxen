@@ -110,6 +110,8 @@ const dialogs=[]; page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
 await page.route(/ytimg\.com/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64')}));
 const text=async id=>(await page.textContent('#'+id))||'';
 const lastCall=c=>[...S.log].reverse().find(x=>x[0]===c);
+const liveTab=async key=>page.click('#live-tab-'+key);
+const lyricsTab=async key=>page.click('#lyrics-tab-'+key);
 
 // 1) PIN errado e certo
 await page.goto(base);
