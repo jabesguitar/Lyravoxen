@@ -70,8 +70,13 @@ public partial class MainWindow
             _ = Dispatcher.BeginInvoke(new Action(() => AiPreparation_StatusChanged(sender, e)));
             return;
         }
+
         var status = e.Status;
-        if (status.Mode != _aiPreparationMode) return;
+        var isCurrentLocalAudio = _currentVideo is not null &&
+            !string.IsNullOrWhiteSpace(_currentVideo.LocalPath) &&
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase);
+        if (status.Mode != _aiPreparationMode && !isCurrentLocalAudio) return;
+
         var stage = status.Stage switch
         {
             AiPreparationStage.Received => "Recebida",
@@ -98,9 +103,20 @@ public partial class MainWindow
         var message = "IA · " + stage + " · " + priority +
             (string.IsNullOrWhiteSpace(status.Message) ? "" : " — " + status.Message);
         PublishAiPreparationMessage(message);
+
+        if (status.Priority == AiPreparationPriority.CurrentPlayback &&
+            string.Equals(status.VideoId, GetCurrentAiPreparationIdentity(), StringComparison.OrdinalIgnoreCase))
+        {
+            LinkLyricsStatusText.Text = message;
+            UrlLyricsHintText.Text = message;
+        }
+
         if (status.Priority == AiPreparationPriority.NextTrack &&
             string.Equals(YouTubeLink.TryGetVideoId(_nextVideoUrl), status.VideoId, StringComparison.OrdinalIgnoreCase))
             NextLyricsText.Text = message;
+
+        if (status.Priority == AiPreparationPriority.Request)
+            RefreshRequestsWindow();
     }
 
     private void PublishAiPreparationMessage(string message)
@@ -108,6 +124,8 @@ public partial class MainWindow
         _lastAiPreparationMessage = message;
         if (_aiPreparationStatusText is not null)
             _aiPreparationStatusText.Text = message;
+        if (LyricsEditorStatus is not null)
+            LyricsEditorStatus.Text = message;
     }
 
     private Task<LyricsPreview> PrepareAiLyricsAsync(
@@ -129,6 +147,16 @@ public partial class MainWindow
             videoId, snapshot, priority, _aiPreparationMode, force, cancellationToken);
     }
 
+    private string GetCurrentAiPreparationIdentity()
+    {
+        if (_currentVideo is null) return "";
+        if (!string.IsNullOrWhiteSpace(_currentVideo.VideoId)) return _currentVideo.VideoId;
+        if (!string.IsNullOrWhiteSpace(_currentVideo.LocalPath))
+            return "local:" + Path.GetFullPath(_currentVideo.LocalPath);
+        return string.IsNullOrWhiteSpace(_currentVideo.AudioContentHash)
+            ? "" : "local:" + _currentVideo.AudioContentHash;
+    }
+
     private async Task<bool> TryApplyValidatedYouTubeProfileAsync(
         string videoId, string lyricsText, int requestToken)
     {
@@ -136,6 +164,7 @@ public partial class MainWindow
             string.IsNullOrWhiteSpace(lyricsText) || _cues.Count > 0 ||
             !double.IsFinite(_playerDurationSeconds) || _playerDurationSeconds <= 0)
             return false;
+
         var sourceVideoId = YouTubeLink.TryGetVideoId(_currentVideo.Url);
         if (!string.Equals(sourceVideoId, videoId, StringComparison.Ordinal))
         {
@@ -144,10 +173,12 @@ public partial class MainWindow
                 ? typedSourceId : null;
         }
         if (sourceVideoId is null) return false;
+
         var compositionKey = SyncProfileStore.BuildCompositionKey(
             MusicTrackBox.Text, MusicArtistBox.Text, _currentVideo.Composer);
         var lyricsRevision = SyncProfileStore.ComputeLyricsRevision(lyricsText);
         if (compositionKey.Length == 0 || lyricsRevision.Length == 0) return false;
+
         var profile = await SyncProfileStore.FindBestExactSourceVideoAsync(
             SyncProfileStore.DefaultDirectory, compositionKey, sourceVideoId,
             _playerDurationSeconds, lyricsRevision);
@@ -158,6 +189,7 @@ public partial class MainWindow
                 profile, compositionKey, sourceVideoId, _playerDurationSeconds,
                 lyricsRevision, out var exactCues))
             return false;
+
         _currentVideo.FullLyrics = lyricsText;
         ManualLyricsBox.Text = lyricsText;
         SaveLibrary();
@@ -170,6 +202,7 @@ public partial class MainWindow
         PersistCurrentCues();
         await EnsureHolyricsWordSlidesAsync();
         UseCatalogLyricsButton.Visibility = Visibility.Collapsed;
+
         const string applied = "Perfil IA Validated exato recuperado pelo mesmo vídeo, duração e revisão da letra. Sincronização preservada.";
         LinkLyricsStatusText.Text = applied;
         UrlLyricsHintText.Text = applied;
