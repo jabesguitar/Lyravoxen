@@ -1,3592 +1,529 @@
-## 30/11/2026 — Registro de conclusão: Central Bíblica Lyravoxen
-- Repositório `jabesguitar/Lyravoxen`, branch `feature/lyrics-structure-fast-sync`, HEAD `7896bb51478ff528ac1688f202da7e0b8005fca5`. Backup pré-código: `backup/pre-bible-workspace-rebuild-2026-11-30-6d7f241`.
-- Central Bíblica reconstruída com leitura lateral, mosaico dos 66 livros, grades de capítulo/versículo, paleta azul por gênero, pesquisa incremental O/OS/Ob, seleção sincronizada, Favoritos/Histórico, Ajuda atualizada e sugestões de livros no Controle móvel.
-- Versão Holyrics licenciada continua distinta da prévia local; prévia não é anunciada como ARC SBB 2009 se não corresponder à mesma edição. Projeção Holyrics usa a versão selecionada no Holyrics.
-- Commits desta etapa: `d02a147`, `2e6753e`, `f58ff45`, `7896bb5`. CI #1346 SUCCESS nos jobs cloud-worker-tests e build: Help, C# static, offline media, Worker, Playwright formulário/controle móvel, WPF, engine, timeline e pacotes.
-- Artefatos da CI #1346: instalador ID `15419962402`; Portable ZIP ID `15419911753`; Windows x64 ID `15419212030`. [Abrir execução #1346](https://github.com/jabesguitar/Lyravoxen/actions/runs/46502107181).
-- Não houve merge em `main`. Teste manual no PC, no telão/Holyrics, persistência de Favoritos/Histórico e sugestões no celular continuam pendentes; CI não substitui validação física.
-- Histórico completo: [docs/HISTORICO_BIBLIA.md](docs/HISTORICO_BIBLIA.md). Estado de retomada: [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md).
+## Pré-registro — correção do build D1 e ampliação multimídia da aba IA (2026-12-07)
+
+- **Pedido do usuário:** continuar o motor IA musical Windows das branches oficiais; não exigir PowerShell nem passos manuais do usuário; incluir opção JSON de workflow/execução junto aos pacotes de geração; ampliar a aba IA atual, que hoje é pesquisa/navegação, para pesquisa e criação de imagens/vídeos de alta qualidade.
+- **Diagnóstico confirmado:** Principal #2675 / run 47891231119 e Equipe #2676 / run 47891242744 falharam no mesmo erro CS0104 em `MainWindow.AiQuickPanel.cs(109,39)`: `ComboBox` ambíguo entre WPF e Windows Forms. Nos dois runs o `cloud-worker-tests` passou; o job `build` falhou no passo `Build`; verificação/pacotes/portable/instalador foram ignorados e a lista de artifacts retornou vazia.
+- **HEADs dos runs:** Principal `4f476845e307707911b04904618f8725dba94371`; Equipe `f5b6144d22612aa0535d89228eeca4b995aaab60`.
+- **Correção mínima planejada:** qualificar somente a instanciação do seletor de escopo como `System.Windows.Controls.ComboBox`, sem tocar nos XAMLs/layouts. Portar o mesmo patch nas duas branches; executar novas CIs e inspecionar logs/artefatos.
+- **Expansão proposta para a aba IA (não implementada neste pré-registro):** separar pesquisa web, biblioteca/descoberta musical, geração de imagem, geração de vídeo e histórico/arquivos; preservar navegação WebView2 e modo de preparação Offline/Híbrido/Online. Usar backend local aberto integrável, com descoberta automática de capacidades e instalação/configuração pelo aplicativo, sem PowerShell. Incluir exportar/importar workflow em JSON com explicação humana, sem pedir ao operador para editar JSON.
+- **Pesquisa técnica inicial:** ComfyUI expõe API HTTP/WebSocket para fila, andamento, histórico e arquivos; licença do servidor é GPL-3.0, exigindo revisão de obrigações antes de embutir/distribuir. FLUX.1 Schnell tem pesos Apache-2.0; FLUX.1 Dev usa licença não comercial. Wan2.2 TI2V-5B tem checkpoint Apache-2.0 e suporta texto/imagem para vídeo até 720p/24fps; documentação oficial indica GPU com 24 GB VRAM para caminho 720p. LTX-2.5 tem código Apache-2.0, mas pesos sob licença comunitária separada. Fontes: https://github.com/Comfy-Org/ComfyUI, https://docs.comfy.org/development/comfyui-server/comms_routes, https://github.com/black-forest-labs/flux, https://github.com/Wan-Video/Wan2.2, https://github.com/Lightricks/LTX-2.
+- **Limitações a investigar:** desempenho e disponibilidade real dependem da GPU/VRAM/driver/disco. Computadores sem GPU compatível devem oferecer geração remota opcional ou explicar indisponibilidade, sem fingir geração local. Não integrar engenharia reversa de APIs privadas, bypass de licença, DRM ou autenticação; somente interoperabilidade documentada e código com licença compatível.
+- **Progresso:** permanece 92/100. Este lote não produz evidência acústica das três gravações reais nem aceite físico Windows/Holyrics.
+- **Proteções:** não alterar `main`; sem merge/fechar PR; preservar os layouts; não misturar Android/DeX/ArteMica/quizzes; não substituir motores existentes.
 
 ---
 
-## 30/11/2026 — RETOMADA PRIORITÁRIA: reconstrução da Central Bíblica
-
-**Repositório:** https://github.com/jabesguitar/Lyravoxen  
-**Branch:** `feature/lyrics-structure-fast-sync`  
-**HEAD de partida:** `6d7f241c4bca363359f3cd4c25c750bc4a41dd11` — Windows build #1339 SUCCESS (documentação/continuidade; não inclui a nova Bíblia).  
-**Backup pré-código:** `backup/pre-bible-workspace-rebuild-2026-11-30-6d7f241`.
-
-### Pedido aprovado nesta etapa
-Reconstruir a Central Bíblica dentro do Lyravoxen, começando a interface do zero a partir das capturas do Holyrics: usar toda a área útil, sem cabeçalho/logo que comprima a tela; leitura/versículos em coluna à esquerda; livros em cartões coloridos e capítulos/versículos em grades à direita; pesquisa incremental por prefixo que restrinja os livros enquanto digita (ex.: `OS` → Oseias; prefixos ambíguos exibem as opções); capítulo e versículo devem ficar disponíveis imediatamente ao escolher o livro. Aplicar a identidade azul do Lyravoxen, do tom claro ao escuro conforme os grupos bíblicos. Atualizar a Ajuda e, existindo a versão móvel, melhorar a pesquisa bíblica do Controle sem quebrar os comandos atuais.
-
-### Auditoria do estado real antes da implementação
-- O usuário forneceu duas capturas do Holyrics; a primeira é a referência principal: leitura em coluna lateral, mosaico de livros, capítulos e versículos, com seletor de versão. A segunda mostra um painel intermediário inadequado que não deve ser reproduzido.
-- A branch atual tem Central Bíblica com parser de 66 livros, seleção de capítulos/versículos, prévia, projeção Holyrics e projeção própria. O layout atual ainda é comprimido por título/descrição e organiza 4 colunas independentes, distante da captura.
-- `BibleReferenceParser` e `BibleReaderService` já existem. Preservar parser, tabela de capítulos, cache local e tratamento de referências completas. Adicionar apenas o que for necessário para lista de sugestões e filtro incremental.
-- A fonte real ARC/versões do Holyrics é acessada por `HolyricsClient`; a prévia local pode ser de outra tradução. Nunca rotular texto local como ARC SBB 2009 se não for exatamente essa edição. A projeção da versão Holyrics continua usando o identificador selecionado/licenciado no próprio Holyrics.
-- O Controle móvel já tem a aba Bíblia e os comandos `ref`, `prev`, `next`, `chprev`, `chnext`, `project` e `clear`. Preservar esses contratos; melhoria móvel prevista: sugestões de nomes de livros no campo de referência, mantendo a digitação livre.
-
-### Escopo de alteração autorizado
-- Desktop: somente `MainWindow.xaml` na seção `BibleWorkspaceTab`, lógica de seleção/pesquisa/leitura bíblica em `MainWindow.xaml.cs`, `MainWindow.QuickBible.cs`, propriedades de apresentação/filtragem no `BibleReferenceParser.cs`, e a seção Bíblia em `MainWindow.Help.cs`.
-- Controle móvel: somente o campo e as sugestões da seção `p-bible` em `Services/RemoteControlServer.cs`; sem modificar reprodução, áudio, fila, Pedidos ou abas Letras/Ao vivo.
-- Testes: regressões do parser e verificações estáticas de layout/Ajuda/controle bíblico.
-- Não alterar player, áudio, sincronização de letras, Estúdio, Pedidos, biblioteca offline, projeção de letras, fluxo geral de navegação, nem mesclar em `main`.
-
-### Plano visual/funcional
-1. Remover o título/descrição interno redundante e usar o espaço integral da aba.
-2. Construir toolbar compacta com versão Holyrics/local, atualizar Holyrics, busca, localizar e controles de voz existentes.
-3. Coluna de leitura à esquerda com referência, tradução/prévia identificada e lista de versículos selecionáveis.
-4. Área direita com livros em mosaico; grupos por gênero bíblico em uma paleta de azuis; abaixo, placas grandes de capítulos e versículos. Seleção de livro carrega imediatamente o capítulo 1; ao digitar prefixo único, seleciona o livro e preenche capítulos/versículos automaticamente.
-5. Reaproveitar projeção, anterior/próximo, atalhos, reconhecimento de voz e seleção de versão existentes.
-6. Incluir favoritos/histórico de referências como atalhos rápidos, sem interferir no fluxo de leitura.
-7. Controle móvel: datalist/sugestões de livros no input existente; os botões e comandos continuam idênticos.
-8. Atualizar Ajuda e registrar resultados/testes em cada marco.
-
-### Testes de aceite
-- `O` mostra mais de uma opção; `OS` restringe a Oseias; `Ob` restringe a Obadias; `Jo 3:16`, `Sl 23` e `1 Co 13:4-7` preservam referência e intervalo.
-- Seleção de livro preenche capítulos; seleção de capítulo preenche versículos; seleção no painel de leitura e no mosaico mantém o mesmo versículo selecionado.
-- Favorito/histórico reabre uma referência sem projetar automaticamente; Projetar/Enter envia apenas quando solicitado.
-- A seleção ARC/versões Holyrics e a saída própria/local continuam distinguíveis; nenhum texto local é anunciado como tradução Holyrics.
-- Controle móvel sugere os 66 livros e mantém os comandos atuais.
-- Executar testes C# de parser/timeline, C# static, Help coverage, testes mobile/Worker, build WPF/Windows, publicação Portable/Windows/Instalador e revisar diff contra o backup.
-- Teste físico final continua necessário para conferir layout em resolução real, ARC instalada, seleção/projeção no Holyrics e controle por celular.
-
-### Status
-- [x] Leitura dos arquivos normativos e estado anterior concluída.
-- [x] CI #1339 confirmada SUCCESS.
-- [x] Backup de branch criado antes do código.
-- [x] Registro pré-implementação preparado antes de editar o código.
-- [ ] Implementação e testes.
-- [ ] CI completa e artefatos.
-- [ ] Teste manual no computador/Holyrics/celular.
-
-**Próxima ação:** finalizar a implementação isolada da Central Bíblica e atualizar Help/controle; não tocar nas partes funcionais fora do escopo acima.
-
----
-
-## FECHAMENTO DA ETAPA — Estúdio de Letras, proteção Ao Vivo e Bíblia (29/11/2026)
-
-**Resultado do CI: aprovado.** Workflow [Windows build #1255](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456), commit final `444baad3c1bea6d884239fc42705b0efb01174ad`, conclusão `success`. O workflow concluiu ambos os jobs: `cloud-worker-tests` e `build`.
-
-### O que foi implementado nesta etapa
-- Rascunhos do Estúdio voltam a ser carregados somente para a chave exata do vídeo/arquivo. Foi removida a exceção aproximada por título/intérprete (`AreSameRecording`) que podia manter o draft anterior aberto numa gravação diferente.
-- Removido o método legado `ConfirmDiscardLyricsEditorChanges` que continha o texto do modal da captura. **Auditoria importante:** no HEAD examinado antes da alteração não existia nenhum chamador desse método nos arquivos `MainWindow*.cs`; logo, não afirmar que essa rotina era o caminho ativo da captura no código analisado. O teste no aplicativo instalado deve confirmar que o modal não aparece mais.
-- Criada proteção `CurrentVideoHasSavedSynchronization()`, baseada em cues válidas do vídeo atual e em recuperação por VideoId exato na Biblioteca/arquivo permanente. Quando há sincronização salva, edição, busca/importação, correção de nomes, reconstrução, marcação de tempos, reordenação, salvar e cancelar edição ficam protegidos. O Ao Vivo continua usando as cues salvas.
-- Palco do Estúdio aumentado: coluna principal mais larga, grade em duas colunas, cartões mais altos e texto maior. Preservados seleção/projeção de um clique e atalhos existentes F6/F7/F8/F9, setas, Espaço e Ctrl+S; foram mantidos os comandos existentes de sair/limpar a projeção.
-- Central Bíblica reorganizada: livros em placas, capítulos/versículos maiores, instrução de pesquisa parcial e área de prévia ampliada. A busca por prefixo (`sa` → Salmos) já existia e foi preservada. A prévia local e a saída Holyrics são distintas; não rotular a versão local como ARC SBB 2009.
-- Controle remoto recebe o estado `synchronized`: numa faixa com sync salva, o celular desativa pesquisa, colagem, edição, marcação, reordenação e salvar/descartar; mantém cartões clicáveis para projetar e botão para sair/limpar projeção.
-- Ajuda atualizada para explicar o fluxo de sincronização salva e o modo somente projeção do celular.
-- Teste de regressão do controle remoto adicionado. O primeiro run #1253 acusou uma asserção falsa porque o mock registra cada comando em dois arrays; a expectativa foi corrigida para verificar existência do comando, e o run final #1255 passou.
-
-### Validação automática concluída
-- Protocolo de continuidade, cobertura da Ajuda, verificações estáticas de C#, testes do serviço offline, Worker Cloudflare, formulário público de Pedidos e página de controle remoto: sucesso.
-- Compilação Windows/WPF: sucesso.
-- Testes da timeline de cues: sucesso.
-- ZIP portátil, build Windows e instalador Windows: gerados e enviados com sucesso.
-- Artefatos do run #1255:
-  - `Lyravoxen-Installer-Windows-x64` — ID `15342595709` (61.859.117 bytes).
-  - `Lyravoxen-Windows-x64-portable` — ID `15341912223` (86.723.759 bytes).
-  - `Lyravoxen-Windows-x64` — ID `15341418107` (86.729.720 bytes).
-- Comparação com a base `479d5b0`: 16 commits à frente; 11 arquivos alterados nesta branch. A branch de backup `backup/pre-live-bible-studio-2026-11-29-479d5b0` continua apontando para a base de segurança.
-
-### Pedidos: decisão e situação
-Nenhuma mudança foi feita na lista, JSON, fila ou painel de Pedidos. A inspeção confirmou que `PrepareNextForRemote` já procura letra sincronizada na Biblioteca e no arquivo permanente pelo VideoId exato, e o carregamento da faixa recupera as cues salvas. Mantida essa implementação para evitar regressão. **Ainda é necessário testar fisicamente um pedido real que já tenha sincronização salva e confirmar que, ao preparar/tocar como próxima, a letra rola automaticamente sem busca manual.** Não declarar esse teste real concluído pelo simples fato de o código possuir o caminho.
-
-### Testes manuais que continuam pendentes
-1. No PC, abrir uma música com letra sincronizada salva, trocar por outra gravação de nome parecido e confirmar que nunca aparece o rascunho antigo nem diálogo de confirmação; voltar à primeira e verificar cues originais.
-2. Preparar um pedido real com sincronização salva por VideoId e tocar como próxima; conferir que a letra acompanha automaticamente a música sem abrir Cadastro.
-3. No projetor/Holyrics real, conferir um clique nos cartões, F6/F7/F8/F9, saída/limpeza, e confirmar que nenhum comando de edição altera a música em execução.
-4. Na Bíblia, digitar `sa`, conferir seleção de Salmos, escolher capítulo/versículo e confirmar que a prévia local aparece no PC e que a saída Holyrics é identificada separadamente.
-5. Conferir o tamanho dos cartões e a usabilidade da sidebar em resolução/tamanho da janela usados no computador da igreja; validar no telefone o modo somente projeção.
-6. Confirmar o comportamento do áudio/saída externa durante o culto. Áudio/player/roteamento não foram alterados nesta etapa, mas o hardware real não foi testado pelo CI.
-
-### Proteção do projeto / próxima etapa
-- Branch de trabalho: `feature/lyrics-structure-fast-sync`.
-- Base funcional/backup: `479d5b0` e branch `backup/pre-live-bible-studio-2026-11-29-479d5b0`.
-- CI final: [run #1255 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456).
-- Não houve merge em `main`; aguardar testes manuais e autorização do usuário.
-- Próxima ação: baixar/instalar o artefato de teste, executar a lista acima e registrar resultados reais, erros e evidências antes de qualquer nova alteração.
-
----
-
-## 29/11/2026 — continuidade solicitada pelo usuário — Isolamento ao vivo, Estúdio de Letras, Bíblia e preparação de Pedidos
-
-- **Pedido do usuário:** continuar do commit funcional `479d5b0` sem reiniciar o projeto; manter o histórico e fazer backup; garantir que rascunhos do Estúdio não interrompam Ao Vivo; se a música tiver letra sincronizada salva, usá-la automaticamente e não abrir diálogo de edição; editar somente quando não houver sincronização salva. Ao preparar música em Pedidos, usar automaticamente letra sincronizada já existente. Melhorar a prévia bíblica no PC e a pesquisa rápida por prefixo (ex.: “sa” → Salmos), com seleção de capítulo/versículo em uma tela central moderna. Reconstruir a experiência visual do Estúdio com cartões grandes inspirados no FreeShow, lateral de pesquisa/edição/transições, seleção de um clique projetando de imediato, comando para limpar/sair da projeção e atalhos; oferecer equivalentes no controle remoto e atualizar Ajuda.
-- **Imagens recebidas e analisadas:** referência FreeShow com cartões lado a lado e controle remoto; referência Holyrics com mosaico de livros/capítulos/versículos; captura do Lyravoxen mostrando a mensagem de alterações pendentes do Cadastro; captura da Bíblia mostrando mensagem-placeholder no lugar do conteúdo da prévia.
-- **Base real:** branch `feature/lyrics-structure-fast-sync`, HEAD `479d5b023282e14eb82824e73d11a09cc7d458a4`; CI Windows build #1239 (run `46337310236`) SUCCESS. Backup criado antes de código: `backup/pre-live-bible-studio-2026-11-29-479d5b0`, apontando para o mesmo SHA.
-- **Auditoria confirmada:** `LoadVideoAsync` recupera dados por VideoId de Biblioteca, arquivo permanente e cópia offline válida; sessões de rascunho já têm chave por faixa. `StageLyricsCatalogResult` ainda consulta o estado global de alterações não salvas e exibe diálogo ao aplicar resultados do catálogo — ponto que pode cruzar o fluxo de edição com uso ao vivo. `PrepareNextForRemote` já procura cue salva na Biblioteca e depois no arquivo permanente por ID exato; o carregamento de próxima também recupera o arquivo pelo ID. Não reescrever esse fluxo sem reproduzir falha.
-- **Bíblia:** a busca por prefixo já existe em `MainWindow.QuickBible.cs`; o leitor tenta preencher uma prévia local mesmo quando a saída é Holyrics. A captura com texto-placeholder exige verificar o estado real de carregamento/seleção da prévia e deixar explícita a diferença entre a tradução local de conferência e a versão ARC efetivamente enviada ao Holyrics. Não declarar que o texto local é a ARC SBB 2009.
-- **Decisão aprovada pelo pedido:** nenhuma janela/modal de rascunho pode impedir tocar ou preparar uma faixa com letra sincronizada salva; os rascunhos devem permanecer isolados por VideoId e não serem salvos/descartados silenciosamente. Seleção de cartão no Estúdio deve projetar em um clique. Preservar Áudio/Player, transporte geral, rotas de saída, lista principal/Biblioteca, Histórico, fila e integrações compartilhadas fora do mínimo estritamente necessário.
-- **Sugestões técnicas ainda sujeitas à validação:** usar seleção automática do cartão como ação de projeção com foco/teclas; agrupar as ferramentas de edição em sidebar contextual; manter grade de cartões responsiva e maior; centralizar seletor bíblico em uma superfície única, com placas de livro/capítulo/versículo; espelhar no controle móvel só os comandos úteis ao toque. Essas escolhas visuais serão validadas pelo diff e pelos testes, não implicam cópia de código proprietário.
-- **Arquivos previstos para auditoria/alteração mínima:** `src/Lyravoxen.Desktop/MainWindow.xaml` (somente ManualSyncTab e BibleWorkspaceTab); `MainWindow.LyricsEditor.cs`; `MainWindow.QuickBible.cs`; `MainWindow.xaml.cs` (somente prévia bíblica, se necessário); `MainWindow.NextLyrics.cs` e `MainWindow.Requests.cs` somente se um teste comprovar que a preparação por pedido não usa cue salva; `MainWindow.RemoteLive.cs` e `Services/RemoteControlServer.cs` somente na área Letras; `MainWindow.Help.cs` somente Cadastro de Letras/Bíblia; testes focados C#/mobile e documentos de continuidade.
-- **Proteções:** não alterar player/áudio/roteamento, WebView/YouTube geral, Biblioteca Offline, histórico, fila/modelo/JSON de Pedidos, temas, outras abas, integração compartilhada Holyrics ou `main`. Para Pedidos, preservar a lista e o pedido; não reimplementar funções já entregues.
-- **Validação exigida:** testes de isolamento de rascunho e recuperação automática por VideoId; navegação e prévia bíblica (texto local identificado e saída separada); testes de clique/atalhos/limpar projeção; área Letras móvel; Ajuda coverage; build WPF/Windows, testes de timeline/Worker/mobile e geração dos três artefatos. Rever o diff contra o backup. A CI não substitui o teste físico do projetor/Holyrics.
-- **Próxima ação:** finalizar a auditoria das rotinas e implementar o menor patch que isole Ao Vivo do rascunho, refaça a disposição do Estúdio/Bíblia e prove a preparação automática de letras já sincronizadas; registrar resultados reais após CI.
-
----
-
-# PRIORIDADE ATUAL
-
-**Última etapa concluída (30/11/2026):** painel de busca/prévia e associação de letras dentro dos cartões Pedidos; salvamento isolado por VideoId no arquivo permanente; sincronização texto-only por marcação de estrofes; Help e CI #1237 aprovados. Código 5ef1292; CI https://github.com/jabesguitar/Lyravoxen/actions/runs/46336568751. Artefatos Windows x64/ZIP/instalador publicados. Pendente somente teste manual no computador, LRCLIB real e projetor/Holyrics. Backup anterior à etapa: backup/request-lyrics-workspace-2026-11-30.
-
-**Registro de planejamento preservado (30/11/2026):** a etapa descrita abaixo foi concluída. O escopo autorizado era ampliar a janela Pedidos com busca/prévia, associação por ID exato e marcação por estrofe, mantendo Biblioteca/lista principal, histórico, pedidos JSON/fila, player/áudio, Bíblia, Estúdio e Controle mobile fora das alterações. Implementação e resultado final constam no histórico e na retomada atual.
-
-
-**Etapa aberta em 29/11/2026:** nova reconstrução da aba Cadastro de Letras com cards grandes/sidebar, rascunho por música sem modal ao vivo, busca automática de cue salva para pedidos e Central Bíblica modernizada. Backup: backup/rebuild-studio-bible-live-2026-11-29; registro pré-código antes de implementar. O código anterior permanece como base preservada.
-
-
-**Última entrega concluída (29/11/2026):** pesquisa externa e colagem de letra no Controle, integrada ao gerador automático de blocos do Estúdio. Commit [9e6062b](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1); CI [#46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) SUCCESS; mobile 140/140, Worker 54/54, pedidos 25/25 e build Windows completo aprovado. A conferência física no celular/projetor continua pendente.
-
-
-**PROTOCOLO obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre no GitHub qualquer próxima etapa antes de implementar.
-
-# ESTADO ATUAL — NOVA BANCADA ÚNICA (29/11/2026)
-
-
-## 29/11/2026 — Segunda reconstrução: bancada única e marcação no Remote
-- A UI de três etapas foi rejeitada pelo usuário; a nova `ManualSyncTab` agora é uma bancada única com letra-fonte, sequência, prévia, Auto/Manual e salvar/cancelar no mesmo contexto.
-- Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. O modelo Composer continua preservado internamente e em importações; controles correspondentes estão ocultos.
-- A busca principal usa `SearchLyricsForCurrentTrack_Click` para limpar a query alternativa e chamar o fluxo LRCLIB existente, que combina MusicTrackBox + MusicArtistBox.
-- Remote `p-lyrics` recebeu comando `lyricsmark` para marcar a ocorrência selecionada; habilitado apenas quando a música toca e há seleção. A marcação fica em rascunho.
-- Ajuda `RegisterHelp` refeita para os controles novos e atalhos. Teste `phone.test.mjs` cobre ação e habilitação/desabilitação de Marcar início.
-- Arquivos de código nesta etapa: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, `MainWindow.Help.cs`, `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`.
-- Documentos atualizados: pesquisa (inclui Quelea/licença GPLv3 e atalhos), arquitetura, escopo e plano de remodelagem.
-- CI da nova versão ainda pendente. Teste real de palco/Holyrics permanece pendente do usuário.
-
-
-# PRIORIDADE EXECUTIVA — NOVA RECONSTRUÇÃO DO ESTÚDIO (29/11/2026)
-
-## 29/11/2026 — Registro prévio: nova reconstrução funcional após rejeição do Estúdio
-- **Pedido do usuário:** rejeitou a primeira bancada de três etapas porque continua difícil de operar; ordenou nova remodelagem do zero, com pesquisa de referências/aplicativos e projetos open source, execução e correção de erros; preservar pesquisa já funcional, criar versão remota, atualizar Ajuda, não alterar o que funciona e manter apenas Título + Intérprete na busca. Pediu cópia de segurança antes de mexer.
-- **Backup confirmado:** branch backup/pre-cadastro-rebuild-2026-11-29 criada no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
-- **CI-base:** #1118 (run 46222241004) SUCCESS nos jobs auxiliares e Windows. Artefatos: Windows 15294024787; portátil 15294621451; instalador 15293958390.
-- **Auditoria do campo extra:** commit cffb6ccfcffa744b4c0f17074d10ec1f3f9b5d38, em 16/11/2026, adicionou Autor/Compositor à área de sincronização. MusicComposerBox também alimenta metadados internos/histórico/exportação. Plano: ocultar o campo da interface, manter seu valor interno e metadados antigos/importados.
-- **Pesquisa renovada:** FreeShow Quick Lyrics, ProPresenter Reflow, OpenLP Song Editor/Verse Order, Quelea Song Sequence, Holyrics, EasyWorship, WorshipTools Presenter e SongSelect comparados; fontes e licenças registradas em docs/PLANO_REMODELAGEM_CADASTRO_LETRAS_2026-11-29.md.
-- **Intenção antes do código:** substituir somente a composição da ManualSyncTab por uma bancada de uma página com identificação/pesquisa por título+intérprete, texto original, sequência, prévia e controles de projeção simultâneos; recolher ferramentas avançadas sem removê-las; atualizar somente área Letras remota e RegisterHelp; preservar todas as áreas proibidas no AGENTS.md.
-- **Arquivos planejados:** MainWindow.xaml, MainWindow.LyricsEditor.cs (somente se necessário para pesquisa/estado), MainWindow.Help.cs, MainWindow.RemoteLive.cs, RemoteControlServer.cs, testes diretamente ligados e documentos.
-- **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
-
-
-# PRIORIDADE ATUAL
-
-**PROTOCOLO obrigatório:** antes de qualquer ação, leia AGENTS.md, .github/copilot-instructions.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md e docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md. Registre no GitHub qualquer próxima etapa antes de implementar.
-
-# ESTADO ATUAL — TERCEIRA RODADA DO CADASTRO DE LETRAS CONCLUÍDA (29/11/2026)
-
-## CI #1183 — conclusão final da terceira rodada (29/11/2026)
-- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
-- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
-- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
-- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
-- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
-- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
-- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
-- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
-- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
-- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
-
-### Implementação entregue
-- Três zonas na bancada: texto-fonte, cartões visíveis/selecionáveis e prévia 4:3/quase quadrada com navegação lateral.
-- Mouse e setas navegam; foco é restaurado na lista; Enter projeta; Espaço marca; Ctrl+S salva; Ctrl+seta move ocorrência.
-- Remote Letras pesquisa LRCLIB por título/intérprete, mostra versões e prévias, importa texto ou tempos, seleciona/projeta cartões, marca início e salva/descarta.
-- Título/intérprete digitados pelo operador são preservados; Enter dispara pesquisa.
-- Ajuda e Playwright atualizados; 132/132 testes mobile.
-
-## PRÓXIMA PRIORIDADE
-O código e os três pacotes estão aprovados. Aguardar apenas o teste manual do usuário com faixa real, projetor e Holyrics. Não modificar outras abas; corrigir somente problemas reproduzidos e não fazer merge em main sem ordem explícita.
-
-# ESTADO ATUAL — NOVA BANCADA ÚNICA (29/11/2026)
-
-
-## 29/11/2026 — Segunda reconstrução: bancada única e marcação no Remote
-- A UI de três etapas foi rejeitada pelo usuário; a nova `ManualSyncTab` agora é uma bancada única com letra-fonte, sequência, prévia, Auto/Manual e salvar/cancelar no mesmo contexto.
-- Campos visíveis na Ao Vivo e no Cadastro: Título e Intérprete. O modelo Composer continua preservado internamente e em importações; controles correspondentes estão ocultos.
-- A busca principal usa `SearchLyricsForCurrentTrack_Click` para limpar a query alternativa e chamar o fluxo LRCLIB existente, que combina MusicTrackBox + MusicArtistBox.
-- Remote `p-lyrics` recebeu comando `lyricsmark` para marcar a ocorrência selecionada; habilitado apenas quando a música toca e há seleção. A marcação fica em rascunho.
-- Ajuda `RegisterHelp` refeita para os controles novos e atalhos. Teste `phone.test.mjs` cobre ação e habilitação/desabilitação de Marcar início.
-- Arquivos de código nesta etapa: `MainWindow.xaml`, `MainWindow.LyricsEditor.cs`, `MainWindow.Help.cs`, `MainWindow.Remote.cs`, `MainWindow.RemoteLive.cs`, `Services/RemoteControlServer.cs`, `tests/js/phone.test.mjs`.
-- Documentos atualizados: pesquisa (inclui Quelea/licença GPLv3 e atalhos), arquitetura, escopo e plano de remodelagem.
-- CI da nova versão ainda pendente. Teste real de palco/Holyrics permanece pendente do usuário.
-
-
-# PRIORIDADE EXECUTIVA — NOVA RECONSTRUÇÃO DO ESTÚDIO (29/11/2026)
-
-## 29/11/2026 — Registro prévio: nova reconstrução funcional após rejeição do Estúdio
-- **Pedido do usuário:** rejeitou a primeira bancada de três etapas porque continua difícil de operar; ordenou nova remodelagem do zero, com pesquisa de referências/aplicativos e projetos open source, execução e correção de erros; preservar pesquisa já funcional, criar versão remota, atualizar Ajuda, não alterar o que funciona e manter apenas Título + Intérprete na busca. Pediu cópia de segurança antes de mexer.
-- **Backup confirmado:** branch backup/pre-cadastro-rebuild-2026-11-29 criada no SHA b0b1d25582753c13bac8ff884c1e50014fe6a7d0.
-- **CI-base:** #1118 (run 46222241004) SUCCESS nos jobs auxiliares e Windows. Artefatos: Windows 15294024787; portátil 15294621451; instalador 15293958390.
-- **Auditoria do campo extra:** commit cffb6ccfcffa744b4c0f17074d10ec1f3f9b5d38, em 16/11/2026, adicionou Autor/Compositor à área de sincronização. MusicComposerBox também alimenta metadados internos/histórico/exportação. Plano: ocultar o campo da interface, manter seu valor interno e metadados antigos/importados.
-- **Pesquisa renovada:** FreeShow Quick Lyrics, ProPresenter Reflow, OpenLP Song Editor/Verse Order, Quelea Song Sequence, Holyrics, EasyWorship, WorshipTools Presenter e SongSelect comparados; fontes e licenças registradas em docs/PLANO_REMODELAGEM_CADASTRO_LETRAS_2026-11-29.md.
-- **Intenção antes do código:** substituir somente a composição da ManualSyncTab por uma bancada de uma página com identificação/pesquisa por título+intérprete, texto original, sequência, prévia e controles de projeção simultâneos; recolher ferramentas avançadas sem removê-las; atualizar somente área Letras remota e RegisterHelp; preservar todas as áreas proibidas no AGENTS.md.
-- **Arquivos planejados:** MainWindow.xaml, MainWindow.LyricsEditor.cs (somente se necessário para pesquisa/estado), MainWindow.Help.cs, MainWindow.RemoteLive.cs, RemoteControlServer.cs, testes diretamente ligados e documentos.
-- **Próxima validação:** build Windows completo, timeline, Help coverage, C# static, Worker, Playwright e artefatos Windows; revisar diff e registrar testes manuais pendentes com Holyrics.
-
-
-> **Protocolo obrigatório:** leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md) antes de trabalhar. Registre o próximo passo no GitHub antes de implementar.
-
-# MARCO — CI #1103 VERDE E ARQUITETURA DO NOVO ESTÚDIO (28/11/2026)
-
-- #1103 (run 46218829199) passou nos dois jobs: WPF, motor nativo, timeline, Help coverage, Worker, offline e mobile Playwright.
-- Artefatos: installer 15293450018; Windows x64 15293192480; portable ZIP 15293162504.
-- OpenSong V2/C1/B1/P1/I1/T1 corrigido e validado.
-- Auditoria: draft e Save explícito preserváveis; mover atual desloca cartão individual; Remote Letras não salva/descarta draft no telefone.
-- Arquitetura em docs/ARQUITETURA_NOVO_CADASTRO_LETRAS.md. Próximo trabalho: UI em três etapas, mover ocorrência inteira, Remote Letras save/discard e Help reescrita.
-- Próxima Música e demais áreas protegidas não serão alteradas.
-
----
-
-> **Protocolo obrigatório:** antes de qualquer trabalho, leia [AGENTS.md](AGENTS.md), [MEMORIA_CONTINUA.md](MEMORIA_CONTINUA.md), [RETOMADA_ATUAL.md](RETOMADA_ATUAL.md), [histórico](docs/HISTORICO_CADASTRO_LETRAS.md) e [escopo](docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md). Registre o próximo passo no GitHub antes de implementar.
-
-# MARCO — PESQUISA COMPARATIVA CONCLUÍDA (28/11/2026)
-
-- Pesquisa das oito referências documentada em docs/PESQUISA_REFERENCIAS_CADASTRO_LETRAS.md.
-- FreeShow/GPL-3.0 e OpenLP/GPL-3.0-or-later são referências com código aberto e licença identificada; não reutilizar código GPL sem compatibilidade formal, pois o Lyravoxen não declara licença na raiz.
-- ProPresenter e EasyWorship: texto + slides e distinção entre edição da programação e biblioteca; WorshipTools: desktop/mobile/offline; SongSelect: prévia e metadados sob licença; Letras.mus.br: proibição de extração automatizada nos termos; Holyrics: biblioteca, grupos, sequência sem duplicar texto e remoto.
-- Build #1099 e #1100: compilação WPF passou; os testes falham apenas no parser OpenSong [V1], ainda convertido em [v1]. Patch planejado apenas em LyricsInterchangeService.cs e Program.cs.
-- Design proposto pelo agente ainda não aprovado. A reconstrução da aba não foi implementada nesta fase.
-
----
-
-> **Protocolo obrigatório de continuidade:** antes de investigar, editar ou responder sobre este projeto, leia primeiro [`AGENTS.md`](../AGENTS.md) (na raiz, use `AGENTS.md`), [`MEMORIA_CONTINUA.md`](../MEMORIA_CONTINUA.md), [`RETOMADA_ATUAL.md`](../RETOMADA_ATUAL.md), [`docs/HISTORICO_CADASTRO_LETRAS.md`](HISTORICO_CADASTRO_LETRAS.md) e o escopo atual. Registre a intenção e o estado no GitHub antes de iniciar mudanças. Preserve todo o histórico.
-
-# PRIORIDADE ATUAL — NOVA RECONSTRUÇÃO DO CADASTRO DE LETRAS (28/11/2026)
-
-- Pedido do usuário: a aba atual é complexa/disfuncional e deve ser reconstruída do zero.
-- Referências indicadas: FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics.
-- Controle remoto: qualquer novidade pertinente deve ser refletida na área Letras.
-- Ajuda: atualizar em cada mudança.
-- Escopo estrito: não alterar o que funciona nem outras abas. Próxima Música e outras áreas não autorizadas estão protegidas.
-- Antes de qualquer trabalho, agentes devem ler `AGENTS.md`, `.github/copilot-instructions.md`, memória, retomada, histórico e escopo.
-- Último CI #1099: compilação WPF passou; testes falharam apenas no importador OpenSong, em `Program.cs:656`. Job auxiliar passou. Build não é liberada.
-
-## Decisões e sugestões
-- **Decisão do usuário:** reconstruir toda a aba Cadastro de Letras; pesquisar referências; atualizar Letras mobile e Ajuda; preservar outras áreas; registrar primeiro no GitHub.
-- **Sugestão pendente do agente:** fluxo Encontrar → Organizar → Sincronizar → Revisar/Salvar; texto original separado de blocos/ordem; simplificação progressiva. Ainda não aprovado.
-- O design anterior do Cadastro não está aprovado como resultado final, embora seus commits sejam preservados no histórico.
-
----
-
-## SNAPSHOT ATUAL — 28/11/2026, atualização após CI #1097
-
-**Branch:** `feature/lyrics-structure-fast-sync`  
-**Head anterior ao patch:** `210d8cd961a5fe2dfb0f126833df973366d80839`
-
-### Código e interface
-- Correção original CS0246: `System.Net.Http` explícito em `LyricsCloudSyncService.cs`.
-- Warning CS0105: removido o segundo `using System.Windows.Controls;` em `MainWindow.LyricsEditor.cs`.
-- Cadastro de Letras foi reorganizado visualmente em quatro zonas. Auditoria XAML encontrou zero controles nomeados perdidos, zero duplicações e zero eventos removidos.
-- Ajuda, memória, retomada e guia da nova tela estão registrados nos arquivos MD do repositório.
-
-### CI #1097
-- Job auxiliar `cloud-worker-tests`: SUCCESS completo (offline media, help coverage, C# static checks, Worker, formulário e Playwright mobile).
-- Job Windows: Rust/adblock passou, Restore passou, mas `dotnet publish` falhou com novos erros de namespaces em arquivos que passaram a usar APIs de IO:
-  - `LyricsInterchangeService.cs`: faltava `System.IO` para `Path`, `StringReader` e `InvalidDataException`; o erro de tipo int/string em `extension` era consequência de `Path` não resolvido.
-  - `LyricsCloudSyncService.cs`: faltava `System.IO` para `Path`, `File` e `Directory`.
-  - `MainWindow.LyricsInterchange.cs`: `OpenFileDialog` e `SaveFileDialog` ambíguos entre WinForms e WPF.
-- Patch atual: adiciona `using System.IO;` aos dois serviços e usa aliases explícitos `Microsoft.Win32` para os dois diálogos.
-- Não declarar build Windows aprovado até novo CI terminar.
-
-### Sincronização (limite confirmado)
-A versão atual sincroniza cadastros salvos associados a vídeos do YouTube. MP3/WAV exclusivamente locais ainda não sincronizam. Não envia áudio, caminhos locais ou rascunhos. Polling automático de 5 minutos; KV tem consistência eventual e é compartilhado com Pedidos.
-
-### Próxima ação
-Confirmar o novo CI (WPF, cue timeline e pacotes), corrigir pelo próximo log se houver falha e só então orientar teste físico no Windows/Holyrics.
-## SNAPSHOT ATUAL — 28/11/2026, 23:45 (America/Maceio)
-
-**Branch:** `feature/lyrics-structure-fast-sync`  
-**HEAD antes deste registro:** `dd8e53e7d72a4a6b7dd28c8a818c69aa20f7e444`
-
-### Correções e reconstrução
-- `LyricsCloudSyncService.cs`: import explícito `using System.Net.Http;` para resolver `HttpClient` (commit `a1451559e8dbc977f5eb63f9c2d4953f517fcd85`).
-- `MainWindow.LyricsEditor.cs`: removido `using System.Windows.Controls;` duplicado (commit `aeb89c60a0e827bbac3ed5bddbec031ccabf4ca5`).
-- A aba `ManualSyncTab` foi reconstruída visualmente em quatro zonas: cabeçalho/sincronização, metadados, faixa de ferramentas e área principal de roteiro/controle (commit `35b85df0178b4ba80971ba96ec21be12e50d6a46`).
-- Ajuda contextual atualizada (commit `dd8e53e7d72a4a6b7dd28c8a818c69aa20f7e444`).
-- Auditoria XAML: nenhum controle nomeado ausente, nenhum duplicado e nenhum evento anterior removido.
-
-### CI
-- #1093 (run `46215371701`) falhou com CS0246 e CS0105.
-- #1097 (run `46217059906`): job auxiliar completo SUCCESS (offline media, Help coverage, C# static, Worker, form e mobile Playwright).
-- No registro, o job Windows estava no passo `Build native adblock engine`; WPF `dotnet publish` ainda não tinha começado. Não declarar build Windows aprovado.
-- Commit documental pode cancelar #1097 pela regra `cancel-in-progress`; conferir a nova execução gerada pelo push.
-
-### Limite real da sincronização
-- Sincroniza cadastros salvos associados a vídeos do YouTube.
-- Fichas MP3/WAV exclusivamente locais ainda não sincronizam; isso permanece pendente.
-- Não envia áudio, caminhos locais ou rascunhos. Polling automático de 5 minutos; KV é eventualmente consistente e compartilhado com Pedidos.
-
-### Próxima ação
-1. Validar WPF build, Test cue timeline, pacote Windows, ZIP portátil e instalador no CI seguinte.
-2. Corrigir eventuais erros pelo log.
-3. Testar manualmente Holyrics/projetor e duas instalações.
-4. Tratar MP3/WAV locais como uma etapa separada.
-5. Não mesclar na main.
-
----
-
-# LYRAVOXEN — MEMÓRIA CONTÍNUA E ESTADO ATUAL
-**Atualização:** 28/11/2026 — 19:40 (America/Maceio)
-
-**Repositório:** `jabesguitar/Lyravoxen`  
-**Branch ativa:** `feature/lyrics-structure-fast-sync`  
-**HEAD atual da branch:** commit documental posterior ao build #1010, sem alteração de código.   
-**Último commit de código compilado:** `3193571507f252787ab6ca722bb1933af00cc8d6` — Windows build #1010 aprovado.  
-**Último build validado por CI:** [Windows build #1010](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406) — ambos os jobs passaram.  
-**Artefatos #1010:** Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776` (não expirados na consulta).  
-**Main:** sem merge; não mesclar sem autorização.
-
-## Estado de continuidade
-- **Etapa 1 do Cadastro de Letras:** implementada e compilada no #994; projeção clicável, navegação por teclado, modo manual/automático e pesquisa preservada.
-- **Etapa 2 — rascunho e salvamento explícito:** modelo `LyricsEditorDraft`, integração principal de pesquisa/metadata/ajustes/marcação/reconhecimento e ação explícita **Salvar cadastro** estão no código do HEAD #1010 e passaram pelo CI. A etapa ainda não está encerrada: faltam auditoria final de rotas, testes de cancelar/trocar faixa e validação funcional final.
-- **Última sequência de CI:** #1008 e #1009 falharam no static check pelos dois campos de estado da sessão de toque sem declaração; #1010 corrigiu o local das declarações e passou integralmente.
-- **Regra permanente:** não pedir teste de build intermediário; entregar uma única versão após CI completo verde e revisão final. Não reiniciar o projeto, não perder commits e não mesclar na `main`.
-- **Failover offline:** correções aprovadas no CI #992; teste manual real de queda/retorno ainda pendente, separado da Etapa 2.
-
-
-## 28/11/2026 — 19:40 (America/Maceio) — Verificação das compilações #1008–#1010 e retomada da Etapa 2
-
-### Estado do repositório conferido
-- Repositório: `jabesguitar/Lyravoxen`.
-- Branch ativa: `feature/lyrics-structure-fast-sync`.
-- Commit de código auditado: `3193571507f252787ab6ca722bb1933af00cc8d6`; após atualizar os registros, o HEAD da branch passou a `ecb61947d151d1aed8581fe212118549ea49f7ed` por commits exclusivamente documentais.
-- O commit `3193571` é o HEAD atual da branch e corresponde ao Windows build #1010.
-- A branch `main` não foi mesclada nem alterada por este checkpoint. Não fazer merge sem autorização do usuário.
-
-### Auditoria das três últimas execuções
-- **#1008** — run [46192022749](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192022749), commit `fa0d9d9`: falhou no job `cloud-worker-tests`, etapa `C# static checks`. O log apontou `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` sem declaração em `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`. O job `build` foi ignorado.
-- **#1009** — run [46192122669](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192122669), commit `fc6952a`: repetiu a mesma falha estática para os dois campos. O job `build` foi ignorado.
-- **#1010** — run [46192287406](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), commit `3193571`: **ambos os jobs concluídos com sucesso**. O job `cloud-worker-tests` passou por testes de mídia offline, Help coverage, C# static checks, Worker e página remota/mobile. O job `build` passou por Restore, Rust, build WPF, bundle, `Test cue timeline`, ZIP portátil e instalador.
-- Correção do #1010: os dois campos de sessão foram declarados no partial WPF efetivo `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`; o arquivo indevido `src/Lyravoxen/MainWindow.TapSync.cs` foi removido.
-- Artefatos do #1010, não expirados na consulta: Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.
-
-### Implementação da Etapa 2 encontrada no HEAD #1010
-- Existe `src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs`. O modelo faz cópias independentes de metadados, letra completa, cues, seções, ordem de execução e ajustes de timeline; `CommitTo` transfere o snapshot ao modelo-alvo.
-- `tests/Lyravoxen.TimelineTests/Program.cs` contém testes para comprovar que alterações no rascunho não alteram a biblioteca antes do commit e que o objeto salvo permanece independente de edições posteriores. O teste foi executado no #1010.
-- `MainWindow.LyricsEditor.cs` contém o estado de alterações pendentes, descarte/restauração, importação de resultado de catálogo para rascunho, ajustes temporais/ritmo com Undo no rascunho e o handler explícito `SaveLyricsEditor_Click`.
-- O handler `SaveLyricsEditor_Click` monta os cues a partir dos cartões e das marcações pendentes, chama `LyricsEditorDraft.CommitTo`, persiste a ficha e reinicializa o rascunho. Depois recalcula a frase ativa sem enviar Play/Pause/Stop/Seek ao player.
-- `MainWindow.LinkLyrics.cs` direciona correções de título/intérprete e seleção de letra para o rascunho.
-- `MainWindow.TapSync.cs`: concluir a sequência apenas marca o editor como alterado; cancelar desfaz as marcações desta sessão e restaura os estados anteriores de projeção e dirty flag.
-- A marcação manual e o encerramento do reconhecimento incremental também atualizam cues pendentes/dirty state, sem persistir automaticamente por esses caminhos do novo editor.
-- **Limite da evidência:** o #1010 prova compilação e testes automatizados configurados. Não prova, por si só, os fluxos WPF reais de salvar, cancelar, trocar música e continuar a projeção durante uma apresentação.
-
-### Pendências para fechar a Etapa 2
-1. Fazer uma auditoria final dos caminhos do novo editor: pesquisa/importação, metadados, marcação manual, Whisper incremental, ajuste fino, ritmo, Undo, concluir/cancelar e troca de faixa. Confirmar que nenhum deles persiste antes de **Salvar cadastro**.
-2. Existem ferramentas legadas separadas na aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Não confundir com os handlers do novo Cadastro de Letras. Decidir na implementação se essas ferramentas permanecem como fluxo separado ou se devem respeitar a mesma regra de rascunho; não removê-las silenciosamente.
-3. `SaveFullLyrics_Click` permanece no code-behind, mas não foi encontrado como handler conectado no XAML atual. Verificar se é código legado sem uso e removê-lo apenas em uma limpeza controlada, ou conectá-lo ao fluxo explícito correto.
-4. Acrescentar/confirmar testes de integração para Cancelar sequência, Descartar rascunho, confirmar Salvar antes de trocar de música, manter o rascunho na mesma faixa online/offline e salvar durante playback sem comandos de transporte.
-5. Depois das correções, exigir CI completo verde e só então fornecer um pacote final para a rodada de teste manual do usuário. Não solicitar teste de build intermediário.
-
-### Pendência paralela que não deve ser misturada
-- O teste manual real do failover YouTube/arquivo local do build #992 continua pendente e separado desta Etapa 2; roteiro: `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
-
-### Próxima ação de retomada
-Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits nem recomeçar a Etapa 1. A primeira tarefa é fechar a auditoria dos caminhos de rascunho e a cobertura de cancelar/salvar, preservando a pesquisa funcional, projeção clicável, teclado e modo manual já aprovados.
-
-
----
-# Etapa 2 — rascunho isolado e salvamento explícito
-
-**Data:** 28/11/2026  
-**Branch:** `feature/lyrics-structure-fast-sync`  
-**Base de código inspecionada:** `cb4fbc270b08bb85caf9d8eb5b2270d34b31859a`  
-**Transcrição-fonte:** `docs/TRANSCRICAO_AUDIO_2026-11-28.md`
-
-## Requisitos do usuário (confirmados pela transcrição)
-- Manter a pesquisa de letras, que foi declarada funcional.
-- Simplificar o editor sem remover ações úteis.
-- Clicar em um bloco deve projetá-lo no telão/Holyrics.
-- Permitir navegação dos blocos por teclado e modo manual que interrompa a projeção automática.
-- Ajustes temporais (inclusive mover aproximadamente 1 segundo) não podem travar a música nem persistir sozinhos.
-- Salvar definitivamente somente ao clicar em **Salvar cadastro**.
-
-## Etapa 1 — já concluída
-Build #994, run `46182276256`, SHA `3900acd80f2a10919d99595de95f27997079320e`: jobs auxiliares e Windows passaram. Artifacts: Windows x64 `15278705209`, portátil `15278019383`, instalador `15278640060`.
-- Toggle Projeção automática/manual.
-- Clique no cartão projeta pela rota existente `PublishLyric`.
-- Setas navegam; Enter/F8 projeta; Space continua marcando; Ctrl+↑/↓ reordena.
-- Pesquisa preservada, duplicação removida, ações secundárias agrupadas em Expander.
-
-## Achados da auditoria da Etapa 2
-1. `AdjustSelectedLyricsTiming` adicionava ajuste diretamente a `_currentVideo.TimelineAdjustments` e chamava `SaveLyricsEditor_Click`; o Undo também chamava Save.
-2. `AdjustSelectedLyricsRate` persistia imediatamente no Apply e no Undo.
-3. `ApplyTimelineAdjustmentPreview_Click` afirmava que a prévia foi salva, misturando aplicar ao rascunho e salvar definitivamente.
-4. `SearchLyricsCatalog_Click` alterava metadados, letra, cues, seções, ordem e ajustes do vídeo atual e chamava Save automaticamente.
-5. `MarkCueAtCurrentTime_Click`, ao terminar a marcação manual, substituía `_cues` e chamava `PersistCurrentCues`.
-6. `StopAutoRecognitionAsync(savePartial: true)` anteriormente persistia ou chamava Save. O commit atual começou a retirar essa persistência, mas deixou referências sem implementação.
-7. `MusicMetadata_LostFocus` chamava `SaveCurrentVideoMetadata`, persistindo título/intérprete ao sair do campo.
-8. `TapFinish(save: true)` chamava Save ao concluir a sequência. Concluir marcação deve concluir o rascunho; somente o botão Salvar grava.
-9. O commit `cb4fbc2` introduziu `_manualDraftCuesPendingSave`, `SetLyricsEditorDirty` e `ConfirmDiscardLyricsEditorChanges` sem declarar/implementar tudo. O CI #995 falhou na verificação estática: campo e métodos não encontrados. Build Windows foi ignorado; não há validação de compilação para esse commit.
-
-## Desenho de correção
-- Estado editável da tela (texto, metadados, cards, cues temporários, ordem, seções e ajustes de timeline) permanece separado do objeto persistido `_currentVideo` e da coleção `_cues` que governa a projeção em execução.
-- `TimelineAdjustmentsDraft` é uma cópia independente do modelo salvo. Apply/Nudge/Rate/Undo alteram somente essa cópia e os cartões.
-- Marcação manual, reconhecimento Whisper e importação da pesquisa atualizam o editor/rascunho e podem continuar projetando para ensaio; não chamam `PersistCurrentCues`, `SaveCurrentFullLyrics` nem `SaveLyricsEditor_Click`.
-- O botão **Salvar cadastro** é o único ponto que transfere metadata, texto-fonte, seções, sequência de execução, cues e ajustes para o modelo atual e chama persistência.
-- Ao salvar durante reprodução, recalcular a frase ativa usando o segundo atual e publicar a frase correta. Não chamar Play/Pause/Stop/Seek e não reiniciar a música.
-- Troca para outra música com rascunho mostra Salvar / Descartar / Continuar editando; transição online/offline da mesma gravação preserva o rascunho.
-- Testes unitários da classe/modelo de rascunho devem provar: Preview/Apply/Undo alteram apenas rascunho; biblioteca/objeto original fica idêntico até Commit; Commit copia uma vez os dados completos.
-
-## Critérios de aceitação
-1. Ajustar +1s, −1s, +/-0,1s/0,5s e ritmo não altera arquivo, biblioteca, arquivo permanente ou player antes do Salvar.
-2. Desfazer recupera os valores do rascunho sem persistir.
-3. Pesquisa mantém os mesmos resultados, preview, import e escolha de letra; selecionar resultado só preenche o rascunho.
-4. Reconhecimento e sincronização manual projetam durante a sessão, mas não gravam até Salvar.
-5. Concluir sequência não é sinônimo de salvar.
-6. Salvar copia metadados, texto, estrutura, ordem, cues e ajustes; reabrir recupera tudo.
-7. Salvar durante uma música em execução não envia comando de transporte ao player; sincroniza a projeção para o segundo atual.
-8. Cancelar/descartar rascunho restaura o que estava salvo; trocar de faixa sem decisão do usuário não perde silenciosamente alterações.
-9. Build WPF, testes da timeline e testes do modelo de rascunho passam no CI.
-
-## Estratégia de commits e checkpoints
-- Checkpoint A: este documento registra diagnóstico e plano antes do código.
-- Checkpoint B: modelo isolado de rascunho + testes de mutação/commit.
-- Checkpoint C: integração de ajustes, reconhecimento, marcação, importação e metadata com rascunho.
-- Checkpoint D: simplificação final e CI verde.
-- Não mesclar para `main` sem autorização. Não pedir teste do usuário em build intermediário; entregar uma única versão após CI verde.
-
-## Pendências paralelas
-- Teste real de queda/retorno YouTube/offline do build #992 ainda não foi executado pelo usuário.
-- Não reverter o modo manual, clique para projetar, navegação por teclado nem a pesquisa funcional da Etapa 1.
-
-## Diagnóstico e Relatório
-Os dois botões são úteis e permanecem. O Diagnóstico agora testa a sonda real do YouTube e a carga nativa do Whisper, além de informar a reserva offline. O Relatório copia os logs e um retrato da reprodução/failover.
-
-
-## 28/11/2026 — Correção do failover, retomada offline e diagnóstico
-
-### Relato e evidência recebida
-O usuário relatou que, ao cair a internet durante uma música do YouTube, o áudio e a projeção sincronizada paravam; ao selecionar a cópia na Biblioteca Offline, ela começava do zero. Foi enviado print da reprodução “Trio R3 — Te ver” e relatório técnico do aplicativo. O relatório informa Windows 10 x64, quatro núcleos, AVX2 indisponível, modelo de voz já baixado e catálogo LRCLIB acessível. Também registra falhas de conexão do serviço de Pedidos e uma falha de carregamento da biblioteca nativa Whisper. A verificação antiga do catálogo LRCLIB não comprovava acesso ao YouTube.
-
-### Causas encontradas no código anterior
-1. A sonda `IsYoutubeReachableAsync` podia lançar exceções em uma queda real de conexão. O `catch` externo do temporizador apenas ignorava a exceção, então a contagem de falhas não aumentava e a troca automática não era acionada.
-2. A busca da cópia offline exigia igualdade exata do ID do YouTube. MP3/WAV importados diretamente costumam não possuir esse ID, mesmo quando são a música correta.
-3. `PlayLocalAudio` chamava `Play()` antes de o evento `MediaOpened` aplicar a posição. O MediaElement podia iniciar do zero e a busca de posição não ser efetivada no momento correto.
-4. O ponto da reprodução não era persistido na ficha da Biblioteca Offline, e a lista de cues em memória podia não ser copiada para a cópia local quando a ficha ainda estava incompleta.
-
-### Correções implementadas
-- **Sonda de rede efetiva:** o monitor agora reutiliza `CanReachYoutubeAsync`, que transforma timeout/falhas HTTP em resultado indisponível. Duas falhas consecutivas são contadas e registradas no log; erros internos do monitor também deixam de ser silenciosos.
-- **Correspondência segura da cópia local:** primeiro procura o ID exato do YouTube. Se o MP3/WAV não tiver ID, usa o parser e o limpador de títulos existentes no Lyravoxen para reconhecer nomes como `Trio R3 - Te ver (Play Back)`, retirar sufixos comuns e separar intérprete/título. Só aceita uma correspondência única por título e intérprete. Arquivo vencido, inexistente ou correspondência ambígua não é escolhido.
-- **Retomada após abertura do arquivo:** o MediaElement é parado e reaberto; o Lyravoxen aguarda `MediaOpened`, posiciona no segundo solicitado e somente então chama `Play()`. O evento seleciona e projeta imediatamente a frase correspondente à posição quando há cues disponíveis.
-- **Letra preservada na troca:** se a ficha ainda não tinha cues, o failover aproveita as frases que já estavam carregadas em memória e vincula os dados à cópia offline. A troca automática preserva a projeção atual em vez de limpá-la antes da retomada.
-- **Posição persistente:** foi criado `LastPlaybackPositionSeconds` em `LibraryVideo`. A posição é gravada na biblioteca periodicamente, no pause e no fechamento do aplicativo. Abrir novamente a cópia offline retoma o último ponto salvo; abrir manualmente a cópia da música que já está tocando usa o ponto atual e não reinicia o YouTube. Ao terminar/parar explicitamente a música, o ponto é zerado para que uma futura reprodução intencional comece do início.
-- **Retorno à internet:** quando a cópia local está tocando e o YouTube volta, o player online é preparado no segundo atual. O áudio local continua até o YouTube confirmar reprodução; se a tentativa não confirmar, a cópia local continua e o aplicativo tenta novamente.
-- **Diagnóstico e Relatório ampliados:** Diagnóstico agora testa separadamente LRCLIB e o endereço do YouTube usado pelo failover, verifica se há cópia offline correspondente, informa fonte, posição, número de frases e validação da reserva. Quando o modelo Whisper existe, também testa o carregamento real da biblioteca nativa. Relatório mantém os logs recentes e acrescenta o retrato atual da reprodução e do backup correspondente.
-
-### Utilidade dos botões
-- **🩺 Diagnóstico — manter:** útil para verificar Holyrics, microfone, existência do modelo, carregamento real do Whisper, monitores, LRCLIB, YouTube e associação da cópia offline.
-- **📋 Relatório — manter:** útil para copiar os logs recentes e o estado da reprodução no momento do problema. Deve ser usado logo após a falha para capturar faixa, segundo, estado do player, cues, última sonda do YouTube e arquivo offline correspondente.
-- A falha Whisper do relatório enviado é separada da reprodução offline e da projeção por cues já sincronizados. Ela afeta o recurso “Reconhecer cantado”/transcrição local; não é a causa do áudio local iniciar no segundo zero.
-
-### CI e artefatos
-- **#988 — run 46177349449:** testes auxiliares passaram; compilação falhou porque o novo `OfflineLibraryMatcher` usava `File.Exists` sem `using System.IO`. Corrigido.
-- **#989 — run 46177689879, commit 79b9c74:** ambos os jobs passaram; compilação WPF, timeline, engine nativa, ZIP portátil e instalador concluídos. Artefatos: Windows x64 `15275724729`, portátil `15276283376`, instalador `15276781242`.
-- **#990 — run 46178219401:** a checagem estática detectou que, após migrar a normalização para o parser oficial, ainda havia um método antigo de normalização redundante. Removido no commit seguinte.
-- **#991 — run 46178265200:** cancelado automaticamente por uma atualização subsequente; não é uma validação final.
-- **#992 — run 46178529269, commit `0287a44d05da0f8d76f7a4ae71b6f1bf3af99161`:** jobs `cloud-worker-tests` e `build` concluídos com sucesso. Cobriu serviço offline, Ajuda, C# estático, Worker, formulário público, página mobile, compilação WPF, parser de nomes de arquivo, teste Whisper no Diagnóstico e `Test cue timeline`. Artefatos não expirados: Windows x64 `15275724729` (gerado originalmente pelo #989, código failover principal), ZIP portátil `15276283376`, instalador `15276926788` (build #992).
-
-### Teste manual ainda obrigatório
-CI comprova compilação e testes automatizados, mas não simula a queda real da internet dentro do WebView2 com o áudio do usuário. O usuário precisa executar `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`: verificar se o Diagnóstico reconhece a reserva, tocar online, cortar internet, confirmar troca no mesmo ponto e letra, restaurar internet e confirmar retorno ao YouTube. Também testar abrir a mesma faixa na Biblioteca Offline, pause/fechamento/reabertura e confirmar o último ponto salvo.
-
-### Limites
-- Sem arquivo local válido correspondente, não há áudio para assumir; o aplicativo explica que a reserva não foi encontrada.
-- A associação por nome exige correspondência única e segura. Em caso de duplicidade sem intérprete identificável, não escolhe aleatoriamente.
-- Não declarar failover em uso real como testado até o teste manual no Windows.
-- AVX2 ausente, por si só, não prova a causa do erro Whisper; o novo Diagnóstico testa a carga real da biblioteca e apresenta a exceção retornada.
-- Branch `feature/lyrics-structure-fast-sync`; `main` continua intocada.
-
-## Resultados CI confirmados
-
-- **#974 — commit `91a7bc1`:** compilação Windows, testes de timeline e suíte auxiliar concluídos com sucesso; gerados Windows x64, ZIP portátil e instalador.
-- **#975 — commit `26c70d1`:** mesmos dois jobs aprovados; validou a preferência pelo vídeo original do YouTube e fallback para a cópia local quando o player falha.
-- **#976 — commit `b2a0dfa`:** ambos os jobs concluídos com sucesso. A suíte auxiliar passou 17/17 etapas; o job Windows passou por Rust, build C#, bundle, `Test cue timeline`, ZIP portátil e instalador.
-- **Artefatos do #976:** Windows x64 (`15247444367`), portátil (`15248120574`) e instalador (`15248205075`).
-- **Integridade conferida nesta sessão:** ZIP externo do portátil e ZIP externo do instalador passaram em `zipfile.testzip()`; o ZIP portátil interno também passou, contém 1.438 entradas e inclui `Lyravoxen.exe`; o instalador extraído tem cabeçalho `MZ`.
-- Os testes CI provam compilação e os testes automatizados configurados; não substituem teste manual real de sincronização com uma música cantada.
-
-## Cadastro de Letras — o que está no código
-
-- A antiga aba de marcação por estrofe foi substituída por **Cadastro de letras / Estúdio de Letras**.
-- Texto-fonte completo permanece separado das ocorrências de execução.
-- Parser textual reconhece cabeçalhos de estrofe/verso, coro/refrão, ponte, intro/final e marcadores de repetição `2x`/`x2`; blocos repetidos apontam para o mesmo texto-fonte.
-- A grade cria cartões por **slide/bloco de projeção** (respeitando `_maxProjectionLines`), e não apenas um botão por linha. Cada cartão mostra o conteúdo do slide, seção/ocorrência, tempo e estado de revisão.
-- Marcação manual sequencial: iniciar, marcar o próximo slide com clique/Espaço, desfazer, concluir/salvar ou cancelar. Também existem repetição de bloco, reordenação e prévia.
-- Busca integrada gratuita via LRCLIB para título/intérprete/álbum; botão separado abre pesquisa web para outras fontes. A pesquisa LRCLIB não é busca no corpo integral da letra.
-- Tempos guardam seção, ocorrência, linha-fonte, confiança, necessidade de revisão e flag manual; normalização e arquivo permanente preservam esses dados.
-- A projeção isola seção/ocorrência para impedir vazamento de linhas entre blocos; ordem personalizada dos slides é persistida.
-- Reconhecimento automático atual continua sendo **Whisper local incremental durante a reprodução**, comparando linhas reconhecidas com a sequência de cartões e marcando o slide correspondente. Não é ainda forced alignment prévio da música inteira nem foi validado manualmente em uma gravação real.
-- Controles de marcação antigos foram removidos/adaptados; os comandos remotos existentes e o atalho por voz mantêm compatibilidade com a marcação sequencial. **A terceira aba remota completa de Cadastro de Letras ainda não foi implementada.**
-
-## Biblioteca Offline — comportamento implementado
-
-- Quando um item offline contém um ID/URL original do YouTube e há internet, a fila e a seleção direta na Biblioteca tentam primeiro o vídeo original, para preservar a imagem/vídeo.
-- A referência da cópia local permanece reservada até o player informar estado de reprodução (`state == 1`). Se o player envia `playerError` e a cópia local ainda existe e não expirou, ela é usada como fallback.
-- A validade de retenção afeta somente a cópia local: mesmo que o arquivo tenha expirado ou sido removido, o aplicativo ainda tenta reproduzir o vídeo original online.
-- Sem internet, o fallback local só ocorre se o arquivo existir e estiver dentro da validade. Caso contrário, a aplicação informa que não existe cópia offline utilizável.
-- Arquivos MP3/WAV importados sem vídeo original vinculado não têm como abrir um vídeo do YouTube; permanecem reprodução local.
-- Limite conhecido: o fallback após falha online depende do evento de erro do player. Um player travado sem emitir `ready`/`playerError` ainda pode exigir melhoria futura com timeout de inicialização.
-
-## Próximo passo prático
-
-1. O pacote #976 está aprovado para **uma rodada de teste manual controlada**. Use o portátil ou instalador do #976, não os pacotes dos runs anteriores.
-2. Testar um item offline com internet (deve abrir YouTube e mostrar o vídeo), o mesmo item sem internet (deve usar o arquivo local), um item com cópia local expirada mas link original válido (deve tentar YouTube), e um vídeo privado/sem incorporação com cópia local válida (deve cair para áudio local).
-3. Na aba Cadastro de Letras, testar colar uma letra completa, criar cartões/slides, marcar em reprodução, desfazer/repetir, salvar, fechar/reabrir e conferir que os tempos e a ordem persistem.
-4. Registrar resultados reais antes de declarar a remodelagem concluída. Depois avançar para: aba remota dedicada ao cadastro e protótipo/benchmark de alinhamento completo de áudio cantado em português.
-
-## Regras permanentes
-
-- Não fazer merge na `main` sem autorização explícita.
-- Não chamar o usuário para testar builds intermediários.
-- Não afirmar que o alinhamento automático completo ou a terceira aba remota está pronta.
-- Preservar dados e recursos válidos fora do escopo.
-- Manter solução gratuita e leve sempre que viável.
-- Atualizar este estado e o histórico após novos resultados; snapshots antigos abaixo permanecem como histórico, não como status atual.
-
----
-
-# HISTÓRICO ANTERIOR PRESERVADO
-
-# ESTADO ATUAL — Lyravoxen (27/11/2026)
-
-**Frente ativa:** remodelagem integral da aba Cadastro de Letras e integração equivalente ao controle remoto.  
-**Branch:** `feature/lyrics-structure-fast-sync`  
-**HEAD mais recente:** `ad79c1df7d1f8356ffa328750e77cffa8c29fd04` (correção de cópia/restauração de estrutura; CI em andamento)  
-**Último CI verde:** run `46067616951` (#931). **CI do ajuste seguinte:** run `46069001270`, em andamento para o commit `ad79c1d`.
-
-## Resultado confirmado do CI
-- `build`: sucesso. Restore, build .NET, engine nativa de bloqueio, bundle, testes de cue timeline, pacote portátil e instalador Windows x64 foram concluídos e enviados como artefatos.
-- `cloud-worker-tests`: sucesso. Testes do serviço de mídia offline, cobertura da Ajuda, verificações C#, Worker Cloudflare e página remota/mobile concluídos.
-- Artefatos criados: `Lyravoxen-Windows-x64` (ID `15231637109`), `Lyravoxen-Windows-x64-portable` (ID `15231617268`) e `Lyravoxen-Installer-Windows-x64` (ID `15230839460`). Os arquivos ZIP baixados foram verificados quanto à integridade.
-- Esse CI valida a compilação e os testes automatizados configurados; não valida alinhamento automático de áudio cantado, interface nova, cadastro remoto nem teste funcional de uma música real.
-
-## Estado técnico do Cadastro de Letras
-- Criado analisador textual determinístico para cabeçalhos e repetições, separando blocos-fonte das ocorrências de execução.
-- `LibraryVideo.Sections` e `ExecutionOrder` adicionados e persistidos no arquivo permanente.
-- Testes automatizados da estrutura, repetição e recuperação foram executados dentro do job `Test cue timeline`, que passou no run #931.
-- **Ainda não implementado:** nova interface automática/manual, alinhamento real de áudio, cartões por linha/bloco, editor de revisão e terceira aba de Cadastro de Letras no controle remoto.
-- A versão gerada pelo run #931 é uma compilação de validação do estado atual da branch, não a versão final para a rodada única de testes do usuário.
-
-## Próximas ações
-1. Auditar handlers, persistência e recuperação completos da aba atual para definir o fluxo substituto sem perder registros existentes.
-2. Auditar endpoints e protocolo remoto, preservando Ao Vivo e Bíblia.
-3. Comparar motores de alinhamento com áudio cantado em português e medir precisão, CPU, RAM e tamanho antes de escolher dependência.
-4. Implementar o editor remodelado e integração remota, com testes de unidade/integração.
-5. Rodar novo CI completo, validar artefatos e só então preparar a versão consolidada para o usuário.
-
-## Regras de continuidade
-- Manter a branch isolada; não fazer merge na `main` sem autorização.
-- Não chamar o usuário para testar etapas intermediárias.
-- Não declarar análise de áudio, UI ou integração remota concluídas sem evidência.
-- Preservar histórico abaixo deste resumo, mesmo quando registros antigos apontarem estados de branches/etapas anteriores.
-
----
-
-# MEMORIA_CONTINUA — Lyravoxen
-Atualizado em 25/11/2026
-
-## Objetivo do projeto
-Aplicativo Windows 10/11 para letras de músicas, sincronização e projeção com Holyrics, com futura versão Android APK. O redesign atual é exclusivamente visual: não alterar funcionalidades, integrações, dados, protocolos ou fluxos.
-
-## Decisões do usuário
-- Manter a estrutura e todas as funcionalidades existentes.
-- Aplicar nova identidade visual com base na logomarca Lyravoxen aprovada: azul-noite, ciano neon, azul, violeta e detalhe amarelo.
-- Botões devem ser modernos, arredondados e com acabamento neon, seguindo a aparência do controle remoto reformulado.
-- O aplicativo Windows é a prioridade; Android será etapa futura.
-- Não testar funcionalidades ainda. Primeiro concluir o layout de todas as telas e do controle remoto; depois o usuário fará uma rodada completa de testes.
-- Não mesclar na main até aprovação visual e funcional.
-
-## Histórico cronológico resumido
-1. Projeto Lyravoxen já possuía player YouTube, cadastro e sincronização de letras, biblioteca, histórico, navegador interno, Central Bíblica, projeção própria, integração Holyrics, controle remoto por IP e pedidos.
-2. Usuário solicitou preservar a estrutura funcional e reformular apenas a identidade visual.
-3. Usuário aprovou a marca Lyravoxen com símbolo de lira/equalizador, ciano/azul/violeta, ondas e nome Lyravoxen.
-4. Usuário enviou arquivos de marca para `src/Lyravoxen.Desktop/Assets`: `Lyravoxen.ico`, `Lyravoxen_Icone_App_1024.png`, `LyravoxenSplash_Windows_1920x1080.png` e splash vertical.
-5. Criada e usada a branch isolada `redesign/brand-visual-layer`.
-6. Ajustes de compilação anteriores: adicionados `using System.IO;` em `Services/AudioMonitorService.cs`, `Services/RemoteControlServer.cs` e `MainWindow.RemoteQueue.cs` após erros CS0246/CS0103. Workflow #644 foi concluído com sucesso antes das alterações visuais recentes.
-7. Controle remoto por IP recebeu cabeçalho com a marca, layout mobile, cartões e botões modernos. O usuário verificou a nova aparência, mas a imagem do logo apareceu quebrada.
-8. Corrigida a resposta HTTP da rota `/brand.png` (CRLF válido) para o navegador carregar o PNG.
-9. Criado `tools/New-Splash.ps1` para gerar `Assets/LyravoxenSplash_Compact.png` em 520 × 460, evitando a splash enorme anterior; workflow chama o script antes de compilar.
-10. `Lyravoxen.Desktop.csproj` aponta para a splash compacta e copia o PNG do ícone para a pasta de saída.
-11. `MainWindow.xaml`: estilo compartilhado de botões arredondados/neon, abas internas, seletores ComboBox escuros, cabeçalho com logo via site-of-origin.
-12. `App.xaml`: gradientes azul-noite nos fundos e painéis.
-13. `MainWindow.Help.cs`: janela de ajuda recebeu tema escuro.
-14. Atualizado `docs/REDESIGN_VISUAL.md` com o escopo, histórico e pendências.
-
-## Estado atual
-- Branch ativa de trabalho: `redesign/brand-visual-layer`.
-- Alterações visuais mais recentes estão no GitHub, mas ainda não foram compiladas depois das últimas modificações.
-- Splash compacta é gerada durante o workflow; o arquivo PNG não precisa ser enviado manualmente.
-- Logo no controle remoto deve carregar pela rota `/brand.png`; falta confirmar após nova compilação.
-- Capturas recebidas: Ao vivo, Cadastrar letra, Próxima música, Central Bíblica, Ajuda e duas telas do controle remoto por celular.
-- Nenhum teste funcional foi feito pelo usuário ainda.
-
-## Pendências
-1. Rodar Windows build na branch e corrigir erros de compilação, caso apareçam.
-2. Conferir splash compacta e ícone do Windows.
-3. Conferir logomarca no cabeçalho do aplicativo.
-4. Conferir o logo do controle remoto por IP no celular.
-5. Revisar visualmente todas as áreas: Ao vivo, Cadastrar letra, Próxima música, Central Bíblica, Ajuda e sub-abas Sincronização, Controles manuais, Histórico de vídeos e Biblioteca.
-6. Só depois iniciar rodada única de testes funcionais do usuário.
-7. Após aprovação, avaliar merge na main.
-
-## Próxima ação
-Orientar o usuário a executar o workflow Windows build na branch `redesign/brand-visual-layer` e enviar o resultado.
-
-### Correção de compilação — 25/11/2026
-- O Windows Build falhou em `MainWindow.xaml(168,127)` com MC3072: `CharacterSpacing` não existe no namespace WPF.
-- Inspecionado o arquivo: havia dois atributos não suportados, nas linhas do subtítulo do cabeçalho e do rótulo WINDOWS.
-- Removidos somente os dois atributos `CharacterSpacing`; textos, cores, tamanhos e demais estilos foram preservados.
-- Commit da correção: `c37bf76` (`Remove unsupported WPF CharacterSpacing attributes`).
-- Próxima ação: executar novamente o workflow Windows build na branch `redesign/brand-visual-layer`. Ainda não há confirmação de compilação após esta correção.
-
-
-### Redefinição de layout — 25/11/2026
-- Usuário pediu redistribuição de botões e visualizações nas abas Ao vivo, Cadastrar letra, Próxima música e Bíblia, sem mexer nas funções; logomarca integrada ao fundo em vez de avatar/botão.
-- Commit `44e9393`: reorganizou XAML: cabeçalho com watermark, abas principais com estilo mais destacado, maior espaço para prévia ao vivo, cadastro com ferramentas à esquerda/editor vertical ao centro/prévia à direita, próxima música com rail de pesquisa à esquerda e navegador à direita, Bíblia com painel de prévia maior.
-- Commit `cb0fd7c`: ajustou ordem dos elementos no Grid do cabeçalho para compatibilidade WPF.
-- Commit `68bd44d`: transformou área de leitura da Bíblia em tela escura de prévia com watermark discreta.
-- Commit `4896298`: controle remoto usa logomarca como watermark CSS no cabeçalho e fundo, sem avatar/imagem inline.
-- Verificação estática: XAML com 76 nomes x:Name sem duplicatas, 105 eventos e tags balanceadas. Ainda precisa compilar.
-- Pendência: executar Windows Build na branch `redesign/brand-visual-layer`; não baixar nem iniciar testes funcionais antes de confirmar build verde.
-
-- Ajuste final do cabeçalho: commit `f672381` faz a logomarca ocupar a largura do cabeçalho como watermark discreta atrás do conteúdo, sem moldura/azulejo de ícone.
-- Estado atualizado: alterações visuais em XAML/CSS estão no GitHub; ainda aguardam Windows Build. Não afirmar que a compilação passou até o usuário executar o workflow.
-
-
-### Revisão das capturas adicionais — 25/11/2026
-- As capturas reais em 1366×768 mostraram que a primeira distribuição não estava suficientemente lateralizada: Cadastro de letra ficou com botões no topo, editor excessivamente horizontal e sem prévia visível; Próxima música deixou ações na faixa inferior; Bíblia precisava de prévia mais evidente.
-- Commit `a0898f4`: reorganização adicional de Cadastro de letra em trilho esquerdo de ferramentas/marcação e painel direito com editor vertical + prévia atual/próxima. Próxima música: área inferior em painel de status à esquerda e comandos à direita. Biblioteca: navegação/pesquisa à esquerda, seleção/edição e prévia ampliadas à direita. Histórico de vídeos: busca e lista em áreas separadas. Bíblia: prévia com tela escura à direita e controles no mesmo painel.
-- Verificação estática: 76 identificadores x:Name sem duplicatas, 105 eventos, tags balanceadas. Isso não é compilação.
-- Estado: alterações no GitHub, branch `redesign/brand-visual-layer`; aguardando Windows Build e inspeção visual em 1366×768.
-
-- Correção do Windows Build após erro MC3000 (25/11/2026): o arquivo `src/Lyravoxen.Desktop/MainWindow.xaml` continha três tags de fechamento `</TabItem>` excedentes dentro de `SyncTabs`, após Controles manuais, Histórico de vídeos e Biblioteca. Commit `7114238` removeu apenas essas três tags; verificação estática confirmou tags XML balanceadas. A compilação ainda precisa ser executada novamente no GitHub Actions.
-
-
-### Refinamento visual solicitado após capturas — 25/11/2026
-- Usuário pediu: reduzir o cabeçalho/logo para apenas o símbolo em relevo discreto, liberar espaço de navegação na aba Próxima música, melhorar a área de prévia e distribuição da Central Bíblica e remover a rolagem vertical da coluna de controles da aba Ao vivo.
-- Commit `9c3e9b3` em `src/Lyravoxen.Desktop/MainWindow.xaml`: removeu a faixa alta do cabeçalho e manteve o símbolo como marca d'água discreta no canto superior direito; moveu controles de música, Holyrics, projeção e ferramentas para uma barra horizontal flexível na aba Ao vivo; redistribuiu player e painel de sincronização em duas colunas; reduziu o trilho lateral da aba Próxima música de 260 para 220 px; ampliou proporcionalmente as colunas de versículos e prévia da Bíblia e colocou navegação/projeção/limpar telão em uma faixa compacta horizontal.
-- Verificação estática após edição: tags XML balanceadas; 76 nomes x:Name sem duplicatas. Eventos Click/SelectionChanged/etc. foram preservados no XAML. Não houve alteração intencional em código C# nem em lógica de funcionalidades.
-- Estado: commit enviado para a branch de redesign; ainda precisa executar Windows Build. Depois de build verde, usuário deve conferir o encaixe da barra de controles em sua resolução e a área de prévia bíblica antes de iniciar testes funcionais.
-
-
-### Acabamento final do cabeçalho e abas principais — 25/11/2026
-- Na captura enviada, o usuário confirmou que as quatro áreas principais ficaram perfeitas, exceto o símbolo da marca cortado no topo e os botões principais das abas com aparência antiga.
-- Solicitação do usuário: mostrar o símbolo inteiro em relevo em todas as abas; reformular somente os cinco botões de navegação (Ao vivo, Cadastrar letra, Próxima música, Bíblia e Ajuda), mantendo a funcionalidade e o estado selecionado claramente destacado; cor de destaque marcante, harmonizada com o azul escuro/ciano e com presença visual forte.
-- Commit `13f61b1` em `src/Lyravoxen.Desktop/MainWindow.xaml`: retirou o símbolo da camada atrás do conteúdo e o posicionou no fim do Grid raiz, acima da área das abas, com 48×48 px, margem superior, visibilidade integral, sombra ciano e sem capturar cliques. Substituiu o estilo das abas principais por gradientes azul-violeta; hover azul mais claro; aba ativa em gradiente ciano/azul/violeta, contorno dourado e brilho ciano, preservando TabControl e a seleção nativa.
-- Verificação estática: tags XML balanceadas; 77 nomes x:Name únicos. Ainda não é confirmação de compilação.
-- Estado: as alterações foram enviadas para a branch de redesign. O restante do layout foi mantido sem alterações nesta etapa. Próxima ação: executar Windows Build e conferir visualmente o símbolo e as cinco abas. Não iniciar testes funcionais até o usuário considerar o layout finalizado.
-
-
-### Otimização operacional da aba Próxima música — 25/11/2026
-- Usuário solicitou manter os comandos da próxima faixa visíveis sem rolagem, por ser um fluxo de uso ao vivo; remover somente os atalhos Cifra Club, Vagalume, Ouvir Música e Harpa Cristã; preservar as funcionalidades existentes e evitar interferência no trabalho futuro do Claude.
-- Commit `98060cf` em `src/Lyravoxen.Desktop/MainWindow.xaml`: painel PRÓXIMA MÚSICA movido para o topo da coluna lateral, com faixa preparada, prévia de letra compacta, opção de avanço automático e botões Preparar próxima, Confirmar letra e Verificar letra; campo de pesquisa, voltar/avançar, atualizar, copiar link, fontes e gestão de abas vêm abaixo. Removidos do painel os atalhos Cifra Club, Vagalume, Ouvir Música e Harpa Cristã; mantidos YouTube, Google e Letras.mus.br.
-- Preservados nomes x:Name e manipuladores/eventos dos controles existentes, inclusive PrepareNext_Click, ConfirmNextLyrics_Click, VerifyNextLyrics_Click, AutoAdvanceBox_Changed e os eventos de navegação. Não houve alteração intencional em C# nem em lógica de pesquisa/preparação. A remoção foi somente dos quatro botões de atalho na interface desta aba; não removeu código de suporte nem fontes do restante do app.
-- Verificação estática: XML balanceado; 77 nomes x:Name únicos; manipuladores preservados. Ainda não equivale a compilação nem teste funcional.
-- Próxima ação: executar Windows Build na branch `redesign/brand-visual-layer`; após sucesso, conferir se a coluna lateral exibe os comandos de próxima música na resolução do usuário e então seguir para os testes integrados quando ele aprovar.
-
-
-### Identidade das abas e temas claro/escuro — 25/11/2026
-- Solicitação do usuário: redesenhar as cinco abas principais (Ao vivo, Cadastro de letras, Próxima música, Bíblia e Ajuda) inspiradas na referência enviada: botão cápsula com ícone circular integrado à esquerda, cores distintas e destaque visual da aba ativa. Também solicitou modo claro e escuro tanto no aplicativo Windows quanto no controle remoto via IP; a aparência atual permanece como modo escuro padrão e o seletor deve ser discreto e identificável.
-- Implementação no branch \`redesign/brand-visual-layer\`:
-  - \`MainWindow.xaml\`: abas principais passaram a usar cabeçalho composto com ícone circular e rótulo; estilo global das abas foi redesenhado para cápsula, com gradiente e brilho na aba selecionada. Adicionado botão discreto de alternância de tema no canto superior direito. Cores de interface foram convertidas para recursos dinâmicos, permitindo troca de paleta em tempo de execução.
-  - \`App.xaml.cs\`: criada paleta clara e método \`App.SetTheme\`; tema é persistido em \`%LOCALAPPDATA%/Lyravoxen/theme-mode.txt\`, iniciando em escuro se não houver preferência.
-  - \`MainWindow.xaml.cs\`: botão \`ThemeToggle_Click\` conectado e ícone/tooltip inicializados de acordo com a preferência carregada.
-  - \`MainWindow.Help.cs\`: aba Ajuda recebeu o mesmo padrão de ícone circular; janela de ajuda adapta cores ao tema selecionado.
-  - \`Services/RemoteControlServer.cs\`: botão discreto sol/lua adicionado ao controle via IP; tema claro tem overrides de cartões, campos, botões, prévia e status; preferência fica no \`localStorage\` do navegador do celular e é reaplicada ao abrir a página.
-- Cores de ícones: Ao vivo turquesa, Cadastro de letras rosa, Próxima música azul, Bíblia violeta e Ajuda violeta. A aba ativa recebe gradiente ciano/azul e brilho para ser facilmente identificada.
-- A referência de design enviada pelo usuário foi usada como inspiração de composição (círculo com ícone + corpo cápsula), sem copiar os rótulos/cores exatos do exemplo.
-- Estado: commits da implementação foram aplicados em sequência no branch; ainda falta executar o workflow Windows Build e testar visualmente o modo claro/escuro no Windows e no celular. A alternância do controle remoto foi validada por inspeção estática do HTML/CSS/JS; nenhuma compilação ou teste em dispositivo foi executado nesta etapa.
-- Próxima ação: executar o workflow somente após o usuário confirmar que terminou de solicitar mudanças visuais; se verde, baixar o artefato e revisar ambas as aparências. Não iniciar testes de funcionalidade até o usuário autorizar.
-
-
-### Correção de compilação Windows — 25/11/2026
-- Erro recebido no workflow Windows: ambiguidade entre `System.Drawing.Color/ColorConverter` e `System.Windows.Media.Color/ColorConverter` em `App.xaml.cs` após a introdução do tema dinâmico.
-- Correção aplicada sem alterar a lógica visual: aliases explícitos `MediaColor` e `MediaColorConverter` apontam para `System.Windows.Media`, e as conversões de cores do WPF passaram a usar esses nomes inequívocos.
-- Atualizado `.github/workflows/windows-build.yml` para também executar automaticamente em push na branch `redesign/brand-visual-layer`, sem alterar o gatilho da branch `main` nem executar Windows Build na branch Android.
-- Commits: correção de código `86c7a03212e30b38ea96eed00c8365396b16528d`; gatilho do workflow `be99a23c6ec36a5e23ec60aa099d80407ee2720b`.
-- Estado: correção enviada; nova execução do Windows Build deve iniciar pelo push. Ainda não há resultado de compilação posterior à correção. Avisos CS8602/CS4014 anteriores não eram erros bloqueantes e não foram alterados nesta correção.
-- Próxima ação: acompanhar a execução do Windows Build na branch `redesign/brand-visual-layer`. Se ficar verde, baixar o artefato Windows e seguir depois para o workflow Android separadamente.
-
-
-### Refinamento de legibilidade do modo claro — 25/11/2026
-- Usuário informou que a aparência geral do Windows EXE ficou boa, mas o modo claro estava pouco inteligível nas capturas das abas Ao vivo, Cadastrar letra, Próxima música e Central Bíblica.
-- Escopo confirmado: ajustar somente cores/contraste do modo claro; preservar modo escuro, estrutura, abas, layout e funcionalidades.
-- Commit `fc4e5627c9c36911af353f5002adc1cfb1103525` em `src/Lyravoxen.Desktop/App.xaml.cs`: refinou os tons claros dos painéis e superfícies, escureceu bordas/contornos e textos secundários, e aumentou a distinção entre áreas, mantendo o fundo geral claro e os acentos ciano/azul.
-- Não foram alterados arquivos de lógica funcional nem o CSS do controle remoto nesta etapa.
-- Estado: alteração enviada à branch `redesign/brand-visual-layer`; ainda precisa executar Windows Build e conferir visualmente o modo claro no EXE. O usuário ainda não realizou testes funcionais.
-- Próxima ação: executar Windows Build; se ficar verde, abrir o EXE, alternar para modo claro e enviar capturas para validar contraste antes de qualquer outro ajuste.
-
-
-### Contraste da prévia de letras no modo claro — 25/11/2026
-- Usuário enviou captura da aba Ao vivo em uso e apontou que as letras da prévia/projeção ficavam brancas sobre uma superfície branca no modo claro, dificultando a leitura.
-- A captura evidencia principalmente o texto da prévia da letra, não a barra de progresso do microfone da Central Bíblica. O ajuste foi limitado aos textos de prévia identificados no XAML.
-- Commit `eacecfce36e83c0b93eee05d29ca7c3b70d43864` em `src/Lyravoxen.Desktop/MainWindow.xaml`: os textos `ProjectionPreviewText`, suas duas visualizações vinculadas e `BiblePreviewVerseText` passaram de `Brush_FFFFFF` para `Brush_F2F6F8`, recurso dinâmico que permanece claro no tema escuro e assume azul-marinho no tema claro.
-- Nenhuma lógica de sincronização, reprodução ou projeção foi modificada.
-- Estado: commit enviado à branch `redesign/brand-visual-layer`; falta Windows Build e validação visual do modo claro/escuro. O usuário ainda não confirmou o resultado.
-- Próxima ação: executar Windows Build e verificar a legibilidade da prévia ao vivo e da prévia bíblica nos dois temas.
-
-
-### Correção específica da prévia na aba Cadastrar Letras — 25/11/2026
-- Usuário confirmou que a prévia da aba Ao vivo passou a exibir as letras corretamente, mas a prévia da aba Cadastrar Letras continuava com texto branco sobre fundo branco no modo claro.
-- Causa identificada no XAML: o TextBlock de prévia da aba Cadastrar Letras tinha `Foreground="{DynamicResource Brush_FFFFFF}"` fixo, ao contrário do recurso dinâmico corrigido na aba Ao vivo.
-- Commit `eaf17f0bf612053e0cb6e80ab694a2b44a7cd87b` em `src/Lyravoxen.Desktop/MainWindow.xaml`: o texto vinculado a `ProjectionPreviewText` dentro da prévia de Cadastrar Letras agora usa `Brush_F2F6F8`, que se adapta ao tema (azul-marinho no claro e claro no escuro).
-- Nenhuma função, editor, sincronização ou projeção foi alterada.
-- Estado: alteração enviada à branch `redesign/brand-visual-layer`; falta compilar e conferir a tela Cadastrar Letras nos dois temas.
-- Próxima ação: executar Windows Build e validar a prévia na aba Cadastrar Letras.
-
-
-### Consolidação funcional solicitada — 26/11/2026 (em andamento)
-- Usuário autorizou avançar sem interromper para testes manuais; os testes de uso real serão feitos por ele após receber o conjunto consolidado.
-- Base de trabalho mantida exclusivamente na branch `redesign/brand-visual-layer`; nenhuma outra branch foi alterada.
-- Pedidos confirmados: controle remoto com ordem telão → controles → ouvir áudio do PC → link YouTube → próxima música → pedidos em espera → pesquisa/lista da biblioteca; painel de pedidos e painel de biblioteca recolhíveis; gestão de remetentes/IP para pedidos locais e internet; remover som/alerta ao confirmar letra e recolher prévia; corrigir avanço automático; Esc limpa projeção sem fechar o app; modo offline com arquivos autorizados e retenção configurável de 5/7/14/30 dias.
-- Inspeção do código revelou que o Worker Cloudflare atual guarda apenas texto e data do pedido, sem IP do remetente. O runtime Cloudflare disponibiliza metadados da conexão ao Worker; para permitir bloqueio na internet será necessário registrar IP no Worker, criar endpoints autenticados de consulta/gestão de bloqueios e propagar o identificador/IP ao desktop. Ainda não implementado.
-- Alterações de código preparadas nesta etapa (ainda não commitadas): reorganização da página remota com pedidos antes da biblioteca e ambos recolhíveis; confirmação de letra sem MessageBox/som e recolhimento da prévia após sucesso; Esc limpa a projeção local/Holyrics sem encerrar reprodução nem app; evento MediaEnded de áudio offline passa a acionar a mesma lógica de avanço automático do YouTube.
-- A atualização dos testes de página remota também foi preparada para validar a nova ordem e os dois painéis recolhíveis.
-- Reconhecimento bíblico por microfone permanece fora do escopo, conforme decisão anterior do usuário; não foi reintroduzido.
-- Ainda não há commit, build, teste automatizado executado ou pacote de instalação para esta consolidação. Próxima ação: concluir bloqueio de remetentes e offline, integrar demais correções, executar verificações/build e então entregar uma única versão para teste manual.
-
-
-### Continuação da implementação — 26/11/2026
-- Commit parcial anterior: `40c9d0fbd8351847c0cd3f97f325275d58a4eccd` na branch `redesign/brand-visual-layer` (layout remoto, recolhimento de painéis, confirmação sem alerta, tecla Esc e avanço automático de áudio local).
-- Offline: a biblioteca já importava MP3/WAV para a pasta local do aplicativo. Foi ampliada para solicitar validade de 5, 7, 14 ou 30 dias, gravar `OfflineExpiresAt`, excluir somente o arquivo local vencido e manter o registro/letra na biblioteca. Ao selecionar um item vencido, o app informa que a cópia não está disponível em vez de tentar abrir uma URL vazia. O vínculo automático de arquivo offline importado com um pedido de YouTube ainda precisa ser concluído; nesta fase, a importação local não baixa áudio de YouTube.
-- Bloqueio de remetentes: o Worker Cloudflare está sendo ampliado para capturar o cabeçalho `CF-Connecting-IP`, guardar o IP junto ao pedido, expor endpoint autenticado `/bloqueios` para listar/bloquear/desbloquear, e recusar envios de IPs bloqueados. O desktop propaga o IP do Worker e mantém lista local nomeada em `%LOCALAPPDATA%/Lyravoxen/pedidos-bloqueados.json`; o servidor HTTP local também consulta essa lista antes de aceitar pedidos. A sincronização e os testes automatizados ainda não foram executados.
-- Cuidado técnico: endereços IP públicos podem mudar ou ser compartilhados por várias pessoas (NAT/operadora); o bloqueio por IP é uma barreira operacional, não uma identificação pessoal infalível. MAC address não é disponibilizado ao serviço web remoto.
-- Próximas ações: validar que a nova API Worker foi integrada no código gerado, adicionar testes de bloqueio por IP, conferir a associação entre arquivo offline e música pedida, executar lint/testes/build e corrigir erros antes da entrega consolidada.
-
-
-### Ajuste de robustez — 26/11/2026
-- Refinada a tecla Esc para fechar a janela de projeção própria (não apenas limpar o texto), atualizar o botão para “Abrir projeção própria” e enviar o fechamento ao Holyrics. A música continua tocando e o Lyravoxen permanece aberto.
-- Ajustado o fim de áudio offline para zerar o estado antigo do player YouTube antes de chamar o avanço automático, evitando que um estado de reprodução anterior impeça a troca.
-- Commit da consolidação anterior: `42efc9a44cad121b34142499ceaa8cd8b7c31605`. Ainda falta confirmar o workflow dessa revisão e executar os testes de integração da página/Worker.
-
-
-### Correção de compilação da gestão de bloqueios — 26/11/2026
-- Windows Build #662 (commit `42efc9a`) falhou com um único erro bloqueante: `MainWindow.Requests.cs(12,49) CS0103: Path não existe no contexto atual`.
-- Causa: o novo caminho do arquivo local de IPs bloqueados usava `Path`/ `Environment` sem importar `System.IO`; corrigido adicionando `using System.IO;` ao arquivo. Os demais itens no log eram avisos preexistentes/não bloqueantes.
-- Commit da correção: pendente de envio e novo Windows Build.
-
-
-### Associação de pedidos a cópias offline — 26/11/2026
-- Ampliado o fluxo de pedidos: ao preparar uma música recebida, o Lyravoxen procura uma cópia offline válida na biblioteca pelo nome exato normalizado da música (campo do pedido comparado ao título/intérprete da faixa importada). Se encontrar arquivo local existente e dentro da validade, prepara essa cópia como próxima sem depender da internet; a reprodução só começa quando o operador aciona “Tocar próxima”.
-- Se não houver correspondência exata válida, o fluxo original do YouTube permanece intacto. A prévia antiga de letra da próxima é recolhida ao preparar uma faixa offline.
-- A preparação offline em memória ainda não é persistida para retomada após fechar o aplicativo e ainda não é exposta no JSON do controle remoto; a preparação e reprodução offline foram implementadas no fluxo da janela Pedidos do Windows. Esses pontos devem ser avaliados antes da entrega final.
-- Build Windows #664 (commit `5bf96d2`) avançou com compilação e teste de linha do tempo concluídos com sucesso; etapa de instalador ainda estava em execução no momento do registro. O erro CS0103 de `Path` foi corrigido com `using System.IO;`.
-
-
-### Teste automatizado do Worker integrado ao workflow — 26/11/2026
-- O workflow Windows foi ampliado com um job Ubuntu independente que extrai o Worker do código C# e executa `tests/js/worker.test.mjs`, incluindo os cenários de captura do IP público, bloqueio, listagem e desbloqueio. O build Windows agora depende da aprovação desse teste, evitando gerar instalador quando o Worker não passar.
-- A associação de pedidos a arquivos offline usa correspondência exata normalizada do nome informado no pedido; não faz aproximação por semelhança para evitar tocar a faixa errada.
-
-
-### Testes da página remota adicionados — 26/11/2026
-- O teste de interface mobile foi ajustado para respeitar os painéis recolhidos: verifica que pedidos e biblioteca iniciam fechados, expande cada painel antes de interagir e valida que ambos permanecem expansíveis.
-- O workflow Ubuntu foi ampliado para instalar Playwright/Chromium e executar `phone.test.mjs`, além dos 37 testes do Worker. Assim a ordenação, os painéis recolhíveis e os fluxos da interface móvel são verificados automaticamente antes do build Windows.
-
-
-### Correção detectada pelo teste da página móvel — 26/11/2026
-- O teste Playwright identificou que a primeira reorganização da aba Ao Vivo havia deixado de fora o painel auxiliar oculto `pastepanel`, usado pelo botão “Criar letra”. A causa foi reconstruir a área apenas com os cartões visíveis e não preservar esse painel.
-- Correção: reinserido o painel oculto original antes dos painéis recolhíveis, preservando seu HTML e identificadores. O teste móvel permanece habilitado para validar os fluxos completos, não apenas a ordem visual.
-
-
-### Ajuste de sincronização do teste mobile — 26/11/2026
-- Após preservar `pastepanel`, o teste Playwright passou pelos fluxos de pedido, biblioteca e controles (111 verificações OK), mas uma verificação inicial do status após digitar o PIN falhou por condição de corrida: o teste verificava o texto antes da resposta assíncrona de estado.
-- Ajuste apenas no teste: aguardar explicitamente o status “Bíblia” antes da asserção. A falha não indicou regressão de funcionalidade da aplicação; o teste deve ser repetido para confirmar.
-
-
-### Instruções de atualização do Worker público — 26/11/2026
-- O arquivo `LEIA-ME-nuvem.txt` gerado pelo app agora inclui uma seção específica para instalações existentes: no Lyravoxen, gerar novo `worker.js`, substituir o código no Worker Cloudflare já criado e fazer Deploy, preservando o namespace KV `PEDIDOS` e o secret `ADMIN_TOKEN`. Essa atualização é necessária para que o bloqueio de IP público seja aplicado no serviço remoto sem apagar a fila já armazenada.
-- Teste mobile corrigido para aguardar estado inicial após PIN; revisão Playwright em andamento para validar 112 verificações.
-
-
-### Entrega consolidada para teste manual — 26/11/2026
-- Branch final de trabalho: `redesign/brand-visual-layer`.
-- Commit final: `50617adff3c2558dc8918e7e8a4800633ae1ed0a`.
-- Workflow Windows #670 concluído com sucesso: teste do Worker Cloudflare aprovado (37 OK, 0 falhas); teste Playwright da página móvel aprovado (112 OK, 0 falhas); build/publish Windows concluído; teste de linha do tempo concluído; ZIP portátil e instalador Windows x64 gerados e publicados como artefatos do GitHub Actions.
-- Artefatos run ID `45834348800`: `Lyravoxen-Windows-x64` (id `15124971540`), `Lyravoxen-Installer-Windows-x64` (id `15124856317`), `Lyravoxen-Windows-x64-portable` (id `15124392164`). Validade indicada pelo GitHub: até 24/02/2027.
-- Funcionalidades implementadas nesta rodada: reordenação da página remota, pedidos e biblioteca recolhíveis; manter painel de colar letra; remover janela/alerta de confirmação e recolher prévia após sucesso; Esc fecha/limpa projeção própria e envia fechamento ao Holyrics sem encerrar o app ou a reprodução; avanço automático após áudio local; bloqueio local e Cloudflare por IP com identificação por nome; cópias offline autorizadas MP3/WAV com validade 5/7/14/30 dias, remoção automática do arquivo vencido mantendo metadados/letra, e associação por correspondência exata normalizada do nome do pedido à cópia offline válida.
-- A atualização do Worker Cloudflare está documentada no `LEIA-ME-nuvem.txt` gerado pelo app: instalações existentes precisam substituir o código do Worker existente e fazer Deploy, preservando KV `PEDIDOS` e secret `ADMIN_TOKEN`, para que o bloqueio público por IP funcione. Sem esse passo, o bloqueio local continua funcionando, mas o Worker antigo não conhece a lista de IPs bloqueados.
-- Associação offline: o arquivo precisa ser importado legalmente na biblioteca e seu nome/título deve corresponder exatamente ao nome da música informado no pedido após normalização; se não houver correspondência, mantém-se o fluxo original do YouTube. A cópia offline preparada como próxima é reproduzida ao acionar “Tocar próxima”; a preparação offline ainda não é persistida ao reiniciar o aplicativo nem aparece como próxima no controle remoto.
-- Limitações e pendências para a etapa seguinte: validar manualmente o comportamento em Windows real, inclusive teclado Esc, Holyrics, áudio local/avanço automático, pedido local e pela internet, bloqueio após atualizar o Worker, importação/expiração e correspondência offline; avaliar persistência e exibição remota da próxima faixa offline. O reconhecimento bíblico por microfone permanece excluído, conforme decisão do usuário.
-- Nenhum teste físico/manual foi realizado nesta sessão; os testes automatizados/build estão aprovados. Próxima etapa: usuário baixa o instalador ou pacote portátil e executa a rodada manual, devolvendo resultados/prints para correções.
-
-
-### Proteção do navegador interno — 26/11/2026
-- Solicitação do usuário: reforçar a proteção do navegador da aba Próxima música, em especial contra anúncios e rastreadores, mantendo WebView2, abas e navegação internas, sem Brave instalado, extensões externas ou custos.
-- Implementação enviada à branch isolada `redesign/brand-visual-layer`. Commit da correção de compilação e versão validada: `880f267e062d6baf8039dce5ff47956444bab39d`.
-- Novo serviço `src/Lyravoxen.Desktop/Services/BrowserAdBlocker.cs`: filtragem de solicitações por domínio com regras internas e lista pública unificada StevenBlack Hosts; lista baixada/cacheada em `%LOCALAPPDATA%/Lyravoxen/browser-hosts.txt`; preferências e exceções por site em `browser-protection.json`. A atualização da lista ocorre em segundo plano, sem bloquear a abertura inicial do navegador.
-- Todas as instâncias WebView2 da aba Próxima música recebem o filtro antes da navegação, inclusive solicitações de documentos/iframes e workers através de `CoreWebView2WebResourceRequestSourceKinds.All`. A interface recebeu controles para ativar/desativar a proteção e permitir o domínio da aba atual.
-- Proteção intencionalmente preserva domínios essenciais do YouTube e seus CDNs de vídeo. Não há promessa de bloquear anúncios servidos pelo próprio domínio do YouTube ou anúncios inseridos no fluxo de vídeo; o filtro é por domínio e não substitui o Brave Shields nem listas cosméticas completas.
-- Primeiro ciclo de CI identificou ausência de `using System.IO;` no novo serviço; corrigido antes da validação final.
-- Workflow Windows #45836887297 (run ID `45836887297`) concluído com sucesso no commit `880f267e062d6baf8039dce5ff47956444bab39d`: testes do Worker (37 OK, 0 falhas), Playwright mobile (112 OK, 0 falhas), compilação/publicação Windows, teste de linha do tempo, ZIP portátil e instalador x64 gerados.
-- Artefatos desse workflow: `Lyravoxen-Windows-x64` (id `15126766492`), `Lyravoxen-Windows-x64-portable` (id `15126741379`), `Lyravoxen-Installer-Windows-x64` (id `15125498118`); expiração indicada pelo GitHub: 24/02/2027.
-- Limitação de validação: os testes automatizados existentes não simulam a navegação real do WebView2 nem medem bloqueio de anúncios no YouTube. Ainda não houve teste manual de reprodução, pesquisa, letras e consumo de memória/processador no PC do usuário. Portanto, a compilação e os testes de regressão do app passaram, mas a eficácia real contra anúncios deve ser validada no uso.
-- Próxima ação: disponibilizar o instalador/ZIP para teste manual; verificar YouTube (pesquisa, reprodução, pre-roll/mid-roll), Google, Cifra Club, Letras.mus.br, exceção por domínio, alternância da proteção, múltiplas abas e estabilidade/performance. Corrigir qualquer quebra antes de considerar o bloqueador plenamente validado.
-
-### Destaque do botão Limpar telão no controle remoto — 26/11/2026
-- Usuário esclareceu que o botão vermelho é o botão de limpar/encerrar a projeção na aba Ao vivo do controle remoto pelo celular, não na janela principal do Windows.
-- No HTML servido por `Services/RemoteControlServer.cs`, o botão “🧹 Limpar telão” já chamava a ação existente `clearlive`, distinta de “⏹ Encerrar” (que encerra a música).
-- Ajuste visual aplicado: adicionada a classe CSS `warn` ao botão “Limpar telão”, usando o estilo vermelho já existente. A ação, confirmação e retorno “Voltar ao automático” foram preservados.
-- Commit: `fa87d1738121a42cb52d63077265e7aeebbaa30c`.
-- Próxima ação: confirmar Windows Build após o push. Não iniciar testes funcionais até o layout ser aprovado; na conferência visual do celular, verificar que “Limpar telão” está vermelho e “Encerrar” continua sendo uma ação separada.
-
-### Build após o destaque vermelho do botão Limpar telão — 26/11/2026
-- Commit de código: `fa87d1738121a42cb52d63077265e7aeebbaa30c`; atualização de documentação: `4c9adcc27b5aa33783a975697154f7e8a6f5fc6b`.
-- Windows Build #685 / run ID `45850726104` concluído com sucesso na branch `redesign/brand-visual-layer`, commit final `4c9adcc27b5aa33783a975697154f7e8a6f5fc6b`.
-- Job `cloud-worker-tests`: 37 testes do Worker aprovados e teste Playwright do controle remoto aprovado (112 verificações, 0 falhas).
-- Job `build`: geração do ícone e splash compacta, restore, compilação Windows, teste da linha do tempo, pacote ZIP portátil e instalador Inno Setup concluídos com sucesso.
-- Artefatos (válidos até 24/02/2027):
-  - `Lyravoxen-Windows-x64` — ID `15133402352`, SHA-256 `cd05ecc28fdb51d4e34f5a68c413c72fd9e2a69b0775169e1c17e30b7fdd427f`.
-  - `Lyravoxen-Windows-x64-portable` — ID `15133357515`, SHA-256 `e4dc53b2c3b131ae8de9eae9529111d0724077b441666b257710f2df1adc1eb4`.
-  - `Lyravoxen-Installer-Windows-x64` — ID `15132703638`, SHA-256 `9075545c5e49747900f57ae7ac1940c032197560e2969ca83dbfc39934b3d71c`.
-- O ajuste do botão vermelho está incluído no build aprovado. A branch permanece separada; não houve merge para `main`.
-- Importante: os testes Playwright validam a interface remota em navegador automatizado, não o aspecto real em todos os celulares. Nenhum teste manual do aplicativo Windows, do WebView2/YouTube, de áudio/Holyrics ou de dispositivos físicos foi realizado nesta rodada.
-- Próxima etapa: o usuário deve baixar o instalador ou o ZIP portátil e conferir o layout final, especialmente o botão vermelho “Limpar telão” na aba Ao vivo do celular. Só após aprovação visual começar a rodada manual funcional.
-
-### Conferência inicial do usuário — anúncios e início dos testes manuais — 26/11/2026
-- Usuário enviou duas capturas do navegador interno na aba “Próxima música”.
-- Evidência observada: anúncio patrocinado na lateral do YouTube e anúncio em vídeo (Amazon Prime) antes da música. A proteção de anúncios continua parcial; não considerar aprovada nem afirmar bloqueio completo.
-- Orientação dada: testar YouTube com internet ligada; observar se anúncios aparecem antes, durante ou na lateral e verificar reprodução/áudio.
-- Teste de áudio offline: em “Cadastrar Letras” > guia interna “Biblioteca”, criar ou selecionar uma pasta, clicar “Importar áudio MP3/WAV para uso offline”, escolher arquivo próprio/autorizado, definir validade (5, 7, 14 ou 30 dias), importar. Selecionar a faixa na lista “Músicas da coleção” para iniciar reprodução.
-- Em seguida desligar a internet e selecionar novamente a faixa na Biblioteca. A reprodução deve continuar normalmente. Seleção de faixa offline chama PlayLocalAudio diretamente.
-- Não é necessário preparar a próxima música para esse teste inicial. O teste de reprodução offline pela Biblioteca é distinto do teste de “Preparar próxima”.
-- Estado dos testes manuais: ainda não informado pelo usuário; aguardando resultado de YouTube online e áudio local sem internet.
-
-### Resultado do usuário — teste de reprodução e limpeza automática — 26/11/2026
-- Usuário enviou captura da aba “Ao vivo” com vídeo do YouTube “Imagine - Cassiane” em 4:51/4:52, indicando reprodução online quase até o fim.
-- Resultado relatado: ao terminar o hino, a letra não sai sozinha; usuário precisa clicar em “Sair da projeção”. Registrar como falha confirmada da limpeza automática no uso real, apesar de EndPlayback já chamar PublishProjectionOnly("") e fechar apresentação rápida do Holyrics no código. Investigar origem do evento de término do WebView2/YouTube e se a limpeza precisa fechar/limpar explicitamente a projeção ativa. Não alterar sem análise e teste.
-- Captura também mostra status: “Falha ao enviar a letra ao Holyrics: No quick presentation available”. Registrar como problema separado de integração Holyrics; não confundir com o defeito de limpeza automática.
-- Botão vermelho do controle remoto: usuário confirmou “ficou vermelho ok” — ajuste visual aprovado.
-- O usuário pediu um checklist contínuo por etapa, com estados feito/correto/pendente.
-- Estado manual:
-  - Reprodução YouTube online: reprodução observada até 4:51/4:52; considerar parcialmente verificada, falta confirmar som e fluxo completo.
-  - Limpeza automática da letra ao terminar: FALHOU no teste real.
-  - Botão vermelho Limpar telão no controle: visualmente aprovado pelo usuário.
-  - Áudio offline MP3/WAV: ainda não testado; usuário pediu tutorial.
-- Tutorial fornecido: na aba Ao vivo, selecionar guia interna “Biblioteca”; criar/selecionar pasta; “Importar áudio MP3/WAV para uso offline”; escolher arquivo de áudio próprio/autorizado; definir 5/7/14/30 dias; aguardar importação; clicar na faixa da lista para tocar; desligar internet e selecionar novamente a faixa para validar offline. Não usar “Preparar próxima” para este teste.
-- Próxima ação técnica: investigar correção de limpeza automática ao término e integração Holyrics “No quick presentation available”. Próxima ação do usuário: executar o tutorial de importação/reprodução offline e reportar resultado; manter checklist atualizado.
-
-### Nova proposta do usuário — biblioteca automática de segurança offline — 26/11/2026
-**Solicitação/ideia do usuário (ainda em fase de definição; não implementada nem aprovada como especificação final):**
-- Manter a importação manual de áudio MP3/WAV externo. Ela atende casos em que alguém entrega um arquivo que não está no YouTube.
-- Adicionar uma biblioteca/cache automático: quando uma música for reproduzida, o Lyravoxen deve tentar guardar uma cópia de áudio local, junto com os dados/letra associados, com prazo de validade configurável.
-- Se a conexão cair, permitir reproduzir a cópia local sem internet.
-- Para pedidos, quando chegar uma música com um arquivo de áudio disponível/anexado, baixar/copiar automaticamente para a área local de segurança, sem exigir ação manual, com prazo de retenção configurável.
-- Ao vencer o prazo, excluir automaticamente o arquivo de áudio, preservando o registro/dados do pedido e da música conforme definido.
-- Objetivo: redundância para cultos/eventos sem internet; evitar que uma música solicitada fique indisponível por queda de conexão.
-**Distinção importante:** importação manual existente ≠ cache automático de músicas reproduzidas ≠ download automático de anexos de áudio dos pedidos.
-**Auditoria preliminar do código atual na branch `redesign/brand-visual-layer`:**
-- A importação manual MP3/WAV existe em `MainWindow.xaml.cs`, dentro da Biblioteca; copia o arquivo para `%LOCALAPPDATA%\\Lyravoxen\\Media`, registra validade e cria LibraryVideo offline.
-- Selecionar uma faixa offline na Biblioteca chama `PlayLocalAudio(video)`.
-- Pedidos atuais são essencialmente texto com links/metadados. `CloudRequestClient.FetchAsync` busca `id`, `text` e `ip`; `CloudTickAsync` importa texto usando `SongRequestStore.MessagesToJson` e `Parse`. O formulário web atual aceita nome/link e envia texto JSON. Não foi encontrado fluxo atual de upload/armazenamento binário de anexos de áudio nos pedidos.
-- Música do YouTube é atualmente reproduzida dentro do WebView2; o código examinado não demonstra mecanismo de obtenção/armazenamento de arquivo de áudio do stream. Portanto, cache automático de qualquer música do YouTube não pode ser prometido sem investigar fontes, permissões, direitos e viabilidade técnica. Uma alternativa segura é cache de arquivos fornecidos pelo usuário/solicitante ou URLs diretas de áudio autorizadas.
-- Não confundir cache de reprodução com download irrestrito de áudio do YouTube.
-**Pontos a definir antes de implementar:**
-1. O que exatamente significa “música reproduzida”: qualquer vídeo iniciado, ou só faixas reconhecidas/cadastradas?
-2. Para pedidos, o solicitante poderá anexar MP3/WAV no formulário/link? Como tratar pedidos recebidos pelo WhatsApp/Cloudflare, que hoje só carregam texto/link?
-3. Prazo de retenção: uma configuração global (ex.: 1, 3, 7, 15, 30 dias) ou prazos separados para cache de reprodução e anexos de pedidos?
-4. Limite de armazenamento e limpeza automática quando o disco ficar cheio.
-5. Comportamento quando há cópia local válida: oferecer “Reproduzir offline” ou preferir automaticamente a cópia local quando a internet falhar?
-**Estado:** ideia compreendida e registrada como proposta pendente. Nenhum código foi alterado para essa funcionalidade. Preservar a importação manual existente.
-
-### Confirmação de escopo — biblioteca existente e cache automático de segurança — 26/11/2026
-- Usuário confirmou que já existe uma Biblioteca no Lyravoxen; não criar outra biblioteca/aba separada.
-- Requisito de UI: novos controles e configurações devem usar botões minimalistas/compactos, ocupar pouco espaço e não reduzir nem redimensionar a área/tela de reprodução da música. Preservar o player na dimensão atual observada na captura do usuário.
-- Importação manual MP3/WAV permanece como recurso para áudio externo enviado por alguém, inclusive música que não esteja no YouTube.
-- Nova função desejada: cache automático de segurança integrado à Biblioteca atual. Quando o operador inserir/receber um link de música nos Pedidos, verificar se já há cópia local válida. Se não houver, tentar obter automaticamente uma cópia de áudio, desde que a fonte disponibilize download autorizado. Registrar validade configurável; permitir reprodução offline; expirar e remover o arquivo automaticamente sem apagar metadados/letra.
-- Objetivo principal: se a internet cair durante evento/culto, o operador já terá um áudio local pronto para tocar.
-- Para pedidos, a solicitação do usuário é que a verificação/download aconteça automaticamente ao chegar o pedido, e não apenas quando clicar “Preparar como próxima”.
-- Auditoria de 26/11: formulário de pedido atual recebe nome e link; CloudRequestClient/CloudWorker armazenam texto e IP, não mídia binária. SongRequest não possui campo de caminho local/arquivo anexado. Necessário desenhar upload de áudio para pedidos e armazenamento local com validação.
-- Limite técnico/legal: link do YouTube não garante acesso a arquivo de áudio baixável. Não implementar extração/baixar áudio do YouTube sem autorização/permissão da fonte. A automação poderá baixar anexos MP3/WAV ou links diretos de áudio que autorizem download; para links YouTube, verificar existência de cópia local e indicar que é necessário fornecer um arquivo autorizado se não houver cópia.
-- Implementação ainda não iniciada nesta etapa; não declarar recurso funcional até haver código, testes e build. Próximo desenho técnico: cache/serviço único dentro da Biblioteca atual; ingestão automática de arquivos dos pedidos; deduplicação por hash; validade e limpeza automática; UI compacta; player e layout principal inalterados.
-
-### Ajuste de navegação e rolagem — confirmação do usuário — 26/11/2026
-- Usuário reforçou preferência global: não quer rolagem vertical para encontrar botões/opções dentro das telas do aplicativo. Exemplos explícitos: “Cadastrar Letras” e “Próxima música”, onde hoje é necessário rolar para alcançar outros comandos.
-- Diretriz de UI: reorganizar com botões minimalistas/compactos, grupos de comandos, melhor distribuição horizontal e hierarquia visual, preservando a área/tamanho do player. Não simplesmente reduzir fonte a ponto de prejudicar leitura.
-- Nova decisão aprovada: pode ser criada uma nova aba principal dedicada à Biblioteca Offline, posicionada imediatamente depois da aba Bíblia e antes da aba Ajuda, caso a complexidade da gestão offline exija espaço próprio.
-- A nova aba não substitui a Biblioteca existente nem a importação manual. Deve integrar-se à biblioteca/dados atuais e servir à segurança offline: fila de downloads autorizados, arquivos recebidos nos pedidos, status, validade, espaço usado, remoção automática e ações essenciais.
-- Requisitos mantidos: botões minimalistas; não reduzir/redimensionar o player; preservar o layout principal de reprodução; não introduzir rolagem vertical para acessar comandos. Para grandes listas, preferir busca, filtros, paginação ou painéis de altura fixa sem barra de rolagem visível, mantendo acesso aos itens.
-- Auditoria XAML preliminar: foram encontrados ScrollViewer explícitos na área de sincronização (linha ~234), comandos da letra (~273), ferramentas de cadastro (~408) e template de ComboBox (scroll interno da lista suspensa). Há ainda conteúdo de listas que naturalmente rola. Rever cuidadosamente cada tela e distinguir rolagem de comandos de navegação de conteúdo textual/listas. O usuário pede que nada exija rolagem para encontrar botões; solução deve preservar acessibilidade/legibilidade.
-- Estado: decisão registrada, nenhuma alteração visual/código aplicada nesta etapa. Próxima etapa de implementação: plano de compactação por aba, criar aba Biblioteca Offline entre Bíblia e Ajuda se necessária, depois implementar o fluxo automático de arquivos de pedidos e cache offline permitido, sem alterar o tamanho do player.
-
-### Decisão de arquitetura da Biblioteca Offline — mover Histórico e Biblioteca para fora de Ao Vivo — 26/11/2026
-- Solicitação explícita do usuário: se houver uma área própria de Biblioteca Offline, não faz sentido manter as guias “Histórico de vídeos” e “Biblioteca” dentro da aba “Ao vivo”. Remover essas duas guias da área Ao vivo e transferi-las para a nova área dedicada.
-- Nova aba principal “Biblioteca Offline” ficará depois de “Bíblia” e antes de “Ajuda”.
-- A nova aba deve reunir:
-  - Histórico de vídeos (preservar busca, lista, detalhes e ações existentes).
-  - Biblioteca atual (preservar pastas, músicas, importação manual MP3/WAV e reprodução local).
-  - Novas ferramentas compactas de segurança offline (arquivos de pedidos, cache autorizado, prazo de retenção, status e limpeza).
-- Não duplicar dados nem criar uma segunda biblioteca física. Mover a interface e integrar recursos à mesma estrutura de biblioteca já existente.
-- Na aba Ao Vivo, manter foco exclusivo em reprodução, sincronização, projeção e controles necessários ao evento. O player mantém a dimensão atual.
-- Diretriz geral permanece: botões minimalistas/compactos; eliminar rolagem vertical usada apenas para localizar botões/opções. Conteúdo longo (letras/listas) pode exigir navegação própria; evitar esconder dados ou prejudicar acessibilidade.
-- Não iniciar testes funcionais antes de concluir a reorganização visual e o fluxo da Biblioteca Offline. Ao final da implementação, pausar para o usuário testar e fornecer checklist de verificação.
-- Estado desta decisão: aprovada pelo usuário. Código ainda não alterado nesta etapa; próxima etapa de implementação na branch `redesign/brand-visual-layer`.
-
-### Opção de download antecipado por pedido — computador e controle remoto — 26/11/2026
-- Solicitação explícita do usuário: em cada item da aba Pedidos, disponibilizar ação para baixar/preparar previamente a música para uso offline, acionável tanto no aplicativo Windows quanto pelo controle remoto no celular.
-- Objetivo: antes do evento, com internet disponível, baixar o arquivo de áudio para que uma falha de conexão durante o evento não impeça a reprodução.
-- A ação deve verificar primeiro se já existe cópia local válida; se existir, não duplicar. Se houver arquivo/anexo MP3/WAV ou URL direta de áudio com download autorizado, baixar para a Biblioteca Offline, respeitar validade configurada e mostrar estado (baixando, disponível offline, falha/indisponível).
-- A ação no celular deve chamar o mesmo fluxo seguro do computador, não implementar download independente no telefone. O download é executado pelo PC anfitrião, onde ficará o arquivo local que será reproduzido.
-- Para pedidos com apenas URL do YouTube, não prometer download/extração de áudio; informar que falta arquivo ou fonte com download permitido. O link do YouTube permanece associado ao pedido.
-- Integrar com a nova aba Biblioteca Offline e com a biblioteca física já existente; sem duplicar conteúdo.
-- UI: botão/ícone compacto no cartão do pedido, tanto na janela Pedidos do PC quanto na aba Pedidos do controle remoto. Não aumentar a área do player.
-- Estado: requisito aprovado para implementação; ainda não implementado nem testado. Incluir no checklist da rodada de desenvolvimento.
-
-
-### Decisão aprovada — automação máxima da Biblioteca Offline e preservação de versões exatas — 26/11/2026
-- Usuário escolheu explicitamente a Opção 3: automação máxima dentro das fontes permitidas.
-- Requisito adicional explícito: preservar as versões exatas dos hinos, inclusive gravações em tons abaixo (ex.: 1 tom, 1,5 tom, 2 tons ou 3 tons abaixo), playbacks e outras variantes.
-- Identidade de uma faixa offline não poderá ser determinada apenas pelo título/nome do hino. A associação deve priorizar o identificador exato do vídeo (por exemplo, ID do YouTube) e/ou identificador/hash do arquivo de áudio, mantendo metadados da versão/tonalidade quando disponíveis.
-- Não substituir automaticamente uma gravação por outra de mesmo título, nem considerar que versões em tonalidades diferentes são equivalentes.
-- Para links do YouTube, preservar o link e o ID exatos para reprodução online. Não extrair nem contornar restrições de download da plataforma.
-- Para contingência offline, automatizar a obtenção/ingestão somente de arquivos anexados, arquivos locais fornecidos pelo usuário/solicitante ou URLs diretas de áudio cujo download seja autorizado. Se o pedido tiver apenas link do YouTube e não houver arquivo correspondente autorizado, mostrar claramente “Offline não preparado/arquivo necessário”; manter a referência exata do vídeo.
-- A verificação automática dos pedidos deve procurar correspondência exata da versão, evitar duplicatas e registrar estado de preparação, validade e disponibilidade offline. A preparação poderá ser acionada pelo Windows ou controle remoto, sendo o PC anfitrião responsável pelo armazenamento.
-- A importação manual MP3/WAV continua disponível como alternativa complementar, sem ser removida.
-- Esta decisão aprova a direção de arquitetura e os requisitos, não significa que o recurso já esteja implementado, compilado ou testado.
-- Próxima etapa técnica: desenhar e implementar o modelo de identidade/versionamento de faixas e o fluxo de ingestão autorizada, integrados à Biblioteca existente e à nova área “Biblioteca Offline”, sem reduzir o player e sem reintroduzir rolagem para localizar comandos.
-
-
-### Checklist consolidado para rodada de ajustes de hoje — 26/11/2026
-**Pedido do usuário:** preparar compilação para testes e recuperar também problemas antigos que ficaram pendentes. Este checklist distingue estado conhecido de itens que precisam ser revalidados. A compilação atual não deve ser apresentada como implementação da Biblioteca Offline, pois essa funcionalidade ainda não foi codificada.
-
-#### A. Falhas confirmadas em teste real / prioridade alta
-- [ ] **Limpeza automática da projeção ao fim do hino:** teste real em 26/11 mostrou que a letra permanece no telão após o vídeo terminar; usuário precisa clicar “Sair da projeção”. Corrigir o evento de término do WebView2/YouTube e validar também a limpeza no destino de projeção ativo.
-- [ ] **Integração Holyrics — No quick presentation available:** erro apareceu na captura real. Investigar separadamente da limpeza automática; verificar criação/seleção de apresentação rápida e envio da letra.
-- [ ] **Anúncios no YouTube:** capturas mostraram anúncio lateral patrocinado e anúncio em vídeo antes da música. Bloqueio atual é parcial. Melhorar somente dentro das possibilidades técnicas permitidas, sem prometer remoção de anúncios servidos pelo próprio YouTube.
-- [ ] **Áudio offline MP3/WAV:** usuário ainda não informou o resultado do teste orientado (importar, tocar e repetir sem internet). Executar/registrar esse teste.
-
-#### B. Problemas e solicitações antigas a revalidar
-- [ ] **Projeção própria / saída:** usuário relatou que a projeção própria entrava sem atalho de saída e podia deixar o operador preso. Conferir estado atual e garantir uma saída claramente acessível, ou confirmar remoção dessa opção caso a decisão de escopo mais recente tenha prevalecido.
-- [ ] **Sincronização manual:** foi criada uma área/aba própria, mas o usuário relatou anteriormente que não conseguiu utilizá-la. Testar marcação/avanço manual durante a música e captura de letra não encontrada; não considerar concluída sem teste real.
-- [ ] **Sincronização e blocos de letra:** conferir quantidade de linhas configurada, substituição do bloco anterior pelo próximo e comportamento nos intervalos instrumentais (tela vazia quando não há letra).
-- [ ] **Próxima música:** revisar busca, preparação, confirmação da letra e botões anterior/próximo/projetar; manter comandos visíveis sem rolagem para encontrá-los.
-- [ ] **Copiar link atual:** houve pedidos antigos para restaurar o atalho na Próxima música e, depois, o usuário considerou desnecessário o botão geral Copiar link atual por já existir cópia na aba de música. Conferir a decisão mais recente: manter cópia contextual onde útil e não duplicar botão redundante.
-- [ ] **Metadados da música:** conferir ordem e compactação dos campos Autor, Composição, Intérprete e Título; pedido mais recente foi reduzir a altura/ocupação desses campos.
-- [ ] **Busca e captura de letras/hinos:** validar busca por título e cantor, identificação a partir do link e cadastro manual quando a letra não for encontrada. Fontes de referência anteriormente solicitadas incluem Cifra Club, Letras.mus.br e Harpa Cristã; não reintroduzir atalhos que o usuário pediu para retirar da aba Próxima música sem necessidade.
-- [ ] **Confirmação de letra:** revalidar o fluxo Sim/Não/Criar e associação da letra criada à gravação correta para reutilização.
-- [ ] **Projeção e atalhos Holyrics:** confirmar saída/limpeza sem depender de ESC ou de janela órfã; Ctrl+F9 foi relatado anteriormente como não funcional em um teste antigo, então revalidar somente se o atalho continuar no escopo.
-- [ ] **Prévia e legibilidade:** conferir tamanho/contraste da prévia, especialmente em modo claro, sem reduzir a área do player.
-- [ ] **Navegação sem rolagem:** revisar Cadastrar Letras e Próxima Música; botões e opções operacionais devem estar visíveis sem rolar. Conteúdo textual/listas pode ter navegação própria.
-- [ ] **Controle remoto no celular:** conferir pedidos, aba Ao vivo, botão vermelho Limpar telão (visual já aprovado), tema claro/escuro e comandos de preparação.
-- [ ] **Compatibilidade/desempenho:** conferir funcionamento em Windows 10/11 e máquinas Intel/Xeon mais antigas, sem exigir AVX2.
-
-#### C. Biblioteca Offline — aprovada, mas ainda não implementada
-- [ ] Mover as guias existentes Histórico de vídeos e Biblioteca para a nova aba principal Biblioteca Offline (depois de Bíblia e antes de Ajuda), sem duplicar dados.
-- [ ] Preservar importação manual MP3/WAV e reprodução local.
-- [ ] Implementar identidade exata de gravação/versão (ID do vídeo e/ou hash do arquivo; metadados de tonalidade quando disponíveis), sem casar apenas por título.
-- [ ] Preservar variantes exatas: original, tons abaixo, playbacks e outras gravações; nunca substituir silenciosamente uma versão por outra.
-- [ ] Preparação automática dos pedidos por arquivo/anexo ou URL direta de áudio com download autorizado; ação no Windows e no controle remoto, com armazenamento no PC anfitrião.
-- [ ] Para pedido contendo somente link do YouTube, preservar URL/ID exatos e informar que arquivo offline autorizado é necessário; não extrair nem contornar restrições.
-- [ ] Deduplicação, estado de download, validade configurável, gestão de espaço e limpeza automática sem apagar metadados/letras.
-- [ ] Não reduzir nem redimensionar o player.
-
-#### D. Estado da compilação / limite desta rodada
-- Último build funcional conhecido: Windows Build #685, run ID 45850726104, commit 4c9adcc27b5aa33783a975697154f7e8a6f5fc6b, concluído com sucesso em 26/11.
-- Desde o build #685, os commits 64baa00, 10533a3 e fb943b3 atualizaram somente MEMORIA_CONTINUA.md; não implementaram as mudanças funcionais da Biblioteca Offline nem corrigiram os problemas acima.
-- A branch redesign/brand-visual-layer tem workflow Windows configurado para executar em push. Uma nova compilação da HEAD atual valida que o código existente ainda compila, mas não transforma recursos documentados em funcionalidades.
-- **Próxima ação:** iniciar uma compilação de conferência da HEAD atual para gerar pacote de testes do código existente; em paralelo, manter o checklist acima como lista de correções. Depois da compilação, fornecer ao usuário o link do workflow/artefatos e orientar a rodada de verificação sem declarar bugs corrigidos antecipadamente.
-
-
-## 26/11/2026 — Biblioteca Offline aplicada sobre o redesign aprovado
-- Correção de continuidade: a implementação anterior na branch baseada em `main` foi rejeitada pelo usuário porque restaurou layout antigo. PR #11 foi fechada sem merge.
-- Branch de trabalho correta criada a partir de `redesign/brand-visual-layer`: `feature/offline-library-on-redesign`.
-- A interface visual original do redesign foi mantida. As subabas XAML existentes Histórico de vídeos e Biblioteca foram movidas, sem reconstruir seus controles, para uma nova aba principal Biblioteca Offline inserida após a área Bíblia.
-- A Ajuda contextual foi atualizada para apontar para Biblioteca Offline. O workflow Windows foi habilitado para a branch de trabalho.
-- Nenhuma lógica de player, sincronização, controle remoto, Holyrics ou tema foi intencionalmente alterada nesta etapa.
-- Estado: alterações enviadas; CI Windows e testes automatizados ainda precisam concluir. Não considerar a compilação aprovada até o workflow ficar verde.
-
-
-## 26/11/2026 — Requisitos detalhados confirmados pelo usuário para a próxima rodada
-
-### Solicitações do usuário (confirmadas nesta conversa)
-1. **Retenção programável da Biblioteca Offline:** o operador escolhe por quantos dias cada arquivo offline ficará armazenado. Presets explicitamente citados: 5, 7, 14 e 30 dias (o usuário quer escolher/programar o prazo). Ao vencer, excluir somente a cópia local de mídia; preservar cadastro, link/ID exato, letra, tempos, metadados, pasta e histórico. O prazo deve ser visível e editável, com data de expiração e estado.
-2. **Preparar offline diretamente nos Pedidos:** cada pedido recebido deve ter ação explícita “Baixar offline”/“Preparar offline”, para o operador preparar antes do evento. A ação deve usar o PC anfitrião como armazenamento e refletir estado/progresso. Evitar duplicatas e associar ao pedido a gravação/versão exata.
-3. **Fonte do arquivo offline:** preservar o link/ID exato do YouTube como referência. Não implementar extração de áudio do YouTube nem contornar restrições da plataforma. Quando só houver URL de vídeo sem arquivo offline autorizado, a ação deve explicar que precisa de MP3/WAV fornecido/importado ou URL direta de áudio cujo download seja autorizado. Quando houver arquivo autorizado, copiar/baixar para o armazenamento local e associar ao pedido.
-4. **Cadastrar letras — layout compacto:** reduzir botões, espaçamentos, altura e rótulos para estilo minimalista e reorganizar em grupos/grade, de modo que todos os comandos operacionais caibam sem rolagem no painel lateral. Não alterar a largura/proporção/área do editor “Letra completa” nem da prévia da projeção.
-5. **Próxima música — layout compacto:** reorganizar comandos em grupos/grade com botões menores e minimalistas; todos os controles operacionais devem ficar visíveis sem rolagem no painel esquerdo. Não reduzir o navegador/WebView2 nem sua área de visualização. As abas internas do navegador podem continuar com navegação própria.
-6. **Biblioteca — explicar e organizar ações:** manter “Adicionar vídeo atual a esta pasta”, “Importar áudio MP3/WAV para uso offline” e “Corrigir nomes de todas as músicas”, mas explicar na Ajuda o que cada uma faz, quando usar e o alcance. “Corrigir nomes de todas as músicas” é uma ação em lote que limpa/sugere separação de intérprete e título e remove sufixos como Playback/Legendado/tons abaixo; não executar automaticamente sem comando do usuário. Avaliar agrupamento/compactação visual dos botões na área da Biblioteca.
-7. **Ajuda/tutorial por atualização:** toda funcionalidade ou alteração relevante entregue deve atualizar a Ajuda do aplicativo com instrução de uso e um pequeno registro “Novidades desta versão”, com o que mudou, onde encontrar e como testar. Incluir verificação automatizada de cobertura da Ajuda antes de cada compilação.
-8. **Proteção no navegador da aba Próxima música:** usuário quer experiência semelhante a um navegador com proteção contra anúncios/rastreadores e controle para permitir exceções por site. O código atual usa bloqueio de domínios via WebView2 e lista hosts, mas exclui explicitamente domínios essenciais do YouTube (youtube.com, googlevideo.com, ytimg.com e APIs) para não quebrar o player. Isso não bloqueia anúncios servidos pelo próprio YouTube/mesma origem e não deve ser descrito como bloqueio total. Investigar e testar a proteção por tipo de recurso/domínio sem quebrar pesquisa, reprodução, login, abas e carregamento de letras; manter botão “Proteção” e “Permitir neste site”. Não prometer remoção de anúncios in-stream/first-party.
-9. **Processo de continuidade:** em cada comando/etapa, apresentar checklist separado em “a fazer”, “feito” e “testar”, indicando exatamente em qual aba, janela e controle o usuário deve testar. Atualizar `MEMORIA_CONTINUA.md` cronologicamente a cada mudança significativa e não declarar testes reais do usuário como concluídos sem confirmação.
-
-### Estado técnico observado na branch `feature/offline-library-on-redesign` (26/11/2026)
-- `LibraryVideo` já contém `IsOffline`, `LocalPath`, `Format` e `OfflineExpiresAt`; o modelo ainda não basta para garantir política completa por faixa/pedido, origem autorizada, hash/ID exato, estado de download e erro/progresso.
-- `SongRequest` contém Id, Group, Name, Url, ReceivedAt e SenderIp; ainda não possui estado offline, caminho local, validade ou associação ao ID/hash da gravação.
-- A janela Pedidos já oferece “Preparar como próxima”, “Abrir”, “Copiar link” e “Descartar”; não há ação Baixar offline.
-- `Cadastrar letras` ainda tem um `ScrollViewer` no painel lateral e botões verticais grandes. O editor `ManualLyricsBox` e a prévia ficam nas colunas centrais/direita; preservar suas proporções e área.
-- `Próxima música` ainda tem `ScrollViewer` em todo o painel esquerdo; botões de preparar, confirmar, verificar, proteção, navegação, fontes e abas ocupam coluna de 220 px. O navegador está na coluna direita; preservar sua área.
-- A Biblioteca ainda mostra três botões grandes no rodapé da lista. A ação “Corrigir nomes de todas as músicas” altera nomes em lote; precisa de descrição clara e confirmação/escopo visível.
-- `BrowserAdBlocker` é filtragem por requisição/domínio com lista local + lista StevenBlack. Os domínios do YouTube estão em `ProtectedHosts` e são sempre permitidos para não interromper vídeo; por isso não remove publicidade nativa/in-stream do YouTube. “Permitir neste site” grava exceção por host.
-- Ajuda contextual já existe, mas precisa incluir Biblioteca Offline e a ação Baixar offline, explicar ações da Biblioteca, proteção e novidades por versão. Cobertura automatizada existente: `tests/help_coverage.py`.
-
-### Checklist de implementação desta etapa
-**A fazer**
-- [ ] Definir/implementar política de validade por faixa offline com presets 5/7/14/30 dias e prazo editável, com expiração automática e remoção somente do arquivo local.
-- [ ] Implementar fluxo autorizado de ingestão offline, identidade exata da versão, deduplicação, progresso, estado e mensagens claras quando só houver link YouTube.
-- [ ] Adicionar ação “Baixar offline” em cada pedido, no PC; verificar se a ação no controle remoto/celular é parte da etapa seguinte e manter PC como anfitrião do armazenamento.
-- [ ] Compactar painel lateral de Cadastrar letras sem rolagem, preservando área do editor e prévia.
-- [ ] Compactar painel esquerdo de Próxima música sem rolagem, preservando área do navegador.
-- [ ] Reorganizar/explicar as três ações da Biblioteca e adicionar Ajuda para cada uma.
-- [ ] Investigar proteção de navegador sem quebrar YouTube; documentar limites e testar exceções por site.
-- [ ] Atualizar Ajuda e seção Novidades da versão para cada recurso entregue.
-- [ ] Atualizar este arquivo com resultados/commits e executar testes de build, testes automatizados e cobertura da Ajuda.
-
-**Feito nesta conversa**
-- [x] Recuperadas as decisões anteriores de automação máxima, armazenamento no PC anfitrião, prazos configuráveis, botão de preparação nos Pedidos e preservação exata de versões/tonalidades.
-- [x] Inspecionado o código atual da branch e identificadas lacunas entre requisitos e implementação.
-- [x] Registrado o escopo detalhado e os limites técnicos da proteção do navegador e de fontes offline.
-
-**Testar após implementação**
-- [ ] Biblioteca Offline → selecionar uma faixa → definir 5, 7, 14 ou 30 dias → conferir data de expiração → simular vencimento em teste controlado → confirmar que somente o arquivo local é removido e letra/metadados permanecem.
-- [ ] Pedidos → receber/importar um pedido → clicar “Baixar offline” com arquivo autorizado → verificar progresso, deduplicação, reprodução sem internet e prazo.
-- [ ] Pedidos → clicar “Baixar offline” num pedido que só tenha link YouTube → confirmar mensagem clara de arquivo necessário e preservação do link/ID.
-- [ ] Cadastrar letras → verificar todos os comandos visíveis sem rolagem; confirmar que editor e prévia mantêm tamanho/proporção.
-- [ ] Próxima música → verificar todos os comandos visíveis sem rolagem; confirmar que navegador/WebView2 mantém área e que pesquisa/abas/reprodução continuam funcionando.
-- [ ] Biblioteca → testar Adicionar vídeo atual, Importar MP3/WAV e Corrigir nomes em lote; confirmar que a Ajuda explica cada ação e que nenhuma ação em lote ocorre sem clique/confirmar.
-- [ ] Próxima música → testar Proteção ligada/desligada e Permitir neste site; verificar que sites normais funcionam e registrar anúncios que permanecem no próprio YouTube.
-- [ ] Ajuda → conferir Novidades da versão e instruções de cada função nova.
-
-### Próxima ação técnica
-Implementar em blocos pequenos na branch `feature/offline-library-on-redesign`, começando por arquitetura de mídia/validade e ação nos Pedidos, depois ajustes compactos de interface, proteção do navegador e Ajuda. Não reduzir player/editor/prévia/navegador. Gerar uma única compilação após concluir o bloco funcional e os testes automatizados, evitando builds intermediários.
-
-
-
-## 26/11/2026 — Primeira implementação integrada para rodada única de testes
-
-### Implementado nesta rodada (branch `feature/offline-library-on-redesign`)
-- `SongRequest` agora registra caminho local, ID do vídeo, validade e formato da cópia offline, mantendo compatibilidade com pedidos antigos por propriedades opcionais/default.
-- Cada cartão da janela Pedidos recebeu o botão **⬇ Baixar offline**. O fluxo permite escolher 5, 7, 14 ou 30 dias, selecionar MP3/WAV local autorizado, copiar o arquivo para `%LOCALAPPDATA%/Lyravoxen/Media`, associar ao pedido e ao ID exato do vídeo YouTube quando reconhecível, salvar em uma pasta “Pedidos offline” e exibir estado/validade no cartão.
-- O preparo de próxima música não associa mais cópias por título apenas; para pedido offline, exige correspondência do caminho local associado e valida ID de vídeo quando disponível, evitando trocar gravações/tons diferentes silenciosamente.
-- Painel de comandos de Cadastrar letras e Próxima música teve controles compactados e rolagem vertical desativada. A área de editor, prévia e navegador não teve suas definições de colunas alteradas intencionalmente; validar visualmente no build.
-- Ajuda atualizada para explicar importação, prazos, expiração, ação Baixar offline, ações da Biblioteca e limites reais do bloqueador de anúncios.
-- Corrigido atributo XAML duplicado detectado na revisão estática.
-
-### Limites explícitos desta implementação
-- **Não baixa/decodifica áudio diretamente do YouTube.** O botão nos Pedidos seleciona arquivo local MP3/WAV autorizado. O link e ID exatos ficam associados como referência. Isso não é download automático do vídeo nem reprodução offline extraída do YouTube.
-- A validade automática existente é verificada na inicialização do app via `CleanupExpiredOfflineCopies`; não foi adicionado serviço em background enquanto o app permanece aberto.
-- O botão Baixar offline atualmente exige seleção manual de arquivo no PC anfitrião. Ainda não há importação automática por URL de áudio remota, nem comando no celular para escolher arquivo do PC.
-- A UI compactada teve rolagem desativada e botões reduzidos; ainda depende de inspeção real em resolução e escala do monitor para confirmar que todos os controles cabem sem clipping.
-- O bloqueador continua filtrando domínios de terceiros; anúncios first-party/in-stream do YouTube não são garantidamente removidos.
-
-### Checklist atualizado
-**Feito**
-- [x] Campos de estado offline em pedidos.
-- [x] Botão Baixar offline na janela Pedidos (arquivo MP3/WAV autorizado).
-- [x] Escolha de validade 5/7/14/30 dias no fluxo do pedido.
-- [x] Associação do pedido com ID exato do vídeo, quando presente, e caminho do arquivo local.
-- [x] Estado e data de validade exibidos no pedido.
-- [x] Evitar correspondência por título isolado ao preparar cópia offline.
-- [x] Compactação inicial dos comandos em Cadastrar letras e Próxima música.
-- [x] Atualização inicial da Ajuda.
-- [x] Revisão estática de atributos duplicados no XAML.
-
-**Aguardando CI**
-- [ ] Build Windows x64 e testes automáticos.
-- [ ] Cobertura da Ajuda (`tests/help_coverage.py`).
-- [ ] Verificar compilação XAML e eventos dos botões.
-
-**Testar pelo usuário em uma única rodada depois do CI verde**
-- [ ] Biblioteca Offline → importar MP3/WAV → escolher 5/7/14/30 dias → confirmar arquivo na pasta e data.
-- [ ] Pedidos → pedido com link YouTube → Baixar offline → selecionar arquivo autorizado → conferir estado no cartão e pasta “Pedidos offline”.
-- [ ] Pedidos → preparar como próxima → confirmar que reproduz o arquivo local associado, sem confundir versões de mesmo título.
-- [ ] Fechar/reabrir o app após vencimento de teste → confirmar remoção apenas da mídia e preservação do registro/letra.
-- [ ] Cadastrar letras → todos os comandos visíveis sem rolagem; editor e prévia com mesmo espaço visual.
-- [ ] Próxima música → todos os comandos visíveis sem rolagem; navegador com área preservada.
-- [ ] Ajuda → conferir instruções e novidades.
-- [ ] Proteção → alternar ligada/desligada, permitir domínio e testar pesquisa/reprodução; registrar anúncios que persistem no próprio YouTube.
-
-### Próxima ação
-Aguardar o workflow Windows mais recente terminar. Corrigir falhas de compilação/testes antes de entregar. Não gerar outra compilação até consolidar correções e checks automatizados; não fazer merge em `main` sem aprovação.
-
-
-## 26/11/2026 — Correções após falhas de CI e preparação antecipada de pedidos
-
-### Diagnóstico confirmado nos logs
-- Foram consultadas as execuções recentes, não apenas uma.
-- Erros de XAML: atributo `MinHeight` duplicado na linha 350, em duas execuções iniciais. Corrigido no commit `157f8dc8283b84ab26e2939d80115fa635c026e5`.
-- Erro de compilação nas tentativas seguintes: `LibraryFolder` e `LibraryVideo` não encontrados em `MainWindow.Requests.cs`; os modelos estão no namespace `Lyravoxen.Models`. Corrigido com `using Lyravoxen.Models;` no commit `bf9fac68555475fb87504696b2edab73dee151ae`.
-- A execução de cobertura da Ajuda falhou numa versão intermediária; textos e comandos em falta foram adicionados, e a execução subsequente passou nessa etapa.
-- Não foi feita instalação local do usuário para diagnosticar; os erros foram identificados pelos logs do Actions.
-
-### Requisito confirmado pelo usuário: pré-baixar pedidos antes do evento
-- O usuário quer que os pedidos recebidos pelo site cheguem à aba Pedidos e possam ser preparados/baixados antecipadamente, antes do início do evento, para evitar falta de música durante a programação.
-- Implementação já iniciada: botão **⬇ Baixar offline** em cada pedido; permite escolher arquivo MP3/WAV local autorizado, escolher validade, guardar no PC anfitrião e associar ao pedido e ao ID do vídeo. O cartão mostra o estado da preparação.
-- Fluxo desejado: pedido recebido pelo site → aparece na aba Pedidos → operador clica Baixar offline/preparar antecipadamente → arquivo fica guardado e identificado para aquela gravação → na hora do evento, preparar como próxima/tocar a cópia certa.
-- Limite: a implementação atual seleciona arquivo local; não baixa áudio diretamente do YouTube. Não deve ser descrita como downloader automático do YouTube. A gravação exata deve ser preservada; não casar por título apenas.
-
-### Próxima etapa
-- Aguardar o CI do commit `bf9fac68555475fb87504696b2edab73dee151ae`.
-- Se o build passar, conferir fluxo completo de pedidos com cópia offline, associação ao pedido e preparação como próxima, e gerar um único pacote de testes.
-- Se falhar, ler os logs do run mais recente e corrigir antes de entregar.
-- Não fazer merge na `main` sem aprovação.
-
-
-## 26/11/2026 — URL oficial do formulário de pedidos esclarecida pelo usuário
-
-- URL fornecida: https://lyravoxen-pedidos.ferkt319.workers.dev/
-- O endereço é o Cloudflare Worker do formulário público; os participantes usam o caminho `/pedido`. O programa consulta o endpoint protegido `/pedidos` e importa mensagens contendo `nome` e `link`.
-- A página/Worker guarda texto e links de músicas (incluindo URLs do YouTube); não recebe nem armazena o arquivo de áudio. O computador Lyravoxen recebe a URL e a mantém no objeto `SongRequest.Url`.
-- Confirmação do usuário: a funcionalidade desejada é preparar antecipadamente, diretamente no cartão do pedido que chega à janela Pedidos, a mesma música/versão indicada no link, para tocar offline no evento. Não é para baixar o HTML do formulário nem apenas copiar o link.
-- A implementação atual do botão **Baixar offline** ainda abre seletor local de MP3/WAV; ela não baixa o conteúdo apontado pelo link. O botão deve ser entendido como importação/associação de um arquivo local, não download remoto.
-- Próximo trabalho: avaliar fluxo seguro para links diretos de arquivos de áudio autorizados (download para PC, validação de tipo/tamanho, timeout, hash, deduplicação, validade) e manter URLs YouTube como referência exata sem extração de áudio ou contorno de proteção. Para YouTube, não declarar offline até existir um arquivo local obtido por meio autorizado.
-- O usuário reforçou que deseja fazer todos os testes de uma só vez, após correções e validação prévia; evitar entregar builds fragmentadas.
-
-
-## 26/11/2026 — Evidências visuais e novo registro de retomada
-
-### Solicitações/relato do usuário
-- O usuário enviou duas capturas da aplicação em execução (1366×768).
-- Na aba Próxima música, o painel lateral esquerdo continua com rolagem vertical e parte dos controles/fontes de pesquisa fica abaixo da área visível. Solicita botões minimalistas e comandos acessíveis sem rolar.
-- Na janela Pedidos, a ação Baixar offline abre o seletor de arquivos MP3/WAV para localizar um arquivo existente. O usuário esperava download e salvamento automáticos da mídia de uma URL autorizada, pronta para reprodução posterior sem internet.
-
-### Diagnóstico técnico confirmado pela inspeção do código
-- MainWindow.xaml ainda contém um ScrollViewer no painel esquerdo da aba Próxima música; portanto a compactação anterior não resolveu o problema visual confirmado pela captura.
-- MainWindow.Requests.cs implementa a ação atual como seleção/importação de arquivo local; não é download remoto. A interface e a Ajuda precisam distinguir Baixar de URL direta autorizada de Importar MP3/WAV do computador.
-- SongRequestStore.cs contém caminho local, ID do vídeo, validade e formato, mas ainda não implementa estado completo de download, hash ou progresso.
-- A reprodução offline vinculada ao pedido ainda precisa ser verificada de ponta a ponta, sem correspondência apenas por título.
-
-### Limites preservados
-- Para URLs diretas de arquivos de áudio autorizados, implementar download com validação de protocolo, MIME/extensão, tamanho, timeout, hash, deduplicação e associação à gravação exata.
-- Para links que apontem somente ao YouTube, preservar URL/ID e informar claramente que não há arquivo offline disponível. Não extrair áudio nem contornar DRM/restrições da plataforma.
-- Manter a importação local MP3/WAV como alternativa separada.
-- Preservar a área do navegador/WebView2, pesquisa, abas e reprodução; não sacrificar o espaço do navegador para compactar os comandos.
-
-### CI confirmado nesta data
-- Workflow 45874275889, SHA 0f5b591aa417c408cc7ca55df43096ae26043130, terminou com success.
-- Jobs cloud-worker-tests e build aprovados; cobertura da Ajuda, testes do Worker, página remota mobile, build .NET, cue timeline, ZIP portátil e instalador foram concluídos com sucesso.
-- Artefatos gerados: Lyravoxen-Installer-Windows-x64 (ID 15144741646), Lyravoxen-Windows-x64-portable (ID 15144651792) e Lyravoxen-Windows-x64 (ID 15143443015).
-- CI verde comprova compilação e os testes automatizados listados, não comprova download remoto de áudio, reprodução offline real ou inspeção visual em diferentes resoluções.
-
-### Documentação de retomada
-- Criado RETOMADA_ATUAL.md na branch feature/offline-library-on-redesign, commit f6171a01d247ec390de2672239000eac34bc44f0.
-- Esse arquivo contém estado compacto, evidências das capturas, artefatos do CI, decisões preservadas, checklist e próxima ação.
-
-### Próximas ações
-1. Ajustar o painel esquerdo da aba Próxima música para que os comandos principais caibam sem rolagem, sem clipping e sem reduzir a área útil do navegador.
-2. Separar as ações de download de URL direta autorizada e importação local MP3/WAV.
-3. Implementar validações, progresso, hash/deduplicação e associação exata da cópia offline.
-4. Garantir reprodução da cópia local vinculada ao pedido, inclusive após reiniciar o app e sem internet.
-5. Completar expiração automática em tempo real, proteção do navegador e Ajuda.
-6. Rodar testes e gerar uma única compilação consolidada para o usuário.
-7. Não fazer merge na main sem aprovação explícita.
-
-
-### Ajuste de interface após as capturas — 26/11/2026
-- Commit 7580049ac07b6096e1b86fd602bb8716541df236: substituído o painel lateral rolável da aba Próxima música por uma grade compacta sem ScrollViewer; controles reorganizados com alturas/paddings menores e rótulos compactos.
-- A coluna direita do navegador/WebView2 foi mantida como estava; a alteração não mexeu intencionalmente em sua largura ou estrutura.
-- Workflow acionado pelo push: 45875746475, ainda em fila no último acompanhamento. A alteração ainda não está validada pelo build nem por inspeção visual real.
-- Próxima ação: acompanhar CI; em caso de falha, ler logs e corrigir antes de pedir teste. Continuar implementação de download por URL direta autorizada separado da importação local.
-
-
-## Atualização cronológica — 26/11/2026 (retomada da Biblioteca Offline)
-
-> Esta atualização complementa e supersede, para a etapa atual, as anotações antigas que diziam para não testar ainda ou que o redesign era somente visual. O escopo atual aprovado pelo usuário inclui Pedidos, Biblioteca Offline e navegador da aba Próxima música.
-
-### Solicitações do usuário
-- Fazer “Baixar offline” funcionar de verdade em Pedidos.
-- Na Biblioteca, permitir salvar, editar e baixar offline, mantendo MP3/WAV local como alternativa.
-- Melhorar a navegação do YouTube e a proteção contra anúncios.
-- Testar funcionalmente, não produzir builds vazios e não fazer merge sem autorização.
-
-### Implementações feitas nesta retomada
-- Novo projeto multiplataforma `src/Lyravoxen.Offline`.
-- Serviço `OfflineMediaService`: download de URL direta autorizada, importação local MP3/WAV, validação de assinatura/MIME/extensão, limite 50 MB, timeout 45 s, DNS/IP público, bloqueio de SSRF/redirecionamentos privados, hash SHA-256 e deduplicação.
-- Pedidos e Biblioteca usam o mesmo serviço. Link somente do YouTube não é tratado como download de áudio; o app explica a limitação e oferece arquivo local autorizado.
-- Editor direto na Biblioteca para título, intérprete e letra.
-- Expiração periódica e segura: remove os bytes apenas quando nenhuma referência ativa permanece; preserva registros, letra e metadados.
-- Painel esquerdo da aba Próxima música compactado sem alterar intencionalmente a largura/estrutura do navegador.
-- Política de requisições do navegador extraída e testada independentemente.
-
-### Testes adicionados
-- `tests/Lyravoxen.OfflineTests` cobre importação MP3/WAV, download direto, deduplicação, bloqueio de YouTube, DNS/redirecionamento privado, limite de tamanho, HTML disfarçado, política de anúncios e preservação de arquivos compartilhados durante expiração.
-- Workflow executa testes offline, cobertura da Ajuda, análise estática C#, Worker e página remota mobile.
-- Foi configurada uma agenda diária no YAML, mas o evento `schedule` do GitHub roda somente na branch padrão. Como `main` não foi alterada, a rotina diária ainda não está ativa para a branch de trabalho.
-
-### Evidências e limites
-- Run `45888141360`, SHA `1c888e98`: testes multiplataforma e C# static checks aprovados; build foi deliberadamente omitido na branch de trabalho enquanto a implementação ainda estava em validação.
-- Run `45887612874`, SHA `5003f831`: build Windows e jobs automatizados concluídos com sucesso para a integração inicial do serviço; antecede o editor e a compactação final da aba Próxima música, portanto não é o build final.
-- Run `45888415155`, SHA `2b9f8418`: no último registro, testes de mídia, cobertura da Ajuda, C# static checks e Worker aprovados; Playwright ainda estava em execução. Inclui a revisão mais recente dos testes de MP3 e expiração.
-- Não há comprovação ainda de reprodução real de áudio offline no Windows, teste integrado com WebView2 real ou inspeção visual da nova disposição em várias resoluções.
-
-### Estado do projeto após esta retomada
-- Branch: `feature/offline-library-on-redesign`.
-- `main`: não alterada.
-- Build final: pendente até terminar a validação automatizada e executar a compilação Windows consolidada.
-- Teste manual do usuário: ainda não solicitado; será uma única rodada após entrega consolidada.
-- Próxima ação: concluir o run atual, executar build final Windows, corrigir falhas e registrar SHA, logs e artefatos reais em `RETOMADA_ATUAL.md`.
-
-
-### Fechamento da compilação consolidada — 26/11/2026
-- Workflow `45889091270`, SHA `76e1f018a9e84c65505de05064eb50534ae0cd86`, concluído com sucesso.
-- `cloud-worker-tests`: sucesso — 21 testes do serviço offline/políticas, cobertura da Ajuda, C# static checks, Worker e Playwright/mobile.
-- `build`: sucesso — `dotnet publish` Windows x64, timeline tests, ZIP portátil e instalador Inno Setup.
-- Artefatos:
-  - Windows x64: ID `15150797165`.
-  - Portable ZIP: ID `15150578815`.
-  - Instalador: ID `15150673234`.
-- Correção de build: referência WPF `HorizontalAlignment.Right` qualificada como `System.Windows.HorizontalAlignment.Right` após erro CS0176 na primeira tentativa; compilação subsequente passou.
-- A branch `main` foi consultada e permanece no SHA `2051135a6e4915c13dda5730fa0248ed7dbcfe2f`; não houve merge nem alteração nela.
-- Estado: pacote Windows consolidado disponível para uma única rodada manual. Ainda dependem de teste no PC anfitrião: reprodução offline real, navegação/ads em WebView2 real e inspeção visual em diferentes resoluções.
-- O agendamento diário foi escrito no YAML da branch, mas ainda não dispara até o workflow estar na branch padrão; manter `main` intacta sem autorização.
-
-
-### 26/11/2026 — Revisão corretiva após feedback visual/funcional do usuário
-- Usuário enviou duas capturas de tela e relatou: anúncios in-stream no começo dos vídeos na aba Próxima música; fluxo de baixar offline não funcionava com links do YouTube; Biblioteca difícil de salvar, organizar e renomear; pediu IP/MAC do remetente e bloqueio/desbloqueio no painel Pedidos.
-- Esclarecido limite técnico: site não consegue obter MAC de dispositivo remoto; Cloudflare Worker consegue registrar IP público via `CF-Connecting-IP`. O IP é dado pessoal e o formulário foi atualizado para informar que IP e horário são registrados.
-- Não foi implementada extração de áudio do YouTube nem tentativa de contornar anúncios/restrições. O player embutido pode continuar mostrando anúncios first-party. Offline continua com MP3/WAV local autorizado ou URL direta de arquivo de áudio.
-- Worker atualizado em `CloudWorker.cs`: IP armazenado com pedido, API autenticada `/bloqueios`, bloqueio/desbloqueio, limite de 5 envios por IP/10 minutos e limite global de fila. Testes do Worker passaram.
-- Atenção operacional: o código de Worker novo está no repositório e o app gera o arquivo atualizado, mas a URL pública `lyravoxen-pedidos.ferkt319.workers.dev` não foi implantada por esta sessão por ausência de conexão à conta Cloudflare. Atualização manual única do Worker é necessária; não recriar KV nem trocar ADMIN_TOKEN. Pedidos antigos podem não conter IP.
-- UI Pedidos sincroniza bloqueios remotos ao abrir, mostra IP por pedido, oferece bloquear/desbloquear e atualizar lista remota; avisa quando o IP não chega porque o Worker pode estar desatualizado.
-- Biblioteca agora oferece fallback direto para importação local quando a URL é YouTube ou falha como arquivo direto; pedido offline permite escolher pasta; ações de mover/remover música por pasta; criar pasta no seletor; busca por título/intérprete/compositor; validação de nomes de pasta duplicados; identidade exata para registros de mídia. Salvamento de biblioteca retorna sucesso/falha para não mostrar sucesso falso.
-- Ajuda cobre novos botões e regras.
-- Validação final workflow `45894030900`, SHA `4f39f92562b6eb470b16be1d3513e9d1ecbe8543`: 21 testes offline, 44 Worker, 25 formulários Chromium, 112 testes mobile Chromium, cobertura Ajuda e C# static checks; todos aprovados. Build Windows x64, timeline tests, ZIP portátil e instalador também aprovados.
-- Artefatos: Windows x64 ID `15153435863`; portable ZIP ID `15153276186`; instalador ID `15153231348`. Workflow: https://github.com/jabesguitar/Lyravoxen/actions/runs/45894030900.
-- `main` não alterada; SHA consultado `2051135a6e4915c13dda5730fa0248ed7dbcfe2f`. Branch feature atual recebeu commits de correção e documentação.
-- Pendências reais: atualização manual única do Worker no Cloudflare; teste manual no PC anfitrião de áudio real, biblioteca, IP público e WebView2; anúncios do YouTube first-party não são removidos.
-
-
-## 26/11/2026 — Consolidação da Biblioteca Offline e pacote Windows final (#807)
-
-### Fonte e escopo deste registro
-- Registro acrescentado a partir do histórico de execuções do GitHub Actions fornecido pelo usuário nesta conversa em 26/11/2026.
-- Branch de trabalho: `feature/offline-library-on-redesign`.
-- Este registro complementa o histórico anterior; não substitui nem apaga decisões ou checklists anteriores.
-- Os resultados de Actions comprovam execução automatizada/compilação, não substituem validação manual do usuário no aplicativo.
-
-### Marcos de compilação confirmados pelo histórico apresentado
-- **Windows Build #804** — concluído com sucesso; commit `4f39f92562b6eb470b16be1d3513e9d1ecbe8543`; mensagem: “Run the final consolidated Windows package after all feature tests passed”; duração informada 3m25s.
-- **Windows Build #807** — concluído com sucesso; commit `832ef7510f2c984a5a9ef76de7447c143d875f61`; mensagem: “Keep Windows packaging manual after consolidated release”; duração informada 1m23s.
-- **Windows Build #780** — concluído com sucesso; commit `b2ae780b693c8856492b6521fdc9d797a40ddb48`; mensagem: “Record successful Windows validation and final artifact IDs”; duração informada 3m42s.
-- **Windows Build #778** — concluído com sucesso; commit `76e1f01`; correção de referência de alinhamento WPF no editor da biblioteca.
-- **Windows Build #775** — concluído com sucesso; commit `29e1994`; registro cronológico da implementação offline.
-- **Windows Build #710** — concluído com sucesso; commit `5245e66`; registra a implementação da Biblioteca Offline sobre o layout aprovado.
-- O usuário apresentou também a sequência de execuções #661 a #807. A lista inclui muitos runs cancelados, falhos e concluídos; não interpretar cancelamentos como falhas de código nem como validações bem-sucedidas. Os resultados individuais devem ser consultados no Actions quando for necessário investigar uma alteração específica.
-
-### Alterações funcionais/estruturais registradas na sequência #661–#807
-- Continuidade do redesign visual aprovado na branch `redesign/brand-visual-layer`, com a Biblioteca Offline desenvolvida sobre esse layout na branch `feature/offline-library-on-redesign`.
-- Implementação e consolidação da área Biblioteca Offline, incluindo Histórico de vídeos e Biblioteca movidos para a nova área, mantendo a intenção de preservar a interface aprovada e os dados/fluxos existentes.
-- Preparação offline de áudio MP3/WAV autorizado associada aos pedidos, com seleção do arquivo no PC anfitrião, identidade da gravação/vídeo, validade e estados; não significa extração de áudio do YouTube.
-- Gestão de pastas: criar/selecionar destino, mover e remover itens, ações de organização e confirmação de persistência.
-- Proteção do navegador/WebView2 e testes/políticas de requisições, incluindo validação de endereços públicos, bloqueio de destinos privados/redirecionamentos perigosos e exceções por site. Não afirmar bloqueio completo de anúncios first-party/in-stream do YouTube.
-- Formulário público de pedidos: testes com e sem JavaScript, aviso de privacidade, divulgação de coleta de IP e limitação de solicitações por IP; sincronização da lista de bloqueio entre o aplicativo e o Worker.
-- Melhorias e testes da fila, biblioteca, importação MP3/WAV, deduplicação, expiração de arquivos compartilhados, preservação de referências e recursos de ajuda.
-- Ajustes compactos para a aba Próxima música, com intenção de manter controles acessíveis sem rolagem e preservar a área do navegador/player.
-
-### Decisão operacional registrada no commit #807
-- Após a compilação consolidada #804, o workflow foi alterado/documentado para manter o empacotamento Windows manual depois da release consolidada.
-- Não disparar novos pacotes Windows automaticamente para cada commit de documentação ou ajuste subsequente, salvo decisão posterior do usuário ou necessidade explicitamente aprovada.
-- Runs #805 e #806 foram cancelados conforme o histórico fornecido; não são o pacote final. #807 concluiu com sucesso.
-
-### Estado atual conhecido em 26/11/2026
-- Branch de referência desta etapa: `feature/offline-library-on-redesign`.
-- Última compilação Windows concluída com sucesso no histórico fornecido: **#807**, commit `832ef7510f2c984a5a9ef76de7447c143d875f61`.
-- Compilação consolidada anterior: **#804**, commit `4f39f92562b6eb470b16be1d3513e9d1ecbe8543`.
-- A branch do redesign original permanece como ancestral/referência visual; não usar a `main` antiga como fonte do layout novo.
-- PR #11 baseada na `main` foi rejeitada/fechada anteriormente e não deve ser retomada como base. A implementação posterior na branch `feature/offline-library-on-redesign` é uma nova implementação sobre o redesign aprovado.
-- **Validação manual do usuário após #807: pendente de relato nesta conversa.** Não marcar reprodução, sincronização, Holyrics, pedidos, proteção de anúncios, controle remoto, importação/reprodução offline ou layout em resolução real como aprovados sem confirmação explícita.
-- Nenhum merge para `main` foi autorizado por este registro.
-
-### Checklist de continuidade
-**Feito / evidência de CI**
-- [x] Implementação da Biblioteca Offline sobre o redesign registrada no histórico (#710).
-- [x] Marcos de compilação #780, #804 e #807 concluídos com sucesso conforme histórico apresentado pelo usuário.
-- [x] Política de empacotamento manual após release consolidada registrada no commit #807.
-- [x] Histórico de runs #661–#807 fornecido pelo usuário incorporado como contexto de continuidade.
-
-**Aguardando teste manual do usuário**
-- [ ] Abrir o pacote gerado pela compilação consolidada e confirmar que o redesign visual aprovado está presente, sem retorno ao layout antigo.
-- [ ] Verificar Biblioteca Offline: navegação, pastas, itens, edição de metadados/letras e persistência após fechar/reabrir.
-- [ ] Verificar importação MP3/WAV autorizado, reprodução local e funcionamento sem internet.
-- [ ] Verificar pedido com arquivo local autorizado: preparação, associação à gravação exata, validade e reprodução.
-- [ ] Verificar pedido contendo somente link YouTube: mensagem correta de indisponibilidade offline sem extração/contorno.
-- [ ] Verificar organização de pastas: criar, escolher destino, mover, remover e persistir alterações.
-- [ ] Verificar formulário público de pedidos, aviso de privacidade, limite por IP e moderação/bloqueio.
-- [ ] Verificar navegador protegido, exceções por site e reprodução/pesquisa no YouTube; registrar anúncios que permanecerem.
-- [ ] Revalidar reprodução, sincronização, limpeza automática ao fim da música e integração Holyrics, que possuem histórico anterior de problemas reais.
-- [ ] Verificar controle remoto no celular e os fluxos de pedidos/preparação.
-- [ ] Confirmar se os painéis compactos permanecem sem rolagem e sem cortar botões na resolução real do usuário.
-
-### Próxima ação
-- O usuário abrirá e testará a compilação mais recente; ao retornar, registrar cada resultado como aprovado, falhou ou inconclusivo, com evidência e etapa exata.
-- Antes de qualquer nova alteração de código, comparar a solicitação com este checklist e preservar os fluxos já aprovados.
-
-
-## 26/11/2026 — Auditoria da identidade visual da compilação (#804 e #807)
-
-### Resultado da comparação direta do código
-- Arquivo principal comparado: `src/Lyravoxen.Desktop/MainWindow.xaml`.
-- Na branch `feature/offline-library-on-redesign`, o arquivo tem blob SHA `28281f23522a86456af45a22f48c7803a3ae1525`, 66.438 caracteres, inclui recursos dinâmicos de tema e a aba principal “Biblioteca Offline”.
-- Na branch `main`, o mesmo arquivo tem blob SHA `1e82984fd26985d0644153ad24fd58a2492ca9f3`, 43.557 caracteres, e não contém a aba “Biblioteca Offline” nem a estrutura visual dinâmica encontrada no redesign.
-- `App.xaml.cs` na branch de trabalho contém a implementação de tema (`SetTheme`); na `main`, essa implementação não existe.
-- Comparação GitHub: `feature/offline-library-on-redesign` está 212 commits à frente de `main`, sem commits atrás no momento da consulta.
-- Conclusão objetiva: **o código da branch de trabalho contém o layout novo; a branch main contém o layout antigo.**
-
-### O que ocorreu com as compilações
-- Commit #804 (`4f39f92562b6eb470b16be1d3513e9d1ecbe8543`) removeu a condição que restringia o job Windows Build a `workflow_dispatch` ou `main`. Isso permitiu que o job de empacotamento Windows fosse executado também na branch de trabalho. O histórico fornecido pelo usuário registra a execução #804 como concluída com sucesso e como pacote Windows consolidado.
-- Commit #807 (`832ef7510f2c984a5a9ef76de7447c143d875f61`) voltou a introduzir a condição:
-  `if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'`.
-- Consequência importante: após #807, um push normal na branch `feature/offline-library-on-redesign` executa os testes do job `cloud-worker-tests`, mas **não executa o job `build`**. Para gerar pacote Windows nessa branch, é necessário disparar manualmente o workflow (`workflow_dispatch`) escolhendo a branch correta.
-- O commit #807 alterou somente a condição do job no workflow; não modificou `MainWindow.xaml`, `App.xaml` ou o layout do aplicativo.
-- Portanto, #807 não é evidência de que um novo executável com layout antigo foi produzido. O pacote consolidado #804 é o candidato identificado para conter o layout novo, pois o build foi liberado para a branch de trabalho naquele commit.
-- Ainda não foi possível confirmar, pelos dados disponíveis nesta auditoria, qual arquivo EXE/ZIP o usuário abriu nem se o executável exibido na captura veio do artefato #804 ou de um pacote anterior da `main`. Não atribuir a causa como certeza sem conferir o nome/link/artefato efetivamente baixado.
-
-### Estado e próxima ação
-- [x] Confirmado que o código atual da branch de trabalho contém o redesign e a Biblioteca Offline.
-- [x] Confirmado que `main` permanece com a interface antiga.
-- [x] Identificada a razão operacional pela qual builds posteriores em push da branch podem não gerar executável: condição do job introduzida em #807.
-- [ ] Confirmar qual pacote o usuário abriu (instalador ou ZIP portátil) e sua origem.
-- [ ] Se for necessário gerar novo pacote, executar manualmente Windows Build na branch `feature/offline-library-on-redesign`; não fazer merge, reset ou alteração de layout.
-- [ ] Ao testar, conferir primeiro as cinco abas principais e a presença da aba Biblioteca Offline antes de avaliar funcionalidades.
-
-## 27/11/2026 — Windows Build #810 concluído na branch de redesign
-
-### Execução confirmada no GitHub Actions
-- Usuário informou que o workflow **Windows build #810** ficou verde: execução manual por `workflow_dispatch`.
-- Run: `45931354035`.
-- Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/45931354035
-- Branch: `feature/offline-library-on-redesign`.
-- Commit exato compilado: `9531d4a6c65b89e5fdb3ddef4d9e50d665cf1ea7`.
-- Job `cloud-worker-tests`: `success`; etapas concluídas incluem testes do serviço offline, cobertura da Ajuda, verificações estáticas C#, testes do Worker, formulário público e página remota mobile.
-- Job `build`: `success`; etapas concluídas incluem geração do ícone, splash compacta, restore/build .NET, cue timeline tests, pacote ZIP portátil e instalador Inno Setup, com upload dos três artefatos.
-- Isso comprova que a compilação foi feita a partir da branch correta e do commit registrado; não comprova ainda que o usuário abriu/instalou o pacote ou aprovou visualmente o aplicativo.
-
-### Artefatos publicados (não expirados na consulta)
-- Instalador Windows x64: `Lyravoxen-Installer-Windows-x64`, artifact ID `15168917805`, aproximadamente 51,3 MB.
-- Pacote Windows x64: `Lyravoxen-Windows-x64`, artifact ID `15168088378`, aproximadamente 72,7 MB.
-- ZIP portátil: `Lyravoxen-Windows-x64-portable`, artifact ID `15167933847`, aproximadamente 72,7 MB.
-- Expiração informada pelo GitHub: 25/02/2027 às 02:57 UTC.
-- SHA-256 publicados pelo GitHub:
-  - Instalador: `2dd1fa63fa62cc8d9bafe8b4c061adf0a00ecac9d10bab50c72e37819554cc38`.
-  - Windows x64: `19a63f08f8c40bd6a7a0c7613e77994e9ffffa012bc6c65ae051432a19132e5b`.
-  - ZIP portátil: `57949e6a49cad49bf204841daff8a9ebaecf695de71615b23ede8f7c38989773`.
-
-### Estado atualizado
-- [x] Workflow manual executado na branch `feature/offline-library-on-redesign`.
-- [x] Jobs de testes e build concluídos com sucesso.
-- [x] Artefatos Windows x64, portátil e instalador publicados e identificados.
-- [ ] Usuário baixar/abrir o pacote #810 e confirmar que o layout novo aparece, incluindo Biblioteca Offline.
-- [ ] Rodada manual de testes de funcionalidades conforme checklist anterior; nenhum desses testes deve ser marcado como aprovado sem relato do usuário.
-- [ ] Depois do retorno do usuário, registrar resultados específicos neste arquivo.
-- Não fazer merge para `main` sem autorização explícita.
-
-### Próxima ação
-- Baixar preferencialmente o instalador `Lyravoxen-Installer-Windows-x64` (artifact ID `15168917805`) para instalação normal; alternativamente, usar o ZIP portátil `Lyravoxen-Windows-x64-portable` (artifact ID `15167933847`) para testar sem instalação.
-- Ao verificar o aplicativo, primeiro confirmar a interface nova e a presença da Biblioteca Offline. Depois registrar as falhas/ajustes reais sem reiniciar etapas já concluídas.
-
-## 27/11/2026 — Esclarecimento do requisito de mídia offline do YouTube
-
-### Solicitação e justificativa do usuário
-- O usuário esclareceu que insiste no YouTube porque muitas gravações necessárias não existem em outras fontes, especialmente versões específicas de playback.
-- Exemplos citados: mesma música em meio tom abaixo, dois tons abaixo e outras tonalidades/arranjos preparados por terceiros.
-- Para o evento, não basta encontrar outra gravação com o mesmo título: precisa ser exatamente a versão selecionada, preservando tom, arranjo e identidade do vídeo.
-- Objetivo operacional: ter previamente uma cópia local utilizável quando faltar energia ou internet, sem comprometer a continuidade do evento.
-- Restrição de custo reafirmada: solução gratuita, sem APIs ou assinaturas pagas adicionais.
-
-### Decisão de produto / interpretação
-- Preservar o vínculo exato entre item de repertório e gravação: YouTube videoId + URL original + metadados/descrição da versão (ex.: -1 semitom, -2 tons, playback).
-- Não substituir automaticamente uma gravação por outra que tenha o mesmo título.
-- A interface deve distinguir claramente: disponível online, arquivo offline pronto, fonte não baixável diretamente e requer arquivo autorizado.
-- O requisito do usuário é continuidade offline da versão exata, não apenas cache de letras ou link.
-
-### Limite e alternativas técnicas
-- Sites de terceiros que aceitam URL do YouTube normalmente extraem ou convertem o fluxo de mídia; o fato de existirem não significa que o Lyravoxen possa reproduzir essa técnica ou que ela seja estável/segura/permitida.
-- Não implementar extração de streams protegidos, DRM bypass, nem contorno de anúncios/restrições do YouTube.
-- YouTube Premium/offline mantém a mídia no ambiente oficial do YouTube e não disponibiliza um MP3/WAV comum para o Lyravoxen acessar como arquivo local.
-- Caminhos gratuitos viáveis para manter a gravação exata: arquivo fornecido pelo próprio criador/intérprete/autor do playback; link direto de download disponibilizado oficialmente; arquivo MP3/WAV que o usuário já possua e tenha direito de usar; ou gravação/produção própria autorizada.
-- O fluxo do Lyravoxen deve permitir anexar/importar essa cópia ao item já cadastrado no YouTube, preservando o videoId como referência da versão e o hash do arquivo como identidade da cópia local.
-- Se não houver arquivo autorizado, manter o link exato para reprodução online pelo player oficial e informar que ainda não há cópia offline; não declarar “Baixado” quando só foi salvo o link.
-
-### Pendência
-- Avaliar UX para associar um arquivo offline ao item do YouTube sem perder título, intérprete, autor, tom e videoId; permitir que o operador escolha explicitamente qual gravação/arquivo corresponde à versão selecionada.
-- Testar reprodução offline real dessa cópia local, com internet desligada, antes de declarar o fluxo aprovado.
-
-## 27/11/2026 — Confirmação do fluxo desejado para “Baixar offline” e retenção
-
-### Requisito confirmado pelo usuário
-- Na janela **Pedidos**, ao receber um pedido com link do YouTube, deve existir a ação **Baixar offline** no próprio pedido, sem exigir que o operador procure manualmente um arquivo no computador.
-- O usuário espera que o download seja iniciado a partir do link recebido e que o arquivo fique guardado localmente para uso no evento, evitando depender de internet/energia.
-- O mesmo princípio de armazenamento temporário deve atender à Biblioteca Offline.
-- O usuário quer escolher o prazo de retenção dentre as opções já planejadas: **5, 7, 14 ou 30 dias**.
-- Ao vencer o prazo, apagar somente o arquivo de mídia local para evitar acúmulo e peso excessivo no computador; preservar pedido, título, link, letra, metadados e histórico.
-- A seleção do prazo deve ser clara no fluxo de download/armazenamento; o vencimento precisa ser visível e a limpeza automática deve ser confiável.
-- O usuário reforçou que a experiência desejada é pelo link do pedido, sem seletor de arquivos como caminho principal.
-
-### Limite técnico e comportamento honesto
-- Um link de página/vídeo do YouTube não é uma URL direta de arquivo MP3/WAV. O serviço de mídia atual rejeita explicitamente hosts YouTube.
-- Não implementar extração do fluxo de áudio protegido do YouTube, contorno de DRM ou mecanismos de proteção/anúncios.
-- Portanto, não apresentar a ação como se qualquer URL YouTube fosse baixável pelo Lyravoxen. A ação deve verificar a origem e explicar claramente quando o link não fornece um arquivo direto.
-- Caminhos compatíveis para obter a cópia exata: URL direta de arquivo publicada para download pelo criador/fornecedor; arquivo fornecido pelo criador; ou arquivo MP3/WAV local que o usuário possua e esteja autorizado a usar. Associar essa cópia ao pedido original, preservando o YouTube videoId e os metadados da versão.
-- Não substituir uma versão específica (ex.: meio tom abaixo ou dois tons abaixo) por outra gravação de mesmo título.
-
-### Implementação necessária
-- Rever a experiência do botão **Baixar offline**: iniciar tentativa de download direto apenas para fontes que realmente entreguem arquivo de áudio permitido; se a URL for página YouTube, não abrir imediatamente seletor como se o download estivesse acontecendo. Exibir estado/motivo e oferecer associação de cópia autorizada como alternativa explícita.
-- Unificar o serviço de armazenamento entre Pedidos e Biblioteca Offline.
-- Registrar por item: caminho local, hash, formato, tamanho, data de armazenamento e data de expiração.
-- Aplicar retenção configurável 5/7/14/30 dias; executar limpeza automática na inicialização e periodicamente enquanto o app estiver aberto.
-- A limpeza deve remover somente mídia expirada, não registros, letras, metadados, links, histórico ou pastas do usuário.
-- Garantir atomicidade do download (arquivo temporário e promoção após validação), validação real MP3/WAV, deduplicação por hash e associação à gravação exata.
-- Permitir que o usuário identifique claramente se a música está apenas online ou se a cópia offline está pronta.
-
-### Estado
-- [x] Usuário confirmou o fluxo pretendido e as opções de retenção 5, 7, 14 e 30 dias.
-- [ ] Ajustar UI e lógica de Baixar offline nos Pedidos para distinguir link YouTube de URL direta de arquivo.
-- [ ] Unificar cache temporário de Pedidos e Biblioteca Offline.
-- [ ] Implementar/testar retenção e limpeza automática, preservando metadados.
-- [ ] Validar reprodução offline da cópia exata com internet desligada.
-
-## 27/11/2026 — Auditoria de continuidade antes da finalização consolidada
-
-### Verificações já existentes no código
-- A limpeza de cópias offline expiradas já está implementada em `MainWindow.xaml.cs`:
-  - é executada durante `LoadLibrary()`;
-  - timer de limpeza dispara a cada minuto enquanto o app está aberto;
-  - remove referências expiradas da Biblioteca e dos Pedidos, preservando título, URL, letra e metadados;
-  - só apaga os bytes quando nenhum item restante referencia o mesmo caminho;
-  - persiste alterações em biblioteca e pedidos.
-- `OfflineExpiryPolicy.CanDelete` e testes existentes cobrem preservação de arquivos ainda referenciados e remoção de arquivos sem referências.
-- Portanto, retenção/limpeza não deve ser reescrita sem necessidade. A tarefa é validar cenários reais de prazo 5/7/14/30, reinício do app, arquivo compartilhado e falha de exclusão.
-- O serviço central `OfflineMediaService` já aceita download HTTP(S) de MP3/WAV direto, com limite, validação de conteúdo, redirects limitados, proteção contra destinos privados, hash e deduplicação.
-- A UI dos Pedidos ainda direciona links YouTube para seletor de arquivo local e apresenta a mensagem de que não extrai áudio. Essa é a razão concreta da experiência não corresponder ao pedido do usuário de baixar a partir do link YouTube.
-- Os testes offline atuais verificam download direto MP3/WAV, importação local, recusa explícita de YouTube, SSRF, redirects, tamanho, HTML, deduplicação, política do navegador e expiração por referência.
-- O teste de Worker já verifica envio com cabeçalho `CF-Connecting-IP`, persistência do IP, criação/listagem de bloqueio, bloqueio de novo pedido e desbloqueio.
-
-### Limites operacionais
-- O Worker gerado no código atual implementa `GET /bloqueios`, `POST /bloqueios` e registro `CF-Connecting-IP`; a tela do usuário recebeu 404 e IP ausente, evidência de Worker publicado antigo.
-- Não há integração Cloudflare conectada para publicar diretamente o Worker nesta sessão. A atualização do Worker existente permanece dependente de ação no painel Cloudflare; preservar namespace KV `PEDIDOS` e secret `ADMIN_TOKEN`.
-- Não implementar extração de áudio/streams protegidos do YouTube nem contorno de anúncios. A ação não pode declarar sucesso quando o link é somente uma página/vídeo.
-- O navegador atual usa bloqueio por host e explicitamente não garante remover anúncios in-stream/first-party do YouTube. A auditoria de proteção deve manter compatibilidade do player e não prometer equivalência total ao Brave.
-
-### Próxima execução consolidada
-1. Priorizar a correção operacional do Worker e preparar instrução única de atualização, sem recriar recursos Cloudflare.
-2. Revisar a UI de “Baixar offline” para não abrir seletor como se estivesse baixando do YouTube; manter tentativa de URL direta de áudio e alternativa explícita de associar arquivo autorizado à gravação exata.
-3. Revisar o cache automático na Biblioteca e o vínculo com as faixas preparadas/projetadas; não baixar mídia de páginas YouTube por extração protegida.
-4. Adicionar testes adicionais de retenção (5/7/14/30), limpeza após reinício, arquivo compartilhado entre pedido e biblioteca e ausência de perda de metadados.
-5. Auditar proteção WebView2 e testes de regressão para navegação, pesquisa e reprodução.
-6. Rodar workflow completo e gerar uma única compilação consolidada; pedir uma única rodada de testes manuais do usuário.
-
-### Estado desta auditoria
-- [x] Confirmada existência de limpeza automática a cada minuto e na carga da biblioteca.
-- [x] Confirmada política de não excluir arquivos ainda referenciados.
-- [x] Confirmados testes automatizados do Worker para IP/bloqueio/desbloqueio.
-- [x] Confirmado que a UI atual não faz download de link YouTube; oferece importação local.
-- [ ] Ampliar testes de retenção e integração de mídia.
-- [ ] Atualizar Worker em produção no Cloudflare.
-- [ ] Consolidar correções restantes e gerar build único.
-
-## 27/11/2026 — Verificação do build #810 e testes automatizados
-
-### Execução confirmada
-- Workflow: [Windows build #810](https://github.com/jabesguitar/Lyravoxen/actions/runs/45931354035)
-- Resultado geral: `completed successfully`.
-- Branch: `feature/offline-library-on-redesign`.
-- Commit compilado: `9531d4a6c65b89e5fdb3ddef4d9e50d665cf1ea7`.
-- Job `cloud-worker-tests`: sucesso.
-  - Teste do serviço de mídia offline: sucesso.
-  - Cobertura da ajuda: sucesso.
-  - Verificações estáticas C#: sucesso.
-  - Testes do Cloudflare Worker: sucesso.
-  - Testes Playwright do formulário público: sucesso.
-  - Testes Playwright da página remota móvel: sucesso.
-- Job `build`: sucesso.
-  - Restore e publish Windows: sucesso.
-  - Teste da linha do tempo: sucesso.
-  - ZIP portátil, pasta Windows e instalador: publicados.
-
-### Artefatos disponíveis do #810
-- Instalador: `Lyravoxen-Installer-Windows-x64`, artifact ID `15168917805`, SHA-256 `2dd1fa63fa62cc8d9bafe8b4c061adf0a00ecac9d10bab50c72e37819554cc38`.
-- Pasta Windows: `Lyravoxen-Windows-x64`, artifact ID `15168088378`, SHA-256 `19a63f08f8c40bd6a7a0c7613e77994e9ffffa012bc6c65ae051432a19132e5b`.
-- ZIP portátil: `Lyravoxen-Windows-x64-portable`, artifact ID `15167933847`, SHA-256 `57949e6a49cad49bf204841daff8a9ebaecf695de71615b23ede8f7c38989773`.
-- Artefatos expiram em 25/02/2027.
-
-### Conclusão e limite da validação
-- Os testes automatizados do código presente no commit #810 passaram.
-- Isso não valida ainda o Worker que está efetivamente publicado no endereço Cloudflare do usuário. O endpoint fornecido não pôde ser inspecionado pelo navegador de pesquisa nesta sessão.
-- A auditoria do código confirma que o Worker gerado contém rotas autenticadas `GET/POST /bloqueios` e coleta `CF-Connecting-IP`. A versão atualmente publicada pelo usuário já havia apresentado IP ausente/404, logo precisa de atualização manual.
-- O próximo bloqueio operacional é publicar o Worker atualizado no Cloudflare existente, mantendo o KV `PEDIDOS` e o secret `ADMIN_TOKEN`. Não criar outro Worker nem apagar o KV.
-- Após publicação, testar o formulário de pedido, recebimento do IP, bloqueio e desbloqueio com dois IPs de teste distintos; só então marcar esse fluxo como validado em produção.
-
-### Próxima ação manual
-- No Lyravoxen, abrir Pedidos → Pedidos pela internet → Gerar código do serviço (worker.js).
-- No Cloudflare, abrir o Worker que atende `lyravoxen-pedidos.ferkt319.workers.dev`, editar o código, substituir pelo worker.js gerado no app e clicar Deploy.
-- Preservar bindings e secrets existentes: `PEDIDOS` e `ADMIN_TOKEN`.
-
-
-## 27/11/2026 — Retomada estrita e ajuste do fluxo YouTube em Pedidos
-
-### Regra de continuidade reafirmada pelo usuário
-- Trabalhar somente nos três pontos solicitados: IP/bloqueios dos pedidos; download e Biblioteca Offline; proteção de anúncios na aba Próxima Música.
-- Não alterar recursos que já funcionam, não fazer redesign e não tocar na branch `main`.
-- A regra mais recente prevalece sobre instruções antigas de redesign/testes em etapas registradas anteriormente neste arquivo.
-
-### Alteração aplicada
-- Arquivo: `src/Lyravoxen.Desktop/MainWindow.Requests.cs`.
-- Commit: `78e88d6942a578ac4491b94b577fe9185c2b3211`.
-- No botão **Baixar offline** de um pedido cujo link é YouTube, a mensagem agora esclarece que o link não é arquivo MP3/WAV baixável diretamente e pergunta explicitamente se o operador deseja associar um arquivo autorizado que já possua.
-- Se responder **Não**, a operação termina sem abrir seletor de arquivos. Se responder **Sim**, mantém o fluxo existente de seleção/importação do arquivo autorizado, associação ao pedido e Biblioteca, hash, metadados e retenção.
-- URLs que não são YouTube continuam tentando o download direto existente; o fluxo de fallback para arquivo local não foi alterado.
-- Nenhuma extração de áudio, contorno de anúncios ou alteração na reprodução do YouTube foi implementada.
-
-### Verificações realizadas
-- Releitura do estado da branch: `feature/offline-library-on-redesign`.
-- Comparação com `main`: branch de trabalho está 222 commits à frente e 0 atrás; nenhum merge ou alteração na `main` foi feito.
-- Build #810, commit `9531d4a6c65b89e5fdb3ddef4d9e50d665cf1ea7`, confirmado com jobs `cloud-worker-tests` e `build` concluídos com sucesso. Esse resultado é anterior à alteração deste registro e não valida o commit novo.
-- Workflow `.github/workflows/windows-build.yml`: push na branch executa `cloud-worker-tests`; job `build` só executa por `workflow_dispatch` ou na `main`. Não foi alterado.
-
-### Pendências reais
-- [ ] Aguardar e conferir os testes automáticos acionados pelo commit `78e88d6`.
-- [ ] Fazer build Windows consolidado por `workflow_dispatch` depois dos testes, sem criar builds intermediários desnecessários.
-- [ ] Worker publicado no Cloudflare ainda precisa de atualização manual no Worker existente; manter binding KV `PEDIDOS` e secret `ADMIN_TOKEN`.
-- [ ] Testar IP, bloqueio e desbloqueio em produção após deploy do Worker.
-- [ ] Testar reprodução offline real com arquivo autorizado associado à gravação exata.
-- [ ] Não há solução garantida para remover anúncios first-party/in-stream do YouTube sem comprometer o player; manter essa limitação explícita.
-
-### Próxima ação técnica
-- Conferir a execução de CI do commit `78e88d6`. Se passar, solicitar apenas o build consolidado via workflow manual. Em paralelo, continuar auditoria segura do fluxo da Biblioteca Offline e dos testes de retenção, sem reescrever a limpeza que já está implementada.
-
-
-## 27/11/2026 — Build consolidado #822 concluído após correção de compilação
-
-### Correção aplicada antes do build
-- O log de compilação enviado pelo usuário apontou ausência de `System.IO` em três arquivos: `Services/YoutubeAudioDownloadService.cs`, `Services/PermanentLyricsArchive.cs` e `MainWindow.OfflineStorage.cs`.
-- Adicionado `using System.IO;` nos três arquivos, sem alterar a lógica dos serviços.
-- Commits de correção: `904e2cd`, `9c59f34` e `eeb1f78` (branch `feature/offline-library-on-redesign`).
-
-### Resultado verificado
-- Workflow [Windows build #822](https://github.com/jabesguitar/Lyravoxen/actions/runs/45942283747), commit `eeb1f78d433fe09d46a7448b91023ef3ef256c04`: concluído com sucesso.
-- `cloud-worker-tests`: sucesso — teste de mídia offline, cobertura da Ajuda, verificações estáticas C#, testes do Worker, formulário público e página remota móvel.
-- `build`: sucesso — Restore, publish Windows x64, teste da linha do tempo, ZIP portátil, instalador Inno Setup e upload dos três artefatos.
-
-### Artefatos #822 (válidos até 25/02/2027)
-- Instalador Windows x64: artifact ID `15173087837`, SHA-256 `98203e478aed295ab6d7b5ed61da3b6462a0d2e20a7486536cde002a2ff03bad`.
-- Pasta Windows x64: artifact ID `15172753278`, SHA-256 `f1dbf9e007935adcdedfb3be252766572f865de75e4e07e57045afba59cd3c12`.
-- ZIP portátil: artifact ID `15172354465`, SHA-256 `680ce96f6fd6322f62a574fb9fc832e81fd5946367f7b7291360d84a2e0a838e`.
-
-### Estado e limites
-- Build e testes automatizados estão aprovados para o commit acima. Isso não substitui os testes manuais no computador do usuário.
-- O usuário deverá instalar o instalador #822 e executar a lista de testes descrita em `RETOMADA_ATUAL.md`.
-- A atualização do Worker em produção no Cloudflare continua pendente; os testes automatizados validam o código, não a publicação no ambiente do usuário.
-- Não fazer merge na `main`; permanecer na branch de desenvolvimento.
-
-
-## 27/11/2026 — Melhorias de Biblioteca Offline e reprodução persistente
-
-### Solicitações do usuário
-- Destacar visualmente a opção selecionada nas listas de músicas utilizadas (Histórico de vídeos), pastas e músicas da Biblioteca.
-- Fazer a reprodução offline continuar ao navegar entre abas, com controles de pausar/retomar, parar, volume e posição.
-- Adicionar à Biblioteca Offline um campo para colar link, escolher pasta física de destino e baixar uma faixa individualmente.
-- Usuário autorizou colocar as mudanças em prática e concluir a etapa para liberar tempo para outros projetos.
-
-### Implementações enviadas à branch
-- MainWindow.xaml: estilo global de ListBoxItem reforça seleção com fundo ciano/azul, borda e brilho; hover distinto. A alteração alcança listas do histórico e biblioteca.
-- MainWindow.xaml.cs: handlers de Histórico e Biblioteca deixam de limpar SelectedItem imediatamente, mantendo a seleção visível após carregar/reproduzir.
-- LocalAudioPlayer passou de UnloadedBehavior=Stop para Manual, evitando que a navegação de abas ordene explicitamente a parada do áudio.
-- Barra global OfflinePlaybackBar adicionada no nível raiz da janela, com identificação da faixa, pausar/retomar, parar, volume e posição.
-- PlayLocalAudio atualiza a barra, volume e posição; handlers controlam o MediaElement; timer atualiza o slider; encerramento oculta a barra.
-- Biblioteca Offline recebeu campo de URL direta MP3/WAV, seletor de pasta física de destino e botão de download para a coleção selecionada.
-- Download manual usa OfflineMediaService existente, que valida mídia direta e grava no destino; o item é registrado na coleção selecionada com retenção 5/7/14/30 dias e persistência na biblioteca.
-- Links de página YouTube não são aceitos neste novo campo de download direto; mensagem orienta a importar uma cópia autorizada. Não há bypass de DRM, paywall ou anúncios.
-
-### Commits
-- 19536c982776a7c12fab7db6501ecfa8cd6ffd3c — destaque de seleção e barra global de controles no XAML.
-- 5075494d10cc20cf2b80824e07aef783091419a6 — handlers de reprodução, pausa, parada, volume e posição.
-- b87d62addaa7746017e74dcb6c99e44266d5cf21 — UI de download manual.
-- 1e9e37813364f8750dc02d0b55533464b865cdb6 — lógica de download manual e escolha do destino.
-- fd6c16f1215dfc49b05175a1c56cc0106e7d64f2 — manter item de histórico/biblioteca selecionado após ação.
-
-### Estado de validação
-- Alterações enviadas à branch feature/offline-library-on-redesign; nenhuma alteração na main.
-- Ainda não há build Windows posterior a esses commits nem teste real de reprodução ao alternar abas, controles ou download manual.
-- Precisa validar XML/XAML, compilação, referências dos handlers e os cenários de reprodução e download. Não declarar concluído até build verde.
-- A barra de posição deve ser conferida em uso (sincronização do slider e seek); o destino físico externo à pasta padrão deve ser validado com retenção/limpeza.
-
-### Próxima ação
-- Rodar validações estáticas e workflow Windows build na branch. Corrigir qualquer falha de compilação. Depois entregar um único instalador atualizado e checklist curto focado apenas nas três mudanças desta etapa.
-
-
-## 27/11/2026 — Build #855 concluído com sucesso
-
-- Workflow: https://github.com/jabesguitar/Lyravoxen/actions/runs/46018345034
-- Run ID: 46018345034; commit: 24894084251fc467590b8fa3efdadd6ae391e4a6; branch feature/offline-library-on-redesign.
-- Resultado: sucesso nos jobs cloud-worker-tests e build. Passaram teste OfflineMediaService, cobertura da Ajuda, verificações estáticas C#, testes do Cloudflare Worker, formulário público e página móvel; também Restore, publish Windows x64, teste de timeline, ZIP portátil, instalador e upload dos artefatos.
-- Artefatos disponíveis até 25/02/2027:
-  - Instalador Windows x64: ID 15207121706, 53.858.548 bytes.
-  - Pasta Windows x64: ID 15207466365, 76.282.040 bytes.
-  - ZIP portátil: ID 15207491300, 76.317.985 bytes.
-- O build comprova compilação e testes automatizados, mas não substitui validação funcional no computador do usuário. A reprodução offline ao alternar abas, controles de pausa/retomada/posição/volume e download manual com destino escolhido precisam ser conferidos em execução real.
-
-
-## 27/11/2026 — Correção da lista da Biblioteca e redesign da janela Pedidos recebidos
-
-### Relato do usuário
-- Ao selecionar uma pasta na Biblioteca Offline, a lista de músicas recebidas/da coleção deixou de aparecer.
-- Janela Pedidos recebidos considerada visualmente básica: pediu cards/barras individuais com destaque para nome do conjunto/cantor, música, link e botões; mais espaço para visualizar a lista, visual minimalista com fonte legível. Autorizou remover botões desnecessários.
-
-### Alterações implementadas na branch
-- MainWindow.xaml: os comandos inferiores da coluna Músicas da coleção foram colocados em ScrollViewer com altura máxima, preservando espaço vertical para a lista de faixas.
-- MainWindow.xaml.cs: ao trocar de pasta, o filtro de pesquisa da pasta anterior é limpo antes de atualizar a lista, evitando que uma busca antiga esconda todas as músicas da nova pasta.
-- MainWindow.Requests.cs: janela Pedidos recebidos ampliada para 920x760 (mín. 720x560), fundo escuro coerente com o app, cabeçalho com contador, barra compacta de ações e configurações de recebimento recolhidas em Expander para liberar espaço à fila.
-- Cards individuais destacam título da música, conjunto/cantor (campo Group existente), link, data/IP, situação offline e botões de ação. A ação Copiar link foi removida dos cards para reduzir ruído; permanecem Preparar próxima, Baixar offline, Abrir link e Descartar pedido. Bloqueio de IP permanece disponível como ação secundária.
-- Os dados recebidos não foram alterados: a estrutura atual do pedido contém Group (nome do conjunto/cantor), Name (nome da música) e Url (link); não há campo de artista separado no modelo atual.
-
-### Commits
-- ef8e87da46e3b5e8bfd255ab0b6448c11d59abaf — tentativa inicial de limitar a área dos comandos inferiores.
-- a8feb9ec4e3bf3e0ee9cfa49b99f9b26e03bf06a — limpar busca ao trocar de pasta.
-- 3ba92662caba4b3a35954434a72c0b54b5568586 — redesign da janela de pedidos.
-- cfa82f1b3b1009d70d4bee30435bc475a4f1e35d — limpeza do cabeçalho do redesign.
-
-### Validação
-- Build #862 está em execução; commits intermediários foram cancelados automaticamente quando novos commits foram enviados. Só o resultado do #862 deve ser considerado.
-- A correção de lista e o redesign ainda precisam de build verde e validação visual no Windows.
-
-
-## 27/11/2026 — Redesign do Controle pelo celular
-
-- Solicitação do usuário: aplicar o mesmo cuidado visual da janela Pedidos recebidos à janela aberta pelo botão Controle pelo celular, mantendo as funções; o usuário autorizou seguir diretamente.
-- MainWindow.Remote.cs: janela passou de layout claro simples de 420 px para painel escuro de 560 px, cartões separados, títulos e instruções em hierarquia, QR code destacado, endereço em campo legível com botão Copiar endereço, PIN em destaque e ação Gerar novo PIN. Conteúdo rolável e responsivo à altura disponível.
-- Não foi removida nenhuma capacidade existente: QR, lista de URLs locais, PIN, renovação do PIN, instruções de Wi-Fi e Firewall continuam disponíveis.
-- Commit: c4b7796e38dd502c4a276a603987dc0c331be18a.
-- Build #866 está em andamento: https://github.com/jabesguitar/Lyravoxen/actions/runs/46029745807. Aguardando resultado; ainda não validar como concluído.
-
-
-## 27/11/2026 — Proteção adicional contra endpoints de anúncios na aba Próxima música
-
-### Objetivo
-- Pedido do usuário: colocar em prática uma proteção mais efetiva contra anúncios na experiência do YouTube, especialmente na aba Próxima música, sem prejudicar a reprodução.
-
-### Inspeção e limites técnicos
-- A aba Próxima música usa WebView2 com `BrowserAdBlocker` já conectado; o player de reprodução principal usa a API oficial IFrame do YouTube em outra instância.
-- O bloqueador anterior atuava principalmente por domínio e preservava integralmente domínios centrais do YouTube, portanto não filtrava endpoints de anúncio servidos no próprio domínio `youtube.com`.
-- Referências open source estudadas anteriormente: ZWebWrap (GPL-3.0-or-later; não foi copiado) e YouTube-Desktop-App (MIT/Electron; filtros como referência, não integração direta).
-- Foi escolhida uma alteração conservadora, sem dependências novas: filtrar caminhos de requisição conhecidos `/pagead/` e `/api/stats/ads` apenas em hosts `youtube.com` e subdomínios, mantendo a API IFrame, páginas normais e hosts de entrega de mídia liberados.
-- Exceção de domínio configurada pelo usuário continua prevalecendo.
-
-### Alterações e commits
-- `c026684d69d7d26e8ec42ad946eb9d9ece24ba3e` — adiciona a política `ShouldBlockRequest(Uri...)` com regras conservadoras de caminho.
-- `b27d13035a8fc7c19a873d20dd81eceae701932e` — conecta o evento WebView2 à nova política de requisição.
-- `c554d1cb08bf047fdee8184f682ceb6dd1320f4f` — acrescenta testes para bloquear endpoints conhecidos e preservar API IFrame, entrega googlevideo e exceções do usuário.
-
-### O que isso faz e o que não promete
-- Bloqueia solicitações reconhecidas por esses caminhos de anúncio e mantém bloqueio por listas de domínios já existente.
-- Não injeta scripts no player, não altera respostas de vídeo e não usa proxy, certificados locais, cookies ou bypass de DRM/paywall.
-- Não garante remover anúncios in-stream ou anúncios entregues por endpoints variáveis/first-party. A compatibilidade real deve ser testada com vídeos variados.
-- O filtro por caminho é aplicado ao WebView2 da aba de navegação/Próxima música, pois é ali que `BrowserAdBlocker.Attach` já estava conectado; o player principal segue separado para reduzir risco de regressão.
-
-### Validação
-- Build #870 concluiu com sucesso antes destes três commits: https://github.com/jabesguitar/Lyravoxen/actions/runs/46030925149.
-- Os commits desta implementação acionam nova execução do workflow; ainda é necessário aguardar build verde e testar reprodução real no aplicativo.
-- Não alterar `main` nem fazer merge sem autorização.
-
-
-## 27/11/2026 — Correção de compilação: BrowserAdBlocker
-
-- O usuário forneceu o log do `dotnet publish`, com nove erros CS0103 em `MainWindow.xaml.cs` (linhas 768–799): o símbolo `BrowserAdBlocker` não existia no contexto.
-- Causa raiz confirmada: o arquivo `src/Lyravoxen.Desktop/Services/BrowserAdBlocker.cs` havia sido sobrescrito incorretamente com o conteúdo de `BrowserRequestPolicy`, removendo a classe `Lyravoxen.Services.BrowserAdBlocker`.
-- Correção: restaurada a implementação completa do serviço WebView2, preservando configurações, cache/lista de hosts, exceções, contagem e o novo encaminhamento de requisições para `BrowserRequestPolicy.ShouldBlockRequest`.
-- Commit corretivo: `bfebc4b14ebba8deea3801cf63e7295d447b53d9`.
-- Build #876 disparado para validar a correção: https://github.com/jabesguitar/Lyravoxen/actions/runs/46034132906.
-- Avisos CS8602 e CS4014 do log original não foram alterados; não eram erros fatais nem a causa do publish falhar.
-- Aguardando resultado do #876. Não considerar o publish corrigido até o workflow terminar com sucesso.
-
-
-## 27/11/2026 — Teste real: anúncios do YouTube continuam aparecendo
-
-- Retorno do usuário após instalar/testar a compilação: na primeira música pesquisada e reproduzida, apareceram dois anúncios.
-- Resultado funcional: a filtragem pontual de `/pagead/` e `/api/stats/ads` não resolveu a presença de anúncios pré-roll/in-stream. A proteção não pode ser considerada concluída.
-- Build #878 concluiu com sucesso após a restauração de `BrowserAdBlocker`: https://github.com/jabesguitar/Lyravoxen/actions/runs/46034192649. Isso comprova compilação/testes automatizados, não remoção de anúncios.
-- Nova pesquisa técnica:
-  - ZWebWrap implementa motor de filtro completo com `adblock-rust`, scriptlets e injeção cosmética, mas o próprio wrapper tem licença GPL-3.0-or-later e ainda não tem release; não copiar o wrapper integralmente para o Lyravoxen.
-  - O motor upstream `brave/adblock-rust` é MPL-2.0 e oferece network blocking, cosmetic filtering, resource replacements e uBlock Origin scriptlet support. É uma base tecnicamente mais apropriada para avaliar integração independente, observando as obrigações MPL.
-  - O código Windows do ZWebWrap usa classificação de tipo de recurso, contexto da página e avaliação de regras por URL; também aplica injeção de scripts cosméticos. Isso é substancialmente mais completo do que a lista de domínios atual.
-- Próxima direção técnica a avaliar: integrar o motor upstream Brave adblock-rust (MPL-2.0) como biblioteca nativa Windows x64 com interface C ABI/P/Invoke para o C# WebView2; carregar listas ABP/uBO, avaliar tipo de recurso e URL da página de origem, aplicar exceções de segurança e injeção cosmética em documentos. Avaliar tamanho, consumo de memória, suporte a CPUs antigas e processo de build antes de adotar.
-- Não assumir que mesmo um motor completo removerá todos os anúncios do YouTube: anúncios server-side/in-stream servidos como parte do próprio fluxo podem não ser distinguíveis de conteúdo normal.
-- Nenhuma integração nova desse motor foi implementada ainda. A alteração atual continua sendo o filtro pontual e deve ser considerada insuficiente para o objetivo do usuário.
-- Branch `feature/offline-library-on-redesign`; `main` permanece intocada.
-
-
-## 27/11/2026 — Correção de compilação do protótipo nativo de filtragem
-
-- O usuário forneceu erro CS0117: `CoreWebView2WebResourceContext` não contém `WebSocket`.
-- Causa: o SDK WebView2 1.0.2903.40 usado pelo projeto não expõe esse membro no enum.
-- Correção aplicada: removido apenas o mapeamento explícito `WebSocket`; recursos não listados continuam classificados como `other`.
-- Commit: `db889fbb79c6e292a21b9505259e4f22f8256e76`.
-- Build #886 falhou por esse único erro fatal; avisos CS8602/CS4014 permanecem não fatais.
-- A correção dispara novo workflow. Ainda não há confirmação de compilação completa do motor Rust, cópia da DLL, nem teste real com YouTube.
-
-
-## 27/11/2026 — Evidência visual: motor de filtragem ainda não remove anúncios do YouTube
-
-- O usuário enviou duas capturas de tela do Lyravoxen na aba Próxima música.
-- Captura 1: anúncio em vídeo Pantene, identificado como patrocinado, dentro do conteúdo reproduzido; também há anúncio patrocinado na lateral.
-- Captura 2: anúncio em vídeo Mercado Livre, identificado como patrocinado, dentro do conteúdo reproduzido; também há anúncio patrocinado na lateral.
-- Resultado: a proteção atual continua falhando no objetivo principal. Não pedir novas provas ao usuário.
-- A integração do motor Brave adblock-rust e listas EasyList/EasyPrivacy, mesmo se compilada e carregada, ainda não comprovou bloqueio de anúncios do YouTube. O pipeline atual cobre requisições de rede; não há integração completa de filtros cosméticos/scriptlets uBlock nem evidência de que os anúncios in-stream sejam bloqueáveis por esse caminho.
-- Próxima investigação deve separar dois alvos: (1) anúncios de interface/elementos patrocinados da página de pesquisa e recomendações, que podem exigir filtros cosméticos/scriptlets e regras adequadas; (2) anúncios pré-roll/in-stream dentro do player, que podem ser servidos pelo próprio fluxo do YouTube e não são garantidamente removíveis por bloqueio de URL.
-- Antes de novas mudanças, confirmar resultado do build mais recente e verificar se a DLL nativa foi carregada em runtime (não apenas se foi copiada para a pasta). Instrumentar estado do motor, lista carregada e contadores sem expor dados sensíveis.
-- Não declarar proteção eficaz até testes funcionais reproduzíveis com YouTube, inclusive pré-roll, e sem regressões na reprodução/letras.
-- Não alterar `main`; branch de desenvolvimento.
-
-
-## 27/11/2026 — Nova estratégia: extensão de navegador open source integrada ao WebView2
-
-- Após o teste visual confirmar anúncios Pantene e Mercado Livre no YouTube, o usuário expressou frustração com a repetição de tentativas incompletas e pediu uso prático de projetos open source existentes, inclusive fora do GitHub.
-- A estratégia foi alterada: em vez de recriar um bloqueador, integrar uma extensão de navegador existente no WebView2.
-- Projeto selecionado para protótipo: uBlock Origin Lite (uBOL), distribuição oficial Edge, release `2026.1124.1811`, projeto `uBlockOrigin/uBOL-home`, licença GPL-3.0. Extensão será distribuída sem modificações, com arquivo LICENSE e referência ao código-fonte upstream.
-- A documentação Microsoft confirma `CoreWebView2Profile.AddBrowserExtensionAsync`, persistência da extensão no perfil e a necessidade de habilitar `CoreWebView2EnvironmentOptions.AreBrowserExtensionsEnabled`.
-- Alterações realizadas:
-  - `MainWindow.xaml.cs`: cria ambiente WebView2 compartilhado com extensões habilitadas; configura perfil em LocalAppData/Lyravoxen/WebView2; instala a extensão uBOL do diretório `Extensions/uBOLite` se o manifesto existir.
-  - `.github/workflows/windows-build.yml`: baixa ZIP oficial Edge do release fixo, extrai a pasta que contém `manifest.json`, empacota no artefato e inclui LICENSE upstream.
-  - Mantém filtro legado e protótipo Rust como camadas adicionais/fallback por enquanto.
-- Commits principais:
-  - `59d82f352f518a0ea76c1cc614cbfda83ebb581a` — primeira integração experimental (inicialização WPF; corrigida depois para usar EnvironmentOptions).
-  - `2b7758511e28a1bb8cb5985b50e7f24bfe05427c` — download e inclusão do ZIP oficial da extensão.
-  - `463f56ef916a5aeb6887998f799aad430a4bf58c` — caminho correto do LICENSE.
-  - `80a5cccc823428bbe60205cf77610089117156d7` — habilitação correta via CoreWebView2EnvironmentOptions e ambiente compartilhado.
-- Build #891 foi concluído com sucesso antes da integração da extensão e comprovou a compilação do protótipo Rust e do aplicativo naquela revisão: https://github.com/jabesguitar/Lyravoxen/actions/runs/46039033387.
-- A revisão com a extensão ainda precisa de build. Mesmo com extensão instalada, a compatibilidade específica do uBOL com APIs disponíveis no WebView2 e a eficácia contra anúncios in-stream precisam ser verificadas. A Microsoft documenta a API de extensão; isso não garante que todas as APIs usadas pela extensão tenham suporte idêntico ao Edge completo.
-- Próxima ação: confirmar build do commit `80a5ccc`/workflow subsequente, verificar extensão no perfil e adicionar teste de runtime/telemetria local para confirmar instalação/ativação. Não pedir novas provas de que anúncios existem; usuário já forneceu duas capturas.
-- Não alterar `main`.
-
-
-## 27/11/2026 — Teste do uBlock Origin Lite no WebView2: falhou
-
-- Usuário instalou/testou a build #897 e enviou captura de tela.
-- Resultado visual: anúncio pré-roll "Aproxime-se de Deus" (1 de 2) dentro do player, além de anúncios patrocinados na lateral. Pesquisa `harpa crista 525`; anúncio visível em 0:14/4:06 com botão Pular.
-- Portanto, a integração experimental uBlock Origin Lite ainda não resolveu os anúncios no WebView2. Não solicitar novas provas.
-- Build #897 passou e gerou artefatos, mas isso só confirma compilação e empacotamento, não eficácia da extensão.
-- Inspeção do código:
-  - `InitializeBrowserViewAsync` chama `AddBrowserExtensionAsync` se `Extensions/uBOLite/manifest.json` existir.
-  - Não consulta `GetBrowserExtensionsAsync` para confirmar a extensão instalada, nome/ID e `IsEnabled`.
-  - A variável `_uBlockExtensionInstalled` só confirma que a chamada terminou sem exceção, não que regras DNR/scriptlets estão funcionando no YouTube.
-  - O status escrito durante instalação é posteriormente sobrescrito por "Player pronto..." na inicialização, ocultando o diagnóstico.
-  - O painel "Proteção ativa · 81.671 regras · 0 solicitações bloqueadas" é do bloqueador legado/host list; não mede regras nem contadores do uBOL.
-  - A instalação é chamada a cada inicialização do processo porque o boolean é estático em memória, embora a API persista a extensão no perfil; a documentação diz que adicionar o mesmo caminho reinstala a extensão.
-- Documentação consultada:
-  - Microsoft: `AddBrowserExtensionAsync` retorna objeto `CoreWebView2BrowserExtension`, instalado fica `IsEnabled=true` por padrão e persiste no perfil; `GetBrowserExtensionsAsync` pode listar as extensões. https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2profile.addbrowserextensionasync
-  - WebView2 permite extensões, mas extensões que dependem de ícone/popup não têm UI do navegador no WebView2. Isso não prova falha do motor de filtragem. https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/overview-features-apis
-  - uBOL usa Manifest V3/declarativeNetRequest, com limitações inerentes do DNR e regras/scriptlets declarativos. https://github.com/uBlockOrigin/uBOL-home/wiki/Frequently-asked-questions-%28FAQ%29
-- Diagnóstico honesto: ainda não sabemos se uBOL foi instalado/ativado e se DNR aplicou regras; o app não expõe esses estados. Também não sabemos se os anúncios de vídeo vistos são bloqueáveis pela versão Lite. Não afirmar que o WebView2 não suporta DNR sem teste/documentação específica.
-- Próxima ação de engenharia (antes de outra build para o usuário):
-  1. Consultar `GetBrowserExtensionsAsync` após instalação e em cada inicialização; localizar por ID/nome, conferir `IsEnabled`; não reinstalar se já instalado.
-  2. Registrar diagnóstico local em arquivo: caminho do pacote, manifest/version, extensão ID/nome/IsEnabled, versão do WebView2 Runtime, erros HRESULT de instalação e eventos de navegação.
-  3. Expor no painel uma indicação inequívoca "uBlock Lite: instalado/ativo/não carregado" separada do contador legado.
-  4. Verificar se o build contém de fato os arquivos e se a extensão é a variante Edge correta; validar hashes/versão.
-  5. Executar teste de compatibilidade DNR mínimo com extensão MV3 de diagnóstico ou fixture de requisições controladas antes de voltar a testar anúncios reais.
-  6. Se uBOL estiver ativo e DNR funcionar mas o anúncio do YouTube continuar, avaliar a limitação da extensão/YouTube e outras arquiteturas de navegador, sem repetir o bloqueador legado.
-- Preferência de continuidade reiterada pelo usuário: manter sempre `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md` atualizados com o que foi feito e a próxima ação para retomada após interrupção.
-- Branch `feature/offline-library-on-redesign`; `main` não alterada.
-
-
-## 27/11/2026 — Segunda confirmação visual: uBlock Lite não impediu anúncios de vídeo
-
-- Usuário enviou nova captura da aba Próxima música, pesquisa `harpa crista 15`.
-- A captura mostra anúncio em vídeo Amazon Prime/Blade Runner 2099, identificado como patrocinado, "2 de 2", com duração de 6 segundos e reprodução em 0:03/0:06. Também aparece anúncio patrocinado na lateral.
-- Resultado: falha confirmada novamente. A extensão uBlock Origin Lite, mesmo empacotada e com chamada de instalação no código, não está impedindo os anúncios exibidos no teste.
-- Não pedir mais capturas ou provas ao usuário. Ele já forneceu evidências repetidas.
-- Diagnóstico ainda em aberto: não foi confirmado por API se uBOL está realmente instalado e habilitado no perfil; também não foi validado se as regras DNR da extensão funcionam no WebView2. Mesmo ativa, uBOL Lite pode ter limitações para anúncios específicos do YouTube; não atribuir a causa a uma delas sem instrumentação.
-- Próxima ação de engenharia obrigatória antes de qualquer novo instalador:
-  1. Implementar diagnóstico real usando `CoreWebView2.Profile.GetBrowserExtensionsAsync()`; listar extensão ID, nome, versão e `IsEnabled`.
-  2. Procurar extensão existente por ID e não chamar `AddBrowserExtensionAsync` repetidamente; instalar apenas se ausente e então reler a lista.
-  3. Registrar versão do WebView2 Runtime, caminho do pacote, manifesto e exceções/HRESULT em log local.
-  4. Separar no UI o status da extensão do contador antigo "regras/domínios/bloqueios"; não exibir "proteção ativa" como se significasse que uBOL bloqueia.
-  5. Criar uma prova de funcionamento de DNR com uma extensão MV3 mínima/fixture local e requisição controlada, antes de voltar a YouTube.
-  6. Se a extensão estiver ativa e DNR estiver funcional mas anúncios persistirem, pesquisar/avaliar outro projeto open source comprovadamente compatível com WebView2/Chromium; não repetir o bloqueador legado nem insistir na mesma extensão sem justificativa.
-- Build #897 teve sucesso na compilação/empacotamento, mas a eficácia funcional falhou. Compilação verde não é aceitação.
-- Preferência permanente reiterada: manter sempre `MEMORIA_CONTINUA.md` e `RETOMADA_ATUAL.md` atualizados com trabalho concluído, problemas e próxima ação para retomada.
-- Branch `feature/offline-library-on-redesign`; `main` não alterada.
-
-
-## 27/11/2026 — Resumo de passagem de etapa e prevenção de retrabalho
-
-- Usuário solicitou uma lista objetiva do que foi feito para poder avançar para outra etapa, ressaltando o custo de tempo de sessões longas e a necessidade de continuidade confiável.
-- Foi consolidado o estado atual no topo de `RETOMADA_ATUAL.md`, preservando o conteúdo histórico anterior.
-- O resumo distingue alterações implementadas, builds aprovados, testes reais falhos e diagnósticos ainda pendentes.
-- Estado atual: build #901 passou após atualização documental; a versão com uBlock Origin Lite (#897) compilou, mas o usuário confirmou anúncios de vídeo e laterais. Bloqueio de anúncios não está concluído.
-- Próxima ação técnica: verificar estado real da extensão via `GetBrowserExtensionsAsync`, ID/nome/versão/`IsEnabled`, registrar runtime/HRESULT e testar DNR isoladamente antes de decidir manter/substituir a abordagem. Não pedir mais provas de anúncios.
-- Objetivo operacional: evitar novas instalações intermediárias e concentrar trabalho antes da próxima rodada manual; usuário quer avançar para outras etapas do Lyravoxen.
-
-
-## 27/11/2026 — Decisão do usuário: pausar a frente de bloqueio de anúncios
-
-- Após sucessivos testes negativos (bloqueador legado, filtros de endpoints, protótipo Brave adblock-rust e uBlock Origin Lite no WebView2), o usuário informou que precisa avançar para outras etapas e não quer continuar gastando tempo sem garantia.
-- O usuário cogitou um botão redondo de controle uBlock na aba Próxima música, abaixo do botão de tema.
-- Orientação técnica: é possível implementar um controle visual para habilitar/desabilitar uma extensão já instalada via API WebView2, condicionado à extensão estar instalada e habilitada; isso NÃO garante remoção de anúncios in-stream/first-party do YouTube.
-- Não prometer bloqueio total nem criar um botão que sugira eficácia não comprovada.
-- Recomendação dada: pausar a frente de bloqueio de anúncios como prioridade, sem interromper o projeto Lyravoxen como um todo. Preservar o código experimental e os registros para eventual retomada.
-- Nenhum novo botão foi implementado nem qualquer código alterado nesta decisão.
-- Próxima ação: seguir para outra funcionalidade do Lyravoxen escolhida pelo usuário; a frente de anúncios fica pausada até existir uma arquitetura com evidência de compatibilidade e eficácia suficiente para justificar novo esforço.
-
-
-## 27/11/2026 — Requisito confirmado: sequência automática e organizador manual persistente
-
-- O usuário esclareceu que não exige apenas uma sincronização automática nem uma ordem fixa. Quer duas alternativas complementares:
-  1. **Automática (preferencial):** colar a letra em qualquer organização original; o sistema analisa o áudio, reconhece frases e repetições (especialmente coros que aparecem uma vez no site mas se repetem na gravação), e monta a sequência real de execução sem o usuário ter que dizer "estrofe/coro".
-  2. **Manual (alternativa confiável):** editor visual em blocos/trechos selecionáveis, inspirado no fluxo de seleção de blocos de ferramentas de projeção. O usuário marca os trechos e organiza a ordem real; pode inserir o mesmo bloco várias vezes sem duplicar o texto original; salva a sequência associada à música para reutilização futura.
-- A letra-fonte original deve ser preservada separadamente da sequência de execução e dos tempos. A sequência manual persistida deve sobreviver a reabertura/reimportação da mesma música e poder ser editada.
-- O automático não pode ser prometido como já existente: o matcher atual `LiveLyricsMatcher` é monotônico/sequencial e não resolve sozinho repetição de refrões fora da ordem original. Será necessário desenvolver alinhamento tolerante a repetição/retorno e avaliar reconhecimento de áudio.
-- Não forçar o usuário a pré-classificar estrofes/coros. A classificação pode ser opcional/assistida; o usuário quer selecionar trechos sem ter que rotular cada um.
-- Ajuda do aplicativo deve ser atualizada junto com cada recurso entregue, explicando botões, atalhos, modos automático/manual, como salvar e recuperar sequência.
-- Não há aprovação para remover a letra original ou descartar sincronizações já salvas.
-- Próxima etapa técnica: desenhar modelo de dados persistente separado (blocos-fonte, sequência de ocorrências e tempos); estudar como encaixar no atual `LyricCue`/persistência; implementar primeiro organizador manual com reuso de bloco e salvar/carregar, mais testes; depois aprimorar o modo automático com repetição. Evitar entregar uma versão que só tenha marcação linear por espaço como se atendesse ao requisito.
-
-
-## 27/11/2026 — Escopo de interface confirmado para a aba Cadastrar letras
-
-- O usuário esclareceu que todo o fluxo novo deve ficar dentro da aba **Cadastrar letras**: colar/importar a letra, analisar/sincronizar automaticamente, organizar manualmente blocos e repetições, revisar, salvar e recuperar a sequência.
-- Não espalhar essas funções em outras abas nem exigir alternância para completar o cadastro/sincronização. A aba Ao vivo permanece para operação/projeção durante o evento; a aba Cadastrar letras concentra preparação, organização e sincronização.
-- O usuário autorizou retirar botões e controles disfuncionais, não utilizados ou redundantes dentro do escopo trabalhado.
-- Remoção deve ser baseada em inspeção de uso/event handlers/referências. Não remover funções úteis, atalhos, fluxos ativos ou controles com dependências sem verificar impacto.
-- Priorizar interface simples e rápida: controles essenciais visíveis, funções avançadas organizadas sem poluir a tela, Ajuda atualizada para cada recurso entregue.
-- Requisitos de sequência automática e organizador manual persistente permanecem: preservar letra original, separar sequência de ocorrências e tempos; permitir repetir blocos sem duplicar texto.
-- Nenhum botão foi removido nesta decisão; esta é a autorização e diretriz para a próxima implementação.
-
-
-### Nova etapa — Cadastro de letras funcional (27/11/2026)
-
-**Solicitação e requisitos confirmados pelo usuário**
-- Transformar a aba Cadastrar letras em editor funcional de preparação e sincronização; não fazer apenas redesign visual.
-- **Automático:** usuário informa o vídeo/link e cola a letra integral; o sistema analisa o áudio real, reconhece a correspondência entre frases e posiciona tempos de entrada, permitindo revisão antes de finalizar. Não confundir estimativa uniforme com sincronização automática real.
-- **Manual:** mostrar frases/linhas em blocos quadrados selecionáveis; selecionar com mouse ou teclado/setas, acompanhar a reprodução e marcar cada entrada no instante correto. Permitir voltar, corrigir, reordenar e concluir.
-- Ao finalizar, salvar permanentemente letra original, ordem de execução, repetições de refrão, tempos/cues, autor, intérprete, título e vínculo com origem/URL/ID. Reabrir deve recuperar a sincronização sem refazer o trabalho.
-- Disponibilizar a mesma função no controle remoto por IP como terceira aba, além de Ao vivo e Bíblia; computador e celular compartilham biblioteca, persistência e resultados, com layout adaptado.
-- Remover controles/botões sem função real ou sem uso. Não deixar ações decorativas ou promessas que não executam.
-- Preservar funções úteis e não alterar a branch main sem autorização.
-
-**Auditoria inicial do código na branch feature/offline-library-on-redesign**
-- LiveAudioTranscriptionService.cs: captura local do áudio do Windows e transcrição incremental via Whisper.net em blocos de 5 segundos, idioma português, sem API paga. É reconhecimento durante a reprodução, não análise integral prévia do vídeo.
-- LiveLyricsMatcher.cs + AutoSyncPlanner.cs: correspondência incremental monotônica e estimativa de tempos para linhas puladas. Não é alinhamento forçado completo e não garante todas as repetições de refrão.
-- MainWindow.TapSync.cs + TapSyncPlanner.cs: modo manual divide texto em estrofes e grava um toque por estrofe (Espaço/botão); ainda não implementa cartões por frase/linha selecionáveis com setas/mouse.
-- PermanentLyricsArchive.cs: arquivo JSON independente com backup, chave por ID do YouTube/URL/metadados e cópia de letra/cues. MainWindow.xaml.cs consulta _permanentLyrics ao abrir vídeo; auditar e completar todos os pontos de gravação/recuperação do novo fluxo.
-- MainWindow.RemoteLive.cs: permite colar letra para música atual/próxima, salvar texto, estimar tempos e marcar por toque. Página remota ainda precisa da aba de cadastro e editor completo.
-- MainWindow.xaml: cadastro atual tem painel de toque por estrofe, editor de texto e prévia; não corresponde ao editor em blocos quadrados pedido.
-
-**Pesquisa técnica iniciada (referências abertas, não decisões aprovadas)**
-- k2-fsa/sherpa-onnx: documenta forced alignment (timestamps de palavras a partir de áudio + transcrição); investigar Windows/CPU, português, tamanho e licenças.
-- m-bain/whisperX: referência para timestamps em nível de palavra/alinhamento; avaliar dependências Python/PyTorch e peso para app leve.
-- jordisantamaria/karaoke-subs e ACE4AKSHAY/TimeStamper: referências de pipeline e ferramentas de alinhamento; estudar abordagem e auditar licença/dependências antes de reutilizar.
-- aubio e Sonic Visualiser/MATCH Vamp: possíveis ferramentas auxiliares de análise/inspeção temporal, não decisão de implementação.
-
-**Critérios obrigatórios**
-- Não declarar pronto por compilar ou aparecer na interface.
-- Testar canto em português, playback instrumental, ruído/intro, pausas, linhas repetidas e refrão repetido; indicar baixa confiança e permitir correção manual.
-- Testar persistência após fechar/reabrir e carregar outro vídeo da mesma música; recuperar a gravação/ID correto.
-- Confirmar que controle remoto e Windows compartilham registros, nos dois sentidos.
-- Validar mouse, setas, Enter/Espaço, desfazer, voltar, corrigir, concluir e salvar.
-- Remover somente botões comprovadamente sem ação/uso; preservar recursos válidos e documentar remoções.
-
-**Etapa atual:** especificação confirmada e auditoria inicial concluída; implementação ainda não iniciada nesta etapa. Próxima ação: mapear handlers e persistência de cues, provar mecanismo de alinhamento com áudio em português e implementar editor comum para desktop e remoto, seguido de testes e build integrado.
-
-
-### Complemento confirmado — estrutura musical, velocidade e preservação do produto (27/11/2026)
-
-**Novos requisitos explícitos do usuário**
-- O modo automático deve identificar e estruturar estrofes e coro/refrão, inclusive quando a ordem de execução for Estrofe 1 → Coro → Estrofe 2 → Coro → Estrofe 3 → Coro. Não presumir que o texto original seja a ordem linear da execução.
-- Detectar indicações editoriais de sites como [Estrofe], [Coro], [Refrão], [Refrão 2x] quando existirem, mas também funcionar quando o site não fornecer rótulos.
-- Preservar texto-fonte sem duplicação e criar uma sequência de ocorrências de execução: o mesmo bloco de coro pode ser referenciado diversas vezes com timestamps diferentes.
-- Rapidez é requisito de operação ao vivo: preparar estrutura antes do evento quando possível, manter reconhecimento incremental de baixa latência durante a música, evitar análise demorada na hora da apresentação e oferecer correção manual imediata.
-- Preservar o layout moderno/atual e todas as funções que já funcionam. Alterar somente a área/fluxo solicitado. Não restaurar layout antigo, não refatorar telas não relacionadas, não remover recursos válidos e não sobrescrever a versão moderna.
-- Usuário autorizou pesquisa ampla, experimentos e comandos; manter histórico de todas as mudanças e cópia no GitHub para retomada futura.
-
-**Pesquisa técnica adicional — achados**
-- Librosa `segment.recurrence_matrix` calcula recorrência/semelhança entre frames de áudio; a documentação explica que conexões indicam frames repetidos. `recurrence_to_lag` e `recurrence_novelty` ajudam a identificar repetição e fronteiras entre seções. Isso pode apoiar agrupamento estrutural, mas não atribui semanticamente o rótulo 'coro' sozinho.
-- WhisperX `alignment.py` inclui modelo Hugging Face para português (`jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`) e faz forced alignment palavra/trecho com transcrição conhecida. É tecnicamente promissor para alinhamento de texto já conhecido; dependências PyTorch/torchaudio e tamanho/carga devem ser medidos antes de uso no produto.
-- sherpa-onnx é multiplataforma, offline e tem suporte a várias linguagens/CPU, mas a tabela oficial consultada de modelos de forced alignment lista exemplos em inglês/chinês e não confirmou um modelo português pronto. Não selecionar para alinhamento português sem prova concreta.
-- Essentia é C++ e otimizada para processamento de áudio, mas a documentação indica licença AGPLv3 (ou comercial) e suporte Windows parcial. Isso pode conflitar com distribuição gratuita/proprietária; não incorporar sem revisão jurídica/licença.
-- `marcjohnce/keytool` descreve segmentação estrutural com recorrência de CQT/MFCC, agrupamento espectral e rótulos heurísticos (coro como parte recorrente mais forte; estrofe como outra parte recorrente). Usar como referência de arquitetura, verificar licença e não copiar código sem auditoria.
-- `chiranr19/hookfinder` foi descartado como dependência: o próprio repositório informa licença source-available sem permissão de copiar, modificar ou redistribuir. Pode ser lido apenas como referência conceitual não reutilizável.
-
-**Arquitetura recomendada para protótipo (proposta técnica, ainda não aprovada como implementação)**
-1. Parser textual: preservar blocos/linhas e reconhecer cabeçalhos/indicações explícitas de estrofe, coro, ponte, repetição e número de vezes.
-2. Agrupamento por texto: normalização para comparar blocos idênticos/quase idênticos; marcar duplicatas prováveis como mesma seção com múltiplas ocorrências, sem fundir versos diferentes por engano.
-3. Análise de áudio offline/preparatória: extrair características harmônicas/temporais e recorrência para encontrar seções musicalmente semelhantes; combinar com limites de silêncio, mudanças de energia e batida. Resultado é hipótese com confiança, não verdade absoluta.
-4. Alinhamento: testar WhisperX Portuguese forced alignment em arquivo local, comparando qualidade/tempo/CPU com Whisper.net existente. Para execução ao vivo, manter reconhecedor incremental já existente como caminho rápido e usar estrutura preparada para mapear repetição/retorno.
-5. Sequência de execução: modelo de ocorrências com `SectionId`, `OccurrenceIndex`, `StartSeconds`, `EndSeconds`, `Confidence` e referência ao bloco-fonte. Permite coro reaparecer 2x/3x sem duplicar o texto-fonte.
-6. Revisão expressa: antes de entrar ao vivo, exibir sequência detectada e permitir corrigir rótulos/ordem com poucos cliques; no evento, operação de marcação deve ser imediata.
-
-**Preservação de interface e escopo**
-- Branch criada para isolar esta etapa: `feature/lyrics-structure-fast-sync`, partindo de `feature/offline-library-on-redesign` após os commits documentais.
-- Manter XAML, estilos, recursos visuais, navegação e handlers atuais que já funcionam. Fazer alterações localizadas apenas na aba Cadastrar letras e nos pontos mínimos de serviço/modelo/controle remoto necessários.
-- Antes de cada alteração: registrar arquivo/hash/trecho afetado; depois: registrar diff, motivo, teste e resultado. Não substituir arquivos inteiros por versões antigas.
-- Não afirmar implementação/teste/build concluído sem executar e registrar.
-
-**Estado:** pesquisa adicional feita e arquitetura de protótipo delimitada; nenhum código funcional foi alterado nesta etapa. Próxima ação técnica: criar protótipo de parser/agrupador de blocos com casos de repetição, em seguida comparar motor de alinhamento português e medir latência; só então integrar no editor preservando layout atual.
-
-
-### Protótipo inicial de estrutura textual criado (27/11/2026)
-- Criado `src/Lyravoxen.Desktop/Models/LyricsStructureAnalyzer.cs` na branch `feature/lyrics-structure-fast-sync`.
-- O protótipo reconhece marcadores textuais explícitos para estrofe/verso, coro/refrão, ponte, intro e final; interpreta marcadores de repetição `2x`/`x2` até 8 repetições.
-- Blocos sem rótulo com texto normalizado idêntico compartilham uma identidade de seção e geram ocorrências separadas na ordem de execução. Isso evita duplicar o texto-fonte para refrões repetidos.
-- Blocos únicos sem evidência permanecem `Unknown` e `NeedsReview`; o protótipo não inventa classificação de estrofe/coro.
-- Adicionados casos de teste ao `tests/Lyravoxen.TimelineTests/Program.cs` e inclusão do modelo no `.csproj` de testes: sequência estrofe/coro, coro 2x, repetição sem rótulo, identidade de bloco e incerteza de classificação.
-- Atualizado `.github/workflows/windows-build.yml` para incluir a branch de protótipo nos gatilhos e na condição de build.
-- Limitação atual: ainda é somente parser textual. Não analisa áudio, não descobre repetições quando o texto-fonte contém apenas uma ocorrência de coro sem rótulo e não está integrado à UI/cadastro/arquivo permanente.
-- Validação: não foi possível executar `dotnet run` nesta sessão porque o ambiente local não tem .NET SDK. A API do GitHub também não mostrou execução de Actions para a branch no momento da consulta. Portanto, código/testes estão commitados, mas ainda não foram compilados nem aprovados.
-- Próxima ação: executar CI/build no GitHub, corrigir eventuais erros, depois implementar análise preparatória de áudio e integrar com sequência de ocorrências, sem modificar o layout moderno fora da área solicitada.
-
-
-### Persistência da estrutura musical adicionada ao modelo (27/11/2026)
-- `LibraryVideo` agora contém `Sections` e `ExecutionOrder`, além de `FullLyrics` e `Cues`, separando blocos-fonte e ocorrências na ordem da execução.
-- `PermanentLyricsArchive` foi ampliado para copiar/gravar/recuperar profundamente seções e ocorrências no arquivo JSON permanente; registros com sequência de execução também podem ser arquivados.
-- A suíte `Lyravoxen.TimelineTests` inclui um caso de salvar e reabrir o arquivo permanente e verificar que as duas ocorrências do coro permanecem distintas.
-- Os arquivos de teste incluem `LyricsStructureAnalyzer.cs` e `PermanentLyricsArchive.cs`.
-- **Validação ainda pendente:** a execução de Actions da branch foi cancelada por concorrência entre os commits sucessivos; não há resultado de compilação/teste do último conjunto de mudanças. O teste de persistência está escrito, mas ainda não aprovado.
-- Próxima ação: obter uma execução CI completa sobre o commit mais recente; corrigir erros antes de ligar o parser à interface. A UI moderna não foi alterada e nenhuma função existente foi removida.
-
-
-### Correção do primeiro teste de estrutura (27/11/2026)
-- O log do job `Test cue timeline` mostrou falha em `Program.cs:263`: a asserção esperava 6 ocorrências.
-- Contagem correta do caso: 3 estrofes + coro 1 + coro 2 + coro final 2x = 7 ocorrências. O teste estava errado; a falha não indicava erro no parser.
-- Corrigida a expectativa de 6 para 7 e detalhada a conta na mensagem do teste. As demais asserções do caso continuam verificando quatro ocorrências de coro, quatro blocos-fonte (três estrofes + um coro) e índices do coro de 1 a 4.
-- Próximo passo: aguardar a execução completa do CI no novo commit. Até ela terminar, a correção está commitada, mas não aprovada.
-
-
-### Protocolo permanente de continuidade — 27/11/2026
-- Solicitação explícita do usuário: não interromper o desenvolvimento para perguntas rotineiras; seguir até uma entrega testável. Só perguntar antes de mudanças que possam alterar, substituir, remover ou comprometer estrutura/funções existentes que já funcionam.
-- A cada etapa relevante, registrar no GitHub o que foi solicitado, o que foi sugestão técnica, decisões aprovadas/pendentes, arquivos alterados, commits, testes executados e resultados reais.
-- Manter este arquivo como histórico cronológico completo e `RETOMADA_ATUAL.md` como resumo operacional da etapa vigente.
-- Ao iniciar uma nova conversa de trabalho, consultar primeiro esses dois arquivos e o estado real da branch/commits/Actions; não reiniciar o planejamento nem presumir que o resumo está atualizado.
-- Ao encerrar uma etapa/conversa, atualizar os registros no GitHub. Se não for possível acessar o GitHub, preparar o registro aqui em Markdown e informar claramente que não foi publicado.
-- Não perguntar novamente preferências já confirmadas: preservar o layout moderno e funções existentes, manter branch isolada, priorizar solução gratuita/leve, automático primeiro e manual por blocos como alternativa, e preparar a mesma capacidade no controle remoto.
-- Limite de segurança: se uma implementação exigir alterar protocolo, banco/arquivo incompatível, remover comportamento funcional, mudar arquitetura de integração ou afetar outras abas, interromper antes dessa mudança e pedir aprovação específica.
-- Esta solicitação não autoriza merge na `main`, remoção de recursos existentes ou mudanças fora do escopo sem análise.
-
-
-## 27/11/2026 — CI #931 validado
-- Usuário informou que o workflow #931 terminou com sucesso. Verificação direta do run `46067616951` confirmou ambos os jobs: `build` e `cloud-worker-tests` em `completed/success`.
-- O job Windows concluiu restore/build .NET, teste de cue timeline, empacotamento portátil, instalador Inno Setup e upload dos três artefatos.
-- O job cloud concluiu os testes do serviço offline, Help coverage, verificações C# e testes do Worker/página mobile.
-- Artefatos baixados e verificados: instalador ZIP íntegro e pacote portátil interno íntegro; IDs registrados no estado atual no início deste arquivo.
-- Limite: esta execução valida o estado existente e a suíte configurada, não implementa nem prova alinhamento de áudio, nova UI ou cadastro remoto.
-
-
-## 27/11/2026 — Correção da persistência estrutural em andamento
-- Auditoria confirmou que `PersistCurrentCues` copiava texto e cues, mas não `Sections`/`ExecutionOrder` ao criar ou atualizar itens na pasta sincronizada. Também não recuperava as duas propriedades do arquivo permanente no caminho de restauração do vídeo preparado.
-- Commit `ad79c1df7d1f8356ffa328750e77cffa8c29fd04` adiciona cópias profundas dessas propriedades na criação, atualização e recuperação.
-- Workflow disparado: `46069001270`; no último acompanhamento estava `in_progress`, com `cloud-worker-tests` executando Playwright. O resultado de compilação desse commit ainda não foi confirmado.
-- Auditoria adicional: motor de voz usa WASAPI loopback e Whisper GGML Base em segmentos de 5 s; parser atual usa repetição textual exata e não gera timestamps/confiança; controle remoto é GET-only com PIN e buffer 65.536 bytes.
-- Próxima ação: confirmar CI do commit `ad79c1d`, corrigir qualquer falha e então ampliar o modelo temporal/confiança e desenvolver o fluxo remoto aditivo via POST.
-
-
-## Marco de continuidade confirmado — build #977 (28/11/2026)
-
-**Verificação realizada no GitHub nesta retomada.**
-
-- Repositório: `jabesguitar/Lyravoxen`.
-- Branch ativa: `feature/lyrics-structure-fast-sync`. O commit `5598481` era o HEAD no momento da execução #977; os commits posteriores desta retomada alteraram somente os dois arquivos de continuidade.
-- Workflow: [Windows build #977](https://github.com/jabesguitar/Lyravoxen/actions/runs/46106917809), concluído com sucesso em 28/11/2026.
-- Jobs aprovados: `cloud-worker-tests` e `build`.
-- O commit `5598481` tem como pai `b2a0dfabdad6e470e0ec50d0cccdadd2844aafe8`. A comparação confirmou um único commit e quatro arquivos alterados, todos de documentação: `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, `docs/CADASTRO_LETRAS_IMPLEMENTACAO.md` e `docs/HISTORICO_CADASTRO_LETRAS.md`. Não houve alteração do código funcional nesse commit.
-- Portanto, o código da aplicação validado pelo build #977 continua sendo o código de `b2a0dfa`; o #977 repetiu a compilação e o empacotamento desse código junto com a atualização documental.
-
-### Etapas aprovadas no #977
-
-- `cloud-worker-tests`: teste do serviço de mídia offline, cobertura da Ajuda, verificações estáticas C#, Worker Cloudflare, formulário público de pedidos e página remota mobile.
-- `build`: geração do ícone e splash, restore/build .NET, engine nativa Rust de bloqueio, bundle do aplicativo e da extensão uBlock Origin Lite para Edge, teste `Test cue timeline`, pacote portátil e instalador Windows.
-- Os dois jobs foram concluídos com `success`. Isso comprova os testes automatizados configurados e a compilação/empacotamento, não substitui o teste manual real no computador e com música reproduzida.
-
-### Artefatos do build #977
-
-- Windows x64: `15247723159` — [execução #977](https://github.com/jabesguitar/Lyravoxen/actions/runs/46106917809).
-- Portátil ZIP: `15247643490`.
-- Instalador Windows: `15248535524`.
-- No momento da consulta, os três artefatos constavam como não expirados.
-
-### Etapa em andamento e próxima ação
-
-A remodelagem do Cadastro de Letras e o fluxo online-first com fallback offline estão implementados no código validado; **a validação manual controlada continua pendente**.
-
-1. No pacote do #977, testar item offline com internet (deve tentar o vídeo original do YouTube e exibir vídeo), o mesmo item sem internet (deve tocar a cópia local), cópia local expirada com link original válido (deve tentar o YouTube) e vídeo privado/sem incorporação com cópia local válida (deve recorrer ao arquivo local).
-2. No Cadastro de Letras, colar uma letra completa, gerar cartões/slides, marcar durante a reprodução, desfazer/repetir/reordenar, salvar, fechar e reabrir para conferir persistência dos tempos e da ordem.
-3. Registrar os resultados reais antes de declarar concluída a remodelagem.
-4. Depois da validação, avançar para a aba remota dedicada ao Cadastro de Letras e para o protótipo/benchmark de alinhamento completo de áudio cantado em português.
-
-### Limitações conhecidas que permanecem
-
-- O reconhecimento automático ainda é Whisper local incremental durante a reprodução; não é forced alignment prévio da música inteira e ainda não foi validado em gravação real.
-- A terceira aba remota dedicada ao Cadastro de Letras ainda não está implementada.
-- O fallback online/offline após erro depende do evento `playerError`; player travado sem `ready` ou `playerError` pode precisar de timeout de inicialização.
-- A suíte CI verde não deve ser apresentada como prova de sincronização musical real.
-
-### Regras preservadas
-
-- Não fazer merge na `main` sem autorização explícita.
-- Preservar layout moderno, dados, metadados e recursos funcionais fora do escopo.
-- Soluções gratuitas e leves sempre que viáveis.
-- Não pedir testes de builds intermediários; esta é a rodada manual consolidada registrada como pendente.
-- Atualizar este arquivo e `RETOMADA_ATUAL.md` após cada novo marco, sem apagar snapshots históricos.
-
-## Marco de implementação — correções de sincronização e continuidade (28/11/2026)
-
-### Solicitações do usuário nesta etapa
-- Ajustar manualmente o tempo da frase selecionada em décimos ou meio segundo e propagar a correção a todas as frases seguintes.
-- Inserir/pesquisar a letra com a música já em andamento e marcar o cartão correspondente ao trecho atual, continuando dali sem reiniciar.
-- Trocar automaticamente YouTube → arquivo local quando a internet cair e voltar local → YouTube quando a conexão retornar, preservando segundo atual e dados da letra.
-- Priorizar versões brasileiras na pesquisa.
-- Corrigir os botões de uso do primeiro resultado que apareciam desabilitados.
-- Manter a pesquisa disponível durante a reprodução.
-
-### Código implementado na branch
-- **Ajuste fino da linha do tempo:** controles −0,5 s, −0,1 s, +0,1 s, +0,5 s; o deslocamento inicia no cartão selecionado, atinge os tempos já marcados posteriores e fica pendente para cartões futuros ainda sem tempo. A correção respeita uma distância mínima de 0,05 s em relação à frase anterior, é gravada por música e pode ser desfeita.
-- **Retomar do cartão atual:** botão “↪ Continuar daqui”; o cartão selecionado recebe o segundo corrente de reprodução e a seleção avança para a frase seguinte. “Iniciar sequência” também respeita o cartão selecionado quando ele ainda não tem tempo.
-- **Pesquisa sem reiniciar:** o diálogo de catálogo mantém o player separado; importar o texto não chama carregamento de vídeo. A busca está habilitada no fluxo enquanto a música continua tocando.
-- **Catálogo Brasil primeiro:** resultados são ordenados por sinais linguísticos de PT-BR, depois correspondência de título/intérprete e disponibilidade de tempos. O rótulo é “PT-BR provável”/“Português provável”; LRCLIB não fornece filtro ou metadado confiável de país, portanto não se afirma que a origem brasileira foi verificada.
-- **Correção do diálogo:** o estado dos botões é atualizado imediatamente após ligar o handler de seleção, resolvendo a seleção inicial que não disparava o refresh. A importação de tempos fica habilitada se houver ao menos um cue.
-- **Failover inicial:** monitor de rede a cada 2 s; depois de duas falhas consecutivas tenta usar a cópia offline válida do mesmo vídeo no playhead atual. No retorno da rede, prepara o YouTube no segundo atual enquanto o áudio local continua; só troca quando o player online confirma reprodução. Se a tentativa não confirmar dentro de 12 s, a cópia local continua tocando e uma nova tentativa ocorre mais tarde.
-- **Proteção de buffering:** commit 075d774 remove a exigência de o estado do player continuar exatamente em “playing” para o monitor observar a conexão. Assim, o monitor também continua ativo quando o YouTube entra em buffering, desde que a reprodução tenha sido iniciada e não esteja pausada pelo usuário.
-
-### Registro de CI desta etapa
-- **#980 — run 46166477303:** falhou em Check Help coverage porque os novos botões ainda não estavam descritos na Ajuda. Nenhuma compilação Windows foi executada.
-- **#981 — run 46166686551:** a Ajuda e os testes auxiliares passaram; o build revelou namespaces ausentes no arquivo parcial de failover (File, Directory, Path, HttpRequestMessage, HttpMethod, HttpCompletionOption). Corrigido adicionando explicitamente System, System.IO, System.Net.Http, System.Threading, System.Threading.Tasks, System.Collections.Generic e System.Linq.
-- **#982 — run 46167026801, commit e0b25b3:** ambos os jobs concluídos com sucesso. dotnet publish, engine Rust, integração da extensão, Test cue timeline, pacote portátil e instalador aprovados.
-- Artefatos #982: Windows x64 15272102711; ZIP portátil 15272262281; instalador 15271444107. Todos constavam como não expirados na consulta.
-- **#983 — run 46167514287, commit 075d774:** valida a proteção de buffering adicionada depois do #982; resultado estava em andamento no momento deste registro. Não declarar essa última alteração aprovada até o workflow terminar.
-
-### Limites e validação ainda necessária
-- CI comprova compilação e testes automatizados, mas ainda não simula perda/retorno real da internet no WebView2 em reprodução contínua. A troca online/offline ainda precisa de teste manual em Windows com cópia local válida do mesmo vídeo.
-- O monitor só consegue manter a música quando existe arquivo offline local utilizável correspondente ao mesmo ID do YouTube; sem essa cópia, não há áudio local para assumir.
-- O ajuste implementado é um deslocamento em segundos a partir de um cartão (aplicado à sequência seguinte), não uma alteração da velocidade física da faixa nem uma reamostragem do áudio.
-- PT-BR é classificação provável por texto; pode errar em letras curtas, instrumentais ou com palavras compartilhadas entre idiomas.
-- A terceira aba remota completa de Cadastro de Letras e o forced alignment prévio integral em português continuam pendentes, conforme o plano anterior.
-
-### Commits desta etapa
-- fc547433406e31df1ab910e376ce5629c96022e4: núcleo inicial de failover e retenção de posição.
-- c0820a3c385e3ee77552d17012d7f2c0412b27f0: controles de ajuste, retomada de cartão, ranking PT-BR e testes.
-- c096a98f152f65206adcf9b2d6388cb16e70f04d: textos da Ajuda e namespace WebView2.
-- e0b25b393e043bd4f2898ce9a09e9bb670c2b1e2: namespaces explícitos do failover; base do build #982 aprovado.
-- 075d77490459de68f57901716ec88f41f8c28fae: correção de monitor durante buffering; CI #983 pendente nesta atualização documental.
-
-### Regras de continuidade preservadas
-- Branch feature/lyrics-structure-fast-sync; main intocada.
-- Manter o histórico anterior abaixo, sem apagar snapshots e decisões antigas.
-- Não declarar failover real testado antes da simulação manual de rede.
-- Após o teste consolidado, atualizar os resultados e então avançar para a aba remota completa e o benchmark de alinhamento em português.
-
-
-## 28/11/2026 — Linha do tempo visual com prévia antes de aplicar
-
-### Solicitação do usuário
-Colocar, logo abaixo da prévia da letra projetada no Cadastro de Letras, uma linha do tempo horizontal que possa ser movida pelo mouse e pelas setas laterais, permitindo adiantar/atrasar a frase, visualizar o resultado antes de fixar e só então aplicar a sincronização.
-
-### Implementação
-- Incluída uma linha do tempo horizontal sob a prévia da projeção. O marcador aponta para o segundo salvo da frase selecionada dentro da duração conhecida da música.
-- O usuário pode arrastar o marcador com o mouse; ← / → move 0,1 s; Shift + ← / → move 0,5 s; Page Up/Page Down move 1 s.
-- A linha mostra o segundo atual e a extensão temporal da faixa; o texto de leitura prévia compara o horário original com o horário simulado e apresenta também o efeito na próxima frase sincronizada.
-- A prévia é não destrutiva: mover o marcador não altera os cartões nem grava no cadastro. “Cancelar prévia” restaura o segundo original. “Aplicar ajuste” desloca a frase selecionada e as posteriores, mantendo as frases anteriores. Os cartões posteriores sem tempo recebem o deslocamento pendente.
-- O ajuste aplicado é salvo no cadastro e pode ser desfeito pela pilha de desfazer do editor.
-- Para manter a ordem temporal, o ponto simulado não pode ultrapassar a frase marcada anterior: permanece uma separação mínima de 0,05 s.
-- Se o cartão ainda não tiver tempo, a linha do tempo fica desabilitada e orienta marcar a frase primeiro. Letras LRC com tempos já importados podem ser ajustadas diretamente.
-- O mostrador acompanha o segundo previsto durante a movimentação. O evento de teclado foi qualificado como `System.Windows.Input.KeyEventArgs` para evitar ambiguidade com Windows Forms.
-
-### Testes automatizados e CI
-- **Build #984 — run 46168044622:** aprovado, contendo os controles “Acelerar 1%” e “Desacelerar 1%”.
-- **Build #985 — run 46169223825:** falhou na compilação porque `KeyEventArgs` era ambíguo entre Windows Forms e WPF. A causa foi corrigida no commit `899ed86`.
-- **Build #986 — run 46169606748, commit `899ed86f1a56f7962b5b89279374b5974f35f74e`:** os jobs `cloud-worker-tests` e `build` concluíram com sucesso. Passaram serviço offline, cobertura da Ajuda, verificações estáticas C#, Worker, formulário de pedidos, página remota mobile, compilação WPF e `Test cue timeline`.
-- Artefatos não expirados do #986: Windows x64 `15273631141`; ZIP portátil `15273516795`; instalador `15273197863`.
-- Aprovado pelo CI não significa que o comportamento foi testado no computador da igreja ou com perda real de internet; esses passos estão no roteiro manual.
-
-### Próxima validação manual
-Executar `docs/ROTEIRO_TESTES_CADASTRO_LETRAS.md`, principalmente o teste da linha do tempo (prévia, cancelar, aplicar, desfazer e persistência) e, separado, a troca online/offline com cópia local válida.
-
-### Limites registrados
-- A linha do tempo altera os tempos de sincronização das letras, não a velocidade de reprodução do áudio.
-- A prévia é feita sobre a frase selecionada e as frases sincronizadas posteriores; o conteúdo textual da música não muda.
-- O failover exige arquivo offline válido do mesmo ID de vídeo.
-
-
-## 28/11/2026 — Novo áudio de WhatsApp recebido; conteúdo ainda não transcrito
-
-### Solicitação do usuário
-O usuário anexou o áudio `WhatsApp Ptt 2026-11-28 at 15.38.00.ogg` e pediu para ouvi-lo, identificar se contém informações sobre o projeto Lyravoxen e, como regra de trabalho, salvar cada etapa antes de avançar. Também pediu eficiência, criatividade e continuidade de desenvolvimento.
-
-### Verificação efetivamente realizada
-- Arquivo acessível no ambiente da conversa.
-- Duração confirmada: **01:57.493**.
-- Formato: **OGG / Opus**, mono, 48 kHz.
-- Áudio foi aberto e dividido em trechos sequenciais para inspeção.
-- **Não existe transcrição textual confiável disponível neste ambiente neste momento.** Não atribuir ao áudio funcionalidades, requisitos, decisões ou aprovações sem recuperar as palavras com segurança.
-- Foi pesquisada uma integração que pode exportar transcrições: **Descript**. O estado consultado informa que ainda não está conectado/instalado; nenhuma conexão foi feita e nenhum dado foi enviado ao serviço.
-- Nenhuma ideia ou decisão do conteúdo do áudio foi inferida ou aprovada.
-
-### Estado da etapa
-- **Concluído:** recebimento, abertura e identificação técnica do arquivo.
-- **Pendente:** transcrever integralmente os 1m57s e separar trechos que mencionam o Lyravoxen de conversas paralelas.
-- **Pendente após transcrição:** extrair requisitos, ideias, decisões explícitas, dúvidas e ações; classificar em solicitação do usuário, proposta, aprovada, rejeitada ou pendente; só então planejar implementação.
-
-### Próxima ação
-Obter uma transcrição fiel do áudio. O Descript foi sugerido como opção de transcrição, mas depende de conexão/autorização do usuário; alternativamente, o usuário pode fornecer uma transcrição exportada. Depois, revisar o texto completo e registrar cada decisão antes de implementar qualquer mudança.
-
-### Regra de continuidade solicitada
-A partir desta etapa, em trabalhos do Lyravoxen: salvar um checkpoint cronológico nos arquivos de memória/histórico antes de avançar para a próxima etapa, registrar alterações e resultados reais, não tratar sugestões como decisões aprovadas e atualizar o registro compacto de retomada. Não afirmar que uma etapa foi salva sem confirmar a atualização do GitHub.
-
-## 28/11/2026 — Áudio transcrito: requisitos do editor de letras
-Transcrição completa salva em `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Pesquisa foi elogiada pelo usuário e deve ser preservada. Solicitações: reduzir botões, clique em bloco projeta, navegação por teclas, modo manual desliga projeção automática, corrigir travamento no ajuste de ~1s e impedir autosave; persistir somente pelo botão Salvar. Mapeamento de teclas sugerido (setas e Enter/Espaço) ainda é proposta, não decisão aprovada. Nenhum código alterado nesta etapa.
-
-## 28/11/2026 — Diagnóstico do Cadastro de Letras concluído, sem alterações de código
-Inspeção confirma: seleção de cartão só atualiza prévia; ajuste temporal e de ritmo chamam `SaveLyricsEditor_Click` automaticamente e alteram `TimelineAdjustments` no vídeo; reconhecimento e sincronização manual também têm rotas de autosave; há dois botões de salvar e pesquisa duplicada. O diagnóstico e o plano por etapas estão em `docs/DIAGNOSTICO_CADASTRO_LETRAS_2026-11-28.md`. Nenhum código alterado. Próximo: Etapa 1, bloco clicável + modo manual + teclado, mantendo pesquisa.
-
-## 28/11/2026 — Etapa 1 do editor implementada e validada em compilação
-- Commit funcional: `f10663a`; correção estrutural XAML: `3900acd80f2a10919d99595de95f27997079320e`.
-- Adicionado controle Projeção automática no Cadastro de Letras; desmarcado ativa modo manual. Clique em cartão publica o texto pela rota existente `PublishLyric`, usada para janela interna/Holyrics.
-- Teclas: setas ↑/↓ e ←/→ mudam cartão; Enter/F8 projeta; F6/F7 navegam contexto do editor; Space continua marcando; Ctrl+↑/↓ reordena.
-- Sincronização da opção com o modo manual/automático global. Entrar em modo manual encerra reconhecimento cantado sem salvar rascunho.
-- Reduzidos controles sempre visíveis; ações menos usadas em Expander recolhido; removida pesquisa de catálogo duplicada e botão Salvar duplicado. Pesquisa principal preservada.
-- Build #994, run 46182276256, SHA `3900acd80f2a10919d99595de95f27997079320e`: job auxiliar passou; Build WPF e Test cue timeline passaram. No momento do checkpoint, uploads de artefatos ainda estavam em andamento; verificar conclusão depois.
-- Próxima etapa: isolar ajustes em rascunho e remover autosaves de ajuste/ritmo/reconhecimento/sincronização manual; persistir somente no botão Salvar.
-
-
-
-## 28/11/2026 — 19:40 (America/Maceio) — Verificação das compilações #1008–#1010 e retomada da Etapa 2
-
-### Estado do repositório conferido
-- Repositório: `jabesguitar/Lyravoxen`.
-- Branch ativa: `feature/lyrics-structure-fast-sync`.
-- HEAD: `3193571507f252787ab6ca722bb1933af00cc8d6`.
-- O commit `3193571` é o HEAD atual da branch e corresponde ao Windows build #1010.
-- A branch `main` não foi mesclada nem alterada por este checkpoint. Não fazer merge sem autorização do usuário.
-
-### Auditoria das três últimas execuções
-- **#1008** — run [46192022749](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192022749), commit `fa0d9d9`: falhou no job `cloud-worker-tests`, etapa `C# static checks`. O log apontou `_tapSessionPreviousDirty` e `_tapSessionPreviousDraftProjectionActive` sem declaração em `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`. O job `build` foi ignorado.
-- **#1009** — run [46192122669](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192122669), commit `fc6952a`: repetiu a mesma falha estática para os dois campos. O job `build` foi ignorado.
-- **#1010** — run [46192287406](https://github.com/jabesguitar/Lyravoxen/actions/runs/46192287406), commit `3193571`: **ambos os jobs concluídos com sucesso**. O job `cloud-worker-tests` passou por testes de mídia offline, Help coverage, C# static checks, Worker e página remota/mobile. O job `build` passou por Restore, Rust, build WPF, bundle, `Test cue timeline`, ZIP portátil e instalador.
-- Correção do #1010: os dois campos de sessão foram declarados no partial WPF efetivo `src/Lyravoxen.Desktop/MainWindow.TapSync.cs`; o arquivo indevido `src/Lyravoxen/MainWindow.TapSync.cs` foi removido.
-- Artefatos do #1010, não expirados na consulta: Windows x64 `15281958960`; portátil `15282103706`; instalador `15282153776`.
-
-### Implementação da Etapa 2 encontrada no HEAD #1010
-- Existe `src/Lyravoxen.Desktop/Models/LyricsEditorDraft.cs`. O modelo faz cópias independentes de metadados, letra completa, cues, seções, ordem de execução e ajustes de timeline; `CommitTo` transfere o snapshot ao modelo-alvo.
-- `tests/Lyravoxen.TimelineTests/Program.cs` contém testes para comprovar que alterações no rascunho não alteram a biblioteca antes do commit e que o objeto salvo permanece independente de edições posteriores. O teste foi executado no #1010.
-- `MainWindow.LyricsEditor.cs` contém o estado de alterações pendentes, descarte/restauração, importação de resultado de catálogo para rascunho, ajustes temporais/ritmo com Undo no rascunho e o handler explícito `SaveLyricsEditor_Click`.
-- O handler `SaveLyricsEditor_Click` monta os cues a partir dos cartões e das marcações pendentes, chama `LyricsEditorDraft.CommitTo`, persiste a ficha e reinicializa o rascunho. Depois recalcula a frase ativa sem enviar Play/Pause/Stop/Seek ao player.
-- `MainWindow.LinkLyrics.cs` direciona correções de título/intérprete e seleção de letra para o rascunho.
-- `MainWindow.TapSync.cs`: concluir a sequência apenas marca o editor como alterado; cancelar desfaz as marcações desta sessão e restaura os estados anteriores de projeção e dirty flag.
-- A marcação manual e o encerramento do reconhecimento incremental também atualizam cues pendentes/dirty state, sem persistir automaticamente por esses caminhos do novo editor.
-- **Limite da evidência:** o #1010 prova compilação e testes automatizados configurados. Não prova, por si só, os fluxos WPF reais de salvar, cancelar, trocar música e continuar a projeção durante uma apresentação.
-
-### Pendências para fechar a Etapa 2
-1. Fazer uma auditoria final dos caminhos do novo editor: pesquisa/importação, metadados, marcação manual, Whisper incremental, ajuste fino, ritmo, Undo, concluir/cancelar e troca de faixa. Confirmar que nenhum deles persiste antes de **Salvar cadastro**.
-2. Existem ferramentas legadas separadas na aba **Controles manuais**: `AddCue_Click` e `ImportLyrics_Click` ainda chamam `PersistCurrentCues` diretamente. Não confundir com os handlers do novo Cadastro de Letras. Decidir na implementação se essas ferramentas permanecem como fluxo separado ou se devem respeitar a mesma regra de rascunho; não removê-las silenciosamente.
-3. `SaveFullLyrics_Click` permanece no code-behind, mas não foi encontrado como handler conectado no XAML atual. Verificar se é código legado sem uso e removê-lo apenas em uma limpeza controlada, ou conectá-lo ao fluxo explícito correto.
-4. Acrescentar/confirmar testes de integração para Cancelar sequência, Descartar rascunho, confirmar Salvar antes de trocar de música, manter o rascunho na mesma faixa online/offline e salvar durante playback sem comandos de transporte.
-5. Depois das correções, exigir CI completo verde e só então fornecer um pacote final para a rodada de teste manual do usuário. Não solicitar teste de build intermediário.
-
-### Pendência paralela que não deve ser misturada
-- O teste manual real do failover YouTube/arquivo local do build #992 continua pendente e separado desta Etapa 2; roteiro: `docs/ROTEIRO_TESTES_FAILOVER_OFFLINE.md`.
-
-### Próxima ação de retomada
-Retomar do HEAD `3193571507f252787ab6ca722bb1933af00cc8d6`, sem resetar commits nem recomeçar a Etapa 1. A primeira tarefa é fechar a auditoria dos caminhos de rascunho e a cobertura de cancelar/salvar, preservando a pesquisa funcional, projeção clicável, teclado e modo manual já aprovados.
-
-
-## 28/11/2026 — Auditoria dos pedidos, código e áudio do usuário
-- Áudio de 01:57.493 ouvido e transcrito; fonte: `docs/TRANSCRICAO_AUDIO_2026-11-28.md`. Reforça: simplificar editor, preservar pesquisa funcional, cartões clicáveis que projetem, navegação por teclado, modo manual e eliminar travamento/autosave ao deslocar cerca de 1 segundo.
-- Auditoria do código #1010: projeção manual/automática, cartões projetáveis, teclado, slider de prévia com mouse/teclas, nudge/rate no rascunho, Continue daqui, pesquisa sem pausar áudio e ranking heurístico PT-BR presentes no código.
-- #1010 passou em ambos os jobs; artefatos Windows `15281958960`, portátil `15282103706`, instalador `15282153776`.
-- Diagnóstico e Relatório foram confirmados como ferramentas úteis e complementares: manter.
-- Limites: PT-BR é heurístico, janela de busca é modal, rate atua somente em tempos posteriores já marcados; Whisper é incremental e não forced alignment prévio.
-- **P0 identificado:** handlers legados `AddCue_Click` e `ImportLyrics_Click` ainda persistem diretamente; revisar demais handlers legados.
-- **P0 identificado:** `PlayLocalAudio` e `CompleteOnlineResumeAsync` podem recarregar cues/draft persistidos durante troca de fonte da mesma gravação e perder alterações ainda não salvas. Preservar o snapshot do rascunho em failover.
-- **P0 identificado:** a sonda `youtube.com/generate_204` pode continuar OK durante buffering/stream parado; acrescentar timeout/observação do estado do player.
-- Testes manuais no roteiro failover continuam todos como Não testado. Não afirmar validação real de troca online/offline, projeção Holyrics ou interface.
-- Relatório completo: `docs/AUDITORIA_STATUS_LYRAVOXEN_2026-11-28.md`. Roteiro atualizado: `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1010.md`.
-- Próxima ação: corrigir os três pontos P0, adicionar testes de integração, CI completo e só depois entregar pacote final para testes no Windows.
-
-
-## 28/11/2026 — Correções P0 concluídas em código e CI #1012 aprovado
-- Continuidade: partiu do código #1010 (`3193571`) e da auditoria dos três riscos P0. Não houve reinício nem merge na main.
-- Commit `a47057d14dd12bd057c0f43d31bff30f4196aaa9`: centraliza ações legadas de edição no rascunho; adiciona captura de snapshot do editor nas duas direções de troca de fonte; adiciona `YouTubePlaybackHealthMonitor` e testes de buffering/tempo parado.
-- CI #1011 falhou legitimamente no check estático por uma referência de `SaveCurrentFullLyrics()` ainda presente no `MainWindow.RemoteLive.cs`. Não gerou artefatos; erro foi corrigido no commit seguinte.
-- Commit `c4524bb8ee1e3ee7ca754c135b25b5b1693f8fec`: controle remoto de colar letra atual e estimar tempos agora também prepara rascunho, sem persistir diretamente. A ação da próxima música permanece separada.
-- CI #1012, run `46200679524`: **cloud-worker-tests SUCCESS e build SUCCESS**. Passaram biblioteca offline, Help, C# static checks, Worker, formulário público, página remota mobile, restore, Rust/native adblock, build WPF, uBlock Origin Lite, Test cue timeline, ZIP portátil, pacote Windows, instalador Inno Setup e upload de todos os artefatos.
-- Teste da timeline imprimiu: “Todos os testes de timeline, projeção, referências bíblicas, voz, toque, biblioteca offline e saúde do player passaram.”
-- Artefatos #1012: installer `15285765963`; pacote Windows `15285732252`; portátil `15285339480`.
-- Auditoria estática pós-build: MainWindow.xaml.cs com 0 chamadas diretas a `PersistCurrentCues()`; MainWindow.LyricsEditor.cs com 1 chamada no fluxo explícito de Save; RemoteLive.cs sem chamadas diretas de persistência de cues ou helper SaveCurrentFullLyrics.
-- Correções P0 agora estão implementadas e passam CI. **Ainda falta teste manual real:** queda de rede/WebView2, buffering, retorno ao online, Holyrics e preservação do rascunho em uma apresentação.
-- Criado `docs/EXECUCAO_CORRECOES_P0_2026-11-28.md` e `docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1012.md`; os roteiros #1010 e #992 ficam como histórico.
-- Próximo passo: usuário instala #1012 e executa o roteiro em Windows; após receber resultados/Relatório, corrigir o que falhar. Não começar outra remodelagem nem mesclar na main antes dessa validação.
-
-
-## 29/11/2026 — Revisão do editor, controle remoto e failover; build #1014
-- Continuidade a partir do build #1012; sem reiniciar e sem merge na main.
-- Corrigido o diálogo específico de substituição por letra encontrada: Sim salva e aplica resultado; Não descarta e cancela a substituição, mantendo a tela atual; Cancelar mantém draft.
-- Adicionado botão Cancelar edição; com confirmação, restaura versão salva e cues sem persistir nem parar/reiniciar a música.
-- Editor reorganizado: source recolhido por padrão, lista vertical full-width, instruções Auto/Manual, atalho manual.
-- Auto: com texto e tempos incompletos inicia Whisper incremental ao ativar ou iniciar playback; sem texto o usuário pesquisa/cola primeiro.
-- Manual: selecionar cartão projeta diretamente; navegação circular desktop via LyricsNavigation.WrapIndex e testes adicionados.
-- Controle remoto mobile ganhou aba Letras, seleção/projeção de bloco, Auto/Manual e Anterior/Próximo circular. Pesquisa completa LRCLIB pelo telefone fica futura.
-- Pedidos no telefone ganharam Offline reutilizando ImportOfflineForRequest do desktop e a validade existente.
-- Failover: timer 1s, buffering 3s, sem avanço 5s; retorno online exige state=1 e posição <=1.5s da posição local, backoff 2/4/8/12s. Se não confirmar, offline continua tocando.
-- CI #1013 (run 46205778122) inicialmente falhou por Help coverage e falta de System.IO em MainWindow.NextLyrics.cs; ambos corrigidos.
-- CI #1014 (run 46206127793), commit dfb008b03aba57fd46ae7947cbfcfd676a2aba0e: dois jobs SUCCESS. WPF, Test cue timeline, mobile Playwright, worker, offline, portable, Windows package e instalador passaram.
-- Artefatos #1014: installer 15288415291; portable 15288380272; Windows 15288320460.
-- WPF deixou warnings não bloqueantes: using duplicado, nullable e chamadas async não aguardadas.
-- Validação manual ainda pendente para diálogo, cancel edit, Holyrics, Auto/Manual, mobile Letras, pedido Offline, queda de internet e retorno YouTube. Ver docs/ROTEIRO_TESTES_CADASTRO_LETRAS_BUILD_1014.md.
-
-
-## 28/11/2026 — Registro prévio: completar Help coverage após o novo Estúdio
-- CI #1106 (run 46220139688) parou em Help coverage; faltam menções a quatro controles existentes: “Usar letra + tempos”, “Usar texto para revisar”, `{Binding MarkButtonText}` e “🧪 Testar chave”.
-- Intenção da próxima alteração: modificar somente `src/Lyravoxen/MainWindow.Help.cs` (seção `RegisterHelp`), sem alterar código de UI, handlers ou outras abas. Acrescentar explicações contextuais para os quatro controles, preservando o fluxo simplificado.
-- Depois executar `tests/help_coverage.py` pelo CI e verificar se o job avança para C# static, Worker, mobile e Windows.
-
-
-## 29/11/2026 — Auditoria e correção do CI #1113 (antes do patch)
-- **Pedido do usuário:** preservar os últimos erros de compilação; auditar o histórico GitHub da reconstrução do Cadastro de Letras e as referências FreeShow, OpenLP, ProPresenter, EasyWorship, WorshipTools Presenter, CCLI SongSelect, Letras.mus.br e Holyrics; conferir compatibilidade com o funcionamento atual do Lyravoxen; atualizar a Ajuda e a área Letras do controle remoto quando necessário; preservar as demais áreas funcionais; registrar tudo em Markdown aqui e no GitHub.
-- **Evidência confirmada:** CI #1113 (e8c8f5c, run 46220868857) passou o job auxiliar: protocolo de continuidade, mídia offline, Help coverage, verificações C# estáticas, Worker, formulário e Playwright móvel. O job Windows falhou ao compilar MainWindow.Help.cs(222,245) com CS1003, pois falta uma vírgula após o HelpItem “🧪 Testar chave”.
-- **Outras falhas em sequência:** #1105/#1106/#1107 pararam em Help coverage, inicialmente por quatro controles sem documentação; #1108 incluiu os textos da Ajuda, mas omitiu a vírgula final do item “🧪 Testar chave”; #1108/#1110 pararam no Playwright por seletor textual ambíguo (“Projetar”) e depois porque o teste tentou mover o primeiro bloco para cima, ação corretamente desabilitada; #1112 falhou no guard de continuidade por falta dos marcadores requeridos.
-- **Dano documental identificado:** a atualização do commit 997e354 substituiu o conteúdo de MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e docs/HISTORICO_CADASTRO_LETRAS.md por pequenos trechos iniciados com a palavra undefined. A íntegra anterior foi recuperada da versão Git no commit 7a958db e será restaurada, preservando a cronologia.
-- **Intenção desta etapa:** restaurar integralmente os três documentos de continuidade a partir do commit histórico 7a958db, acrescentar os marcadores exigidos pelo guard e registrar a sequência de CI #1105–#1113. Em seguida, corrigir somente a vírgula em src/Lyravoxen.Desktop/MainWindow.Help.cs; não alterar XAML, handlers, player, Próxima Música, biblioteca offline, Pedidos, Bíblia, projeção ou outras áreas.
-- **Arquivos planejados:** MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, docs/HISTORICO_CADASTRO_LETRAS.md (restauração documental); depois, em commit separado, apenas src/Lyravoxen.Desktop/MainWindow.Help.cs.
-- **Próxima validação:** repetir workflow completo na branch; exigir job auxiliar e build Windows verdes, revisar diff e registrar os resultados reais. Não declarar entrega final nem merge em main antes desses resultados.
-
-
-## CI #1148 — validação concluída
-- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46225101430
-- Commit validado: 71c9add2e0b60a4ada9ced01d49d760e37332220.
-- Jobs cloud-worker-tests e build: SUCCESS.
-- Continuidade: SUCCESS; serviço de mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok, 0 falhas; formulário público: 25 ok, 0 falhas; Playwright mobile: 124 ok, 0 falhas.
-- Windows: motor nativo Rust, Build WPF, Test cue timeline, ZIP portátil, upload Windows x64, upload portable, criação e upload do instalador: SUCCESS.
-- Artefatos: Windows x64 15296001299 (86,692,378 bytes); portable 15296225365 (86,686,360 bytes); installer 15295762465 (61,828,824 bytes).
-- O primeiro Playwright da rodada #1147 teve uma única falha por manter uma expectativa antiga de exibir Autor/Compositor no telefone. A asserção foi corrigida para exigir somente intérprete e a reexecução #1148 passou com 124/124.
-- **Próxima etapa:** teste manual do usuário em 30/11/2026; não considerar a experiência aprovada antes desse retorno.
-
-
-## 29/11/2026 — Terceira rodada: tornar blocos visíveis e operação imediata
-- **Pedido do usuário:** na captura real da bancada única, a lista de blocos para selecionar não aparece; as setas esquerda/direita e o mouse não permitem percorrer a sequência de modo confiável; o espaço da prévia está excessivamente horizontal e pequeno; deseja prévia mais próxima de um quadrado e controles laterais. Pediu execução completa, Ajuda atualizada, equivalente remoto quando pertinente e proteção de todas as áreas funcionais.
-- **Evidência da captura:** a letra está preenchida e a prévia mostra texto, mas o espaço esperado para os cartões não está visível. O expansor Mais controles de sincronização está aberto e ocupa grande parte da área útil. O problema não deve ser atribuído à ausência de texto-fonte.
-- **Auditoria de código:** `InitializeLyricsEditor()` define `LyricsLineCardsList.ItemsSource` para a coleção observável `_lyricsEditorCards`; `BuildLyricsCards_Click` popula a coleção e atualiza o índice selecionado. O `ListBox` está em uma linha `1.2*`, enquanto a prévia e o painel de controles são linhas Auto; expandir controles consome a altura e pode comprimir a lista. O `GroupStyle` adiciona uma camada de agrupamento à lista.
-- **Navegação existente:** `LyricsLineCardsList_KeyDown` já trata setas, Enter e Espaço, mas somente quando o `ListBox` tem foco. Os handlers de mouse não devolvem explicitamente o foco ao `ListBox`; depois de editar o texto ou clicar em controles, as setas deixam de navegar.
-- **Backup criado antes desta rodada:** `backup/pre-block-navigation-preview-2026-11-29`, SHA `cef9e90ab9739a465afbf421d334a28d599c02dc`.
-- **Direção proposta para implementação:** três zonas no mesmo painel: texto-fonte, lista de cartões permanentemente visível e prévia em proporção 4:3/quase quadrada com Anterior/Próximo em coluna lateral. Remover agrupamento visual do `ListBox` e exibir seção/ocorrência dentro do cartão. Limitar a altura e tornar rolável o painel avançado para que nunca esconda os cartões.
-- **Teclado/mouse:** ao clicar num cartão, selecionar e devolver foco à lista; setas esquerda/direita e cima/baixo devem navegar; em modo Manual, a seleção projeta sem comandar o transporte. Enter projeta o cartão selecionado; Espaço marca o início quando aplicável; Ctrl+S salva o rascunho rapidamente fora dos campos de texto. Não interceptar setas enquanto o usuário digita na letra ou ajusta controles.
-- **Remote:** manter a lista de blocos, estado selecionado, anterior/próximo, marcação e salvar/descartar; acrescentar somente indicação clara de posição/total se a nova experiência desktop exigir.
-- **Arquivos planejados:** `MainWindow.xaml` somente em `ManualSyncTab`; `MainWindow.LyricsEditor.cs`; `MainWindow.RemoteLive.cs` e `Services/RemoteControlServer.cs` somente se necessário para estado da área Letras; `MainWindow.Help.cs` somente `RegisterHelp`; `tests/Lyravoxen.TimelineTests/Program.cs` e/ou `tests/js/phone.test.mjs`; `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, histórico, plano e status.
-- **Proteção de escopo:** não alterar player/transporte, Próxima Música, biblioteca offline, Pedidos, Bíblia, temas, navegação geral, projeção/integração Holyrics compartilhada ou outras abas. Nenhum merge em `main`.
-- **Status inicial:** backup pronto; auditoria da tela/código concluída; implementação ainda não começou. CI anterior #1148 e #1153 aprovados para a rodada anterior; esta rodada exigirá CI próprio.
-
-
-## Complemento do pedido — controle remoto com pesquisa LRCLIB e operação do bloco (29/11/2026)
-- O usuário pediu que a mesma entrega de visibilidade/navegação dos cartões também inclua no controle remoto pesquisa online gratuita de letras, usando campos Título + Intérprete, prévia de resultados e importação da versão escolhida para o rascunho.
-- No telefone, precisa ser possível selecionar um cartão (a seleção projeta no telão), marcar o início do cartão selecionado enquanto a música está tocando e salvar/descartar o rascunho. A operação deve ser clara: pesquisar → escolher versão → importar → cartão selecionado/projetado → marcar início → salvar.
-- A pesquisa remota reutiliza LRCLIB (`/api/search`) já usado pela bancada desktop; não exige API paga nem uma chave externa. A lista temporária de resultados fica no computador que hospeda o Lyravoxen; o telefone envia apenas índice da versão escolhida e modo de importação.
-- Arquivos previstos para completar esta parte: `MainWindow.LyricsEditor.cs` (reutilizar catálogo/estagiar resultado), `MainWindow.Remote.cs` (comandos assíncronos restritos à área Letras), `MainWindow.RemoteLive.cs` se necessário (estado/seleção), `Services/RemoteControlServer.cs` (UI mobile), `tests/js/phone.test.mjs`, `MainWindow.Help.cs` (RegisterHelp) e documentos de continuidade.
-- Não criar endpoint/fluxo de busca dentro da área Próxima Música; não tocar em player/transportes. Selecionar/projetar e marcar são comandos da área `p-lyrics` do controle.
-- Estado ao registrar: busca desktop LRCLIB já funciona; Remote já tinha lista, seleção/projeção, marcação, salvar/descartar. Falta adicionar busca e importação LRCLIB pelo celular e cobrir ponta a ponta nos testes.
-
-## 29/11/2026 — Fechamento da terceira rodada
-## CI #1183 — conclusão final da terceira rodada (29/11/2026)
-- Run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46266596045
-- Commit validado: `949fd92d4882a90d45f34f8bb3e53e4865d93754` na branch `feature/lyrics-structure-fast-sync`.
-- Ambos os jobs `cloud-worker-tests` e `build`: SUCCESS.
-- Continuidade: SUCCESS; mídia offline: SUCCESS; Help coverage: SUCCESS (Ajuda cobre todos os botões); C# static: SUCCESS; Worker: 54 ok/0 falhas; formulário: 25 ok/0 falhas; Playwright mobile: 132 ok/0 falhas.
-- Windows: Restore, toolchain Rust, motor nativo, Build WPF, timeline, pacote portátil, Windows x64, instalador e uploads: SUCCESS.
-- Artefatos: Windows x64 `15311903148` (86,701,857 bytes); portable `15312037926` (86,696,077 bytes); installer `15311883375` (61,834,501 bytes).
-- CI intermediário #1178 encontrou ausência de `LyricsEditorStatus` no XAML novo e ambiguidade do tipo `ComboBox`; ambos foram corrigidos e a execução #1180 passou no build WPF/timeline/pacotes. Em #1183 a versão final com preservação de metadados e busca por Enter repetiu tudo com sucesso.
-- Diff contra o backup `backup/pre-block-navigation-preview-2026-11-29` (`cef9e90ab9739a465afbf421d334a28d599c02dc`): 11 arquivos alterados, todos do Cadastro de Letras, Remote Letras, Ajuda, testes e continuidade; nenhum arquivo/área protegida foi alterado.
-- A branch `feature/lyrics-structure-fast-sync` não foi mesclada em `main`.
-- **Pendente exclusivamente teste manual do usuário:** abrir a versão no computador de uso, carregar uma faixa real, verificar cartões, mouse/setas, prévia, Ctrl+S, pesquisa remota, importação, marcação e projeção no telão/Holyrics. CI não substitui esse teste físico.
-
-
-## 29/11/2026 — Quarta rodada: cartões não aparecem após colar a letra
-- **Novo pedido do usuário:** rejeitou de novo a tela porque, mesmo com a letra-fonte carregada, o painel central está completamente vazio; o cabeçalho da letra tem botão parcialmente espremido/oculto; o usuário quer solução funcional baseada nos aplicativos de referência, cópia de segurança no GitHub, Ajuda e controle atualizados, sem tocar no que funciona.
-- **Captura real anexada:** `image(20261129-192446).png`. Mostra quatro blocos de texto separados por linhas em branco; painel '2. BLOCOS PARA SELECIONAR' vazio, prévia 'Aguardando uma frase sincronizada...' e ação 'Montar blocos' parcialmente comprimida no cabeçalho da primeira coluna.
-- **Diagnóstico confirmado por leitura do código:** `ManualLyricsBox_TextChanged` apenas chama `SetLyricsEditorDirty`; não solicita a montagem da sequência. `BuildLyricsCards_Click` só é executado no clique de 'Montar blocos', no carregamento da música ou quando o Remote chama `EnsureRemoteLyricsCards`. Logo, colar/digitar na caixa pode deixar a lista vazia indefinidamente até o operador encontrar e conseguir acionar o botão.
-- **Defeito visual confirmado no XAML:** o cabeçalho da letra usa `DockPanel` com `LastChildFill=True` (padrão); o último `StackPanel` com ações é preenchido pelo DockPanel em vez de manter largura natural. Na captura o botão de montagem está comprimido/encoberto. A ação manual não é clara nem confiável.
-- **Parser atual conferido:** `LyricsStructureAnalyzer.Analyze` separa por linhas em branco e cabeçalhos [Verso]/[Refrão]/[Ponte], constrói Sections e ExecutionOrder. O exemplo da captura tem estrofes com linhas em branco; não exige uma nova sintaxe nem substituição do parser.
-- **Backup antes da nova rodada:** branch `backup/cadastro-letras-empty-cards-2026-11-29`, criada do HEAD `f394996454a5ba7f37cb632e67a581e0fde22667`. Esta branch preserva exatamente a versão que gerou a captura.
-- **Plano de correção:** (1) acrescentar um builder puro/testável de cartões a partir de LyricsStructureAnalysis, preservando ordem/ocorrências/linhas por slide e garantindo fallback para seções sem ordem salva/inválida; (2) gerar/atualizar cartões automaticamente após colar/digitar e pequena pausa (debounce), sem depender de encontrar botão; (3) manter botão manual 'Montar/atualizar blocos' sempre visível em Grid, não DockPanel LastChildFill; (4) exibir empty-state com instrução e botão de recuperação, nunca painel central sem explicação; (5) sincronizar contador/prévia/seleção; (6) atualizar Help e teste mobile para refletir geração automática e possibilidade de regenerar a partir do telefone.
-- **Referências técnicas a aplicar:** FreeShow Quick Lyrics (colagem única, grupos e linhas em branco), Quelea (lista de seções e sequência separadas, setas/atalhos), OpenLP (blocos de verso/coro distintos de ordem) e EasyWorship/ProPresenter (edição e quebra manual de slides com ação explícita). Não copiar código de terceiros.
-- **Arquivos planejados:** `src/Lyravoxen.Desktop/MainWindow.xaml` (somente ManualSyncTab); `MainWindow.LyricsEditor.cs`; novo `Models/LyricsCardSequenceBuilder.cs`; `tests/Lyravoxen.TimelineTests/Lyravoxen.TimelineTests.csproj`; `tests/Lyravoxen.TimelineTests/Program.cs`; `MainWindow.Remote.cs`/`MainWindow.RemoteLive.cs` e `Services/RemoteControlServer.cs` somente na área `p-lyrics` se precisar do comando de regenerar; `MainWindow.Help.cs` somente RegisterHelp; documentos de continuidade e novo relatório MD.
-- **Proteção de escopo:** não alterar Próxima Música, player geral, biblioteca offline, Pedidos, Bíblia, temas, navegação global, projeção compartilhada ou integração Holyrics compartilhada. Não fazer merge em `main`.
-- **Critério de aceite:** usando o texto exato da captura, pausar após colar deve gerar cartões visíveis sem clicar; cartões têm conteúdo/ocorrências corretas; o cabeçalho não corta os botões; o empty-state explica como recuperar; mouse/setas/Enter/Espaço continuam; celular consegue ver/gerar/selecionar/projetar/marcar/salvar; Ajuda cobre rótulos; build/tests/Help/Playwright e artefatos verdes.
-
-
-## 29/11/2026 — Quarta rodada encerrada: cartões automáticos e CI #1206
-- **Pedido preservado:** a captura do usuário mostrava letra-fonte completa, lista vazia e botão de montar comprimido. Solicitou reconstrução funcional, cópia de segurança, Ajuda e Remote atualizados, sem tocar nas áreas em funcionamento.
-- **Cópia de segurança antes do código:** `backup/cadastro-letras-empty-cards-2026-11-29`, SHA `f394996454a5ba7f37cb632e67a581e0fde22667`.
-- **Causa comprovada:** `ManualLyricsBox_TextChanged` só marcava o rascunho como alterado; não chamava a geração de cartões. O método `BuildLyricsCards_Click` só era chamado por botão, carregamento de cadastro ou solicitação lazy no Remote. O cabeçalho usava `DockPanel LastChildFill=True`, que comprimia as ações.
-- **Implementação:** novo `LyricsCardSequenceBuilder` puro/testável converte análise em cartões, mantém ocorrência separada de texto-fonte e recupera seções ausentes em ordem salva parcial/desatualizada/índices inválidos.
-- **Geração automática:** após colar/editar, DispatcherTimer com debounce de 650 ms constrói os cartões; ao limpar texto, reseta lista/preview/estado vazio.
-- **Ação manual corrigida:** o cabeçalho passou de DockPanel para Grid + WrapPanel; botão visível `↻ Atualizar blocos` tem largura natural. Lista vazia mostra instrução e botão `Gerar cartões agora`, em vez de painel preto sem explicação.
-- **Proteção ao salvar:** se o texto atual não for igual ao texto-fonte da última montagem, `Salvar cadastro` força a reconstrução antes de gravar. Não salva uma nova letra com os cartões antigos.
-- **Remote Letras:** botão `↻ Gerar/atualizar cartões` envia `lyricsbuild` ao computador, com bloqueio quando não há texto-fonte. Seleção/projeção, marcação durante reprodução e salvar/descartar permanecem; Playwright cobre regeneração pelo telefone.
-- **Ajuda:** novos rótulos dos botões locais e remotos adicionados em RegisterHelp; Help coverage passou.
-- **Teste real da captura:** texto da captura foi convertido por teste em 4 blocos-fonte, 4 ocorrências e 5 cartões com no máximo 3 linhas; validou texto do primeiro cartão, inexistência de cartões vazios, recuperação de ordem salva parcial e índices inválidos.
-- **CI:** #1206, run https://github.com/jabesguitar/Lyravoxen/actions/runs/46302040247; commit `5915d55a5ae769513df391da156611c8605ae8e3`; jobs `cloud-worker-tests` e `build`: SUCCESS.
-- **Resultados auxiliares:** Help coverage OK; C# static OK; offline OK; Worker 54/54; formulário 25/25; Playwright mobile 134/134.
-- **Windows:** Restore, motor nativo, Build WPF, timeline, ZIP portable, upload Windows x64, upload portable, geração e upload do instalador: SUCCESS.
-- **Artefatos:** instalador `15326806218` (61,835,461 bytes); Windows x64 `15326795506` (86,706,684 bytes); portable `15325774464` (86,700,288 bytes).
-- **Diff contra o backup:** 16 arquivos, todos em Cadastro de Letras, builder de cartões, área `p-lyrics`, Ajuda, testes e documentação. `MainWindow.Remote.cs` recebeu apenas a rota `lyricsbuild`; nenhum comando de outra aba foi alterado. Próxima Música, player geral, Offline, Pedidos, Bíblia, temas e projeção compartilhada não aparecem no diff.
-- **Não foi feito merge em `main`.**
-- **Limite honesto:** build, parser/builder e controles passaram nos testes automatizados; não houve execução visual do WPF no computador do usuário nem teste real de projetor/Holyrics nesta sessão. Essa conferência física permanece pendente.
-
-
-## 29/11/2026 — Controle remoto: colagem de letra externa integrada ao Estúdio (registro prévio)
-- **Pedido do usuário:** acrescentar ao Controle a possibilidade de pesquisar letras externamente, copiar o texto, colar no espaço da área Letras e gerar blocos para projeção na TV, sem montagem cartão por cartão.
-- **Base conferida:** branch `feature/lyrics-structure-fast-sync`, HEAD `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`; workflow #1213/run 46302747231 concluído com sucesso nos jobs `cloud-worker-tests` e `build`.
-- **Backup:** branch `backup/remote-lyrics-paste-2026-11-29` criada apontando para o HEAD acima, antes de qualquer alteração de código.
-- **Diagnóstico:** LRCLIB e importação de resultados já existem no remoto; o botão de colagem visível usava o painel genérico e o comando legado `lyricsnow`, não um comando próprio para preparar o rascunho do novo Estúdio de Letras. O desktop já contém `StageLyricsCatalogResult` e `BuildLyricsCards_Click`, que devem ser reutilizados.
-- **Plano proposto para esta implementação:** adicionar pesquisa web externa (aberta no navegador, com cópia manual), campo de colagem em `p-lyrics` e comando `lyricspaste`; importar para o rascunho atual, gerar cartões pelo builder existente, preservar metadados, bloquear substituição silenciosa de rascunho pendente e não salvar automaticamente.
-- **Limites:** não fazer scraping; preservar pesquisa LRCLIB e fluxo legado Ao Vivo; não alterar abas/serviços fora do Cadastro de Letras/Remote Letras/Ajuda/testes; não mesclar em `main`.
-- **Arquivos planejados:** `MainWindow.Remote.cs`, `MainWindow.LyricsEditor.cs`, `Services/RemoteControlServer.cs`, `MainWindow.Help.cs`, `tests/js/phone.test.mjs`, `docs/CONTROLE_LETRAS_PESQUISA_EXTERNA_COLAGEM_2026-11-29.md` e documentos de continuidade.
-- **Estado ao registrar:** documentação e backup preparados; implementação de código ainda não iniciada. Próxima ação: aplicar o fluxo dedicado, atualizar Ajuda/testes, executar CI e revisar a diff.
-
-
-## 29/11/2026 — Pesquisa externa e colagem remota integradas à geração automática de blocos (IMPLEMENTADO)
-- **Solicitação do usuário:** disponibilizar no Controle uma forma de pesquisar letra externamente, copiar/colar em um campo da aba Letras e gerar blocos para projeção na TV, sem montar cartão por cartão.
-- **Implementação:** commit [`9e6062b`](https://github.com/jabesguitar/Lyravoxen/commit/9e6062b4c0a76a45fb0c1836f12340cc45a893e1) na branch `feature/lyrics-structure-fast-sync`.
-- **Pesquisa externa:** botão na aba Letras abre uma pesquisa no navegador móvel usando Título + Intérprete + “letra”. A cópia é feita manualmente pelo operador; não há scraping/extração automática.
-- **Colagem dedicada:** novo campo de texto na aba Letras, com validação entre 20 e 20.000 caracteres, ação para limpar e botão “Gerar blocos no editor”.
-- **Integração:** novo comando remoto `lyricspaste` encaminha o texto à janela principal; reaproveita `StageLyricsCatalogResult`, `LyricsStructureAnalyzer` e `BuildLyricsCards_Click` do Estúdio existente. O conteúdo é preparado como rascunho e abre a bancada de letras no computador.
-- **Proteção:** rejeita operação sem música carregada, recusa substituição com alterações não salvas, mantém o fluxo LRCLIB e a colagem legada da aba Ao Vivo, não salva na biblioteca automaticamente.
-- **Ajuda e testes:** Ajuda atualizada; Playwright móvel cobre pesquisa externa, texto curto recusado, preservação das quebras de linha, geração e habilitação do salvamento após conferência.
-- **Arquivos alterados pelo commit de código:** `src/Lyravoxen.Desktop/Services/RemoteControlServer.cs`, `src/Lyravoxen.Desktop/MainWindow.Remote.cs`, `src/Lyravoxen.Desktop/MainWindow.LyricsEditor.cs`, `src/Lyravoxen.Desktop/MainWindow.Help.cs`, `tests/js/phone.test.mjs`.
-- **CI:** [workflow #46307559756](https://github.com/jabesguitar/Lyravoxen/actions/runs/46307559756) — conclusão SUCCESS; jobs `cloud-worker-tests` e `build`: SUCCESS.
-- **Resultados:** controle móvel 140/140; Worker 54/54; formulário de pedidos 25/25; offline, Help coverage e C# static: SUCCESS; build WPF, motor Rust nativo, timeline, ZIP portátil, pacote Windows x64 e instalador: SUCCESS.
-- **Artefatos publicados:** `Lyravoxen-Windows-x64` (ID `15329001716`, 86.7 MB); `Lyravoxen-Windows-x64-portable` (ID `15329085611`, 86.7 MB); `Lyravoxen-Installer-Windows-x64` (ID `15328602315`, 61.8 MB).
-- **Backup pré-código:** `backup/remote-lyrics-paste-2026-11-29`, apontando para `4aafc4f8ae2ccf95f17dde17e8b40872b0741105`.
-- **Fora do que foi validado:** ainda não ocorreu teste físico do Controle no celular real nem conferência do telão/Holyrics na máquina do usuário. O teste de CI não substitui essa validação prática.
-- **Próxima ação:** instalar/abrir o build recém-publicado, conectar o celular ao Controle, selecionar uma música, pesquisar externamente, colar, gerar cartões, revisar, salvar e testar a projeção real. Não fazer merge em `main` sem autorização expressa.
-
-
-
-## 29/11/2026 — Nova reconstrução do Estúdio, integração automática de letras salvas e Central Bíblica (REGISTRO PRÉ-CÓDIGO)
-- **Pedido explícito do usuário:** começar novamente a interface do Cadastro de Letras; cards grandes ocupando quase toda a tela; painel lateral para editar/pesquisar/transições; seleção projeta imediatamente em um clique; comando visível para sair/limpar projeção; teclas de atalho; espelho mobile no Controle Remoto. O layout anterior está rejeitado, mas os dados/modelos/importadores/serviços existentes devem ser preservados.
-- **Operação ao vivo:** rascunho de editor não pode bloquear troca/tocar próxima música. Letra sincronizada salva deve ser usada automaticamente. O rascunho precisa ser guardado por VideoId, sem salvar nem descartar automaticamente.
-- **Bíblia:** o usuário autorizou corrigir a prévia placeholder de Holyrics e redesenhar busca por prefixo/livro + placas de capítulo/versículo em painel moderno.
-- **Pesquisa e referências:** FreeShow, ProPresenter, WorshipTools Presenter, OpenLP, EasyWorship, Holyrics, SongSelect e Letras.mus.br auditados. Report específico documenta os links, padrões e distinção de licença. Nenhum código/brand/conteúdo protegido será copiado.
-- **Causas localizadas:** LoadVideoAsync pergunta sobre draft antes de recuperar cues; UpdateBiblePreview exibe placeholder e ReloadBibleChapterTextAsync não carrega texto quando selecionada fonte Holyrics; PrepareNextForRemote precisa priorizar match exato de letra sincronizada salva.
-- **Backup anterior ao patch:** backup/rebuild-studio-bible-live-2026-11-29, base 161abad44a5aeb82a63d15f5bcd99f7b15ce0d78.
-- **Área autorizada neste pedido:** ManualSyncTab; UI/preview e busca da Central Bíblica pedidas; cache/restauração do draft por vídeo; lookup de letra sincronizada ao preparar pedido; área Letras de Remote; Ajuda e testes. Player/áudio/roteamento, YouTube/WebView, outras abas/temas/serviços permanecem protegidos.
-- **Status:** plano e backup registrados; código ainda não alterado. Próxima ação: implementar draft por vídeo e lookup de cue, redesenhar ManualSyncTab/Controles e Bíblia, atualizar Help/tests e executar CI.
-
-
-## 30/11/2026 — Nova etapa: letras dentro de Pedidos (registro pré-código)
-- **Pedido do usuário:** para pedidos sem letra sincronizada, criar prévia e busca de letra dentro da janela Pedidos; permitir escolher versão correta e vincular ao vídeo do pedido; se só houver texto, oferecer sincronização simples sem passar pelo cadastro complexo. Não sair de Pedidos, não alterar a lista de músicas, não sobrescrever sincronização existente, não interromper a música atual. Atualizar Ajuda; Controle móvel somente se necessário.
-- **Auditoria:** os cartões já mostram estado resumido por RequestLyricsLine, mas não permitem procurar/selecionar candidatos. SearchByNamesAsync escolhe um único melhor resultado; PermanentLyricsArchive já guarda letra independente por youtube:videoId, e LoadVideoAsync recupera esse arquivo sem inserir a música na Biblioteca. TapSyncPlanner já distribui linhas entre marcações por estrofe.
-- **Pesquisa externa:** LRCLIB API (busca pública sem chave; User-Agent/rate limit); LRCGET (cliente LRCLIB, MIT); LRC Editor (MIT, marcação por tecla); LRC Tap (MIT, marcação e desfazer); ELYSY (MIT, Demucs/WhisperX/modelos locais, não adequado como dependência leve nesta etapa). Links, achados e limites no relatório docs/PEDIDOS_LETRAS_PREVIA_E_SINCRONIZACAO_2026-11-30.md.
-- **Arquitetura proposta:** múltiplos candidatos LRCLIB com escolha humana; associar ao arquivo permanente pelo ID exato, sem alterar _library, _history, pedidos JSON ou fila. Para resultados texto-only, uma marcação por estrofe com o vídeo exato carregado e usando apenas o tempo já observado pelo player; sem controlar áudio.
-- **Backup:** backup/request-lyrics-workspace-2026-11-30, base 03c3eac551847f466fcaed6021dea03619dbcc11 (CI #1225 aprovado).
-- **Arquivos planejados:** LyricsPreviewService.cs, MainWindow.Requests.cs, MainWindow.NextLyrics.cs (status/resumo), MainWindow.Help.cs, tests/Lyravoxen.TimelineTests/Program.cs e documentos.
-- **Proteção:** player/áudio/volume/roteamento, NextMusicTab, Bíblia, Estúdio, Biblioteca/lista, histórico, Worker/formulário, modelo JSON de pedido, Remote mobile e integração compartilhada Holyrics permanecem fora do escopo. A ação Preparar próxima atual continua intacta.
-- **Estado:** pesquisa, auditoria, backup e registro pré-código concluídos; código ainda não alterado. Próxima ação: implementar o painel independente no cartão Pedidos e os testes.
-
-
-## 30/11/2026 — Implementação concluída: prévia e sincronização de letras dentro de Pedidos
-- **Estado:** implementado e validado por CI completo. Código final: [5ef1292](https://github.com/jabesguitar/Lyravoxen/commit/5ef1292436fe723408b5f3e50754f20610db851f). CI #1237: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46336568751), ambos os jobs verdes.
-- **Painel por pedido:** cada cartão tem Expander “Buscar ou preparar letra”, título/intérprete editáveis, busca LRCLIB, lista de candidatos com prévia e identificação separada de SINCRONIZADA ou SOMENTE TEXTO, além de colagem manual.
-- **Associação sincronizada:** salva letra e cues no arquivo permanente usando o ID exato do YouTube. Não insere faixa em _library, não grava _history, não altera SongRequestStore/pedidos.json/fila nem remove pedido. O resumo RequestLyricsLine/Precheck reconhece biblioteca e arquivo permanente.
-- **Proteção de versão:** candidatos sem correspondência clara do intérprete pedem confirmação; uma sincronização já existente na Biblioteca ou no arquivo permanente não é substituída pelas ações novas. Texto existente só é substituído com confirmação.
-- **Texto-only:** pode ser salvo sem tempos; o cartão restaura essa etapa ao reabrir. Preparar como próxima é ação independente que mantém o pedido e não troca uma próxima diferente já preparada. A marcação é habilitada somente quando o mesmo VideoId está tocando; marca início de cada estrofe, desfaz a última e conclui via TapSyncPlanner. Tempos intermediários são estimados e sinalizados para revisão. Ao concluir, cues são persistidas no arquivo permanente e copiadas para a timeline em memória da faixa atual; a projeção volta ao modo automático.
-- **Catálogo responsável:** busca serializada com _lyricsGate, User-Agent do projeto, até 4 consultas/20 resultados, 750 ms entre consultas e uma tentativa limitada que respeita Retry-After para resposta 429. Nenhum scraping ou código externo foi copiado.
-- **Ajuda:** LiveHelp/Pedidos explica o novo painel e os estados. Controle remoto/mobile permaneceu intocado porque este recurso pertence à janela desktop Pedidos.
-- **Testes CI #1237:** offline media SUCCESS; Help coverage SUCCESS; C# static SUCCESS; Worker 54/54; formulário de pedidos SUCCESS; Playwright mobile 143/143; native engine SUCCESS; WPF Build SUCCESS; cue timeline SUCCESS; ZIP portátil, Windows x64 e instalador publicados. Nenhum job falhou.
-- **Artefatos publicados:** Windows x64 (15341135100), ZIP portátil (15340756328), instalador (15340711334). Disponíveis em Actions > Artifacts no link do CI.
-- **Diff revisado:** 11 arquivos, somente documentos, MainWindow.Requests.cs, MainWindow.NextLyrics.cs, LyricsPreviewService.cs, MainWindow.Help.cs e testes. MainWindow.xaml, Biblioteca/lista principal, histórico, modelo SongRequest/pedidos.json, Worker/formulário, player/serviço de áudio/roteamento, NextMusicTab, Bíblia, Estúdio, RemoteControlServer/mobile e integração compartilhada Holyrics ficaram fora do diff.
-- **Limitações e pendências manuais:** o CI usa resultados sintéticos e não prova a disponibilidade real do LRCLIB na rede do operador. Confirmar no PC uma busca, uma associação LRC, um texto-only com marcações e a reprodução/projeção do vídeo correto; revisar os tempos aproximados. Links não-YouTube não têm ID exato para esta associação. Não foi realizado teste físico do projetor/Holyrics nesta sessão.
-
-## NOVO INCIDENTE — erro ao iniciar o pacote portátil Windows #1255 (30/11/2026)
-
-### Relato do usuário / evidência
-- **Relato do usuário:** baixou o pacote portátil de Windows, extraiu/abriu e, ao executar, aparece uma janela de aviso do Lyravoxen.
-- **Captura recebida:** 30/11/2026, aproximadamente 23:46 (relógio do Windows na imagem). A mensagem visível é: `Ocorreu um erro inesperado, mas o programa continua aberto. Exception has been thrown by the target of an invocation.` O aviso orienta usar 📋 Relatório. Ao fundo aparece a tela compacta de inicialização/splash, não a interface principal claramente carregada.
-- **Fato confirmado:** essa frase é apenas a mensagem externa de uma `TargetInvocationException`; não revela a causa original. O `App.xaml.cs` registra `args.Exception` completo em `AppLog.Error("Erro inesperado", args.Exception)`. `Exception.ToString()` preserva InnerException e stack trace no arquivo de log.
-- **Local do log no PC:** `%LOCALAPPDATA%\Lyravoxen\logs\lyravoxen-20261130.log` (ou o arquivo de data mais recente). A pasta é criada pelo AppLog quando o aplicativo inicia. O botão 📋 Relatório só fica acessível se a janela principal tiver aberto; se continuar apenas no splash, buscar o arquivo pelo caminho acima usando Win+R/Explorador.
-- **Inspeção do artefato #1255:** o arquivo baixado do artifact ID `15341912223` foi aberto e a ZIP interna `Lyravoxen-Windows-x64-portable.zip` foi inspecionada. Foram confirmados `Lyravoxen.exe`, `Lyravoxen.dll`, `Lyravoxen.deps.json`, `Lyravoxen.runtimeconfig.json`, assemblies .NET/WPF, assemblies .NET WebView2, `WebView2Loader.dll` e `lyravoxen_adblock.dll`. Isso confirma que os arquivos principais estão presentes no pacote; não confirma a disponibilidade do WebView2 Runtime compartilhado do Windows nem a causa da exceção.
-- **Workflow base:** [Windows build #1255 SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46340662456), commit de código `444baad3c1bea6d884239fc42705b0efb01174ad`. A aprovação automatizada não detecta dependências ou dados específicos do PC do usuário.
-- **Backup criado antes de investigar:** branch `backup/portable-startup-failure-2026-11-30-444baad`, baseada exatamente no commit `444baad`. Backup anterior `backup/pre-live-bible-studio-2026-11-29-479d5b0` permanece intacto.
- 
-### Diagnóstico técnico preservado (sem hipótese tratada como causa)
-- O handler de exceção global está em `src/Lyravoxen.Desktop/App.xaml.cs`, linhas 95–102; grava a exceção completa e mostra somente `args.Exception.Message`.
-- O relatório usa `AppLog.BuildReport()`, que lê os dois logs mais recentes, até 300 linhas, e adiciona diagnóstico de reprodução.
-- A criação da janela começa pelo `StartupUri="MainWindow.xaml"`. O construtor `MainWindow()` chama `InitializeComponent()`, inicializa componentes e lê as configurações/biblioteca local antes da interface abrir. A falha pode estar na construção XAML, em inicializador, em arquivo de dados/configuração do PC ou numa dependência; só o InnerException/stack trace identifica.
-- O WebView2 foi identificado como dependência instalada no PC: o ZIP contém os assemblies de integração e o loader, mas não empacota o runtime Evergreen compartilhado do Windows. É uma possibilidade a verificar no relatório, não causa confirmada.
-- Não há evidência suficiente para culpar o redesign do Estúdio/Bíblia, as cues, o motor nativo, nem o WebView2. Não fazer correção aleatória.
-
-### Próxima ação obrigatória antes de alterar código
-1. Obter o log `%LOCALAPPDATA%\Lyravoxen\logs\lyravoxen-20261130.log` do computador afetado, de preferência anexado como arquivo ou colado integralmente. Se a interface abrir depois de clicar OK, usar 📋 Relatório e colar Ctrl+V; caso contrário, abrir a pasta acima, abrir o log mais recente no Bloco de Notas e copiar as últimas linhas, incluindo a entrada `Erro inesperado`.
-2. Identificar a InnerException, stack trace e primeiro frame do Lyravoxen. Separar erro de inicialização de ambiente do Windows, dados antigos em AppData ou regressão de código.
-3. Reproduzir e criar correção mínima na branch de trabalho, mantendo as duas branches de backup. Acrescentar teste/diagnóstico que valide o cenário.
-4. Rodar CI completo e gerar novo pacote portátil/instalador; só então pedir novo teste físico.
-
-### Estado desta investigação
-- [x] Captura examinada e mensagem exata identificada.
-- [x] Código do handler global e local de gravação do log confirmados.
-- [x] ZIP portátil #1255 inspecionado: executável e dependências distribuídas estão presentes.
-- [x] Backup `backup/portable-startup-failure-2026-11-30-444baad` criado.
-- [ ] Receber log de erro/InnerException do PC.
-- [ ] Confirmar se a interface principal abre após fechar o aviso e se WebView2 Runtime está instalado.
-- [ ] Corrigir causa real, testar e gerar pacote corrigido.
-- **Nenhum código do aplicativo foi alterado nesta investigação até receber a evidência do log.**
-
----
-
-## ADENDO — causa exata e correção do bloqueio no portable (30/11/2026)
-
-### Evidência enviada pelo usuário
-- Arquivo de diagnóstico recebido: `lyravoxen-20261130.log`.
-- O log registra repetidamente `System.Reflection.TargetInvocationException` com `System.NullReferenceException` interna.
-- Primeiro frame da aplicação: `Lyravoxen.MainWindow.LyricsProjectionMode_Checked(...)` em `MainWindow.LyricsEditor.cs:578`.
-- A cadeia mostra que isso acontece durante `MainWindow.InitializeComponent()`, enquanto o WPF carrega `MainWindow.xaml`, antes do construtor avançar para a inicialização do editor.
-- Acesso que causou a exceção: `ManualLyricsBox.Text` dentro de `LyricsProjectionMode_Checked`.
-- Causa confirmada: `AutoLyricsProjectionToggle` tinha `IsChecked="True"` declarado diretamente no XAML. A mudança da propriedade dispara o evento `Checked` ainda durante a construção da árvore XAML, antes do elemento `ManualLyricsBox` (declarado mais abaixo) existir. Não é falha do WebView2 Runtime nem falta de DLL no ZIP.
-- Arquivo do usuário foi anexado à conversa como log de diagnóstico (30/11/2026).
-
-### Correção aplicada na branch
-- Commit `78320b78d2307d74f3bc3aed8a4fea15a9b99dec` em `MainWindow.LyricsEditor.cs`: campo `_lyricsProjectionUiReady`; só fica `true` no fim de `InitializeLyricsEditor()`, após `InitializeComponent()` ter construído os controles; eventos `LyricsProjectionMode_Checked` e `LyricsProjectionMode_Unchecked` agora retornam enquanto a UI não estiver pronta ou durante a sincronização programática do toggle.
-- Commit `082122cf307309e5fa00c33175b12f5cddfe1ca5` em `MainWindow.xaml`: removido `IsChecked="True"` do `AutoLyricsProjectionToggle`. O valor inicial automático passa a ser aplicado por `SyncLyricsProjectionModeControl()` depois que os elementos existem, protegido por `_updatingLyricsProjectionToggle`.
-- Commit `cb8c923019ceb23598ca342697b698d5f0c57036` em `tests/csharp_lint.py`: regressão estática verifica declaração/atribuição de pronto, guard nos dois eventos, ausência de `IsChecked="True"` e ordem `InitializeComponent()` antes de `InitializeLyricsEditor()`.
-- O C# static check passou no workflow #1266; protocolo de continuidade, testes offline, Help coverage, Worker, formulário de Pedidos e controle remoto também passaram.
-- CI #1266: [Windows build](https://github.com/jabesguitar/Lyravoxen/actions/runs/46346820364), commit `cb8c923`. O job Linux terminou SUCCESS e o job Windows começou; a última leitura vista estava em `Build native adblock engine` (em andamento), ainda antes de `dotnet publish`, testes de timeline e empacotamento.
-- **Não há novo portátil corrigido disponível ainda.** O ZIP anterior #1255 é o que falha e não deve ser reutilizado.
-- Backups continuam preservados: `backup/portable-startup-failure-2026-11-30-444baad` (base #1255) e `backup/pre-live-bible-studio-2026-11-29-479d5b0`.
-
-### Próximo passo
-- Concluir o build Windows do commit corrigido; se falhar, corrigir o erro do CI antes de liberar.
-- Após sucesso completo, conferir os artefatos #1266 (ou run subsequente do mesmo HEAD), obter o ZIP portátil e só então instruir o usuário a testar.
-- Ao abrir, confirmar que a interface principal aparece sem a exceção. A CI compila o WPF, mas a execução física na máquina do usuário continua necessária.
-
----
-
-
-## 30/11/2026 — Auditoria #1270 e retomada das exigências de Ao Vivo, Pedidos, Bíblia, Estúdio e Controle
-- **HEAD auditado:** `d1332ee8dc8daa282bbc239dab4ca06a5ecdb4f6`, branch `feature/lyrics-structure-fast-sync`.
-- **CI #1270:** [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46347295746), jobs Linux/Windows concluídos. Artefatos: instalador ID `15344982645`, portable ID `15344951611`, Windows x64 ID `15344906658`. A aprovação CI não substitui teste físico no PC/Holyrics.
-- **Correção portable:** causa de inicialização foi evento WPF disparado antes de ManualLyricsBox existir; corrigido com guarda de inicialização e retirada de IsChecked prematuro. O log também reporta Whisper nativo sem AVX2 e zero cues temporizadas na faixa observada — incidentes distintos que não podem ser tratados como resolvidos pelo build verde.
-- **Bíblia — código observado:** pesquisa por referência/prefixo e placas de livro/capítulo/versículo já existem; parser, reader e projeção devem ser preservados. O layout atual ainda não corresponde ao padrão visual/operacional solicitado; refazer UI com placas responsivas, prefixo digitado, abreviações, seleção de capítulos/versículos e prévia claramente identificada por versão. Testar sa, Sl 23, Jo 3:16 e 1 Co 13:4-7.
-- **Estúdio — código observado:** grade ainda está em UniformGrid de 2 colunas com MinHeight 196 e margens grandes, portanto poucos cartões aparecem. Refazer composição para 2–4 cartões responsivos por linha, mais área útil, lateral minimalista e menos rolagem; preservar parser, estrutura, ocorrências, ordem, cues, projeção em um clique e persistência.
-- **Cadastro manual:** SaveLyricsEditor_Click comita texto/metadados/ordem/cues em _currentVideo, chama PersistCurrentCues e limpa rascunho; porém bloqueia gravação quando CurrentVideoHasSavedSynchronization() retorna true. Reproduzir caso real e distinguir cadastro novo, parcial e sincronização salva antes de mexer na proteção. Critério: texto/cues reaparecem ao reabrir o mesmo VideoId.
-- **Ao Vivo:** CurrentVideoHasSavedSynchronization verifica cues do vídeo, biblioteca e arquivo permanente por ID exato. StageLyricsCatalogResult ainda contém modal se _lyricsEditorHasUnsavedChanges. Mapear todos os chamadores e eliminar qualquer confirmação no caminho Ao Vivo, sem descartar/salvar silenciosamente o rascunho e sem alterar player/áudio.
-- **Pedidos:** histórico #1237 documenta busca LRCLIB e associação por VideoId; ainda falta provar o caminho integral pedido → preparar próxima → tocar → cues carregadas/avanço automático sem Verificar/Confirmar. Não alterar fila/modelo/Worker sem teste que prove necessidade.
-- **Controle remoto:** já há comandos de letras e Bíblia (lyricsstate/project/clear/mark/step/mode/save/discard/repeat/move; ref/next/prev/chnext/chprev/project/clear). Preservar contratos; atualizar apenas os painéis/estados afetados e testar mobile.
-- **Ajuda:** recebeu notas de auditoria e pendências para não prometer comportamento não implementado. A Ajuda deve continuar sendo atualizada a cada mudança real.
-- **Relatório completo para continuidade/Claude:** `docs/RELATORIO_AUDITORIA_E_REQUISITOS_CLAUDE_2026-11-30.md`.
-- **Status:** auditoria e handoff registrados; nenhuma alteração funcional no player, Bíblia, Estúdio, Pedidos ou protocolo remoto foi feita neste commit documental. Próxima ação obrigatória: corrigir persistência do cadastro manual e isolamento do rascunho ao vivo com testes focados; validar Pedidos; redesenhar Bíblia e Estúdio em commits isolados; atualizar controle/Ajuda; CI completo.
-
-
-## 30/11/2026 — Ajuda alinhada à auditoria
-- Commit [b3d7c21](https://github.com/jabesguitar/Lyravoxen/commit/b3d7c214b6524933f2fdaf2ca33f45d670f87e5f) atualizou MainWindow.Help.cs nas páginas Ao Vivo, Estúdio e Bíblia.
-- A Ajuda agora distingue funções atuais de redesenhos/testes ainda pendentes e registra que sincronização salva deve ser usada por VideoId sem interromper o Ao Vivo, sem declarar essa meta como integralmente validada.
-- Nenhuma lógica de player, áudio, Bíblia, Estúdio, Pedidos ou controle remoto foi modificada neste commit; apenas texto de Ajuda.
-
-
-## 30/11/2026 — Execução funcional e validação CI #1292
-- **Branch:** `feature/lyrics-structure-fast-sync`; backup anterior ao código: `backup/pre-execution-2026-11-30-15d2d6d`.
-- **CI #1292:** [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46354921225), commit `6e3cc8233d15bff32949b859618f4506cd7785c5`. Jobs cloud-worker-tests e build Windows passaram. Testes: offline media, Help coverage, C# static, Worker, formulário público, mobile remote, WPF publish, native adblock engine e cue timeline. O teste mobile passou completo.
-- **Estúdio:** MainWindow.xaml trocou a grade fixa de duas colunas por WrapPanel com itens 238×158, margem 5 e cartão com altura mínima 148; a coluna principal ganhou proporção maior (3.25*:0.82*) e a lateral ficou mais compacta. A grade quebra automaticamente conforme a largura. MainWindow.Help.cs descreve o layout atual. Build WPF passou; conferência visual na resolução do PC do usuário continua pendente.
-- **Bíblia:** BibleReferenceParser agora oferece FindBookByPrefix, reutilizado pela tela QuickBible. Pesquisa por prefixos e abreviações preserva o restante da referência e não projeta automaticamente. Testes aprovados: sa→Salmos, Sl 23, 1 Co 13:4-7, Jo 3:16 e Jó 1:1; o primeiro ensaio revelou colisão Jo/Jó e a correção passou na rodada #1292. Layout da Bíblia foi reequilibrado para ampliar a prévia e dar mais área às placas. Controle remoto já passa pelo mesmo fluxo compartilhado de referência; nenhuma alteração desnecessária no protocolo remoto.
-- **Persistência:** TimelineTests ganhou round-trip real de LyricsEditorDraft → LibraryVideo → PermanentLyricsArchive → Find por VideoId, validando título do YouTube preservado, metadados digitados, letra, cues manuais, seções, ordem e ajustes de tempo; também confirma que outro VideoId não herda a sincronização. Todos esses testes passaram em #1292.
-- **Ao Vivo:** C# static check agora exige que LoadVideoAsync preserve o rascunho anterior, restaure o rascunho do VideoId atual, recupere cues salvas e não abra MessageBox de confirmação na troca. O caminho já fazia isso no HEAD auditado; a alteração foi proteger por teste de regressão, sem tocar player/áudio.
-- **Pedidos:** a auditoria de código confirmou que PrepareNextForRemote consulta LibraryMatch e arquivo permanente por VideoId, e LoadVideoAsync recupera o arquivo permanente ao tocar. Ainda falta teste manual ponta a ponta com um pedido real, música e projeção; não alterar fila nem Worker sem falha reproduzida.
-- **Artefatos #1292:** Windows x64 ID `15348445933`; portable ID `15347986813`; instalador ID `15347608037`. Disponíveis em Actions > Artifacts no run #1292. A CI confirma build/empacotamento, não execução física no PC do usuário.
-- **Pendências físicas:** abrir o novo portable no computador afetado; conferir layout Bíblia/Estúdio em tela real; testar um pedido com sincronização salva e projetar no monitor/Holyrics; testar áudio/Whisper no hardware (o log anterior reportou falta de AVX2 para Whisper). Não declarar essas tarefas concluídas sem evidência.
-
-
-## 30/11/2026 — Confirmação final da branch/documentação no CI #1294
-- Commit de documentação final: b820d48f7871dc3262d023927cd1e01a4f45c307.
-- CI #1294: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46355620052). A rodada validou continuidade, offline media, Help coverage, C# static, Worker, formulário, Playwright mobile, WPF build, native engine, cue timeline, ZIP portátil, Windows x64 e instalador.
-- Os arquivos de código funcional permanecem exatamente os do commit #1292 6e3cc8233d15bff32949b859618f4506cd7785c5; #1294 revalidou a branch após os registros documentais.
-- Artefatos #1294: Windows x64 15348547155; portable 15347778955; instalador 15348043290. Disponíveis em Actions > Artifacts.
-
-
-## 30/11/2026 — Isolamento do Cadastro, sincronização automática de Pedidos e proteção do reconhecimento
-- Backup prévio: `backup/pre-live-request-isolation-2026-11-30-609fbaa`.
-- Removido o modal de substituição de letra em `StageLyricsCatalogResult`: rascunhos pendentes são preservados por VideoId; não são salvos, descartados ou substituídos silenciosamente.
-- Ao Vivo usa cues temporizados salvos; rascunho não salvo não inicia reconhecimento nem interfere na projeção. Colagem/reconstrução pelo controle móvel preserva rascunho pendente.
-- Reconhecimento local: adicionado mapeamento compartilhado de cue→linha-fonte para saltos no meio da música, com validação de sequência vazia, índices e quantidade de cues.
-- Pedidos/Próxima: consulta preparada é reutilizada ao tocar. Prioridade ao VideoId exato; uma ficha equivalente só é aceita quando a Biblioteca contém tempos salvos e título/intérprete determinam uma única faixa. A ficha original fica intacta; sugestões LRCLIB não salvas, texto sem tempos e correspondências ambíguas não são aplicadas.
-- Controle remoto: nova aba Ajuda; colagem de letra/reconstrução não substitui rascunho pendente. Ajuda desktop também foi atualizada.
-- Testes adicionados: salto de reconhecimento com/sem âncora, índices inválidos, correspondência única/ambígua e proteção estática de rascunho/ajuda.
-- **CI/build desta rodada:** pendente de conclusão. Não liberar artefato como validado antes da CI do commit final.
-- Stack trace exata da mensagem IndexOutOfRange não estava na captura; o guard cobre o caminho de associação de índices identificado. Se ocorrer de novo, capturar Relatório completo para confirmar o ponto exato.
-- Histórico detalhado: `docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md`.
-
-
-## 30/11/2026 — CI #1330 concluída com sucesso e artefatos publicados
-- **Run final:** [Windows build #1330 — SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724).
-- **Commit de código compilado:** `7303f9054610deeee0dc364bce2b1bfaa86676d2` (`test(remote): cover Help tab and use scoped Bible projection button locator`).
-- **Branch:** `feature/lyrics-structure-fast-sync`; o HEAD auditado para a compilação era exatamente o commit acima.
-- **Resultado dos jobs:** `cloud-worker-tests — success`; `build — success`.
-- **Testes cloud aprovados:** protocolo de continuidade, serviço de mídia offline, cobertura da Ajuda, C# static, Cloudflare Worker, formulário público e Playwright do controle móvel (incluindo aba Ajuda e navegação da Bíblia).
-- **Build Windows aprovado:** restore .NET, toolchain Rust, motor nativo, compilação WPF, bundle do motor e da extensão oficial uBlock Origin Lite, timeline, ZIP portable, Windows x64 e instalador Inno Setup.
-- **Artefatos publicados (não expirados no momento da consulta):**
-  - Portable: `Lyravoxen-Windows-x64-portable`, ID `15402423267`, 86.730.489 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402423267).
-  - Windows x64: `Lyravoxen-Windows-x64`, ID `15402448117`, 86.737.705 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15402448117).
-  - Instalador: `Lyravoxen-Installer-Windows-x64`, ID `15404185167`, 61.865.021 bytes — [abrir artefato](https://github.com/jabesguitar/Lyravoxen/actions/runs/46469836724/artifacts/15404185167).
-- **Interpretação do histórico:** as execuções #1316–#1329 que aparecem antes no Actions foram tentativas intermediárias, falhas em verificadores/documentação ou canceladas durante as correções. Elas não invalidam a execução final #1330, na qual os dois jobs terminaram SUCCESS e os três artefatos foram enviados.
-- **Limite restante:** a CI comprova os testes automatizados, a compilação e o empacotamento; ela não executa o portable no PC do usuário nem testa a projeção física/integração real com Holyrics. Esse teste manual continua pendente.
-- **Não houve merge em `main` nesta rodada.** A branch de trabalho e o backup `backup/pre-live-request-isolation-2026-11-30-609fbaa` foram preservados.
-
-
-## 30/11/2026 — Projeção direta de letra salva e metadados separados em Pedidos
-- Partida: `3a41b18e263f21ad3f10fb961cb2777218278fed`, Windows build #1331 SUCCESS, branch `feature/lyrics-structure-fast-sync`.
-- Backup prévio: `backup/pre-auto-sync-requests-metadata-2026-11-30-3a41b18`.
-- A auditoria encontrou que a busca por sincronização equivalente só ocorria quando `isPreparedNext`; carregamento direto sem preparação não procurava ficha salva de outra gravação. A etapa busca uma única ficha temporizada por metadados do vídeo na Biblioteca e no arquivo permanente. Usa snapshot apenas na reprodução atual; ficha de origem não é alterada; ambiguidade não é aceita.
-- Pedidos: `Group` permanece remetente; `Artist` separa intérprete; `SubmittedName` guarda o nome original; `Name` recebe o título limpo do vídeo só com separação confiável. Edições manuais são protegidas.
-- Resolução oEmbed cacheada por VideoId; consulta ao catálogo gratuita quando a ordem intérprete/título está ambígua. Sem evidência, não sobrescrever.
-- Cartões distinguem INTÉRPRETE e PEDIDO POR. Botões têm estados de hover/pressionado/foco/desabilitado com contraste reforçado.
-- Testes novos cobrem limpeza de títulos e verificações estáticas de não regressão.
-- Status: aguardando CI; teste físico de projeção/Holyrics ainda pendente.
-
-
-## 30/11/2026 — CI #1333 SUCCESS e refinamento de metadados
-- CI #1333: [SUCCESS](https://github.com/jabesguitar/Lyravoxen/actions/runs/46481720581), commit validado `295605fa6cc5c395b272c336c4201017be7e1185`. Jobs cloud-worker-tests e build concluídos; passaram C# static, offline media, Help, Worker, formulário, mobile, Rust, WPF, extensão, cue timeline, portable ZIP, Windows x64 e instalador.
-- Artefatos: portable `15408916136`; Windows x64 `15408826281`; instalador `15407986384`.
-- Refinamento subsequente na branch: normalização também remove tom alto/baixo; metadados usam snapshot de intérpretes antes de await; Pedidos mostra título original quando difere do título identificado. Testes adicionados. CI deste refinamento ainda pendente.
-- Teste físico de projeção/Holyrics permanece pendente. Não mesclar main antes da verificação no computador.
-
-
-## 30/11/2026 — CI #1335 SUCCESS: código final compilado e artefatos publicados
-- Run [Windows build #1335](https://github.com/jabesguitar/Lyravoxen/actions/runs/46482892243): SUCCESS. Commit testado `52c0264435a2bb6a9dda315d75a89f73f39d9fb1`; o código refinado está no commit pai `3b42a5480ebb4988d2f1bd65a96019a8e958177c`.
-- Jobs cloud-worker-tests e build passaram integralmente: continuidade, offline media, Help, C# static, Worker, formulário, Playwright mobile (153 ok/0 falhas), Rust, WPF, extensão, timeline, ZIP portable, Windows x64 e instalador.
-- Artefatos #1335: portable `15407832576`; Windows x64 `15408563395`; instalador `15407344339`. Links e tamanhos estão registrados no histórico detalhado.
-- #1334 falhou apenas no guard documental pela ausência do marcador obrigatório `Próxima ação`, restaurado antes da #1335.
-- Refinamentos incluídos: remover indicações tom alto/baixo, mostrar título original enviado quando difere do título identificado, snapshot thread-safe dos intérpretes conhecidos antes do await.
-- Teste físico em Windows e projeção/Holyrics continua pendente; não mesclar em main até confirmação.
-
-
-## 30/11/2026 — Opt-out reversível de sincronização salva no Ao Vivo
-- O usuário confirmou que o carregamento direto do YouTube e a preparação de Próxima/Pedidos funcionaram, pedindo uma única melhoria: poder desmarcar a sincronização salva quando a letra não corresponder à música e pesquisar outra.
-- Backup prévio: `backup/pre-live-saved-lyrics-optout-2026-11-30-cb8fd9c`; HEAD de partida `cb8fd9cd0ee9a7ef5de88b26061de20b6066f126`.
-- CheckBox “Usar sincronização salva” aparece marcado quando há tempos salvos. Desmarcar guarda uma cópia dos tempos, limpa a projeção desta reprodução e suspende o uso automático apenas no VideoId atual. A busca manual não volta a sugerir a mesma ficha local rejeitada.
-- Marcar novamente restaura os tempos anteriores. Se houver rascunho pendente, a reativação fica bloqueada até salvar ou descartar. Uma alternativa escolhida continua como rascunho e só substitui o cadastro depois de “Salvar cadastro”.
-- A ficha original da Biblioteca/arquivo não é removida nem alterada pelo opt-out. O fluxo normal e a preparação de Pedidos/Próxima permanecem iguais quando a opção está marcada.
-- CI e teste físico ainda pendentes nesta etapa.
-
-
-## 30/11/2026 — CI #1337 SUCCESS e revisão de opt-out
-- [Windows build #1337](https://github.com/jabesguitar/Lyravoxen/actions/runs/46489394370) terminou SUCCESS nos dois jobs. Commit `a8c9e0d382805f9df045c3a88e8d13a768a6390b`.
-- Artefatos: portable `15409959625`, Windows x64 `15412351109`, instalador `15412570454`.
-- Ajuda revisada: existe entrada específica para “Usar sincronização salva”.
-- A revisão encontrou condição de borda na busca alternativa quando a ficha antiga contém texto completo; foi corrigida para que o opt-out ignore também esse texto durante a busca. O intérprete sugerido só é aplicado depois da escolha do operador, evitando bloquear a aplicação por um rascunho criado automaticamente.
-- Hotfix commit `0a35759b33f785a49809b81ec8e08619487f1595`; backup pré-hotfix `backup/pre-saved-sync-optout-hotfix-2026-11-30-a8c9e0d`. CI #1338 em execução no momento deste registro.
-
-
-## 30/11/2026 — Nova etapa autorizada: pesquisa bíblica pelo teclado e correção do painel de versículos
-- Pedido do usuário após testar a build #1349: remover a barra/campo de pesquisa fixa e permitir pesquisa digitando diretamente pelo teclado, no comportamento da referência Holyrics; reposicionar controles acima dos livros; reduzir a altura do mosaico de livros e ampliar a área de capítulos/versículos e leitura.
-- Evidência visual: capturas do Lyravoxen com espaço excessivo na toolbar/painel de livros e referência Holyrics com pesquisa por teclado em tela; relatório técnico gerado em 30/11/2026.
-- Erros reproduzidos no relatório: recurso WPF `BibleVerseListPanel` não encontrado; `InvalidCastException` ao converter `MS.Internal.NamedObject` para `ItemsPanelTemplate` em `ApplyBibleVerseLayout`, MainWindow.xaml.cs:586. Não confundir com erros independentes de Whisper, comunicação Holyrics ou editor de letras.
-- Escopo autorizado: somente Central Bíblica, seus testes diretamente relacionados e Ajuda/controle remoto se a mudança afetar esses fluxos. Preservar parser, 66 livros, versões, projeção Holyrics, favoritos/histórico, microfone e demais abas. Não alterar Ao Vivo, Cadastro de Letras, Próxima Música, Pedidos, Biblioteca Offline ou player.
-- Backup criado antes das alterações: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
-- Estado inicial: branch `feature/lyrics-structure-fast-sync`, HEAD `c67e6db2dbb6b7e9f5837e36d08091a63d0c39f9`, última CI #1349 SUCCESS.
-- Próxima ação: remover a pesquisa visual fixa mantendo uma entrada interna para o mecanismo de teclado; compactar toolbar e reorganizar proporções dos painéis; corrigir a aplicação de templates WPF para não consultar recursos inexistentes; atualizar Ajuda apenas se o fluxo/rótulos mudarem; executar CI e revisar o diff.
-
-
-## 30/11/2026 — Implementação enviada à CI: pesquisa bíblica pelo teclado
-- Commit funcional `8e8531d8e1afa34cc8880248e9c5a83e0fb0ffc6` na branch `feature/lyrics-structure-fast-sync`.
-- Removida a barra fixa e o botão Localizar da interface; preservado campo interno invisível para reutilizar filtro/parser e a entrada direta pelo teclado. Enter mantém projeção explícita da referência completa.
-- Barra superior compactada; painel de livros com menor proporção vertical e área de capítulos/versículos ampliada. Favoritos/Histórico permanecem no topo.
-- Corrigido `ApplyBibleVerseLayout`: não procurar recursos WPF inexistentes; a grade e template de números já são declarados no XAML. Ajuda Bíblia atualizada.
-- Arquivos tocados: `MainWindow.xaml`, trecho bíblico de `MainWindow.xaml.cs`, seção `BibleHelp` de `MainWindow.Help.cs`. Controle remoto não precisou mudar; campo móvel e comandos existentes preservados.
-- Backup anterior: `backup/pre-bible-keyboard-layout-fix-2026-11-30-c67e6db`.
-- CI #1352 iniciou no commit documental `eb1f883`, anterior ao código; não marcar como aprovação da implementação. CI de `8e8531d` ou posterior ainda pendente.
-- Pendências: confirmar CI, testar layout/teclado/versículos e projeção no computador/Holyrics. Não mexer em Ao Vivo, Cadastro de Letras, Próxima Música, Pedidos, Biblioteca Offline ou player.
-
-
-## 30/11/2026 — Navegação bíblica por setas (implementação enviada à CI)
-- Pedido do usuário: navegação completa pela seta do teclado, como no Holyrics, com cópia disponível na compilação do GitHub.
-- Implementação: ←/→ navega versículo anterior/próximo e projeta; ↑/↓ navega capítulo anterior/próximo e projeta o primeiro/último versículo; Ctrl+←/→ e PageUp/PageDown navegam capítulos; Ctrl+Shift+setas navegam livros. Limites de primeiro/último livro/capítulo geram status explicativo.
-- Captura no PreviewKeyDown da janela, antes do TextBox interno invisível consumir as setas. O ComboBox de versão mantém navegação nativa e a prioridade de confirmação por voz/toque é preservada.
-- Ao navegar, o filtro temporário e o texto interno de pesquisa são limpos; foco permanece na Central Bíblica. Ajuda Bíblia atualizada. Controle remoto não alterado.
-- Próximo: validar CI e testes, depois disponibilizar Portable/instalador como artefato da execução aprovada.
-
-
-## 30/11/2026 — Resultado final da navegação por setas: CI #1358 SUCCESS
-- Commit compilado: `7fb27c5074d02695bdec5ea6c79dfab1aff922d3` na branch `feature/lyrics-structure-fast-sync`.
-- CI #1358 concluída com SUCCESS nos dois jobs: `cloud-worker-tests` e `build`. Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/46512668922.
-- Artefatos publicados e disponíveis até 28/02/2027: `Lyravoxen-Windows-x64` (86.750.821 bytes), `Lyravoxen-Windows-x64-portable` (86.745.369 bytes) e `Lyravoxen-Installer-Windows-x64` (61.878.522 bytes).
-- O ZIP Portable e o instalador foram gerados a partir do commit 7fb27c5 que contém a navegação por teclado. Download pelo link da execução, seção Artifacts.
-- Testes automatizados passaram; ainda falta teste manual no computador com Holyrics aberto para confirmar o comportamento visual/teclas no ambiente do usuário.
-
-
-## 30/11/2026 — Nova etapa autorizada: espaço da Bíblia, prefixo inválido e histórico funcional
-- **Pedido do usuário:** retirar a barra superior alta da Central Bíblica e ampliar o mosaico dos livros até o topo; mover a escolha de versão para ficar somente acima da área de leitura dos versículos; remover o botão/controles visíveis “Segure para falar”, que não funcionam; corrigir busca por abreviações para limpar automaticamente um prefixo sem correspondência e permitir nova digitação; tornar Histórico realmente visível, gravar as referências recentes e reabri-las; finalizar a aba, atualizar Ajuda e preservar o restante do aplicativo.
-- **Evidência analisada:** captura do Lyravoxen em 30/11/2026 e relatório técnico Texto colado(9).txt (gerado 18:21:41; build compilada 21:14). O relatório mostra prefixos sem correspondência permanecendo acumulados (gd, ffttru), enquanto O, OS, Ob, Rute e Filipenses geram sugestões/seleção. Também contém erros antigos WPF (BibleVerseListPanel ausente e cast de NamedObject para ItemsPanelTemplate, 17:45–17:50); no código atual ApplyBibleVerseLayout já está vazio e não busca esses recursos. O trecho mais recente do relatório mostra leitura/projeção de Gênesis funcionando; não reabrir a regressão antiga sem nova evidência.
-- **Diagnóstico visual:** o seletor de versão/microfone ocupa uma barra em largura total antes dos livros. O painel Favoritos/Histórico foi colocado num TabControl dentro de uma linha fixa de 42 px, altura insuficiente para mostrar conteúdo; isso explica a impressão de que o Histórico não grava/abre referências, embora a persistência local já exista em bible-shortcuts.json.
-- **Plano autorizado:** remover a barra global; colocar versão e atualização Holyrics no cabeçalho da leitura à esquerda, imediatamente acima do texto dos versículos; iniciar o mosaico dos 66 livros no topo direito; deslocar Favoritos/Histórico para uma faixa visível e navegável na coluna de leitura; aumentar a altura útil dos livros/capítulos/versículos. Ocultar a faixa de microfone e confirmação por voz e desativar o atalho F4 na Bíblia, mantendo os serviços compartilhados sem remoção ampla.
-- **Busca:** aproveitar BibleReferenceParser.FindBooksByPrefix e os 66 aliases existentes. Quando o prefixo não corresponder a livro algum, limpar o campo, restaurar todos os cartões e deixar a digitação pronta para recomeçar. Preservar 1, 2 e 3 como prefixos numéricos incompletos para permitir 1 Samuel, 2 Reis, 3 João etc. Prefixos ambíguos continuam visíveis; não limpar O, E, S e outros que tenham opções.
-- **Histórico:** corrigir o espaço de apresentação das abas, exibir as referências recentes numa faixa com rolagem horizontal, persistir gravação com escrita atômica, e registrar também após projeção bem-sucedida. Duplo clique deve reabrir a referência sem projetar automaticamente. Favoritos permanecem separados e funcionais.
-- **Ajuda:** atualizar a página Bíblia com posição do seletor, regra de limpeza automática, histórico/favoritos e remoção da voz por botão/F4. Não alterar o contrato do Controle remoto; revisar se há ação equivalente necessária antes de encerrar.
-- **Proteção:** branch de trabalho feature/lyrics-structure-fast-sync; HEAD de partida d1fb3e037731a4b76917a18845aafdb376e9f2eb; backup integral criado antes do código em backup/pre-bible-layout-history-search-2026-11-30-d1fb3e0. Não mesclar em main.
-- **Arquivos planejados:** MainWindow.xaml (somente BibleWorkspaceTab), MainWindow.QuickBible.cs, MainWindow.xaml.cs (somente persistência/registro da Bíblia e projeção), MainWindow.Voice.cs/handler global apenas para desativar F4 sem apagar serviço, MainWindow.Help.cs, testes de regressão e documentação de continuidade. Controle móvel somente se a revisão comprovar que a mesma experiência precisa ser atualizada.
-- **Critério de aceite:** build WPF; O e E mostram opções; OS→Oseias, Ob→Obadias; prefixo inválido limpa o campo; 1 permite completar livro numerado; histórico mostra as últimas referências, persiste após reiniciar e duplo clique reabre; fonte Holyrics continua selecionável e projetando; nenhuma aba não relacionada é alterada. Teste manual no Holyrics ainda é obrigatório.
-
-
-## 30/11/2026 — Implementação da etapa de layout, busca e histórico enviada à CI
-- Commits de implementação: 1b7045c81f480265dcb52ba03deab902d3b95d1c (layout, histórico, limpeza de prefixo, Ajuda, testes); 461b418683c770f899e65162b059c3792abab9ef e 942ccf0aa64abbbeb2da2cf36471f25674a9a79f (preservação e identificação de prefixos numéricos 1/2/3 no parser).
-- XAML: a barra superior de versão/microfone foi removida da área global. Seletor de versão e atualização Holyrics estão agora no cabeçalho do painel de leitura, imediatamente acima dos versículos. Mosaico dos livros inicia no topo da área direita. Favoritos/Histórico foram movidos para faixa visível no painel esquerdo, com altura útil e rolagem horizontal. Capítulos e versículos ficam abaixo dos livros.
-- Voz: botão/medidor/seletor de microfone e painel de confirmação foram retirados da interface visível, mantendo os elementos internos colapsados para não quebrar referências existentes; o atalho F4 deixou de iniciar captura na Bíblia. Serviço de voz compartilhado não foi removido.
-- Pesquisa: prefixo sem correspondência limpa o campo, restaura os 66 livros e mantém foco pronto para nova tentativa. Prefixos ambíguos continuam aparecendo. Parser agora retorna sugestões quando a digitação contém somente 1, 2 ou 3, permitindo completar livros numerados.
-- Histórico: gravação de favoritos/histórico passou a usar arquivo temporário + substituição atômica; referências projetadas com sucesso também são registradas. A reabertura por duplo clique continua sem projetar automaticamente.
-- Ajuda Bíblia revisada com a nova posição do seletor, pesquisa que se limpa quando não encontra livro, rolagem de Favoritos/Histórico e remoção da opção de voz.
-- Controle móvel: não alterado nesta etapa porque sua Bíblia é um campo de referência com datalist e comandos próprios, sem a barra visual/grade/favoritos/histórico do desktop; os comandos e sugestões existentes permanecem intactos.
-- Testes adicionados: prefixos ambíguos O, abreviações OS/Ob e prefixos numéricos 1/2/3; verificações estáticas para layout, limpeza de busca, persistência atômica e histórico após projeção.
-- **Status:** implementação enviada à CI; ainda não declarar aprovada. Aguardar Help coverage, C# static, parser/timeline, build Windows/WPF e os três artefatos. Teste manual de persistência após reiniciar e projeção Holyrics continua pendente.
-
-## 30/11/2026 — CI #1366 SUCCESS: Central Bíblica compactada e Histórico revisado
-- [Windows build #1366](https://github.com/jabesguitar/Lyravoxen/actions/runs/46518075857), HEAD 13ab39b4e4ac0888b8f5c2ceea203711c9e39ce5: SUCCESS nos dois jobs (cloud-worker-tests e build).
-- Job cloud-worker-tests aprovou protocolo de continuidade, testes do serviço offline, cobertura da Ajuda, verificações estáticas C#, Worker Cloudflare, formulário público e controle remoto móvel.
-- Job build aprovou Restore, engine nativa, publicação WPF Windows x64, teste de timeline, Portable ZIP, upload dos artefatos, instalador e upload do instalador.
-- Artefatos disponíveis até 28/02/2027:
-  - Lyravoxen-Windows-x64-portable — ID 15426705703 (86.745.280 bytes).
-  - Lyravoxen-Windows-x64 — ID 15426406372 (86.750.487 bytes).
-  - Lyravoxen-Installer-Windows-x64 — ID 15425464615 (61.863.928 bytes).
-- Comparação com o HEAD anterior d1fb3e0: alterações limitadas a MainWindow.xaml (BibleWorkspaceTab), MainWindow.QuickBible.cs, parser bíblico, persistência/projeção da Bíblia em MainWindow.xaml.cs, desativação do F4 em MainWindow.Voice.cs, Ajuda, testes estáticos/timeline e os três registros de continuidade. Nenhuma alteração em player, letras, Pedidos, biblioteca offline ou comandos do Controle remoto.
-- Backup de segurança preservado: backup/pre-bible-layout-history-search-2026-11-30-d1fb3e0.
-- Limite da validação: CI e build aprovadas; ainda é necessário teste manual no PC com o Holyrics aberto e reiniciar o Lyravoxen para confirmar visualização e persistência real do Histórico. Não marcar teste físico como concluído.
-## 30/11/2026 — Correção adicional: janelas rápidas do Holyrics acumuladas
-- **Evidência do usuário:** captura mostra seis ou mais janelas independentes com título “Apresentação Rápida” abertas simultaneamente após navegar entre versículos. Isso confirma que a API estava criando popups sem encerrar os anteriores.
-- **Causa no código:** `HolyricsClient.ShowBibleVerseAsync` enviava `ShowVerse` com `quick_presentation=true` a cada mudança, sem consultar/encerrar a apresentação rápida ativa.
-- **Base oficial da API:** `ShowVerse.quick_presentation=true` abre popup; `GetCurrentQuickPresentation` informa a apresentação rápida atual; `CloseCurrentQuickPresentation` encerra-a. Referência: https://github.com/holyrics/API-Server/blob/main/README.md (seção ShowVerse e Quick Presentation).
-- **Correção implementada:** serializar chamadas bíblicas com SemaphoreSlim; antes de cada novo ShowVerse, consultar o popup atual e fechar sucessivamente os popups encontrados (máximo 24, com limite de segurança); só então abrir a referência atual. A apresentação principal do Holyrics não é encerrada.
-- **Compatibilidade:** se o token antigo não permitir GetCurrentQuickPresentation, fecha ao menos a janela rápida atual, registra aviso e mantém projeção disponível. Recomenda-se habilitar também GetCurrentQuickPresentation no token para drenar janelas acumuladas; CloseCurrentQuickPresentation já era exigida.
-- **Ajuda:** documentada a prevenção e as permissões do token. Teste estático incluído para serialização, consulta, fechamento, limite de segurança e Ajuda.
-- **Backup:** `backup/pre-holyrics-quick-presentation-cleanup-2026-11-30-09e44bf` (HEAD anterior `09e44bf6fcccedab7b73ddf1aac26b0b55773b67`).
-- **Status:** commit de código enviado; aguardar CI #1367 ou superior. Não afirmar correção aprovada antes do build. Teste manual com Holyrics aberto deve navegar por pelo menos 20 versículos e confirmar que a barra de tarefas mantém no máximo uma janela rápida.
-## 30/11/2026 — CI #1369 SUCCESS: limpeza de janelas rápidas do Holyrics
-- [Windows build #1369](https://github.com/jabesguitar/Lyravoxen/actions/runs/46519737004), commit `50afdbda39bd43d33bb678e9dd5f6bff67ff3424`: SUCCESS nos jobs cloud-worker-tests e build.
-- Testes automatizados aprovados: protocolo de continuidade, serviço offline, cobertura da Ajuda, C# static checks (incluindo serialização/consulta/fechamento de popups), Worker Cloudflare, formulário público, Controle remoto móvel, publicação WPF, testes de timeline, Portable ZIP e instalador.
-- Artefatos da correção:
-  - `Lyravoxen-Windows-x64-portable` — ID `15426741559` (86.746.529 bytes).
-  - `Lyravoxen-Windows-x64` — ID `15427061337` (86.752.905 bytes).
-  - `Lyravoxen-Installer-Windows-x64` — ID `15426468274` (61.872.445 bytes).
-- Backup preservado antes da alteração: `backup/pre-holyrics-quick-presentation-cleanup-2026-11-30-09e44bf`.
-- Permissão: para limpar toda a pilha de popups antigos, o token do Holyrics deve permitir `GetCurrentQuickPresentation` e `CloseCurrentQuickPresentation`. Se a consulta for negada, a aplicação mantém compatibilidade e fecha pelo menos o popup atual, registrando aviso. Habilitar `GetCurrentQuickPresentation` para a limpeza completa.
-- **Limite da validação:** build e CI aprovadas; teste manual no PC ainda pendente. Com o Holyrics aberto, navegar por 20+ versículos, conferir que a barra de tarefas não acumula janelas e que a apresentação principal do culto permanece aberta.
-## 30/11/2026 — Etapa autorizada: pesquisa por iniciais e localização rápida Livro/Capítulo/Versículo
-- **Feedback do teste visual:** o usuário aprovou a distribuição atual da Central Bíblica (livros à direita, leitura à esquerda, capítulos e versículos em painéis amplos). Não redesenhar esse layout.
-- **Pedido novo:** além das siglas/abreviações, aceitar iniciais e prefixos progressivos (ex.: `SAM`/`S A M` para Samuel); apresentar opções enquanto digita. Permitir iniciar digitação em qualquer área não editável da aba Bíblia, sem clicar antes na grade/campo invisível.
-- **Referência de interação:** segunda captura anexada do Holyrics mostra a localização rápida em primeiro plano com os campos/etapas Livro, Capítulo e Versículo. Reproduzir esse fluxo no Lyravoxen, sem copiar a janela do Holyrics nem alterar a projeção principal: digitar livro, escolher entre opções ambíguas, digitar capítulo, digitar versículo e confirmar/projetar.
-- **Escopo previsto:** `BibleReferenceParser.cs`, `MainWindow.QuickBible.cs`, roteamento de teclado em `MainWindow.xaml.cs`, overlay de localização rápida na seção `BibleWorkspaceTab` de `MainWindow.xaml`, seção Bíblia de `MainWindow.Help.cs`, testes do parser e verificações estáticas. Não alterar leitor/serviço de versões, layout base dos livros/capítulos/versículos, projeção Holyrics, histórico/favoritos, controle remoto, Ao Vivo, Estúdio, Pedidos, player ou biblioteca offline.
-- **Comportamento a preservar:** digitação/filtragem nunca projeta automaticamente; somente confirmação final projeta. Escape fecha primeiro o painel de localização rápida; fora dele, conserva o comportamento atual de limpar o telão. Campos editáveis e seletor de versão mantêm a edição/seleção normal.
-- **Critérios de aceite:** `SAM` retorna 1 e 2 Samuel; `S A M` e `1SM` também são reconhecidos; prefixos ambíguos ficam visíveis e selecionáveis; nomes completos e siglas existentes continuam funcionando; fluxo teclado Livro → Capítulo → Versículo projeta apenas na confirmação; digitação pode começar com foco em livros/capítulos/versículos/leitura e fundo da aba.
-- **Backup antes do código:** `backup/pre-bible-quick-entry-initials-2026-11-30-7f7e716` (HEAD `7f7e7162175079951c56d6e3669fa1fcbfb9b733`).
-- **Status inicial:** análise de imagens e arquivos concluída; backup criado; implementação e CI pendentes.
-## 30/11/2026 — Correção de compilação: nome de tupla no parser de iniciais
-- CI #1373 (`a00f6f83271b8752caed1462b2cc67c2ecb9e0f1`) teve cloud-worker-tests SUCCESS e build FAILURE exclusivamente em `BibleReferenceParser.cs(125,40)`: `CS8126 Tuple element name 'Rest' is disallowed at any position`.
-- Correção mínima commitada: renomear o elemento de tupla `Rest` para `Tail` e atualizar o acesso `split.Tail`; nenhuma mudança na lógica de pesquisa ou interface.
-- Commit da correção: `6daea64cf0c8f59e560585eac2c4538edd691b66`. Nova CI ainda pendente de execução/resultado.
-- Ajuda ajustada para apresentar uma única instrução de Esc: fecha o painel rápido quando aberto; fora dele, limpa o telão.
-- Não baixar nem distribuir artefato da etapa anterior: a compilação #1373 falhou e não publicou Portable/instalador.
-## 30/11/2026 — Regressão de busca Jo/Jó identificada e corrigida
-- CI #1375 confirmou que a correção da tupla compilou e que os testes de `SAM`, `S A M`, `1SM` e `1 S M` passaram. O teste de timeline encontrou uma regressão: o prefixo sem acento `Jo` retornava Jó em vez de João.
-- Causa: a nova comparação de chaves normalizadas considerou `Jó` e `Jo` equivalentes antes de respeitar a abreviação convencional `Jo` = João.
-- Correção: tratar explicitamente `Jo` como João e `Jó` (com acento) como Jó, com duas regressões diretas no parser. O restante da busca por iniciais permanece inalterado.
-- Próxima validação: CI #1376 ou posterior deve aprovar a suíte completa, publicação Windows e empacotamento. A CI #1375 não publicou artefatos devido à regressão.
-## 30/11/2026 — CI #1376 SUCCESS: pesquisa por iniciais e localização rápida Livro/Capítulo/Versículo
-- [Windows build #1376](https://github.com/jabesguitar/Lyravoxen/actions/runs/46526575060), commit `d5b5f4e83e93d7a9e9dc1af77ab9ff4ec8045558`: SUCCESS nos dois jobs (`cloud-worker-tests` e `build`).
-- `cloud-worker-tests`: protocolo de continuidade, serviço offline, Help coverage, C# static checks, Worker Cloudflare, formulário público e controle remoto móvel aprovados.
-- `build`: Restore, engine nativa, publicação WPF Windows x64, testes de timeline/parser, Portable ZIP, pacote Windows e instalador aprovados.
-- Regressões aprovadas: `SAM` e `S A M` exibem 1/2 Samuel; `1SM` e `1 S M` identificam 1 Samuel; `1SM 2:4` é reconhecida; `Jo` permanece João e `Jó` permanece Jó; abreviações e referências existentes continuam funcionando.
-- Artefatos Windows disponíveis até 28/02/2027:
-  - `Lyravoxen-Windows-x64-portable` — ID `15429283707` (86.753.361 bytes).
-  - `Lyravoxen-Windows-x64` — ID `15429612835` (86.758.904 bytes).
-  - `Lyravoxen-Installer-Windows-x64` — ID `15430157779` (61.877.139 bytes).
-- Ajuda atualizada com painel rápido, iniciais, sequência de entrada e atalhos. Controle remoto não alterado porque o contrato móvel existente não precisou de mudanças.
-- Layout base aprovado preservado: mosaico dos livros, painel amplo de capítulos/versículos e leitura não foram redesenhados. Overlay é uma camada temporária em primeiro plano; a entrada de teclado fica restrita à aba Bíblia e a áreas não editáveis.
-- Backup pré-código: `backup/pre-bible-quick-entry-initials-2026-11-30-7f7e716`.
-- **Validação manual ainda pendente:** no Portable, clicar em diferentes áreas da aba Bíblia e digitar; testar `SAM`, `S A M`, escolher 1/2 Samuel com ↑/↓; Enter para livro, capítulo e versículo; confirmar que a projeção ocorre somente no último Enter e que Escape fecha o painel. Confirmar também que outras abas e campos editáveis continuam normais.
-## 30/11/2026 — Correção fechada: janelas rápidas acumuladas e projeção com um clique
-- **Evidência visual:** captura enviada mostra várias janelas 'Apresentação Rápida' do Holyrics simultâneas na barra de tarefas; a janela principal do Holyrics permanece aberta.
-- **Causa no código anterior:** a limpeza dependia da API `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation`; quando a API/token não listava todos os popups, janelas anteriores permaneciam. `ShowVerse(quick_presentation=true)` cria nova janela a cada referência.
-- **Correção commitada:** `25322306737d0c616d87ccb35f8d0cb702a3b1be`. `NativeWindows` enumera janelas visíveis e envia `WM_CLOSE` apenas às que têm título 'Apresentação Rápida' ou 'Quick Presentation'; a janela principal não é alvo. `HolyricsClient` combina API + limpeza nativa, espera e verifica as janelas restantes antes de abrir outra apresentação. Se persistirem, bloqueia a nova abertura para evitar acumular popups.
-- **Projeção com um clique:** clique único em versículo na grade ou no texto de leitura seleciona e projeta automaticamente após 110 ms de estabilização. Eventos rápidos de seleção são agrupados; apenas o estado final é enviado. Seleções programáticas durante carregamento continuam protegidas por `_bibleUiUpdating`.
-- **Duplo clique removido:** removidos handler e vínculo XAML de `BibleVersesList_MouseDoubleClick`. Enter continua como alternativa.
-- **Ajuda atualizada:** documenta um clique = selecionar/projetar e limpeza das janelas rápidas pelo Windows + API.
-- **Layout visual:** manter exatamente a distribuição aprovada da Central Bíblica.
-- **Backup pré-alteração:** `backup/bible-single-click-window-cleanup-2026-11-30-0894e07`.
-- **CI:** pendente após commit `2532230`; teste manual pendente.
-## 30/11/2026 — Ajustes do verificador CI após a correção de um clique
-- A CI #1379 encontrou apenas duas verificações estáticas desatualizadas: o XAML ainda tinha um vínculo de duplo clique duplicado (removido por completo) e a Ajuda precisava citar nominalmente `GetCurrentQuickPresentation`/`CloseCurrentQuickPresentation` para documentar o fluxo API + limpeza nativa.
-- Correção: remover todas as ocorrências restantes do vínculo antigo no XAML e manter os nomes das duas ações API na explicação da Ajuda.
-- Nenhuma alteração adicional na lógica funcional da projeção ou na limpeza de janelas.
-## 30/11/2026 — CI #1380 SUCCESS: limpeza de popups e projeção bíblica com um clique
-- [Windows build #1380](https://github.com/jabesguitar/Lyravoxen/actions/runs/46528934660), commit `3003c16014578cd9d4688cf054df2f9629a26688`: SUCCESS nos jobs `cloud-worker-tests` e `build`.
-- `cloud-worker-tests`: todos os testes de serviços offline, cobertura da Ajuda, verificações C# estáticas, Workers/formulário e controle remoto aprovados.
-- `build`: publicação Windows x64, testes de timeline/parser, Portable ZIP, pacote e instalador aprovados.
-- Artefatos finais da CI #1380: Portable `15431210840` (86.754.668 bytes); Windows x64 `15430489873` (86.760.174 bytes); instalador `15431765872` (61.873.927 bytes).
-- Mudanças entregues: limpeza combinada pela API do Holyrics e `WM_CLOSE` nativo de todas as janelas visíveis com título 'Apresentação Rápida'/'Quick Presentation'; verificação de janelas restantes antes de abrir a próxima; projeção imediata com clique único em versículo na grade ou no painel de leitura; remoção do vínculo de duplo clique; debounce de 110 ms para enviar apenas a seleção final.
-- O CI #1379 falhou apenas em duas verificações estáticas desatualizadas; corrigidas no commit `3003c16`. A CI #1380 confirmou a suíte completa.
-- **Teste manual ainda pendente:** usuário deve abrir o Portable, selecionar um versículo com um clique e verificar projeção imediata; selecionar outro e confirmar que o popup anterior fecha e apenas a janela atual permanece. Confirmar que a janela principal do Holyrics permanece aberta. Não redesenhar o layout aprovado.
-- Backup pré-correção: `backup/bible-single-click-window-cleanup-2026-11-30-0894e07`.
-
-## 30/11/2026 — Ajuste aprovado em análise: localização bíblica sem Enter entre Livro e Capítulo
-- Base confirmada: branch `feature/lyrics-structure-fast-sync`, HEAD `ae14e0e66889aa30033e47de5edbb9088157f0e6`; o commit/CI #1381 é documental e a última compilação de código aprovada segue sendo a #1380 (`3003c16`).
-- Evidência do usuário: a janela LOCALIZAÇÃO RÁPIDA mostra `Gênesis 10:1` e informa versículo inválido. A tela anterior da Central Bíblica deve continuar mostrando o mosaico dos 66 livros e as grades de capítulos/versículos; não redesenhar a distribuição.
-- Diagnóstico no código: o fluxo atual exige Enter para confirmar Livro e novamente para Capítulo. A validação final consulta apenas `BibleVersesList.Items`, que é alimentada assincronamente pelo catálogo local; isso pode recusar um número válido enquanto a prévia local ainda carrega, mesmo quando a saída selecionada é o Holyrics.
-- Próxima implementação: resultado único de livro seleciona automaticamente e avança para Capítulo após breve pausa de digitação; resultados ambíguos (ex.: 1/2 Samuel) continuam visíveis e exigem ↑/↓ + Enter; o número do Capítulo avança automaticamente para Versículo após breve pausa; Versículo mantém Enter como confirmação final da projeção. Backspace e Esc permanecem disponíveis.
-- Ao usar uma versão Holyrics, a aplicação não deve rejeitar a referência por falta/atraso da lista local: a validação final cabe à API/versão Holyrics. Em fonte local, manter validação exata pelo número de versículos efetivamente carregado e aguardar a tarefa de catálogo quando necessário.
-- Escopo: `MainWindow.QuickBible.cs`, atribuição/espera da tarefa de carregamento bíblico em `MainWindow.xaml.cs`, texto de Ajuda Bíblia e verificações em `tests/csharp_lint.py`. Não modificar o layout aprovado, projeção de um clique, limpeza dos popups do Holyrics, parser de 66 livros, Controle remoto ou qualquer outra aba.
-- Backup criado antes do código: `backup/pre-bible-quick-entry-autoadvance-2026-11-30-ae14e0e` (base `ae14e0e`).
-- Estado no registro: análise concluída; documentação pré-implementação registrada; código e CI ainda pendentes. Não declarar concluído antes de CI completa e teste manual.
-
-
-## 30/11/2026 — IMPLEMENTAÇÃO CONCLUÍDA: localização bíblica automática Livro → Capítulo → Versículo
-- **Solicitação do usuário:** ao abrir a aba Bíblia, manter a composição atual com os 66 livros, capítulos e versículos disponíveis; operar a localização rápida sem selecionar cada campo com o mouse. Livro único deve ser escolhido automaticamente; capítulo digitado deve levar automaticamente ao versículo; livros ambíguos precisam continuar oferecendo escolha segura.
-- **Diagnóstico confirmado:** o fluxo anterior exigia Enter para confirmar Livro e Capítulo. Na etapa Versículo, a validação consultava somente `BibleVersesList.Items`, uma lista alimentada assincronamente pela prévia local. Quando a saída era o Holyrics e a prévia local ainda não estava carregada (ou tinha contagem/edição diferente), um versículo que existia no Holyrics podia ser recusado. Esse era o caminho que podia produzir a mensagem da captura `Gênesis 10:1` inválido.
-- **Implementação no código:**
-  - `src/Lyravoxen.Desktop/MainWindow.QuickBible.cs` — commit `7dd81365bb3d7215cea2cda079b9d9fe1ae44b6d`: avanço automático após pausa de 450 ms; livro com resultado único é selecionado e passa a Capítulo; resultados múltiplos mantêm as setas ↑/↓ e Enter para escolha; capítulo numérico válido passa a Versículo; Enter final confirma a referência e projeta. Enter/Tab continuam como avanço imediato opcional. Backspace corrige e Esc fecha. O temporizador é cancelado quando a digitação continua, evitando avançar com prefixo incompleto.
-  - `src/Lyravoxen.Desktop/MainWindow.xaml.cs` — commit `7c32640848225653c3e7dd4184e1cefdc86165cb`: a tarefa de carregamento do catálogo local passa a ser guardada para que a entrada pela versão local possa aguardá-la.
-  - `src/Lyravoxen.Desktop/MainWindow.Help.cs` — commit `10ce53fe9911909e18249fbbe504277c1d889b54`: Ajuda atualizada para explicar livro único automático, ambiguidades, capítulo automático e confirmação final.
-  - `src/Lyravoxen.Desktop/MainWindow.xaml` — commit `408ae0149efdba94a6d051e94f25e76187513f8e`: texto de orientação do painel alinhado ao novo fluxo.
-  - `tests/csharp_lint.py` — commit `842f9b76d16559aa596f34932dccc58d099f33ed`: verificações para avanço automático, prontidão do catálogo local e validação independente da saída Holyrics.
-- **Validação por fonte:** quando uma versão Holyrics está selecionada, a contagem da prévia local não bloqueia a projeção; a versão selecionada no Holyrics valida o versículo. Quando uma versão local está selecionada, o aplicativo aguarda o catálogo e confere o número real de versículos carregados.
-- **Preservação do que já funcionava:** layout da Central Bíblica não foi redesenhado; os livros/capítulos e a abertura padrão em Gênesis 1 foram mantidos; parser de 66 livros, abreviações/iniciais, favoritos/histórico, projeção por clique único e limpeza das janelas rápidas do Holyrics não foram alterados por esta etapa. Outras abas e o Controle remoto não foram modificados; não houve necessidade de atualizar sua versão.
-- **Backup anterior ao código:** branch `backup/pre-bible-quick-entry-autoadvance-2026-11-30-ae14e0e`, baseada no commit `ae14e0e66889aa30033e47de5edbb9088157f0e6`.
-- **CI #1389 — SUCCESS nos dois jobs:** [execução 46561656199](https://github.com/jabesguitar/Lyravoxen/actions/runs/46561656199), commit `842f9b76d16559aa596f34932dccc58d099f33ed`. `cloud-worker-tests` e `build` concluíram com sucesso. Foram aprovados continuidade, serviço offline, cobertura da Ajuda, verificações C# estáticas, Worker, formulário público, página do Controle móvel, publicação Windows, mecanismo nativo, teste de timeline e geração dos pacotes.
-- **Artefatos da CI #1389 (não usar os arquivos antigos da #1380):**
-  - Portable ZIP — ID `15446265917`, 86.756.054 bytes.
-  - Windows x64 — ID `15445738200`, 86.761.661 bytes.
-  - Instalador — ID `15446965056`, 61.879.472 bytes.
-  - Download: abra [a execução #1389](https://github.com/jabesguitar/Lyravoxen/actions/runs/46561656199) e, em Artifacts, selecione `Lyravoxen-Windows-x64-portable` para o Portable.
-- **Teste manual ainda pendente no computador do usuário:** abrir o Portable da #1389 com o Holyrics ativo; na aba Bíblia digitar `Gn` ou `Gênesis`, aguardar a seleção única e conferir o foco lógico em Capítulo; digitar `10`, aguardar Versículo; digitar `1` e pressionar Enter uma vez para projetar Gênesis 10:1. Conferir que não aparece mais a falsa mensagem de versículo inválido. Testar também `SAM`/`S A M` com ↑/↓ e Enter, `1SM`, Backspace, Esc e uma fonte local. A confirmação real de projeção com a instalação/licença do Holyrics depende desse teste manual.
-- **Estado atual:** implementação e CI concluídas; aguardando somente validação prática do usuário no Portable. Não reabrir o layout nem alterar outros módulos sem evidência de falha.
-
-## Próxima ação
-Testar o Portable da CI #1389 com o Holyrics aberto usando primeiro `Gênesis 10:1`, depois os casos ambíguos `SAM` e `S A M`. Registrar o resultado observado antes de qualquer nova alteração.
-
-
-## 01/12/2026 — NOVA ETAPA PLANEJADA: telas exclusivas Favoritos/Histórico e acabamento visual do Cadastro de Letras
-- **Base verificada:** branch `feature/lyrics-structure-fast-sync`, HEAD antes da etapa `90c0145cabd6f729d9fea5ee8c66312ca7899b42`. Última etapa de código é a localização rápida Livro → Capítulo → Versículo; CI #1389 passou e os artefatos daquela compilação não incluem as mudanças visuais desta etapa.
-- **Backup criado antes de qualquer alteração de código:** `backup/bible-shortcuts-lyrics-layout-2026-12-01-90c0145`, apontando para `90c0145cabd6f729d9fea5ee8c66312ca7899b42`.
-- **Solicitação atual — Bíblia:** Favoritos e Histórico deixam de ser duas listas horizontais pequenas dentro da área de leitura. Devem abrir como duas visualizações exclusivas, ocupando toda a área de trabalho da aba Bíblia, com ação clara de voltar à Central Bíblica. Selecionar uma referência deve reutilizar a navegação já existente e não alterar parser, fonte, seleção de livro/capítulo/versículo, projeção nem persistência.
-- **Solicitação atual — Cadastro de Letras:** somente reorganização XAML/layout. Compactar cabeçalho de metadados; dar à grade de blocos a altura restante da aba; manter painel direito com prévia e ferramentas/tabs Letra, Buscar e Sincronizar; mover Cancelar edição/Salvar cadastro para a base do painel direito; remover a barra inferior larga. Corrigir o estilo de seleção/hover/foco de `SubTabItemStyle` no modo escuro para usar azul/ciano claro legível, sem texto branco sobre fundo branco.
-- **Restrições obrigatórias:** não alterar lógica C#, eventos de busca, importação, geração de blocos, sincronização, atalhos, projeção, salvamento, rascunhos, biblioteca, integração Holyrics ou Controle remoto. Preservar nomes de controles e handlers. Não atualizar versão do Controle; não é escopo desta etapa. Ajuda só será atualizada se a navegação das novas telas exigir orientação.
-- **Estado:** plano e backup registrados; implementação, testes estáticos, CI e nova compilação Windows ainda pendentes. Não declarar concluído até CI completa e teste visual/manual.
-
-## Próxima ação
-Implementar as duas mudanças exclusivamente na composição visual da aba Bíblia e do Cadastro de Letras, mantendo os controles existentes e seus eventos. Adicionar regressões estáticas para exigir as visualizações exclusivas e garantir que o fluxo funcional do Cadastro permaneça intacto.
-
-
-## 01/12/2026 — IMPLEMENTAÇÃO VISUAL ENTREGUE À CI: Favoritos/Histórico exclusivos e Cadastro de Letras ampliado
-- **Base/backup:** branch `feature/lyrics-structure-fast-sync`; backup pré-alteração `backup/bible-shortcuts-lyrics-layout-2026-12-01-90c0145` (HEAD `90c0145cabd6f729d9fea5ee8c66312ca7899b42`).
-- **Bíblia — código:** `MainWindow.xaml` commit `97070a623e722674e175fe62ec53f158fecf029b`; `MainWindow.xaml.cs` commit `4345d7e4778dd7f84893e0032eef5e4ee79312e7`.
-  - Os botões Favoritos e Histórico abrem uma tela ampla sobre a área principal da Central Bíblica, ocultando visualmente os painéis de livros/capítulos/versículos. A tela tem abas Favoritos/Histórico e botão Voltar à Bíblia.
-  - Os nomes `BibleFavoritesList` e `BibleHistoryList`, a persistência JSON, o evento existente `BibleShortcutList_MouseDoubleClick` e a chamada `LocateBibleReferenceAsync(project: false)` foram preservados. A seleção no histórico/favoritos localiza a referência sem disparar projeção automática.
-- **Cadastro de Letras — apenas XAML:** cabeçalho de metadados compactado; removido o rodapé externo largo para a grade de blocos usar a altura restante; estado do rascunho e ações Cancelar/Salvar foram movidos para a base do painel direito, abaixo das ferramentas e prévia. Busca, geração, cartões, sincronização, projeção, salvamento e atalhos C# não foram alterados.
-- **Tema:** estilo selecionado/hover das abas internas ajustado para azul/ciano claro (`#8DEBFF`, fundo azul) no modo escuro, evitando branco sobre branco.
-- **Verificações adicionadas:** `tests/csharp_lint.py`, commit `9767081c79a29fcbc8f6b98a01580da60c0a552a`, exige os eventos da visualização exclusiva, preservação dos controles de salvar/cancelar e cor de seleção clara.
-- **Escopo preservado:** não houve alteração em Controle remoto, versão do Controle, motores de letra, sincronização, projeção, biblioteca ou integração Holyrics. Ajuda não foi alterada porque os botões e o retorno são autoexplicativos; pode ser atualizada se o teste revelar necessidade.
-- **Histórico de edição:** uma tentativa intermediária de edição do XAML produziu um arquivo truncado; ela foi imediatamente revertida usando a cópia integral do backup, antes da aplicação final. O arquivo atual voltou ao tamanho íntegro (~98 KB) e os contadores estruturais de Grid/TabControl/TabItem/StackPanel estão equilibrados. A compilação/CI é a validação definitiva restante.
-- **CI:** commit de código/lint `9767081c79a29fcbc8f6b98a01580da60c0a552a`; execução associada [#1397](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565039902), inicialmente em fila. Execuções intermediárias #1392–#1396 foram canceladas/substituídas durante a sequência de commits; não usar artefatos dessas execuções como versão final.
-- **Estado:** alterações enviadas, aguardando CI completa e validação visual no Portable novo. Não declarar concluído até build Windows e teste manual das duas áreas.
-
-## Próxima ação
-Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) Favoritos e Histórico ocupam a área toda e retornam à Bíblia; (2) duplo clique em referência localiza sem projetar automaticamente; (3) Cadastro de Letras mantém busca, blocos, prévia, salvar/cancelar e sincronização; (4) abas internas ficam azul claro selecionadas no modo escuro.
-
-
-### Correção da Ajuda e resultado de CI intermediária (01/12/2026)
-- A CI #1398 [falhou na etapa Check Help coverage](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565044221), exclusivamente porque o novo botão `← Voltar à Bíblia` ainda não estava documentado. Os testes offline passaram; o job Windows foi corretamente ignorado pelo bloqueio de cobertura.
-- Correção aplicada em `MainWindow.Help.cs`, commit `a5be84c8e661828b2b13e6eb9f4dade0dbc38bf7`: nova seção explica como abrir Favoritos/Histórico em tela ampla, localizar por duplo clique sem projetar automaticamente e retornar à Bíblia.
-- Próxima CI após a atualização da Ajuda: #1400 (46565134116), estado inicial `pending`. Ainda não há Portable novo desta etapa.
-
-
-### Ajustes adicionais após CI #1398 (01/12/2026)
-- A Ajuda foi corrigida para documentar o botão literal `← Voltar à Bíblia` (commit `a5be84c8e661828b2b13e6eb9f4dade0dbc38bf7`), resolvendo a única falha de cobertura da CI #1398.
-- O estilo `SubTabItemStyle` também recebeu gatilhos próprios para `IsSelected` e `IsMouseOver`, com texto ciano claro e fundo azul (commit `c78b864839338c86dd8cd264c44154e00efff8bc`). Isso é necessário porque o estilo explícito das abas internas não herda os gatilhos do estilo implícito global.
-- Foi criada e removida uma cópia XAML em caminho incorreto durante o ajuste; o arquivo duplicado foi removido no commit `deebc319dbb79de37d9f1db711d552b48c75067b`. O arquivo correto permanece `src/Lyravoxen.Desktop/MainWindow.xaml`.
-- CI mais recente para o XAML corrigido: [#1404](https://github.com/jabesguitar/Lyravoxen/actions/runs/46565238020), commit `c78b864839338c86dd8cd264c44154e00efff8bc`, em execução. Não baixar nem testar artefatos de runs anteriores cancelados.
-
-
-### Comportamento final da seleção de Favoritos/Histórico
-- Ao dar duplo clique em uma referência, o painel exclusivo agora fecha automaticamente, a Central Bíblica volta a aparecer e a referência é localizada com `LocateBibleReferenceAsync(project: false)`. A projeção continua manual/segura, sem disparo acidental. Código: commit `072102301e1eca8021e8efadda7b98e1f76054d3`.
-- A Ajuda descreve o retorno automático e o botão Voltar à Bíblia: commit `5f790000438ed335294551d35f48017e2de81b1b`.
-- CI #1407 (execução `46565434172`) foi iniciada para essa revisão; no momento deste registro ainda estava em execução, sem artefatos novos.
-
-
-## 01/12/2026 — Revisão visual guiada pelas imagens do usuário: três sub-abas Bíblicas e editor em duas colunas
-- **Pedido confirmado pelo usuário:** na Bíblia, usar sub-abas reais `Bíblia | Favoritos | Histórico` no mesmo espaço. Bíblia contém os versículos; Favoritos e Histórico substituem a área de leitura, sem faixa vazia de 84/86 px. Trocar sub-aba não pode alterar busca, livro, capítulo nem seleção. Duplo clique em referência guardada retorna à sub-aba Bíblia, localiza a referência e não projeta automaticamente.
-- **Cadastro de Letras:** a coluna esquerda (área marcada em vermelho) deve ocupar toda a altura e largura disponível para a grade de blocos. A coluna direita (verde) reúne no topo título/intérprete e busca/fontes/estado; abaixo ficam as abas Projetar/Letra/Buscar/Sincronizar e prévia; no rodapé da direita ficam o aviso de rascunho e os botões Cancelar/Salvar. O rótulo redundante “CADASTRO DE LETRAS” junto aos campos foi removido. Botões compactados sem alterar seus eventos.
-- **Contraste:** estilo de abas internas recebe estado selecionado azul-ciano claro (`#8DEBFF`) e fundo azul escuro, em especial Projetar/Letra/Buscar/Sincronizar no modo escuro.
-- **Preservação funcional:** não alterar serviços, armazenamento JSON de Favoritos/Histórico, parser de referências, carregamento da Bíblia, projeção Holyrics, busca, geração de blocos, sincronização, atalhos, autosave, edição, catálogo, biblioteca offline ou Controle remoto. A mudança bíblica só reorganiza os três ListBoxes já existentes dentro de um único TabControl. A mudança de cadastro é XAML/layout; eventos e nomes dos controles são preservados.
-- **Ajuda:** atualizada para explicar as três sub-abas e o retorno automático após duplo clique.
-- **Testes estáticos:** `tests/csharp_lint.py` atualizado para exigir as três sub-abas, a leitura dentro da sub-aba Bíblia, ausência da faixa fixa vazia, retorno após seleção e contraste ciano.
-- **Validação pendente:** build Windows/Portable e teste visual real. Não considerar finalizado antes da CI e do teste no Portable. Controle remoto não precisa de alteração; seus recursos não fazem parte deste ajuste.
-
-
-### Preservação adicional de controle do Cadastro de Letras
-- Na reorganização da coluna direita, o texto de estado `ManualSyncProgressText` foi mantido no rodapé junto de Cancelar/Salvar, pois o código de sincronização manual atualiza esse controle. Nenhum handler ou serviço de sincronização foi alterado.
-- O teste estático passou a exigir que esse controle continue no XAML.
-
-
-### CI e cobertura da Ajuda — correção dos rótulos após reorganização visual
-- A execução #1409 [falhou apenas na cobertura da Ajuda](https://github.com/jabesguitar/Lyravoxen/actions/runs/46568231841): a interface passou a exibir o rótulo compacto `▣ Salvar · Ctrl+S` e o botão existente `☆ Favoritar`, mas a Ajuda não continha essas duas legendas literais.
-- A Ajuda foi atualizada com os dois rótulos e com a explicação das três sub-abas reais `Bíblia | Favoritos | Histórico`. A falha era de documentação/coverage, não dos testes de mídia offline.
-- O status de sincronização manual `ManualSyncProgressText` também foi mantido no rodapé da coluna direita, preservando todas as referências usadas pelo código existente.
-
-
-## 01/12/2026 — Correção efetiva do layout no XAML (não apenas documentação)
-- **Falha identificada:** a revisão anterior atualizou textos da Ajuda e registros, mas o XAML da branch ainda mantinha o TabControl de Favoritos/Histórico com Height=84 e o BibleReadingList fora dele. O editor ainda tinha cabeçalho horizontal com “CADASTRO DE LETRAS” e rodapé atravessando a tela. Portanto, a mudança visual anterior não estava implementada como o usuário pediu.
-- **Correção aplicada diretamente ao arquivo que compila a janela:** `src/Lyravoxen.Desktop/MainWindow.xaml`.
-- **Bíblia:** a única área de leitura agora é um TabControl chamado `BibleSubTabs`, com três abas reais: `Bíblia` (contém o BibleReadingList), `Favoritos` e `Histórico`. A faixa fixa de 84/86 px e a linha separada dos versículos foram removidas. O duplo clique em Favoritos/Histórico seleciona primeiro a aba Bíblia e localiza a referência sem projetar.
-- **Cadastro de Letras:** o Grid raiz agora tem duas colunas. A esquerda preserva integralmente o painel/grade de blocos existente e ocupa toda a altura. A direita tem três linhas: metadados e busca no topo; painel de prévia/abas no centro; aviso de rascunho, estado da sincronização manual e botões originais Cancelar/Salvar no rodapé. O rótulo redundante “CADASTRO DE LETRAS” junto aos campos foi removido.
-- **Contraste:** estilo das sub-abas selecionadas usa texto ciano claro `#8DEBFF` sobre azul escuro; o estilo geral de TabItem também deixa de usar texto branco no estado selecionado.
-- **Preservação:** os ListBoxes existentes, bindings dos metadados, Click handlers, preview, abas internas, controles de sincronização manual, Cancelar/Salvar, serviços bíblicos, Holyrics, armazenamento e Controle remoto não foram reescritos. O ajuste é de composição visual e retorno de navegação.
-- **Ajuda:** os textos de Ajuda que descrevem Bíblia/Favoritos/Histórico e salvar/favoritar permanecem alinhados com as legendas reais dos botões. O Controle remoto não requer alteração para este layout de desktop.
-- **Validação obrigatória:** CI Windows precisa concluir build, pacote Portable e instalador. Só considerar a mudança entregue depois de confirmar os artefatos da execução desta revisão.
-
-
-## 01/12/2026 — Ajuste corretivo após inspeção do Portable #1412
-- **Base verificada:** branch `feature/lyrics-structure-fast-sync`, HEAD de origem `97226c804c4729b946afa5ddfa4a522a609d3afe`; CI #1412 / run `46570567417` concluiu com sucesso nos jobs `cloud-worker-tests` e `build`. O backup pré-alteração desta rodada foi criado como `backup/pre-chapter-history-sidebar-2026-12-01-97226c8`.
-- **Evidência visual recebida:** no Histórico, referências apareciam em cartões largos em uma única faixa. No Cadastro de Letras, os botões Cancelar/Salvar ocupavam a coluna direita do rodapé e deixavam o texto de aviso com largura de poucos pixels, causando quebra de linha caractere por caractere e crescimento excessivo do rodapé.
-- **Bíblia — correção visual:** Favoritos e Histórico passam a usar cartões de 84 × 44 px organizados por `WrapPanel` (88 × 48 px por célula), várias referências por linha e sem rolagem horizontal/vertical da lista. Persistência JSON, limite de 12 favoritos/20 históricos, duplo clique e localização sem projeção foram preservados.
-- **Bíblia — limite de capítulo:** a entrada rápida agora normaliza cada sequência numérica para o intervalo 1..quantidade de capítulos do livro selecionado. A confirmação também aplica o limite como proteção final. Exemplo: 1 Timóteo possui 6 capítulos; digitar 100 resulta em 6, seleciona o sexto capítulo e avança normalmente para Versículo. Abreviações, seleção do livro, Enter, Backspace e Esc permanecem.
-- **Cadastro de Letras — correção visual:** o rodapé foi convertido para duas linhas. Aviso e `ManualSyncProgressText` recebem a largura inteira; Cancelar e Salvar ficam pequenos, lado a lado, abaixo do texto. Os nomes dos controles e os Click handlers existentes foram mantidos.
-- **Abas internas:** a `SubTabItemStyle` recebeu um template explícito, eliminando o fundo branco padrão do WPF. A aba selecionada fica azul (`#087F9E`) com texto branco; hover mantém contraste.
-- **Ajuda:** texto da Central Bíblica atualizado para explicar os cartões compactos e a limitação automática de capítulos; Cadastro atualizado para explicar o rodapé compacto e o destaque da aba selecionada. Foi removida a orientação antiga que ainda descrevia uma reconstrução de interface como pendente.
-- **Testes estáticos:** `tests/csharp_lint.py` passou a verificar o WrapPanel compacto, a ausência de rolagem nas listas Bíblicas, o template azul/texto branco, o rodapé em duas linhas e o limite de capítulo aplicado ao digitar e confirmar.
-- **Preservação:** nenhuma alteração nos serviços de leitura/projeção bíblica, catálogo de livros, parser de abreviações, favoritos/histórico persistidos, busca/importação/geração/sincronização de letras, atalhos de projeção, Ao Vivo, biblioteca offline, pedidos, Controle remoto ou versão do Controle.
-- **Validação:** o commit desta rodada dispara a CI Windows e os testes do Worker. A compilação aprovada do run #1412 é a base anterior, não substitui a validação desta alteração. O teste visual no novo Portable continua obrigatório antes de considerar o acabamento encerrado.
-
-
-## 01/12/2026 — Restauração do fluxo de sincronização automática em Pedidos
-- **Pedido do usuário:** ao preparar um pedido com letra sincronizada já salva, tocar próxima deve iniciar a música e projetar a letra automaticamente, sem buscar/confirmar novamente. Intérprete/título devem permanecer protegidos quando a sincronização salva está ativa; somente ao optar por corrigir a letra os campos e busca devem ser liberados.
-- **Fonte histórica confirmada:** `docs/HISTORICO_ISOLAMENTO_RASCUNHO_PEDIDOS_2026-11-30.md`, seção “30/11/2026 — Projeção automática sem preparação e separação de metadados em Pedidos”, complementada pela seção “Opção reversível para rejeitar uma sincronização salva incorreta”. Contrato: VideoId exato primeiro; na ausência dele, uma única ficha por título/intérprete; nunca associar candidatos ambíguos; usar snapshot de reprodução sem alterar a ficha-fonte.
-- **Evidência visual atual:** Ao Vivo mostra “Nenhuma letra sincronizada foi carregada” e deixa intérprete/título editáveis; esperado: a preparação de Pedidos entrega a ficha sincronizada ao fluxo de reprodução e bloqueia os campos quando os cues estiverem ativos.
-- **Correção:** `PrepareRequestAsNext` resolve explicitamente a ficha salva pelo VideoId exato ou, se necessário, por título/intérprete (incluindo arquivo permanente), e injeta a prévia confirmada em `_nextLyrics` antes do clique em Tocar próxima. Correspondência ambígua continua rejeitada. `LoadVideoAsync` recalcula `UpdateLyricsEditorAvailability()` depois de carregar cues/restaurar rascunho, bloqueando os campos e a busca quando a sincronização salva estiver ativa.
-- **Ajuda e testes:** Ajuda atualizada para explicar campos protegidos e ação explícita de desmarcar sincronização. Testes estáticos exigem que Pedidos passe a prévia salva ao carregamento e que o editor seja atualizado após a carga dos cues.
-- **Preservação:** não alterar motor YouTube, timeline/projeção Holyrics, fila Worker, formulários públicos, biblioteca offline nem ficha-fonte. Opt-out reversível continua disponível.
-- **Backup:** `backup/pre-request-auto-sync-restore-2026-12-01-18ef238` aponta para o HEAD anterior `18ef2387eead02b18929655cb71f509a106e7f81`.
-- **Validação:** CI #1413 aprovou a base anterior; esta correção depende da nova CI e de teste físico com pedido de VideoId igual e outra gravação inequívoca por título/intérprete.
-
-
-## 01/12/2026 — Continuidade permanente e alinhamento do Controle remoto
-- **Pedido confirmado:** criar um arquivo MD de retomada no GitHub para impedir reinício de contexto; atualizar Ajuda e Controle remoto sem alterar funções já operantes.
-- **Arquivo de entrada rápida:** `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md`. A próxima conversa/agente deve ler primeiro este arquivo, depois `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e o histórico temático antes de alterar código.
-- **Backup antes desta etapa:** `backup/pre-continuity-remote-help-2026-12-01-679bf7a`.
-- **Escopo técnico:** sincronização salva de pedidos preparados pelo celular entregue diretamente à próxima faixa; estado visual no Controle remoto informa quando a letra já está pronta e dispensa confirmação; Ajuda alinhada; testes estáticos para impedir regressão.
-- **Limites de preservação:** não redesenhar Controle remoto nem alterar PIN/QR/rotas HTTP, áudio, Bíblia, player, Holyrics, biblioteca offline, Worker, formulário público ou fila além do caminho de pedido que vira próxima imediatamente.
-- **CI base:** execução #1414 (`46576391157`) do commit `679bf7a`, jobs `cloud-worker-tests` e `build` SUCCESS. Não confundir com a CI desta nova etapa.
-- **Validação desta etapa:** pendente de CI e teste físico no computador e celular.
-
-
-## 01/12/2026 — Protocolo de leitura automática da retomada
-- Atualizado `AGENTS.md` para tornar `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` leitura obrigatória dos agentes, além da memória e retomada compacta existentes.
-- O novo arquivo MD começa com orientação explícita para ler `AGENTS.md`.
-- Implementação do Controle remoto: commits `d8272b8f69937c16f2e551a479f0016e0a5aff52` e `4325bf1c1cafde17c0d96a04f154d2c1338c132d`.
-- CI #1414 (`46576391157`) SUCCESS para a etapa desktop anterior. CI #1416 (`46577292871`) estava em andamento para `d8272b8`; conferir a CI do commit posterior `4325bf1`.
-- Teste físico PC/celular ainda pendente. Não baixar como versão final antes da CI e do teste manual.
-
-
-## 01/12/2026 — Revisão do relatório de execução (sem alteração de código)
-- Fonte: `Texto colado(10).txt` e capturas `image(20261201-040128).png`, `image(20261201-040416).png`, `image(20261201-042707).png`.
-- Documento de análise: `docs/REVISAO_RELATORIO_EXECUCAO_2026-12-01.md`.
-- Problemas/alertas registrados: timeout Holyrics 8 s; `No presentation available`; chamadas de carregamento bíblico repetidas; faixa `- Videoletra — Tua presença` sem cues no momento do diagnóstico e sem offline correspondente; metadado potencialmente incorreto a confirmar; ToolTip estreito na captura do Cadastro de letras a verificar sem hover.
-- Não são bugs: validação de 1 Timóteo capítulo 100 rejeitada corretamente; Almeida 1911 usada como prévia local e ARC enviada ao Holyrics é distinção já indicada no log; 11 arquivos locais válidos não implica que algum corresponda à faixa atual.
-- Windows build #1418 SUCCESS no commit `c77cc57dfe026043be18845a98c531752167e873`; jobs `cloud-worker-tests` e `build` SUCCESS; três artefatos publicados.
-- Nenhuma alteração de código feita. Próxima ação é reproduzir os pontos prioritários, preservando as funções que já funcionam.
-
-## 01/12/2026 — Pré-registro: erro ao tocar pedido preparado e sincronização salva
-- **Pedido do usuário:** após clicar em “Preparar para a próxima” em Pedidos e depois “Tocar a próxima”, o aplicativo mostra abaixo do player `Erro ao carregar o player: Index was outside the bounds of the array.`. O usuário solicita backup antes de qualquer alteração, preservação de todas as funções boas, atualização da Ajuda quando houver mudança significativa e revisão do Controle remoto somente se necessário.
-- **Prioridade funcional confirmada:** quando o pedido tiver sincronização salva válida, o clique em “Tocar a próxima” deve iniciar o vídeo e a letra sincronizada em conjunto, automaticamente, sem busca, confirmação ou marcação manual. Correspondência deve ser pelo VideoId exato; se for outra gravação, somente ficha única e inequívoca por título/intérprete. Ambiguidade nunca aplica letra.
-- **Checkbox:** o usuário reporta que “Usar sincronização salva” aparece desmarcado/ativo quando esperava a sincronização marcada por padrão. Deseja estado padrão marcado e uma ação explícita de conferência que permita abrir edição quando necessário, sem apagar nem modificar a ficha original. O desenho final desta segunda ação deve manter a reprodução salva segura; validar a UX atual antes de implementar.
-- **Evidência:** captura do usuário `image(20261201-045451).png`, resolução 1366×768. Player mostra miniatura “Tua presença”; campos exibem intérprete `3AM` e título `3AM, Cry - Su Contacto (Videoletra)`; mensagem inferior literal `Erro ao carregar o player: Index was outside the bounds of the array.`; status superior informa letra sincronizada preparada com 69 frases, ainda pedindo “Confira e clique em Salvar cadastro”.
-- **Backup criado antes do código:** branch `backup/pre-request-player-index-sync-fix-2026-12-01-d057b0d`, apontando para `d057b0df050dd988e9fc206022a834cbd3d9b202`.
-- **Auditoria inicial:** fluxo relevante em `MainWindow.Requests.cs` (`PrepareRequestAsNext`), `MainWindow.NextLyrics.cs` (`PrepareNextForRemote`/`GetPreparedLyricsPreviewForPlaybackAsync`), `MainWindow.xaml.cs` (`LoadVideoAsync`), `MainWindow.LinkLyrics.cs` (checkbox `SavedLyricsEnabledBox`) e `MainWindow.LyricsEditor.cs` (montagem de cartões). O código tenta injetar uma prévia de ficha salva ao preparar o pedido e depois copiar cues para um snapshot temporário, mas a reprodução falha durante `LoadVideoAsync` com uma exceção sem stack trace exibida.
-- **Limite diagnóstico:** o catch atual em `LoadVideoAsync` mostra apenas `ex.Message`; sem stack trace não é possível atribuir com segurança o IndexOutOfRange a um método específico. Não inventar causa. Próxima implementação deverá registrar a exceção completa e a etapa exata, e isolar falha secundária de atualização do editor para que ela não impeça a abertura do player.
-- **Escopo planejado (mínimo):** corrigir e testar somente preparação/tocar próxima e aplicação da ficha sincronizada; estado/UX da opção de conferência; logging/isolamento do erro durante carregamento; atualizar Ajuda e testes diretamente ligados. Controle remoto só será alterado se a auditoria mostrar que usa o mesmo caminho defeituoso ou se a mesma regra funcional precisar ser refletida no celular.
-- **Proteções:** não alterar Bíblia, Holyrics, layout global, player fora do caminho necessário, biblioteca offline, formulário público, outras abas ou recursos aprovados. Não mesclar em `main`. A ficha fonte não pode ser modificada pelo snapshot de reprodução.
-- **Etapa:** diagnóstico e backup concluídos; pré-registro feito antes do código. Implementação e testes ainda não iniciados. Não declarar o erro resolvido até build e teste real com pedido sincronizado.
-
-## 01/12/2026 — Correção do fluxo Pedidos → Tocar a próxima e conferência da sincronização
-- **Backup anterior ao código:** branch `backup/pre-request-player-index-sync-fix-2026-12-01-d057b0d`, commit-base `d057b0df050dd988e9fc206022a834cbd3d9b202`. Backup verificado e preservado.
-- **Pré-registro antes da implementação:** commit `a854e757ddb4df0065f272653327f40c5efabfbe` em `feature/lyrics-structure-fast-sync` e atualização de `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md`, `docs/RETOMADA_CONTINUIDADE_LYRAVOXEN_2026-12-01.md` e histórico de Pedidos.
-- **Implementação principal:** `f0fcba25e562c2fc819ddd646e1bb1d5e6a96b54`; correção da Ajuda e metadados: `0fc49c2f1f4c640b971a5f1f045f145d29439b74`; proteção final do estado desabilitado e correção do escopo `reviewMode`: `18d72c003e8c6fd1ca2dba4e60a01056fff3fd15` e `16ea5a140cc0536b118ad966c39018b75cfaac83`.
-- **Tocar a próxima:** `LoadVideoAsync` ganhou parâmetro opcional `autoplay`; o botão principal de tocar próxima e o caminho de fallback online chamam com `autoplay: true`. O HTML do player recebe `autoplay` e executa `playVideo()` quando o YouTube sinaliza `onReady`. Carregamento manual por link e histórico mantêm o comportamento anterior (sem autoplay).
-- **Pedidos e correspondência:** ao preparar um pedido, as fichas equivalentes da Biblioteca e do arquivo permanente agora são consideradas em conjunto, deduplicadas por VideoId; somente uma correspondência única é aplicada. Mais de uma ficha distinta é registrada como ambígua e não recebe tempos automaticamente.
-- **Metadados:** quando uma ficha salva equivalente é reutilizada, título, intérprete e compositor da ficha salva prevalecem sobre o título bruto do vídeo do YouTube, evitando substituir os metadados cadastrados pelo usuário.
-- **Falha IndexOutOfRange:** o carregamento registra etapa e exceção completa via `AppLog.Error`. Atualização visual do editor e atualização do histórico foram isoladas para que falhas secundárias não impeçam o player de receber o vídeo e os cues já carregados. A chamada redundante de atualização de direitos antes do carregamento de cues foi removida. **A origem exata da exceção vista na captura ainda não está confirmada**; se persistir, o relatório agora deve conter stack trace e etapa.
-- **Sincronização salva / conferência:** `Usar sincronização salva` fica marcada e desabilitada enquanto a sincronização está ativa e protegida. A nova caixa `Conferir / editar esta sincronização` libera o editor em rascunho sem suspender os cues do Ao Vivo. As alterações só substituem a ficha após Salvar cadastro; Cancelar restaura a versão salva. Durante um rascunho não salvo, a sincronização não pode ser suspensa acidentalmente.
-- **Sugestões de catálogo:** o status agora diz explicitamente `Sugestão sincronizada do catálogo ... Ainda não está salva`, distinguindo sugestão externa de ficha sincronizada salva.
-- **Ajuda:** `MainWindow.Help.cs` atualizada com o fluxo de reprodução automática, proteção da sincronização salva e modo Conferir/editar.
-- **Controle remoto:** nenhum código do controle móvel foi alterado porque o caminho corrigido é o `LoadVideoAsync` acionado pelo botão desktop; os testes existentes do controle remoto continuaram aprovados na CI.
-- **CI final:** Windows build #1425 — SUCCESS, run `46581842309`, commit `16ea5a140cc0536b118ad966c39018b75cfaac83`. Jobs `cloud-worker-tests` e `build` SUCCESS. Verificações estáticas C#, cobertura da Ajuda, serviço offline, Worker, formulário público, página móvel, compilação WPF, motor nativo, timeline, portable, Windows x64 e instalador concluídos.
-- **Artefatos publicados (não expirados na verificação):** Portable ID `15455437697`; Windows x64 ID `15455018487`; Instalador ID `15455990012`. Links no run: https://github.com/jabesguitar/Lyravoxen/actions/runs/46581842309.
-- **Tentativa intermediária:** run #1422 falhou somente no teste estático da Ajuda por uma frase de orientação que deixou de conter a expressão exigida; texto corrigido em `0fc49c2f1f4c640b971a5f1f045f145d29439b74`. Run #1424 foi cancelado durante a atualização seguinte; run #1425 é a validação final aprovada.
-- **Teste manual ainda pendente:** no PC do usuário, selecionar em Pedidos uma música cujo VideoId exato tenha sincronização salva; clicar Preparar para a próxima e depois Tocar a próxima. Confirmar que vídeo e letra iniciam juntos, que a caixa Usar sincronização salva aparece marcada/desabilitada e que Conferir/editar abre o rascunho sem interromper a reprodução. Repetir com uma gravação diferente que tenha uma única ficha equivalente e com caso ambíguo.
-- **Se o erro IndexOutOfRange reaparecer:** gerar o Relatório/Diagnóstico depois da falha e enviar o log completo; agora a etapa e o stack trace devem identificar o método. Não adivinhar a causa nem alterar outras abas.
-- **Escopo preservado:** Bíblia, integração Holyrics, biblioteca offline, formulário público, layout global e outras abas não foram redesenhados. Não houve merge em `main`.
-- **Etapa atual:** implementação e CI concluídas; aguarda validação manual do usuário com um pedido real sincronizado. Não declarar o fluxo validado em ambiente real até esse teste.
-
-## 01/12/2026 — Correção definitiva do carregamento automático de letras sincronizadas
-- **Evidência nas novas capturas:** ao preparar pedidos e tocar a próxima, a interface exibia `Letra sincronizada no catálogo: ...`, mas o player informava `YouTube tocando. Nenhuma letra sincronizada foi carregada.` e a prévia permanecia em `Aguardando a próxima frase...`.
-- **Causa confirmada no código:** `LoadVideoAsync` só convertia resultados `LyricsAvailability.Library` em cues de reprodução. Resultados `LyricsAvailability.Synced` do LRCLIB eram exibidos como sugestão (`UseCatalogLyricsButton`) e não eram copiados para `_currentVideo.Cues` / `_cues`, que é a lista consumida pelo temporizador de projeção. Na carga direta de YouTube, o caminho de carregamento também não chamava o resolvedor do catálogo; a verificação posterior apenas mostrava o resultado.
-- **Correção:** o carregamento compartilhado consulta a prévia já preparada para Pedidos/Próxima ou consulta biblioteca/catálogo para link direto. Uma sincronização de catálogo só é aplicada automaticamente se vier temporizada (2+ cues), com título identificado e intérprete/versão confirmados (`ArtistMatches`). Os cues entram no mesmo `_cues` que o timer usa para projetar; não é necessário buscar, confirmar ou importar manualmente outra vez.
-- **Todos os caminhos:** Pedidos → Preparar próxima → Tocar a próxima; Próxima música → Preparar → Tocar a próxima; Carregar YouTube diretamente. O controle remoto usa a mesma rotina `LoadVideoAsync` ao mandar tocar uma faixa; o texto de retorno da verificação remota também foi ajustado para indicar quando a sincronização já será aplicada automaticamente.
-- **Proteção contra letra errada:** correspondência ambígua, letra sem tempos ou catálogo sem confirmação do intérprete não é aplicada automaticamente. Nesses casos a sugestão continua disponível para conferência. Quando a sincronização do catálogo é carregada, o controle aparece como `Usar sincronização do catálogo`, marcado e protegido; `Conferir / editar esta sincronização` abre o rascunho. Desmarcar para suspender exige entrar na conferência. Salvar cadastro grava explicitamente a revisão; a ficha original não é substituída apenas por carregar o vídeo.
-- **Metadados:** intérprete e título existentes não são sobrescritos. Metadados sugeridos do catálogo só preenchem campos vazios.
-- **Projeção:** os cues são entregues ao motor antes do player iniciar quando a consulta está pronta; se a busca termina depois do início do vídeo, a mesma rotina adota os cues e alinha a frase à posição atual. Falhas no painel de edição são isoladas e não devem bloquear o motor de projeção.
-- **Ajuda:** `MainWindow.Help.cs` atualizada para documentar o comportamento em Carregar YouTube, Pedidos, Próxima música e controle móvel.
-- **Regressão:** `tests/csharp_lint.py` agora exige que Carregar YouTube consulte o catálogo, que a prévia preparada entre no motor de cues, que o resultado LRCLIB confirmado seja aplicado e que a UI diferencie catálogo de ficha salva.
-- **Backup imediatamente anterior a esta correção:** `backup/pre-auto-catalog-playback-sync-2026-12-01-5fb36e3` (commit `5fb36e3dba70859408a8f0607e4be2485a118bca`). Backup anterior também preservado: `backup/pre-request-player-index-sync-fix-2026-12-01-d057b0d` (commit `d057b0df050dd988e9fc206022a834cbd3d9b202`).
-- **Commits desta rodada:** implementação principal `c614b755ef8f9d91b431183bee7b89212c67b343`; ajuda `0603e1d48adccdaba79fbc34ef23ac453fdf4010`; isolamento das falhas de UI e retorno do controle remoto `dd96cfa11c056436344348ff83ff55b12a6a49e7`.
-- **CI final #1430:** SUCCESS — run `46685071079`, commit `4aa3ce2b470cafbc2e3647899c7ae122eb6e63e7`. Jobs `cloud-worker-tests` e `build` SUCCESS. Continuidade, testes offline, cobertura da Ajuda, C# estático, Worker, formulário público, controle móvel, compilação WPF, motor nativo, timeline, portable, Windows x64 e instalador passaram. A falha intermediária #1427 foi apenas o teste de texto da Ajuda; corrigida e validada em #1430.
-- **Artefatos #1430 publicados e verificados como não expirados:** Portable ID `15507168825`; Windows x64 ID `15509490138`; Instalador ID `15510030202`. Links: [Portable](https://github.com/jabesguitar/Lyravoxen/actions/runs/46685071079/artifacts/15507168825), [Windows x64](https://github.com/jabesguitar/Lyravoxen/actions/runs/46685071079/artifacts/15509490138), [Instalador](https://github.com/jabesguitar/Lyravoxen/actions/runs/46685071079/artifacts/15510030202).
-- **Teste real pendente:** a CI não reproduz a conta/sessão real do YouTube nem o conteúdo dos pedidos do usuário. Após a compilação final, validar uma faixa sincronizada em Pedidos, uma em Próxima música e uma pelo botão Carregar YouTube. O teste é apenas para confirmar a integração no PC; a correção do caminho de código não depende de ação manual de buscar/confirmar letra.
-- **Escopo protegido:** não redesenhar Bíblia, Holyrics, biblioteca offline, formulários, layout global ou outras abas. Não alterar a página do controle remoto além da mensagem de status, pois ela já aciona o mesmo caminho de reprodução.
-- **Etapa atual:** implementação e CI #1430 concluídas; a versão portátil está publicada. Falta somente o teste operacional no PC com uma faixa de Pedidos, uma da Próxima música e um link direto. Não é necessário buscar ou confirmar a letra manualmente; o teste serve para verificar a projeção real.
-
-## 01/12/2026 — Auditoria das capturas contra a compilação #1431
-- **Capturas analisadas:** a primeira mostra a arte/vídeo “Sinceridade” com os campos “Paulo e Silas — Alisson e Neide”; a segunda mostra “Eu sonhei” com os campos “Calmaria — Canção & Louvor”. Nas duas, o status abaixo do player diz “YouTube tocando. Nenhuma letra sincronizada foi carregada.” e a prévia fica em “Aguardando a próxima frase...”.
-- **Cronologia verificada:** as capturas são de 12:36 e 12:38. O relatório anexado foi gerado às 12:43:42 e informa que o executável instalado havia sido compilado às 05:28. A CI #1430, que contém a correção automática, começou às 12:56:10 e terminou às 13:01:03. Logo, as capturas e o relatório são da versão anterior e não exercitaram o código corrigido.
-- **Implementação de código na #1430:** commits `c614b755ef8f9d91b431183bee7b89212c67b343`, `0603e1d48adccdaba79fbc34ef23ac453fdf4010` e `dd96cfa11c056436344348ff83ff55b12a6a49e7`; HEAD validado `4aa3ce2b470cafbc2e3647899c7ae122eb6e63e7`. Jobs `cloud-worker-tests` e `build` concluídos SUCCESS.
-- **CI #1431:** SUCCESS nos dois jobs, HEAD `5ba79906a17b5a3ddd602b445bff48e3fe813a44`, filho direto da #1430. O commit #1431 é documental; não contém alteração funcional adicional do player, mas recompila e empacota o código aprovado em #1430.
-- **Artefatos #1431 conferidos como não expirados:** Portable ID `15509735916`; Windows x64 ID `15510310817`; instalador ID `15510195970`. Execução: https://github.com/jabesguitar/Lyravoxen/actions/runs/46686243055.
-- **Auditoria do caminho atual:** `PrepareRequestAsNext` e `PrepareNextForRemote` entregam a prévia de letra salva à próxima faixa, priorizando VideoId exato e aceitando somente uma ficha equivalente inequívoca. `LoadVideoAsync` reutiliza a prévia preparada; no carregamento direto consulta Biblioteca/catálogo. Cues confirmados são inseridos em `_cues`, usado pelo motor temporal do Ao Vivo. A ficha original é preservada; correspondência ambígua, texto sem tempos e versão sem intérprete confirmado não são aplicados automaticamente.
-- **Ajuda/controle remoto:** a Ajuda desktop já descreve Carregar YouTube, Pedidos, Próxima música e Conferir/editar. O controle remoto encaminha a faixa ao mesmo caminho comum de reprodução; nesta auditoria não apareceu necessidade de alterar protocolo, PIN, QR, fila ou layout remoto.
-- **Alerta de metadados das capturas:** a arte/vídeo e os campos não parecem descrever o mesmo louvor nas duas imagens. Porém, não há URL/VideoId nem metadados completos visíveis para provar troca de faixa ou associação incorreta. Registrar como ponto a conferir, não como causa confirmada.
-- **Leitura do relatório antigo:** para Calmaria, ele registra zero frases temporizadas, player state 2 e reprodução pretendida false. Isso confirma a ausência de sincronização naquele retrato da versão antiga; não prova falha da versão #1431.
-- **Próximo passo obrigatório:** abrir o Portable #1431 e testar, sem buscar/confirmar/salvar letras novamente, (1) pedido preparado em Pedidos, (2) música preparada em Próxima música e (3) link direto pelo botão Carregar YouTube. Iniciar/rolar o vídeo e verificar avanço das frases no painel/telão. Usar Conferir/editar apenas se a letra associada for realmente a versão errada.
-- **Evidência em caso de falha:** gerar Relatório já no Portable #1431, conferir se o build indicado é o atual, anexar o VideoId/link exato e dizer qual dos três caminhos foi usado. Sem esse teste, status permanece “CI aprovada; validação física pendente”.
-- **Escopo preservado:** nenhuma alteração de código foi feita nesta auditoria; player, timeline, Holyrics, Bíblia, biblioteca offline, Worker, formulários, layout e comandos do controle remoto ficaram intactos. Não houve merge em `main`.
-
-## 01/12/2026 — Ajustes estéticos compactos após sincronização aprovada
-- Usuário confirmou que Pedidos, Próxima música e Carregar YouTube sincronizam e projetam automaticamente. Esta etapa não reabre a lógica funcional.
-- **Ao vivo:** removidos os textos redundantes PAINEL AO VIVO, Reprodução, sincronização e projeção e CADASTRO DE LETRAS • WINDOWS. A barra de comandos sobe para imediatamente abaixo das abas principais; conteúdo e status ocupam a área liberada.
-- **Biblioteca Offline:** removidos os títulos BIBLIOTECA OFFLINE e Histórico de vídeos e coleções de músicas em um só lugar. O botão de pasta permanece e o caminho aparece abaixo dele em fonte pequena. Subabas reordenadas: Biblioteca primeiro, Histórico de vídeos segundo. Controles, listas e handlers preservados.
-- **Próxima música:** removido o título Navegador e prévia de pesquisa. Botões compactos ampliados. A área inferior do navegador agora exibe a prévia ao vivo vinculada a ProjectionPreviewText e NextProjectionPreviewText, sem duplicar o motor de projeção.
-- **Escopo protegido:** nenhuma alteração no player, WebView2, sincronizador, fila, pedidos, dados persistidos, Bíblia, Holyrics ou controle remoto. Os nomes x:Name e handlers foram mantidos. Ajuda não alterada porque não houve mudança funcional.
-- **Status:** XAML atualizado; aguardar CI. Após CI, usuário deve conferir visualmente os três espaços e reportar eventual controle oculto ou sobreposição.
-
-## 01/12/2026 — Execução do layout aprovado pelo usuário
-- Usuário aprovou a prévia composta das três abas. Escopo limitado a layout; não alterar funcionalidades.
-- **Ao vivo:** removidos dois elementos vazios residuais ao fim do TabControl interno que causavam a aba fantasma “>>”. Prévia ampliada (MinHeight 350) e cabeçalho aproximado ao topo para reduzir espaço vazio, mantendo a mesma coluna/largura efetiva do player. Player e nomes ProjectionPreviewText/NextProjectionPreviewText preservados.
-- **Próxima música:** removida a faixa de prévia que ficava abaixo do navegador. A prévia foi reposicionada na área inferior vazia da coluna esquerda, abaixo dos comandos, usando bindings existentes ProjectionPreviewText e NextProjectionPreviewText. BrowserTabs/WebView2 e todos os handlers de pesquisa/preparação/confirmar/verificar/proteção preservados.
-- **Biblioteca Offline:** margens verticais e faixa de escolha da pasta compactadas para aproximar subabas do topo, mantendo caminho em fonte pequena abaixo do botão. Biblioteca e Histórico de vídeos, listas e eventos preservados.
-- **Escopo protegido:** nenhuma alteração em player, sincronizador, fila, Pedidos, biblioteca persistida, Bíblia, Holyrics, projeção própria ou controle remoto. Apenas MainWindow.xaml e documentação.
-- **Status:** alterações aplicadas; aguardar compilação Windows e validação de estrutura antes de distribuir. Após CI, usuário deve conferir as três abas.
-## 01/12/2026 — Implementação inicial da navegação lateral compacta (aguardando CI e teste visual)
-- **Ponto de partida:** Windows build #1434, commit-base `9822ed930cba3b2c7bb9914ded4c62d301eae6ec`, branch `feature/lyrics-structure-fast-sync`.
-- **Backup pré-layout criado:** `backup/pre-unified-layout-2026-12-01-9822ed9`, apontando para o commit-base #1434.
-- **Pedido confirmado pelo usuário:** aplicar layout sem alterar funcionalidades; preservar as áreas grandes de reprodução, pesquisa/navegador, grade de blocos, prévias e projeção. Navegação das abas deve ficar na lateral esquerda, em botões menores, sem uma segunda barra de navegação acima/abaixo. Manter identidade azul-marinho/ciano. Na aba Próxima Música, manter YouTube/Google/Letras na lateral esquerda junto aos controles, mantendo navegador grande e prévia abaixo. Na aba Ao Vivo, retirar visualmente Escolher fundo e Abrir projeção própria, por não estarem em uso.
-- **Arquivos alterados nesta etapa:** `src/Lyravoxen.Desktop/MainWindow.xaml` e `src/Lyravoxen.Desktop/MainWindow.Help.cs`. Nenhum arquivo de lógica C#, serviço, player, sincronizador, banco, API, protocolo remoto ou Worker foi alterado.
-- **Navegação:** WorkspaceTabs mudou de TabStripPlacement Top para Left; largura de faixa lateral definida em 142 px; altura mínima dos botões 43 px; cantos reduzidos e fonte do estilo compactada. Ícones dos cabeçalhos foram reduzidos de 29 para 22 px. A faixa lateral reduz a largura total disponível em 142 px; as áreas internas de conteúdo existentes foram mantidas sem alteração de proporção/estrutura, e a aba Próxima Música continua com coluna do navegador em estrela ocupando o restante.
-- **Ao Vivo:** botão Escolher fundo removido do XAML. Botão Abrir projeção própria ficou Visibility=Collapsed para preservar referência/event handler existente sem exibi-lo. A rotina de projeção e os comandos de sair/encerrar música não foram alterados. Rótulo vazio PROJEÇÃO retirado da barra. URL, carregar YouTube, tocar próxima, Holyrics, controle celular, diagnóstico, backup, pedidos, fixar e relatório mantidos.
-- **Próxima Música:** atalhos existentes YouTube/Google/Letras permanecem na coluna lateral onde já estavam; somente estilo visual foi ajustado com cores de marca (YouTube vermelho, Google branco, Letras azul/amarelo). Navegador WebView2, BrowserTabs, busca, proteção, preparar/confirmar/verificar, prévia e handlers mantidos. Não foi feita alteração estrutural da grade ou do tamanho relativo das colunas.
-- **Cadastro de Letras, Bíblia e Biblioteca Offline:** nenhum conteúdo funcional ou grade interna foi alterado nesta primeira passagem. A grade de blocos mantém o mesmo Grid 2.6*:1 e WrapPanel de cartões; a mudança de tabstrip lateral libera a navegação do topo e muda a área útil externa, que precisa ser validada visualmente em monitor real.
-- **Tema e marca:** botão de tema reposicionado para canto inferior esquerdo, dentro da faixa da navegação; ícone do aplicativo reposicionado e reduzido para 38 px na região inferior da lateral. Confirmar visualmente que não sobrepõe abas nem a barra de reprodução offline.
-- **Ajuda:** `MainWindow.Help.cs` atualizada para explicar navegação lateral, ausência visual dos comandos de projeção própria/fundo e preservação da área de pesquisa/prévia.
-- **Preservação:** handlers e nomes x:Name existentes foram mantidos; o botão oculto de projeção própria não foi removido do code-behind porque a rotina de atualização ainda o referencia. Nenhum comportamento de reprodução, sincronização automática, projeção Holyrics, Bíblia, biblioteca offline, Pedidos ou controle remoto foi intencionalmente modificado.
-- **Commits desta implementação:** navegação/ocultação dos comandos `236834676a3356930fa455ef3cd9fb26a4aabaae`; atalhos de sites `06d472897d7b74164e892403e613ec92c50eef6f`; remoção do rótulo de projeção `ef0bbbf440663a3ddb6c31e05a84809fc2f11aac`; Ajuda `f62b97d71f6019c1f73f78527ed740a4a395f2ed`; faixa lateral estreitada `398366cb7bfa308c4bd887e8d459e06510755253`.
-- **Status honesto:** alterações registradas no GitHub; ainda não há confirmação de compilação nem de CI. Não distribuir nem declarar preservação funcional comprovada até Windows build/testes passarem. Após CI, validar visualmente especialmente Próxima Música (largura útil do navegador), Cadastro (área da grade), Ao Vivo (player/prévia), botão de tema e barra de reprodução offline.
-- **Próxima ação:** conferir execução de CI disparada pelos commits; corrigir somente problemas de layout/compilação relacionados a esta etapa. Depois pedir ao usuário teste de abrir abas, tocar faixa, avançar letra, preparar próxima música, pesquisar nos três sites, abrir Bíblia/Biblioteca e confirmar que nada funcional regrediu.
-## 01/12/2026 — Nova rodada de revisão visual com capturas reais (aguardando aprovação das prévias)
-- **Capturas recebidas e analisadas:** Cadastro de Letras, Próxima Música, Bíblia e Biblioteca Offline (todas 1366×768). As capturas foram comparadas com o XAML atual da branch.
-- **Regra reiterada pelo usuário:** trabalho exclusivamente estético. Não alterar reprodução, sincronização, projeção, seleção bíblica, armazenamento offline, pedidos, navegação do navegador, controle remoto, eventos, serviços ou APIs.
-- **Cadastro de Letras:** preservar a área da grade (`Grid.ColumnDefinitions 2.6*:1*`, coluna lateral com `MinWidth=350`) e o `WrapPanel ItemWidth=272 / ItemHeight=170`; proposta é reduzir somente margens/intervalos excedentes no painel de comandos, mantendo a prévia e todos os controles.
-- **Próxima Música:** preservar a coluna lateral atual (220 px) com preparação, busca, proteção, navegação, atalhos YouTube/Google/Letras e prévia inferior. Preservar a coluna `*` do navegador WebView2 como área dominante; não mover atalhos para a barra principal nem reduzir o navegador.
-- **Bíblia:** manter proporções atuais de leitura, livros, capítulos e versículos; ajustar somente margens e preenchimento para evitar vazios sem reduzir áreas de leitura ou seleção.
-- **Biblioteca Offline — problema identificado na captura e no XAML:** o seletor de pasta está em uma linha `Auto` acima do TabControl interno; isso empurra as abas Biblioteca/Histórico para baixo e cria desalinhamento em relação ao topo da navegação principal. Proposta pendente de aprovação: colocar seletor de armazenamento e abas internas na mesma faixa superior, com abas à esquerda e seletor à direita; conteúdo começa logo abaixo, ganhando altura útil. Manter os mesmos `TabItem`, controles, nomes e handlers.
-- **Ao Vivo:** manter player, painel de sincronização e prévia em destaque; remover somente espaços vazios de WrapPanel e manter todos os comandos ativos. Os dois comandos já ocultados/retirados na etapa anterior continuam fora da interface conforme pedido.
-- **Prévia atual:** foram produzidas imagens anotadas baseadas nas capturas reais, com regiões preservadas e áreas propostas para ajuste. São propostas visuais, não alteração de código. Arquivos entregues ao usuário como `Lyravoxen_previas_correcao_layout.zip` e imagens individuais.
-- **Estado do código:** nenhuma alteração de XAML/C# nesta rodada de revisão; aguardando aprovação explícita das prévias antes de implementar a próxima correção.
-- **Próxima ação:** receber aprovação/correções do usuário. Depois implementar somente XAML/layout, criar backup/commit, atualizar Ajuda, `RETOMADA_ATUAL.md`, `MEMORIA_CONTINUA.md` e registro cronológico, e aguardar CI antes de recomendar instalação.
-
-
----
-
-## Regra permanente aprovada — versões Windows Principal + Equipe (06/12/2026)
-
-- Pedido explícito do usuário: toda alteração futura no Lyravoxen Windows deve manter a versão Principal/Original (navegação à esquerda) e a versão Equipe (navegação à direita), sem alterar a geometria aprovada de cada layout.
-- A mudança funcional deve ser portada para as duas variantes; não entregar apenas uma, salvo impedimento documentado ou autorização do usuário.
-- Entrega padrão obrigatória: quatro artefatos por ciclo — Principal instalável + Principal portable + Equipe instalável + Equipe portable.
-- Preservar dimensões, alturas/larguras, margens, espaçamentos, proporções, alinhamentos, ordem e posição dos controles. Não trocar XAMLs entre variantes; integrar funcionalidades seletivamente.
-- “Principal” é a versão original do produto, não a branch Git `main`. Não alterar `main`, não fazer merge automático e não misturar Android/ArteMica/quizzes.
-- Branches oficiais de trabalho desta etapa: `feature/ai-sync-original-left` e `feature/ai-sync-equipe-right`.
-- Política completa: `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`.
-- Artefatos-alvo:
-  - `Lyravoxen-Principal-Installer-Windows-x64`
-  - `Lyravoxen-Principal-Windows-x64-portable`
-  - `Lyravoxen-Equipe-Installer-Windows-x64`
-  - `Lyravoxen-Equipe-Windows-x64-portable`
-- Antes de declarar entrega completa, confirmar CI verde para os SHAs corretos, os quatro artefatos reais, revisão de diff dos layouts e documentação atualizada. Não inventar resultados.
-
-
-## 2026-12-07 — Preparação da integração do motor IA nas variantes Windows (Principal)
-
-- Pedido do usuário: concluir a integração do motor IA nos layouts Windows Principal e Equipe e nos respectivos controles remotos, preservando integralmente os layouts aprovados; entregar instalável e portable de cada variante.
-- Etapa em andamento: auditoria comparativa e preparação do porte seletivo. Nenhuma implementação de IA foi aplicada ainda nesta etapa documental.
-- Bases protegidas: Principal usa o layout aprovado da variante esquerda; Equipe usa o layout aprovado da variante direita. Não substituir os respectivos XAMLs nem copiar o controle remoto antigo do branch do motor IA.
-- Evidência inicial: o painel IA `MainWindow.AiQuickPanel.cs` existe no branch `feature/ai-lyrics-sync-engine`, mas não está nas duas branches de integração. O projeto IA também contém serviços/modelos de WhisperX e recursos de preparação que precisam ser mapeados individualmente antes de copiar.
-- Controle remoto: os arquivos remotos da Equipe nas branches de integração correspondem à referência `feature/equipe-layout-right-sidebar`; o controle remoto do motor IA é anterior e não será usado como base. A Principal será comparada com suas referências aprovadas antes do porte.
-- Próximas ações: mapear dependências e pontos de integração do painel/engine; portar seletivamente nas duas variantes; integrar IA no controle remoto atual sem alterar suas áreas; habilitar CI nas branches de integração; executar build e gerar os quatro artefatos.
-- Restrições: não alterar `main`, não fazer merge, não declarar 100% de IA (a validação acústica real e o aceite físico continuam pendentes), não declarar artefatos antes de existirem.
-
-
-
-## 2026-12-07 — Compatibilidade do motor IA com o serviço de letras atual (Principal)
-
-- Corrigida incompatibilidade encontrada pela CI: `AiPreparationCoordinator` dependia de `LyricsPreviewService.CheckLocal` e `CheckOnlineAsync`, ausentes no serviço mais recente da variante.
-- Portadas somente as duas rotinas necessárias do motor IA para o serviço atual, preservando a implementação recente de `CheckAsync`, resolução de metadados e busca por candidatos. O resultado local sem correspondência usa o estado `NotFound` existente na variante.
-- Commit da correção: `7e1ab7c56f35dabcb133c72eb51c370545197d43`.
-- CI disparada para o commit; na última consulta ainda estava em execução, portanto compilação WPF e artefatos não estão confirmados.
-- O painel visual IA do branch do motor depende de controles do XAML antigo que não existem no layout atual. A integração visual deverá ser feita seletivamente no espaço atual, sem substituir o XAML aprovado.
-- O controle remoto atual das duas variantes permanece preservado; a integração de ações IA no controle ainda não foi concluída.
-- Próxima etapa: validar CI, adaptar a UI IA às duas janelas atuais, conectar handlers/serviços e adicionar comandos IA ao controle remoto atualizado; depois gerar os quatro pacotes.
-
-
-## 2026-12-07 — REGRA BLOQUEANTE: layout novo é a única base autorizada; integração IA sem regressão
-
-### Decisão explícita do usuário
-- O layout novo aprovado de cada variante é a única interface-base válida: Principal (feature/ai-sync-original-left, navegação à esquerda) e Equipe (feature/ai-sync-equipe-right, navegação à direita).
-- É proibido alterar, substituir, restaurar, reaproveitar ou voltar ao layout antigo para integrar qualquer funcionalidade. O layout novo só poderá ser modificado mediante solicitação explícita do usuário para mudança, renovação ou criação de layout.
-- Esta regra vale para todas as conversas futuras, agentes, lotes, branches, commits, builds, instaladores e portables. Deve ser lida antes de qualquer alteração Windows.
-- A IA já existente deve ser reutilizada. Não recriar o motor, não reiniciar o projeto e não usar o painel antigo como fonte de XAML. Adaptar a integração da IA ao layout novo, preservando integralmente geometria, dimensões, posições, abas, ícones, margens e comportamento visual aprovados.
-- O painel/controles antigos só podem ser removidos depois de mapear dependências e comprovar que nenhum serviço, modelo ou fluxo do motor IA depende deles. Remover referências obsoletas sem apagar serviços/modelos úteis do motor.
-- Integrar também a IA no controle remoto ATUAL, preservando o visual, os comandos e as áreas existentes. Não copiar nem restaurar o controle remoto antigo do branch IA.
-- Instalação, dependências, preparação e inicialização necessárias devem ficar incorporadas ao instalador/aplicativo. O usuário não deve precisar executar PowerShell nem comandos manuais.
-
-### Correção de rumo e dificuldade identificada
-- O erro de abordagem foi tentar portar o painel IA dependente do XAML antigo antes de adaptar sua camada visual aos XAMLs novos já aprovados.
-- A dificuldade real é de integração de dependências e contratos: o painel antigo referencia controles/nomes ausentes no layout novo; é necessário separar motor/serviços/modelos da camada visual antiga e conectar os serviços a entradas e estados compatíveis com a interface atual.
-- Isso não justifica recriar a IA, refazer o layout ou executar novamente etapas já concluídas. O trabalho deve ser uma adaptação seletiva, com testes de integração e build.
-
-### Estado comprovado nesta atualização
-- Principal run #2358 (47740037463): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, empacotando Portable ZIP. Nenhum artefato estava publicado na consulta.
-- Equipe run #2359 (47740043104): cloud-worker-tests concluído com SUCCESS; job build ainda em andamento, upload do pacote Windows em execução. Nenhum artefato estava publicado na consulta.
-- Esses testes validam serviço offline, Help coverage, verificações estáticas C#, Cloudflare Worker, formulário público e página remota móvel. Não validam sincronização acústica por IA nem integração visual da IA nos layouts novos.
-- A entrada visual IA ainda não está integrada aos layouts novos e os comandos IA no controle remoto atual ainda estão pendentes. Portanto, esses builds em andamento não devem ser apresentados como entrega IA pronta.
-
-### Próxima execução obrigatória — sem reiniciar o projeto
-1. Preservar os XAMLs atuais e comparar seus SHAs antes/depois de cada lote.
-2. Isolar/reutilizar motor, serviços e modelos IA já portados; remover dependência do painel/XAML antigo.
-3. Integrar entrada e painel IA discretos nas duas interfaces atuais, sem mudança de geometria não autorizada.
-4. Integrar comandos/estado IA no controle remoto atual nas duas variantes.
-5. Incorporar instalação/preparação/recursos necessários no instalador e no aplicativo; sem comandos PowerShell para o usuário.
-6. Rodar CI completa, revisar diffs de XAML/controle remoto, confirmar quatro artefatos reais e só então liberar teste do usuário.
-7. Registrar resultados, dificuldades e SHAs reais neste arquivo e em MEMORIA_CONTINUA.md.
-
-Próxima ação: concluir a integração seletiva do motor IA no layout novo e no controle remoto atual; não pedir ao usuário para executar PowerShell. Não declarar concluído nem enviar pacote sem a IA acessível no aplicativo.
-
-
-## 2026-12-07 — Resultado final das execuções #2358/#2359
-
-- Principal run 47740037463: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente os artefatos Lyravoxen-Principal-Windows-x64 (ID 16025711352) e Lyravoxen-Principal-Windows-x64-portable (ID 16024874545). Não há artefato de instalador nesta execução.
-- Equipe run 47740043104: cloud-worker-tests SUCCESS; job build terminou CANCELLED. Foram publicados somente Lyravoxen-Equipe-Windows-x64 (ID 16025672725) e Lyravoxen-Equipe-Windows-x64-portable (ID 16025572276). Não há artefato de instalador nesta execução.
-- Os ZIPs são resultados de build do estado desses commits, não uma entrega da integração IA na interface. A entrada visual IA e a integração no controle remoto atual ainda não foram concluídas; não apresentar esses pacotes como versão IA pronta para teste.
-- O usuário solicitou não usar PowerShell: toda preparação/instalação necessária deve estar no instalador/aplicativo. O instalador ainda não foi publicado por esses runs.
-- Próxima ação: finalizar integração da IA nas duas interfaces novas e nos controles remotos atuais; ajustar workflow para completar o job build e publicar os instaladores; executar novamente e verificar os quatro artefatos.
-
-
-## 2026-12-07 — Lote rápido de integração IA: entrada no desktop e no controle remoto atual
-
-- Regra mantida: layout novo é a única base; não substituir XAML, não alterar dimensões/estrutura e não restaurar interface antiga. Alteração visual somente por pedido explícito do usuário. Nesta etapa foram adicionados apenas pontos de acesso funcionais.
-- Principal: adicionado botão compacto `✨ IA` na barra de ações existente da aba Ao Vivo, ligado ao método já existente `OpenAiQuickPanel_Click` em `MainWindow.AiQuickPanel.cs`.
-- Equipe: mesmo ponto de acesso `✨ IA`, mantendo a variante com navegação lateral direita.
-- Controle remoto atual das duas variantes: adicionada aba `✨ IA`, painel de orientação e comando `aiopen`; o handler desktop abre o assistente existente no computador. A navegação JS foi atualizada para mostrar/ocultar corretamente o painel `p-ai` e destacar a aba.
-- Reutilização confirmada: `MainWindow.AiQuickPanel.cs`, `AiPreparationCoordinator`, `LiveAudioTranscriptionService` e `WhisperXSetupService` já existem nas branches. Não houve recriação do motor.
-- Commits Principal: XAML `2a44e6c`; comando remoto `937c3dd`; aba remota `5dc5598`; correção da navegação remota `8f33746`.
-- Commits Equipe: XAML `ef32abc`; comando remoto `b8dead3`; aba remota `78f43ab`; correção da navegação remota `ecbf2aa`.
-- Integridade visual: os XAMLs-base eram `934509533f443ac2d51e3bafd818d571fdd1041e` (Principal) e `3acbd41a6b4e46116b6b016cc00f068bd4d7dcd0` (Equipe). As mudanças foram inserções pontuais, sem substituição do layout. Conferir diff final e geometria no teste visual.
-- CI dos commits finais de código: Principal run `47741605957`; Equipe run `47741612991`. No momento do registro, ambos estavam `pending`; build, testes e artefatos ainda não confirmados.
-- Limite desta entrega parcial: a aba remota abre o assistente na tela do PC; não executa o alinhamento completo remotamente no navegador. A UI IA continua sendo uma janela auxiliar aberta pelo botão do layout atual. Integração remota mais profunda de estados/ações de preparação ainda precisa de validação/implementação.
-- Preparação: `WhisperXSetupService` e o script `ai/whisperx-aligner/prepare_whisperx_pt.ps1` já são empacotados pelo projeto e executados pelo próprio aplicativo; o usuário não precisa abrir PowerShell. A preparação do modelo permanece iniciada pela interface IA e exige conexão na primeira instalação. Não afirmar que o modelo já vem pré-instalado no instalador.
-- Próximas ações: validar CI final; corrigir falhas concretas; revisar diff de XAML e HTML remoto; finalizar integração de estado/ação IA necessária no controle remoto; confirmar o empacotamento dos quatro artefatos antes de pedir teste ao usuário.
-
-
-## 2026-12-07 — Estado cruzado da validação Principal/Equipe
-
-- Principal: o workflow `47741654710` no commit `5850539d479c918ed51198fae47bfe8a1eeb46b0` concluiu com sucesso e publicou os artefatos de build, portable ZIP e instalador registrados no GitHub Actions. Esses pacotes comprovam a compilação do SHA, mas não comprovam a integração acústica completa da IA nem a revisão humana ponta a ponta.
-- Equipe: o workflow `47741674085` falhou em uma única asserção Playwright em 360 px: as quatro abas principais não ficaram na mesma linha (210 verificações passaram). O erro anterior `live is not a function` não é a falha atual; o teste atual já calcula o estado no Node e passa o objeto serializável ao navegador.
-- Correção de CSS aplicada somente à branch Equipe em `4c5a40406a33cf28e3b00396cb00ad511d0c9086`, com commits documentais posteriores `fcaacc3bdcb11e73aa96298988fed519f63baf2b` e `4b858476bbc4fe6369b35abc83768c277ab364ef`. A CI desses commits está em execução; aguardar resultado antes de declarar correção validada.
-- Integração IA: painel `MainWindow.AiQuickPanel.cs`, coordenador `AiPreparationCoordinator`, `WhisperXSetupService` e `LiveAudioTranscriptionService` existem nas duas branches. A aba remota `aiopen` apenas abre o assistente no PC; não executa o pipeline completo de preparação/alinhamento/revisão/aplicação no navegador. Não declarar esse fluxo remoto completo.
-- Próxima ação: validar CI do commit atual da Equipe; então fechar a integração funcional desktop com os serviços/perfis e confirmar o acesso remoto limitado com mensagem clara. Preservar os dois XAMLs e sincronizações existentes. Não alterar `main`, não fazer merge e não declarar 100% sem testes acústicos reais.
-
-
-## 2026-12-07 — Paridade IA e correção de encerramento do reconhecimento
-
-- Branch de trabalho: `feature/ai-sync-original-left`. Branch complementar: `feature/ai-sync-equipe-right`.
-- CI final aprovado: Principal run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`; Equipe run `47753633993` / SHA `d0691083cc323e2a8e0ad0e8350c9f685b899552`. Ambos passaram nos jobs de testes e build Windows e publicaram executável, portable e instalador.
-- Auditoria: os 22 arquivos relevantes de serviço/modelo do motor antigo estão presentes nas duas branches novas. A integração compartilhada e a revisão de perfis foram alinhadas entre Principal e Equipe; os XAMLs atuais foram preservados.
-- Correção crítica: o encerramento anterior podia cancelar o worker antes de drenar os segmentos e remover o handler de transcrição antes da entrega dos eventos finais. Criada `LiveAudioSegmentQueue`; o serviço agora conclui a captura, faz flush do bloco parcial, drena a fila e aguarda o worker. A janela mantém handler/estado ativos e entrega cada callback ao Dispatcher antes de salvar o perfil NeedsReview.
-- Testes: fila drenável, ordem dos segmentos, bloco final e fila vazia; testes de paridade verificam a ordem segura de encerramento. C# static checks, paridade IA e Test cue timeline passaram nos dois CIs.
-- Progresso oficial do motor permanece 92/100. Restam 6 pontos de avaliação acústica em três gravações reais pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção. Não creditar esses pontos por CI sintético.
-- Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
-- A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
-- Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
-
-## 2026-12-07 — IA incorporada ao layout atual, controle remoto e métricas acústicas
-
-- Branch desta variante: `feature/ai-sync-original-left`. Não alterar `main`, não fazer merge automático e não misturar projetos.
-- Decisão visual confirmada pelo usuário: somente o layout novo; nenhum painel ou janela independente do layout antigo.
-- Assistente IA convertido de janela auxiliar para área persistente dentro de WorkspaceTabs, com AiWorkspaceTab/AiWorkspaceHost. A preparação WhisperX e sua barra/status/cancelamento agora aparecem dentro da própria área IA; não há new Window no arquivo MainWindow.AiQuickPanel.cs.
-- Principal: navegação lateral esquerda preservada; a aba Assistente IA é um item da própria faixa lateral existente.
-- O painel usa recursos do tema atual (Accent, TextMuted, Brush_071A3B, Brush_020A18 e Brush_245B88) com fallback seguro. Geometrias-base e organização das outras abas foram preservadas.
-- Controle remoto: a aba IA do celular envia aiopen; o desktop seleciona o espaço IA integrado. A página informa que o assistente abre dentro do layout atual. O teste Playwright verifica a aba e o envio do comando.
-- Revisão acústica: o score CTC por palavra agora é preservado pelo runner CSV e pelo conversor JSON. O avaliador reporta distribuição global/por ocorrência e a tela de revisão exibe CTC por palavra, mediana e scores ausentes/baixos. O CTC é diagnóstico não calibrado; não é gate automático.
-- Testes adicionados: assets/ícone ICO/PNG/splash/worker WhisperX; validação do publish Windows; scores CTC, valores ausentes, faixa [0,1], isolamento de occurrence_id/layer; proibição de janela IA separada; teste de abertura pelo celular.
-- Pesquisa de tecnologias registrada em docs/AI_SINGING_ALIGNMENT_TECH_RESEARCH.md: turbo-lyrics como primeiro candidato de shadow benchmark pt-BR; w2v-bert-2.0-music-lyrics-ctc como auxiliar experimental de VAD/onsets; Singhouse como referência de fusão CTC; modelos Echora excluídos por idioma/licença. Nenhum candidato externo foi ativado como padrão.
-- CIs #2558/#2560: todos os testes de nuvem passaram, mas o publish Windows falhou por falta de ponto e vírgula no retorno de aiopen. Correção aplicada no código e proteção adicionada ao teste de paridade.
-- CIs de correção: Equipe run #2562 / 47758658604; Principal run #2564 / 47758669346. No registro deste lote, a validação de nuvem está em execução; build Windows/artefatos ainda aguardam conclusão. Não declarar sucesso antes do status final.
-- Pontuação oficial do motor IA permanece 92/100 (92%). Não atribuir pontos acústicos sem três gravações pt-BR autorizadas com referência independente, nem pontos físicos sem teste Windows/Holyrics.
-- Próximas ações: concluir os dois CIs, corrigir falhas concretas, conferir os seis artefatos e hashes, depois executar benchmark com áudio real e aceite físico. Sem áudio autorizado e acesso ao PC/Holyrics, esses gates continuam pendentes.
-## 2026-12-07 — correção de namespace WPF e CI de confirmação (feature/ai-sync-original-left)
-- Alias explícito adicionado: `using Brush = System.Windows.Media.Brush;` no painel IA, evitando ambiguidade com `System.Drawing.Brush`. Código: `98dc402c4a092b3e76d95cd1c8f4c9daa05ce267`.
-- Proteção de paridade exige esse alias e verifica o retorno completo do comando remoto `aiopen`. Commit de teste/HEAD de código: `f5fcf245330fc9688f90d27185a8f1f5846a4145`.
-- CI 2568 / 47759052756: jobs de nuvem em execução na última consulta. C# static checks, paridade IA, integridade de assets e testes do avaliador passaram; Playwright mobile ainda estava em execução. Build Windows e artefatos ainda não confirmados.
-- O CI anterior #2562 identificou a ambiguidade Brush depois da correção do ponto e vírgula; esta alteração é a correção correspondente. Não considerar os pacotes anteriores como aprovados.
-- Progresso oficial permanece 92/100. A avaliação acústica pt-BR e o aceite físico continuam sem evidência.
-
-## 2026-12-07 — CI #2568 concluído e artefatos Windows publicados
-- Branch: `feature/ai-sync-original-left` (Principal — navegação à esquerda).
-- Run GitHub Actions: 47759052756 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47759052756
-- HEAD de código validado: `f5fcf245330fc9688f90d27185a8f1f5846a4145`.
-- Resultado final: jobs `cloud-worker-tests` e `build` concluídos com `success`.
-- Testes de nuvem concluídos: protocolo de continuidade, testes offline, Help coverage, C# static checks, paridade do layout IA, integridade de assets/worker, testes do avaliador WhisperX/CTC, Cloudflare Worker, formulário público e teste mobile remoto.
-- Build concluído: geração de ícone/splash, restore, compilação .NET e motor nativo, verificação dos recursos publicados e payload do worker IA, cue timeline, ZIP portable e instalador Inno Setup. Os três uploads foram concluídos.
-- Artefatos publicados (não expirados na consulta de 2026-12-07; expiração indicada pelo GitHub: 2027-03-07):
-- Lyravoxen-Principal-Windows-x64 — artifact ID 16033905113 — sha256:8e79944649bc772552b7dc698883c254ddd3dfd5ab4910e34b2ce87cbcb04704
-- Lyravoxen-Principal-Installer-Windows-x64 — artifact ID 16033735996 — sha256:2d41ef9dd0e0dffc9c87ee20f9d6a74f64ef99042da403451c04bd92b18091f0
-- Lyravoxen-Principal-Windows-x64-portable — artifact ID 16033453618 — sha256:49a323d9e5451b233fe41e72f9b8527e09d3caf0dbb8fc7676e111f2446cb2ea
-- Escopo visual mantido: somente o workspace IA embutido no layout atual; nenhuma janela Assistente IA separada. Principal conserva navegação à esquerda; Equipe conserva navegação à direita.
-- Histórico de correções que levou ao verde: (1) ponto e vírgula no retorno remoto `aiopen`; (2) alias `using Brush = System.Windows.Media.Brush;` para eliminar ambiguidade WPF/System.Drawing. Os testes de paridade impedem regressão para a janela antiga.
-- **Limite da validação:** CI e artefatos aprovados não equivalem a precisão acústica validada em gravações reais nem a aceite físico no Windows/Holyrics. Progresso oficial do motor permanece **92/100**. Os 6 pontos acústicos dependem de pelo menos três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; os 2 pontos finais dependem do teste físico com áudio real, pausa/retomada/seek, troca de faixa, projeção palavra a palavra e integração/contingência Holyrics.
-- Próxima etapa: obter os três conjuntos de áudio/letra/anotação, executar benchmark reprodutível e comparar WhisperX com candidatos em shadow mode (sem trocar o padrão de produção); em seguida fazer aceite físico no PC Windows/Holyrics. Não ativar turbo-lyrics ou qualquer modelo externo como padrão sem validação pt-BR, recursos e licenças.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR criado por este lote.
-
-
-## 2026-12-07 — lote de telemetria por fase WhisperX (CI #2571)
-- Branch: `feature/ai-sync-original-left`; HEAD de código do lote completo: `0f35e8b389e4b94b6ef70901a760f2f66c778e57`.
-- Alterações espelhadas nas duas variantes: `align.py` mede importação, carregamento de áudio, carregamento do modelo, alinhamento e pós-processamento; `worker_total_seconds` preserva o tempo total. `run_validation_batch.py` valida tempos finitos/não negativos e registra os tempos no resumo por execução. Campos ausentes permanecem null, nunca zero.
-- Testes determinísticos ampliados para arredondamento, preservação, ausência e rejeição de valores negativos/NaN/infinito/não numéricos. Os arquivos Python compartilhados possuem os mesmos blobs nas duas branches.
-- CI cloud: run 47790590095 (#2571) — ainda `pending`; run anterior 47790568902 (#2569), associado ao commit intermediário `24aeb3e6b0db774ded92273901355693f767fc53`, continua `in_progress` e o endpoint de steps ainda não expõe etapas. Não interpretar a espera/cancelamento de execuções intermediárias como falha do código. O run #2571 corresponde ao HEAD final com o conjunto completo de arquivos e testes; aguardar a fila e conferir todos os passos antes de aprovar.
-- Os commits de código/teste não alteram o layout: Principal continua com navegação à esquerda; Equipe continua com navegação à direita. Assistente IA permanece embutido no workspace novo, sem janela antiga separada.
-- O progresso ponderado permanece **92/100**. Instrumentação de desempenho e CI não comprovam precisão musical. Permanecem 6 pontos condicionados a três gravações cantadas pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas; e 2 pontos condicionados ao aceite físico Windows/Holyrics.
-- Próxima ação: concluir os runs finais, registrar os três artefatos e hashes por variante, depois executar o lote offline com três áudios reais e as duas repetições por faixa. Manter resultados/áudios/letras fora do Git.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-
-## Complemento de status — CI Principal #2571 (2026-12-07)
-- Run 47790590095 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47790590095 — HEAD de código `0f35e8b389e4b94b6ef70901a760f2f66c778e57`.
-- A execução intermediária #2569 / 47790568902, commit `24aeb3e6b0db774ded92273901355693f767fc53`, terminou `cancelled` ao liberar a fila; ela não é a execução terminal do conjunto completo.
-- Run #2571 está `in_progress`. No último acompanhamento, C# static checks, paridade IA, integridade de assets/worker, testes WhisperX evaluator/CTC (incluindo validação de tempos por fase), Cloudflare Worker e formulário público passaram; teste da página remota mobile está em execução. Job build ainda não começou.
-- Não existem artefatos do novo HEAD Principal confirmados ainda. Aguardar cloud-worker-tests e build, conferir publicação Windows x64, portable ZIP e instalador, IDs e SHA-256 antes de declarar sucesso.
-- Progresso permanece 92/100; não atribuir pontos por CI ou telemetria sintética. Gates acústico (6) e físico Windows/Holyrics (2) continuam pendentes.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-
-## Complemento de acompanhamento — Principal #2571, cloud concluído (2026-12-07)
-- Run 47790590095 / CI #2571: job `cloud-worker-tests` agora está `completed / success`; teste mobile remoto concluiu com sucesso. Todos os testes de nuvem, incluindo telemetria por fase WhisperX, passaram.
-- Job `build` está `in_progress`, ID 146535275540. Restore, setup Rust e cache Cargo concluíram com sucesso; no último acompanhamento, `Build native adblock engine` estava em execução. Ainda não declarar build/artefatos Principal aprovados.
-- Próximos passos: aguardar Build, verificação de assets/worker, cue timeline, portable ZIP, uploads Windows/portable, Inno Setup, installer e upload. Depois registrar os três IDs e SHA-256.
-- Run #2574 Equipe já concluiu success e publicou os três pacotes; não confundir o estado da Equipe com o da Principal.
-- Progresso do motor permanece 92/100; sem áudio pt-BR autorizado, letras exatas, anotações humanas independentes e aceite físico Windows/Holyrics não se atribuem os 8 pontos finais.
-
-
-## Complemento — Principal #2571: build e dois pacotes publicados (2026-12-07)
-- Run 47790590095; HEAD de código `0f35e8b389e4b94b6ef70901a760f2f66c778e57`; cloud-worker-tests concluído success.
-- No job build, Restore, setup Rust, Build native adblock engine, Build, verificação de assets/worker, bundling nativo, extensão uBlock Origin Lite, Test cue timeline, Package portable ZIP, upload Windows x64 e upload portable passaram.
-- Pacotes já publicados:
-  - Lyravoxen-Principal-Windows-x64 — ID 16046744876 — sha256:82a4280b03856a80d0285cc9938b03767c68fc57a8537bef9941434aaa5deaa4
-  - Lyravoxen-Principal-Windows-x64-portable — ID 16047308033 — sha256:b5e2bc9d8ec54805e9f85d0b478b2d54174e8ba650571f0d543090ebaa7bd70d
-- No último acompanhamento, Inno Setup já estava instalado e `Build Windows installer` estava em andamento; o upload do instalador ainda não estava confirmado. Não declarar o run completo até esse passo terminar.
-- Progresso oficial segue 92/100; CI e empacotamento não pontuam precisão acústica ou aceite físico.
-
-
-## Complemento final — CI #2571 Principal concluído (2026-12-07)
-- Run 47790590095 — https://github.com/jabesguitar/Lyravoxen/actions/runs/47790590095 — `cloud-worker-tests` e `build` completed/success. HEAD de código: `0f35e8b389e4b94b6ef70901a760f2f66c778e57`.
-- Todos os passos concluíram com sucesso: Restore, Build native adblock engine, Build, verificação de assets/worker, cue timeline, ZIP portable, upload Windows x64, upload portable, Inno Setup, build installer e upload installer.
-- Três artefatos publicados e não expirados:
-  - Lyravoxen-Principal-Windows-x64 — ID 16046744876 — sha256:82a4280b03856a80d0285cc9938b03767c68fc57a8537bef9941434aaa5deaa4
-  - Lyravoxen-Principal-Windows-x64-portable — ID 16047308033 — sha256:b5e2bc9d8ec54805e9f85d0b478b2d54174e8ba650571f0d543090ebaa7bd70d
-  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16047591124 — sha256:8c9f4c795700b6da28c7dc938f78e4df7c6a86efedbdfb86c7c2c297042152bc
-- A versão contém a telemetria por fase do worker WhisperX e passou pelos testes de nuvem correspondentes.
-- Em conjunto com Equipe CI #2574 / run 47790617774, ambas as variantes passaram por cloud-worker-tests e build, com três pacotes cada. Progresso oficial continua 92/100; a validação acústica real e o aceite físico ainda não foram executados.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-
-## Atualização 2026-12-07 — telemetria estatística WhisperX e CIs recentes
-- Os arquivos compartilhados `tools/whisperx-aligner/run_validation_batch.py`, `tests/whisperx_evaluator_tests.py` e `tools/whisperx-aligner/align.py` foram conferidos nas duas branches e possuem blobs idênticos. O runner agora agrega min/mediana/P95/máximo de cada fase globalmente e por gravação; campos null são contados como ausentes, nunca como zero. O resumo vazio não inventa gravações nem estatísticas.
-- Testes determinísticos cobrem distribuição global/por caso, P95, ausências e lote vazio.
-- Principal HEAD de código/testes: `36bb805d706fb0757bdba72d6d40cdbdddbd11f6`. CI #2577 / run 47837322878 terminou com `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47837322878.
-- Artefatos não expirados:
-  - Lyravoxen-Principal-Windows-x64 — ID 16066763097 — sha256:805eeddf2f4ddc0c335f68ec4bd08f7ec37f28d30f35ba226161cd3f19cb7185
-  - Lyravoxen-Principal-Windows-x64-portable — ID 16068925764 — sha256:c21e6dfec8c634de98d71812b2141d5e2e27b3576d8f52d74cf75333e8e43d1b
-  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16068630605 — sha256:38f58250cf2f648e416c879b2014215ac5b4007bad77409a504c69ef03798272
-- O CI #2577 Principal e #2578 Equipe já verificaram o código de telemetria e compilaram as duas variantes. A alteração mais recente do teste de lote vazio na Equipe está sob validação adicional no #2579.
-- Progresso do motor permanece **92/100**. Métricas de tempo, testes sintéticos e CI não provam precisão acústica em canto real. Permanecem os 6 pontos dependentes de três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas, e os 2 pontos de aceite físico Windows/Holyrics.
-- O setup de IA de canto já está integrado no aplicativo: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. A preparação inicial requer internet e espaço em disco; depois o modelo deve ser verificado offline. O teste acústico ainda depende dos arquivos reais autorizados.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-
-## Fechamento do lote de telemetria estatística — 2026-12-07
-- Os três arquivos comuns do worker/testes estão com blobs idênticos nas duas variantes: `align.py`, `run_validation_batch.py`, `whisperx_evaluator_tests.py`.
-- O resumo estatístico global e por caso calcula mínimo, mediana, P95 e máximo; ausências ficam null e são contadas explicitamente. O teste adicional de lote vazio confirma que não são inventados casos nem valores estatísticos.
-- A suíte de nuvem e o build validaram a telemetria por fase, agregação de distribuição, casos ausentes e lote vazio na Equipe #2579 e na Principal #2577; a Principal recebeu a mesma cobertura de teste no commit de espelhamento e está em novo CI #2580.
-- Motor IA permanece 92/100; CI, build e dados sintéticos não substituem a validação de canto real nem o aceite físico Windows/Holyrics.
-- O registro de decisões `docs/AI_ENGINE_DECISION_REGISTER.md` consolida decisões aprovadas, requisitos antigos do Windows, ideias experimentais, propostas não aprovadas e itens que não devem ser reintroduzidos sem autorização.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-### CI Principal #2577 — run 47837322878 — sucesso
-- HEAD validado: `36bb805d706fb0757bdba72d6d40cdbdddbd11f6`. Jobs cloud-worker-tests e build: success.
-- Lyravoxen-Principal-Windows-x64 — ID 16066763097 — sha256:805eeddf2f4ddc0c335f68ec4bd08f7ec37f28d30f35ba226161cd3f19cb7185
-- Lyravoxen-Principal-Windows-x64-portable — ID 16068925764 — sha256:c21e6dfec8c634de98d71812b2141d5e2e27b3576d8f52d74cf75333e8e43d1b
-- Lyravoxen-Principal-Installer-Windows-x64 — ID 16068630605 — sha256:38f58250cf2f648e416c879b2014215ac5b4007bad77409a504c69ef03798272
-
-### CI Equipe #2579 — run 47838503426 — sucesso
-- HEAD validado: `d13bac184779d1de3301e020a303ced18536fa65`. Jobs cloud-worker-tests e build: success.
-- Lyravoxen-Equipe-Windows-x64 — ID 16067979486 — sha256:56d9c2d990c1a1bdd8214466688bef06c49983a0dbf944dd7a5ba6e55173127a
-- Lyravoxen-Equipe-Windows-x64-portable — ID 16067198908 — sha256:1c85b006abd4990b36cadccf03f51dcabe403fc82a4108a21442e93638312a49
-- Lyravoxen-Equipe-Installer-Windows-x64 — ID 16068781282 — sha256:c291864a98da49cf8cdb40cfed7a868dac32ef63dc8e10355206e1e9e00dbb33
-
-### HEAD atual e CI adicional
-- Branch desta documentação: `feature/ai-sync-original-left`; HEAD de código/testes atual: `86952f5c4a9365e818032fb7919516a4946cecd0`.
-- A Principal espelhou o teste adicional de lote vazio para manter os arquivos de teste idênticos. CI #2580 / run 47839545917 está em andamento; não declarar concluído até a suíte e o build terminarem.
-
-
-## Resultado final da validação estatística e publicação — 2026-12-07
-- Branch: `feature/ai-sync-original-left`; HEAD de código/testes: `86952f5c4a9365e818032fb7919516a4946cecd0`.
-- CI #2580 / run 47839545917: `cloud-worker-tests=success` e `build=success`. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47839545917.
-- Os testes incluem validação de tempos por fase, agregação global e por gravação (min/mediana/P95/máximo), contabilização explícita de null e caso de batch vazio sem fabricar valores. Os três arquivos Python comuns (`align.py`, `run_validation_batch.py`, `whisperx_evaluator_tests.py`) possuem blobs idênticos nas duas branches.
-- Artefatos publicados e não expirados:
-  - Lyravoxen-Principal-Windows-x64 — ID 16067189002 — sha256:62e3c72b5b04b3ad9fbbc00a05e117ddb93d9f1fe4aab6c881a3f2f99e4150f9
-  - Lyravoxen-Principal-Windows-x64-portable — ID 16068437066 — sha256:9a23851d879bfe4c982a719401b571e29ea9fdc3d92c3f2f051720d749ca350e
-  - Lyravoxen-Principal-Installer-Windows-x64 — ID 16068702325 — sha256:5bbbae3cedcfd564a4422e65cb9cf16e561226e85c99ae8d48e2e8894bb6c664
-- Ambos os layouts passaram em cloud CI e build Windows após a cobertura adicional de estatísticas: Principal #2580 e Equipe #2579. Nenhum layout antigo foi reintroduzido; o Assistente IA continua integrado ao workspace atual.
-- O setup de preparação de canto permanece integrado no app: Assistente IA → Biblioteca offline → Preparar IA de canto automaticamente. Primeira preparação requer internet e espaço em disco; execução de validação posterior exige modelo offline verificado.
-- Progresso oficial do motor IA permanece **92/100**. Os 6 pontos acústicos continuam condicionados a três gravações pt-BR autorizadas, letras exatas e anotações humanas independentes/adjudicadas. Os 2 pontos finais dependem de aceite físico no Windows/Holyrics. CI/build não substituem esses testes.
-- Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
-
-
-## Retomada da auditoria — 2026-12-07 — A1/A2 + controle Windows
-
-Estado consultado pelo conector GitHub na branch `feature/ai-sync-original-left`. Nenhuma implementação funcional foi alterada nesta etapa.
-
-### Evidências atuais
-- Branches oficiais: `feature/ai-sync-original-left` (Principal) e `feature/ai-sync-equipe-right` (Equipe); preservar seus layouts sem cópia de XAML entre branches.
-- CIs anteriores do HEAD funcional consultado: Principal #2580 / run 47839545917 / SHA 86952f5c4a9365e818032fb7919516a4946cecd0 — sucesso; Equipe #2579 / run 47838503426 / SHA d13bac184779d1de3301e020a303ced18536fa65 — sucesso. Esses CIs são anteriores a esta retomada e não validam as próximas alterações.
-- `MainWindow.xaml.cs` tem uma rota que, quando `preparedLyricsPreview.SourceVideoId` difere do `videoId` atual e a disponibilidade é `Library`, seleciona a ficha com cues de outra gravação e chama `CreateEquivalentSavedPlaybackSnapshot`, tornando os cues ativos na reprodução atual. Esse atalho precisa ser bloqueado por padrão. Correspondências de outra gravação devem aparecer somente como candidatas `NeedsReview`; preservar fonte, cues e perfis validados.
-- `MainWindow.Requests.cs` nas duas variantes ainda cria janela com `ScrollViewer` externo e `StackPanel` interno. `RefreshRequestsWindow()` limpa e recria todos os filhos sem preservar offset nem foco. A rolagem estrutural existe, mas a estabilidade da posição após refresh não está implementada; comportamento visual físico ainda precisa ser testado.
-- O botão `Baixar offline`, associação do caminho/VideoId/formato/expiração, importação para a pasta Pedidos e preparação da próxima faixa continuam presentes. `PrepareRequestAsNext` evita casar uma cópia de outro vídeo só pelo título. Não alterar essas ações/dados durante correção de scroll.
-- A reprodução offline já aplica posição explícita/salva e usa o valor de `OfflineVolumeSlider`. O failover YouTube→offline captura `GetPlaybackSeconds()` e chama `PlayLocalAudio(... preserveProjection: true)`; ainda é necessário auditar a volta offline→YouTube e a sincronização do volume entre os dois players. Não declarar essa continuidade validada sem teste em PC.
-- O Assistente IA é uma aba embutida em `AiWorkspaceHost`, com pesquisa offline e online; a regra é manter esse workspace. Não restaurar janela/layout antigo.
-- `WhisperDiagnostics.CreateFactory` chama `WhisperFactory.FromPath` (Whisper.NET nativo) e o diagnóstico só reporta AVX, ausência de verificação explícita AVX2/ISA e CRT. Isso é distinto do worker Python WhisperX. Próxima auditoria deve mapear pacotes nativos publicados, ISA e fallback CPU compatível sem AVX2 antes de mudar runtime.
-- A preparação atual `AiPreparationCoordinator` faz descoberta/cache/perfis por VideoId e não é forced aligner. WhisperX alignment recebe referência textual; ASR cantado precisa continuar etapa separada.
-
-### Plano A1/A2 e lotes seguintes
-1. Bloquear herança automática de cues quando `SourceVideoId != videoId`; guardar candidato separado para revisão; preservar exact-ID e cues manuais.
-2. Confirmar restauração por VideoId exato da timeline arquivada e uma fonte única de timeline consumida por Ao Vivo, Pedidos e Próxima Música.
-3. Corrigir rolagem/foco de Pedidos sem tocar nas rotinas de download/offline/recebimento; adicionar teste de regressão e espelhar a correção nas duas variantes.
-4. Auditar transições online/offline nos dois sentidos, persistência de posição/volume, pause/resume/seek e projeção Holyrics; manter o player atual sem interrupção ao preparar a próxima.
-5. Diagnosticar Whisper.NET CPU/ISA e WhisperX Python em separado; avaliar fallback sem AVX2; manter turbo-lyrics/turbo-roformer em shadow mode.
-6. Incluir controle Windows/controle remoto do aplicativo no escopo dos testes de regressão, sem misturar o APK/DeX.
-
-### Métricas e limitações
-- Progresso funcional oficial permanece 92/100. Nenhum ponto novo é concedido nesta atualização documental; os 6 pontos acústicos exigem validação real em três gravações pt-BR autorizadas com anotação independente/adjudicação, e os 2 restantes exigem teste físico Windows/Holyrics.
-- Nenhuma build/CI foi iniciada nesta conversa até este registro. Nenhuma sincronização, scroll, failover, controle remoto ou execução física foi declarada aprovada.
-- Regras preservadas: `main` não tocada; sem merge; sem Android/APK/DeX/ArteMica/quizzes; layouts Principal/Equipe separados; não liberar instalador como solução concluída até teste físico.
-
-### Próximo passo exato
-Continuar A1/A2 no código existente, primeiro removendo aplicação automática da timeline de VideoId diferente e cobrindo-a por teste automatizado; depois tratar scroll Pedidos e auditoria do failover/volume. Antes de qualquer alteração funcional, confirmar os HEADs e atualizar este registro novamente.
-
-
-## Atualização de implementação A1/A2 e Pedidos — 2026-12-07
-
-- Principal: proteção de identidade implementada em `MainWindow.xaml.cs` no commit inicial `4289336195ca875d797dfa7f162448105cceb20c`; teste de identidade em `tests/Lyravoxen.TimelineTests/Program.cs` no commit `baa6f9fa7b66e0907a5ff8235c2d66b97edd08b1`; estabilização do viewport e foco de Pedidos em `MainWindow.Requests.cs` no commit atual após portagem `90b3af0fe6e89f46f8504947c15905d71403fcac`.
-- Equipe: proteção de identidade `e04f025df2301473641a103a5c24bd4db85a1df7`; teste `01db8a4c65a643e691163ab74652822391a8426a`; viewport/foco Pedidos atual `13ac09a01598b544c70623de3d1687fde6bd37ad`.
-- A aplicação automática de timeline oriunda de outro `SourceVideoId` foi removida; a origem fica registrada como candidata, a timeline não é copiada para a reprodução ativa e a ficha original permanece intacta. A candidata ainda precisa de fluxo visual de revisão/aprovação apropriado; não considerar A1/A2 concluído.
-- Pedidos agora mantém `ScrollViewer` de referência e captura offset/foco antes de reconstruir o conteúdo em prioridade Background. A função de encontrar/restaurar controle tenta localizar a ação de preparar a faixa pelo `RequestId`. Botão Baixar offline, pasta/arquivo, associação de VideoId, data de expiração e PrepareNext continuam presentes no código.
-- Testes do código atual: Principal run #2587 / 47867010179 em execução; Equipe run #2588 / 47867022552 pendente. Não afirmar compilação/testes verdes antes do resultado terminal. Runs anteriores #2581/#2583 foram cancelados devido a pushes sequenciais; não contam como validação.
-- Não houve execução de interface no PC, gravação cantada real, confirmação física de scroll, teste online/offline ida e volta com volume/posição, nem teste Holyrics nesta etapa. Não declarar nenhuma dessas aprovações.
-- Progresso ponderado permanece 92/100. Nenhum ponto acrescido: falta validar automatizada/CI, 6 pts de evidência acústica real independente e 2 pts de aceite físico.
-- Whisper.NET ainda chama `WhisperFactory.FromPath`; diagnóstico mostra AVX e existência da DLL mas não diagnostica ISA exigida, AVX2 nem biblioteca alternativa. WhisperX Python segue separado; não alterar ainda os binários sem mapear pacote nativo/CI.
-- Próximos lotes: finalizar CI A1/scroll; adicionar apresentação visual NeedsReview sem ativação automática; consolidar cue timeline compartilhada exata por VideoId nas três abas; mapear persistência da posição e volume em cada transição Youtube↔offline; mapear e corrigir Whisper.NET CPU sem AVX2 com testes; confirmar Pesquisa IA embutida; auditar controle remoto/controle do aplicativo Windows; executar a suíte completa e builds em ambas as variantes.
-
-
-
-## Continuidade — auditoria A1/A2, Pedidos, failover e controle Windows — 2026-12-07
-
-### Estado exato desta rodada
-- Variante: **Principal**.
-- Branch: `feature/ai-sync-original-left`.
-- HEAD consultado no GitHub: `292526fe89747c0f35dcddcb2de677842f10b4b4`.
-- CI associado ao HEAD: #2604 / 47869145023. Última consulta nesta gravação: `in_progress`; não declarar workflow completo nem build Windows verde até resultado terminal.
-- Progresso ponderado oficial permanece **92/100**. Nenhum ponto adicional foi atribuído: CI e commits não substituem os critérios de aceitação acústica (6 pts) ou a validação física Windows/Holyrics (2 pts).
-
-### Implementações desta rodada
-1. **Identidade A1 — proteção de gravações diferentes.** A busca por metadados continua capaz de localizar uma possível ficha salva, mas deixa de converter automaticamente essa ficha em `LyricsAvailability.Library` quando o `SourceVideoId` é diferente do `VideoId` que está sendo tocado. Não copia cues/timeline de outra gravação para a reprodução. A ficha de origem permanece preservada; a correspondência por ID exato continua elegível para recuperação. A candidata está identificada no log e exige fluxo explícito de revisão; a apresentação/aprovação visual ainda precisa ser concluída.
-2. **Pedidos — viewport e foco.** A janela mantém referência ao `ScrollViewer`, captura offset e ação em foco, reconstrói após o refresh, espera o layout (`DispatcherPriority.Loaded`) e restaura posição/foco. Eventos de atualização ocorridos durante o refresh são coalescidos e processados em seguida. Os handlers de baixar offline, importar arquivo, preparar próxima faixa, remover pedido, links, bloqueio e configurações foram preservados.
-3. **Offline/online — posição e volume.** O caminho de posição já existente permanece nas duas direções. A Principal recebeu a integração de volume que já existia parcialmente na Equipe: leitura de volume enviado pelo player YouTube, compartilhamento com slider/player local, inicialização do player que retoma online com o volume atual e restauração de volume na confirmação de retorno. Isso é uma implementação no código; não é evidência de teste físico com queda/restauração real de rede.
-4. **Controle Windows/Liravox remoto.** O controle remoto já aceita `seek`, volume e mute durante reprodução offline; o seek atualiza `LocalAudioPlayer.Position` e persiste a posição, e volume/mute atualizam slider e estado compartilhado. O caminho remoto YouTube permanece existente.
-5. **Workspace IA.** Mantido dentro do layout atual em `AiWorkspaceHost`; pesquisa offline e pesquisa externa continuam separadas. Nenhuma janela ou layout antigo foi reintroduzido.
-6. **Whisper.** O projeto já referencia `Whisper.net.Runtime.NoAvx` 1.9.1 junto de `Whisper.net` 1.9.1. Diagnóstico de ISA/runtime e verificação de DLL nativa publicada ainda pendentes. Whisper.NET nativo e WhisperX Python continuam motores distintos; ASR musical e forced alignment ainda devem ser tratados como etapas separadas.
-
-### Verificações CI já observadas
-- Em execuções anteriores, ambos os workflows passaram por continuidade, teste offline, Help, C# lint, paridade IA, integridade de assets, diagnóstico WhisperX e Worker; execuções foram canceladas antes dos passos Playwright devido a pushes subsequentes.
-- Equipe #2606 falhou por expectativa estática de volume no arquivo errado; a asserção foi corrigida e o HEAD atual está em #2607.
-- Principal #2604 passou por continuidade, offline, Help, C# lint, IA parity, asset integrity, WhisperX diagnostics e Worker; estava em instalação Playwright na última consulta.
-- Equipe #2607 estava na fase de teste offline ao ser consultada. Aguardar os resultados finais antes de qualquer declaração.
-- O build Windows só inicia depois de toda a suíte Linux verde. CI Windows não substitui execução no PC real.
-
-### Pendências obrigatórias / próximo lote
-1. Finalizar os CIs atuais #2604 e #2607; corrigir qualquer falha somente depois de ler o log e evitar pushes sequenciais que cancelem workflow.
-2. Concluir a visualização/revisão da candidata de sincronização de gravação diferente, mantendo bloqueio de aplicação automática.
-3. Confirmar restauração por `VideoId` exato e a timeline compartilhada única no Ao Vivo, Pedidos e Próxima Música.
-4. Auditar e executar em PC os cenários offline: download de Pedidos, queda de internet, mesmo segundo e volume, retomada de YouTube, seek, pause/resume, troca de faixa e não interrupção da música atual durante preparação.
-5. Testar scroll/foco da janela Pedidos durante chegada/remoção de pedidos, com várias linhas e atualização contínua, sem alterar a função Baixar offline.
-6. Testar controle Liravox remoto enquanto toca YouTube e arquivo offline; validar volume, mute, seek e persistência.
-7. Fechar diagnóstico Whisper.NET: CPU com AVX sem AVX2; confirmar DLLs nativas empacotadas e seleção Runtime.NoAvx em publish Windows; manter WhisperX Python separado.
-8. Auditar ASR cantado, forced alignment, perfis NeedsReview/Validated, turbo-lyrics e turbo-roformer em shadow mode; não validar perfis automaticamente.
-9. Executar mesma faixa no Ao Vivo/Pedidos/Próxima Música e verificar projeção Holyrics.
-10. Não liberar instalador como solução concluída até validação física no PC.
-
-### Limites de declaração
-- Sem evidência de execução física, não afirmar que scroll, failover real, volume ou Holyrics foram aprovados.
-- Sem run terminal, não afirmar CI completo.
-- Sem três gravações cantadas com anotação independente, manter os 6 pontos acústicos em aberto.
-- Sem teste físico Windows/Holyrics, manter os 2 pontos finais em aberto.
-- Não tocar `main`, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes.
-
-### Comando exato de retomada
-Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recomeçar**. Primeiro consultar os resultados dos CIs #2604 (Principal) e #2607 (Equipe) e o conteúdo de AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e os documentos AI. Corrigir apenas falhas comprovadas, sem pushes em sequência que cancelem os workflows. Prosseguir com o fluxo visual NeedsReview para correspondências entre VideoIds diferentes, timeline única exata por VideoId nas três áreas, auditoria Whisper.NET Runtime.NoAvx vs WhisperX Python, ASR separado de forced alignment, shadow mode turbo-lyrics/turbo-roformer, Pedidos scroll/offline, failover posição+volume e controle remoto Liravox. Espelhar correções nas branches Principal e Equipe mantendo layouts separados. Atualizar documentação antes/depois. Não tocar main, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes. Manter 92/100 até critérios ponderados validados e não liberar instalador antes do teste físico PC/Holyrics.
-
-
-## 2026-12-07 — Pré-registro Lote CI Windows: correção de compilação #2604/#2607
-- Pedido: continuar AI Music Sync sem reiniciar; preservar Principal e Equipe, não tocar main/merge e corrigir somente falhas demonstradas pelos logs.
-- Diagnóstico comprovado nos runs 47869145023 (Principal) e 47869768944 (Equipe): ambos passaram cloud-worker-tests e falharam no job build com CS0103 em MainWindow.Requests.cs (Keyboard não existe no contexto) e CS1061 em MainWindow.xaml.cs (LibraryVideo não declara SyncReviewMessage). O build Rust adblock passou nas duas execuções.
-- Escopo mínimo planejado: qualificar Keyboard com System.Windows.Input; adicionar SyncReviewMessage transitória e não persistida em LibraryVideo para satisfazer o fluxo NeedsReview já existente; não tocar XAML/layout, sincronização/cues, perfis Validated, player, pedidos offline, Whisper ou Android.
-- Arquivos planejados: src/Lyravoxen.Desktop/MainWindow.Requests.cs; src/Lyravoxen.Desktop/Models/LibraryFolder.cs; aplicar seletivamente nas duas branches. Testes: build Windows e suíte já configurada em cada CI; somente declarar resultados após logs terminais.
-- Situação antes da implementação: pré-registro documental; nenhum código alterado, nenhum teste novo executado, nenhuma porcentagem alterada. Progresso oficial permanece 92/100.
-
-
-## 2026-12-07 — Pré-registro estabilização teste remoto CI #2609
-- Run `47871135864` no HEAD corretivo Principal: etapas cloud-worker até mobile test passaram; `tests/js/phone.test.mjs` falhou em 454 ao clicar `#t-live` porque o botão ficou invisível após o fluxo de abertura da aba IA. O log prova timeout de visibilidade, não falha de compilação C#.
-- A mesma etapa no CI Equipe `47871157403` passou; o teste remoto das branches diverge. O teste Principal altera o PIN durante cenários anteriores e não reafirma estado autenticado imediatamente antes do caso de troca de PIN após abrir IA. Correção planejada restrita ao harness de teste: reafirmar `pin='1234'`, localStorage e `show()` antes da navegação para Ao Vivo, então alterar servidor para `7777` e validar que a resposta 401 volta a pedir PIN.
-- Nenhum código de produto ou layout será alterado por este lote. A compilação Principal ficou skipped porque cloud-worker-tests falhou; Equipe concluiu cloud-worker-tests success e está em build Windows.
-- Sem percentual adicional: não é item funcional ponderado concluído.
-
-## Pré-registro Lote A1 — NeedsReview por identidade de gravação (2026-12-07)
-- Auditoria confirmou que `LyricsPreviewService.FromLibrary` preserva `SourceVideoId` da ficha original; `LoadVideoAsync` já evita copiar cues quando a origem difere do VideoId de destino. A mensagem `SyncReviewMessage` é preenchida, mas não é apresentada visualmente.
-- Falhas de fluxo identificadas: `NextLyricsWarning` não sinaliza `SourceVideoId` divergente; `BuildLiveJson` considera qualquer preview Library com cues como `autoSync=true`; o JSON dos pedidos também pode marcar cache Library equivalente como sincronizado; o fluxo de pedidos prepara uma candidata de outra gravação e a UI anuncia sincronização pronta.
-- Correção planejada: helper de identidade exata/foreign timeline; NeedsReview visível no Ao Vivo/Próxima Música/controle remoto; `autoSync` somente quando `SourceVideoId == VideoId`; manter a candidata identificada sem aplicar seus cues; preservar fichas originais e perfis Validated. Incluir teste automatizado da correspondência exata versus candidata de outro VideoId.
-- Escopo: apenas fluxo de identidade e apresentação. Não alterar layouts Principal/Equipe, player, motor ASR, assets ou áreas não relacionadas.
-- Nenhum código deste lote alterado ainda; progresso ponderado permanece 92/100.
-
-
-## 2026-12-07 — Resultado CI Principal #2612 após correção mínima
-- Run `47871921676`, commit de código `d9fbf97744c169c65a04a60c5024d982e7faa298`: cloud-worker-tests SUCCESS e build SUCCESS.
-- A estabilização restrita de `tests/js/phone.test.mjs` removeu a falha de visibilidade após abrir IA; teste mobile remote passou.
-- Etapas comprovadas: C# static checks, paridade de layout IA, asset integrity, WhisperX evaluator diagnostics, Cloudflare Worker, formulário de pedidos, mobile remote, dotnet publish Windows x64, verificação de assets publicados, teste CueTimeline, portable ZIP, Windows build e instalador: SUCCESS.
-- Artifacts: `Lyravoxen-Principal-Windows-x64` (ID 16083607941), `Lyravoxen-Principal-Windows-x64-portable` (ID 16082789933), `Lyravoxen-Principal-Installer-Windows-x64` (ID 16081954800). ZIP do instalador inspecionado e contém `Lyravoxen-Setup-Windows-x64.exe` (62.439.718 bytes).
-- Não houve teste físico Windows/Holyrics/projeção. Artefatos são candidatos para teste local, não liberação final. Progresso oficial permanece 92/100.
-
-
-### A1 — ampliação confirmada após auditoria (2026-12-07)
-- Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
-- A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
-- Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
-
-
-### A1 — resultado da primeira validação e correção (2026-12-07)
-- Commit A1: \`5f75ac18345e03b5d41b9ec3152bbd4feb2b9f62\`. CI Principal #2613 (run 47874261798) falhou em \`tests/csharp_lint.py\`; a compilação foi ignorada, portanto não há aprovação de build deste HEAD.
-- As verificações estáticas ainda procuram expressões da implementação anterior. A correção deve validar a arquitetura atual por \`HasExactSourceIdentityForVideo\`, \`IsExactSavedTimelineForVideo\`, \`RequiresSyncReviewForVideo\`, \`BuildSyncReviewMessage\` e \`autoSync = exactSourceTimeline\`.
-- A auditoria também identificou que \`SyncReviewMessage\` é preenchida no carregamento, mas ainda não aparece no status visual do editor/Ao Vivo. Exibir a mensagem na linha de status já existente, sem alterar layout.
-- Quando \`exactSourceTimeline\` for verdadeiro, o controle remoto deve ocultar Confirmar letra (\`canConfirm=false\)); não pedir confirmação novamente para sincronização de identidade exata.
-- Atualizar a Ajuda para explicar que fichas e resultados sem VideoId de origem exato permanecem NeedsReview, sem aplicação automática. Acrescentar teste da apresentação NeedsReview no controle remoto.
-- Equipe recebeu o mesmo commit A1: \`503673574af0c3f2b7f8dff61cc5dd41255206db\`. CI Equipe #2614 (run 47874661183) também falhou somente em \`tests/csharp_lint.py\`; build ignorado.
-- Próxima ação: corrigir os checks estáticos e os pontos de apresentação acima nas duas branches, sem alterar player, ASR, layouts ou perfis Validated.
-- Progresso oficial permanece **92/100**. Nenhum ponto é creditado por commit sem validação ponderada.
-
-
-## Pré-registro — regressão Pedidos e estabilização A1 (2026-12-07)
-- Pedido do usuário: preservar todas as funcionalidades Windows que já funcionavam antes da IA; IA deve ser camada adicional. A sincronização musical é o único fluxo a redesenhar tecnicamente; manter player, projeção, pedidos, offline, navegação, controle remoto, Holyrics e layouts aprovados.
-- Escopo deste lote: corrigir a duplicidade de inicialização \`CueCount\` no fixture \`catalogCandidate\`/ \`exactCatalogCandidate\` da Equipe; estabilizar o teste Playwright do controle remoto com navegação pelos tabs reais; corrigir a janela Pedidos para manter rolagem/foco durante atualização assíncrona e reduzir discretamente suas dimensões sem reduzir fonte ou remover funções.
-- Arquivos previstos: \`tests/Lyravoxen.TimelineTests/Program.cs\`, \`tests/js/phone.test.mjs\`, \`src/Lyravoxen.Desktop/MainWindow.Requests.cs\`, Ajuda e os três documentos de continuidade. Aplicar funcionalidade nas branches Principal e Equipe sem copiar XAML nem alterar geometria global.
-- Diagnóstico CI Equipe #2624 / run 47876625498: cloud-worker-tests SUCCESS; build falhou por CS1912 em Program.cs linhas 308 e 329: inicialização duplicada de \`CueCount\`. A propriedade já estava preenchida nos fixtures; remover apenas as duas inicializações duplicadas introduzidas.
-- Principal #2626 / run 47877242996 contém apenas job cloud-worker-tests no momento da leitura; aguardando resultado e confirmar se build Windows foi disparado pelo workflow de produto.
-- Nenhum progresso funcional ponderado será creditado por ajustes de teste/UI até validação dos critérios. Oficial permanece 92/100.
-
-
-## Fechamento A1 — identidade musical e recuperação dos CIs (2026-12-07)
-
-### Estado validado
-- Branch Principal: `feature/ai-sync-original-left`.
-- HEAD funcional validado: `581966e8688f1c30808b7a48a6586d570bd16786`.
-- CI Principal #2629 / run `47878433491`: concluído SUCCESS.
-- CI Equipe #2630 / run `47878459015`: concluído SUCCESS; HEAD funcional Equipe `ff74ad9bd45267dea7b9cec069e1cddf4169e449`.
-- Ambos passaram cloud-worker-tests, build Windows, verificação de assets publicados, Test cue timeline, portable ZIP e installer Inno Setup. Os artefatos foram publicados no Actions; isso não substitui teste físico.
-
-### Falhas diagnosticadas e correções comprovadas
-- CIs iniciais Principal #2604 / run `47869145023` e Equipe #2607 / run `47869768944` falharam na compilação:
-  - `Keyboard` não resolvido em `MainWindow.Requests.cs`: adicionado `using System.Windows.Input;` nas duas branches.
-  - `LibraryVideo.SyncReviewMessage` ausente nos HEADs daqueles runs: o modelo atual contém a propriedade transitória com `[System.Text.Json.Serialization.JsonIgnore]`, sem persistir a mensagem no arquivo da biblioteca.
-- #2613/#2614: o lint ainda exigia o comportamento antigo de equivalência entre gravações; atualizado para exigir identidade exata e NeedsReview.
-- #2615/#2616: a verificação de paridade esperava a assinatura antiga de `IsSafeAutomaticMatch`; atualizada para a assinatura com VideoId.
-- #2622: o teste remoto Principal chamava `liveTab` sem declarar o helper; helper restaurado.
-- #2624: fixture de timeline tinha inicialização duplicada de `CueCount`; duplicações removidas.
-- Runs intermediários substituídos por commits posteriores não contam como validação final.
-
-### A1 — implementado e validado automaticamente
-- Aplicação automática exige origem com `SourceVideoId` exatamente igual ao VideoId de destino e os demais gates de qualidade.
-- Candidatos `Synced` de catálogo sem identidade exata, ou fichas `Library` de outra gravação, ficam em `NeedsReview`.
-- `AiPreparationCoordinator`: previews locais exatos recebem `SourceVideoId = video.VideoId`; cache e resultado final usam `RequiresSyncReviewForVideo` para classificar corretamente NeedsReview.
-- Ao Vivo, Próxima Música e Pedidos não declaram sincronização pronta sem cues e identidade exata.
-- Confirmação manual em Próxima Música/Pedidos cria ficha independente para o VideoId de destino; cues são copiados somente após confirmação; texto completo tem fallback derivado dos cues.
-- Fichas originais e perfis `Validated` permanecem preservados.
-- `SyncReviewMessage` é transitório e não altera o formato persistido da biblioteca.
-- Testes de timeline cobrem identidade exata versus divergente e os gates de aplicação automática; teste móvel cobre o fluxo NeedsReview.
-
-### Artefatos Actions (não equivalem a aceite físico)
-- Principal: Windows x64 `16086252264`; portable `16086118512`; installer `16085818084`.
-- Equipe: Windows x64 `16085193620`; portable `16084998993`; installer `16084854911`.
-- Runs: https://github.com/jabesguitar/Lyravoxen/actions/runs/47878433491 e https://github.com/jabesguitar/Lyravoxen/actions/runs/47878459015.
-
-### Pontuação e limites
-- Progresso ponderado permanece **92/100**. A correção A1 fecha uma regressão de identidade e melhora a cobertura; não credita pontos adicionais fora dos itens ponderados.
-- Permanecem 6 pontos de validação acústica com gravações pt-BR autorizadas e anotação humana independente, e 2 pontos de aceite físico Windows/Holyrics.
-- Nenhum instalador é declarado concluído para uso real até teste físico no PC. Não houve teste físico nesta etapa.
-
-### Próxima etapa
-- B1: confirmar DLL Whisper.NET publicada e carregada, registrar RuntimeOptions.LoadedLibrary e capacidades AVX/AVX2/FMA/F16C.
-- Achado de compatibilidade: documentação Whisper.NET 1.9.1 lista Windows 11/Server 2022; 1.8.1 documenta runtime com Visual C++ 2019 e expõe RuntimeOptions.LoadedLibrary. Avaliar 1.8.1 com runtime CPU e NoAvx; ainda não aplicado.
-- Depois: A2 timeline compartilhada; B2 separação ASR/forced alignment e shadow mode; C1/C2 Pedidos/offline/controle remoto; D1/D2 Assistente IA; E1 aceite físico.
-
-
-## Pré-registro B1 — auditoria de runtime Whisper.NET (2026-12-07 14:36 -03:00)
-
-- Pedido do usuário: avançar em lotes sem recomeçar; preservar integralmente as funcionalidades anteriores à IA e manter a IA como camada adicional. A aba Pedidos não pode perder rolagem, atualização, foco, download offline ou preparação de música.
-- Estado de entrada: A1 já validado automaticamente em Principal #2629 / run 47878433491 / HEAD 581966e8688f1c30808b7a48a6586d570bd16786 e Equipe #2630 / run 47878459015 / HEAD ff74ad9bd45267dea7b9cec069e1cddf4169e449. Os dois jobs de cada run terminaram SUCCESS e os artefatos Windows foram publicados. Testes físicos continuam pendentes.
-- Pedido/decisão aprovada: prosseguir com B1 para verificar compatibilidade Windows 10/11 do Whisper.NET, runtime nativo efetivamente publicado/carregado, RuntimeOptions.LoadedLibrary, capacidades AVX/AVX2/FMA/F16C e smoke test do runtime CPU/NoAvx. Avaliar Whisper.NET 1.8.1 contra 1.9.1; não alterar versão/dependências sem evidência e sem CI das duas variantes.
-- Escopo planejado: inspeção dos serviços de ASR, projeto Desktop, referências NuGet, publish e testes; eventual alteração mínima de diagnóstico/seleção de runtime somente após confirmação do contrato real da versão do pacote. Whisper.NET nativo permanece ASR; WhisperX Python permanece forced alignment separado. turbo-lyrics/turbo-roformer seguem shadow mode.
-- Arquivos candidatos, ainda não autorizados a mudar sem confirmação técnica: src/Lyravoxen.Desktop/*.cs relacionado ao Whisper, src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj, testes diretamente relacionados e documentação B1. Preservar os dois XAMLs e todo layout aprovado.
-- Não tocar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Espelhar qualquer mudança funcional aplicável nas duas branches, mantendo geometrias Principal esquerda e Equipe direita.
-- Progresso ponderado permanece 92/100. Pesquisa, logging ou smoke test isolado não recebem pontos acústicos sem as três gravações pt-BR autorizadas e anotação humana independente.
-- Próxima ação: mapear os arquivos reais e a API da versão usada, confirmar requisitos de SO/runtime e verificar DLLs no publish; depois decidir se existe correção mínima justificável. Não declarar teste físico Windows/Holyrics concluído.
-
-
-## Pré-registro A2 — auditoria da timeline única entre Ao Vivo, Pedidos e Próxima Música (2026-12-07)
-
-- Objetivo: provar por rastreamento de código e testes que as três entradas de reprodução convergem para a mesma timeline em memória, vinculada ao VideoId exato; nenhuma área pode aplicar cues de outra gravação sem NeedsReview/validação.
-- Escopo: auditar LoadVideoAsync, preparação de Pedidos, preparação de Próxima Música, AiPreparationCoordinator, armazenamento permanente e projeção/timer; adicionar testes de regressão apenas se faltar cobertura demonstrável.
-- Preservar player, layouts, XAMLs, comandos remotos, biblioteca offline, Holyrics e todos os comportamentos existentes. Não duplicar nem reconstruir o motor de timeline.
-- Critério: demonstrar que o VideoId exato usa os cues da ficha exata; origem diferente fica candidata NeedsReview; confirmação manual salva ficha independente; após carregar a faixa, Ao Vivo/Próxima/Pedidos consomem a mesma lista ativa de cues, sem timeline paralela ou reset indevido.
-- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado continua 92/100 até validação acústica e física.
-
-
-## B1 — instrumentação do runtime Whisper em validação (2026-12-07)
-
-- Implementado nas duas variantes: o diagnóstico existente agora informa RuntimeOptions.LoadedLibrary, versão gerenciada Whisper.net, Windows/arquitetura e AVX/AVX2/FMA/F16C; lista DLLs whisper.dll presentes no pacote. A tela Diagnóstico existente exibe os dados e a inicialização real de LiveAudioTranscriptionService registra o relatório em AppLog.
-- O verificador asset_integrity agora exige os campos de diagnóstico e, durante publish, confirma que ao menos uma whisper.dll nativa foi empacotada. Isso verifica presença, não comprova sozinho o caminho da DLL carregada nem o funcionamento em hardware real.
-- Commits Principal: de30132590a07ddfcde08d09a9cac64251bd688d (WhisperDiagnostics), 4efe599ab3b0d2b3e2d8c2064880c5c73248b96e (LiveAudioTranscriptionService), 774c3071bca196ef1725039d857a33ea1fa25a47 (MainWindow.Diagnostics), ed1c5bffc3f579a2f2b0df87d402cb27a0419c90 (asset_integrity).
-- Commits Equipe: 571d7ddffa271415b500c781bff8ee2962a20ba9 (WhisperDiagnostics), a441a67a48c68be8e1d2c355969382dede477b31 (LiveAudioTranscriptionService), e18a13a943522d91d97dcd58d81788687671fbb6 (MainWindow.Diagnostics), 47d5d9fada1760a46dd1b64d056fc8f341c2418c (asset_integrity).
-- CI Principal run 47881326865: cloud-worker-tests SUCCESS; build Windows ainda em andamento no passo Build native adblock engine. CI Equipe run 47881367327: todos os passos de cloud-worker-tests observados concluídos, mas estado terminal ainda não confirmado; build ainda não iniciado.
-- Não foi alterada ainda a versão NuGet. Evidência externa: 1.9.1 declara Windows 11/Server 2022 como requisito tanto para CPU como NoAvx; 1.8.1 documenta Windows x86/x64 e Visual C++ 2019 sem aquele requisito mínimo explícito. Avaliar downgrade 1.8.1 + runtime CPU e NoAvx como candidato; ainda não aplicado nem validado.
-- Progresso funcional permanece 92/100. Sem teste de áudio cantado real ou validação física, não creditar pontos acústicos/físicos.
-
-
-## Pré-registro D1 — Ajuda e navegação geral do Assistente IA (2026-12-07)
-
-- Pedido do usuário: o Assistente IA deve servir tanto para pesquisa/navegação geral quanto para pesquisa musical e preparação de letras/sincronização; atualizar a Ajuda e manter o controle remoto coerente.
-- Auditoria do HEAD: MainWindow.AiQuickPanel.cs já tem biblioteca offline, seletor Offline/Híbrido/Online e WebView2 embutido, mas a busca online sempre acrescenta “música letra” ao termo e não há barra de endereço nem comandos voltar/avançar/atualizar. MainWindow.Help.cs não mapeia AiWorkspaceTab; a Ajuda dessa aba cai incorretamente em LiveHelp.
-- Escopo mínimo planejado: oferecer dois escopos de busca (musical, preservando o comportamento atual por padrão; geral, sem sufixo musical), barra de endereço HTTP/HTTPS e controles de navegação dentro do WebView2 já existente; mapear AiWorkspaceTab para página AiHelp que documenta somente funções reais. Preservar o layout das outras abas e não substituir WebView2 nem criar dependência paga.
-- Controle remoto: a aba IA atual envia aiopen e abre o assistente no desktop; não afirmar que o navegador completo é controlável pelo telefone. Documentar essa limitação e não alterar comandos remotos nesta etapa.
-- Testes planejados: Help coverage, C# static, Playwright remoto sem regressões, build Windows e verificação de navegação/URL em testes apropriados. A validação física do WebView2 permanece necessária.
-- Proposta técnica, ainda sujeita a revisão após inspeção: pesquisa musical como padrão para não quebrar o comportamento existente; modo geral explícito para pesquisas sem sufixo; navegação direta por URL válida. Nenhuma outra alteração visual será feita.
-- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado permanece 92/100 até critérios funcionais/acústicos e físicos.
-
-
-## Pré-registro A3 — importação em lote e corrida de atualização da janela Pedidos (2026-12-07)
-
-- Pedido do usuário: corrigir travamento/rolagem da aba Pedidos; auditar atualização automática, chegada simultânea, preservação de foco, preparação IA, botões e download offline; manter fontes e registros recebidos.
-- Achado confirmado no código: CloudTickAsync percorre cada mensagem e chama ImportMessageText; cada chamada faz Save, UpdateRequestsButton, RefreshRequestsWindow e PrecheckRequestLyrics. Em um lote com várias mensagens isso repete reconstrução e pré-verificação sobre a fila inteira, podendo gerar trabalho O(n²).
-- Achado de corrida: callback DispatcherPriority.Loaded captura o ScrollViewer antigo e pode executar após fechamento/reabertura da janela, tentando localizar foco em _requestsPanel nulo ou pertencente a outra janela.
-- Correção mínima planejada: permitir importação diferida sem efeitos de UI; no CloudTickAsync acumular os novos pedidos e, ao fim do lote, salvar/atualizar/refresh/precheck uma única vez; preservar importação de clipboard e POST individual com comportamento atual. No callback, confirmar identidade da janela/painel/scroll antes de restaurar offset/foco e limpar flags ao fechar.
-- Testes planejados: C# static checks para batching, uma única chamada de precheck/refresh por lote e guard de janela; build Windows e testes do Worker/formulário/controle remoto. Teste físico de várias chegadas simultâneas e rolagem permanece pendente.
-- Não reduzir fontes, não remover informações/ações, não alterar APIs do Worker, JSON, PIN, IP blocking, download offline ou fluxo de preparação de letra. Preservar janela 860×680 e geometrias dos dois layouts.
-- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado permanece 92/100 até validação física/acústica.
-
-
-## Pré-registro B1b — compatibilidade Windows 10/CPU antigo do Whisper.NET (2026-12-07)
-
-- Evidência: a documentação NuGet do Whisper.NET 1.9.1 exige Windows 11/Windows Server 2022 e Visual C++ Redistributable 2022 tanto para runtime CPU quanto NoAvx. Isso conflita com o requisito do Lyravoxen Windows 10/11.
-- A documentação NuGet 1.8.1 lista Windows x86/x64/ARM64 e Visual C++ Redistributable 2019, sem declarar o piso Windows 11. O runtime CPU exige AVX/AVX2/FMA/F16C; o runtime NoAvx é a alternativa para CPUs sem AVX. O loader 1.8.1 seleciona CPU antes de NoAvx por padrão.
-- Alteração planejada, somente após a CI de diagnóstico atual: alinhar Whisper.net, Whisper.net.Runtime e Whisper.net.Runtime.NoAvx em 1.8.1 nas duas variantes. Não forçar backend; deixar o loader selecionar CPU otimizado ou NoAvx conforme suporte e DLL disponível.
-- Teste de aceitação automática: restore/build/publish nas duas variantes, assert de referências e presença de DLL nativa no publish. Limite: CI Windows atual não substitui teste em Windows 10 real nem prova CPU sem AVX; o relatório do diagnóstico no computador deve confirmar RuntimeOptions.LoadedLibrary e módulos DLL carregados.
-- Reversão: se API/restore/build/publish falhar, reverter somente os três PackageReferences ao conjunto anterior 1.9.1 e registrar o erro real; não mexer no motor ASR/WhisperX nem no layout.
-- Não alterar main, não fazer merge, não misturar Android/DeX/ArteMica/quizzes. Progresso ponderado continua 92/100.
-
-
-## B1 — correções de compilação do diagnóstico F16C (2026-12-07)
-
-- Primeira CI de diagnóstico Principal #2642 / run 47881326865: cloud-worker-tests SUCCESS; build falhou com CS0103 porque .NET 8 não possui classe F16c. Correção: consultar F16C por CPUID.
-- Segunda CI Principal #2643 / run 47882120456: cloud-worker-tests SUCCESS; build falhou com CS1061 porque X86Base.CpuId retorna tupla (Eax, Ebx, Ecx, Edx), não Vector128. Correção aplicada para usar X86Base.CpuId(1, 0).Ecx e testar bit 29.
-- Correção CPUID Principal: WhisperDiagnostics commit 1abad2138899c00b2aae38a3dc9d099ddc05c15c; asset_integrity commit abdb8073dda7b4de309942e85d5c42e67fe6b1e3. Nova CI Principal run 47882947954 (run #2646) pendente no momento deste registro.
-- Correção CPUID Equipe: WhisperDiagnostics commit 6415eb6225df5f51c120262a8edcc433355bdb91; asset_integrity commit 9450f5da59f906a621bae8331ed9c334b0f4620a. Nova CI Equipe run 47882972082 (run #2648) em execução; o run anterior 47882143675 foi cancelado por substituição do commit e não é uma falha de teste.
-- O código também enumera Process.Modules para reportar caminhos de módulos whisper/ggml realmente carregados, além de DLLs candidatas no diretório runtimes. Ainda aguarda compilação e execução real no PC.
-- Progresso ponderado não mudou: 92/100. Não creditar resultado acústico nem teste físico.
-
-
-## A2 — achado de integração IA nas entradas de reprodução (2026-12-07)
-
-- Comparação com a branch pré-IA feature/lyrics-structure-fast-sync: QueueLyricsCheck usava LyricsPreviewService.CheckAsync; na branch atual usa PrepareAiLyricsAsync com prioridade Request. Isso confirma que a IA foi integrada ao pré-check de Pedidos, mas pode aumentar o custo da preparação quando muitos pedidos chegam juntos.
-- Achado adicional: em LoadVideoAsync, a faixa direta Ao Vivo (quando não vem de Próxima já preparada) ainda usa LyricsPreviewService.CheckAsync, enquanto Próxima/Pedidos usam o resolvedor PrepareAiLyricsAsync. As três entradas acabam usando a mesma timeline _cues após carregar, mas o caminho de descoberta/preparação IA não é uniforme.
-- Próxima correção mínima planejada: direcionar o caminho direto de Ao Vivo ao resolvedor PrepareAiLyricsAsync com prioridade CurrentPlayback, mantendo o ramo preparado e a mesma lista ativa de cues. Não alterar identidade exata, NeedsReview/Validated, nem autoaplicar gravação diferente.
-- Observação: a comparação demonstra diferença de código entre pré-IA e atual; não prova por si só que o uso da IA é a causa única do travamento de Pedidos. O batching A3 e limite de concorrência devem evitar rajadas excessivas sem desativar a camada IA.
-
-
-## A3 — comparação com a referência pré-IA (2026-12-07)
-
-- Comparação direta de MainWindow.Requests.cs entre feature/lyrics-structure-fast-sync e feature/ai-sync-original-left: o loop CloudTickAsync → ImportMessageText → Save/Update/Refresh/Precheck já era igual na branch pré-IA. Portanto, a repetição O(n²) é uma fragilidade preexistente, não uma regressão comprovadamente introduzida pela IA. A correção continua autorizada pelo pedido atual para suportar chegada simultânea sem travamento.
-- Comparação de MainWindow.NextLyrics.cs: a branch pré-IA fazia QueueLyricsCheck com LyricsPreviewService.CheckAsync; a atual usa PrepareAiLyricsAsync com prioridade Request. Esse é o incremento de processamento diretamente associado à integração IA e deve permanecer, com concorrência/atualização controladas.
-- A branch pré-IA é apenas referência comportamental; não copiar XAML nem restaurar seu layout. Manter integralmente os layouts novos das branches Principal/Equipe.
-
-
-## B1 — diagnóstico CPUID compilado e Equipe publicada; B1b em andamento (2026-12-07)
-
-- Equipe run #2648 / 47882972082 concluído SUCCESS: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos reais publicados e não expirados: Lyravoxen-Equipe-Installer-Windows-x64 ID 16088641888 (61.977.259 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16088379761 (86.896.205 bytes); Lyravoxen-Equipe-Windows-x64 ID 16088369725 (86.904.484 bytes).
-- Essa CI compilou o diagnóstico CPUID com X86Base.CpuId(1, 0).Ecx e publicou a DLL Whisper; não prova execução em Windows 10 físico nem seleção correta em CPU sem AVX.
-- B1b aplicado nas duas branches: Whisper.net, Whisper.net.Runtime e Whisper.net.Runtime.NoAvx alinhados em 1.8.1, para disponibilizar runtime CPU otimizado e fallback NoAvx sem o requisito Windows 11 declarado na versão 1.9.1. Teste asset_integrity verifica as três referências e o publish continua exigindo whisper.dll.
-- Commits B1b Principal: csproj 4f3b994257ab0165aa24a4624d0134f1cd5b472c; teste 10979bfd476c472a08de6c66d57d7459b48d6220. CI Principal run 47884470505 (#2650) pendente.
-- Commits B1b Equipe: csproj 2b981d4d8bb1dbb0f7d8ab8f78827599adf5de4f; teste 1c0ede2db2da5e9680b863d55bca4a8fdf2dbb1c. CI Equipe run 47884491798 (#2652) queued.
-- Run Principal #2646 / 47882947954 (diagnóstico com 1.9.1) foi substituído pela execução de B1b antes de iniciar; não contar como aprovado nem como falha.
-- Progresso ponderado permanece 92/100. Os artefatos Equipe #2648 são intermediários e não devem ser distribuídos como pacote final até B1b e demais lotes concluírem.
-
-
-## B1b — Whisper.NET 1.8.1 validado por CI nas duas variantes (2026-12-07)
-
-- Principal run #2650 / 47884470505: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos publicados, não expirados: Lyravoxen-Principal-Installer-Windows-x64 ID 16089327544 (62.496.935 bytes); Lyravoxen-Principal-Windows-x64-portable ID 16088869235 (87.939.129 bytes); Lyravoxen-Principal-Windows-x64 ID 16088812631 (87.937.824 bytes).
-- Equipe run #2652 / 47884491798: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos publicados, não expirados: Lyravoxen-Equipe-Installer-Windows-x64 ID 16088527679 (62.517.605 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16090415393 (87.963.500 bytes); Lyravoxen-Equipe-Windows-x64 ID 16089203049 (87.963.909 bytes).
-- As duas variantes compilaram com Whisper.net 1.8.1 + Runtime CPU 1.8.1 + Runtime.NoAvx 1.8.1. O publish passou pela verificação asset_integrity que exige DLL whisper.dll e referências alinhadas.
-- Esses artefatos são builds de validação intermediária; não são ainda o conjunto final porque os lotes A2/A3/D1 permanecem pendentes. Não orientar o usuário a testar esta revisão antes da próxima CI consolidada.
-- Limite da evidência: CI comprova restore/build/publish e presença da DLL; não comprova execução física do Whisper em Windows 10 nem seleção real de backend em CPU sem AVX/AVX2. Isso exige relatório de diagnóstico no computador.
-- Progresso ponderado permanece 92/100; sem creditar validação acústica ou física.
-
-
-## A2/A3 — implementação aplicada; CIs de regressão em execução (2026-12-07)
-
-- A2: LoadVideoAsync agora direciona a reprodução direta Ao Vivo para PrepareAiLyricsAsync com prioridade CurrentPlayback; as entradas Próxima/Pedidos continuam usando o mesmo coordenador e convergem para a timeline ativa _cues. O AiPreparationCoordinator mantém _lookup padrão em LyricsPreviewService.CheckAsync e _onlineLookup em CheckOnlineAsync; portanto a busca local/online legada continua como camada de descoberta, com IA adicional e cache/single-flight. O teste estático antigo foi atualizado para validar ambos os contratos.
-- A3: CloudTickAsync importa mensagens com deferUiRefresh=true; depois do lote, salva uma vez, atualiza o contador uma vez e agenda uma atualização/precheck coalescida. ImportMessageText mantém o comportamento imediato para outras origens. HandleSongRequestAsync também usa a agenda coalescida.
-- A3: adicionada proteção para callback Loaded verificar identidade de Window/ScrollViewer/Panel antes de restaurar rolagem/foco; ao fechar, flags de refresh pendente/queued são limpas. Metadados de pedidos limitados a duas consultas simultâneas com SemaphoreSlim, sem bloquear o Dispatcher.
-- Testes estáticos adicionados para caminho IA CurrentPlayback, preservação de CheckAsync/CheckOnlineAsync no coordenador, batching cloud, coalescing, callback obsoleto e limite de concorrência.
-- Principal commits A2/A3: MainWindow.xaml.cs, MainWindow.Requests.cs e MainWindow.NextLyrics.cs foram atualizados em commits sequenciais imediatamente antes do teste estático; os SHAs individuais completos não foram expostos na resposta da ferramenta e não serão inventados. Último commit de código/teste confirmado: csharp_lint `dbdcc17d29520bd83b6f74f8ddf1d5a23fb05911`. CI Principal #2661 / run 47886581434 em execução.
-- Equipe commits A2/A3: MainWindow.xaml.cs, MainWindow.Requests.cs e MainWindow.NextLyrics.cs foram atualizados em commits sequenciais equivalentes; os SHAs individuais completos não foram expostos na resposta da ferramenta e não serão inventados. Último commit de código/teste confirmado: csharp_lint `9deb5c2fcd9d4a9dc79f58495b469fc1fed6f1aa`. CI Equipe aguardando disparo/confirmação.
-- O primeiro CI da Principal falhou somente porque o teste estático antigo exigia LyricsPreviewService.CheckAsync diretamente no MainWindow.xaml.cs. A inspeção confirmou que o coordenador IA chama CheckAsync/CheckOnlineAsync internamente. Teste corrigido para validar a camada correta; nenhuma funcionalidade foi removida.
-- Progresso ponderado permanece 92/100 até CI verde, áudio real e aceite físico.
-
-
-## A2/A3 — Equipe CI final aprovada; Principal em finalização (2026-12-07)
-
-- Equipe run #2662 / 47886595274: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Equipe-Windows-x64 ID 16090672414 (87.964.354 bytes); Lyravoxen-Equipe-Installer-Windows-x64 ID 16089699339 (62.516.572 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16089228727 (87.964.782 bytes).
-- Principal run #2661 / 47886581434: cloud-worker-tests SUCCESS; build ainda em execução no passo Upload portable package no momento do registro.
-- A2/A3 continuam sem teste físico de rolagem com rajada de pedidos, execução acústica e confirmação no Holyrics. Não creditar progresso ponderado ainda.
-
-
-## A2/A3 — validação CI concluída nas duas variantes (2026-12-07)
-
-- Principal run #2661 / 47886581434: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Principal-Windows-x64-portable ID 16090398301 (87.939.302 bytes); Lyravoxen-Principal-Installer-Windows-x64 ID 16089298824 (62.498.493 bytes); Lyravoxen-Principal-Windows-x64 ID 16088739898 (87.938.070 bytes).
-- Equipe run #2662 / 47886595274: cloud-worker-tests SUCCESS e build SUCCESS. Artefatos não expirados: Lyravoxen-Equipe-Windows-x64 ID 16090672414 (87.964.354 bytes); Lyravoxen-Equipe-Installer-Windows-x64 ID 16089699339 (62.516.572 bytes); Lyravoxen-Equipe-Windows-x64-portable ID 16089228727 (87.964.782 bytes).
-- Ambos os runs passaram pelos testes cloud, C# static, timeline, Help coverage, asset integrity, WhisperX evaluator, testes do formulário público/controle remoto e build Windows. Os detalhes individuais estão nos logs dos runs #2661 e #2662.
-- A2/A3 ficam aprovados por CI. Ainda pendem: teste físico de rajada de Pedidos/rolagem/foco, validação física de áudio/Whisper em Windows 10 e teste real de projeção no Holyrics. Não declarar esses itens aprovados.
-- Progresso funcional ponderado permanece 92/100 porque o critério de incremento requer validação acústica e física, não apenas build.
-
-
-## D1 — navegação geral e Ajuda do Assistente IA implementadas; CI pendente (2026-12-07)
-
-- MainWindow.AiQuickPanel.cs: seletor de escopo da pesquisa online com padrão Música e letras (preserva o sufixo musical anterior) e opção Pesquisa geral (sem sufixo). O modo de preparação IA Offline/Híbrido/Online permanece separado e inalterado.
-- WebView2 recebeu barra de endereço HTTP/HTTPS, busca Google quando o texto não é URL, e comandos Voltar/Avançar/Atualizar/Ir. Não foi adicionada API paga nem dependência externa nova; a pesquisa geral é navegação web integrada, não um chatbot conversacional.
-- MainWindow.Help.cs: AiWorkspaceTab agora abre AiHelp própria, com biblioteca offline, busca musical/geral, endereço, navegação, preparação Whisper/WhisperX, NeedsReview/Validated e limitações do controle remoto.
-- RemoteControlServer.cs: Ajuda móvel explica que Abrir IA no computador abre o assistente no Windows; a navegação geral e a barra de endereço são operadas no PC, não pelo celular. Nenhum comando remoto foi alterado.
-- tests/help_coverage.py ampliado para exigir mapeamento AiWorkspaceTab, documentação dos controles do navegador e explicação na Ajuda remota.
-- Commits D1 Principal: AiQuickPanel `25f633f6443967a023caa302234849f363146015`; Help `df960dd667677305baf6c07b0540bf98a908c2c5`; RemoteControlServer `4a21852c34c061514071c56ed4ae443aca52bc97`; help_coverage `889d41c136195c82664fab626993ee1a07ef153c`. CI #2669 / run 47888972363 em execução.
-- Commits D1 Equipe: AiQuickPanel `c84327027d82bf0e1d9347b4a13ba6efc77c20b7`; Help `23f9da41bf9e6c0eecf5975d530c356778e6ce23`; RemoteControlServer `1c7a9fa4adfc1e6cb5c3f19948ae48b5b7ee599c`; help_coverage `140e748e92fde6663882a54dd52b1297e189f9df`. CI #2670 / run 47888985125 em execução/fila.
-- Limite: pesquisa geral é feita pelo navegador WebView2 integrado; não existe ainda uma conversa/chat de IA geral independente. O controle remoto móvel apenas abre a aba no desktop.
-- Progresso ponderado continua 92/100 até validação acústica/física e aceite do usuário.
-
-
-## D1 — correção do teste de cobertura da Ajuda (2026-12-07)
-
-- CIs iniciais D1: Principal #2669 / 47888972363 e Equipe #2670 / 47888985125 falharam somente na nova asserção de mapeamento da aba IA. A página AiHelp e o mapeamento já estavam presentes; o teste procurava a substring sem o segundo parêntese de fechamento da expressão ReferenceEquals.
-- Correção de teste aplicada: exigir a expressão exata `if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;`.
-- Novo CI Principal #2671 / 47889309219, commit 744c8df9bde9d61bbc9b9b2b0945affbe4aafe2c, em execução. Novo CI Equipe #2672 / 47889319781, commit c3e3ae8194057a495c109396366f16c085f34090, em execução.
-- A falha anterior foi do teste estático recém-adicionado, não da compilação WPF nem da funcionalidade WebView2; build foi skipped porque cloud-worker-tests falhou.
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Color = System.Windows.Media.Color;
+using Brush = System.Windows.Media.Brush;
+using Brushes = System.Windows.Media.Brushes;
+using TextBox = System.Windows.Controls.TextBox;
+using Button = System.Windows.Controls.Button;
+using TabControl = System.Windows.Controls.TabControl;
+using ListBox = System.Windows.Controls.ListBox;
+using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
+using Microsoft.Web.WebView2.Wpf;
+using Lyravoxen.Models;
+using Lyravoxen.Services;
+
+namespace Lyravoxen;
+
+public partial class MainWindow
+{
+    private bool _aiWorkspaceInitialized;
+
+    private sealed record AiLocalSearchResult(LibraryVideo Video, string DisplayTitle, string Detail);
+
+    private void OpenAiQuickPanel_Click(object sender, RoutedEventArgs e)
+    {
+        if (_aiWorkspaceInitialized)
+        {
+            WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+            return;
+        }
+
+        // The assistant is hosted inside the active Lyravoxen workspace, never in a detached legacy window.
+        var background = Brushes.Transparent;
+        var inputSurface = TryFindResource("Brush_071A3B") as Brush ?? new SolidColorBrush(Color.FromRgb(7, 26, 59));
+        var previewSurface = TryFindResource("Brush_020A18") as Brush ?? new SolidColorBrush(Color.FromRgb(2, 10, 24));
+        var accent = TryFindResource("Accent") as Brush ?? new SolidColorBrush(Color.FromRgb(0, 217, 245));
+        var muted = TryFindResource("TextMuted") as Brush ?? new SolidColorBrush(Color.FromRgb(177, 194, 205));
+        var border = TryFindResource("Brush_245B88") as Brush ?? new SolidColorBrush(Color.FromRgb(36, 91, 136));
+        var textBrush = TryFindResource("Brush_F2F6F8") as Brush ?? Brushes.White;
+
+        var root = new Grid { Margin = new Thickness(16) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        heading.Children.Add(new TextBlock
+        {
+            Text = "✨ ASSISTENTE IA",
+            FontSize = 21,
+            FontWeight = FontWeights.Bold,
+            Foreground = accent
+        });
+        heading.Children.Add(new TextBlock
+        {
+            Text = "Pesquise na sua biblioteca sem internet ou consulte fontes online sem sair do Lyravoxen.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(0, 3, 0, 0)
+        });
+
+        var aiModeRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 9, 0, 0) };
+        aiModeRow.Children.Add(new TextBlock
+        {
+            Text = "PREPARAÇÃO IA",
+            VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = FontWeights.Bold,
+            Foreground = accent,
+            Margin = new Thickness(0, 0, 10, 0)
+        });
+        var aiModeSelector = new System.Windows.Controls.ComboBox
+        {
+            Width = 290,
+            MinHeight = 30,
+            Background = inputSurface,
+            Foreground = Brushes.White,
+            ToolTip = "Escolha onde a IA pode procurar letras e sincronizações."
+        };
+        aiModeSelector.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = "Offline — somente biblioteca e perfis locais" });
+        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Híbrido — local primeiro, internet se necessário" });
+        aiModeSelector.Items.Add(new ComboBoxItem { Content = "Online — descoberta externa permitida" });
+        aiModeRow.Children.Add(aiModeSelector);
+        heading.Children.Add(aiModeRow);
+        var aiPreparationStatus = new TextBlock
+        {
+            Text = _lastAiPreparationMessage,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(0, 5, 0, 0)
+        };
+        heading.Children.Add(aiPreparationStatus);
+        AttachAiPreparationControls(aiModeSelector, aiPreparationStatus);
+        root.Children.Add(heading);
+
+        var searchRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var query = new TextBox
+        {
+            MinHeight = 40,
+            FontSize = 15,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Música, intérprete, trecho da letra ou assunto para pesquisa geral"
+        };
+        var searchScopeSelector = new ComboBox
+        {
+            MinHeight = 40,
+            Width = 148,
+            FontSize = 12,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(4, 2, 4, 2),
+            ToolTip = "Escopo da pesquisa online: preserve a busca musical ou pesquise assuntos gerais."
+        };
+        searchScopeSelector.Items.Add("Música e letras");
+        searchScopeSelector.Items.Add("Pesquisa geral");
+        searchScopeSelector.SelectedIndex = 0;
+        var localSearch = new Button
+        {
+            Content = "⌕ Buscar offline",
+            MinHeight = 40,
+            Margin = new Thickness(6, 2, 2, 2),
+            Padding = new Thickness(14, 6, 14, 6),
+            Background = accent
+        };
+        var onlineSearch = new Button
+        {
+            Content = "🌐 Buscar online",
+            MinHeight = 40,
+            Margin = new Thickness(4, 2, 2, 2),
+            Padding = new Thickness(14, 6, 14, 6)
+        };
+        Grid.SetColumn(searchScopeSelector, 1);
+        Grid.SetColumn(localSearch, 2);
+        Grid.SetColumn(onlineSearch, 3);
+        searchRow.Children.Add(query);
+        searchRow.Children.Add(searchScopeSelector);
+        searchRow.Children.Add(localSearch);
+        searchRow.Children.Add(onlineSearch);
+        Grid.SetRow(searchRow, 1);
+        root.Children.Add(searchRow);
+
+        var tabs = new TabControl { Background = background, BorderThickness = new Thickness(0) };
+        var offlineTab = new TabItem { Header = "◉ Biblioteca offline" };
+        var offlineGrid = new Grid { Margin = new Thickness(8) };
+        offlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        offlineGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        offlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var modelReady = LiveAudioTranscriptionService.IsModelInstalled;
+        var offlineStatus = new TextBlock
+        {
+            Text = modelReady
+                ? "● Modelo Whisper de transcrição local instalado. O alinhador musical WhisperX pt-BR é preparado separadamente no botão abaixo."
+                : "○ Modelo Whisper de transcrição ainda não instalado. Ele é separado do alinhador musical WhisperX pt-BR, preparado pelo botão abaixo.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var setupButton = new Button
+        {
+            Content = WhisperXSetupService.IsPrepared ? "↻ Verificar / reparar IA de canto" : "⚙ Preparar IA de canto automaticamente",
+            MinHeight = 38,
+            Padding = new Thickness(14, 6, 14, 6),
+            HorizontalAlignment = WpfHorizontalAlignment.Left,
+            Background = accent
+        };
+        var setupHint = new TextBlock
+        {
+            Text = WhisperXSetupService.IsPrepared
+                ? "Ambiente e modelo local encontrados. Você pode verificar novamente."
+                : "Prepara Python, FFmpeg, WhisperX e o modelo português. A primeira preparação exige internet.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        var setupStatus = new TextBlock
+        {
+            Text = "A preparação ainda não foi iniciada.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = textBrush,
+            Margin = new Thickness(0, 8, 0, 6),
+            Visibility = Visibility.Collapsed
+        };
+        var setupBar = new System.Windows.Controls.ProgressBar
+        {
+            Height = 12,
+            IsIndeterminate = true,
+            Margin = new Thickness(0, 0, 0, 8),
+            Visibility = Visibility.Collapsed
+        };
+        var cancelSetup = new Button
+        {
+            Content = "Cancelar preparação",
+            MinHeight = 34,
+            HorizontalAlignment = WpfHorizontalAlignment.Right,
+            Visibility = Visibility.Collapsed
+        };
+        var setupPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        setupPanel.Children.Add(offlineStatus);
+        setupPanel.Children.Add(setupButton);
+        setupPanel.Children.Add(setupHint);
+        setupPanel.Children.Add(setupStatus);
+        setupPanel.Children.Add(setupBar);
+        setupPanel.Children.Add(cancelSetup);
+        offlineGrid.Children.Add(setupPanel);
+
+        RoutedEventHandler? closeSetupHandler = null;
+        setupButton.Click += async (_, _) =>
+        {
+            var confirmation = System.Windows.MessageBox.Show(
+                "O Lyravoxen vai preparar o ambiente local de IA. Na primeira vez, o Windows poderá instalar Python e FFmpeg para o usuário e baixar PyTorch, WhisperX e o modelo de alinhamento em português. Isso pode consumir vários gigabytes e levar algum tempo. Deseja continuar?",
+                "Preparar IA de canto",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Information);
+            if (confirmation != MessageBoxResult.Yes) return;
+
+            using var setupCancellation = new CancellationTokenSource();
+            if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+            closeSetupHandler = null;
+            setupStatus.Text = "Iniciando preparação automática...";
+            setupStatus.Visibility = Visibility.Visible;
+            setupBar.IsIndeterminate = true;
+            setupBar.Value = 0;
+            setupBar.Visibility = Visibility.Visible;
+            cancelSetup.Content = "Cancelar preparação";
+            cancelSetup.Visibility = Visibility.Visible;
+            cancelSetup.IsEnabled = true;
+            RoutedEventHandler cancelHandler = (_, _) => setupCancellation.Cancel();
+            cancelSetup.Click += cancelHandler;
+            setupButton.IsEnabled = false;
+
+            var setupProgress = new Progress<string>(message => setupStatus.Text = message);
+            try
+            {
+                await WhisperXSetupService.PrepareAsync(setupProgress, setupCancellation.Token);
+                setupStatus.Text = "Concluído. Ambiente e modelo português verificados em modo offline.";
+                setupBar.IsIndeterminate = false;
+                setupBar.Value = 100;
+                offlineStatus.Text = "● IA de canto pronta: WhisperX pt-BR configurado para processamento local. Os resultados continuam NeedsReview.";
+                setupHint.Text = "Preparação concluída. Não será necessário abrir o PowerShell nas próximas utilizações.";
+                setupButton.Content = "↻ Verificar / reparar IA de canto";
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= cancelHandler;
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
+            }
+            catch (OperationCanceledException)
+            {
+                setupStatus.Text = "Preparação cancelada. Execute novamente quando desejar; arquivos temporários incompletos serão descartados.";
+                setupBar.IsIndeterminate = false;
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= cancelHandler;
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
+            }
+            catch (Exception ex)
+            {
+                setupStatus.Text = "Não foi possível concluir a preparação: " + ex.Message;
+                setupBar.IsIndeterminate = false;
+                cancelSetup.Content = "Fechar";
+                cancelSetup.Click -= cancelHandler;
+                if (closeSetupHandler is not null) cancelSetup.Click -= closeSetupHandler;
+                closeSetupHandler = (_, _) =>
+                {
+                    setupStatus.Visibility = Visibility.Collapsed;
+                    setupBar.Visibility = Visibility.Collapsed;
+                    cancelSetup.Visibility = Visibility.Collapsed;
+                };
+                cancelSetup.Click += closeSetupHandler;
+            }
+            finally
+            {
+                setupButton.IsEnabled = true;
+            }
+        };
+
+        var results = new ListBox
+        {
+            Background = previewSurface,
+            Foreground = Brushes.White,
+            BorderBrush = border,
+            DisplayMemberPath = nameof(AiLocalSearchResult.DisplayTitle),
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        Grid.SetRow(results, 1);
+        offlineGrid.Children.Add(results);
+
+        var loadLocal = new Button
+        {
+            Content = "Carregar música selecionada",
+            MinHeight = 38,
+            Padding = new Thickness(16, 6, 16, 6),
+            HorizontalAlignment = WpfHorizontalAlignment.Right,
+            Background = accent
+        };
+        Grid.SetRow(loadLocal, 2);
+        offlineGrid.Children.Add(loadLocal);
+        offlineTab.Content = offlineGrid;
+
+        var onlineTab = new TabItem { Header = "🌐 Pesquisa online" };
+        var onlineGrid = new Grid { Margin = new Thickness(8) };
+        onlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        onlineGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        onlineGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var onlineHint = new TextBlock
+        {
+            Text = "Navegador integrado: pesquise assuntos gerais ou músicas e letras, ou digite um endereço HTTP/HTTPS. A navegação exige conexão.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        Grid.SetRow(onlineHint, 0);
+        onlineGrid.Children.Add(onlineHint);
+
+        var navigationRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        navigationRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var backButton = new Button { Content = "Voltar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var forwardButton = new Button { Content = "Avançar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var refreshButton = new Button { Content = "Atualizar", MinHeight = 34, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 0, 4, 0), IsEnabled = false };
+        var addressBar = new TextBox
+        {
+            MinHeight = 34,
+            FontSize = 13,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = "Digite um endereço HTTP/HTTPS ou termos para pesquisar na web."
+        };
+        var goButton = new Button { Content = "Ir", MinHeight = 34, Padding = new Thickness(14, 4, 14, 4), Margin = new Thickness(4, 0, 0, 0) };
+        Grid.SetColumn(backButton, 0);
+        Grid.SetColumn(forwardButton, 1);
+        Grid.SetColumn(refreshButton, 2);
+        Grid.SetColumn(addressBar, 3);
+        Grid.SetColumn(goButton, 4);
+        navigationRow.Children.Add(backButton);
+        navigationRow.Children.Add(forwardButton);
+        navigationRow.Children.Add(refreshButton);
+        navigationRow.Children.Add(addressBar);
+        navigationRow.Children.Add(goButton);
+        Grid.SetRow(navigationRow, 1);
+        onlineGrid.Children.Add(navigationRow);
+
+        var browser = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(2, 10, 24) };
+        Grid.SetRow(browser, 2);
+        onlineGrid.Children.Add(browser);
+        onlineTab.Content = onlineGrid;
+
+        tabs.Items.Add(offlineTab);
+        tabs.Items.Add(onlineTab);
+        Grid.SetRow(tabs, 2);
+        root.Children.Add(tabs);
+
+        var footer = new TextBlock
+        {
+            Text = "Modo híbrido: use a internet para descobrir; salve letras, referências e sincronizações para reutilizar localmente.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = muted,
+            Margin = new Thickness(2, 10, 2, 0)
+        };
+        Grid.SetRow(footer, 3);
+        root.Children.Add(footer);
+
+        void SearchOffline()
+        {
+            var term = query.Text.Trim();
+            if (term.Length == 0)
+            {
+                results.ItemsSource = null;
+                offlineStatus.Text = "Digite o nome, intérprete ou trecho da letra para pesquisar na biblioteca local.";
+                return;
+            }
+
+            var matches = _library
+                .SelectMany(folder => folder.Videos)
+                .Where(video =>
+                    (video.TrackName + " " + video.Artist + " " + video.Title + " " + video.FullLyrics)
+                    .Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                .Take(100)
+                .Select(video => new AiLocalSearchResult(
+                    video,
+                    LibraryLabel(video) + " — " +
+                    (video.IsOffline ? "Áudio local" : "Vídeo") +
+                    (video.Cues.Count > 0 ? " · letra sincronizada" :
+                     !string.IsNullOrWhiteSpace(video.FullLyrics) ? " · letra salva" : " · sem letra salva"),
+                    string.IsNullOrWhiteSpace(video.FullLyrics) ? "Sem letra cadastrada" :
+                        video.FullLyrics[..Math.Min(120, video.FullLyrics.Length)]))
+                .ToList();
+
+            results.ItemsSource = matches;
+            offlineStatus.Text = matches.Count == 0
+                ? "Nenhuma correspondência na biblioteca local. A busca offline consulta apenas músicas, letras e dados já salvos neste computador."
+                : matches.Count + " resultado(s) local(is). Nenhuma conexão com a internet foi usada.";
+        }
+
+        var browserEventsAttached = false;
+        async Task EnsureBrowserAsync()
+        {
+            await browser.EnsureCoreWebView2Async();
+            if (browserEventsAttached) return;
+            browserEventsAttached = true;
+            browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            browser.CoreWebView2.NavigationCompleted += (_, args) =>
+            {
+                addressBar.Text = browser.Source?.ToString() ?? addressBar.Text;
+                backButton.IsEnabled = browser.CoreWebView2.CanGoBack;
+                forwardButton.IsEnabled = browser.CoreWebView2.CanGoForward;
+                refreshButton.IsEnabled = true;
+                if (!args.IsSuccess)
+                    onlineHint.Text = "A navegação não foi concluída: " + args.WebErrorStatus + ".";
+            };
+        }
+
+        async Task NavigateAddressAsync(string value)
+        {
+            var target = value.Trim();
+            if (target.Length == 0) return;
+            await EnsureBrowserAsync();
+            if (Uri.TryCreate(target, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                addressBar.Text = uri.ToString();
+                browser.CoreWebView2.Navigate(uri.ToString());
+                return;
+            }
+
+            addressBar.Text = target;
+            browser.CoreWebView2.Navigate("https://www.google.com/search?q=" + Uri.EscapeDataString(target));
+        }
+
+        async Task SearchOnlineAsync()
+        {
+            var term = query.Text.Trim();
+            if (term.Length == 0) return;
+            var suffix = searchScopeSelector.SelectedIndex == 0 ? " música letra" : "";
+            tabs.SelectedItem = onlineTab;
+            try
+            {
+                await NavigateAddressAsync(term + suffix);
+            }
+            catch (Exception ex)
+            {
+                onlineHint.Text = "Não foi possível abrir a pesquisa online: " + ex.Message;
+            }
+        }
+
+        localSearch.Click += (_, _) => SearchOffline();
+        onlineSearch.Click += async (_, _) => await SearchOnlineAsync();
+        goButton.Click += async (_, _) => await NavigateAddressAsync(addressBar.Text);
+        addressBar.KeyDown += async (_, args) =>
+        {
+            if (args.Key != Key.Enter) return;
+            args.Handled = true;
+            await NavigateAddressAsync(addressBar.Text);
+        };
+        backButton.Click += (_, _) =>
+        {
+            if (browser.CoreWebView2?.CanGoBack == true) browser.CoreWebView2.GoBack();
+        };
+        forwardButton.Click += (_, _) =>
+        {
+            if (browser.CoreWebView2?.CanGoForward == true) browser.CoreWebView2.GoForward();
+        };
+        refreshButton.Click += (_, _) => browser.CoreWebView2?.Reload();
+        query.KeyDown += async (_, args) =>
+        {
+            if (args.Key != Key.Enter) return;
+            args.Handled = true;
+            if (tabs.SelectedItem == onlineTab) await SearchOnlineAsync();
+            else SearchOffline();
+        };
+        loadLocal.Click += async (_, _) =>
+        {
+            if (results.SelectedItem is not AiLocalSearchResult selected) return;
+            WorkspaceTabs.SelectedIndex = 0;
+            if (selected.Video.IsOffline && !string.IsNullOrWhiteSpace(selected.Video.LocalPath))
+                PlayLocalAudio(selected.Video);
+            else if (!string.IsNullOrWhiteSpace(selected.Video.Url))
+                await LoadVideoAsync(selected.Video.Url, true);
+        };
+        results.MouseDoubleClick += async (_, _) =>
+        {
+            if (results.SelectedItem is not AiLocalSearchResult selected) return;
+            WorkspaceTabs.SelectedIndex = 0;
+            if (selected.Video.IsOffline && !string.IsNullOrWhiteSpace(selected.Video.LocalPath))
+                PlayLocalAudio(selected.Video);
+            else if (!string.IsNullOrWhiteSpace(selected.Video.Url))
+                await LoadVideoAsync(selected.Video.Url, true);
+        };
+
+        AiWorkspaceHost.Children.Clear();
+        AiWorkspaceHost.Children.Add(root);
+        _aiWorkspaceInitialized = true;
+        WorkspaceTabs.SelectedItem = AiWorkspaceTab;
+        query.Focus();
+    }
+}
