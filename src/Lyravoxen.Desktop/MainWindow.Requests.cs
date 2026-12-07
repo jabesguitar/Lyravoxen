@@ -349,7 +349,7 @@ public partial class MainWindow
         _requestsRefreshPending = true;
         var scroll = _requestsScrollViewer;
         var offset = scroll.VerticalOffset;
-        var focused = Keyboard.FocusedElement as FrameworkElement;
+        var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
         var focusedRequestId = focused?.Tag as string;
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
         {
