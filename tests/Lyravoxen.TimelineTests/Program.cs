@@ -1929,7 +1929,30 @@ try
         "assert partial_metrics['peak_ram_mb'] == 3.0 and partial_metrics['cpu_metrics_status'] == 'measured'",
         "print('partial process-tree sampling contract passed')",
         "print('missing psutil fallback contract passed')",
+        "timeout_script = root / 'timeout_parent.py'",
+        "timeout_script.write_text('import subprocess,sys,time\\nsubprocess.Popen([sys.executable, \'-c\', \'import time; time.sleep(30)\'])\\ntime.sleep(30)\\n', encoding='utf-8')",
+        "timeout_started = time.perf_counter()",
+        "try:",
+        "    module.run_worker([sys.executable, str(timeout_script)], {}, 0.35, 0.05)",
+        "except __import__('subprocess').TimeoutExpired:",
+        "    pass",
+        "else:",
+        "    raise AssertionError('worker timeout did not raise TimeoutExpired')",
+        "assert time.perf_counter() - timeout_started < 5.0, 'timeout cleanup waited too long for inherited stdout/stderr'",
+        "print('timeout process-tree cleanup contract passed')",
+        "early_close_script = root / 'early_close.py'",
+        "early_close_script.write_text('import subprocess,sys,time\\nsubprocess.Popen([sys.executable, \'-c\', \'import time; time.sleep(30)\'])\\nsys.stdin.close()\\ntime.sleep(30)\\n', encoding='utf-8')",
+        "early_close_started = time.perf_counter()",
+        "try:",
+        "    module.run_worker([sys.executable, str(early_close_script)], {'payload':'x'}, 0.35, 0.05)",
+        "except __import__('subprocess').TimeoutExpired:",
+        "    pass",
+        "else:",
+        "    raise AssertionError('early-closed worker did not time out')",
+        "assert time.perf_counter() - early_close_started < 5.0, 'early stdin close leaked inherited stream handles'",
+        "print('worker early stdin closure cleanup contract passed')",
         "print('batch input/output guards passed')"
+      
     }));
     batchGuardStart.ArgumentList.Add(batchRunner);
     using var batchGuardProcess = Process.Start(batchGuardStart);
