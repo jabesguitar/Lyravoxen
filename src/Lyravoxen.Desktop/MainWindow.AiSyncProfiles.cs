@@ -172,6 +172,7 @@ public partial class MainWindow
                  (string.IsNullOrWhiteSpace(arrangementFingerprint) && !string.IsNullOrWhiteSpace(sourceVideoId) &&
                   string.IsNullOrWhiteSpace(candidate.ArrangementFingerprint) &&
                   string.Equals(candidate.SourceVideoId, sourceVideoId, StringComparison.Ordinal) &&
+                  sourceDurationSeconds > 0 && candidate.SourceDurationSeconds > 0 &&
                   Math.Abs(candidate.SourceDurationSeconds - sourceDurationSeconds) <= 0.5)));
             if (exactExisting?.Status == SyncProfileStatus.Validated)
             {
