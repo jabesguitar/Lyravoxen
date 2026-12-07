@@ -1871,3 +1871,34 @@ Protocolo obrigatório: seguir `AGENTS.md` e `docs/WINDOWS_LAYOUT_RELEASE_POLICY
 
 ### Progresso
 - Pontuação funcional oficial permanece 92/100. Não subir sem checklist ponderado e evidência acústica humana/física. As pendências acústicas continuam sendo três gravações PT-BR autorizadas, duas anotações independentes por gravação, duas execuções por gravação, adjudicação, métricas e teste físico Windows/Holyrics/projeção.
+
+
+## Pré-registro E1-A — contrato do roteador em modo sombra (07/12/2026)
+Protocolo: ler e cumprir `AGENTS.md` e `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`. Escopo Windows, serviços/testes sem UI. Não alterar layouts/XAML, `main`, player ou integração Holyrics. Não iniciar push em branch com CI ativa.
+
+Pedido do usuário: avançar os lotes E1/S1/V1 mantendo o resultado original, preservando engines e exigindo revisão humana.
+
+Intenção técnica desta etapa: formalizar e testar um roteador *shadow-mode* sem promover nem substituir timelines. O contrato proposto exige:
+- Cada execução recebe uma referência de job, texto de referência e snapshot imutável do resultado original.
+- Cada candidato tem ID e versão; erro/timeout/resultado inválido permanece como diagnóstico individual e não apaga o original.
+- A comparação registra correspondência, omissões, extras, métricas de tempo apenas quando ambos os resultados possuem timestamps válidos e alinhados.
+- Divergência lexical, divergência temporal, engine indisponível, timeout ou dado incompleto define `NeedsReview=true`.
+- O resultado selecionado para consumo permanece sempre a origem original enquanto não houver adjudicação humana explícita.
+- Nenhuma promoção automática, nenhuma mutação do resultado original, nenhum download de pesos e nenhuma confiança fonética inventada.
+
+Proposta de arquivos isolados:
+- Novo serviço `src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs`.
+- Inclusão explícita no `tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj`.
+- Testes de isolamento no `tests/Lyravoxen.OfflineTests/Program.cs`: uma engine; duas engines concordantes; engines divergentes; exceção; lista vazia; timeout/resultado inválido; preservação byte-a-byte/lógica do original; NeedsReview obrigatório; sem promoção.
+- A API do roteador será síncrona sobre resultados já produzidos nesta fase, sem gerenciar processo, rede ou instalação. Integração real com processos será fase separada depois de definir contratos de runtime e cancelamento.
+- O nome “confidence” não será usado para similarity lexical. Métricas acústicas serão explicitamente não disponíveis até fonte acústica calibrada.
+
+Critérios de aceite previstos:
+1. Resultado original é preservado exatamente e retornado como resultado efetivo.
+2. Cada engine candidata gera uma observação independente; falhas de uma engine não interrompem as demais.
+3. Inconsistência torna NeedsReview obrigatório.
+4. Não existe operação de autoaprovação/promote/apply.
+5. Testes OfflineTests, C# lint, cloud CI e build Windows devem passar em cada variante.
+6. Paridade funcional Principal/Equipe deve ser verificada sem alterar XAML/layout.
+
+Status desta etapa: apenas pré-registro; sem implementação e sem CI própria.
