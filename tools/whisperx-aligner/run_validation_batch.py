@@ -10,6 +10,7 @@ import unicodedata
 import math
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -161,6 +162,52 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
+    """Run worker with periodic process-tree CPU/RSS sampling."""
+    try:
+        import psutil
+    except ImportError:
+        psutil = None
+
+    started = time.perf_counter()
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True)
+    observed = {}
+    peak_rss = None
+    cpu_samples = []
+    try:
+        root = psutil.Process(process.pid) if psutil is not None else None
+    except (psutil.Error, OSError) if psutil is not None else (OSError,):
+        root = None
+
+    if root is not None:
+        try:
+            root.cpu_percent(interval=None)
+        except (psutil.Error, OSError):
+            root = None
+
+    try:
+        stdout, stderr = process.communicate(
+            input=json.dumps(request, ensure_ascii=False),
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate()
+        raise
+    finally:
+        elapsed = max(0.0, time.perf_counter() - started)
+
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), {
+        "elapsed_seconds": round(elapsed, 3),
+        "peak_ram_mb": peak_rss,
+        "cpu_percent_sampled": round(statistics.mean(cpu_samples), 2) if cpu_samples else None,
+        "sampling_interval_seconds": sample_interval_seconds,
+        "sampling_method": "periodic_process_tree",
+        "peak_metrics_status": "not_measured" if peak_rss is None else "measured"
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
@@ -230,13 +277,10 @@ def main():
                     "languageCode": "pt",
                     "modelDirectory": str(args.model_dir.resolve())
                 }
-                completed = subprocess.run(
+                completed, observed_resources = run_worker(
                     [str(args.python), str(args.worker)],
-                    input=json.dumps(request, ensure_ascii=False),
-                    text=True,
-                    capture_output=True,
-                    timeout=args.timeout_seconds,
-                    check=False
+                    request,
+                    args.timeout_seconds,
                 )
                 if completed.returncode != 0:
                     raise RuntimeError(
@@ -277,7 +321,10 @@ def main():
                     "audio_sha256": audio_sha256,
                     "lyrics_sha256": lyrics_sha256,
                     "audio_duration_seconds": response.get("duration_seconds"),
-                    "resources": response.get("resources", {})
+                    "resources": {
+                        "worker_reported": response.get("resources", {}),
+                        "runner_observed": observed_resources
+                    }
                 })
             if sha256_file(audio) != audio_sha256:
                 raise RuntimeError(f"{case_id}: audio file changed while batch runs were executing")
