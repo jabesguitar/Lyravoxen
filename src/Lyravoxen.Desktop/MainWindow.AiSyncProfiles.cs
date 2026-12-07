@@ -290,13 +290,30 @@ public partial class MainWindow
             }
 
             var sample = string.Join(Environment.NewLine, draft.Words.Take(12).Select(word =>
-                $"{FormatAiWordTime(word.StartSeconds)}–{FormatAiWordTime(word.EndSeconds)}  {word.Text}"));
+                $"{FormatAiWordTime(word.StartSeconds)}–{FormatAiWordTime(word.EndSeconds)}  {word.Text} · CTC {(word.AlignmentScore.HasValue ? word.AlignmentScore.Value.ToString("P0") : "N/D")}"));
+            var orderedAcousticScores = draft.Words
+                .Where(word => word.AlignmentScore.HasValue)
+                .Select(word => word.AlignmentScore.GetValueOrDefault())
+                .OrderBy(score => score)
+                .ToArray();
+            double? medianAcousticScore = orderedAcousticScores.Length == 0
+                ? null
+                : orderedAcousticScores.Length % 2 == 1
+                    ? orderedAcousticScores[orderedAcousticScores.Length / 2]
+                    : (orderedAcousticScores[orderedAcousticScores.Length / 2 - 1] +
+                       orderedAcousticScores[orderedAcousticScores.Length / 2]) / 2d;
+            var lowAcousticScoreCount = draft.Words.Count(word =>
+                word.AlignmentScore.HasValue && word.AlignmentScore.Value < 0.3);
+            var missingAcousticScoreCount = draft.Words.Count - orderedAcousticScores.Length;
+            var acousticScoreSummary = medianAcousticScore.HasValue
+                ? $"Score CTC diagnóstico (não calibrado): mediana {medianAcousticScore.Value:P0}; {lowAcousticScoreCount} abaixo de 30%; {missingAcousticScoreCount} sem score."
+                : "Score CTC diagnóstico: não medido neste alinhamento.";
             var replaceWarning = CurrentVideoHasSavedSynchronization()
                 ? Environment.NewLine + Environment.NewLine + "ATENÇÃO: a aprovação substituirá os tempos de frase atualmente salvos nesta gravação."
                 : "";
             var confirmation = System.Windows.MessageBox.Show(
                 this,
-                $"Confira as primeiras {Math.Min(12, draft.Words.Count)} palavras e seus tempos. Compatibilidade textual média: {draft.Confidence:P0}.{Environment.NewLine}{Environment.NewLine}{sample}{replaceWarning}{Environment.NewLine}{Environment.NewLine}Aprovar este perfil exato e aplicar {phraseCues.Count} blocos de projeção?",
+                $"Confira as primeiras {Math.Min(12, draft.Words.Count)} palavras e seus tempos. Compatibilidade textual média: {draft.Confidence:P0}.{Environment.NewLine}{acousticScoreSummary}{Environment.NewLine}{Environment.NewLine}{sample}{replaceWarning}{Environment.NewLine}{Environment.NewLine}Aprovar este perfil exato e aplicar {phraseCues.Count} blocos de projeção?",
                 "Revisar e aplicar sincronização IA",
                 System.Windows.MessageBoxButton.YesNo,
                 System.Windows.MessageBoxImage.Warning);
