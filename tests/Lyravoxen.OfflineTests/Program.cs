@@ -15,6 +15,7 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker")
 
 if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
 {
+    Console.In.Dispose();
     Console.OpenStandardInput().Dispose();
     Console.WriteLine("worker-ready");
     Console.Error.WriteLine("worker-error");
@@ -283,19 +284,24 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
         throw;
     }
     var brokenPipeDetected = false;
+    var remainingOutputTask = brokenPipeWorker.StandardOutput.ReadToEndAsync();
+    var stopped = false;
     try
     {
-        await brokenPipeWorker.StandardInput.WriteAsync(new string('x', 1024 * 1024));
-        await brokenPipeWorker.StandardInput.FlushAsync();
+        using var writeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await brokenPipeWorker.StandardInput.WriteAsync(new string('x', 1024 * 1024).AsMemory(), writeTimeout.Token);
+        await brokenPipeWorker.StandardInput.FlushAsync(writeTimeout.Token);
     }
     catch (IOException)
     {
         brokenPipeDetected = true;
     }
-    var remainingOutputTask = brokenPipeWorker.StandardOutput.ReadToEndAsync();
-    var stopped = await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
-    await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
-    await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    finally
+    {
+        stopped = await WorkerProcessLifecycle.TerminateTreeAsync(brokenPipeWorker);
+        await WorkerProcessLifecycle.ObserveAsync(remainingOutputTask);
+        await WorkerProcessLifecycle.ObserveAsync(errorOutputTask);
+    }
     Assert(ready == "worker-ready", "fixture BrokenPipe confirma que stdin foi fechado");
     Assert(brokenPipeDetected, "cliente detecta IOException quando worker fecha stdin");
     Assert(stopped && brokenPipeWorker.HasExited, "falha de pipe permite encerrar e aguardar worker");
