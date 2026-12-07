@@ -296,7 +296,12 @@ internal sealed class AiPreparationCoordinator
                     {
                         Publish(CreateStatus(job, AiPreparationStage.LookingUpProfile));
                         var cachedProfiles = await FindSavedProfilesAsync(job).ConfigureAwait(false);
-                        Publish(CreateStatus(job, AiPreparationStage.Ready, "Resultado recuperado do cache persistente."));
+                        var cachedNeedsReview = LyricsPreviewService.RequiresSyncReviewForVideo(cached, job.VideoId);
+                        Publish(CreateStatus(job,
+                            cachedNeedsReview ? AiPreparationStage.NeedsReview : AiPreparationStage.Ready,
+                            cachedNeedsReview
+                                ? LyricsPreviewService.BuildSyncReviewMessage(cached, job.VideoId)
+                                : "Resultado recuperado do cache persistente."));
                         job.Completion.TrySetResult(cached with { SavedProfileCandidates = cachedProfiles.ToList() });
                         continue;
                     }
@@ -327,13 +332,19 @@ internal sealed class AiPreparationCoordinator
                     await _cache.SaveAsync(job.VideoId, job.Mode, result, source).ConfigureAwait(false);
                 }
 
-                var finalStage = result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library
-                    ? AiPreparationStage.Ready
-                    : result.Availability == LyricsAvailability.PlainOnly
-                        ? AiPreparationStage.NeedsReview
-                        : result.Availability == LyricsAvailability.Error
-                            ? AiPreparationStage.Failed : AiPreparationStage.NeedsReview;
-                Publish(CreateStatus(job, finalStage, result.Headline));
+                var needsReview = LyricsPreviewService.RequiresSyncReviewForVideo(result, job.VideoId);
+                var finalStage = needsReview
+                    ? AiPreparationStage.NeedsReview
+                    : result.Availability is LyricsAvailability.Synced or LyricsAvailability.Library
+                        ? AiPreparationStage.Ready
+                        : result.Availability == LyricsAvailability.PlainOnly
+                            ? AiPreparationStage.NeedsReview
+                            : result.Availability == LyricsAvailability.Error
+                                ? AiPreparationStage.Failed : AiPreparationStage.NeedsReview;
+                var finalMessage = needsReview
+                    ? LyricsPreviewService.BuildSyncReviewMessage(result, job.VideoId)
+                    : result.Headline;
+                Publish(CreateStatus(job, finalStage, finalMessage));
                 job.Completion.TrySetResult(result with { SavedProfileCandidates = profiles.ToList() });
             }
             catch (Exception ex)
@@ -371,6 +382,7 @@ internal sealed class AiPreparationCoordinator
         return new LyricsPreview
         {
             Availability = LyricsAvailability.Library,
+            SourceVideoId = video.VideoId,
             VideoTitle = video.Title ?? "",
             GuessTrack = string.IsNullOrWhiteSpace(video.TrackName) ? video.Title ?? "" : video.TrackName,
             GuessArtist = video.Artist ?? "",
