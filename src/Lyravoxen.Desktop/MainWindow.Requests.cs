@@ -988,7 +988,9 @@ private void RebuildRequestsWindowContent()
             return;
 
         var librarySync = LyricsPreviewService.LibraryMatch(videoId, _library);
-        if (candidate.Availability == LyricsAvailability.Synced && candidate.Cues.Count >= 2)
+        if (candidate.Cues.Count >= 2 &&
+            (candidate.Availability == LyricsAvailability.Synced || candidateNeedsReview ||
+             LyricsPreviewService.IsExactSavedTimelineForVideo(candidate, videoId)))
         {
             if (librarySync is { CueCount: > 0 })
             {
@@ -1013,7 +1015,9 @@ private void RebuildRequestsWindowContent()
             archived.Url = request.Url;
             archived.TrackName = track;
             archived.Artist = artist;
-            archived.FullLyrics = candidate.PlainText;
+            archived.FullLyrics = string.IsNullOrWhiteSpace(candidate.PlainText)
+                ? string.Join(Environment.NewLine, candidate.Cues.Select(cue => cue.Text))
+                : candidate.PlainText;
             archived.Cues = candidate.Cues.Select(CloneRequestCue).ToList();
             try
             {

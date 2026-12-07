@@ -377,11 +377,13 @@ if 'LyricsPreviewService.CheckAsync(videoId, _library)' not in main_text:
 if 'TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview)' not in main_text:
     problems.append('Ao Vivo: a prévia sincronizada da próxima precisa entrar no motor de cues antes de iniciar o player')
 if 'TryApplyCatalogSynchronizedLyrics(videoId, preview)' not in link_text:
-    problems.append('Ao Vivo: uma sincronização LRCLIB confirmada precisa ser aplicada automaticamente após a verificação')
+    problems.append('Ao Vivo: sincronização LRCLIB só pode ser aplicada automaticamente quando o VideoId de origem for idêntico')
 if 'HasExactSourceIdentityForVideo(preview, videoId)' not in link_text or 'Revisar candidata (NeedsReview)' not in link_text:
     problems.append('Ao Vivo: catálogo sem VideoId exato deve exibir candidata NeedsReview, não aplicar automaticamente')
 if 'candidateNeedsReview' not in requests_text or 'Revisar candidata e salvar neste pedido' not in requests_text or 'MessageBox.Show(_requestsWindow ?? this' not in requests_text:
     problems.append('Pedidos: candidata de outra gravação exige confirmação explícita e ficha independente')
+if 'candidate.Cues.Count >= 2' not in requests_text or 'candidateNeedsReview ||' not in requests_text or 'candidate.Cues.Select(cue => cue.Text)' not in requests_text:
+    problems.append('Pedidos: NeedsReview deve copiar cues para uma ficha independente somente após confirmação')
 if 'preview.ArtistMatches' not in link_text or 'preview.Cues.Count < 2' not in link_text:
     problems.append('Ao Vivo: só aplicar automaticamente sincronização temporizada com intérprete/versão confirmados')
 if '_catalogPlaybackVideoId = videoId' not in link_text or 'Usar sincronização do catálogo' not in link_text:
