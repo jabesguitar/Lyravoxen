@@ -309,6 +309,7 @@
       <TextBox x:Name="YoutubeUrlBox" Width="225" MinHeight="38" VerticalContentAlignment="Center" ToolTip="Cole aqui o link do YouTube" TextChanged="YoutubeUrlBox_TextChanged"/>
       <Button x:Name="LoadYoutubeButton" Content="▶ Carregar YouTube" Click="LoadYoutube_Click" Background="{DynamicResource Brush_087F9E}"/>
       <Button x:Name="PlayNextButton" Content="Tocar próxima" Click="PlayNextPrepared_Click" IsEnabled="False"/>
+      <Button Content="✨ IA" Click="OpenAiQuickPanel_Click" ToolTip="Abrir o assistente de IA musical" Background="{DynamicResource Brush_087F9E}"/>
       <TextBlock Text="INTEGRAÇÃO" Foreground="{DynamicResource Accent}" FontSize="10" FontWeight="Bold" Margin="9,0,3,0" VerticalAlignment="Center"/>
       <Button Content="Conectar Holyrics" Click="HolyricsSettings_Click" Background="{DynamicResource Brush_087F9E}" ToolTip="Configurar endereço, porta e token e testar a conexão com o Holyrics"/>
       <CheckBox x:Name="HolyricsEnabledBox" Content="Holyrics ativo" IsChecked="True" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="8,5,4,5" Checked="HolyricsEnabled_Changed" Unchecked="HolyricsEnabled_Changed" ToolTip="Desativar interrompe o envio e fecha a apresentação rápida, sem encerrar o Holyrics"/>
