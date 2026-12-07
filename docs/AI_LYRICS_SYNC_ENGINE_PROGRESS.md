@@ -1211,3 +1211,15 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não houve execução WhisperX em gravação real, nem validação manual independente, nem aceite físico Windows/Holyrics. Pontuação não muda: **92/100**; lote 59 não repetido.
 - Próxima ação: confirmar conclusão do CI #2307; se verde, avançar para preparação no PC Windows com três gravações autorizadas, letras exatas e anotação independente; os dois pontos físicos permanecem pendentes até o aceite real.
 - Restrições preservadas: sem alterações em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox, `NeedsReview` e aprovação humana mantidos.
+
+
+## Lote 61 — simplificação do teste Python embutido (2026-12-06)
+
+- A sequência de tentativas CI #2307–#2317 identificou regressões no teste integrado em `tests/Lyravoxen.TimelineTests/Program.cs`: primeiro delimitadores raw C# aninhados e, após a correção estrutural, um `NameError: json is not defined` no código Python inline.
+- O teste foi simplificado para montar o script Python por `string.Join(Environment.NewLine, new[] { ... })`, removendo raw strings C# aninhadas. O bloco importa `json` explicitamente e preserva checks de path traversal, duplicata hash, contrato inválido e amostragem com processo filho de longa duração.
+- Commit atual deste ajuste: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`. HEAD da branch deve ser consultado novamente; não assumir SHA fixo se commits subsequentes forem aplicados.
+- CI #2318 / Run `47725991915` para o commit acima: última consulta mostrou Restore em execução; Build, teste cue timeline e empacotamentos ainda sem resultado. Logs do job não disponíveis no endpoint no momento da atualização. Não declarar CI aprovado.
+- Tentativas #2307–#2317 anteriores falharam em diferentes estados do teste integrado e não são evidência verde do lote. Preservar seus resultados no histórico.
+- Progresso ponderado permanece **92/100**. Esta é instrumentação e hardening do pipeline; não soma os seis pontos acústicos nem os dois pontos físicos.
+- Próximos passos: aguardar resultado terminal #2318; corrigir apenas o erro concreto remanescente. Depois adicionar cenários específicos de timeout e ausência/falha de psutil, sempre com saída explícita `not_measured`. Executar três gravações autorizadas pt-BR com letras exatas e anotações humanas independentes; finalmente concluir aceite físico no PC Windows/Holyrics/projeção.
+- main observada: `af1707305fc6851628fcf070f5a19b26b2471134`; não alterada. Sem merge; sem Android/APK/DeX/PhoneBox; NeedsReview/aprovação humana preservados.
