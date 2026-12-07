@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Lyravoxen.Models;
 using Lyravoxen.Services;
+using System.Text.RegularExpressions;
 
 namespace Lyravoxen;
 
@@ -47,6 +48,12 @@ public partial class MainWindow
         var lyrics = ManualLyricsBox.Text.Trim();
         if (targetVideo is null || _manualDraftWordCues.Count == 0 || string.IsNullOrWhiteSpace(lyrics))
             return false;
+        var expectedWordCount = Regex.Matches(lyrics, @"[\p{L}\p{N}]+").Count;
+        if (expectedWordCount <= 0)
+        {
+            ManualSyncProgressText.Text = "Não foi possível calcular a quantidade de palavras da letra; o perfil não será validado.";
+            return false;
+        }
 
         var words = _manualDraftWordCues
             .Where(word => word is not null && word.IsValid)
@@ -72,7 +79,7 @@ public partial class MainWindow
                 forcedAlignmentResult = await WhisperXForcedAlignmentClient.TryAlignConfiguredAsync(
                     localAudioPath, lyrics, cancellation.Token);
                 if (forcedAlignmentResult is not null &&
-                    forcedAlignmentResult.LexicalCoverage >= 0.55 &&
+                    forcedAlignmentResult.LexicalCoverage >= 0.90 &&
                     forcedAlignmentResult.Words.Count > 0 &&
                     WordCueTimelineValidator.IsValid(forcedAlignmentResult.Words))
                 {
@@ -132,11 +139,12 @@ public partial class MainWindow
             SourceDurationSeconds = sourceDurationSeconds,
             ArrangementSignature = targetVideo.ArrangementFeatures ?? "",
             LyricsRevision = lyricsRevision,
+            ExpectedWordCount = expectedWordCount,
             EngineVersion = forcedAlignmentUsed
                 ? "whisperx-pt-forced-alignment-v1"
                 : "whisper.net-1.9.1-token-timestamps",
             ReferenceDescription = forcedAlignmentUsed
-                ? "WhisperX local/CPU em português; cobertura lexical separada da precisão acústica; exige revisão humana."
+                ? $"WhisperX local/CPU em português; cobertura {Math.Min(1.0, words.Count / (double)expectedWordCount):P0}; exige revisão humana."
                 : string.IsNullOrWhiteSpace(arrangementFingerprint)
                     ? sourceVideoId is not null && sourceDurationSeconds > 0
                         ? "Rascunho ASR com ID exato do vídeo e duração do player; exige revisão humana."
@@ -155,11 +163,32 @@ public partial class MainWindow
 
         try
         {
+            var existingProfiles = await SyncProfileStore.FindCandidatesAsync(
+                SyncProfileStore.DefaultDirectory, compositionKey);
+            var exactExisting = existingProfiles.FirstOrDefault(candidate =>
+                string.Equals(candidate.LyricsRevision, lyricsRevision, StringComparison.Ordinal) &&
+                ((!string.IsNullOrWhiteSpace(arrangementFingerprint) &&
+                  string.Equals(candidate.ArrangementFingerprint, arrangementFingerprint, StringComparison.OrdinalIgnoreCase)) ||
+                 (string.IsNullOrWhiteSpace(arrangementFingerprint) && !string.IsNullOrWhiteSpace(sourceVideoId) &&
+                  string.IsNullOrWhiteSpace(candidate.ArrangementFingerprint) &&
+                  string.Equals(candidate.SourceVideoId, sourceVideoId, StringComparison.Ordinal) &&
+                  sourceDurationSeconds > 0 && candidate.SourceDurationSeconds > 0 &&
+                  Math.Abs(candidate.SourceDurationSeconds - sourceDurationSeconds) <= 0.5)));
+            if (exactExisting?.Status == SyncProfileStatus.Validated)
+            {
+                ManualSyncProgressText.Text = "Já existe um perfil exato validado; ele foi preservado sem sobrescrita.";
+                return false;
+            }
+            if (exactExisting is not null)
+            {
+                profile.ProfileId = exactExisting.ProfileId;
+                profile.CreatedAtUtc = exactExisting.CreatedAtUtc;
+            }
             await SyncProfileStore.SaveAsync(profile);
             if (ReferenceEquals(_currentVideo, targetVideo))
             {
                 ManualSyncProgressText.Text =
-                    $"Rascunho IA salvo: {profile.Words.Count} palavras · compatibilidade textual {profile.Confidence:P0} · NeedsReview. Revise antes de aplicar.";
+                    $"Rascunho IA salvo: {profile.Words.Count}/{expectedWordCount} palavras · cobertura {Math.Min(1.0, profile.Words.Count / (double)expectedWordCount):P0} · compatibilidade textual {profile.Confidence:P0} · NeedsReview. Revise antes de aplicar.";
                 StatusText.Text = "Sincronização por palavra preparada e salva para revisão. Nenhum tempo foi aplicado automaticamente.";
             }
             AppLog.Info($"[IA word cues] Perfil NeedsReview salvo: {profile.Words.Count} palavras; fingerprint={(string.IsNullOrWhiteSpace(arrangementFingerprint) ? "ausente" : "SHA-256")}; engine={profile.EngineVersion}.");
