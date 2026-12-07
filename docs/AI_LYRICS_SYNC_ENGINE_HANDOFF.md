@@ -786,3 +786,14 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+## Handoff atualizado — próxima ação é validação externa, não nova implementação (2026-12-06)
+
+Branch `feature/ai-lyrics-sync-engine`; código `0a33b0218f3e26391e6d9f3a22ff84543575fef3`; HEAD documental `19a013c81506198d1687f32cd39d50c1de2b7540`.
+
+- #2331 / `47728527771`: completed/success, PID sentinel aprovado.
+- #2332 / `47728745464`: completed/success; Restore, Build, Test cue timeline, PowerShell setup validation, packaged WhisperX assets, portable ZIP, Windows installer e uploads aprovados.
+- Artefatos prontos: installer `16021320963`, Windows x64 `16020557142`, portable ZIP `16020267588`.
+- Próxima fase: usar instalador, preparar WhisperX pt CPU (primeira preparação exige internet), executar OfflineVerify, depois lote de 3 gravações autorizadas com 2 execuções por faixa e anotação humana independente. Finalizar com aceite físico Windows/Holyrics.
+- Nenhuma alteração em main/merge/Android. Não elevar 92/100 sem evidências acústicas e físicas; preservar NeedsReview.
