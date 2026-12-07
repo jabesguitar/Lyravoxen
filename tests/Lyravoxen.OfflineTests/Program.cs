@@ -308,6 +308,22 @@ var shadowEmpty = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", sha
 Assert(shadowEmpty.NeedsReview && shadowEmpty.Observations.Count == 0,
     "E1 shadow router safely handles no alternate engines");
 
+
+var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
+Assert(occurrencesRepeated.Count == 4 &&
+    occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
+    occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),
+    "D2-A assigns ordered occurrence identities across lines and stanzas");
+Assert(occurrencesRepeated.All(item => item.Text == "Santo") &&
+    occurrencesRepeated[2].CharacterStart > occurrencesRepeated[1].CharacterStart,
+    "D2-A preserves original spelling and exact character offsets for repeated words");
+
+var occurrencesAccent = LyricOccurrenceIndexer.Index("Graça graca GRAÇA");
+Assert(occurrencesAccent.Select(item => item.NormalizedText).Distinct().Count() == 1 &&
+    occurrencesAccent.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3 }) &&
+    occurrencesAccent.Select(item => item.Text).SequenceEqual(new[] { "Graça", "graca", "GRAÇA" }),
+    "D2-A normalizes PT-BR accents/case for matching while preserving original lyric spelling");
+
 var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graca" },
