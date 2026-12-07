@@ -1,5 +1,52 @@
 
 
+## AUDITORIA DE RETOMADA — 2026-12-07 16:43 BRT
+
+### Resultado confirmado no GitHub
+- Branch auditada: `feature/ai-sync-original-left`.
+- HEAD atual consultado pelo endpoint commits/BRANCH: d9236e69a5d0392f9659303e2371ea93f4f56c04.
+- HEAD de código/teste anterior registrado: b711480172a0fcd4dbff121e9835500e42ce6e08; os commits mais novos são documentais, conforme sequência observada na memória e no comando de retomada.
+- CI #2691/run 47899693284 (Principal) permanece queued no SHA antigo f30298bdff63a1b25829f4005020550b86d2677d; endpoint de jobs retornou zero.
+- CI #2692/run 47899698240 (Equipe) permanece queued no SHA antigo 5cbc214b170640bef1df32d800c3d9236a00d925; endpoint de jobs retornou zero.
+- CI #2693/run 47900524136 (Equipe) completed/startup_failure no SHA b3a747aef1369b744748407dd73201c33f85e550; endpoint de jobs retornou zero.
+- CI #2694/run 47900624927 (Equipe) completed/startup_failure no SHA 7f185c2bdcc8e07d585e4cc160a27a4aeaa4e44b; endpoint de jobs retornou zero.
+- Nenhuma dessas execuções gerou artefatos. O workflow Windows build permanece ativo, mas não houve execução de job nem identificação de runner atribuído. Status público do GitHub consultado em 07/12/2026 indicava Actions operacional e nenhum incidente reportado para hoje; isso não identifica a causa interna destes runs.
+
+### Estado técnico
+- Motor musical permanece 92/100. Os oito pontos pendentes exigem evidência acústica real em três gravações cantadas PT-BR autorizadas, letra exata, duas anotações independentes, adjudicação e aceite físico Windows/Holyrics/projeção.
+- Whisper.NET 1.8.1 e WhisperX são mantidos; o perfil final do WhisperX usa LexicalCoverage para compatibilidade textual, nunca confiança acústica calibrada. NeedsReview permanece obrigatório.
+- Testes anteriores do WordCueAligner cobrem normalização, pontuação, omissões sem timestamps inventados, fuzzy match limitado e ordenação temporal; são testes sintéticos/lexicais, não medição acústica.
+- B2: runner e avaliador existentes documentados; o fluxo in-app para selecionar três mídias, duas execuções por áudio, importar anotações e gerar pacote ainda precisa ser confirmado/implementado. Runbook diz explicitamente que o aceite real não foi executado.
+- IA visual: Assistente IA tem Biblioteca offline e pesquisa WebView2. Não foram encontrados nos caminhos auditados VisualAiRuntimeService.cs, VisualAiWorkflowService.cs, IAlignmentEngine.cs nem visual_ai_contract_tests.py. Portanto não há geração visual gerenciada comprovada nem adaptadores comuns adicionais demonstrados.
+- Gerenciador atualizável de engines/modelos/runtime/workflows, filas reais de geração visual, import/export JSON seguro e fila multimídia são requisitos documentados, não implementação comprovada.
+- A auditoria de engenharia reversa legal está documentada: APIs/formats públicos, código aberto dentro das licenças e interoperabilidade autorizada; sem DRM/auth/licença bypass, APIs privadas ou cópia proprietária.
+- Bíblia: preservar apenas as notas futuras USFM/USX/USJ/OSIS/SWORD/JSword; não implementar neste projeto Windows.
+
+### Risco do workflow
+- O arquivo .github/workflows/windows-build.yml usa concurrency group por github.ref com cancel-in-progress: true. Novos pushes na mesma branch podem cancelar run anterior pendente/em andamento; não criar pushes concorrentes.
+- O workflow tem cloud-worker-tests (Ubuntu) e build (Windows) dependente, mas o startup_failure ocorre antes de jobs.
+- O endpoint do conector não oferece ação documentada para workflow_dispatch manual, nem acesso a administração de runner. Não é possível disparar compilação exata por aqui sem commit de código/documentação que acione push, e isso pode causar cancelamento. Por isso nenhum push ou rerun foi disparado.
+
+### Pendências de documentação
+- docs/CONTINUITY_AND_QUALITY_PROTOCOL.md não foi encontrado nesta branch (404). Registrar e corrigir em lote documental futuro, sem sobrescrever protocolo existente.
+- Documentos obrigatórios acessíveis foram lidos/amostrados: AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md, comando de retomada, progress, roadmap, auditoria de IA, runbook, setup WhisperX e política de layout. Não foi possível ler um arquivo inexistente.
+
+### Testes executados nesta conversa
+- Consultas GitHub para branch heads, status combinado, Actions runs, jobs e artifacts.
+- Leitura do workflow e de arquivos técnicos nas duas variantes.
+- Inspeção de implementação atual do perfil WhisperX: engine version 1.8.1 e LexicalCoverage do resultado forçado; código já presente nas duas variantes.
+- Não foi executado build no Windows runner, WhisperX sobre gravações reais, benchmark comparativo dos candidatos, nem teste físico Holyrics nesta conversa.
+
+### Próxima ação exata
+1. A partir do GitHub Actions, abrir run #2691 e #2692; verificar detalhes de runner/queue no UI, pois endpoint REST retornou zero jobs. Não apertar rerun indiscriminadamente.
+2. Quando houver runner disponível, disparar workflow_dispatch separadamente em cada branch (ou usar mecanismo seguro de evento) para o HEAD exato atual: `d9236e69a5d0392f9659303e2371ea93f4f56c04`. Confirmar SHA do run antes de esperar CI terminal.
+3. Se for necessário trigger via novo commit, fazê-lo um branch por vez e apenas depois de constatar que nenhuma execução útil está ativa; workflow cancel-in-progress está ativo.
+4. Após CI aprovada e quatro artefatos da dupla Principal/Equipe identificados, preparar teste físico. Não usar artefatos antigos #2688/#2689 como correção mais nova.
+5. Seguir B2 com dados reais autorizados; manter 92/100 até métricas/acoustic evidence e teste físico. Depois integrar Gerenciador de IA e runtime multimídia isolado.
+
+
+
+
 ## Estado operacional final desta sessão — validação pendente de runner (2026-12-07)
 - Comando de retomada salvo em `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md` nas duas branches.
 - Último código/teste Principal: `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe: `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`. HEADs de branch atuais são posteriores por commits exclusivamente documentais: Principal `87c3d47303b50b126d9292f3bc24ca6b84fd9273`; Equipe `b03518fba64eec71f9f093419e24fb6362a13e3b`.
