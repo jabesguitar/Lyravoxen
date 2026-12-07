@@ -26,6 +26,15 @@ def read_words(path, label):
             if not word or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
                 raise ValueError(f"{label} line {line}: invalid word interval")
             item = {"word": word, "start": start, "end": end}
+            raw_score = (row.get("score") or "").strip()
+            if raw_score:
+                try:
+                    score = float(raw_score)
+                except ValueError as exc:
+                    raise ValueError(f"{label} line {line}: score must be numeric") from exc
+                if not math.isfinite(score) or score < 0 or score > 1:
+                    raise ValueError(f"{label} line {line}: score must be between 0 and 1")
+                item["score"] = score
             for field in IDENTITY_FIELDS:
                 value = (row.get(field) or "").strip()
                 if value:
