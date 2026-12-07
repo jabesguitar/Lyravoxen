@@ -1553,3 +1553,13 @@ Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação execut
 - PBOX-6T branch feature/android-phonebox-pbox6t-transfer-recovery-verification HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a: política SAF grant testável, metadata race guard, testes de falha/aborto/symlink/SAF non-deletion.
 - PBOX-6U branch feature/android-phonebox-pbox6u-send-cache-lifecycle HEAD 565c2535a04e58b8a8024de12a87183cc21615f1: testes de limpeza da cópia privada após falha mTLS, cancelamento e rejeição de consentimento/pin.
 - Todos os lotes S/T/U permanecem sem crédito funcional até CI integral verde.
+
+ 
+## Continuidade adicional — PRs #139–#141 / CI #908–#910 — 07/12/2026
+
+- PR #139 PBOX-6S, HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518: compile/unit SUCCESS; instrumentação secondary-display em andamento na última consulta; APK pendente.
+- PR #140 PBOX-6T, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906: em execução.
+- PR #141 PBOX-6U, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870: queued na última consulta.
+- Workflow android-build.yml usa concurrency independente por ref e run ID, cancel-in-progress=false; acompanhar todos os gates sem cancelar os anteriores.
+- Todos os PRs continuam abertos/draft/sem merge. Documentação empilhada após PBOX-6U.
+- Progresso global funcional 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito antecipado. DeX sem percentual aprovado.

@@ -2115,3 +2115,12 @@ Regras: SAF nunca apaga documentos do usuário. Só o exporter interno apaga URI
 
 Progresso global oficial 62,25%; alvo 75,00%; gap 12,75 p.p. Não creditar PBOX-6S/T/U antes dos gates e pesos oficiais. DeX sem percentual aprovado. Regra Windows→DeX: auditar cada feature/change Windows e portar funcionalmente para Android DeX; MyA permanece sem mapeamento literal e não deve ser adivinhado.
 ```
+
+ 
+## Estado mais recente de continuidade — 07/12/2026
+
+PR #139 PBOX-6S HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518 em instrumentação após compile/unit SUCCESS.
+PR #140 PBOX-6T HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906 em execução.
+PR #141 PBOX-6U HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870 queued.
+Workflow tem concurrency independente por run; acompanhar todos sem cancelar.
+Branch documental feature/android-continuity-pbox6s-20261207. HEAD documental atual d80fc05fdcf187b9773308ce68a1366dbf7bb48c.

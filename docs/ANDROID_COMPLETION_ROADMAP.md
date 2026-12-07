@@ -1311,3 +1311,13 @@ Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO 
 - #907 falhou somente no teste do matcher de staging parcial (355/356). Fix no commit cf5a181c83debec0c24f675393f914c14d4f4966; #908 compile/unit success, instrumentação pendente.
 - PBOX-6T e PBOX-6U estão preparados em branches empilhadas e não recebem crédito até PR/CI completos.
 - Não alterar pesos oficiais nem progresso global 62,25% sem critérios/gates aceitos. Meta 75%; gap 12,75 p.p.
+
+ 
+## Continuidade adicional — PRs #139–#141 / CI #908–#910 — 07/12/2026
+
+- PR #139 PBOX-6S, HEAD cf5a181c83debec0c24f675393f914c14d4f4966, CI #908 run 47851549518: compile/unit SUCCESS; instrumentação secondary-display em andamento na última consulta; APK pendente.
+- PR #140 PBOX-6T, HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a, CI #909 run 47853146906: em execução.
+- PR #141 PBOX-6U, HEAD 565c2535a04e58b8a8024de12a87183cc21615f1, CI #910 run 47853194870: queued na última consulta.
+- Workflow android-build.yml usa concurrency independente por ref e run ID, cancel-in-progress=false; acompanhar todos os gates sem cancelar os anteriores.
+- Todos os PRs continuam abertos/draft/sem merge. Documentação empilhada após PBOX-6U.
+- Progresso global funcional 62,25%, meta 75,00%, gap 12,75 p.p.; sem crédito antecipado. DeX sem percentual aprovado.
