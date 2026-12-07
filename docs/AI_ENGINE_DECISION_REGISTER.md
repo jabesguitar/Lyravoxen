@@ -1,0 +1,140 @@
+# Lyravoxen — Registro de decisões, propostas e continuidade do motor IA
+
+Atualizado em: 2026-12-07  
+Escopo: Lyravoxen Windows Desktop e motor de sincronização musical de letras.  
+Fonte de verdade: commits e documentação desta branch. Este registro organiza o histórico; não substitui os documentos técnicos nem transforma propostas em decisões aprovadas.
+
+## 1. Regras de governança e continuidade — aprovadas pelo usuário
+
+- Continuar o projeto existente; não reiniciar nem descartar trabalho concluído.
+- GitHub é a fonte de verdade. Registrar marcos em `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e documentos técnicos.
+- Não alterar `main`, não fazer merge automático e não abrir PR sem autorização.
+- Manter duas variantes Windows:
+  - Principal: `feature/ai-sync-original-left`, navegação à esquerda.
+  - Equipe: `feature/ai-sync-equipe-right`, navegação à direita.
+- Replicar correções funcionais nas duas variantes sem destruir a geometria ou identidade de cada layout.
+- Somente o layout novo. O Assistente IA fica embutido no workspace atual; não restaurar janela flutuante/destacada antiga.
+- Não declarar build, teste, artefato, hash, aceite ou percentual sem evidência.
+- Não misturar este escopo com Android/APK/DeX, ArteMica ou quizzes.
+- Não tratar proposta do assistente como decisão aprovada sem confirmação explícita do usuário.
+
+## 2. Requisitos funcionais históricos do Windows — preservar
+
+Pedidos e critérios já registrados no histórico do projeto:
+- Sincronização em blocos configuráveis de 1 a 10 linhas; linhas do bloco entram/saem juntas.
+- Limpar a projeção ao fim da apresentação.
+- Prévia de projeção editável e legível, inclusive em telas/TV.
+- Salvar letras sem depender de vídeo; preservar título, autor, composição/intérprete e metadados informados.
+- Busca de letras/hinos, preenchimento de metadados e cadastro manual quando a busca não encontrar a música.
+- Fluxo para colar letras manualmente e sincronizá-las quando o reconhecimento automático falhar.
+- Encerrar a projeção do Lyravoxen/Holyrics sem obrigar o usuário a pressionar ESC manualmente, mantendo controles de saída seguros.
+- Evitar botões duplicados, controles inúteis e elementos fora da tela.
+- Preservar o que já funciona; não quebrar reprodução ao vivo para executar preparação de IA.
+- Ao Vivo, Pedidos e demais áreas devem permanecer separadas por responsabilidade. A Bíblia foi temporariamente retirada/excluída do escopo funcional em uma decisão anterior; não reintroduzir Bíblia ou microfone bíblico sem autorização explícita.
+
+## 3. Motor de sincronização — arquitetura e decisões aprovadas
+
+- O motor deve operar localmente, priorizando CPU e modo offline depois de os recursos/modelos serem preparados.
+- WhisperX é o baseline/fallback de produção atual, com idioma `pt` e modelo fixado `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Não baixar modelo implicitamente durante uma execução offline.
+- A reprodução/projeção ao vivo não pode aguardar o alinhamento. Preparação ocorre em segundo plano.
+- Reutilizar o mesmo coordenador para Ao Vivo, Próxima Música, Pedidos, Biblioteca, Histórico, fila, auto-advance e controle remoto; deduplicar trabalhos.
+- Perfil novo fica `NeedsReview` por padrão. Somente perfil `Validated`, com identidade e aprovação humana correspondentes, pode ser aplicado automaticamente.
+- Preservar letra e metadados originais; não alterar silenciosamente conteúdo fornecido pelo usuário.
+- Não inventar palavras durante instrumental nem preencher silêncio com conteúdo lexical.
+- Separar refrões repetidos por `section_id` e `occurrence_id`; separar lead, backing vocals e ad-libs por `layer`.
+- Score CTC é diagnóstico não calibrado; não é probabilidade de confiança nem critério automático de aprovação.
+- Em baixa certeza, divergência ou falha do worker, usar fallback seguro e revisão humana.
+
+## 4. Fingerprint e identidade musical — implementado/decidido
+
+- SHA-256 do áudio local é identidade exata do arquivo.
+- Fingerprint cromática temporal de 48 segmentos e DTW pode sugerir candidatos de arranjo.
+- Comparação de arranjo pode detectar transposição, variação local de andamento e remoção/repetição de seções.
+- Similaridade de arranjo não substitui identidade exata nem aprovação humana.
+- Não aplicar perfil de outra gravação apenas porque o título ou a letra coincidem.
+
+## 5. Layout IA — correção aprovada e implementada
+
+- Workspace IA integrado no TabControl/área de trabalho atual.
+- Principal preserva navegação à esquerda.
+- Equipe preserva navegação à direita.
+- Preparação, progresso, cancelamento e estado aparecem dentro do workspace.
+- A ação remota `aiopen` abre o workspace embutido.
+- Testes de paridade impedem regressão para `new Window`, janela destacada ou painel antigo.
+- Não recriar layout antigo nem deslocar as áreas existentes.
+
+## 6. Pesquisa de motores alternativos — propostas experimentais, não aprovadas para produção
+
+- `turbo-lyrics`: candidato inicial para comparação em shadow mode. Não substituir WhisperX sem benchmark em gravações pt-BR autorizadas, medição CPU/RAM/tempo e revisão de licença.
+- `w2v-bert-2.0-music-lyrics-ctc`: candidato experimental para VAD/onsets; modelo grande e offsets de palavra precisam de validação. Não ativar como padrão.
+- `Singhouse/lyricsync`: referência arquitetural para fusão CTC, filler states, mediana e sinalização de desacordo. Código AGPL-3.0; não reutilizar sem revisão de licença.
+- `Echora`: não selecionado devido a limitações de idioma e termos/licenças.
+- Nenhum candidato externo foi aprovado como padrão de produção. WhisperX continua baseline/fallback.
+
+## 7. Propostas separadas ou não aprovadas — não implementar por inferência
+
+- Assistente contextual de Bíblia: proposta separada, ainda não implementada e não aprovada. A decisão anterior de excluir temporariamente a Bíblia permanece válida.
+- Qualquer reintrodução de Bíblia, microfone bíblico ou fluxo independente requer confirmação explícita do usuário.
+- Não confundir assistente geral, pesquisa de letras, preparação automática e motor de alinhamento.
+- Não restaurar a antiga janela flutuante do Assistente IA.
+- Não portar alterações deste escopo para Android/DeX ou outros projetos sem solicitação específica.
+
+## 8. Validação real obrigatória para 100%
+
+### 6 pontos acústicos pendentes
+- Pelo menos três gravações pt-BR autorizadas, musicalmente distintas e com conteúdo de áudio diferente.
+- Letras exatas revisadas e duas anotações temporais humanas independentes por gravação, com adjudicação.
+- Identidades `section_id`, `occurrence_id` e `layer` preservadas.
+- Cobertura, omissões, extras, erros absolutos de início/fim/ponto médio, mediana, P95, drift e repetibilidade.
+- CPU, RAM, tempo por fase, timeout, cancelamento, fallback e NeedsReview.
+- Saídas com letras/áudios protegidos ficam fora do Git.
+
+### 2 pontos de aceite físico
+- Teste no PC Windows real com áudio, pausa/retomada, seek, troca de faixa, sincronização palavra a palavra e projeção.
+- Testar integração Holyrics Quick Presentation, permissões, comunicação e fallback.
+- Não declarar aceite físico sem execução observada.
+
+## 9. Lote técnico mais recente — telemetria e distribuição de tempos
+
+Arquivos compartilhados idênticos nas duas branches:
+- `tools/whisperx-aligner/align.py`
+- `tools/whisperx-aligner/run_validation_batch.py`
+- `tests/whisperx_evaluator_tests.py`
+
+Tempos por fase:
+- `imports_seconds`
+- `audio_load_seconds`
+- `model_load_seconds`
+- `alignment_seconds`
+- `postprocess_seconds`
+- `worker_total_seconds`
+
+O relatório agregado calcula mínimo, mediana, P95 e máximo globalmente e por gravação. Campos não medidos continuam null e são contabilizados como ausentes, nunca como zero. Os números são descritivos do hardware/ambiente daquela execução, não uma comparação entre máquinas.
+
+## 10. Estado de progresso e próximos passos
+
+Pontuação ponderada oficial do motor: **92/100**.
+- 6 pontos: benchmark acústico real com as gravações, letras e anotações humanas.
+- 2 pontos: aceite físico Windows/Holyrics.
+- CI, build, métricas sintéticas e testes de código não concedem esses pontos.
+
+Próximas ações:
+1. Concluir CI/build de cada branch para o último código compartilhado.
+2. Confirmar os artefatos e hashes dos HEADs correspondentes.
+3. Receber/selecionar três gravações autorizadas e letras exatas.
+4. Preparar ambiente WhisperX offline verificado.
+5. Executar pelo menos duas vezes cada gravação e produzir anotações humanas independentes.
+6. Avaliar, corrigir somente falhas demonstradas e repetir a avaliação.
+7. Executar aceite físico Windows/Holyrics.
+8. Atualizar checklist ponderada e os registros de continuidade nas duas branches.
+
+## 11. Regra final
+
+Este registro distingue:
+- **Aprovado/implementado:** decisão explícita e evidência no código/testes.
+- **Proposta experimental:** ideia preservada, mas sem aprovação para produção.
+- **Pendente:** depende de dados reais ou aceite do usuário.
+- **Não reintroduzir:** funcionalidade retirada ou explicitamente excluída até nova autorização.
+
+Em caso de conflito, preservar a decisão mais recente e explícita do usuário, mantendo o histórico anterior como referência e sem apagar a proveniência.
