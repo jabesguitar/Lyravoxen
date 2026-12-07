@@ -50,6 +50,32 @@ public static class SyncProfileStore
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Lyravoxen", "SyncProfiles");
 
+    private const double MinimumWordCoverage = 0.90;
+    private static bool HasSufficientWordCoverage(SyncProfile profile)
+    {
+        if (profile.ExpectedWordCount <= 0) return true;
+        var words = profile.Words ?? new List<WordCue>();
+        return words.Count >= Math.Ceiling(profile.ExpectedWordCount * MinimumWordCoverage);
+    }
+    private static bool HasDraftWordCoverage(SyncProfile profile, out string reason)
+    {
+        if (profile.ExpectedWordCount <= 0)
+        {
+            reason = "A quantidade de palavras esperada não foi registrada; gere um novo rascunho.";
+            return false;
+        }
+        var words = profile.Words ?? new List<WordCue>();
+        var minimumWords = (int)Math.Ceiling(profile.ExpectedWordCount * MinimumWordCoverage);
+        if (words.Count < minimumWords)
+        {
+            var coverage = words.Count / (double)profile.ExpectedWordCount;
+            reason = $"Cobertura insuficiente ({coverage:P0}); são exigidos pelo menos {MinimumWordCoverage:P0} ({minimumWords}/{profile.ExpectedWordCount} palavras).";
+            return false;
+        }
+        reason = "";
+        return true;
+    }
+
     /// <summary>
     /// Returns local profiles for the exact normalized composition key.
     /// Candidates are not auto-applied unless the caller also confirms arrangement identity.
@@ -117,7 +143,8 @@ public static class SyncProfileStore
                 (!requireValidated || profile.Status == SyncProfileStatus.Validated) &&
                 string.Equals(profile.ArrangementFingerprint, arrangementFingerprint, StringComparison.OrdinalIgnoreCase) &&
                 (string.IsNullOrWhiteSpace(lyricsRevision) ||
-                 string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal)))
+                 string.Equals(profile.LyricsRevision, lyricsRevision, StringComparison.Ordinal) &&
+                HasSufficientWordCoverage(profile)))
             .OrderBy(profile => profile.Status == SyncProfileStatus.Validated ? 0 :
                                 profile.Status == SyncProfileStatus.NeedsReview ? 1 : 2)
             .ThenByDescending(profile => profile.Confidence)
@@ -179,6 +206,7 @@ public static class SyncProfileStore
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
         }
+        if (!HasDraftWordCoverage(profile, out reason)) return false;
         var words = profile.Words ?? new List<WordCue>();
         if (words.Count == 0 || words.Any(word => word is null || !word.IsValid) ||
             words.Any(word => word.Confidence < 0.82) || !WordCueTimelineValidator.IsValid(words))
@@ -223,7 +251,7 @@ public static class SyncProfileStore
             !double.IsFinite(profile.Confidence) || profile.Confidence < minimumConfidence || profile.Confidence > 1)
             return false;
         var words = profile.Words ?? new List<WordCue>();
-        return words.Count > 0 &&
+        return words.Count > 0 && HasSufficientWordCoverage(profile) &&
                words.All(word => word is not null && word.IsValid && word.Confidence >= 0.82) &&
                WordCueTimelineValidator.IsValid(words);
     }
@@ -271,6 +299,7 @@ public static class SyncProfileStore
             reason = $"Confiança abaixo do mínimo exigido ({minimumConfidence:P0}).";
             return false;
         }
+        if (!HasDraftWordCoverage(profile, out reason)) return false;
         var sourceWords = profile.Words ?? new List<WordCue>();
         if (sourceWords.Count == 0 || sourceWords.Any(word => word is null || !word.IsValid))
         {
