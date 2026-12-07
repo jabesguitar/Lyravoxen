@@ -124,6 +124,7 @@ public partial class MainWindow
     private System.Windows.Controls.StackPanel? _requestsPanel;
     private bool _requestsRefreshPending;
     private bool _requestsRefreshQueuedAgain;
+    private bool _requestsPostProcessingScheduled;
     private WhatsAppSettings _whatsApp = new();
     private DispatcherTimer? _clipTimer;
     private string _lastClip = "";
@@ -205,10 +206,13 @@ public partial class MainWindow
             // O serviço descarta sozinho depois de algumas horas; cada computador lembra o que já importou.
             var total = 0;
             foreach (var item in result.Items)
-                if (_cloudSeenIds.Add(item.Id) && !IsRequestSenderBlocked(item.SenderIp)) total += ImportMessageText(item.Text, item.SenderIp).Added;
+                if (_cloudSeenIds.Add(item.Id) && !IsRequestSenderBlocked(item.SenderIp)) total += ImportMessageText(item.Text, item.SenderIp, deferUiRefresh: true).Added;
             _cloudVersion = result.Version;
             if (total > 0)
             {
+                SongRequestStore.Save(_requests);
+                UpdateRequestsButton();
+                ScheduleRequestsRefreshAndPrecheck();
                 StatusText.Text = "📥 Pedido recebido pela internet: " + total + (total == 1 ? " música." : " músicas.");
                 AppLog.Info("Pedidos pela internet: " + total + " música(s) de " + result.Items.Count + " mensagem(ns).");
             }
@@ -218,7 +222,7 @@ public partial class MainWindow
     }
 
     /// <summary>Importa pedidos de um texto (mensagem, várias mensagens ou conversa inteira). Devolve quantas músicas entraram.</summary>
-    private (int Added, string Message) ImportMessageText(string text, string senderIp = "")
+    private (int Added, string Message) ImportMessageText(string text, string senderIp = "", bool deferUiRefresh = false)
     {
         var jsons = SongRequestStore.MessagesToJson(text);
         if (jsons.Count == 0) return (0, "Não encontrei links nessa mensagem.");
@@ -230,17 +234,29 @@ public partial class MainWindow
             if (ok) { foreach (var request in added) request.SenderIp = senderIp; _requests.AddRange(added); total += added.Count; }
             else lastMessage = message;
         }
-        if (total > 0)
+        if (total > 0 && !deferUiRefresh)
         {
             SongRequestStore.Save(_requests);
             UpdateRequestsButton();
-            RefreshRequestsWindow();
-            PrecheckRequestLyrics();
+            ScheduleRequestsRefreshAndPrecheck();
         }
         return (total, total > 0 ? "" : lastMessage);
     }
 
     private void UpdateRequestsButton() => RequestsButton.Content = "📥 Pedidos (" + _requests.Count + ")";
+
+    
+    private void ScheduleRequestsRefreshAndPrecheck()
+    {
+        if (_requestsPostProcessingScheduled) return;
+        _requestsPostProcessingScheduled = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _requestsPostProcessingScheduled = false;
+            RefreshRequestsWindow();
+            PrecheckRequestLyrics();
+        }));
+    }
 
     private Task<(bool Ok, string Message)> HandleSongRequestAsync(string json, string ip)
     {
@@ -256,8 +272,7 @@ public partial class MainWindow
                 var who = string.IsNullOrWhiteSpace(added[0].Group) ? "alguém" : added[0].Group;
                 StatusText.Text = "📥 Novo pedido de " + who + ": " + added.Count + (added.Count == 1 ? " música." : " músicas.");
                 AppLog.Info("Pedido recebido de " + who + " (" + ip + "): " + added.Count);
-                RefreshRequestsWindow();
-                PrecheckRequestLyrics();
+                ScheduleRequestsRefreshAndPrecheck();
             }
             return (ok, message);
         }).Task;
@@ -301,6 +316,7 @@ public partial class MainWindow
             _requestsScrollViewer = null;
             _requestsPanel = null;
             _requestsRefreshPending = false;
+            _requestsRefreshQueuedAgain = false;
         };
         _requestsWindow = window;
         RefreshRequestsWindow();
@@ -360,6 +376,8 @@ public partial class MainWindow
         }
         _requestsRefreshPending = true;
         var scroll = _requestsScrollViewer;
+        var window = _requestsWindow;
+        var panel = _requestsPanel;
         var offset = scroll.VerticalOffset;
         var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
         var focusedRequestId = focused?.Tag as string;
@@ -370,11 +388,19 @@ public partial class MainWindow
                 RebuildRequestsWindowContent();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                 {
+                    if (!ReferenceEquals(_requestsWindow, window) ||
+                        !ReferenceEquals(_requestsScrollViewer, scroll) ||
+                        !ReferenceEquals(_requestsPanel, panel))
+                    {
+                        _requestsRefreshPending = false;
+                        _requestsRefreshQueuedAgain = false;
+                        return;
+                    }
                     scroll.UpdateLayout();
                     scroll.ScrollToVerticalOffset(offset);
                     if (!string.IsNullOrWhiteSpace(focusedRequestId))
                     {
-                        var replacement = FindVisualChildByRequestTag(_requestsPanel, focusedRequestId);
+                        var replacement = FindVisualChildByRequestTag(panel, focusedRequestId);
                         replacement?.Focus();
                     }
                     _requestsRefreshPending = false;
