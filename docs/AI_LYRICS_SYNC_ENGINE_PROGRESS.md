@@ -1994,3 +1994,11 @@ Auditoria GitHub:
 - Adicionadas assertions independentes para PCM saudável, silencioso e clipping: commit be6c46215d0f0af1153a87ac0e5bc770bf32364c.
 - A CI completa ainda não foi acionada/verificada. Não declarar D1d Equipe concluída até confirmar cloud tests, build Windows e artefatos desta execução.
 - Próxima ação: revisar arquivo/testes e atualizar os quatro documentos com resultado; depois disparar validação apenas da Equipe, evitando concorrência. O workflow atual possui cancel-in-progress=true.
+
+## D1d Equipe — correção baseada em falha comprovada (07/12/2026)
+- CI #2732/run 47936829219 no commit be6c46215d0f0af1153a87ac0e5bc770bf32364c falhou exclusivamente no job cloud-worker-tests, etapa Test offline media service; job Windows foi skipped e nenhum artefato foi gerado.
+- Log exato: CS0103 em Program.cs linhas 585, 595 e 601; CreatePcmWave não existia no Program.cs da Equipe.
+- Comparação com a Principal demonstrou helper existente MakePcmWav(short[]). Corrigidos somente os testes D1d para reutilizar esse helper existente, preservando serviço e produção.
+- Correção commit f40834fa2636b73b168b6c36a4645939b0fadbf0. Necessária nova CI para confirmar a correção.
+- As execuções intermediárias #2730 (serviço) e #2731 (csproj) foram canceladas por pushes subsequentes no mesmo grupo de concurrency; não usar como validação.
+- Workflow ainda precisa incluir Principal nos eventos push e no job build. A inclusão seletiva de Principal+Equipe foi registrada em workflow commit 56029b0a48bf255f077039b7d858d9c55f731b39, mas nenhuma CI foi acionada após essa alteração nesta anotação.
