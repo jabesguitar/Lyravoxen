@@ -1335,3 +1335,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Erros de compilação idênticos: CS0103 `Keyboard` em `MainWindow.Requests.cs`; CS1061 propriedade `LibraryVideo.SyncReviewMessage` ausente em `MainWindow.xaml.cs`.
 - Lote corretivo planejado: qualificar a referência de Keyboard e acrescentar propriedade transitória não serializada para a mensagem NeedsReview em LibraryVideo. Aplicação seletiva nas duas branches, sem alterar XAML/layout, fichas originais, cues ou perfis Validated.
 - Nenhum código alterado neste pré-registro; progresso ponderado permanece 92/100. Build, testes e aceitação física ainda pendentes.
+
+
+## 2026-12-07 — Pré-registro estabilização teste remoto CI #2609
+- Run `47871135864` no HEAD corretivo Principal: etapas cloud-worker até mobile test passaram; `tests/js/phone.test.mjs` falhou em 454 ao clicar `#t-live` porque o botão ficou invisível após o fluxo de abertura da aba IA. O log prova timeout de visibilidade, não falha de compilação C#.
+- A mesma etapa no CI Equipe `47871157403` passou; o teste remoto das branches diverge. O teste Principal altera o PIN durante cenários anteriores e não reafirma estado autenticado imediatamente antes do caso de troca de PIN após abrir IA. Correção planejada restrita ao harness de teste: reafirmar `pin='1234'`, localStorage e `show()` antes da navegação para Ao Vivo, então alterar servidor para `7777` e validar que a resposta 401 volta a pedir PIN.
+- Nenhum código de produto ou layout será alterado por este lote. A compilação Principal ficou skipped porque cloud-worker-tests falhou; Equipe concluiu cloud-worker-tests success e está em build Windows.
+- Sem percentual adicional: não é item funcional ponderado concluído.
