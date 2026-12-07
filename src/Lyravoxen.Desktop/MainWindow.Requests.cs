@@ -118,7 +118,9 @@ public partial class MainWindow
 
 
     private Window? _requestsWindow;
+    private System.Windows.Controls.ScrollViewer? _requestsScrollViewer;
     private System.Windows.Controls.StackPanel? _requestsPanel;
+    private bool _requestsRefreshPending;
     private WhatsAppSettings _whatsApp = new();
     private DispatcherTimer? _clipTimer;
     private string _lastClip = "";
@@ -278,14 +280,21 @@ public partial class MainWindow
             MinWidth = 720,
             MinHeight = 560,
             Background = Hex("#06172F"),
-            Content = new System.Windows.Controls.ScrollViewer
+            Content = _requestsScrollViewer = new System.Windows.Controls.ScrollViewer
             {
                 Content = _requestsPanel,
+                CanContentScroll = false,
                 VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled
             }
         };
-        window.Closed += (_, _) => { _requestsWindow = null; _requestsPanel = null; };
+        window.Closed += (_, _) =>
+        {
+            _requestsWindow = null;
+            _requestsScrollViewer = null;
+            _requestsPanel = null;
+            _requestsRefreshPending = false;
+        };
         _requestsWindow = window;
         RefreshRequestsWindow();
         window.Show();
@@ -323,6 +332,50 @@ public partial class MainWindow
     }
 
     private void RefreshRequestsWindow()
+    {
+        if (_requestsPanel is null) return;
+        if (_requestsScrollViewer is null)
+        {
+            RebuildRequestsWindowContent();
+            return;
+        }
+        if (_requestsRefreshPending) return;
+        _requestsRefreshPending = true;
+        var scroll = _requestsScrollViewer;
+        var offset = scroll.VerticalOffset;
+        var focused = Keyboard.FocusedElement as FrameworkElement;
+        var focusedRequestId = focused?.Tag as string;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            try
+            {
+                RebuildRequestsWindowContent();
+                scroll.ScrollToVerticalOffset(offset);
+                if (!string.IsNullOrWhiteSpace(focusedRequestId))
+                {
+                    var replacement = FindVisualChildByRequestTag(_requestsPanel, focusedRequestId);
+                    replacement?.Focus();
+                }
+            }
+            finally { _requestsRefreshPending = false; }
+        }));
+    }
+
+    private static T? FindVisualChildByRequestTag<T>(DependencyObject parent, string requestId)
+        where T : FrameworkElement
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T element && string.Equals(element.Tag as string, requestId, StringComparison.Ordinal))
+                return element;
+            var nested = FindVisualChildByRequestTag<T>(child, requestId);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
+    private void RebuildRequestsWindowContent()
     {
         if (_requestsPanel is null) return;
         _requestsPanel.Children.Clear();
