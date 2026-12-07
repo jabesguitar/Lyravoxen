@@ -3824,3 +3824,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
 - A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
 - Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
+
+
+### A1 — diagnóstico dos CIs e correção de testes/UI (2026-12-07)
+- A1 está implementado na branch Equipe no HEAD \`06783487a8acb96790d74614ab2b96ce0c8336de\`. CI #2614 falhou em \`csharp_lint.py\`; a atualização seguinte fez os checks estáticos passarem.
+- CI #2618 compilou o aplicativo, mas o teste de timeline falhou no fixture de catálogo: os objetos de teste preencheram \`Cues\` (2 itens), mas omitiram \`CueCount=2\`, propriedade independente usada pelos gates. Corrigir os dois fixtures (\`catalogCandidate\` e \`exactCatalogCandidate\`), sem alterar os gates de identidade.
+- Pendências de acabamento A1: exibir \`SyncReviewMessage\` no status já existente do Ao Vivo; ocultar Confirmar letra no controle remoto quando \`exactSourceTimeline\` for verdadeiro; atualizar Ajuda para a regra exata de VideoId; cobrir NeedsReview e autoSync sem confirmação no teste móvel.
+- A regra registrada permanece: fichas salvas e resultados externos sem VideoId de origem exato ficam em NeedsReview; nunca aplicar cues automaticamente por semelhança de título/intérprete. Perfis Validated e fichas originais permanecem protegidos.
+- Progresso oficial permanece **92/100** até validação ponderada por evidência.

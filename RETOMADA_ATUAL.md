@@ -840,3 +840,11 @@ Continuar A1/A2 no código existente, primeiro removendo aplicação automática
 
 ### Comando exato de retomada
 Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recomeçar**. Primeiro consultar os resultados dos CIs #2604 (Principal) e #2607 (Equipe) e o conteúdo de AGENTS.md, MEMORIA_CONTINUA.md, RETOMADA_ATUAL.md e os documentos AI. Corrigir apenas falhas comprovadas, sem pushes em sequência que cancelem os workflows. Prosseguir com o fluxo visual NeedsReview para correspondências entre VideoIds diferentes, timeline única exata por VideoId nas três áreas, auditoria Whisper.NET Runtime.NoAvx vs WhisperX Python, ASR separado de forced alignment, shadow mode turbo-lyrics/turbo-roformer, Pedidos scroll/offline, failover posição+volume e controle remoto Liravox. Espelhar correções nas branches Principal e Equipe mantendo layouts separados. Atualizar documentação antes/depois. Não tocar main, não fazer merge, não misturar Android/APK/DeX/ArteMica/quizzes. Manter 92/100 até critérios ponderados validados e não liberar instalador antes do teste físico PC/Holyrics.
+
+
+## Retomada A1 — correção após CI #2618 (2026-12-07)
+- Principal: HEAD de código \`40b4dcaa95b428f1e9d298257fe825d7735f0837\` (docs avançaram separadamente); CI #2617 compilou, mas falhou no teste de timeline por fixture sem \`CueCount=2\`.
+- Equipe: HEAD \`06783487a8acb96790d74614ab2b96ce0c8336de\`; CI #2618 compilou, mas falhou no mesmo fixture sem \`CueCount=2\`.
+- Próximo lote: corrigir os dois fixtures; mostrar \`SyncReviewMessage\` no status do Ao Vivo; impedir confirmação remota para identidade exata; atualizar Ajuda e testar NeedsReview/autoSync no controle remoto.
+- Não liberar instalador antes de CI completo e teste físico Windows. Não tocar \`main\`, não fazer merge, não misturar layouts.
+- Progresso oficial: **92/100**.

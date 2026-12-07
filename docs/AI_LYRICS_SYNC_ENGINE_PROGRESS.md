@@ -1357,3 +1357,11 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Foi encontrado outro caminho de aplicação automática: resultados LRCLIB `LyricsAvailability.Synced` não carregam `SourceVideoId`, mas `IsSafeAutomaticMatch`, `TryAutoApplyLiveLyrics` e `TryApplyCatalogSynchronizedLyrics` permitem salvar/aplicar seus cues no VideoId atual com base em título/intérprete. Isso não comprova identidade da gravação.
 - A1 também passará a tratar resultados sincronizados externos sem SourceVideoId como NeedsReview: manter a prévia, oferecer revisão manual e impedir autoaplicação/autoSync. Só permitir automático quando a origem declarar exatamente o VideoId de destino e os demais gates de qualidade forem atendidos.
 - Em Pedidos, a confirmação manual criará uma ficha separada para o VideoId solicitado e preservará a ficha de origem e perfis Validated. Sem aprovação explícita, não copiar cues.
+
+
+## A1 — resultado CI #2617/#2618 (2026-12-07)
+- Checks C# estáticos: aprovados nas duas variantes.
+- Publicação/compilação Release Windows: executada; o binário foi gerado.
+- Teste de timeline: falhou no fixture \`catalogCandidate\`, pois o teste preencheu a lista \`Cues\` mas omitiu \`CueCount=2\`. A falha não demonstra regressão no motor; corrigir o fixture e repetir a validação.
+- Acabamento pendente: status NeedsReview visível no Ao Vivo, confirmação remota oculta para timeline exata, Ajuda atualizada e teste móvel correspondente.
+- Progresso funcional oficial permanece **92/100**; A1 ainda não está concluído.
