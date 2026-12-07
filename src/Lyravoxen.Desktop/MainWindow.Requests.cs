@@ -272,25 +272,29 @@ public partial class MainWindow
             return;
         }
 
-        _requestsPanel = new System.Windows.Controls.StackPanel { Margin = new Thickness(18) };
+        _requestsPanel = new System.Windows.Controls.StackPanel { Margin = new Thickness(12) };
         var window = new Window
         {
             Title = "Lyravoxen — Pedidos recebidos",
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 920,
-            Height = 760,
-            MinWidth = 720,
-            MinHeight = 560,
+            Width = 860,
+            Height = 680,
+            MinWidth = 680,
+            MinHeight = 500,
             Background = Hex("#06172F"),
             Content = _requestsScrollViewer = new System.Windows.Controls.ScrollViewer
             {
                 Content = _requestsPanel,
                 CanContentScroll = false,
                 VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled
+                HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
+                Focusable = true,
+                IsTabStop = true,
+                PanningMode = System.Windows.Controls.PanningMode.VerticalOnly
             }
         };
+        _requestsScrollViewer.PreviewMouseWheel += RequestsScrollViewer_PreviewMouseWheel;
         window.Closed += (_, _) =>
         {
             _requestsWindow = null;
@@ -302,6 +306,13 @@ public partial class MainWindow
         RefreshRequestsWindow();
         window.Show();
         _ = RefreshCloudBlockedSendersAsync();
+    }
+
+    private static void RequestsScrollViewer_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ScrollViewer scroll) return;
+        scroll.ScrollToVerticalOffset(scroll.VerticalOffset - e.Delta);
+        e.Handled = true;
     }
 
     private System.Windows.Controls.TextBlock RequestText(string value, double size, bool bold = false, string color = "#EAF4FF") => new()
