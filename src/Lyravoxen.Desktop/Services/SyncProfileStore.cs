@@ -53,7 +53,7 @@ public static class SyncProfileStore
     private const double MinimumWordCoverage = 0.90;
     private static bool HasSufficientWordCoverage(SyncProfile profile)
     {
-        if (profile.ExpectedWordCount <= 0) return true;
+        if (profile.ExpectedWordCount <= 0) return true; // legacy validated profiles remain readable
         var words = profile.Words ?? new List<WordCue>();
         return words.Count >= Math.Ceiling(profile.ExpectedWordCount * MinimumWordCoverage);
     }
