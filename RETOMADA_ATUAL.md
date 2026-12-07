@@ -1,3 +1,12 @@
+## PRÓXIMO LOTE — A1 NeedsReview por identidade exata (2026-12-07)
+
+- Auditoria: origem `SourceVideoId` já é mantida pela prévia; o carregamento do Ao Vivo não aplica cues de outra gravação, mas a mensagem NeedsReview não é exibida. Próxima Música/controle remoto e JSON de Pedidos ainda podem rotular uma prévia equivalente como sincronizada/autoSync mesmo com origem diferente.
+- Lote A1 planejado: helper para diferenciar timeline exata de candidata estrangeira; status NeedsReview visível; impedir `autoSync` quando source VideoId divergir; manter candidatos sem copiar tempos; preservar a ficha original e perfis Validated; teste automatizado de identidade.
+- Alterações ainda não iniciadas. Esperar conclusão do CI Principal #2612 antes de iniciar novo push.
+- Progresso ponderado oficial: 92/100, sem alteração.
+
+---
+
 ## RESULTADO VALIDADO — Equipe CI #2611 (2026-12-07)
 
 - Branch: `feature/ai-sync-equipe-right`; HEAD de código validado `addf6dffff7c31392d07aa46ec70d15bfb0c5be6`.
