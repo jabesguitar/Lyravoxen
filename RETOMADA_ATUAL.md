@@ -1,4 +1,15 @@
 
+
+## 2026-12-07 — D1 CI final concluída nas duas variantes
+- #2687 / run `47894204040`: `completed / success`; `cloud-worker-tests` SUCCESS e `build` SUCCESS. HEAD: `4ac141fd2ce93f9804d50b142cd4df35df6fb41d`.
+- Todos os passos concluídos, incluindo Restore, build nativo, WPF Build, asset_integrity, teste cue timeline, Portable ZIP e geração/upload Inno Setup.
+- Artefatos não expirados:
+  - `Lyravoxen-Principal-Windows-x64` — ID `16092069450` — 87.941.613 bytes
+  - `Lyravoxen-Principal-Windows-x64-portable` — ID `16092854860` — 87.942.833 bytes
+  - `Lyravoxen-Principal-Installer-Windows-x64` — ID `16092323251` — 62.502.145 bytes
+- Esta validação conclui o D1 por CI para as duas variantes e libera os pacotes para a próxima fase de teste físico, mas não prova precisão acústica real nem aceite Windows/Holyrics.
+- Progresso ponderado do motor musical permanece **92/100**. Os 6 pontos acústicos e 2 pontos físicos continuam pendentes.
+
 ## 2026-12-07 — Execução CI D1 #2687/#2688
 - Principal #2687 / run `47894204040` / SHA `4ac141fd2ce93f9804d50b142cd4df35df6fb41d`: cloud-worker-tests SUCCESS. Build job `146893203862` iniciado; estava em Restore (in_progress) na última consulta. Nenhum artefato publicado nessa leitura.
 - Equipe #2688 / run `47894211728` / SHA `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`: cloud-worker-tests SUCCESS; job Windows `146893338905` queued. Nenhum artefato publicado nessa leitura.
