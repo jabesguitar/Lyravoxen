@@ -2826,6 +2826,14 @@ public partial class MainWindow : Window
             if (!root.TryGetProperty("seconds", out var secondsElement)) return;
             var seconds = secondsElement.GetDouble();
             if (!double.IsFinite(seconds) || seconds < 0) return;
+            if (root.TryGetProperty("volume", out var volumeElement) &&
+                volumeElement.TryGetDouble(out var volumePercent) && double.IsFinite(volumePercent))
+            {
+                _lastYoutubeVolume = Math.Clamp(volumePercent / 100d, 0d, 1d);
+                if (_wasAutomaticallySwitchedToOffline && !_pendingOnlineResume &&
+                    Math.Abs(OfflineVolumeSlider.Value - _lastYoutubeVolume) > 0.005d)
+                    OfflineVolumeSlider.Value = _lastYoutubeVolume;
+            }
             _lastKnownPlaybackSeconds = seconds;
             PersistCurrentPlaybackPosition(seconds);
             var state = root.TryGetProperty("state", out var stateElement) ? stateElement.GetInt32() : -1;
@@ -4493,7 +4501,9 @@ public partial class MainWindow : Window
             SetPendingLocalPlaybackStart(targetSeconds);
             LocalAudioPlayer.Stop();
             LocalAudioPlayer.Source = null;
-            LocalAudioPlayer.Volume = OfflineVolumeSlider.Value;
+            if (_wasAutomaticallySwitchedToOffline)
+                OfflineVolumeSlider.Value = Math.Clamp(_lastYoutubeVolume, 0d, 1d);
+            LocalAudioPlayer.Volume = Math.Clamp(OfflineVolumeSlider.Value, 0d, 1d);
 
             _lastAutomaticCue = -1;
             _manualCueIndex = -1;
@@ -4585,7 +4595,14 @@ public partial class MainWindow : Window
 
     private void OfflineVolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (LocalAudioPlayer is not null) LocalAudioPlayer.Volume = Math.Clamp(e.NewValue, 0d, 1d);
+        var volume = Math.Clamp(e.NewValue, 0d, 1d);
+        _lastYoutubeVolume = volume;
+        if (LocalAudioPlayer is not null) LocalAudioPlayer.Volume = volume;
+        if (_wasAutomaticallySwitchedToOffline || _isLocalAudioPlaying || _pendingOnlineResume ||
+            YoutubePlayer.CoreWebView2 is null) return;
+        _ = YoutubePlayer.CoreWebView2.ExecuteScriptAsync(
+            "if(typeof player !== 'undefined' && player && typeof player.setVolume === 'function') {" +
+            "player.setVolume(" + Math.Round(volume * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture) + ");}");
     }
 
     private void OfflinePositionSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
