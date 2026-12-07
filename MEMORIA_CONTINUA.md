@@ -1,3 +1,8 @@
+
+## 2026-12-07 — Execução CI D1 #2687/#2688
+- Principal #2687 / run `47894204040` / SHA `4ac141fd2ce93f9804d50b142cd4df35df6fb41d`: cloud-worker-tests SUCCESS. Build job `146893203862` iniciado; estava em Restore (in_progress) na última consulta. Nenhum artefato publicado nessa leitura.
+- Equipe #2688 / run `47894211728` / SHA `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`: cloud-worker-tests SUCCESS; job Windows `146893338905` queued. Nenhum artefato publicado nessa leitura.
+- Não declarar build aprovado nem entregar instalador/portable antes do estado terminal e IDs verdadeiros. Progresso 92/100.
 ## 2026-12-07 — CI #2687/#2688 atualizada
 - Principal #2687 (run 47894204040, SHA e241aee180746c1696f760a0336a1958a195fc7d) e Equipe #2688 (run 47894211728, SHA 5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5) chegaram à execução final dos testes cloud. C# static checks, AI parity, assets integrity, WhisperX diagnostics, Worker e formulário público passaram em ambas. Teste de controle remoto móvel ainda em andamento na última consulta.
 - A correção da ambiguidade ComboBox está presente e o teste estático de regressão passou. Build/artefatos ainda precisam ser verificados depois do job cloud.
