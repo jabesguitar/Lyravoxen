@@ -1,5 +1,6 @@
 // AGENTS.md is the repository's source-of-truth protocol.
 // D1 contract only: this does not run separation or alter WhisperX.
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
