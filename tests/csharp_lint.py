@@ -415,10 +415,6 @@ if '_catalogPlaybackVideoId = videoId' not in link_text or 'Usar sincronização
 if 'IsSafeAutomaticMatch(preview, videoId)' not in next_text or 'RequiresSyncReviewForVideo(preview, videoId)' not in next_text or 'BuildSyncReviewMessage(preview, videoId)' not in next_text:
     problems.append('Próxima música: catálogo sem identidade exata precisa de NeedsReview; somente VideoId exato pode autoaplicar cues')
 
-if problems:
-    print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
-print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
-
 # Assistente IA: the scope selector is a WPF control even though this project
 # also references Windows Forms. Keep the type explicit to avoid CS0104.
 ai_panel = ROOT_DIR / "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs"
@@ -430,3 +426,8 @@ if ai_panel.is_file():
         problems.append("Assistente IA: unqualified ComboBox reintroduces WPF/WinForms CS0104 ambiguity")
 else:
     problems.append("Assistente IA: MainWindow.AiQuickPanel.cs is missing")
+
+
+if problems:
+    print('POSSÍVEIS PROBLEMAS:'); [print(' -',p) for p in sorted(set(problems))]; sys.exit(1)
+print('csharp_lint: verificações estáticas, continuidade e regressões atuais passaram.')
