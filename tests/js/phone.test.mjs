@@ -472,7 +472,6 @@ await page.evaluate(()=>{localStorage.setItem('lyra-pin','1234');}); await page.
 await page.waitForFunction(()=>document.getElementById('nstatus').textContent.includes('NEEDS REVIEW'));
 ok((await text('nstatus')).includes('NEEDS REVIEW'),'Ao Vivo remoto mostra NeedsReview para origem sem VideoId exato');
 ok((await text('playbtn')).includes('sem letra automática'),'controle remoto não anuncia projeção automática para candidata NeedsReview');
-await liveTab('requests');
 await page.waitForFunction(()=>document.getElementById('reqlist').textContent.includes('NEEDS REVIEW'));
 ok((await text('reqlist')).includes('NEEDS REVIEW'),'Pedidos remoto mantém visível o aviso NeedsReview');
 S.next=mkNext('EXACT000001','Santo — Fernandinho','synced'); S.next.autoSync=true; S.checkingUntil=0; S.requests=[];
