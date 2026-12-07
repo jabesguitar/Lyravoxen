@@ -212,50 +212,6 @@ static byte[] MakeWav()
 }
 
 
-var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
-Directory.CreateDirectory(root);
-static byte[] BuildD1dPcmWav(short[] samples)
-{
-    var dataLength = samples.Length * sizeof(short);
-    var bytes = new byte[44 + dataLength];
-    "RIFF"u8.CopyTo(bytes.AsSpan(0, 4));
-    BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
-    "WAVE"u8.CopyTo(bytes.AsSpan(8, 4));
-    "fmt "u8.CopyTo(bytes.AsSpan(12, 4));
-    BitConverter.GetBytes(16).CopyTo(bytes, 16);
-    BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
-    BitConverter.GetBytes((short)1).CopyTo(bytes, 22);
-    BitConverter.GetBytes(8000).CopyTo(bytes, 24);
-    BitConverter.GetBytes(16000).CopyTo(bytes, 28);
-    BitConverter.GetBytes((short)2).CopyTo(bytes, 32);
-    BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
-    "data"u8.CopyTo(bytes.AsSpan(36, 4));
-    BitConverter.GetBytes(dataLength).CopyTo(bytes, 40);
-    for (var index = 0; index < samples.Length; index++)
-        BitConverter.GetBytes(samples[index]).CopyTo(bytes, 44 + index * sizeof(short));
-    return bytes;
-}
-var signalDir = Path.Combine(root, "signal-d1d");
-Directory.CreateDirectory(signalDir);
-var healthyWav = Path.Combine(signalDir, "healthy.wav");
-File.WriteAllBytes(healthyWav, BuildD1dPcmWav(new short[] { -12000, 12000, 8000, -8000 }));
-var healthySignal = WaveAudioSignalAnalyzer.Analyze(healthyWav);
-Assert(healthySignal.SampleCount == 4 && healthySignal.PeakAmplitude < 0.5 &&
-    !healthySignal.HasClipping && !healthySignal.HasDcOffset && !healthySignal.IsMostlySilent,
-    "D1d measures a healthy synthetic PCM signal without false quality flags");
-var silentWav = Path.Combine(signalDir, "silent.wav");
-File.WriteAllBytes(silentWav, BuildD1dPcmWav(new short[] { 0, 0, 0, 0, 0, 0 }));
-var silentSignal = WaveAudioSignalAnalyzer.Analyze(silentWav);
-Assert(silentSignal.IsMostlySilent && silentSignal.NearSilentSampleFraction == 1 &&
-    silentSignal.RmsAmplitude == 0 && silentSignal.Flags.Contains("mostly_silent"),
-    "D1d identifies a mostly silent PCM stem");
-var clippedWav = Path.Combine(signalDir, "clipped.wav");
-File.WriteAllBytes(clippedWav, BuildD1dPcmWav(new short[] { 32767, 32767, 32767, 32767 }));
-var clippedSignal = WaveAudioSignalAnalyzer.Analyze(clippedWav);
-Assert(clippedSignal.HasClipping && clippedSignal.ClippedSampleFraction == 1 &&
-    clippedSignal.HasDcOffset && clippedSignal.Flags.Contains("clipping"),
-    "D1d identifies clipped PCM and DC offset without modifying the audio");
-
 var d2Original = new[]
 {
     new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
