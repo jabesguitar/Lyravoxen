@@ -396,8 +396,8 @@ if 'if (found && !SavedLyricsOptOutActiveForCurrentVideo &&' not in link_text:
     problems.append('Buscar letra: prévia alternativa não pode criar rascunho de metadados antes de o operador escolher o resultado')
 if 'Usar sincronização salva' not in help_source or 'desmarque Usar sincronização salva' not in help_source:
     problems.append('Ajuda: explicar como suspender temporariamente uma sincronização salva')
-if 'LyricsPreviewService.CheckAsync(videoId, _library)' not in main_text:
-    problems.append('Ao Vivo: Carregar YouTube também precisa consultar automaticamente biblioteca/catálogo quando não há tempos salvos')
+if 'await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)' not in main_text or '_lookup = lookup ?? ((videoId, library) => LyricsPreviewService.CheckAsync(videoId, library));' not in allsrc or '_onlineLookup = onlineLookup ?? ((videoId, library) => LyricsPreviewService.CheckOnlineAsync(videoId, library));' not in allsrc:
+    problems.append('Ao Vivo: carregamento direto deve usar o coordenador IA sem perder as buscas local e online do serviço legado')
 if 'TryApplyCatalogSynchronizedLyrics(videoId, preparedLyricsPreview)' not in main_text:
     problems.append('Ao Vivo: a prévia sincronizada da próxima precisa entrar no motor de cues antes de iniciar o player')
 if 'TryApplyCatalogSynchronizedLyrics(videoId, preview)' not in link_text:
