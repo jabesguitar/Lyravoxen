@@ -60,6 +60,7 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         await WhisperModelManager.EnsureInstalledAsync(ModelPath, modelProgress, linked.Token);
 
         _factory = WhisperDiagnostics.CreateFactory(ModelPath);
+        AppLog.Info("Whisper local inicializado." + Environment.NewLine + WhisperDiagnostics.DescribeRuntime());
         var processorBuilder = _factory.CreateBuilder()
             .WithLanguage("pt")
             .WithTokenTimestamps();
