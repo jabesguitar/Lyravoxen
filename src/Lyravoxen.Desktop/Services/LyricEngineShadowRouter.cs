@@ -68,8 +68,9 @@ public static class LyricEngineShadowRouter
         var originalSnapshot = Array.AsReadOnly(originalCues.Select(CloneCue).ToArray());
         var reasons = new List<string>();
         var observations = new List<LyricEngineObservation>();
+        var originalIsValid = originalSnapshot.Count > 0 && WordCueTimelineValidator.IsValid(originalSnapshot);
 
-        if (originalSnapshot.Count == 0 || !WordCueTimelineValidator.IsValid(originalSnapshot))
+        if (!originalIsValid)
             reasons.Add("Original timeline is empty or invalid; human review is required.");
 
         var candidateList = (candidates ?? Array.Empty<LyricEngineCandidateResult>()).ToArray();
@@ -94,6 +95,16 @@ public static class LyricEngineShadowRouter
                     candidate.Cues?.Count ?? 0, true, false,
                     "Candidate engine identity/version is missing.", candidate.TimedOut));
                 reasons.Add("A candidate has incomplete engine identity.");
+                continue;
+            }
+
+            if (!originalIsValid)
+            {
+                observations.Add(new LyricEngineObservation(
+                    candidate.EngineId, candidate.EngineVersion, false,
+                    candidate.Cues?.Count ?? 0, 0, originalSnapshot.Count,
+                    candidate.Cues?.Count ?? 0, true, false,
+                    "Original timeline is invalid; candidate comparison was skipped.", candidate.TimedOut));
                 continue;
             }
 
