@@ -291,6 +291,8 @@ public partial class MainWindow
             ApplyDraftCueTimesToCards(_cues);
             RefreshCueList();
             PersistCurrentCues();
+            _activeWordCues = draft.Words.Select(CloneWordCue).ToList();
+            await EnsureHolyricsWordSlidesAsync();
             _manualDraftCuesPendingSave = false;
             _legacyCueDraftPendingSave = false;
             _lyricsEditorHasUnsavedChanges = false;
