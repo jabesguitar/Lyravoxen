@@ -1948,3 +1948,22 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Métricas propostas: normalização de amostras PCM 8/16/24/32; clipping em |sample| >= 0.999 e fração >0.1%; near-silence em |sample| <=0.001; DC offset absoluto >0.02; mostly-silent se fração de near-silence >=98% e RMS <=0.003. São heurísticas iniciais de diagnóstico, não thresholds de aceitação musical; documentar como calibráveis e sempre NeedsReview.
 - Como o reader atual rejeita WAVE float e codecs comprimidos, NaN/Inf não são representáveis no PCM inteiro suportado; não afirmar detecção de NaN/Inf. FLAC segue bloqueado. Não baixar modelo nem integrar separador neural.
 - Sem UI/XAML/player/Holyrics/layout. Ordem Principal → CI completa → Equipe → CI completa. Pontuação permanece 92/100.
+
+
+## Pré-registro de retomada D1d → D2 → E1 (07/12/2026)
+
+Pedido do usuário: continuar exclusivamente Lyravoxen Windows nas branches feature/ai-sync-original-left (Principal) e feature/ai-sync-equipe-right (Equipe), preservar layouts aprovados, não alterar main, não mesclar automaticamente e avançar o máximo possível com evidências reais.
+
+Auditoria confirmada nesta sessão:
+- Principal D1d: SHA de código 4dfd38bbec46a9a661b13d1b8ae77d0f69d657f5; CI #2729 / run 47933265198 COMPLETED/SUCCESS.
+- A CI publicou três artefatos: Windows x64 ID 16111896468 (87,963,457 bytes); Portable ID 16112340420 (87,961,945 bytes); Installer ID 16110217942 (62,515,198 bytes). Todos não expirados na consulta.
+- Branch principal avançou depois por commit documental 06d1a1c41fb8765ab5970c56b2d2aa28ae6c66a9. Não confundir HEAD documental com SHA testado.
+- D1d não está espelhada na Equipe: WaveAudioSignalAnalyzer.cs retorna 404 na branch feature/ai-sync-equipe-right. Head da Equipe consultado: 125fb5611208fe2b0d897f6db7d128c40b0249ac (documental/pré-registro D1d).
+- O workflow .github/workflows/windows-build.yml consultado na Equipe inclui Equipe mas não Principal no filtro push e job build; tem workflow_dispatch. Não presumir execução automática para Principal via push nesse workflow. concurrency usa cancel-in-progress: true; não empilhar pushes na mesma branch.
+- A análise de sinal PCM cobre peak, RMS, DC offset, clipping fraction, near-silence fraction; suporte PCM inteiro 8/16/24/32; flags apenas diagnósticas. WAVE float, FLAC e codecs comprimidos seguem fora do escopo.
+- A regra de layout em docs/WINDOWS_LAYOUT_RELEASE_POLICY.md foi lida: sempre manter Principal + Equipe, preservar XAML/layouts, validar CI completa e artefatos; quatro pacotes mínimos (instalável + portable nas duas variantes).
+- O AGENTS.md foi lido; exige registros antes de implementar, sem reescrever história. As leituras das quatro docs centrais em Equipe foram bem-sucedidas. Alguns arquivos auxiliares solicitados não foram encontrados na branch, registrar lacuna se necessário.
+- WordCueAligner atual é alinhador ASR/lexical sequencial, normaliza com regex ASCII após remoção de diacríticos; não é alinhador fonético PT-BR nem medidor de confiança acústica. Nenhum arquivo de fonemas encontrado pelo code search (o code search retornou vazio, evidência não conclusiva).
+- Pontuação musical oficial permanece 92/100. Sem áudio real PT-BR, sem dupla anotação humana, sem seis execuções B2, sem aceite físico Windows/Holyrics nesta sessão.
+- Próximos arquivos planejados: portar D1d seletivamente para Equipe após pré-registro; criar testes D2 de ocorrências/refrões/ordem/drift sem inventar timestamps; projetar E1 como roteador que nunca substitui o original e força NeedsReview em divergências. D2/E1 precisam de arquitetura e testes específicos, não prometer precisão fonética sem motor comprovado.
+- Não alterar MainWindow.xaml, geometrias, worker, layouts ou main. Não implementar engine fonética externa nem baixar modelos até licença/runtime/compatibilidade e comparação controlada validados.
