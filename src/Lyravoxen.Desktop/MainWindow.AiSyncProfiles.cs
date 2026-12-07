@@ -265,13 +265,13 @@ public partial class MainWindow
             var replaceWarning = CurrentVideoHasSavedSynchronization()
                 ? Environment.NewLine + Environment.NewLine + "ATENÇÃO: a aprovação substituirá os tempos de frase atualmente salvos nesta gravação."
                 : "";
-            var confirmation = MessageBox.Show(
+            var confirmation = System.Windows.MessageBox.Show(
                 this,
                 $"Confira as primeiras {Math.Min(12, draft.Words.Count)} palavras e seus tempos. Compatibilidade textual média: {draft.Confidence:P0}.{Environment.NewLine}{Environment.NewLine}{sample}{replaceWarning}{Environment.NewLine}{Environment.NewLine}Aprovar este perfil exato e aplicar {phraseCues.Count} blocos de projeção?",
                 "Revisar e aplicar sincronização IA",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirmation != MessageBoxResult.Yes) return;
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning);
+            if (confirmation != System.Windows.MessageBoxResult.Yes) return;
 
             var validated = localIdentity
                 ? SyncProfileStore.TryValidateDraft(draft, compositionKey, fingerprint, lyricsRevision, 0.90, out reason)
