@@ -1,0 +1,87 @@
+# COMANDO DE RETOMADA — LYRAVOXEN WINDOWS — IA MUSICAL 100% + ASSISTENTE MULTIMÍDIA
+
+CONTINUE EXATAMENTE DO GITHUB E DESTE REGISTRO. NÃO RECOMECE.
+
+## Repositório e branches
+- Repo: https://github.com/jabesguitar/Lyravoxen
+- Principal: `feature/ai-sync-original-left`
+- Equipe: `feature/ai-sync-equipe-right`
+- Não alterar `main`, não fazer merge, não fechar PR.
+- Não misturar Android/APK/DeX/PhoneBox, ArteMica ou quizzes.
+- Não alterar layouts XAML/identidade visual; preservar Principal original-left e Equipe right-sidebar.
+
+## Ler antes de qualquer alteração
+Nas duas branches, ler:
+- `AGENTS.md`
+- `MEMORIA_CONTINUA.md`
+- `RETOMADA_ATUAL.md`
+- `docs/AI_LYRICS_SYNC_ENGINE_PROGRESS.md`
+- `docs/AI_MULTIMODAL_AND_SYNC_QUALITY_ROADMAP.md`
+- `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`
+- `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md`
+- `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`
+- `docs/CONTINUITY_AND_QUALITY_PROTOCOL.md`
+
+Os documentos e o histórico do GitHub são a fonte de verdade. Não apagar cronologia; acrescentar estado atual no topo.
+
+## HEADs e alterações mais recentes
+- Principal último commit de código/teste: `b711480172a0fcd4dbff121e9835500e42ce6e08`.
+- Equipe último commit de código/teste: `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`.
+- Commits documentais posteriores estão nos HEADs atuais; verificar branches ao retomar.
+- Alterações:
+  1. Testes do `WordCueAligner`: acentos PT-BR, pontuação, omissões sem timestamps inventados, fuzzy somente para palavras longas, palavras curtas, timestamps inválidos, letra vazia e tokens recebidos fora de ordem.
+  2. Correção em `MainWindow.AiSyncProfiles.cs`: engine version alinhada ao pacote Whisper.NET 1.8.1 (antes string incorreta 1.9.1); quando WhisperX é aceito, `SyncProfile.Confidence` recebe a cobertura lexical do resultado WhisperX final, não a média do rascunho ASR anterior; relatório diferencia cobertura de palavras e similaridade lexical.
+  3. Guard estático em `tests/csharp_lint.py` protege versão e proveniência das métricas.
+  4. Tudo espelhado nas duas branches. NeedsReview continua obrigatório.
+
+## CIs — limite da evidência
+- Principal #2689 / run `47899565049`: SUCCESS no SHA anterior `db6bddf757d6adb8578e1e80309e05433a027943`; artefatos IDs `16094843870` Windows, `16095677398` Portable, `16096546692` Installer.
+- Equipe #2688 / run `47894211728`: SUCCESS no SHA anterior `5cc30b5a8c0cdfb0ff429ff9fe457234db9396e5`; artefatos IDs `16094440452` Windows, `16091864874` Portable, `16093411703` Installer.
+- #2691 e #2692 estão queued, mas apontam para SHAs anteriores aos HEADs finais. #2690 também estava queued em SHA anterior. Não considerar essas execuções validação dos últimos commits.
+- PRIMEIRA AÇÃO: consultar Actions e obter runs terminais que testem exatamente os SHAs de código atuais `b711480...` e `5e23bfc...`. Se os runs existentes não cobrirem esses commits, usar um único gatilho controlado por branch depois de verificar o estado dos workflows; não iniciar pushes concorrentes nem cancelar uma CI útil.
+- Não distribuir os artefatos de #2689/#2688 como se contivessem a correção de versão/métrica mais recente.
+
+## Progresso musical oficial
+- 92/100.
+- Restam 6 pontos: evidência acústica real PT-BR com três gravações autorizadas, letras exatas, duas anotações humanas independentes, adjudicação, duas execuções por gravação, cobertura/omissões/extras, mediana/P95, drift por seção/ocorrência, CPU/RAM/duração e decisão humana.
+- Restam 2 pontos: aceite físico Windows 10/11, CPU antiga/sem AVX, Holyrics, playback, seek, pause/resume, projeção local palavra a palavra e fallback.
+- Não inventar gravações, anotações, métricas ou testes físicos. Manter 92/100 até evidência.
+- O runbook tem um requisito novo: o usuário não executará PowerShell. Implementar fluxo in-app para selecionar 3 áudios/letras, executar 2 vezes cada, importar anotações independentes e exportar pacote de evidências. Preservar o método técnico histórico.
+
+## Tecnologias de sincronismo a avaliar sem criar segundo motor
+- WhisperX (BSD-2), stable-ts (MIT), MFA (MIT), whisper.cpp (MIT), Demucs (MIT), librosa (ISC), Basic Pitch (Apache-2.0), FFmpeg (licença depende do build).
+- whisper-timestamped é AGPL-3.0; não incorporar sem revisão jurídica.
+- O atual modelo WhisperX `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese` é Apache-2.0, treinado com Common Voice fala e entrada 16 kHz; não confundir resultados de fala com canto.
+- MFA tem modelo acústico Portuguese MFA v2.0.0 e dicionário Brazilian Portuguese MFA v2.0.0, ambos CC BY 4.0. O acústico foi treinado sobretudo em fala lida/baixo ruído; experimentar contra WhisperX em corpus cantado, não substituir sem benchmark.
+- Investigar alinhamento fonético PT-BR, variantes de pronúncia, melismas, backing vocals, refrões repetidos, drift por seção, onset/chroma, vocal separation opcional, confiança por palavra e cache por hash de áudio/letra/modelo/parâmetros.
+- Não chamar lexical coverage de confiança acústica. Não aplicar sincronismo de outra gravação automaticamente.
+
+## Assistente IA multimídia
+- Hoje a aba tem Biblioteca offline e pesquisa WebView2; ainda não gera imagem/vídeo.
+- Solicitação: ampliar com geração local de imagem e vídeo de alta qualidade, manter pesquisa e oferecer workflows JSON fáceis por botões Importar/Exportar, sem exigir PowerShell nem edição manual de JSON.
+- Arquitetura proposta no roadmap: backend visual isolado, runtime local gerenciado pelo app, GPU/VRAM/RAM/disco detectados, downloads sob demanda, hash e licença, loopback 127.0.0.1, fila/progresso/cancelar/reparar, outputs e histórico.
+- ComfyUI Core GPL-3.0; workflow templates MIT. Não empacotar runtime/modelos multi-GB no installer base. A documentação oficial lista Portable NVIDIA/AMD/Intel e alerta que Portable não é recomendado para usuários comuns; runtime deve ser iniciado pelo Lyravoxen, sem console.
+- Imagem: Z-Image-Turbo (Apache-2.0, 6B, alvo 16GB VRAM) e FLUX.2 Klein 4B como candidatos; conferir licença do checkpoint exato.
+- Vídeo: Wan2.2 TI2V-5B (Apache-2.0, modelo grande) e LongCat-Video (MIT, 13.6B, continuação longa) como candidatos; LTX-2 código Apache-2.0, pesos com licença própria. Não prometer compatibilidade sem benchmark.
+- Engenharia reversa permitida apenas em código aberto, docs e APIs públicas; não contornar DRM, autenticação, paywall, licenças, endpoints privados ou proteções.
+- Não alterar o pipeline Whisper/WhisperX nem os layouts.
+
+## Qualidade 10/10
+Usar scorecard auditável por dimensão: precisão, robustez, desempenho, compatibilidade, UX, segurança, privacidade/offline, recuperação, testabilidade e manutenibilidade. 10/10 só com evidências reais. Não atribuir notas por intenção, commits ou CI verde.
+
+## Lotes obrigatórios
+1. Confirmar CI nos SHAs atuais; corrigir falhas reais e espelhar.
+2. Corrigir e testar inconsistências do perfil de sincronismo.
+3. Continuar B2, C e E: Ao Vivo, Próxima Música, Pedidos, timeline por VideoId, volume/posição, online/offline, pause/resume/seek, troca de música, projeção palavra a palavra, fallback e regressão dos recursos anteriores.
+4. Implementar fluxo in-app de aceite real para B2, sem PowerShell para o usuário.
+5. Implementar runtime visual gerenciado, workflows JSON seguros, UI Imagem/Vídeo e Ajuda/F1; validar hardware, licenças e custos.
+6. Rebuild Principal e Equipe; conferir Installer, Portable e Windows x64 com IDs reais.
+7. Atualizar os quatro documentos de continuidade/progresso em ambas as branches após cada etapa.
+8. Gerar novo comando de retomada quando houver alteração relevante.
+
+## Regras finais
+- Não afirmar que gerou imagem/vídeo se não houver runtime/modelo funcional.
+- Não declarar 100% sem os 8 pontos comprovados.
+- Não inventar builds, hashes, métricas ou artefatos.
+- Não pedir ao usuário para abrir PowerShell.
+- Não parar em plano: executar correções possíveis, testar, registrar e entregar o próximo passo real.
