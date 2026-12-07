@@ -159,3 +159,16 @@ Registrar em máquina real:
 - projeção manual substitui a automática:
 - resultado final e evidência: PASS / FAIL / NÃO TESTADO.
 
+
+
+## Pacote indicado para o aceite manual — atualizado 2026-12-06
+
+Usar o artefato do Run #2332 / `47728745464`, branch `feature/ai-lyrics-sync-engine`, HEAD documental `19a013c81506198d1687f32cd39d50c1de2b7540` e código `0a33b0218f3e26391e6d9f3a22ff84543575fef3`.
+
+- Preferencial: instalador Windows x64, Artifact ID `16021320963`.
+- Alternativa: aplicação Windows x64, Artifact ID `16020557142`.
+- Alternativa portátil: ZIP, Artifact ID `16020267588`.
+- Run #2332 está completed/success; Build, Test cue timeline, setup PowerShell, assets WhisperX, ZIP, Inno Setup e uploads passaram.
+- Antes de executar teste acústico, preparar ambiente/modelo pt com consentimento e internet, conferir licença e espaço livre, executar OfflineVerify e manter relatórios/áudios fora do Git. O app e o worker continuam NeedsReview.
+
+O pacote está pronto para instalação. Os resultados acústicos e físicos continuam NÃO TESTADOS até execução no PC do usuário.
