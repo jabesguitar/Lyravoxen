@@ -104,7 +104,7 @@ class PhoneBoxPeerPairingPanelInstrumentedTest {
             compose.waitUntil(5_000) { store.find(fingerprint) != null }
             assertNotNull(store.find(fingerprint))
 
-            compose.onNodeWithTag("phonebox-request-remove-peer").performClick()
+            compose.onNodeWithTag("phonebox-request-remove-peer", useUnmergedTree = true).assertIsDisplayed().performClick()
             compose.onNodeWithText("Remover dispositivo pareado?").assertIsDisplayed()
             assertNotNull("Peer must remain until removal is confirmed", store.find(fingerprint))
 

@@ -370,6 +370,7 @@ class PhoneBoxMutualTlsServerInstrumentedTest {
             val browserFiles = PhoneBoxInternalStorageCatalog(root).list()
             assertEquals(listOf(fileName), browserFiles.map { it.name })
             assertEquals(payload.size.toLong(), browserFiles.single().sizeBytes)
+            assertTrue("The browser must never expose partial staging files", browserFiles.none { it.name.endsWith(".partial", ignoreCase = true) })
             assertEquals("Only the verified final file may remain after promotion", listOf(fileName), root.listFiles()?.map { it.name })
         } finally {
             runCatching { client?.close() }
