@@ -4344,3 +4344,13 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Progresso musical permanece 92/100. IA multimídia continua sem score funcional. Nenhum ponto é concedido por pesquisa.
 - Próximo lote executável: (1) runner/CI: runs #2691/#2692 continuam queued sem jobs disponíveis no endpoint consultado; #2693 startup_failure sem jobs; (2) implementar manifesto e UI de upgrade para motores/modelos já existentes sem alterar XAML global; (3) harness comparativo de alinhadores, primeiro com fixtures sintéticas e depois corpus real; (4) criar fluxo in-app para pacote B2 e exibir **TESTAR REAL** grande, verde e habilitado somente quando build atual, checks automatizados, evidência e instruções estiverem prontos; (5) implementar IA visual em etapas isoladas.
 - Não mexer em main, não mesclar, não misturar variantes, não alterar layouts, não executar pushes concorrentes enquanto runner estiver bloqueado. Espelhar decisões nas duas branches.
+
+
+## Preparação do lote C6b — contrato do worker WhisperX (07/12/2026)
+- Pedido do usuário: avançar o máximo possível nesta conversa, preservando as duas variantes Windows e sem alterar main/merge/layouts ou misturar Android/DeX/PhoneBox/outros projetos.
+- Estado inicial confirmado: C6a teve CI terminal success nas duas branches; runs #2695 (Principal, SHA b19d7d5ae2d5da6bdec2f0009b85a912440f3484) e #2696 (Equipe, SHA cdc94866c60a4996ee6710cc4b34dd798aed5cb7). Ambos jobs cloud-worker-tests e build passaram. Seis artefatos foram publicados, três por variante.
+- Intenção desta etapa: testar diretamente o parser público WhisperXForcedAlignmentClient.ParseWorkerOutput com fixtures JSON sintéticas, cobrindo resposta válida e contratos inválidos sem iniciar Python, baixar modelos ou usar áudio real.
+- Arquivos planejados: tests/Lyravoxen.OfflineTests/Lyravoxen.OfflineTests.csproj, Program.cs e novo shim de dependências estritamente de teste. Não alterar o comportamento do worker nem limiares do motor.
+- O shim fornece somente a normalização textual usada pelo parser e SettingsPath de teste; não substitui código de produção. Os testes devem rejeitar protocolo/status/idioma/modelo/duração/tempos/palavras/telemetria malformados.
+- Esta etapa é uma proposta técnica de implementação do agente dentro do pedido amplo do usuário; não altera decisão do usuário nem concede pontos de precisão acústica. NeedsReview permanece.
+- Antes de implementação, esta intenção foi registrada conforme AGENTS.md. Após o lote, registrar diffs, CI e artefatos reais. Fazer push/CI de uma branch por vez devido a cancel-in-progress por ref.
