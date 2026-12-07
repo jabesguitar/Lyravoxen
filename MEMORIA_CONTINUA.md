@@ -3345,3 +3345,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - A mesma etapa no CI Equipe `47871157403` passou; o teste remoto das branches diverge. O teste Principal altera o PIN durante cenários anteriores e não reafirma estado autenticado imediatamente antes do caso de troca de PIN após abrir IA. Correção planejada restrita ao harness de teste: reafirmar `pin='1234'`, localStorage e `show()` antes da navegação para Ao Vivo, então alterar servidor para `7777` e validar que a resposta 401 volta a pedir PIN.
 - Nenhum código de produto ou layout será alterado por este lote. A compilação Principal ficou skipped porque cloud-worker-tests falhou; Equipe concluiu cloud-worker-tests success e está em build Windows.
 - Sem percentual adicional: não é item funcional ponderado concluído.
+
+## Pré-registro Lote A1 — NeedsReview por identidade de gravação (2026-12-07)
+- Auditoria confirmou que `LyricsPreviewService.FromLibrary` preserva `SourceVideoId` da ficha original; `LoadVideoAsync` já evita copiar cues quando a origem difere do VideoId de destino. A mensagem `SyncReviewMessage` é preenchida, mas não é apresentada visualmente.
+- Falhas de fluxo identificadas: `NextLyricsWarning` não sinaliza `SourceVideoId` divergente; `BuildLiveJson` considera qualquer preview Library com cues como `autoSync=true`; o JSON dos pedidos também pode marcar cache Library equivalente como sincronizado; o fluxo de pedidos prepara uma candidata de outra gravação e a UI anuncia sincronização pronta.
+- Correção planejada: helper de identidade exata/foreign timeline; NeedsReview visível no Ao Vivo/Próxima Música/controle remoto; `autoSync` somente quando `SourceVideoId == VideoId`; manter a candidata identificada sem aplicar seus cues; preservar fichas originais e perfis Validated. Incluir teste automatizado da correspondência exata versus candidata de outro VideoId.
+- Escopo: apenas fluxo de identidade e apresentação. Não alterar layouts Principal/Equipe, player, motor ASR, assets ou áreas não relacionadas.
+- Nenhum código deste lote alterado ainda; progresso ponderado permanece 92/100.
