@@ -31,4 +31,9 @@
     <SplashScreen Include="Assets\LyravoxenSplash_Compact.png" />
     <Content Include="Assets\Lyravoxen_Icone_App_1024.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../tools/whisperx-aligner/align.py" Link="ai/whisperx-aligner/align.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../tools/whisperx-aligner/prepare_whisperx_pt.ps1" Link="ai/whisperx-aligner/prepare_whisperx_pt.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../tools/whisperx-aligner/verify_model.py" Link="ai/whisperx-aligner/verify_model.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
