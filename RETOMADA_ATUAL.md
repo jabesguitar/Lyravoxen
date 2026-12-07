@@ -1065,3 +1065,10 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Commits D1 Equipe: AiQuickPanel `c84327027d82bf0e1d9347b4a13ba6efc77c20b7`; Help `23f9da41bf9e6c0eecf5975d530c356778e6ce23`; RemoteControlServer `1c7a9fa4adfc1e6cb5c3f19948ae48b5b7ee599c`; help_coverage `140e748e92fde6663882a54dd52b1297e189f9df`. CI #2670 / run 47888985125 em execução/fila.
 - Limite: pesquisa geral é feita pelo navegador WebView2 integrado; não existe ainda uma conversa/chat de IA geral independente. O controle remoto móvel apenas abre a aba no desktop.
 - Progresso ponderado continua 92/100 até validação acústica/física e aceite do usuário.
+
+
+## 2026-12-07 — Correção de gate de continuidade D1
+
+- Correção da memória para o guard de continuidade no commit `bcf55ff15c457af72100856c84db6fcd4f33c2d5`, restaurando os marcadores `PRIORIDADE ATUAL` e `PROTOCOLO obrigatório` sem apagar histórico. Correção de código `System.Windows.Controls.ComboBox`: `fc8ff456920ac6db5997c801b6d545c83152b2ea`.
+- CI Equipe #2678 / run 47892772163 estava ainda em execução na última consulta; confirmar estado terminal, jobs e artifacts.
+- Progresso oficial permanece 92/100.
