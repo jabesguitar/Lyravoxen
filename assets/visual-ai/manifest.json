@@ -1,0 +1,34 @@
+{
+  "schema": "lyravoxen.visual-ai-assets",
+  "version": 1,
+  "runtime": {
+    "name": "ComfyUI Portable",
+    "source": "https://github.com/Comfy-Org/ComfyUI",
+    "license": "GPL-3.0",
+    "automaticInstall": false
+  },
+  "templates": {
+    "source": "https://github.com/Comfy-Org/workflow_templates",
+    "license": "MIT",
+    "sourceCommit": "main"
+  },
+  "models": [
+    {
+      "id": "flux2-klein-4b",
+      "name": "FLUX.2 Klein 4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "license": "Apache-2.0 (validate model card on download)",
+      "kind": "image",
+      "requiresApproval": true
+    },
+    {
+      "id": "wan2.2-ti2v-5b",
+      "name": "Wan2.2 TI2V-5B",
+      "source": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+      "license": "Apache-2.0",
+      "kind": "video",
+      "requiresApproval": true
+    }
+  ],
+  "note": "Presets are configs only. Runtime and model provisioning, native ComfyUI API templates, and generation are not part of this milestone."
+}

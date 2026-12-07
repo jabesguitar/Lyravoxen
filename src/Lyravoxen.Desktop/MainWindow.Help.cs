@@ -312,10 +312,16 @@ public partial class MainWindow
 
     private static readonly HelpPage AiHelp = new(
         "Assistente IA",
-        "Pesquisa musical, navegação geral e preparação antecipada de letras em uma única aba. O escopo da pesquisa online é independente do modo de preparação IA.",
+        "Pesquisa musical e geral, biblioteca offline, criação de imagens e vídeos e preparação de letras. O motor visual é separado da sincronização musical Whisper/WhisperX.",
         new[]
         {
-            new HelpItem("Assistente IA", "A aba reúne biblioteca offline, pesquisa online em navegador integrado e preparação de letras/sincronização. A pesquisa geral usa o navegador embutido; não exige API paga."),
+            new HelpItem("Assistente IA", "A aba reúne Biblioteca offline, Pesquisa online, Imagem e Vídeo. A geração visual usa um runtime separado do Whisper/WhisperX."),
+            new HelpItem("Imagem", "Área de criação por texto e edição de referência. FLUX.2 Klein 4B é o modelo local proposto; a geração depende de GPU/memória compatíveis e do download do modelo."),
+            new HelpItem("Vídeo", "Área de criação por texto ou animação de imagem. Wan2.2 TI2V-5B é o modelo local proposto; resolução, duração e qualidade dependem do hardware e do modelo instalado."),
+            new HelpItem("Verificar motor local", "Confere o manifesto do runtime visual gerenciado e se a API responde somente no computador, em localhost. Não modifica a instalação Whisper/WhisperX."),
+            new HelpItem("Importar fluxo (JSON)", "Importa uma configuração de criação Lyravoxen. O JSON guarda tarefa, modelo e parâmetros; não é imagem, vídeo nem programa. Arquivos incompatíveis são rejeitados."),
+            new HelpItem("Exportar fluxo (JSON)", "Salva uma configuração de criação para reutilização e compartilhamento. Não exporta a mídia e não inclui pesos de modelos."),
+            new HelpItem("Gerar imagem / Gerar vídeo", "Os botões permanecem desabilitados até que o runtime, o modelo e o hardware compatível sejam verificados. A geração real será ativada após a integração completa."),
             new HelpItem("⌕ Buscar offline", "Pesquisa títulos, intérpretes e trechos de letras já salvos na biblioteca deste computador. Não usa internet."),
             new HelpItem("🌐 Buscar online", "Abre a pesquisa no navegador integrado. Escolha Música e letras para preservar a busca musical ou Pesquisa geral para pesquisar qualquer assunto sem acrescentar termos musicais."),
             new HelpItem("Música e letras", "Escopo padrão da busca online. Acrescenta o contexto musical ao termo pesquisado para encontrar músicas, intérpretes e letras."),
