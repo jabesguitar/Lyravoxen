@@ -1847,6 +1847,7 @@ try
     };
     batchGuardStart.ArgumentList.Add("-c");
     batchGuardStart.ArgumentList.Add(""""
+    import json
     import importlib.util, pathlib, sys, tempfile
     script = pathlib.Path(sys.argv[1])
     spec = importlib.util.spec_from_file_location("batch_runner", script)
