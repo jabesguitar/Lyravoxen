@@ -2002,3 +2002,10 @@ Auditoria GitHub:
 - Correção commit f40834fa2636b73b168b6c36a4645939b0fadbf0. Necessária nova CI para confirmar a correção.
 - As execuções intermediárias #2730 (serviço) e #2731 (csproj) foram canceladas por pushes subsequentes no mesmo grupo de concurrency; não usar como validação.
 - Workflow ainda precisa incluir Principal nos eventos push e no job build. A inclusão seletiva de Principal+Equipe foi registrada em workflow commit 56029b0a48bf255f077039b7d858d9c55f731b39, mas nenhuma CI foi acionada após essa alteração nesta anotação.
+
+## D1d Equipe — segunda correção baseada no log CI (07/12/2026)
+- CI #2734/run 47936971144, SHA f40834fa2636b73b168b6c36a4645939b0fadbf0, falhou em Test offline media service por símbolos/escopo não existentes no arquivo Equipe: sourceDir e MakePcmWav (CS0103); build Windows não iniciou e não houve artefatos.
+- A versão Principal demonstrou o helper MakePcmWav dentro do escopo local do teste, não acessível pelo ponto de inserção usado na Equipe. A correção anterior usou referências inválidas por inferência de outra variante.
+- Testes D1d foram reescritos na Equipe usando o root temporário e MakeWav helper local já existente nessa branch. Commit: a202a23b5ca4a9f55e734a42de13c47ef9b8f3fc.
+- Necessária nova CI. Não atribuir D1d Equipe aprovado e não reutilizar artefatos anteriores. Revisar próxima falha pelo log exato antes de editar.
+- Commits de documentação imediatamente anteriores mantêm o detalhe histórico da primeira falha e correção.
