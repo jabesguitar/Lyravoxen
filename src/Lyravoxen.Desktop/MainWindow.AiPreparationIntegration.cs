@@ -183,27 +183,49 @@ public partial class MainWindow
     {
         try
         {
+            var previousAudioHash = video.AudioContentHash;
+            var previousArrangementHash = video.ArrangementHash;
+            var previousArrangementFeatures = video.ArrangementFeatures;
             var preparation = await _aiPreparation.PrepareLocalAudioAsync(
                 video, AiPreparationPriority.CurrentPlayback);
-            if (!ReferenceEquals(_currentVideo, video) || _cues.Count > 0) return;
+            if (!string.Equals(previousAudioHash, video.AudioContentHash, StringComparison.Ordinal) ||
+                !string.Equals(previousArrangementHash, video.ArrangementHash, StringComparison.Ordinal) ||
+                !string.Equals(previousArrangementFeatures, video.ArrangementFeatures, StringComparison.Ordinal))
+                SaveLibrary();
+
+            if (!ReferenceEquals(_currentVideo, video)) return;
             var profile = preparation.ExactValidatedProfile;
             if (profile is not null &&
                 ValidatedSyncProfileApplicator.TryCreatePhraseCues(
                     profile, preparation.CompositionKey, preparation.AudioFingerprint,
                     preparation.LyricsRevision, out var exactCues))
             {
-                _activeWordCues = profile.Words.OrderBy(word => word.StartSeconds).ToList();
-                _cues.Clear();
-                _cues.AddRange(exactCues);
-                CueList.ItemsSource = null;
-                CueList.ItemsSource = _cues;
-                PersistCurrentCues();
+                // Perfil exato pode enriquecer a projeção palavra a palavra sem substituir tempos já salvos.
+                _activeWordCues = profile.Words
+                    .Where(word => word is not null && word.IsValid)
+                    .OrderBy(word => word.StartSeconds)
+                    .ToList();
                 await EnsureHolyricsWordSlidesAsync();
-                PublishAiPreparationMessage("IA OFFLINE: perfil Validated exato recuperado para esta gravação; " +
-                    profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos.");
-                AppLog.Info("[IA local] Perfil Validated exato aplicado ao áudio local " + preparation.AudioFingerprint);
+
+                if (_cues.Count == 0 && (video.Cues?.Count ?? 0) == 0)
+                {
+                    _cues.AddRange(exactCues);
+                    CueList.ItemsSource = null;
+                    CueList.ItemsSource = _cues;
+                    PersistCurrentCues();
+                    if (_isLocalAudioPlaying) ProcessAudioCue();
+                    PublishAiPreparationMessage("IA OFFLINE: perfil Validated exato aplicado à gravação; " +
+                        profile.Words.Count + " palavras convertidas em " + exactCues.Count + " blocos.");
+                    AppLog.Info("[IA local] Perfil Validated exato aplicado ao áudio local " + preparation.AudioFingerprint);
+                }
+                else
+                {
+                    PublishAiPreparationMessage("IA OFFLINE: perfil Validated exato encontrado. Os tempos de frase existentes foram preservados; a projeção por palavra foi habilitada.");
+                    AppLog.Info("[IA local] Perfil Validated exato encontrado; tempos de frase preservados para " + preparation.AudioFingerprint);
+                }
                 return;
             }
+
             if (preparation.ArrangementCandidates.Count > 0)
                 PublishAiPreparationMessage("IA OFFLINE: encontrados " + preparation.ArrangementCandidates.Count +
                     " perfil(is) de arranjo semelhante. Nenhum foi aplicado sem revisão e identidade exata.");
