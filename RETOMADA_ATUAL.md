@@ -3521,3 +3521,27 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 ### Métrica e meta
 - Global Android aceito continua 62,25%. DeX permanece sem percentual próprio porque matriz formal de 100 pontos não recebeu aprovação. Não usar número de PRs, builds ou testes como percentual.
 - Meta do usuário: 90% preparados até meia-noite BRT. Continuar entregando código e gates, mas distinguir preparado, CI verde, emulador e homologação física. Não declarar 90% funcional sem matriz e evidência.
+## Atualização 06/12/2026 — identidade mTLS, servidor e integração do receptor LAN
+
+### Gates adicionais aprovados
+- PR87 PBOX-6K #709 / SHA `9189154f3e52b73afa46fea271ac426703a28372`: 294 unit +109 instrumented =403/403; zero failures/errors/skips. APK 17.863.248 bytes; SHA-256 `9ea2faabb57b833f8981b4080b60bf68b8227702a1c61ad3a9e8dcf1be2ed58c`.
+- PR88 ANDROID-INTEGRATION-5 #710 / SHA `22b9a6ad4e67c0ef8ee3a6789019cb63113cd88e`: 302 unit +109 instrumented =411/411; zero failures/errors/skips. APK 17.863.246 bytes; SHA-256 `b20e63d652f39f4641f38ec043945a9ba8fe4041bc237271678708aaecf44cdc`.
+- Os dois gates incluíram os testes instrumentados AndroidKeyStore; a identidade EC foi gerada/reutilizada, chave privada permaneceu não exportável e o pin incorreto foi rejeitado.
+
+### PR89 — PBOX-6L servidor mTLS one-shot
+- Run #715 / 47598203597 / SHA `39468d9b36552459146ef47b467021282c2d46b2`: compile SUCCESS; instrumentação secundária ainda em andamento na última consulta. O HEAD da branch avançou depois para `091d80f06cf7469b5dbd9a98b7ce8a9bf8b31d96` para tornar seleção da interface de teste determinística; aguardar gate desse SHA.
+- Servidor Android opt-in, bind em IPv4 privado escolhido, TLS1.2/1.3, certificado do cliente obrigatório e pinning, timeout, sessão única, stop que fecha listener e peer pendente. Teste instrumentado E2E usa duas identidades AndroidKeyStore e executa handshake mTLS + manifesto + payload + promoção SAF.
+- Não declarar aprovado até o gate do HEAD atual terminar; teste em emulador não substitui homologação física.
+
+### PR90 — ANDROID-INTEGRATION-6: hardening do receptor LAN legado
+- PR90 incorpora a implementação já validada no PR69 PBOX-6C-C: bind IPv4 privado, token no fragmento e Authorization Bearer em /state, parser HTTP com limites, pool/queue limitados e teste 401 sem token / 200 com token.
+- Run #722 / 47598546841 / SHA `369b64741675e124a0c2b61249666eafbb5df4af` estava em compile na última consulta; aguardar instrumentação e APK. Alterações seguintes de documentação podem gerar gates posteriores.
+- Ajustes adicionais mantêm minSdk23: android.util.Base64 e Collections.list para enumerar interfaces.
+- O espelho LAN continua HTTP plaintext. UI avisa claramente que não é mTLS e só deve ser usado em rede privada confiável. Não declarar esse espelho como criptografado.
+
+### Limites que permanecem
+- Manifest global `usesCleartextTraffic=true` continua por compatibilidade com RemoteControlClient e endpoints legados; nenhuma remoção unilateral nesta rodada.
+- O servidor mTLS exige chamada explícita e consentimento; ainda falta integrar uma UI/foreground service com seletor de interface, estado visível, botão de parar e fluxo de confirmação de fingerprint.
+- Falta sender/desktop companion interoperável, QR pairing, rotação/revogação de certificados e teste físico Wi-Fi/Ethernet/USB tether.
+- SAF nunca apaga original; arquivos parciais permanecem para inspeção; promoção ocorre somente depois de SHA-256 correto.
+- Global Android permanece 62,25%; DeX continua sem matriz própria aprovada. Não converter quantidade de PRs/testes em 90% funcional.
