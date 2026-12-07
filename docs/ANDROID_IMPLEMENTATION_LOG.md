@@ -1544,3 +1544,12 @@ Run 47357057877 no SHA d847356: 104 unit tests passaram; instrumentação execut
 ### CI #345 + InputManager — 04/12/2026
 
 #345 run 47359239111 SUCCESS, SHA de código 4470d19: 104/104 unitários, 28/28 instrumentados, zero falhas/erros/ignorados. APK artifact 15853871504, ZIP 16.770.566 bytes; APK extraído 17.469.631 bytes, SHA-256 7a50f1ff5ce53e0bb4802934384c844bf46f5a284500bf868f47ba898f743b63. Reports artifact 15853871508, ZIP 120.887 bytes, SHA-256 262877c4883d823c54c44cb08846ac9306931da164abc2bac4cce4d66a286c7f. Commit 6bb3164 adiciona monitor InputManager e 3 testes de policy; commit 2d3f470 remove guard API26 incorreto para SOURCE_TOUCHPAD (API9), preservando guard API29 para isExternal. CI #346 cancelada antes de terminar por novo push; #347 queued. Não contar #346 como falha.
+
+## Log técnico — PBOX-6R/S/T/U — 07/12/2026
+
+- PBOX-6R: PR #138, HEAD 924ec19e6c3929aaa4061a023cb0f98198b97db8. CI #906 SUCCESS, 356 unit +125 instrumented =481/481. APK artifact 16073747291, 18,027,904 bytes, SHA-256 7bac7d34de00ada2115c601a1e38b3b21d7c365425559edc3fb504deb3bc6430.
+- PBOX-6S: PR #139, branch feature/android-phonebox-pbox6s-saf-grants-staging-cleanup. Implementado SAF grant persistível com fallback honesto, metadata em Dispatchers.IO, cleanup interno limitado e proteção contra symlink. SAF permanece não destrutivo.
+- CI #907 falhou 355/356 unitários por Regex com escaping excessivo. Fix no commit cf5a181c83debec0c24f675393f914c14d4f4966. CI #908: Kotlin compile + unit tests SUCCESS; secondary display instrumentation em andamento; APK pendente.
+- PBOX-6T branch feature/android-phonebox-pbox6t-transfer-recovery-verification HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a: política SAF grant testável, metadata race guard, testes de falha/aborto/symlink/SAF non-deletion.
+- PBOX-6U branch feature/android-phonebox-pbox6u-send-cache-lifecycle HEAD 565c2535a04e58b8a8024de12a87183cc21615f1: testes de limpeza da cópia privada após falha mTLS, cancelamento e rejeição de consentimento/pin.
+- Todos os lotes S/T/U permanecem sem crédito funcional até CI integral verde.

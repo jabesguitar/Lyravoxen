@@ -1332,3 +1332,20 @@ CI #446 executou `PreparedNextSongStoreInstrumentedTest` 4/4: persistência de m
 ## P2-11 test evidence — 05/12/2026
 
 Run #47537861565 validated SHA `678d19c24d5fc116b0c1b2ca3442df60426c5c6e`: 194/194 unit tests and 83/83 API35 instrumented tests passed, zero failures/errors/skips. AndroidSupportDiagnosticsInstrumentedTest passed 2/2, including real ContentResolver/MediaStore write + read-back of complete JSON. APK generated and hash/ABIs recorded in build index. Later UI test compile failure (#47540358905) was an unresolved Compose waitUntil import only; fixed without removing tests/assertions in commit `051aa896bc7acd16f332e073b5c31c4a8507c3fc`; full rerun #47542067340 pending.
+
+
+## Casos PhoneBox — PBOX-6S/T/U — 07/12/2026
+
+| Caso | Cobertura adicionada | Estado |
+|---|---|---|
+| SAF read grant aceito | Política retorna persistência confirmada somente após provider aceitar | PBOX-6T preparado |
+| SAF provider recusa grant | SecurityException/UnsupportedOperationException não bloqueiam sessão corrente e não alegam persistência | PBOX-6T preparado |
+| Metadados nome/MIME | Consulta em Dispatchers.IO; envio desabilitado durante resolução | PBOX-6S implementado; PBOX-6T amplia race guard |
+| Cleanup interno cancelamento/incomplete/integrity/protocol/write/rename/close | Só staging interno criado/rastreado pode ser removido | PBOX-6S/T preparado; CI #908 pendente |
+| Symlink ou caminho externo | Exclusão deve falhar e preservar alvo | PBOX-6T preparado |
+| SAF staging/original | Mesmo provider com deleteDocument=true deve permanecer sem chamada de exclusão pela sessão SAF | PBOX-6T preparado |
+| Cache de envio em falha de conexão mTLS | Source SAF fecha e diretório privado fica vazio | PBOX-6U preparado |
+| Cache de envio em cancelamento | Nenhum .part/.ready residual | PBOX-6U preparado |
+| Consentimento/pin ausente | Rejeitar antes de criar cópia privada; fechar origem | PBOX-6U preparado |
+
+Os testes já aprovados em #906 (481/481) não devem ser repetidos sem motivo. O gate #907 falhou em uma asserção de Regex; #908 precisa concluir instrumentação secundária e gerar APK antes de PBOX-6S ser aprovado.

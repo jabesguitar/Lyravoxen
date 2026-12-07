@@ -1303,3 +1303,11 @@ PR50 #595 FAILURE no SHA d320a8f46eeb18738258c87b9db35a5702ad301d: 219 unitário
 Correção PR50 enviada no commit 86a47549526311d18b9ecffbe4d298224f66cc65: captura DesktopWindowingCapabilitySnapshot enquanto Activity está ativa e verifica as mesmas três propriedades depois de fechar o cenário, com assertNotNull explícita. Novo run ainda deve ser confirmado por SHA.
 Manifest PR46/PR48: android:usesCleartextTraffic="true" ainda aparece uma vez. Transporte PBOX-6C bloqueado até auditoria de endpoints remotos, Network Security Config e migração HTTPS comprovada. Não abrir listener.
 Métrica global Android permanece 62,25% conforme histórico; métrica DeX NÃO CLASSIFICADA, pois a matriz de 100 pontos ainda precisa aprovação formal. PRs recentes não recebem pontos por contagem de CI/PR.
+
+
+## Checkpoint de execução — PhoneBox PBOX-6S/T/U — 07/12/2026
+
+- PBOX-6R está validado por CI #906 (481/481 + APK). PBOX-6S foi implementado em PR #139, mas aguarda CI #908 concluir instrumentação e APK.
+- #907 falhou somente no teste do matcher de staging parcial (355/356). Fix no commit cf5a181c83debec0c24f675393f914c14d4f4966; #908 compile/unit success, instrumentação pendente.
+- PBOX-6T e PBOX-6U estão preparados em branches empilhadas e não recebem crédito até PR/CI completos.
+- Não alterar pesos oficiais nem progresso global 62,25% sem critérios/gates aceitos. Meta 75%; gap 12,75 p.p.
