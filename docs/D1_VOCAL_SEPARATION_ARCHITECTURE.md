@@ -99,3 +99,12 @@ Não há requisito de GPU para o contrato nem para a aplicação-base.
 - `cloud-worker-tests` e `build` concluídos com sucesso. Testes offline D1b, C# static checks, layout parity, assets, WhisperX evaluator, Cloudflare Worker, formulário público e controle remoto móvel passaram. Build Windows Rust, .NET/WPF, asset payload, bundle nativo, uBlock, cue timeline, portable, Windows x64 e installer passaram.
 - Artefatos Principal D1b: `Lyravoxen-Principal-Windows-x64` ID `16109081638` (87.953.364 bytes); `Lyravoxen-Principal-Windows-x64-portable` ID `16108331661` (87.954.500 bytes); `Lyravoxen-Principal-Installer-Windows-x64` ID `16109385322` (62.506.145 bytes). Não expirados.
 - Próxima ação: espelhar apenas o delta D1b na Equipe, sem substituir seus arquivos/estrutura divergentes, e validar a Equipe antes de avançar D1c.
+
+
+## D1c — comparador de timelines original versus vocal
+- Implementado em `src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs` no commit `233fae2c8402974c7c0edfc3c08c69b4a2e00887` (Principal).
+- Compara listas de `WordCue` com LCS de tokens normalizados e preservação de ordem/ocorrências repetidas. Reporta matched, missing, extra, deltas absolutos de início/fim (mediana/P95/máximo), offsets inicial/final e drift cumulativo.
+- Entrada vazia, timeline inválida/desordenada, cue não-palavra ou acima do limite de segurança torna a comparação não comparável. Nunca modifica cues, perfil ou timeline original. `RequiresHumanReview` permanece true em todos os relatórios.
+- Testes sintéticos foram adicionados para acentos, deslocamento temporal, estatísticas, palavras ausentes/extras, repetição de refrão e timeline inválida.
+- CI #2727 / run `47930421114` está em andamento no SHA exato; OfflineTests e C# static checks já passaram na última consulta, Chromium Playwright ainda em execução. Build Windows/artefatos ainda pendentes.
+- O comparador é um instrumento diagnóstico; não mede qualidade do separador e não substitui referência humana. Nenhum áudio real ou engine neural executados.
