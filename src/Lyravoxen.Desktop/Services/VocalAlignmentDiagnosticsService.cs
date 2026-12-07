@@ -52,14 +52,19 @@ public static class VocalAlignmentDiagnosticsService
             var end = Math.Min(start + wordsPerSegment, originalCues.Count);
             var matched = deltas.Where(delta => delta.OriginalIndex >= start && delta.OriginalIndex < end)
                 .OrderBy(delta => delta.OriginalIndex).ToArray();
-            var previousVocalIndex = deltas.Where(delta => delta.OriginalIndex < start)
-                .Select(delta => (int?)delta.VocalIndex).LastOrDefault();
-            var nextVocalIndex = deltas.Where(delta => delta.OriginalIndex >= end)
-                .Select(delta => (int?)delta.VocalIndex).FirstOrDefault();
-            var vocalStart = previousVocalIndex.HasValue ? previousVocalIndex.Value + 1 : 0;
-            var vocalEndExclusive = nextVocalIndex ?? vocalCues.Count;
-            var candidateVocalCount = Math.Max(0, vocalEndExclusive - vocalStart);
-            var extra = Math.Max(0, candidateVocalCount - matched.Length);
+            var matchedVocalIndices = deltas.Select(delta => delta.VocalIndex).ToHashSet();
+            var extra = 0;
+            for (var vocalIndex = 0; vocalIndex < vocalCues.Count; vocalIndex++)
+            {
+                if (matchedVocalIndices.Contains(vocalIndex))
+                    continue;
+                var previousMatch = deltas.Where(delta => delta.VocalIndex < vocalIndex)
+                    .OrderBy(delta => delta.VocalIndex).LastOrDefault();
+                var assignedOriginalIndex = previousMatch?.OriginalIndex ?? 0;
+                if (assignedOriginalIndex >= start && assignedOriginalIndex < end ||
+                    previousMatch is null && start == 0)
+                    extra++;
+            }
             var missing = (end - start) - matched.Length;
             double? initialOffset = matched.Length == 0 ? null :
                 (vocalCues[matched[0].VocalIndex].StartSeconds - originalCues[matched[0].OriginalIndex].StartSeconds) * 1000d;
