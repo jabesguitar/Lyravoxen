@@ -1,3 +1,10 @@
+## Pedido novo e etapa seguinte — Assistente IA multimídia (2026-12-07)
+- O usuário quer que a aba IA seja não apenas pesquisa; deverá gerar imagem e vídeo com alta qualidade, incluir opção de workflows JSON para exportar/importar e oferecer preparação automática dentro do app, sem PowerShell nem configuração manual.
+- Situação real: tab atual tem Biblioteca offline e Pesquisa online WebView2; não é ainda gerador nem chatbot geral. Preparação musical Offline/Híbrido/Online e coordenador WhisperX continuam independentes.
+- Tecnologias a avaliar: ComfyUI API (licença GPL-3.0), FLUX.1 Schnell (pesos Apache-2.0), Wan2.2 TI2V-5B (Apache-2.0; 720p/24 fps; 24GB VRAM indicado), LTX-2.5 (código Apache-2.0, pesos licença própria). Avaliar opções locais e remotas separadas, hardware detectado pelo app, peso dos modelos fora do package base.
+- Não empacotar ComfyUI/weights nos instaladores atuais até revisão de licença/tamanho. Não alterar layout exterior nem tocar no motor musical.
+- Próximo passo: pré-registro já preparado nesta memória; mapear requisitos do runtime, hardware, modelos, contratos JSON, testes e UI interna. D1 já passou CI nas duas branches (#2687/#2688), artifacts e IDs documentados nas linhas anteriores. Progresso motor musical 92/100.
+
 
 
 ## 2026-12-07 — Registro final dos artefatos D1 e pendências de aceite
