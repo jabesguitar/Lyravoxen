@@ -67,6 +67,8 @@ class PhoneBoxInternalStagingExporterTest {
         assertArrayEquals(payload, File(root, "received.bin").readBytes())
         assertTrue(finalUri.startsWith(root.canonicalFile.toURI().toString()))
         assertNull(provider.renameDocument(finalUri, "another.bin"))
+        assertFalse(provider.deleteDocument(finalUri))
+        assertTrue(File(root, "received.bin").exists())
         root.deleteRecursively()
     }
 
@@ -108,6 +110,77 @@ class PhoneBoxInternalStagingExporterTest {
         assertEquals(0, noSpaceRoot.listFiles()!!.size)
         root.deleteRecursively()
         noSpaceRoot.deleteRecursively()
+    }
+
+    @Test fun internalProviderDeletesOnlyItsTrackedStagingUri() {
+        val root = tempDirectory()
+        val outside = File.createTempFile("phonebox-delete-outside-", ".bin")
+        try {
+            val provider = PhoneBoxInternalDocumentProvider(root)
+            val stagingName = PhoneBoxTransferIntegrityVerifier.stagingName("received.bin", "tx_delete")!!
+            val uri = provider.createDocument(
+                PhoneBoxTransferDestination.INTERNAL_URI, "application/octet-stream", stagingName
+            )!!
+            provider.openOutputStream(uri)!!.use { it.write(byteArrayOf(1, 2, 3)) }
+            assertFalse(provider.deleteDocument(outside.toURI().toString()))
+            assertTrue(provider.deleteDocument(uri))
+            assertFalse(File(root, stagingName).exists())
+            assertTrue(outside.exists())
+        } finally {
+            root.deleteRecursively()
+            outside.delete()
+        }
+    }
+
+    @Test fun internalSessionsCleanPartialFilesOnAbortButPreservePromotedFiles() {
+        val payload = "clean only failed internal staging".toByteArray()
+
+        fun staged(root: File, id: String, expected: ByteArray = payload): Pair<PhoneBoxStagingSession, String> {
+            val provider = PhoneBoxInternalDocumentProvider(root)
+            val session = PhoneBoxInternalStagingExporter(root, provider) { 4096L }
+                .beginAuthorized(grant(expected, transferId = id, fileName = "$id.bin"))
+            val partial = PhoneBoxTransferIntegrityVerifier.stagingName("$id.bin", id)!!
+            return session to partial
+        }
+
+        val cancelRoot = tempDirectory()
+        val (cancelSession, cancelName) = staged(cancelRoot, "tx_cancel")
+        cancelSession.write(payload)
+        assertTrue(cancelSession.cancel() is PhoneBoxStagingOutcome.Cancelled)
+        assertFalse(File(cancelRoot, cancelName).exists())
+
+        val incompleteRoot = tempDirectory()
+        val (incompleteSession, incompleteName) = staged(incompleteRoot, "tx_incomplete")
+        incompleteSession.write(payload.copyOf(3))
+        assertTrue(incompleteSession.rejectIncomplete() is PhoneBoxStagingOutcome.Incomplete)
+        assertFalse(File(incompleteRoot, incompleteName).exists())
+
+        val integrityRoot = tempDirectory()
+        val provider = PhoneBoxInternalDocumentProvider(integrityRoot)
+        val wrongExpected = "expected other bytes".toByteArray()
+        val wrongGrant = grant(wrongExpected, transferId = "tx_integrity", fileName = "integrity.bin")
+        val integritySession = PhoneBoxInternalStagingExporter(integrityRoot, provider) { 4096L }
+            .beginAuthorized(wrongGrant)
+        val integrityName = PhoneBoxTransferIntegrityVerifier.stagingName("integrity.bin", "tx_integrity")!!
+        integritySession.write("different payload!!".toByteArray().copyOf(wrongExpected.size))
+        assertTrue(integritySession.finish() is PhoneBoxStagingOutcome.IntegrityRejected)
+        assertFalse(File(integrityRoot, integrityName).exists())
+
+        val closeRoot = tempDirectory()
+        val (closeSession, closeName) = staged(closeRoot, "tx_abandoned")
+        closeSession.write(payload.copyOf(4))
+        closeSession.close()
+        assertFalse(File(closeRoot, closeName).exists())
+
+        val renameRoot = tempDirectory()
+        File(renameRoot, "tx_rename.bin").writeBytes(byteArrayOf(9))
+        val (renameSession, renameName) = staged(renameRoot, "tx_rename")
+        renameSession.write(payload)
+        assertTrue(renameSession.finish() is PhoneBoxStagingOutcome.RenameUnavailable)
+        assertFalse(File(renameRoot, renameName).exists())
+        assertArrayEquals(byteArrayOf(9), File(renameRoot, "tx_rename.bin").readBytes())
+
+        listOf(cancelRoot, incompleteRoot, integrityRoot, closeRoot, renameRoot).forEach { it.deleteRecursively() }
     }
 
     @Test fun authorizationAcceptsOnlyExactInternalDestinationMarker() {

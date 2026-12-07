@@ -10,6 +10,9 @@ internal interface PhoneBoxDocumentProvider {
     fun createDocument(parentTreeUri: String, mimeType: String, displayName: String): String?
     fun openOutputStream(documentUri: String): OutputStream?
     fun renameDocument(documentUri: String, newDisplayName: String): String?
+
+    /** SAF providers intentionally do not delete user-owned staging documents. */
+    fun deleteDocument(documentUri: String): Boolean = false
 }
 
 /** Android SAF implementation. All writes stay in the user-selected tree. */
@@ -99,7 +102,8 @@ internal class PhoneBoxStagingSession(
     private val stagingUri: String,
     private val finalName: String,
     private val output: OutputStream,
-    private val verifier: PhoneBoxTransferIntegrityVerifier
+    private val verifier: PhoneBoxTransferIntegrityVerifier,
+    private val cleanupOnAbort: Boolean = false
 ) : AutoCloseable {
     private var finished = false
     private var failed = false
@@ -114,6 +118,7 @@ internal class PhoneBoxStagingSession(
         } catch (error: Exception) {
             failed = true
             runCatching { output.close() }
+            cleanupAbortedStaging()
             throw error
         }
     }
@@ -124,6 +129,7 @@ internal class PhoneBoxStagingSession(
         finished = true
         if (failed) {
             runCatching { output.close() }
+            cleanupAbortedStaging()
             return PhoneBoxStagingOutcome.WriteFailed(stagingUri)
         }
         try {
@@ -132,12 +138,19 @@ internal class PhoneBoxStagingSession(
         } catch (_: Exception) {
             failed = true
             runCatching { output.close() }
+            cleanupAbortedStaging()
             return PhoneBoxStagingOutcome.WriteFailed(stagingUri)
         }
-        if (!verifier.finish()) return PhoneBoxStagingOutcome.IntegrityRejected(stagingUri)
+        if (!verifier.finish()) {
+            cleanupAbortedStaging()
+            return PhoneBoxStagingOutcome.IntegrityRejected(stagingUri)
+        }
         val promoted = runCatching { provider.renameDocument(stagingUri, finalName) }.getOrNull()
         return if (promoted != null) PhoneBoxStagingOutcome.Promoted(promoted)
-        else PhoneBoxStagingOutcome.RenameUnavailable(stagingUri)
+        else {
+            cleanupAbortedStaging()
+            PhoneBoxStagingOutcome.RenameUnavailable(stagingUri)
+        }
     }
 
     @Synchronized
@@ -145,6 +158,7 @@ internal class PhoneBoxStagingSession(
         check(!finished) { "Staging session already finalized" }
         finished = true
         runCatching { output.close() }
+        cleanupAbortedStaging()
         return PhoneBoxStagingOutcome.Cancelled(stagingUri)
     }
 
@@ -153,6 +167,7 @@ internal class PhoneBoxStagingSession(
         check(!finished) { "Staging session already finalized" }
         finished = true
         runCatching { output.close() }
+        cleanupAbortedStaging()
         return PhoneBoxStagingOutcome.Incomplete(stagingUri)
     }
 
@@ -161,6 +176,7 @@ internal class PhoneBoxStagingSession(
         check(!finished) { "Staging session already finalized" }
         finished = true
         runCatching { output.close() }
+        cleanupAbortedStaging()
         return PhoneBoxStagingOutcome.ProtocolRejected(stagingUri)
     }
 
@@ -170,16 +186,23 @@ internal class PhoneBoxStagingSession(
             finished = true
             failed = true
             runCatching { output.close() }
+            cleanupAbortedStaging()
         }
         return PhoneBoxStagingOutcome.WriteFailed(stagingUri)
     }
 
-    /** Closing an abandoned session closes only the output stream; it does not delete documents. */
+    /** Deletes only when the exporter explicitly opted into app-private staging cleanup. */
+    private fun cleanupAbortedStaging() {
+        if (cleanupOnAbort) runCatching { provider.deleteDocument(stagingUri) }
+    }
+
+    /** SAF sessions remain non-destructive; internal sessions opt into cleanupOnAbort. */
     @Synchronized
     override fun close() {
         if (!finished) {
             finished = true
             runCatching { output.close() }
+            cleanupAbortedStaging()
         }
     }
 }

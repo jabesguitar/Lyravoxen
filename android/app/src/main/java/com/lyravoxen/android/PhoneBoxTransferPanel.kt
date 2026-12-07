@@ -3,6 +3,7 @@ package com.lyravoxen.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -117,7 +118,8 @@ internal fun PhoneBoxTransferPanel(
     var detectedIpv4 by remember { mutableStateOf<List<String>>(emptyList()) }
     var receiveQuotaBytes by remember { mutableStateOf(0L) }
     var sendLimitBytes by remember { mutableStateOf(0L) }
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var selectedUriGrantPersisted by rememberSaveable { mutableStateOf(false) }
     var selectedFileName by rememberSaveable { mutableStateOf("") }
     var selectedMimeType by rememberSaveable { mutableStateOf("application/octet-stream") }
     var loading by remember { mutableStateOf(false) }
@@ -144,11 +146,29 @@ internal fun PhoneBoxTransferPanel(
     ) { uri ->
         if (uri != null) {
             selectedUri = uri
-            selectedFileName = phoneBoxDisplayName(context, uri)
-            selectedMimeType = context.contentResolver.getType(uri)
-                ?.takeIf { it.isNotBlank() }
-                ?: "application/octet-stream"
-            status = "Arquivo selecionado. Revise o dispositivo e confirme o envio."
+            selectedUriGrantPersisted = runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                true
+            }.getOrDefault(false)
+            scope.launch {
+                val metadata = withContext(Dispatchers.IO) {
+                    phoneBoxDisplayName(context, uri) to (
+                        context.contentResolver.getType(uri)
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "application/octet-stream"
+                    )
+                }
+                selectedFileName = metadata.first
+                selectedMimeType = metadata.second
+                status = if (selectedUriGrantPersisted) {
+                    "Arquivo selecionado com permissão de leitura persistente. Revise o dispositivo e confirme o envio."
+                } else {
+                    "Arquivo selecionado. Este provedor não confirmou permissão persistente; mantenha o documento acessível até concluir o envio."
+                }
+            }
         }
     }
 
@@ -161,7 +181,7 @@ internal fun PhoneBoxTransferPanel(
                     val paired = peerStore.list()
                     val addresses = discoverPhoneBoxPrivateIpv4Addresses()
                     val root = PhoneBoxInternalStorageCatalog.appPrivateRoot(context.filesDir)
-                    PhoneBoxInternalStorageCatalog(root)
+                    PhoneBoxInternalStorageCatalog(root).cleanupAbandonedPartials()
                     val receiveLimit = PhoneBoxInternalStorageQuotaPolicy.recommendedBytes(
                         root.totalSpace,
                         root.usableSpace
