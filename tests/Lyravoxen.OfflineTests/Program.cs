@@ -356,7 +356,7 @@ Assert(occurrencesRepeated.Count == 4 &&
     occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
     occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),
     "D2-A assigns ordered occurrence identities across lines and stanzas");
-Assert(occurrencesRepeated.All(item => item.Text == "Santo") &&
+Assert(occurrencesRepeated.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }) &&
     occurrencesRepeated[2].CharacterStart > occurrencesRepeated[1].CharacterStart,
     "D2-A preserves original spelling and exact character offsets for repeated words");
 
