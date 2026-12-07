@@ -13,3 +13,6 @@ Obrigatório:
 - Refletir mudanças pertinentes na área Letras do controle remoto móvel e na Ajuda.
 - Rodar build/testes relevantes, inspecionar logs e revisar diff antes de afirmar conclusão.
 - Não mesclar em `main` sem autorização explícita.
+
+- Em toda tarefa Windows, cumprir `docs/WINDOWS_LAYOUT_RELEASE_POLICY.md`: manter Principal/Original (lateral esquerda) e Equipe (lateral direita), portar mudanças funcionais para ambas e preservar rigorosamente cada geometria aprovada.
+- O pacote de entrega Windows exige quatro artefatos verificados: Principal instalável + portable e Equipe instalável + portable. Nunca declarar entrega completa com apenas uma variante.
