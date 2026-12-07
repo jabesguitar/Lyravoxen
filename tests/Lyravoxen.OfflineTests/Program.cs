@@ -256,6 +256,36 @@ static byte[] MakeWav()
 }
 
 
+var d2Original = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "e" },
+    new WordCue { StartSeconds = 0.6, EndSeconds = 0.8, Text = "paz" },
+    new WordCue { StartSeconds = 0.9, EndSeconds = 1.2, Text = "sempre" }
+};
+var d2Vocal = new[]
+{
+    new WordCue { StartSeconds = 0.05, EndSeconds = 0.25, Text = "Graça" },
+    new WordCue { StartSeconds = 0.35, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.58, EndSeconds = 0.70, Text = "nova" },
+    new WordCue { StartSeconds = 0.75, EndSeconds = 0.95, Text = "paz" },
+    new WordCue { StartSeconds = 1.20, EndSeconds = 1.50, Text = "sempre" }
+};
+var d2Diagnostics = VocalAlignmentDiagnosticsService.Analyze(d2Original, d2Vocal, 2);
+Assert(d2Diagnostics.NeedsReview && d2Diagnostics.Segments.Count == 2,
+    "D2-C always requires review and returns deterministic word-count segments");
+Assert(d2Diagnostics.Comparison.MissingFromVocalCount == 0 &&
+    d2Diagnostics.Comparison.ExtraInVocalCount == 1 &&
+    d2Diagnostics.Segments.Sum(segment => segment.ExtraWordCount) == 1,
+    "D2-C counts an inserted word exactly once across diagnostic segments");
+Assert(d2Diagnostics.Segments[0].InitialStartOffsetMilliseconds.HasValue &&
+    d2Diagnostics.Segments[1].SegmentDriftMilliseconds.HasValue,
+    "D2-C reports observed start offsets and segment drift separately from acoustic confidence");
+var d2Invalid = VocalAlignmentDiagnosticsService.Analyze(Array.Empty<WordCue>(), d2Vocal, 2);
+Assert(d2Invalid.NeedsReview && d2Invalid.Segments.Count == 0 &&
+    !d2Invalid.Comparison.IsComparable,
+    "D2-C safely reports invalid input without fabricating segment metrics");
+
 var shadowOriginal = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
