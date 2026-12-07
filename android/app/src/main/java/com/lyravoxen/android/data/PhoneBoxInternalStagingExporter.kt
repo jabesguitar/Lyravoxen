@@ -65,6 +65,18 @@ internal class PhoneBoxInternalDocumentProvider(
             }
     }
 
+    override fun deleteDocument(documentUri: String): Boolean {
+        if (documentUri !in createdStagingUris) return false
+        val file = resolve(documentUri) ?: return false
+        if (!file.isFile || !file.name.endsWith(".partial", ignoreCase = true)) return false
+        val deleted = file.delete()
+        if (deleted) {
+            createdStagingUris.remove(documentUri)
+            openedStagingUris.remove(documentUri)
+        }
+        return deleted
+    }
+
     override fun renameDocument(documentUri: String, newDisplayName: String): String? {
         if (!validName(newDisplayName)) return null
         if (documentUri !in createdStagingUris || documentUri !in openedStagingUris) return null
@@ -80,13 +92,18 @@ internal class PhoneBoxInternalDocumentProvider(
     private fun resolve(documentUri: String): File? {
         val parsed = runCatching { URI(documentUri) }.getOrNull() ?: return null
         if (parsed.scheme != "file") return null
-        val file = runCatching { File(parsed).canonicalFile }.getOrNull() ?: return null
+        val lexical = runCatching { File(parsed).absoluteFile }.getOrNull() ?: return null
+        val file = runCatching { lexical.canonicalFile }.getOrNull() ?: return null
+        // Reject symlink replacement, even when its target remains inside the private root.
+        if (file != lexical) return null
         return file.takeIf { it.parentFile == root }
     }
 
     private fun safeChild(name: String): File? {
         if (!validName(name)) return null
-        val candidate = runCatching { File(root, name).canonicalFile }.getOrNull() ?: return null
+        val lexical = File(root, name).absoluteFile
+        val candidate = runCatching { lexical.canonicalFile }.getOrNull() ?: return null
+        if (candidate != lexical) return null
         return candidate.takeIf { it.parentFile == root }
     }
 
@@ -133,8 +150,12 @@ internal class PhoneBoxInternalStagingExporter(
             request.mimeType,
             stagingName
         ) ?: throw IllegalStateException("PhoneBox internal staging file could not be created")
-        val output = provider.openOutputStream(stagingUri)
-            ?: throw IllegalStateException("PhoneBox internal staging file could not be opened")
-        return PhoneBoxStagingSession(provider, stagingUri, request.finalName, output, verifier)
+        val output = provider.openOutputStream(stagingUri) ?: run {
+            provider.deleteDocument(stagingUri)
+            throw IllegalStateException("PhoneBox internal staging file could not be opened")
+        }
+        return PhoneBoxStagingSession(
+            provider, stagingUri, request.finalName, output, verifier, cleanupOnAbort = true
+        )
     }
 }

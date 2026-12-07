@@ -29,6 +29,34 @@ class PhoneBoxInternalStorageCatalogTest {
     }
 
     @Test
+    fun cleanupRemovesOnlyPhoneBoxPartialFilesAndPreservesFinalHiddenAndSymlinkTargets() {
+        val root = tempDirectory()
+        val outside = File.createTempFile("phonebox-partial-target-", ".bin")
+        try {
+            File(root, "song.mp3").writeBytes(byteArrayOf(1))
+            val abandoned = File(root, ".song.mp3.tx_123.partial").apply { writeBytes(byteArrayOf(2)) }
+            val unrelatedHidden = File(root, ".hidden-note").apply { writeBytes(byteArrayOf(3)) }
+            val malformed = File(root, ".song.mp3.not-valid!.partial").apply { writeBytes(byteArrayOf(4)) }
+            val link = File(root, ".linked.mp3.tx_link.partial")
+            val linked = runCatching { Files.createSymbolicLink(link.toPath(), outside.toPath()) }.isSuccess
+
+            val removed = PhoneBoxInternalStorageCatalog(root).cleanupAbandonedPartials()
+            assertEquals(1, removed)
+            assertFalse(abandoned.exists())
+            assertTrue(File(root, "song.mp3").exists())
+            assertTrue(unrelatedHidden.exists())
+            assertTrue(malformed.exists())
+            if (linked) {
+                assertTrue(link.exists())
+                assertTrue(outside.exists())
+            }
+        } finally {
+            root.deleteRecursively()
+            outside.delete()
+        }
+    }
+
+    @Test
     fun renameAndDeleteAreLimitedToDirectAppPrivateFiles() {
         val root = tempDirectory()
         try {

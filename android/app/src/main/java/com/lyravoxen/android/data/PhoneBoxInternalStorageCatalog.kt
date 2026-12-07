@@ -24,6 +24,24 @@ internal class PhoneBoxInternalStorageCatalog(
         require(root.isDirectory) { "PhoneBox internal storage path is not a directory" }
     }
 
+    /**
+     * Removes only PhoneBox's own hidden staging-name pattern in this private root.
+     * Symlinks, directories, final files and unrelated hidden files are never touched.
+     * Call only when no receive session is active.
+     */
+    fun cleanupAbandonedPartials(): Int {
+        val stagingPattern = Regex("^\\\\..+\\\\.[A-Za-z0-9_-]{1,64}\\\\.partial$")
+        var removed = 0
+        root.listFiles().orEmpty().forEach { candidate ->
+            val lexical = candidate.absoluteFile
+            val canonical = runCatching { candidate.canonicalFile }.getOrNull() ?: return@forEach
+            if (canonical != lexical || canonical.parentFile != root || !canonical.isFile) return@forEach
+            if (!stagingPattern.matches(canonical.name)) return@forEach
+            if (canonical.delete()) removed++
+        }
+        return removed
+    }
+
     fun list(): List<PhoneBoxInternalStoredFile> =
         root.listFiles().orEmpty()
             .mapNotNull { candidate ->
