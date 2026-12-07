@@ -280,6 +280,52 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Procura a letra pelo nome da música e do intérprete digitados (tolera "Ao Vivo", ordem trocada e pequenas diferenças).</summary>
+
+    public static LyricsPreview SearchLocalByNames(
+        string track, string artist, IEnumerable<LibraryFolder> library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        var normalizedTrack = Normalize(track);
+        var normalizedArtist = Normalize(artist);
+        if (normalizedTrack.Length == 0)
+            return new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound };
+
+        var match = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .Where(video => !string.IsNullOrWhiteSpace(video.FullLyrics) || (video.Cues?.Count ?? 0) > 0)
+            .Where(video =>
+            {
+                var savedTrack = Normalize(string.IsNullOrWhiteSpace(video.TrackName) ? video.Title : video.TrackName);
+                var savedArtist = Normalize(video.Artist);
+                return savedTrack.Contains(normalizedTrack, StringComparison.Ordinal) &&
+                       (normalizedArtist.Length == 0 || savedArtist.Contains(normalizedArtist, StringComparison.Ordinal));
+            })
+            .OrderByDescending(video => video.Cues?.Count ?? 0)
+            .FirstOrDefault();
+
+        return match is null
+            ? new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound }
+            : FromLibrary(match, match.Title);
+    }
+
+    internal static async Task<LyricsPreview> SearchByNamesAsync(
+        string track, string artist, IEnumerable<LibraryFolder> library,
+        AiPreparationMode mode,
+        Func<string, string, Task<LyricsPreview>>? onlineLookup = null)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        var snapshot = library.ToArray();
+        if (mode is AiPreparationMode.Offline or AiPreparationMode.Hybrid)
+        {
+            var local = SearchLocalByNames(track, artist, snapshot);
+            if (local.Availability == LyricsAvailability.Library || mode == AiPreparationMode.Offline)
+                return local;
+        }
+
+        if (onlineLookup is not null)
+            return await onlineLookup(track, artist).ConfigureAwait(false);
+        return await SearchByNamesAsync(track, artist).ConfigureAwait(false);
+    }
+
     public static async Task<LyricsPreview> SearchByNamesAsync(string track, string artist)
     {
         track = CleanTitle(track);
@@ -477,6 +523,17 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Quanto o nome encontrado combina com o digitado, de 0 a 4 (3 ou mais = é a mesma música).</summary>
+
+    public static bool IsSafeAutomaticMatch(LyricsPreview preview) =>
+        preview.Availability == LyricsAvailability.Synced &&
+        preview.ArtistMatches &&
+        double.IsFinite(preview.MatchScore) && preview.MatchScore >= 6.0 &&
+        preview.CandidateCount > 0 &&
+        (preview.CandidateCount == 1 ||
+         (double.IsFinite(preview.MatchMargin) && preview.MatchMargin >= 1.0)) &&
+        preview.Cues.Count >= 2 &&
+        preview.PlainText.Trim().Length >= 10;
+
     public static int NameMatch(string typed, string found) => NameScore(Normalize(CleanTitle(typed)), Normalize(found));
 
     /// <summary>0 a 4: quanto o nome encontrado combina com o digitado (4 = igual, 3 = um contém o outro, 1 = palavras em comum).</summary>
