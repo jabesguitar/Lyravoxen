@@ -110,3 +110,15 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
 - Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
 - Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+
+## Lote 61 — instrumentação da amostragem externa (2026-12-06)
+
+- HEAD acompanhado: `6cd507e41a2ad6d541b8566726690d4d15053130`; branch exclusiva `feature/ai-lyrics-sync-engine`.
+- O commit atual contém ajuste/teste de amostragem periódica de árvore de processos com processo filho de longa duração. O runner separa recursos reportados pelo worker (CPU/RSS no término) dos recursos observados pelo runner (CPU amostrada, RAM máxima observada e duração).
+- O teste embarcado verifica uma execução de processo prolongada, retorno JSON, método de amostragem, valor de RAM observado e duração mínima. A suíte também mantém os testes de path traversal, hash duplicado, contrato do worker e saída inválida do Lote 59.
+- Limitação explícita: `peak_ram_mb` é o máximo entre amostras de processo/descendentes; picos transitórios entre amostras podem ser perdidos. Isso não é pico absoluto garantido. Ausência de psutil ou falha de amostragem deve ser tratada como NÃO MEDIDO.
+- CI Windows #2307 / Run `47724978896`, SHA `6cd507e41a2ad6d541b8566726690d4d15053130`: última consulta em `2026-12-07T00:49:50Z`, estado `in_progress`; setup PowerShell e Restore concluídos, Build em execução; teste cue timeline e empacotamento ainda pendentes. Não declarar CI verde.
+- Não houve execução WhisperX em gravação real, nem validação manual independente, nem aceite físico Windows/Holyrics. Pontuação não muda: **92/100**; lote 59 não repetido.
+- Próxima ação: confirmar conclusão do CI #2307; se verde, avançar para preparação no PC Windows com três gravações autorizadas, letras exatas e anotação independente; os dois pontos físicos permanecem pendentes até o aceite real.
+- Restrições preservadas: sem alterações em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox, `NeedsReview` e aprovação humana mantidos.
