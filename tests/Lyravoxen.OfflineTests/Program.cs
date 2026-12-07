@@ -20,6 +20,63 @@ if (args.Length == 1 && args[0] == "--offline-test-whisperx-worker-close-stdin")
     return;
 }
 
+static void TestVocalStemManifestValidator(string root)
+{
+    var sourceDir = Path.Combine(root, "stem-validator-source");
+    var outputDir = Path.Combine(root, "stem-validator-output");
+    Directory.CreateDirectory(sourceDir);
+    Directory.CreateDirectory(outputDir);
+    var source = Path.Combine(sourceDir, "source.wav");
+    var vocal = Path.Combine(outputDir, "vocals.wav");
+    var instrumental = Path.Combine(outputDir, "instrumental.wav");
+    var sourceBytes = MakeWav();
+    var stemBytes = MakeWav();
+    File.WriteAllBytes(source, sourceBytes);
+    File.WriteAllBytes(vocal, stemBytes);
+    File.WriteAllBytes(instrumental, stemBytes);
+    static string Hash(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+    var manifest = new VocalSeparationManifest(
+        1, "synthetic-fixture", "1.0.0", "fixture-model", "fixture-rev-1",
+        "MIT", "MIT", Hash(stemBytes), Hash(sourceBytes), 0.00025, 8000, 1,
+        new[]
+        {
+            new AudioStemDescriptor(VocalStemKind.Vocals, "vocals.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav"),
+            new AudioStemDescriptor(VocalStemKind.Instrumental, "instrumental.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav")
+        });
+    var good = VocalStemManifestValidator.Validate(manifest, source, outputDir);
+    Assert(good.IsValid && good.Issues.Count == 0,
+        "D1 accepts synthetic vocal/instrumental stems with matching hash, format and duration");
+
+    var wrongDuration = manifest with
+    {
+        Stems = manifest.Stems.Select(stem => stem with { DurationSeconds = 1.0 }).ToArray()
+    };
+    var durationResult = VocalStemManifestValidator.Validate(wrongDuration, source, outputDir);
+    Assert(!durationResult.IsValid && durationResult.Issues.Any(issue => issue.Code == "duration_mismatch"),
+        "D1 rejects stems whose duration drifts beyond 50 ms");
+
+    var traversal = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { RelativePath = "../outside.wav" } }
+    };
+    var traversalResult = VocalStemManifestValidator.Validate(traversal, source, outputDir);
+    Assert(!traversalResult.IsValid && traversalResult.Issues.Any(issue => issue.Code == "path_traversal"),
+        "D1 rejects stem paths that escape the output directory");
+
+    var wrongHash = manifest with
+    {
+        Stems = new[] { manifest.Stems[0] with { Sha256 = new string('0', 64) } }
+    };
+    var hashResult = VocalStemManifestValidator.Validate(wrongHash, source, outputDir);
+    Assert(!hashResult.IsValid && hashResult.Issues.Any(issue => issue.Code == "stem_hash_mismatch"),
+        "D1 rejects altered stem bytes by SHA-256");
+
+    var unknownWeights = manifest with { WeightsLicenseSpdx = "unknown" };
+    var licenseResult = VocalStemManifestValidator.Validate(unknownWeights, source, outputDir);
+    Assert(!licenseResult.IsValid && licenseResult.Issues.Any(issue => issue.Code == "license"),
+        "D1 blocks model weights when their license is unknown");
+}
+
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new Exception("FAIL: " + message);
@@ -306,6 +363,7 @@ using (var brokenPipeWorker = new Process { StartInfo = brokenPipeStart })
 }
 
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
+TestVocalStemManifestValidator(root);
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
 try
