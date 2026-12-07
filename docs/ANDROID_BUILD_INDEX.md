@@ -2581,3 +2581,14 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - PR #143 / PBOX-6V / CI #912: compile/unit SUCCESS; instrumentação secondary-display em andamento após correção do import assertFalse (commit 2a20848989044890ad9fc975fc4bf3928199e5a5).
 - #910 PBOX-6U SUCCESS 494/494, APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
 - Progresso global permanece 62,25%, meta 75%, gap 12,75 p.p.; sem crédito até gates e pesos oficiais.
+
+ 
+## PBOX-6V validado e PBOX-6W em CI — 07/12/2026
+
+- PR #143 / PBOX-6V / CI #912 SUCCESS no HEAD 2a20848989044890ad9fc975fc4bf3928199e5a5.
+- Auditoria independente: 369 unitários em 63 XMLs +126 instrumentados em 39 suites =495/495 PASS, zero failures/errors/skips. O 126º teste é panelStartupCleansOnlyPhoneBoxPartialFilesAndPreservesFinalAndUnrelatedHiddenFiles.
+- APK artifact 16077466350; app-debug.apk 18.027.909 bytes; SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783. ZIP SHA-256 ec795de6120604af7009f5e0a7399354d565225fffc3d2bd4b7e176ac445b9ec.
+- Reports artifact 16076223040; ZIP SHA-256 a596974f54cc6ce7d53de864315eaea6771b822b94c478864e6d5b140a210ff5.
+- PR #144 / PBOX-6W / CI #913: compile/unit SUCCESS; instrumentação secondary-display IN_PROGRESS.
+- PBOX-6W implementa lease global e sincronizado para impedir que refresh de outro painel remova staging ativo; teste unitário de dois catálogos.
+- Progresso global permanece 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antes de pesos/gates oficiais.
