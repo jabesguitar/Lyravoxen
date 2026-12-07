@@ -376,7 +376,8 @@ Assert(occurrencePositions[0].LineIndex == 0 &&
     occurrencePositions[3].LineIndex == 3 &&
     occurrencePositions[2].StanzaIndex == 1,
     "D2-B records line and stanza positions for repeated refrain occurrences");
-Assert(occurrencePositions.All(item => item.Text == "Santo" && item.CharacterLength == 5) &&
+Assert(occurrencePositions.Select(item => item.Text).SequenceEqual(new[] { "Santo", "santo", "Santo", "Santo" }) &&
+    occurrencePositions.All(item => item.CharacterLength == 5) &&
     occurrencePositions.Select(item => item.CharacterStart).SequenceEqual(new[] { 0, 7, 15, 21 }),
     "D2-B keeps original spelling and exact character offsets");
 
