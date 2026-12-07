@@ -10,7 +10,6 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueAligner.cs" Link="WordCueAligner.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WordCueTimelineValidator.cs" Link="WordCueTimelineValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WhisperXForcedAlignmentClient.cs" Link="WhisperXForcedAlignmentClient.cs" />
-    <Compile Include="WhisperXContractTestShims.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
   </ItemGroup>
 </Project>

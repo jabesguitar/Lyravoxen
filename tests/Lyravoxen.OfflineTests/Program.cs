@@ -168,7 +168,7 @@ var validWhisperX = WhisperXForcedAlignmentClient.ParseWorkerOutput(validWhisper
 Assert(validWhisperX.Words.Count == 3 && Math.Abs(validWhisperX.LexicalCoverage - 1d) < 0.0001 &&
        validWhisperX.AlignmentModel == "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese",
     "parser WhisperX aceita contrato v1 válido e preserva modelo/timeline");
-Assert(validWhisperX.Resources?.CpuPercent == 24.5 && validWhisperX.Resources.RamMb == 512.0,
+Assert(validWhisperX.Resources is { CpuPercent: 24.5, RamMb: 512.0 },
     "parser WhisperX preserva telemetria válida sem convertê-la em confiança acústica");
 
 Assert(RejectWhisperX(validWhisperXJson.Replace("\"protocol_version\": 1", "\"protocol_version\": 2")),
