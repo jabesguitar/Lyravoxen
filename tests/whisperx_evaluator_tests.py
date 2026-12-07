@@ -106,6 +106,19 @@ def test_phase_timing_distribution_summary():
             "fase nunca medida deve permanecer sem valores")
 
 
+def test_empty_phase_timing_batch_summary():
+    summary = batch.summarize_batch_timings([])
+    require(summary["by_case"] == {}, "batch vazio não deve inventar gravações")
+    require(set(summary["overall"]) == set(batch.TIMING_FIELDS),
+            "todas as fases devem aparecer mesmo sem execuções")
+    for field in batch.TIMING_FIELDS:
+        item = summary["overall"][field]
+        require(item["available_count"] == 0 and item["missing_count"] == 0,
+                "batch vazio deve distinguir ausência de amostras")
+        require(item["median_seconds"] is None and item["p95_seconds"] is None,
+                "batch vazio não pode fabricar mediana/P95")
+
+
 def test_csv_score_roundtrip():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "predicted.csv"
@@ -125,6 +138,7 @@ def main():
     test_occurrence_and_layer_isolation()
     test_phase_timing_validation()
     test_phase_timing_distribution_summary()
+    test_empty_phase_timing_batch_summary()
     test_csv_score_roundtrip()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
