@@ -135,6 +135,72 @@ internal static class LyricsPreviewService
     }
 
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
+    public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
+    {
+        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound } cached)
+            return cached;
+
+        var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .Where(video => !video.IsOffline)
+            .ToList();
+        var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
+        if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
+
+        return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.NotFound });
+    }
+
+    /// <summary>Online-only catalog lookup. It intentionally bypasses local lyric matches and cache.</summary>
+    public static async Task<LyricsPreview> CheckOnlineAsync(
+        string videoId,
+        IEnumerable<LibraryFolder> library)
+    {
+        var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
+            .Where(video => !video.IsOffline)
+            .ToList();
+
+        string title, author;
+        try
+        {
+            var endpoint = "https://www.youtube.com/oembed?url=" +
+                           Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId) + "&format=json";
+            using var response = await Http.GetAsync(endpoint);
+            if (!response.IsSuccessStatusCode)
+                return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error });
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            title = json.RootElement.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+            author = json.RootElement.TryGetProperty("author_name", out var a) ? a.GetString() ?? "" : "";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error });
+        }
+
+        try
+        {
+            var items = await SearchCatalogAsync(BuildQueries(title));
+            var guess = TrackTitleParser.Parse(title, author, videos.Select(video => video.Artist));
+            if (!guess.Confident)
+            {
+                var order = DecideOrder(items, guess.PartA, guess.PartB);
+                if (order == true) guess = new ParsedTrack(guess.PartA, guess.PartB, true);
+                else if (order == false) guess = guess with { Confident = true };
+            }
+
+            return Store(videoId, Pick(items, title, author) with
+            {
+                VideoChannel = author,
+                GuessTrack = guess.Track,
+                GuessArtist = guess.Artist,
+                CatalogResults = items.Count
+            });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.Error, VideoTitle = title, VideoChannel = author });
+        }
+    }
+
+    /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
         if (!force && Cached(videoId) is { } hit) return hit;
