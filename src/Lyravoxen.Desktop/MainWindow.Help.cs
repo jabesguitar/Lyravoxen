@@ -67,6 +67,7 @@ public partial class MainWindow
         if (ReferenceEquals(tab, OfflineLibraryTab)) return OfflineLibraryHelp;
         if (ReferenceEquals(tab, BibleWorkspaceTab)) return BibleHelp;
         if (ReferenceEquals(tab, ManualSyncTab)) return RegisterHelp;
+        if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;
         if (tab is System.Windows.Controls.TabItem item && item.Header is string header && header.Contains("Próxima", StringComparison.Ordinal))
             return NextSongHelp;
         return LiveHelp;
@@ -307,6 +308,29 @@ public partial class MainWindow
             new HelpItem("↻ Gerar/atualizar cartões", "No telefone, solicita ao computador que reconstrua a sequência a partir da letra já carregada. Depois, toque em um cartão para projetar; Marcar início registra o tempo do cartão selecionado enquanto a música toca."),
             new HelpItem("Pelo celular", "A aba Letras do controle permite pesquisar/importar e editar uma letra como rascunho. O rascunho é isolado por VideoId: ao trocar a música, fica guardado e não interfere no Ao Vivo. Em Pedidos/Próxima, somente uma origem com VideoId exatamente igual ao destino pode ser aplicada automaticamente; uma ficha equivalente de outra gravação ou resultado externo sem origem exata fica em NeedsReview e não fornece cues. O controle remoto exibe o aviso; a revisão manual e o salvamento de uma ficha independente são feitos no desktop. Identidade exata fica pronta sem confirmação repetida. Os comandos de projeção não comandam Play, Pause, Stop ou Seek, exceto os controles de áudio explicitamente indicados."),
             new HelpItem("Revisar IA", "Depois de salvar uma sincronização reconhecida, use Revisar IA para conferir a amostra de palavras e seus tempos. O perfil só pode ser aprovado quando a composição, a revisão da letra e a identidade exata do áudio local (fingerprint SHA-256) ou do vídeo (ID e duração) correspondem. A aprovação exige confirmação explícita, converte as palavras em blocos de projeção e registra o perfil como Validated; rascunhos NeedsReview e fichas de outra gravação nunca são aplicados automaticamente."),
+        });
+
+    private static readonly HelpPage AiHelp = new(
+        "Assistente IA",
+        "Pesquisa musical, navegação geral e preparação antecipada de letras em uma única aba. O escopo da pesquisa online é independente do modo de preparação IA.",
+        new[]
+        {
+            new HelpItem("Assistente IA", "A aba reúne biblioteca offline, pesquisa online em navegador integrado e preparação de letras/sincronização. A pesquisa geral usa o navegador embutido; não exige API paga."),
+            new HelpItem("⌕ Buscar offline", "Pesquisa títulos, intérpretes e trechos de letras já salvos na biblioteca deste computador. Não usa internet."),
+            new HelpItem("🌐 Buscar online", "Abre a pesquisa no navegador integrado. Escolha Música e letras para preservar a busca musical ou Pesquisa geral para pesquisar qualquer assunto sem acrescentar termos musicais."),
+            new HelpItem("Música e letras", "Escopo padrão da busca online. Acrescenta o contexto musical ao termo pesquisado para encontrar músicas, intérpretes e letras."),
+            new HelpItem("Pesquisa geral", "Pesquisa o termo informado sem sufixo musical, permitindo assuntos gerais e navegação fora do repertório."),
+            new HelpItem("Endereço / Ir", "Digite um endereço HTTP/HTTPS para abrir um site. Se o texto não for um endereço HTTP/HTTPS válido, ele será pesquisado na web."),
+            new HelpItem("Voltar", "Retorna à página anterior do navegador integrado, quando houver histórico."),
+            new HelpItem("Avançar", "Avança no histórico do navegador integrado, quando disponível."),
+            new HelpItem("Atualizar", "Recarrega a página aberta no navegador integrado."),
+            new HelpItem("Carregar música selecionada", "Abre a faixa escolhida na biblioteca. Áudios offline usam o arquivo local; vídeos com URL são carregados no player."),
+            new HelpItem("Modo de preparação IA", "Offline usa fontes locais; Híbrido combina fontes locais e online; Online prioriza a descoberta na internet. Esse modo não altera o escopo da pesquisa geral/musical do navegador."),
+            new HelpItem("Preparar IA de canto automaticamente", "Prepara Python, FFmpeg, WhisperX e o modelo português usado no alinhamento musical. A primeira instalação exige internet. O modelo Whisper de transcrição local é separado."),
+            new HelpItem("Verificar / reparar IA de canto", "Confere os componentes locais e repara os que estiverem ausentes ou danificados."),
+            new HelpItem("Cancelar preparação", "Interrompe a instalação ou reparação em andamento; componentes já instalados permanecem disponíveis."),
+            new HelpItem("NeedsReview / Validated", "Correspondência de outra gravação não é aplicada automaticamente. A identidade musical precisa ser conferida; somente sincronização validada pode ser tratada como confirmada."),
+            new HelpItem("Controle remoto", "No celular, o comando IA abre o assistente no computador. A navegação geral, a barra de endereço e as pesquisas são operadas na tela do Windows.")
         });
 
     private static readonly HelpPage NextSongHelp = new(
