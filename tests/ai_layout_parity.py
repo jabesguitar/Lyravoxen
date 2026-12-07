@@ -137,7 +137,7 @@ require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
         "AiWorkspaceHost.Children.Add(root)", "WorkspaceTabs.SelectedItem = AiWorkspaceTab",
         "private bool _aiWorkspaceInitialized")
 legacy_ai_panel = read("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs")
-for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "panel.Show();", "panel.Content = root;"):
+for forbidden in ("private Window? _aiQuickPanel", "var panel = new Window", "new Window", "panel.Show();", "panel.Content = root;"):
     if forbidden in legacy_ai_panel:
         raise AssertionError(f"assistente IA ainda abre janela separada: {forbidden}")
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
