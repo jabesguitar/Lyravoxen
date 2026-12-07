@@ -18,6 +18,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentDiagnosticsService.cs" Link="VocalAlignmentDiagnosticsService.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/LyricEngineShadowRouter.cs" Link="LyricEngineShadowRouter.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/TechnologyEngineRegistry.cs" Link="TechnologyEngineRegistry.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
   </ItemGroup>
 </Project>
