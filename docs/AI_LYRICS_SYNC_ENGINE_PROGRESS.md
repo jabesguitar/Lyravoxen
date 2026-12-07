@@ -1799,3 +1799,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - Equipe installer ID 16098476465, SHA-256 b6f0cf8987f9d1b7d6246fa7256d23afd2fdf3df9af51334fcfc7f39d63fedfd; portable ID 16097758496, SHA-256 e4e6a2a205fe270fc2fbd140feb8ce682370b2c2ee2a26bb52225731996d53cb; Windows x64 ID 16097429100, SHA-256 85f65904676b3f5a87e3dccae3f6e7dd9315b85601612fcb08492dbc251f6936.
 - Os seis artefatos C6a expiram em 07/03/2027. São builds CI, não substituem teste de instalação/execução física e não validam B2 acústico.
 - Score musical continua 92/100; NeedsReview permanece; aceite físico e evidência acústica real ainda pendentes.
+
+
+### Atualização de execução C6b — Principal #2703
+- Run `47907746726`, SHA `a7dac1943ad227460d0b803b7b3f183e13b1c70c`: job cloud-worker-tests concluído com success. Confirmados: teste OfflineTests (inclui parser C6b), Help coverage, C# static checks, paridade de layout, integridade de assets, avaliador WhisperX, Cloudflare Worker; Playwright formulário `25 ok, 0 falhas` e página móvel `160 ok, 0 falhas`.
+- Job build Windows estava ativo em Build native adblock engine na última consulta; ainda não há artefatos para C6b.
+- Equipe #2704 / run `47907788199` estava pending, sem jobs atribuídos; não alterar a branch até o run iniciar/terminar.
+- Esta atualização é documental; não cria novo workflow por paths-ignore de Markdown.
