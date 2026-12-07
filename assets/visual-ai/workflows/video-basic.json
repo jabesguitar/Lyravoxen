@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "lyravoxen.visual-workflow",
+  "id": "video-basic",
+  "title": "Vídeo — criação por texto",
+  "task": "TextToVideo",
+  "engine": "comfyui-local",
+  "modelId": "wan2.2-ti2v-5b",
+  "prompt": "",
+  "negativePrompt": "",
+  "width": 1024,
+  "height": 576,
+  "steps": 20
+}

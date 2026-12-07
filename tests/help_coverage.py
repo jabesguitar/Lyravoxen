@@ -17,9 +17,11 @@ ignore={'Fechar','Salvar','Importar','Abrir','Cancelar','Testar conexão','Nova 
 missing=[]
 if 'if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;' not in help_source:
     missing.append('Assistente IA: aba deve abrir sua página de Ajuda específica')
-for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated'):
+for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated', 'Imagem', 'Vídeo', 'Importar fluxo (JSON)', 'Exportar fluxo (JSON)', 'Gerar imagem', 'Gerar vídeo'):
     if norm(required) not in help_text:
         missing.append('Assistente IA: falta documentar ' + required)
+if 'Verificar motor local' not in help_text or 'runtime e do modelo' not in help_text:
+    missing.append('Assistente IA: falta documentar diagnóstico de runtime visual e bloqueio de geração')
 if 'Assistente IA e navegação geral' not in remote_source:
     missing.append('Controle remoto: falta documentar a navegação geral do Assistente IA')
 for label in sorted(labels):

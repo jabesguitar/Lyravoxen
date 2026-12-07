@@ -33,6 +33,10 @@
     <Content Include="Assets\Lyravoxen_Icone_App_1024.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="../../assets/visual-ai/manifest.json" Link="ai/visual-ai/manifest.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../assets/visual-ai/workflows/*.json" Link="ai/visual-ai/workflows/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="../../tools/whisperx-aligner/align.py" Link="ai/whisperx-aligner/align.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/prepare_whisperx_pt.ps1" Link="ai/whisperx-aligner/prepare_whisperx_pt.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/whisperx-aligner/verify_model.py" Link="ai/whisperx-aligner/verify_model.py" CopyToOutputDirectory="PreserveNewest" />

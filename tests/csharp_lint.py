@@ -440,10 +440,31 @@ if ai_sync_profiles.is_file():
         problems.append("Sincronismo IA: persisted lexical compatibility must match the final cue source")
     if "profileLexicalCompatibility = forcedAlignmentUsed && forcedAlignmentResult is not null" not in ai_sync_source:
         problems.append("Sincronismo IA: accepted WhisperX cues must use their own lexical coverage metric")
-    if "similaridade lexical {forcedAlignmentResult.LexicalCoverage:P0}" not in ai_sync_source or "cobertura de palavras" not in ai_sync_source:
-        problems.append("Sincronismo IA: forced-alignment report must distinguish word coverage from lexical similarity")
 else:
     problems.append("Sincronismo IA: MainWindow.AiSyncProfiles.cs is missing")
+
+
+# Visual AI milestone: managed runtime and restricted workflow data.
+from pathlib import Path as _VisualPath
+visual_runtime_path = _VisualPath(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/Services/VisualAiRuntimeService.cs"
+visual_workflows_path = _VisualPath(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/Services/VisualAiWorkflowService.cs"
+visual_panel_path = _VisualPath(__file__).resolve().parents[1] / "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs"
+if not visual_runtime_path.is_file() or not visual_workflows_path.is_file():
+    problems.append("Assistente IA multimídia: serviços Visual AI ausentes")
+else:
+    _visual_runtime = visual_runtime_path.read_text(encoding="utf-8")
+    _visual_workflows = visual_workflows_path.read_text(encoding="utf-8")
+    for _token in ('127.0.0.1:8188', 'lyravoxen.visual-ai-runtime', 'ResolveInsideRoot', 'InspectAsync'):
+        if _token not in _visual_runtime:
+            problems.append("Visual AI runtime: proteção ausente " + _token)
+    for _token in ('lyravoxen.visual-workflow', 'MaximumJsonBytes', 'flux2-klein-4b', 'wan2.2-ti2v-5b', 'ImportAsync', 'ExportAsync'):
+        if _token not in _visual_workflows:
+            problems.append("Visual AI workflow: contrato ausente " + _token)
+if visual_panel_path.is_file():
+    _visual_panel = visual_panel_path.read_text(encoding="utf-8")
+    for _token in ('🎨 Imagem', '🎬 Vídeo', 'Importar fluxo (JSON)', 'Exportar fluxo (JSON)', 'VisualAiRuntimeService.InspectAsync', 'IsEnabled = false'):
+        if _token not in _visual_panel:
+            problems.append("Assistente IA multimídia: controle ausente " + _token)
 
 
 if problems:

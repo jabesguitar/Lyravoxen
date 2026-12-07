@@ -204,3 +204,15 @@ require("src/Lyravoxen.Desktop/MainWindow.Requests.cs",
         "_requestsScrollViewer", "ScrollToVerticalOffset(offset)",
         "FindVisualChildByRequestTag", "_requestsRefreshQueuedAgain",
         "DispatcherPriority.Loaded", "RebuildRequestsWindowContent")
+
+
+# Visual AI milestone: additive areas inside the existing Assistant tab.
+require("src/Lyravoxen.Desktop/Services/VisualAiRuntimeService.cs",
+        "VisualAiBackendState", "127.0.0.1:8188", "lyravoxen.visual-ai-runtime",
+        "ResolveInsideRoot", "InspectAsync");
+require("src/Lyravoxen.Desktop/Services/VisualAiWorkflowService.cs",
+        "lyravoxen.visual-workflow", "MaximumJsonBytes",
+        "flux2-klein-4b", "wan2.2-ti2v-5b", "ImportAsync", "ExportAsync");
+require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",
+        "🎨 Imagem", "🎬 Vídeo", "Importar fluxo (JSON)", "Exportar fluxo (JSON)",
+        "VisualAiRuntimeService.InspectAsync", "Gerar imagem", "Gerar vídeo");

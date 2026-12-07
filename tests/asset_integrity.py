@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate source and published Windows assets used by the Lyravoxen desktop build."""
 from pathlib import Path
+import json
 import argparse
 import sys
 
@@ -9,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     "src/Lyravoxen.Desktop/Assets/Lyravoxen.ico",
     "src/Lyravoxen.Desktop/Assets/Lyravoxen_Icone_App_1024.png",
+    "assets/visual-ai/manifest.json",
+    "assets/visual-ai/workflows/image-basic.json",
+    "assets/visual-ai/workflows/image-edit.json",
+    "assets/visual-ai/workflows/video-basic.json",
+    "assets/visual-ai/workflows/video-from-image.json",
     "tools/whisperx-aligner/align.py",
     "tools/whisperx-aligner/prepare_whisperx_pt.ps1",
     "tools/whisperx-aligner/verify_model.py",
@@ -70,6 +76,13 @@ def main() -> int:
     if "WhisperDiagnostics.DescribeRuntime()" not in live_whisper:
         raise AssertionError("inicialização real do Whisper não registra o runtime selecionado.")
 
+    visual_manifest = json.loads((ROOT / "assets/visual-ai/manifest.json").read_text(encoding="utf-8"))
+    if visual_manifest.get("schema") != "lyravoxen.visual-ai-assets":
+        raise AssertionError("manifesto visual IA inválido.")
+    for relative in SOURCE_FILES:
+        if relative.startswith("assets/visual-ai/") and relative.endswith(".json"):
+            json.loads((ROOT / relative).read_text(encoding="utf-8"))
+
     worker = (ROOT / "tools/whisperx-aligner/align.py").read_text(encoding="utf-8")
     for token in ('os.environ["HF_HUB_OFFLINE"] = "1"', 'os.environ["TRANSFORMERS_OFFLINE"] = "1"', 'request.get("protocolVersion")'):
         if token not in worker:
@@ -79,6 +92,11 @@ def main() -> int:
         output = args.published.resolve()
         published_files = (
             "Assets/Lyravoxen_Icone_App_1024.png",
+            "ai/visual-ai/manifest.json",
+            "ai/visual-ai/workflows/image-basic.json",
+            "ai/visual-ai/workflows/image-edit.json",
+            "ai/visual-ai/workflows/video-basic.json",
+            "ai/visual-ai/workflows/video-from-image.json",
             "ai/whisperx-aligner/align.py",
             "ai/whisperx-aligner/prepare_whisperx_pt.ps1",
             "ai/whisperx-aligner/verify_model.py",

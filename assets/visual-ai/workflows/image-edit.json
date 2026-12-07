@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "lyravoxen.visual-workflow",
+  "id": "image-edit",
+  "title": "Imagem — edição por referência",
+  "task": "ImageToImage",
+  "engine": "comfyui-local",
+  "modelId": "flux2-klein-4b",
+  "prompt": "",
+  "negativePrompt": "",
+  "width": 1024,
+  "height": 1024,
+  "steps": 20
+}

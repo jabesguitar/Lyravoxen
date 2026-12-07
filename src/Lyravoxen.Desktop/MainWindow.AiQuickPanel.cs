@@ -363,8 +363,15 @@ public partial class MainWindow
         onlineGrid.Children.Add(browser);
         onlineTab.Content = onlineGrid;
 
+        var imageTab = new TabItem { Header = "🎨 Imagem" };
+        imageTab.Content = CreateVisualAiPanel(isVideo: false, accent, muted, border, textBrush);
+        var videoTab = new TabItem { Header = "🎬 Vídeo" };
+        videoTab.Content = CreateVisualAiPanel(isVideo: true, accent, muted, border, textBrush);
+
         tabs.Items.Add(offlineTab);
         tabs.Items.Add(onlineTab);
+        tabs.Items.Add(imageTab);
+        tabs.Items.Add(videoTab);
         Grid.SetRow(tabs, 2);
         root.Children.Add(tabs);
 
@@ -511,5 +518,120 @@ public partial class MainWindow
         _aiWorkspaceInitialized = true;
         WorkspaceTabs.SelectedItem = AiWorkspaceTab;
         query.Focus();
+
+    private static Grid CreateVisualAiPanel(bool isVideo, Brush accent, Brush muted, Brush border, Brush textBrush)
+    {
+        var task = isVideo ? VisualAiTask.TextToVideo : VisualAiTask.TextToImage;
+        var workflow = VisualAiWorkflowService.CreateDefault(task);
+        var grid = new Grid { Margin = new Thickness(8) };
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var intro = new TextBlock
+        {
+            Text = isVideo
+                ? "Geração de vídeo por texto ou a partir de uma imagem. A qualidade e a resolução dependem da GPU e dos modelos instalados."
+                : "Geração e edição de imagens. A qualidade máxima depende da GPU, memória e modelo instalados.",
+            TextWrapping = TextWrapping.Wrap, Foreground = muted, Margin = new Thickness(0, 0, 0, 8)
+        };
+        Grid.SetRow(intro, 0); grid.Children.Add(intro);
+
+        var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var verify = new Button { Content = "Verificar motor local", MinHeight = 34, Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 0, 6, 0) };
+        var import = new Button { Content = "Importar fluxo (JSON)", MinHeight = 34, Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 0, 6, 0) };
+        var export = new Button { Content = "Exportar fluxo (JSON)", MinHeight = 34, Padding = new Thickness(12, 5, 12, 5) };
+        actions.Children.Add(verify); actions.Children.Add(import); actions.Children.Add(export);
+        Grid.SetRow(actions, 1); grid.Children.Add(actions);
+
+        var prompt = new TextBox
+        {
+            Text = workflow.Prompt, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 100, FontSize = 14,
+            Padding = new Thickness(10), ToolTip = "Descreva com detalhes o que deseja criar."
+        };
+        Grid.SetRow(prompt, 2); grid.Children.Add(prompt);
+
+        var footer = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var model = new TextBlock
+        {
+            Text = isVideo
+                ? "Modelo proposto: Wan2.2 TI2V-5B · texto/imagem para vídeo · até 720p/24 fps conforme hardware."
+                : "Modelo proposto: FLUX.2 Klein 4B · texto para imagem e edição · VRAM recomendada depende do checkpoint.",
+            TextWrapping = TextWrapping.Wrap, Foreground = muted, Margin = new Thickness(0, 0, 0, 5)
+        };
+        var status = new TextBlock { Text = "Motor visual ainda não verificado.", TextWrapping = TextWrapping.Wrap, Foreground = textBrush, Margin = new Thickness(0, 0, 0, 5) };
+        var generate = new Button
+        {
+            Content = isVideo ? "Gerar vídeo" : "Gerar imagem",
+            MinHeight = 38, Padding = new Thickness(18, 6, 18, 6), Background = accent,
+            HorizontalAlignment = WpfHorizontalAlignment.Left, IsEnabled = false,
+            ToolTip = "Será habilitado quando runtime, modelo e GPU compatível forem verificados."
+        };
+        footer.Children.Add(model); footer.Children.Add(status); footer.Children.Add(generate);
+        Grid.SetRow(footer, 3); grid.Children.Add(footer);
+
+        verify.Click += async (_, _) =>
+        {
+            verify.IsEnabled = false;
+            try
+            {
+                var runtime = await VisualAiRuntimeService.InspectAsync();
+                status.Text = runtime.Message;
+                status.Foreground = runtime.State == VisualAiBackendState.Ready ? accent : muted;
+                generate.IsEnabled = false;
+            }
+            catch (Exception ex) { status.Text = "Verificação não concluída: " + ex.Message; }
+            finally { verify.IsEnabled = true; }
+        };
+
+        import.Click += async (_, _) =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Importar fluxo de criação", Filter = "Fluxo Lyravoxen (*.json)|*.json",
+                CheckFileExists = true, Multiselect = false
+            };
+            if (dialog.ShowDialog() != true) return;
+            var result = await VisualAiWorkflowService.ImportAsync(dialog.FileName);
+            if (!result.Success || result.Workflow is null)
+            {
+                System.Windows.MessageBox.Show(result.Message, "Importação de fluxo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if ((isVideo && result.Workflow.Task is not (VisualAiTask.TextToVideo or VisualAiTask.ImageToVideo)) ||
+                (!isVideo && result.Workflow.Task is not (VisualAiTask.TextToImage or VisualAiTask.ImageToImage)))
+            {
+                System.Windows.MessageBox.Show("Este fluxo pertence à outra área (Imagem/Vídeo).", "Importação de fluxo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            workflow = result.Workflow;
+            prompt.Text = workflow.Prompt;
+            status.Text = $"Fluxo '{workflow.Title}' importado e validado. JSON guarda as configurações; não é a mídia gerada.";
+        };
+
+        export.Click += async (_, _) =>
+        {
+            workflow = workflow with { Prompt = prompt.Text };
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Exportar fluxo de criação", Filter = "Fluxo Lyravoxen (*.json)|*.json",
+                DefaultExt = ".json", AddExtension = true, FileName = workflow.Id + ".json"
+            };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                await VisualAiWorkflowService.ExportAsync(workflow, dialog.FileName);
+                status.Text = "Fluxo exportado. Ele guarda prompt e configurações, não exporta imagem ou vídeo.";
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(ex.Message, "Exportação de fluxo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
+        return grid;
+    }
+
     }
 }
