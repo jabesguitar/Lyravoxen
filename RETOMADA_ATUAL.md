@@ -1,3 +1,16 @@
+## RESULTADO VALIDADO — Principal CI #2612 (2026-12-07)
+
+- Branch: `feature/ai-sync-original-left`; commit de código validado `d9fbf97744c169c65a04a60c5024d982e7faa298`.
+- Run `47871921676`: cloud-worker-tests SUCCESS; build SUCCESS.
+- Mobile remote test passou após estabilização do estado autenticado no harness. C# static checks, IA layout parity, asset integrity, WhisperX evaluator, worker/formulário, .NET Windows x64, teste CueTimeline, portable e installer: SUCCESS.
+- Artifacts: Windows build `16083607941`; portable `16082789933`; installer `16081954800`. O ZIP do instalador foi baixado e inspecionado; contém `Lyravoxen-Setup-Windows-x64.exe`.
+- CI não substitui teste físico. Ainda pendem Windows físico, controle LIRAVOX, Holyrics e projeção. Não liberar como versão final.
+- Equipe CI #2611 também SUCCESS; artifacts registrados na memória da Equipe.
+- Próxima ação: executar Lote A1 NeedsReview por identidade exata nas duas variantes, preservando os layouts; depois auditar runtime Whisper e Windows 10.
+- Progresso ponderado oficial: 92/100, inalterado.
+
+---
+
 ## PRÓXIMO LOTE — A1 NeedsReview por identidade exata (2026-12-07)
 
 - Auditoria: origem `SourceVideoId` já é mantida pela prévia; o carregamento do Ao Vivo não aplica cues de outra gravação, mas a mensagem NeedsReview não é exibida. Próxima Música/controle remoto e JSON de Pedidos ainda podem rotular uma prévia equivalente como sincronizada/autoSync mesmo com origem diferente.
