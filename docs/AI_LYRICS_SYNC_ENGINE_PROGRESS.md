@@ -1,5 +1,13 @@
 
 
+## CI do Lote C6a — acompanhamento (feature/ai-sync-equipe-right)
+- Commit funcional testado: `cdc94866c60a4996ee6710cc4b34dd798aed5cb7`.
+- GitHub Actions run #2696, ID `47905240613`, foi criado e confirmado para o SHA exato acima.
+- Job `cloud-worker-tests` iniciou; os passos concluídos até a última consulta foram: continuity_guard, setup .NET, Test offline media service (inclui os novos casos C6a), Help coverage, C# static checks, AI layout parity, asset integrity, WhisperX evaluator e Cloudflare Worker.
+- Playwright Chromium estava em instalação; os testes de formulário e página remota ainda estavam pendentes. O job Windows build depende da conclusão do job cloud e ainda não iniciou. Nenhum artefato foi publicado nessa leitura.
+- Não declarar CI terminal success nem pacote pronto até confirmar o run completo e os três artefatos.
+
+
 
 ## Lote C6a — regressão de fronteiras do WordCueTimelineValidator (07/12/2026)
 - O histórico recuperado não contém definição inequívoca de escopo para um lote chamado C6/C6a; para não inventar uma decisão anterior, este commit registra um sublote novo e explícito de robustez do sincronismo.
