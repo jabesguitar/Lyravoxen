@@ -299,7 +299,6 @@ Check(!LyricsPreviewService.IsExactSavedTimelineForVideo(sourcePreview, "target-
 var catalogCandidate = new LyricsPreview
 {
     Availability = LyricsAvailability.Synced,
-    CueCount = 2,
     FoundTrack = "Estamos de Pé",
     FoundArtist = "Marcus Sales",
     ArtistMatches = true,
@@ -319,7 +318,6 @@ Check(LyricsPreviewService.RequiresSyncReviewForVideo(catalogCandidate, "target-
 var exactCatalogCandidate = new LyricsPreview
 {
     Availability = LyricsAvailability.Synced,
-    CueCount = 2,
     SourceVideoId = "target-video-002",
     FoundTrack = "Estamos de Pé",
     FoundArtist = "Marcus Sales",
