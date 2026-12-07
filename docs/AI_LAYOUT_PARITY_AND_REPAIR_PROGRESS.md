@@ -1,0 +1,121 @@
+# Lyravoxen — migração e reparo de paridade do motor IA
+
+Atualizado: 2026-12-07  
+Repositório: https://github.com/jabesguitar/Lyravoxen
+
+## Branches de trabalho
+
+- Principal: `feature/ai-sync-original-left`
+- Equipe: `feature/ai-sync-equipe-right`
+- `feature/ai-lyrics-sync-engine`: branch histórica de referência do motor. Não usar como layout de trabalho; a implementação ativa foi migrada para as duas branches acima.
+
+Regras mantidas: `main` intocada, sem merge automático, sem substituir os layouts atuais por XAML antigo e sem misturar outros projetos.
+
+## Progresso ponderado oficial do motor IA
+
+**92/100 pontos (92%)** conforme `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Esse percentual mede somente o escopo do motor de sincronização IA, não o aplicativo Lyravoxen inteiro.
+
+| Pacote | Peso | Pontos |
+|---|---:|---:|
+| Coordenador, deduplicação, fila de prioridade e workers | 14 | 14 |
+| Política Offline/Híbrido/Online e descoberta local primeiro | 7 | 7 |
+| Cache persistente e proveniência | 7 | 7 |
+| Feed de status e superfícies Windows | 7 | 7 |
+| Fingerprint de áudio local | 11 | 11 |
+| Aplicação segura de perfis Validated | 9 | 9 |
+| Alinhamento de palavras cantadas | 19 | 13 |
+| Ciclo de vida do modelo Whisper | 6 | 6 |
+| Rotas, pedidos, fila, histórico, biblioteca e remoto | 6 | 6 |
+| Relógio, projeção e Holyrics | 4 | 4 |
+| Build Windows, automação e aceite | 10 | 8 |
+| **Total** | **100** | **92** |
+
+Os 8 pontos restantes não podem ser ganhos por commits ou testes sintéticos:
+- **6 pontos:** avaliação acústica com pelo menos três gravações reais autorizadas de canto pt-BR, letras exatas, anotações independentes e relatório de cobertura/omissões/extras/erro temporal.
+- **2 pontos:** aceite físico no Windows com áudio real, pause/seek/troca, projeção palavra a palavra e Holyrics.
+
+## Auditoria de paridade dos layouts
+
+- Os 22 arquivos de serviço/modelo do motor encontrados na branch histórica estão presentes nas duas branches novas.
+- Os arquivos de integração compartilhada `MainWindow.AiPreparationIntegration.cs`, `MainWindow.AiSyncProfiles.cs`, `Services/LyricsPreviewService.cs` e `tests/ai_layout_parity.py` foram alinhados entre Principal e Equipe.
+- `Services/SyncProfileStore.cs` foi normalizado entre as duas variantes; as regras de identidade e cobertura são as mesmas.
+- Os XAMLs continuam diferentes somente onde os layouts Principal e Equipe precisam ser diferentes. Nenhum XAML do layout antigo foi copiado para substituir o novo.
+- A preparação IA mantém os modos Offline/Híbrido/Online, fila por prioridade, cache, fingerprint, Whisper/WhisperX local, perfis NeedsReview/Validated, revisão humana e projeção por palavra.
+
+## Correções de confiabilidade incorporadas em 2026-12-07
+
+### 1. Drenagem da fila de áudio
+
+Foi identificado que o encerramento antigo cancelava o worker imediatamente, podendo descartar segmentos que já tinham sido capturados e ainda aguardavam transcrição.
+
+Correção:
+- Criada `LiveAudioSegmentQueue`, com conclusão explícita e drenagem de todos os itens enfileirados.
+- A captura WASAPI é encerrada antes do flush final.
+- O último bloco parcial é enfileirado.
+- `Complete()` acorda o worker e ele processa todos os segmentos antes de o modelo ser liberado.
+- `StopAsync` aguarda o worker terminar.
+
+### 2. Entrega dos eventos finais à interface
+
+Também foi identificado que a janela removia o handler de transcrição e desativava o reconhecimento antes de o serviço drenar a fila. Isso podia descartar os resultados finais mesmo depois de corrigir a fila.
+
+Correção:
+- A janela mantém o serviço, o handler e o estado ativo durante a drenagem.
+- Os eventos de transcrição são entregues sincronamente ao Dispatcher, para que o processamento de cada resultado termine antes de o worker avançar.
+- Somente depois da drenagem os handlers são removidos, a sessão é encerrada e o perfil NeedsReview é salvo.
+
+### 3. Identidade e status
+
+- A reutilização de rascunhos por origem YouTube exige duração de origem positiva e conhecida, além do ID e da revisão exatos.
+- O status de preparação é exibido também nos controles de status do layout novo.
+- Status do fingerprint local Offline não é descartado quando o modo geral selecionado é Híbrido ou Online.
+- Atualizações de pedidos renovam a janela/fila de pedidos.
+
+### 4. Testes adicionados
+
+- Fila com múltiplos segmentos: todos os segmentos são drenados na ordem correta.
+- Bloco final já capturado: permanece disponível para leitura após `Complete()`.
+- Fila vazia concluída: termina sem bloquear.
+- Teste estrutural de paridade verifica que o encerramento mantém eventos ativos até a drenagem, e que o perfil só é salvo depois da entrega final.
+
+## CI e artefatos — 2026-12-07
+
+### Principal
+
+- Run: `47753620010`
+- Commit: `9910de3a5043d58224125aae61da57f3d134ca38`
+- Resultado: **completed / success** nos jobs `cloud-worker-tests` e `build`.
+- Artefatos:
+  - `Lyravoxen-Principal-Windows-x64` — ID `16031760579`, SHA-256 `cc08d420500c9e39fc2201665a046c155988c697a26058a37138acf69a91eaee`
+  - `Lyravoxen-Principal-Windows-x64-portable` — ID `16031037674`, SHA-256 `2935a9021328cbb9fb3f762da8ac36ba9912a4b100170b87a941a7ab8d8d6fcd`
+  - `Lyravoxen-Principal-Installer-Windows-x64` — ID `16030628182`, SHA-256 `0271ec83acd10f8ef14e9c87d13b4a11780fc639b500f60a05b09edadcca4e8e`
+
+### Equipe
+
+- Run: `47753633993`
+- Commit: `d0691083cc323e2a8e0ad0e8350c9f685b899552`
+- Resultado: **completed / success** nos jobs `cloud-worker-tests` e `build`.
+- Artefatos:
+  - `Lyravoxen-Equipe-Windows-x64` — ID `16031188501`, SHA-256 `4513c233d6d1a9d799d84f2b02c4d6dc208920b71ff65f6a533a3388f0135cf4`
+  - `Lyravoxen-Equipe-Windows-x64-portable` — ID `16031671190`, SHA-256 `9664b033149889b4beaab763174f2f27cde5bfd16d9f6520208dad2e6674b767`
+  - `Lyravoxen-Equipe-Installer-Windows-x64` — ID `16030784867`, SHA-256 `dd3c1cd866d19d99d382da82c1ee7d7cab2c4cd340052a3b5819a6b80b0c9f08`
+
+Ambos os CIs passaram em C# static checks, validação de paridade IA, teste de timeline, testes do Worker, formulário de pedidos, página remota móvel, build Windows, portable e instalador.
+
+## Estado atual e próximas ações
+
+Concluído:
+- Integração do motor IA nos dois layouts novos.
+- Paridade dos serviços e da lógica compartilhada.
+- Correção de perda de segmentos e de eventos finais no encerramento do reconhecimento.
+- Build e CI completos nas duas variantes.
+- Seis artefatos publicados: executável, portable e instalador para cada variante.
+
+Pendente:
+1. Teste real do reconhecimento em gravações cantadas pt-BR autorizadas e anotadas independentemente.
+2. Teste físico de reprodução, pausa, seek, troca, projeção palavra a palavra e Holyrics.
+3. Exclusão da branch histórica `feature/ai-lyrics-sync-engine` após a migração. Ela está sem proteção e não possui PR aberto, mas a ação GitHub conectada nesta sessão não disponibiliza exclusão de branch; portanto, **não foi excluída**. Não afirmar que foi removida.
+
+## Regra de continuidade
+
+Trabalhar somente nas branches Principal e Equipe. Ler este arquivo, `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`, `AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` antes de alterar o projeto. Não alterar `main`, não fazer merge automático e não declarar 100% sem as duas validações externas restantes.

@@ -1,0 +1,1269 @@
+# AI Lyrics Sync Engine — Progress Record
+
+Updated: 2026-12-06
+Repository: https://github.com/jabesguitar/Lyravoxen
+Working branch: `feature/ai-lyrics-sync-engine`
+Base: `main` (read-only)
+
+## User-approved scope
+
+- Windows desktop only.
+- Android/APK project must not be modified.
+- Add the feature without changing or removing existing working behavior.
+- Recognize transposed versions (including one/two semitones and a full tone lower/higher).
+- Recognize shortened arrangements and removed/repeated sections.
+- Produce word-level timing, save a reusable sync file/profile immediately after successful analysis, preferably before playback.
+- Apply the same engine to all Windows routes that can load, prepare, queue, or play a song.
+- Update contextual Help/F1 whenever the feature is introduced.
+
+## UI placement approved
+
+Main AI Sync Studio: new `✨ Assistente IA` tab inside the existing right-side `SyncTabs` on `▶ Ao vivo`.
+Compact status: Ao Vivo link/load area and player status.
+Preparation status: `＋ Próxima música`.
+Per-item status: Windows `📥 Pedidos` cards.
+Remote status/actions: Windows-hosted remote-control UI only, not the Android APK.
+
+## Verified routes from current Windows source
+
+- Ao Vivo link: `LoadYoutube_Click` -> `LoadVideoAsync`.
+- Prepared next song: `PrepareNext_Click` -> `PlayNextPrepared_Click` -> `LoadVideoAsync`.
+- Requests window: `PrepareRequestAsNext` sets next song; actual play uses `PlayNextPrepared_Click`.
+- Remote requests: `RequestPickForRemote` -> `PrepareNextForRemote`.
+- Remote library: `LibraryPickForRemote` -> `PrepareNextForRemote`; immediate play calls `PlayNextPrepared_Click`.
+- Remote pasted YouTube link: `SetNextFromUrlForRemote` -> `PrepareNextForRemote`.
+- Remote queue: `QueueAddForRemote`; `PromoteQueue` promotes next; `MaybeAutoAdvance` plays automatically.
+- History: `HistoryList_SelectionChanged` -> `LoadVideoAsync`.
+- Library YouTube item: `LibrarySong_SelectionChanged` -> `LoadVideoAsync`.
+- Offline library audio: `LibrarySong_SelectionChanged` -> `PlayLocalAudio`; must be included in profile lookup and playback-clock integration.
+- Requests `OpenRequest` opens the URL but is not itself a player route.
+
+## Online/offline search and compact panel added
+
+The user approved an offline-capable AI and a compact panel that opens on click. The following UI foundation is now committed:
+
+- Added the top-toolbar `✨ IA` button to open the compact assistant without navigating away from the current screen.
+- Added the `✨ Assistente IA` subtab inside the existing `SyncTabs` area.
+- Added `MainWindow.AiQuickPanel.cs`: compact floating window with two separate actions:
+  - `Buscar offline`: searches existing local library entries by title, artist, and saved lyric text, and can load the selected local audio or YouTube library item.
+  - `Buscar online`: opens Google results inside an embedded WebView2 within the compact panel; requires internet.
+- Exposed `LiveAudioTranscriptionService.IsModelInstalled` and display of the existing local Whisper model readiness in the AI studio.
+- Updated contextual F1 help and the architecture spec.
+
+Offline capability distinction:
+- Local library search works without internet immediately, using only data already stored on the computer.
+- Existing live audio transcription uses Whisper.net locally and stores `ggml-base.bin` under `%LOCALAPPDATA%\\Lyravoxen\\Models`; its first model download requires internet, and later inference runs locally without uploading captured audio.
+- This Whisper transcription is not yet the requested sung-lyrics forced word aligner. Word-level forced alignment, pitch/tempo normalization, shortened-version matching, and instrumental-to-vocal reference transfer are still pending.
+- The current compact panel is a UI foundation, not a finished AI music search engine. Online search is browser-based Google search; lyric/provider integrations and result import are future work.
+- No progress/cancel/retry UI for model downloads has been added yet. This remains a required follow-up before presenting first-time model setup as polished.
+
+## Changes made on working branch
+
+1. Added `docs/AI_LYRICS_SYNC_ENGINE_SPEC.md` (approved architecture, UI placement, matching requirements, candidate technologies, persistence, non-regression and validation plan).
+2. Added `Models/WordCue.cs` (word start/end timing model; legacy `LyricCue` retained).
+3. Added `Models/SyncProfile.cs` (arrangement-specific profile, confidence and Prepared/NeedsReview/Validated status).
+4. Added `Models/MusicFingerprint.cs` (metadata and audio fingerprint fields).
+5. Added `Services/SyncProfileStore.cs` (atomic JSON profile persistence with temp-file promotion and validation).
+6. Expanded the spec with history/library/offline audio, remote, queue promotion and auto-advance routes.\n7. Added the compact online/offline search panel, AI Studio subtab, local model readiness indicator, and contextual help.
+
+## Latest branch commits
+
+- `94c5b8d7953e52f839341edf8bf91c8ee8176d30` — initial architecture specification.
+- `4ca485dd3863b1d6cd769524ca52896cc89a0350` — WordCue model.
+- `0d2892b8dd5e050a67da6c502938c9acf366ff79` — SyncProfile model.
+- `00841c878e5222271983ac1412b0ba5627600576` — MusicFingerprint model.
+- `9f74be5ee19d191342996f40d04fa10436d1105d` — atomic SyncProfileStore.
+- `b75511438f1f95595b2c4d5ce4725bd53ffe3700` — expanded route map.\n- `bd5193ac431b1a9a950227dc651d3ce2728326ef` — toolbar entry point.\n- `c494b346dc9bd301ebebb208ec5b2c50bdc74a58` — compact online/offline search panel.\n- `54cd65624e6457dbfdade168c80f0444a35bb4c9` — local model readiness property.\n- `dea611126a815200d34a4a0a061d0cc3add3bd50` — Assistente IA subtab.\n- `8f767c249e905858006210fc6ab9674eb714bee6` — show model readiness.\n- `0f6ed01f8ea55f50e7a48aa6155c6e6e4106e527` — local result detail display.\n- `7e7144a40ae99997d887bf62e97af3ee7cc1497a` and `7730ff4659ce1a8cd3ee32918f5b2ea64b697cd8` — contextual help.\n- `f6d80591bad3c51d03ff00d132a4de8bf887896f` — offline/online/hybrid architecture.
+
+## Current stage and pending work
+
+Stage: foundation models/persistence and first online/offline search UI added; complete AI engine orchestration and actual lyric alignment are not yet integrated.
+
+Next:
+1. Inspect project test structure and current persistence conventions.
+2. Add unit tests for word cue normalization, profile identity, atomic save/load and malformed files.
+3. Implement a single idempotent Windows engine coordinator and profile lookup.
+4. Integrate preparation into all verified entry routes without duplicate jobs.
+5. Add compact panel progress/cancel/retry for first model download and add actual online lyric/reference provider adapters.
+6. Integrate word-level timeline with existing phrase cue projection, seek/pause/resume and Holyrics.
+7. Add pitch/tempo/shortened-arrangement alignment pipeline and evaluate models/licenses/CPU fallbacks.
+8. Update F1 Help and test every route listed above.
+9. Run Windows build and test workflows on this branch; record actual results.
+
+## Validation status for this turn
+
+- Confirmed the Windows workflow `.github/workflows/windows-build.yml` runs on pushes to `main`, pull requests targeting `main`, or manual dispatch. It does not automatically run for pushes to this feature branch.
+- Queried workflow runs for the latest commit; none were associated with the feature branch commit.
+- The current execution environment does not have the .NET SDK, so a local Windows build/test could not be run here.
+- No pull request was opened and no merge was performed, to preserve the no-merge workflow. Build validation remains pending in the Windows GitHub Actions environment.
+- XAML/C# source was updated through GitHub file commits; do not label this build-verified until the Windows workflow succeeds.
+
+## Safety / integrity
+
+- No direct changes to `main`.
+- No Android/APK paths or workflows changed.
+- No merges performed.
+- No claim that the new engine is functional or tested yet; only the foundation files and specification have been committed.
+
+
+## User direction captured — automatic event workflow (2026-12-06)
+
+The operator clarified that the separate AI search assistant is not the mechanism that should prepare songs. The normal playback workflow must be automated independently, with no mandatory manual search/result selection.
+
+Approved target behavior: Ao Vivo starts player loading immediately and identifies the song, reuses a saved profile, finds lyrics, and prepares sync in parallel; Próxima música starts preparation as soon as the existing Prepare action is used while the current song keeps playing; Pedidos starts background preparation when a request is received; Biblioteca, Histórico, queue, auto-advance, and Windows remote-control routes reuse the same idempotent coordinator. No AI step may delay playback/projection. If analysis is unfinished, playback proceeds and analysis continues. Ask only for genuine ambiguity or low confidence. Preserve validated/manual profiles and save arrangement-specific profiles. Keep assistant search separate from automatic preparation.
+
+### Implementation status clarification
+
+This conversation reviewed the actual branch specification, progress log, main window XAML/code-behind, and Requests route. The current implementation still does not contain the shared automatic preparation coordinator or word-level sung-lyrics alignment. The compact assistant offline search currently filters local library entries; online search currently opens Google in WebView2. The request import path already calls PrecheckRequestLyrics(), but this is not evidence that the new AI sync coordinator is integrated. Do not describe end-to-end automation as implemented until route-level code, engine, tests, and a Windows build verify it.
+
+### Bible AI proposal captured (not implemented)
+
+Proposed separate contextual assistant in the existing Bible workspace: search passages by reference/topic/phrase and show exact references/version; cross-reference passages while separating Bible quotations from generated explanation; draft study/sermon/devotional outlines and reading sequences with references; summarize chapter context with distinction between text and interpretation; build projection-ready verse sequences while preserving current Bible controls; suggest connections between service theme, readings, and songs in the library; work offline with installed/local Bible text and use online research only by opt-in; respect Holyrics/local Bible source licensing and never invent verses or silently change versions. Proposal only; no Bible AI controls or behavior have been implemented.
+
+### Visual walkthrough supplied
+
+Two conceptual UI illustrations were generated to explain placement and operator flow. They are mockups, not screenshots of a running build and not evidence of completed functionality. One shows the live workspace with background preparation and a separate assistant panel; the other illustrates preparation across Live/Next/Requests/Remote and a proposed Bible assistant.
+
+### Next implementation batch
+
+1. Inspect/map actual Windows source files for every route and existing lyric precheck.
+2. Implement an idempotent AiPreparationCoordinator with in-flight job deduplication, reference-counted cancellation, priorities, observable stages, session guards, and CPU-aware concurrency.
+3. Add profile identity lookup and cache-first resolution (validated profile → local lyrics/cache → permitted online provider → needs-review fallback).
+4. Integrate Ao Vivo and Próxima Música first; prove playback starts immediately and Prepare starts work before Play Next.
+5. Integrate request arrival/precheck and per-card statuses; reuse work when promoted to next.
+6. Integrate library/history/remote/queue/auto-advance/local audio without duplicate analysis.
+7. Implement lyric-provider adapters and forced word alignment for sung lyrics; do not mistake Whisper speech transcription for this capability.
+8. Add Bible assistant as a separate optional panel, preserving current Bible version/source behavior.
+9. Test dedupe, cancellation, stale-session suppression, profile protection, offline no-network behavior, priority scheduling, and route reuse.
+10. Run Windows build and functional event-flow tests; record actual CI evidence before marking complete.
+
+No code for the shared coordinator or Bible assistant was added in this conversation; this entry records clarified product direction and the implementation plan accurately.
+
+
+## Implementation batch — shared pre-play lyric lookup (2026-12-06)
+
+### Code committed
+
+- Added `Services/AiPreparationCoordinator.cs`: a Windows-side single-flight coordinator keyed by YouTube video ID. Concurrent requests for the same ID reuse the same in-flight lookup; a two-slot semaphore bounds concurrent catalog lookups; completed jobs are released from the in-flight registry so long event sessions do not retain every song indefinitely.
+- Integrated the coordinator into `LoadVideoAsync`: the live player route starts lyric discovery in the background after URL validation and does not await the AI lookup before initializing playback.
+- Integrated `RefreshNextLyricsPreview`: preparing a next track now uses the same coordinator, so a lookup started by the live route can be reused by the next-track preview and vice versa.
+- Integrated request prechecks (`QueueLyricsCheck`) with the same coordinator. Existing request arrival/import logic already invokes `PrecheckRequestLyrics`, so incoming requests now share/deduplicate the same lookup work.
+- Updated F1 help to explain the background lookup and explicitly distinguish lyric discovery from the not-yet-implemented sung-word alignment.
+
+### Batch commits
+
+- `96c40a6537e44e13707a189a22de7af05d3a0da8` — shared coordinator foundation.
+- `24c733a8169660095127da5aaa99da9b2b4552e0` — start lookup on live player load.
+- `b0b9c3a9f2a1f354363aae36b7c6b0ea2f76eea8` — reuse coordinator for next track and requests.
+- `ba65c7ceb1c2d3a4662ac32951cc616140b17d1b` — release completed jobs from in-flight registry.
+- `1612bdefee90da8712d279cd4465c3cb027dc960` — contextual help update.
+
+### Exact current capability boundary
+
+This batch automates and deduplicates **lyrics discovery/precheck**, not the complete AI sync requested. The current `LyricsPreviewService` may find an already synchronized library/catalog result or plain lyrics, but no new forced word-level alignment of sung audio is generated by this coordinator. It also does not yet update all remote/queue/local-audio routes or expose per-item progress states. Do not label the music fully synchronized merely because this precheck completed.
+
+### Validation
+
+- Source paths and existing route implementations were inspected from the working feature branch before changes.
+- `LoadVideoAsync` starts the coordinator without awaiting it, preserving the playback path.
+- Next-track preview and request precheck call the same service keyed by video ID.
+- A real .NET build and runtime test were not run in this environment. Do not claim compilation or live-event validation. CI remains to be run on the Windows workflow.
+
+### Next batch
+
+1. Add explicit preparation states and progress UI for Ao Vivo, Próxima música, and each Pedidos card.
+2. Promote next-track jobs above background request jobs; keep the current live track highest priority.
+3. Add profile/cache lookup before online lyric lookup, including `SyncProfileStore` persistence lookup.
+4. Integrate queue/remote/history/library routes and local media identity.
+5. Build actual forced alignment for sung lyrics and transfer validated timings to phrase/word projection.
+6. Add tests for single-flight deduplication, retry after transient errors, stale session suppression, and offline network prohibition.
+
+
+### Follow-up UI batch — shared preparation status
+
+- Added `AiPreparationStatusText` to the Assistente IA studio so the operator can see which entry point is currently checking lyrics.
+- Ao Vivo updates the shared status when its background lookup starts and completes.
+- Próxima música updates the same status while the preview is prepared.
+- Pedidos updates the status when a request precheck runs.
+- This is a single latest-activity indicator, not yet independent per-request progress cards or a multi-stage forced-alignment progress bar.
+
+Commit: `46b1118345177238c1b26bdf244b5794d4fecfdc` — status display; `f6f4935a02307aef967123aff55e8c0fa2e97a79` — status updates from entry points.
+
+
+### Live workspace status strip
+
+Added `LiveAiPreparationStatusText` immediately below the YouTube/control toolbar. When Ao Vivo starts a background lyrics lookup, the operator sees the activity on the live workspace itself; when the result returns, it displays the lookup outcome only if that video is still the current player item. This avoids a late result from a previous track overwriting the current live status. The AI Studio also retains the latest activity from Ao Vivo, Próxima música, and Pedidos.
+
+Commits: `faa3e2eec0d90fcdfa46a74deda33d603689a0e7` (live status label); `3a87460caa9e61655bb33ab137774ddbc532efb6` (status updates and current-video guard).
+
+
+### Error-state handling
+
+The live/next/request status indicator now changes to an explicit unavailable message when a lookup throws, instead of leaving a stale "searching" message visible. Commit: `6759a4325822b786dc96043183db898204a498f4` (newline correction after status error handling commit `450f56b73eb37fb4b5ce63d51f1639a05eb117c4`).
+
+
+## Lote 2 — prioridade real, snapshots e descoberta de perfis (2026-12-06)
+
+### Implementação
+
+- Reescrito `AiPreparationCoordinator` como fila de prioridade com até dois workers.
+- Prioridades explícitas: `CurrentPlayback` (máxima), `NextTrack`, `Request` e `Background`.
+- Uma solicitação duplicada entra no mesmo trabalho. Se ainda estiver aguardando, pode ser promovida sem criar uma segunda análise. Se já estiver em execução, não é duplicada.
+- Cada trabalho recebe uma cópia isolada dos dados relevantes da biblioteca para evitar leitura concorrente de objetos WPF mutáveis.
+- A música atual é enviada com prioridade máxima depois que seus metadados são resolvidos.
+- Próxima música e controle remoto usam a prioridade de próxima faixa.
+- Todos os pedidos são enfileirados, sem o antigo limitador serial local; a fila global decide a ordem e mantém o limite de workers.
+- O coordenador procura primeiro candidatos de perfis de sincronização locais. A busca de perfis é best-effort: falha de leitura não impede a pesquisa normal de letras.
+- `SyncProfileStore` ganhou descoberta de candidatos por composição e busca estrita por impressão digital do arranjo + revisão da letra. A busca estrita não devolve perfil de outra gravação.
+- A interface sinaliza quando há perfis candidatos locais, mas não aplica tempos automaticamente sem identidade de arranjo confirmada.
+
+### Testes adicionados (ainda não executados)
+
+- Teste determinístico do agendador com worker único e tarefa bloqueadora: verifica a ordem Música atual → Próxima promovida → Próxima faixa → Pedidos → Background.
+- Verifica que a promoção de um job já enfileirado não gera execução duplicada.
+- Verifica que chamadas duplicadas compartilham o mesmo resultado.
+- Testa descoberta de perfis mesmo com um arquivo JSON danificado na pasta.
+- Testa que a consulta estrita exige fingerprint de arranjo e revisão de letra correspondentes.
+- Testa normalização de identidade com acentos e pontuação.
+
+Arquivos de teste: `tests/Lyravoxen.TimelineTests/Program.cs` e `Lyravoxen.TimelineTests.csproj`.
+
+### Correção de integridade nesta rodada
+
+A revisão encontrou literais de string multilinha inválidos em `MainWindow.NextLyrics.cs`; eles foram convertidos para escapes C# válidos (`\n`). O arquivo foi conferido novamente para garantir que não restassem quebras físicas dentro de literais comuns.
+
+### Commits principais do lote
+
+- `4f39b1edb7396eaf42460370a77c75f33786c9f7` — scheduler com prioridades e snapshots.
+- `c042b2fa04c72ca833645ea92f0c6cb48841cb6a` — proteção contra job duplicado durante promoção.
+- `8c9ab9cc2adf07bff2653edc5f22ea9ddc883675` — prioridades por tipo de entrada.
+- `cb6f082081515062fd8885b146dcf2553d55ee4c` — pedidos enviados à fila global.
+- `2f18be2fe779a26b419e8fef9f3ce285e123f032` — descoberta segura de perfis locais.
+- `1e793d4872f1f7143c3b7bf2b7816b3d44eda7d1` — testes de perfis.
+- `253b1ea96bb837c4b5a6805f699a17e825a1d709` — falha de leitura de perfis não bloqueia a descoberta de letras.
+- `5049758b22fcbd242f3f138afeb52f9a22d36d8b` — correção dos literais multilinha C#.
+- `56d6a4fc9f79c82d56fe15d0cd5a475595bc5338` e `570514f2238fcc145259f26baf1379b24b0b160a` — indicadores de perfis candidatos.
+
+### Limites e validação
+
+- O mecanismo de prioridade organiza consultas de descoberta de letras, não executa ainda alinhamento forçado de áudio cantado.
+- Perfis locais são encontrados e apresentados como candidatos; aplicação automática exige fingerprint real do arranjo, ainda não gerado pelo motor de áudio.
+- Não foi executado `dotnet build` nem o projeto de testes nesta sessão. A compilação real e os testes continuam pendentes; não marcar este lote como validado em runtime.
+- Não houve execução de workflow CI nesta branch. Nenhuma alteração foi feita em `main` ou nos caminhos Android.
+
+### Próximo lote
+
+1. Integrar identidade e estado de preparação nas rotas de fila e controle remoto, incluindo promoção sem reconsulta.
+2. Implementar estado por item de pedido (aguardando, identificando, letra encontrada, perfil candidato, pronto, revisão, falha).
+3. Criar persistência do resultado de preparação e política de cache local/online/offline explícita.
+4. Definir a representação de perfil por composição + arranjo + revisão da letra e proteger perfis validados.
+5. Começar o adaptador de alinhamento word-level, mantendo compatibilidade com `LyricCue`.
+
+
+### Follow-up corrections and documentation
+
+- Live preparation now waits until the current track metadata is resolved and includes that transient current-track record in the local profile candidate lookup, even when the track was not previously saved in the library (`4cd0093354bd3686f6bc9b52b81d96cf5aaac1cf`, `9d9fc0683bae050827b0098aae14333bc49670df`).
+- Request cards and remote next-song feedback also show when local profile candidates exist (`570514f2238fcc145259f26baf1379b24b0b160a`).
+- F1 help distinguishes the compact panel's local library search from the automatic coordinator's saved-profile candidate lookup (`7e396c0560ca8913ab0f8e23109cccde2ff7d759`).
+- An edit briefly landed on a duplicate legacy source path outside the approved Windows Desktop folder; it was immediately reverted in `c8b515e59f19f6045eeb6c55a9d7075730efc3c8`. No lasting change remains on that path. The approved implementation is in `src/Lyravoxen.Desktop`.
+- Static delimiter/string checks: balanced braces and no physical newlines inside normal C# string literals in the modified desktop sources. The console test file's only multiline raw-string cases are existing JSON fixtures.
+- Runtime status: `dotnet` is unavailable in the current execution environment, so neither the Windows build nor the console tests were executed. Workflow supports manual dispatch, but no workflow-dispatch action is available in this session; no CI run is claimed.
+
+
+## Lote 3 — estado individual e busca offline para áudio local (2026-12-06)
+
+- O coordenador agora expõe o estado de cada vídeo: aguardando na fila ou em execução, com a prioridade efetiva.
+- Cada cartão de pedido mostra se a música está aguardando ou sendo preparada, em vez de exibir apenas uma mensagem genérica.
+- A fila remota também recebe o estado individual de preparação para cada item.
+- A reprodução de MP3/WAV local inicia uma busca offline de perfis salvos pela identidade da composição. O resultado só atualiza a interface se o mesmo áudio continuar selecionado, evitando estado atrasado de outra faixa.
+- Perfis encontrados permanecem candidatos até que a identidade do arranjo seja confirmada; nenhum tempo de gravação diferente é aplicado automaticamente.
+- F1 atualizado para explicar a busca offline em áudio local.
+
+Commits:
+- `947f74ed4bcc3d0d5aa71b2eb2a059ea62039759` — estado por vídeo no coordenador.
+- `9a2394eff3ef2f837b10601add74b9651c0ee966` — estado por pedido.
+- `8010b088e9d8ffcae58c2a8da17cf58e180d9861` — estado por item na fila remota.
+- `4b5e15692f85773bb0bf81fe0184f53e8752b6e4` — testes do estado da fila.
+- `6ad53ccd172286e89978dfba1054c2056794f1fb` e `2cd91c0939803a9dd3567db5c410faa2006ccb41` — descoberta offline de perfis no áudio local.
+- `4309cef7dc99d7b13abbcf61562a849564d2f365` — ajuda atualizada.
+
+Validação: revisão estática de delimitadores e strings nos arquivos de implementação; build/testes ainda não executados porque `dotnet` não está instalado no ambiente. A fila de prioridade e os testes foram adicionados, mas aguardam execução no Windows CI.
+
+
+## Lote 4 — modos explícitos Offline / Híbrido / Online (2026-12-06)
+
+- Adicionado seletor persistente na subaba Assistente IA.
+- Offline executa somente consulta local de biblioteca/cache e perfis salvos; o coordenador não chama o lookup HTTP. A opção continua sem rede mesmo ao usar Verificar/forçar atualização.
+- Híbrido utiliza o caminho local-primeiro já existente e só recorre ao catálogo externo quando não encontra dados locais.
+- Online utiliza uma nova rotina de consulta externa direta, sem retornar antecipadamente apenas por encontrar uma letra local/cache. Perfis locais ainda são inspecionados como candidatos, sem aplicar sincronização de arranjo não verificada.
+- O modo é salvo em `%LOCALAPPDATA%\\Lyravoxen\\ai-preparation-mode.json` com gravação temporária + substituição atômica.
+- A identidade do job inclui o modo, impedindo que uma solicitação Offline se junte a um job Online/Híbrido já enfileirado e acabe fazendo rede.
+- Corrigido o cache: um resultado `OfflineNotFound` não bloqueia uma futura busca Híbrida; o modo Híbrido pode tentar a rede depois de uma ausência local.
+- Testes adicionados para garantir que Offline não invoca nenhum delegate de rede, inclusive com force refresh, e que Híbrido/Online usam seus caminhos distintos.
+
+Commits principais:
+- `d340a1e664a5c3383e12e38cc239e47d1a91d7d1` — enum e política de modo no coordenador.
+- `7ddaa52feb2e5e10a8acf6e01c98a76cf0d72533` — busca local sem rede.
+- `082d939c9a3d9607adad87e862bf170e231ae9f2` — persistência de modo.
+- `a543bc33b064c24bca03e924606146a35584d342` — carregar modo salvo.
+- `28655150876ff773f4408d042eddca444f00458b` — seletor e persistência da escolha.
+- `eb780f7a5c0bf2fccf404542c2ab865206bcd272` — UI do seletor.
+- `4d50eabb3d2070be9adab70dd86c4798dd5155f1` — force refresh respeita Offline.
+- `9e553f621e551e59e36358ba967e4718c558da59` e `81d74ca712be9bf4a39531dc15fa5558a45674d6` — separar jobs por modo.
+- `0d0742d83b7e4e84d1905eb0088d317cb2c3edb0` e `61d83e4b95792d8e1ba458bd25f5f80ca39ccd1f` — busca online direta.
+- `3b36841d499bb7b27d72d2cd6400bf8e7245f821` — testes dos três modos.
+- `d76148a906dcd3a84a378760075c51217644755a` — cache offline não bloqueia fallback híbrido.
+
+Validação: conferência estática dos arquivos e XAML; build e execução dos testes seguem pendentes por ausência do SDK .NET no ambiente atual.
+
+
+### Modo de preparação — revisão de integridade
+
+- O modo agora também é aplicado ao botão Verificar letra e às consultas iniciadas pelo controle remoto.
+- A identidade da fila combina modo + ID do vídeo. Assim, trabalhos Offline não se juntam a trabalhos Híbridos/Online, mesmo que a mesma faixa seja solicitada em paralelo.
+- O Online usa um método dedicado que consulta metadados e catálogo externo diretamente; o Híbrido usa a rotina local-primeiro; o Offline usa somente cache/biblioteca local.
+- A revisão final detectou que a remoção de jobs concluídos ainda usava a chave antiga (somente ID). Corrigido para remover pela chave composta modo+vídeo (`07207eed20701edacf7f88bea998d472ffb4cb39`), evitando retenção de jobs após a conclusão.
+
+
+### Offline manual lookup and cache refinements
+
+- The manual `Buscar letra` action now searches saved local lyrics when Offline is selected; it does not invoke online catalog APIs.
+- Remote next-song name lookup also stays local in Offline mode.
+- Added local title/artist search over saved library lyrics and regression tests for hit/miss behavior.
+- Explicit user-triggered actions labeled online (such as the compact panel's `Buscar online` and external-source lookup) remain online actions; the Offline selector governs automatic preparation and the `Buscar letra` path, not an explicit opt-in to external browsing.
+- Offline misses expire after 15 seconds so newly saved lyrics can become visible without restarting the app. Hybrid ignores OfflineNotFound cache entries and can still fall back to online sources.
+- Persisted mode values are validated; corrupt/unknown values safely fall back to Hybrid.
+
+Commits: `233b36c9184de2ca584fa61c4df061b6e0da37dc` (offline title/artist search), `0bcaafbb8eac434b1ed760d632d37ce421da9ced` (manual search offline path), `fb44d85e98454ddaea1bd37ed3226d36529c43da` (remote name lookup), `6c403779cb0d498aa8e21e5802572007f3868dbb` (offline search tests), `130aaeadcb14692589bfb81b586e2908cc661929` (help clarification), `44389079d0a1870180f65183bf313dc91414ad1e` (offline cache expiry), `38bd3c686da774e9ead5ab622035d0f9d90b0cee` (mode enum validation).
+
+
+### Proteção do reconhecimento local em Offline
+
+O serviço Whisper existente baixa o modelo na primeira execução. Para respeitar a escolha Offline, `StartAutoRecognitionAsync` agora bloqueia esse início se o modelo não estiver instalado e informa como instalá-lo uma única vez usando temporariamente Híbrido/Online com internet. Assim, selecionar Offline não dispara download implícito do modelo. O gerenciamento com consentimento explícito, barra de progresso, cancelamento e verificação de integridade ainda é pendente.
+
+Commit: `78e1710ac69726ad294ed214af783b4b731f8572`.
+
+
+## Lote 5 — proteção de sincronizações validadas
+
+- `SyncProfileStore` agora oferece sobrecargas que usam a pasta padrão `%LOCALAPPDATA%\\Lyravoxen\\SyncProfiles`.
+- Antes de substituir um perfil existente, carrega o estado atual. Um perfil `Validated` não pode ser substituído por um candidato `Prepared`, `NeedsReview` ou por outro `Validated` com confiança inferior.
+- A escrita continua usando arquivo temporário e substituição atômica.
+- Testes cobrem rejeição de downgrade e preservação do perfil validado original.
+
+Commits: `c408a86029102ed3dd2686ee06e7cb7172165173` (proteção e overloads), `969833473fbf4b47ea695526bbc723c76f7dcabd` (testes).
+
+Limite: a proteção atua no armazenamento. A geração automática de fingerprints de arranjo e o alinhamento word-level ainda não alimentam o store.
+
+
+## Lote 6 — adaptador de palavra para projeção legada
+
+- Criado `WordCueProjectionAdapter` para converter timestamps de palavras válidos em `LyricCue` compatíveis com o projetor atual.
+- Agrupa por limite de palavras, pontuação terminal e pausas entre palavras.
+- Cada frase recebe o tempo real de início da primeira palavra do grupo; o adaptador não estima nem inventa tempos.
+- Testes adicionados para agrupamento, pausa, pontuação e descarte de timestamp inválido.
+
+Commits: `52853acf23052adcb3942424afae1510c4040345` (adaptador), `6b949d322760f4bdd45d40a2ba8e293f5172f11a` (inclusão na suíte), `6bd13fd5fc0b13e6009276fa7dbad5aa2a5b1b85` (testes).
+
+Limite: o adaptador só transforma WordCue já existentes; ainda falta produzir esses tempos por alinhamento real de áudio cantado e aplicar perfis após confirmação de fingerprint.
+
+
+### Consentimento do modelo Whisper
+
+- Antes do primeiro download do modelo Whisper, o Lyravoxen agora informa que é um download único e pede confirmação explícita.
+- Se o operador recusar, o reconhecimento não começa e a reprodução permanece disponível.
+- Quando o download termina com sucesso, o indicador de prontidão do modelo é atualizado sem reiniciar o aplicativo.
+- Em Offline, a proteção anterior continua impedindo qualquer download automático.
+
+Commits: `80dfc7b24a93c5585831950c5b4134b933f7dbfa` (consentimento), `c30c43cb7a798bd44ae9c9f61b36be4c96b47f34` (atualização do status).
+
+Pendente: progresso percentual real, botão de cancelar/retry dedicado e verificação de integridade/hash do arquivo baixado.
+
+
+### Correspondência estrita de perfis
+
+A consulta de fingerprint exato agora exige `Validated` por padrão. Um perfil com arranjo e revisão correspondentes, mas ainda `Prepared` ou `NeedsReview`, não será devolvido como candidato automaticamente aplicável. Existe opção explícita para recuperar candidatos não validados em fluxos de revisão.
+
+Commit: `e0d4cadca089468f6ac1a81c7d2f90a38088e2c7`.
+
+
+## Handoff and current checkpoint
+
+Created `docs/AI_LYRICS_SYNC_ENGINE_HANDOFF.md` with the current implemented scope, test coverage added, exact validation limitations, non-regression rules, and next execution batches.
+
+Handoff commit: `16efd567e1e791a981bd36a575b50c0d3e15454a`.
+
+
+## Lote 7 — estados granulares, cache persistente e proveniência (2026-12-06)
+
+Commits:
+- `82d017a202999633aeb31e595b7880b127500757` — feed de estado, cache persistente e testes de isolamento.
+- `4ee2f75ef9abae3afb96526f9ed700acbdc82b56` — integração do cache e do feed ao coordenador.
+
+Implementado:
+- `AiPreparationStatusFeed`: snapshot thread-safe e evento `Changed` para comunicar a etapa, chave do trabalho, vídeo, modo, prioridade, horário e mensagem.
+- O coordenador publica `Queued`, `Identifying`, `FindingLyrics`, `Ready`, `NeedsReview` e `Failed` nos pontos que realmente executa. As fases `LookingUpProfile`, `Aligning` e `Saving` estão modeladas, mas não são publicadas como concluídas porque o motor ainda não realiza alinhamento cantado nem grava perfil WordCue.
+- `PreparationResultCache` salva resultados positivos em JSON atômico no LocalAppData, com SHA-256 como chave, vídeo, modo, origem, versão do mecanismo, timestamps e expiração padrão de 30 dias.
+- Cache separa Offline, Hybrid e Online e rejeita versão/schema/identidade divergentes ou entrada expirada.
+- Resultados transitórios `NotFound`/`Error` não são persistidos, evitando que uma ausência temporária bloqueie novas descobertas.
+- Cache é consultada antes de perfis/letras quando não há force refresh. Resultado recuperado continua anexando candidatos de perfis locais.
+- Testes de regressão adicionados para recuperação de texto/tempos, isolamento do modo Offline e invalidação por versão do mecanismo.
+
+Limites e cuidados:
+- O campo de proveniência `Source` diferencia local-library, hybrid-lookup e online-catalog, mas os resultados disponíveis ainda vêm do atual LyricsPreviewService; isso não é reconhecimento de gravação nem alinhamento musical.
+- O cache não armazena nem marca perfil como Validated.
+- O evento é disparado de worker thread; UI deve usar Dispatcher antes de tocar controles WPF.
+- Ainda falta conectar o feed a uma lista visual por música/cartão. O estado atual é uma API interna reutilizável.
+- Não foi executado `dotnet build`, teste console ou teste Windows nesta sessão. Não declarar compilação validada.
+
+
+## Lote 8 — UI de estados por faixa + identidade de áudio local (2026-12-06)
+
+Commit: `58be143841f1da672bab5a9869f46048b89e148c`
+
+- O feed de estados agora alimenta as superfícies Windows de Ao Vivo, Próxima Música e Pedidos.
+- A UI converte cada estágio real em texto claro e consulta o último estado por vídeo/modo, incluindo estados finais.
+- O coordenador publica também consulta de perfil e persistência do resultado em cache.
+- Adicionado fingerprint SHA-256 do áudio local decodificado via NAudio, normalizado por ganho e sem serviço externo.
+- O hash é guardado no item da biblioteca para evitar decodificação repetida.
+- Testes foram adicionados para identidade de áudio, ganho, duração e transições do feed.
+- Limitação explícita: fingerprint atual identifica conteúdo de áudio local, não é invariável a transposição/andamento e não substitui Chromaprint nem fingerprint de arranjo.
+
+## Lote 9 — revisão da letra e aplicação segura de perfil Validated (2026-12-06)
+
+Commit: `096bdb7ebe2fbe14e9118d04b254c7d2e8ae2c09`
+
+- Adicionado hash determinístico de revisão de letra, normalizando finais de linha.
+- Reprodução MP3/WAV calcula e persiste fingerprint quando ainda não existe.
+- O fluxo procura perfil Validated com composição, fingerprint de áudio e revisão de letra exatos.
+- O perfil só é convertido e aplicado ao relógio local quando não há cues existentes, preservando sincronização manual/salva.
+- A aplicação exige confiança mínima 0.90; perfil não exato ou NeedsReview não é aplicado.
+- Testes adicionados para rejeitar gravação diferente, revisão divergente e perfil que exige revisão.
+
+## Painel percentual ponderado — 2026-12-06
+
+A checklist oficial está em `docs/AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`. Pesos somam 100 pontos. Estado atual: **60% de implementação ponderada; 40% restante**. Isso não significa 60% validado em execução: o bloco Windows build/test permanece 0/10 porque o ambiente não tem .NET SDK e não existe execução CI no novo HEAD.
+
+
+## Lote 10 — timestamps experimentais por token e rascunho WordCue (2026-12-06)
+
+Commit: `ee94fee34c13e3d9d6041ef3dee460222ef922d9`
+
+- Whisper.net 1.9.1 agora usa `WithTokenTimestamps()` durante o reconhecimento local.
+- Cada segmento de transcrição expõe palavras com início/fim derivados dos timestamps dos tokens, convertidos para o relógio absoluto da reprodução.
+- `WordCueAligner` faz alinhamento ordenado por LCS entre palavras reconhecidas e a linha de letra fornecida; palavras ausentes não recebem tempos inventados.
+- Quando a confiança por linha é >= 0.55, as palavras alinhadas entram no rascunho.
+- Ao parar/concluir o reconhecimento, o aplicativo salva um perfil `NeedsReview` com revisão da letra, tempos de palavra e nota de que o fingerprint de arranjo ainda está pendente.
+- Perfil de rascunho nunca é aplicado automaticamente e não pode passar pelo gate de fingerprint exato.
+- Testes adicionados para alinhamento completo e parcial, preservação dos tempos e ausência de invenção de timestamps.
+
+Limite técnico: Whisper token timestamps são experimentais e correspondem a ASR, não a forced alignment de uma letra de referência. A precisão em canto, coral, instrumentos altos e backing vocals precisa ser medida em Windows com áudios reais. O engine não marca o resultado como Validated.
+
+A checklist ponderada atualiza a cobertura de implementação para **66%**, com **34% restantes**. Build/teste real continuam sem execução.
+
+
+## Lote 11 — gerenciador Whisper com progresso, cancelamento, retry e integridade (2026-12-06)
+
+Commit: `a9ecb44debd478f57c0ee83f654902690047c3f0`
+
+- Criado `WhisperModelManager` com URL oficial versionada v4 do modelo base utilizado por Whisper.net 1.9.1.
+- Download em streaming com progresso percentual e contagem de MB.
+- Cancelamento real durante requisição e cópia; arquivo temporário incompleto é descartado.
+- Botões Windows para cancelar e tentar novamente; o consentimento aceito é preservado durante retries da mesma sessão.
+- Validação do tamanho oficial (147.951.465 bytes) e SHA-256 oficial antes da promoção atômica do arquivo.
+- Modelo existente é verificado por SHA-256 antes de ser reutilizado; arquivo inválido é isolado e exige nova instalação.
+- Workflow Windows passou a executar também em push para `feature/ai-lyrics-sync-engine`, sem tocar no workflow Android.
+- GitHub Actions Windows build #1660 foi iniciado para o commit; resultado ainda estava em andamento na última consulta.
+
+Fonte do tamanho/hash: manifesto do modelo Whisper.net v4 no Hugging Face; detalhes registrados no checklist.
+
+
+## Lotes 12–14 — integridade do fingerprint, precedência Offline e cancelamento compartilhado (2026-12-06)
+
+Commits:
+- `dec3d4dea296a55ef1f5609734e26b45decc53e6` — invalidação do fingerprint quando o arquivo muda; build/test/portable/installer green.
+- `c7627cd76df656269022642109aa8139fce5a5a0` — letras atuais da biblioteca, inclusive itens offline, prevalecem sobre cache antigo.
+- `85ac179e5bd79accb1358b8be57acfe0664b8be0` — teste de cancelamento do último solicitante.
+- `17ff204432e17559afeb3107a1b94788833a21d5` — serialização de jobs pesados de fingerprint.
+
+Implementado:
+- Fingerprint salvo na biblioteca é invalidado se tamanho ou LastWriteTimeUtc do áudio mudar.
+- Fingerprint jobs são serializados por um semáforo global para evitar decodificação simultânea pesada em PCs antigos.
+- Letra atual salva na biblioteca tem precedência sobre cache remoto antigo, inclusive em item marcado Offline.
+- Consulta de perfil considera também mídia offline.
+- Coordenador mantém contagem de solicitantes: cancelar um solicitante não cancela tarefa compartilhada; quando o último solicitante sai antes do início, a tarefa é removida da fila e recebe estado Cancelled.
+- Feed limita retenção a 200 estados recentes.
+
+## Lote 26 — auditoria de isolamento Offline/Híbrido (2026-12-06)
+
+A revisão das rotas da interface encontrou caminhos de consulta por nome e prévia de URL que chamavam diretamente o catálogo, fora do coordenador/modo selecionado. Isso podia permitir tráfego externo inesperado enquanto o operador estava em Offline e ignorava a prioridade local do modo Híbrido.
+
+Correções feitas na branch:
+- A política de busca por nome agora recebe biblioteca e modo explicitamente: Offline consulta somente a biblioteca local; Híbrido procura local primeiro e só usa fallback externo se não houver resultado; Online consulta diretamente o catálogo.
+- A dica automática do campo de URL passou a usar o coordenador compartilhado e o modo persistido, em vez de chamar `CheckAsync` diretamente.
+- A busca de letra da música atual e a verificação de nome da próxima música passaram a respeitar a mesma política.
+- A resolução de ordem artista/título e o fallback automático Vagalume foram bloqueados em Offline; ações online explícitas do operador continuam separadas.
+- Testes determinísticos cobrem Offline hit/miss sem chamada de rede, Híbrido local-primeiro/fallback e Online direto.
+
+Commits deste lote: `d524237cdf32a028f616b6714ced1d238410e830`, `4435b0e13a3daf4c34ae113cca6775c8b93ec2f4`, `a00861a11b18e2801bd9a9c34f67b05c8eb3300e`, `9219ff34b41c249c4aa618569fa1432503f7f122`, `2f4fd07623847ee0c087e8c9a441162cf962cbd0` e `bfb0f57fd3ee773e360103b04a3e4842280a207b`.
+
+Validação: CI Windows dos commits funcionais está em execução no momento do registro; não declarar build/teste aprovado até conferir o resultado terminal do último run. Percentual permanece **87/100**: correção de isolamento e testes de regressão não preenchem os itens de alinhamento acústico/arranjo restantes.
+- Testes adicionais para invalidar fingerprint alterado, prioridade de letra Offline e cancelamento de tarefa sem solicitantes.
+
+Validação:
+- CI #1676 completou build, testes, pacote portátil e instalador com sucesso.
+- CI #1678 concluiu build e testes após o lote de cancelamento; empacotamento em andamento na última consulta.
+- CI #1679 verifica o commit mais recente que serializa fingerprint jobs.
+- Cobertura ponderada: **82% implementado; 18% restante**. Dois pontos da checklist ficam reservados para teste manual em PC Windows real e aceite do operador.
+
+
+## Validação Windows e checklist atualizada (2026-12-06)
+
+- CI #1676: build, testes, pacote portátil e instalador concluídos com sucesso.
+- CI #1678: build e testes concluídos com sucesso após os testes de cancelamento do último solicitante; empacotamento também avançou.
+- CI #1679: build concluído e bateria de testes em execução para o último commit de serialização do fingerprint.
+- O ambiente desta conversa não possui .NET SDK; todas as validações de compilação citadas vêm do runner Windows do GitHub Actions.
+- Checklist ponderada: **82% implementado, 18% restante**. Os dois pontos finais de validação estão reservados para teste manual em PC Windows real, captura de áudio e projeção/Holyrics.
+
+## Correção/expansão dos estados publicados (2026-12-06)
+
+O feed agora publica explicitamente:
+- `LookingUpProfile`: antes de procurar perfis locais.
+- `Saving`: somente enquanto persiste resultado de descoberta no cache local.
+- `Aligning`: enquanto compara palavras reconhecidas por Whisper com a linha de letra.
+- `SavingProfile`: enquanto grava o perfil WordCue como `NeedsReview`.
+- `NeedsReview`: após salvar o rascunho; não significa sincronização validada.
+
+`Aligning` é um alinhamento ASR assistido e experimental, não forced alignment musical. O perfil continua sem fingerprint de arranjo quando não há identidade local exata e nunca é promovido automaticamente para Validated.
+
+
+## Correção matemática do percentual (2026-12-06)
+
+A auditoria encontrou que a versão anterior da checklist somava 108 pontos, não 100. O valor de 82% foi supersedido e não deve ser reutilizado. A nova checklist `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md` redistribui os pesos para exatamente 100 e registra **76% concluído / 24% restante**. O ajuste não representa perda de código; corrige somente o cálculo.
+
+## Lotes adicionais — perfil local revisável e reprodução palavra a palavra (2026-12-06)
+
+Implementado:
+- Rascunho WordCue recebe fingerprint SHA-256 do áudio local quando existe arquivo local; o hash e metadados são garantidos pelo helper `EnsureFingerprintAsync`, que detecta alteração do arquivo durante o cálculo.
+- O rascunho continua `NeedsReview`; nunca é validado automaticamente.
+- Aba de sincronização manual ganhou ação explícita "Validar perfil revisado".
+- A aprovação exige composição exata, fingerprint local exato, revisão de letra não vazia e exata, confiança mínima de 90% e ao menos uma palavra válida.
+- A ação mostra uma amostra com timestamps das primeiras 12 palavras e exige confirmação explícita. Recusar mantém `NeedsReview`.
+- Proteção contra conclusão atrasada: a aprovação não altera a música atual se a faixa mudar durante operações assíncronas.
+- A busca de perfil exato falha fechada quando não há revisão de letra.
+- `WordCuePlaybackClock` seleciona palavra ativa por tempo absoluto; ProjectionWindow destaca a palavra atual em perfis locais exatos e validados. Pause/seek para trás e para frente não dependem de ponteiro incremental.
+- Holyrics continua recebendo cues por frase; destaque palavra a palavra no Holyrics ainda falta.
+
+Validação:
+- CI #1691 passou build/testes e empacotamento para o relógio/destaque local e fingerprint.
+- CI #1695 passou build/testes da aprovação manual e limite de confiança.
+- CI #1697 passou build/testes após proteção contra faixa obsoleta.
+- CI #1698 passou build/testes e pacote portátil com amostra temporizada; instalador estava em andamento.
+- CI #1699 valida bloqueio quando a revisão da letra não existe.
+
+Checklist oficial: **79% concluído; 21% restante**.
+
+
+## Lote 15 — teste de integridade do modelo local (2026-12-06)
+
+Foi ampliada a regressão do `WhisperModelManager`: além de verificar tamanho e cálculo de progresso, o teste cria um arquivo esparso com o tamanho nominal correto, mas conteúdo/hash incorreto. A chamada de instalação deve rejeitá-lo, isolá-lo com sufixo `.corrupt.*` e não tratá-lo como modelo válido. O teste não baixa o modelo nem depende de rede.
+
+O teste foi adicionado à suíte console. A execução será registrada pelo workflow Windows #1702. Não há aumento de percentual funcional por este teste isolado: a checklist ponderada permanece em 79% / 21% restante.
+
+## Lotes de áudio local — fingerprint em streaming e coordenador unificado (2026-12-06)
+
+- O fingerprint local foi refeito para decodificar e gravar amostras normalizadas em spool temporário, calcular SHA-256 incrementalmente e manter uso de memória constante em relação à duração da faixa.
+- A versão do fingerprint passou a `sha256:v2:`; caches antigos são invalidados e recalculados.
+- O cálculo continua serializado por semáforo e verifica tamanho/data antes e depois para detectar alteração do arquivo durante a leitura.
+- `AiPreparationCoordinator.PrepareLocalAudioAsync` agora concentra fingerprint, candidatos de composição, revisão da letra e busca de perfil Validated exato.
+- O fluxo local MP3/WAV consome o resultado do coordenador e mantém proteção contra conclusão atrasada de faixa anterior.
+- Testes adicionados para recuperação de perfil local exato e limpeza do spool após áudio inválido.
+
+Validação:
+- CI #1707 passou compilação, testes e pacote portátil; instalador Windows estava em execução.
+- A bateria inclui o teste de coordenador local, checksum do modelo Whisper e falha fechada sem revisão da letra.
+
+Checklist atual: **81% concluído / 19% restante**.
+
+
+## Atualização de validação — CI #1706 e #1707 (2026-12-06)
+
+- CI #1706 concluiu com sucesso: build/publish Windows, suíte completa de regressão, pacote portátil, geração do instalador Inno Setup e upload dos artefatos.
+- CI #1707 passou build, testes completos (incluindo limpeza do spool em áudio silencioso) e pacote portátil; instalador e upload estavam em andamento na última consulta.
+- Checklist: **81% concluído / 19% restante**. Os dois pontos finais de aceite manual continuam reservados para reprodução em PC real, captura física e projeção/Holyrics.
+
+
+## Resultado final CI #1707 (2026-12-06)
+
+CI #1707 concluiu com sucesso todas as etapas: build/publish Windows, testes console, pacote portátil, geração do instalador Inno Setup e upload dos artefatos. A regressão de áudio silencioso confirmou que o spool temporário é removido mesmo quando o fingerprint falha. Checklist permanece em 81% concluído / 19% restante; os pontos restantes de validação exigem PC e equipamentos reais.
+
+
+## Lotes 18–19 — assinatura harmônica transposta e confiança individual por palavra (2026-12-06)
+
+Implementado:
+- Fingerprint local calcula um perfil de energia por classe de altura via FFT janelada, normaliza e canonicaliza rotações de 12 semitons. O resultado `chroma-v1` é salvo em `LibraryVideo.ArrangementHash` e copiado no snapshot do coordenador.
+- Rascunhos WordCue passam a guardar `ArrangementSignature`; o fluxo local consulta perfis da mesma composição com assinatura harmônica correspondente, mas fingerprint exato diferente, e mostra esses perfis como candidatos de possível outra tonalidade.
+- A assinatura harmônica é apenas filtro de candidatos. Ela não substitui o SHA-256 exato, não comprova sequência temporal/andamento e nunca autoriza aplicação automática. A aplicação continua exigindo gravação exata, letra exata e perfil Validated.
+- Testes usam acordes sintéticos transpostos (C maior/G maior) para confirmar assinatura comum, e C menor para confirmar distinção. Outra regressão confirma que uma assinatura harmônica semelhante não ultrapassa a trava de fingerprint exato.
+- `WordCue.Confidence` é mantida em cada palavra. A aprovação de perfil exige confiança global mínima de 90% e nenhuma palavra válida abaixo de 82%; a prévia de confirmação mostra a confiança individual.
+
+Validação:
+- CI #1709 e #1710 passaram build e regressões da confiança individual.
+- CI #1711 passou build, testes, pacote portátil e instalador com assinatura chroma v1.
+- CI #1716 passou build e testes para candidatos de arranjo e revisão da assinatura; geração do pacote portátil estava em andamento.
+- CI #1717 passou build e testes, incluindo a trava de fingerprint exato para candidatos transpostos; empacotamento estava em andamento.
+- CI #1712–#1715 identificaram erros de tipo/contagem em array durante integração; corrigidos usando `Length` e revalidados em #1716/#1717.
+
+Checklist ponderada recalculada: **83% concluído; 17% restante**.
+
+
+## Lote 20 — seleção e aplicação automática somente de correspondências seguras (2026-12-06)
+
+Implementado:
+- `LyricsPreviewService` calcula score de correspondência de título/intérprete, margem para o segundo candidato comparável e quantidade de candidatos.
+- A política `IsSafeAutomaticMatch` só aceita letra sincronizada, intérprete compatível, score mínimo 6, candidato único ou margem mínima 1, ao menos duas frases e texto suficiente.
+- Score/margem/quantidade são persistidos na cache (schema 2; engine version 3) para que um resultado recuperado mantenha as mesmas travas.
+- Ao Vivo aplica e salva automaticamente apenas quando a música atual ainda é o mesmo objeto/sessão e não existe letra/cue manual. Próxima música e Pedidos salvam apenas correspondências seguras. Resultados ambíguos, plain text ou artista divergente não são aplicados automaticamente.
+- Proteção de métricas ausentes/NaN: candidato count precisa ser >0; score e margem precisam ser finitos. Testes específicos foram adicionados.
+
+Correções de CI:
+- #1718/#1719 apontaram métricas não preenchidas no caminho `Pick` e escopo de margem no caminho `PickByNames`. Ambos os caminhos agora calculam score, margem e quantidade.
+- #1720 passou build e testes para os caminhos de correspondência forte, ambígua e texto sem tempos.
+- #1721 está validando também os testes fail-closed para métricas ausentes ou não finitas.
+
+A checklist sobe de 83% para **84%** (rotas automáticas 5/6). Restam 16 pontos, principalmente forced alignment real, matching temporal/andamento de arranjo, integração palavra-a-palavra no Holyrics e aceite físico em Windows.
+
+
+## Lote 21 — auditoria final das rotas e semântica correta da confiança (2026-12-06)
+
+Auditoria de rotas concluída:
+- Ao Vivo: `LoadVideoAsync` chama `QueueAiLyricsPreparation` com prioridade CurrentPlayback.
+- Próxima música: `RefreshNextLyricsPreview` chama o coordenador com NextTrack.
+- Pedidos: `PrecheckRequestLyrics/QueueLyricsCheck` usam o coordenador com Request.
+- Controle remoto/fila: adicionar `req`, `lib` ou `url` chama `QueueLyricsCheckIfNeeded`, que usa o mesmo coordenador.
+- Histórico: `HistoryList_SelectionChanged` chama `LoadVideoAsync`, entrando no mesmo fluxo do Ao Vivo.
+- Biblioteca MP3/WAV: seleção local chama `QueueLocalProfileDiscovery` e `PrepareLocalAudioAsync`.
+As seis rotas estão conectadas; os testes físicos de ponta a ponta permanecem na etapa de aceite manual.
+
+Precisão terminológica adicionada:
+- O valor de `WordCue.Confidence` produzido por `WordCueAligner` mede similaridade textual entre a letra fornecida e os tokens reconhecidos. Não mede confiança acústica do Whisper nem precisão temporal.
+- A propriedade de compatibilidade `Confidence` foi preservada para não quebrar consumidores; o alinhador expõe também `LexicalSimilarity`.
+- Interface e documentação passam a dizer "compatibilidade/similaridade textual" para não induzir interpretação probabilística.
+- O limite de 82% por palavra e 90% médio é um filtro lexical conservador; continua faltando forced alignment acústico real.
+
+Checklist: **85% concluído / 15% restante**.
+
+
+## Lote 22 — assinatura temporal de progressão harmônica (2026-12-06)
+
+O fingerprint local evoluiu de histograma harmônico global para uma sequência temporal de 12 segmentos:
+- Cada janela FFT contribui para o segmento relativo à posição na duração total.
+- Cada segmento guarda energia das 12 classes de altura.
+- A sequência é normalizada e canonicalizada por uma única rotação global de semitons, preservando a ordem relativa dos acordes.
+- O prefixo mudou para `chroma-temporal-v2:`; assinaturas `chroma-v1` são invalidadas e recalculadas.
+- A assinatura segue sendo candidata, não identidade exata. Não substitui SHA-256 e nunca permite aplicar perfil automaticamente.
+- Testes sintéticos confirmam C→F e G→C como progressões transpostas equivalentes, distinguem F→C (ordem invertida) e aceitam mudança uniforme da duração por acorde (6s para 7s). Mudanças locais de andamento, cortes/repetições de seção e identidade completa do arranjo continuam pendentes.
+
+CI #1723 passou build e testes de sequência temporal/transposição; CI #1724 passou build, testes incluindo mudança uniforme de duração e pacote portátil; instalador estava em execução na última consulta.
+
+Checklist ponderada: **86% concluído; 14% restante**.
+
+
+## Lote 23 — integridade temporal fail-closed para WordCue (2026-12-06)
+
+Implementado `WordCueTimelineValidator`:
+- Rejeita palavras sem intervalo positivo (StartSeconds deve ser estritamente menor que EndSeconds).
+- Rejeita sequências fora de ordem e sobreposição superior a 80 ms.
+- Permite pequena sobreposição de até 80 ms para tolerar bordas de token do ASR.
+- `SyncProfileStore.CanValidateDraft` e `ValidatedSyncProfileApplicator` aplicam a mesma validação antes de marcar/aplicar perfil.
+- Entradas inválidas não são silenciosamente descartadas: o store preserva as palavras para que a validação falhe fechada.
+
+Testes cobrem zero duração, fim anterior ao início, intervalo positivo, pequena sobreposição permitida, sobreposição excessiva rejeitada e perfil com palavra inválida não descartada.
+
+CI #1727 passou build, suíte completa, pacote portátil e instalador. CI #1728 passou build e suíte completa; empacotamento estava em andamento.
+
+Checklist: **87% concluído / 13% restante**.
+
+
+## Lote 24 — retenção limitada do feed de status e diagnóstico CI (2026-12-06)
+
+- Diagnóstico dos runs #1735–#1738: Restore e Windows publish/build passaram; todos falharam na etapa `Test cue timeline`, impedindo criação dos ZIP/installer.
+- #1735 falhou em regressão de conversão WordCue→LyricCue; o teste expõe que as frases retornadas não correspondem à segmentação esperada.
+- #1736 e #1737 falharam por declaração local duplicada `boundedStatusFeed` no Programa de testes (CS0128); a falha ocorreu durante compilação do projeto de teste, depois do publish da aplicação.
+- #1738 compilou e falhou na asserção de retenção do status feed. A lista de testes já esperava limite de 200 itens, enquanto o feed mantinha 250; alinhado `MaxRetainedStatuses` a 200 e removida constante antiga não utilizada.
+- Commit corretivo: `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`.
+- Próximo passo obrigatório: Windows CI deve confirmar a regressão de 200 itens e executar toda a suíte. Não declarar sucesso até o workflow terminar.
+- Percentual ponderado permanece **87/100**. Correção de teste/limite não acrescenta capacidade funcional; os 13 pontos restantes continuam dependentes de forced alignment musical verdadeiro, identidade completa de arranjo, aplicação segura para fontes externas/YouTube, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
+
+
+## Prioridade de idioma — decisão de produto registrada (2026-12-06)
+
+Português brasileiro (`pt-BR`) é o idioma prioritário para descoberta e seleção de letras no AI Lyrics Sync Engine. Ranking deve favorecer versões brasileiras que correspondam à gravação e tenham sincronismo confiável. Preservar texto original; não traduzir automaticamente; rotular idioma/versão; permitir seleção manual e não reduzir precisão temporal ou identidade de gravação apenas para satisfazer a preferência linguística.
+
+Roadmap futuro registrado em `AI_LYRICS_SYNC_ENGINE_HANDOFF.md`: independência do Holyrics/Rolyrics; catálogo bíblico modular com validação de licenças; Utilitários (imagens, vídeos, slides e sorteios); Temas independentes para letras/Bíblia/sorteio com fundos estáticos e animados; importação/exportação celular-PC; acervo próprio de letras e pesquisa prévia de bibliotecas/repositórios open source. Nada disso é declarado implementado nesta frente atual.
+
+Após correção do limite de retenção: build #1738 ainda falhou na asserção; correção publicada em `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`. Aguardar CI antes de marcar a regressão como resolvida.
+
+
+## CI #1739 — resultado parcial verificado (2026-12-06)
+
+Run `47684066288` / commit corretivo `ea30d0608ccb7b3c1d3d9a446bbf9bc854e1fffe`: Restore, Windows Build, Test cue timeline e Package portable ZIP passaram. Upload Windows build e upload ZIP também concluíram. Inno Setup instalou; Build Windows installer continuava em execução no último polling. Não há confirmação de conclusão/artefato do instalador neste registro. Checklist segue **87%**.
+
+
+## Resultado final — Windows CI #1739 (2026-12-06)
+
+- Run ID: `47684066288`; estado final: **completed / success**.
+- Windows restore e publish/build: passaram.
+- `Test cue timeline`: passou integralmente, incluindo retenção de 200 estados e demais regressões da timeline.
+- Pacote portátil ZIP: gerado e enviado.
+- Executável Windows: upload concluído.
+- Inno Setup: instalação, compilação do instalador e upload concluídos.
+- Percentual ponderado permanece **87/100**, pois este lote corrigiu regressão e recuperou a validação/empacotamento; não implementou novo item de capacidade da checklist.
+- Próxima etapa: avançar nos pontos funcionais restantes com os testes protegendo o estado estável. O aceite físico do PC/projeção ainda requer validação do usuário.
+
+
+## Lote 25 — avaliação técnica para forced alignment musical (2026-12-06)
+
+Pesquisa de referências open source para os pontos restantes do alinhamento:
+- WhisperX (`m-bain/whisperX`, BSD-2-Clause conforme documentação/repositório): alinhamento fonético por dynamic programming e timestamps de palavras. Bom candidato de backend opcional; requer runtime Python/PyTorch/modelos, tem custo de instalação/armazenamento e precisa ser medido em CPU Windows antes de adoção. Não resolve sozinho as repetições/estrutura de canto; exige segmentação e validação.
+- ELYSY (`gabrielxcom/elysy`, MIT): aplicação de referência que combina separação vocal Demucs, WhisperX, correspondência da letra e refinamento manual/tap. O repositório declara suporte a português, mas a atividade e maturidade aparentes são pequenas (5 commits e 11 stars no resultado consultado); usar como estudo de fluxo e não como dependência central sem auditoria e teste.
+- Ax-Easy Lyricist Sync Desktop: fluxo relevante para canto: Demucs → detecção/reconhecimento de linhas → alinhamento MMS_FA → verificação por atividade vocal e timestamps Whisper. Precisa auditar licença, modelos, suporte a pt-BR e compatibilidade de empacotamento antes de reutilizar.
+- Lyrics-to-Audio-Alignment (Rupak Vignesh): pesquisa de alinhamento de voz cantada monofônica por segmentação estrutural + HMM, mas depende de ferramentas/modelos antigos; referência acadêmica, não integração direta.
+- Xingyu Lyrics Aligner: referência local-first para alinhamento de letra confiável com WhisperX CTC e worker CPU, mas a descrição é orientada a CJK; não assumir qualidade pt-BR.
+
+Decisão provisória: não substituir o WordCueAligner nem afirmar forced alignment real com base nesses projetos. Próxima implementação deve criar um backend opcional e isolado, contrato JSON versionado, execução cancelável e timeout, gestão de modelo sob consentimento, limite de memória/CPU, fallback ao fluxo atual NeedsReview e validação temporal fail-closed. Prototipar com amostras pt-BR autorizadas e instrumental/vocal antes de conceder pontos. Nenhum modelo grande deve ser obrigatório no instalador base.
+
+Fontes consultadas: https://github.com/m-bain/whisperX ; https://github.com/gabrielxcom/elysy ; https://github.com/Ax-Easy/Ax-Easy-Lyricist-Sync-Desktop ; https://github.com/rupakvignesh/Lyrics-to-Audio-Alignment ; https://github.com/wangjiqing/xingyu-lyrics-aligner .
+
+Progresso permanece **87/100**: esta etapa é pesquisa/arquitetura, não capacidade entregue ou CI validada.
+
+
+## Lote 27 — fingerprint temporal fino com DTW (2026-12-06)
+
+Implementado e integrado:
+- LibraryVideo.ArrangementFeatures e MusicFingerprint.ArrangementFeatures persistem a sequência cromática fina de 48 segmentos, mantendo ArrangementHash v2 para compatibilidade.
+- Extração continua em streaming e memória constante por duração; cada janela FFT alimenta a assinatura coarse existente e o vetor fino.
+- CompareArrangementFeatures aplica DTW com banda limitada e rotação global de pitch class. O score é apenas uma sugestão de semelhança; não é confiança acústica nem prova de identidade.
+- AiPreparationCoordinator consulta perfis da mesma composição e mostra candidatos com score >= 0.75, desde que o SHA-256 exato seja diferente. Perfis legados ainda são considerados quando a assinatura antiga coincide exatamente.
+- WordCue drafts passam a guardar ArrangementFeatures; snapshots do coordenador copiam a nova propriedade.
+
+Testes Windows no run #1785 (47686193761) e workflow completo passaram: Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads terminaram com success. Os testes incluem transposição global, mudança local de andamento, remoção de uma seção intermediária e rejeição de progressão invertida. O run #1786 também passou Restore, Build e Test cue timeline, incluindo a regressão de cópia de ArrangementFeatures no snapshot do coordenador; empacotamento/instalador ainda estava em execução na última consulta.
+
+Commits principais: e756ec19630501a31754419a76687603334dc28d, 3f4ac4d3478f991375f46082b333c5c741d4ca27, c45f665ced69dde7470f361854eb14fd308ecfa5, f3220fb2a6dc4b42f6f35431027830eff9662643, 3557547700635e6af7d5244406b19be995883446, ae38a0bdbc1babd5f408f32345970ce80ee5af95, 275e9b538c00332c81740df86ddbb80a1ddd1173, 0c1a59618caf5320478067b073526a34e925cc29.
+
+Checklist ponderada atualizada para **88/100**. Os 12 pontos restantes continuam principalmente em forced alignment musical real, identidade segura de gravações YouTube/alternativas, projeção palavra-a-palavra no Holyrics e aceite físico no Windows.
+
+
+
+## Lote 28 — protótipo opcional de forced alignment WhisperX (2026-12-06)
+
+Foi criado um backend opcional e isolado para alinhamento forçado em áudio local:
+- Cliente C# executa Python como processo filho, usa protocolo JSON v1, timeout configurável, prioridade baixa, limite de threads e encerramento da árvore de processos em cancelamento/timeout.
+- Worker Python WhisperX usa CPU e define HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE; não baixa modelo nem acessa rede durante execução.
+- Configuração explícita em %APPDATA%/Lyravoxen/whisperx-alignment.json; Python e pesos são instalados separadamente e não entram no instalador base.
+- Integração no fluxo de StopAutoRecognition somente quando existe arquivo local e letra de referência; resultados continuam NeedsReview e nunca são aplicados automaticamente.
+- WordCue mantém AlignmentScore acústico separado de Confidence/cobertura lexical.
+- Parser rejeita protocolo desconhecido, quantidade de palavras fora dos limites, tempos inválidos, sobreposição acima de 80 ms e timeline inválida.
+- Guia de configuração criado em docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md.
+
+Falha encontrada: CI #1794–#1800 acusou CS0246 para InvalidDataException por falta de using System.IO no cliente. Correção aplicada no commit 8dd2e0c2f539cffdfae1013edb36ac7eeaf5b409. O run #1809 (47686919441) concluiu com success, incluindo Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads; validou também o cancelamento do worker ao fechar o app ou abandonar a tarefa. O run #1806 passou Build e Test cue timeline, mas o #1809 é a validação completa mais recente desse protótipo.
+
+Após o run #1809 (47686919441) concluir success em Restore, Build, Test cue timeline, ZIP, instalador e uploads, a infraestrutura WhisperX recebeu +2 pontos: 1 para worker/protocolo offline com timeout/cancelamento; 1 para integração no fluxo local, validação fail-closed, score acústico separado e status NeedsReview. A categoria Sung-word alignment passa a 13/19. Ainda não houve execução com modelo instalado e gravação real de canto pt-BR; os 6 pontos restantes dependem de validação acústica/musical real.
+
+
+## Lote 29 — identidade exata de origem YouTube (2026-12-06)
+
+Foi criado um caminho separado de identidade para perfis de sincronização quando o vídeo YouTube não possui arquivo local:
+- SyncProfile grava SourceVideoId e SourceDurationSeconds.
+- Aprovação exige o mesmo ID YouTube, duração dentro de 0,5 segundo, composition key exata, lyrics revision exata, confiança lexical média >=90%, cada palavra >=82%, timeline válida e confirmação explícita do operador.
+- O caminho YouTube só aceita perfis sem ArrangementFingerprint local; o caminho SHA-256 local continua sendo autoridade para arquivos locais.
+- Reutilização automática só ocorre para o mesmo ID, mesma duração e mesma revisão da letra; não usa título, artista, semelhança de arranjo ou outro ID.
+- O ID é identificador estável de origem, não hash criptográfico do áudio; alteração do conteúdo sob o mesmo ID e mesma duração não é detectada.
+
+Testes cobrem ID diferente, duração diferente, revisão diferente, lookup exato e bloqueio de aplicação em outro ID. CI #1821 (47687330074) passou Restore, Build e Test cue timeline; ZIP/installer ainda estava em execução na última consulta. Runs #1816 e #1818 também passaram Build/Test para a integração.
+
+O pacote Safe Validated profile application passa a 9/9. Total ponderado: **89/100**, restam **11 pontos**.
+
+
+## Lote 30 — projeção palavra-a-palavra no Holyrics (2026-12-06)
+
+Implementado:
+- HolyricsWordSlideBuilder gera um slide Quick Presentation por palavra, mantendo a frase e destacando a palavra ativa em ciano/negrito com StyledText.
+- HolyricsClient envia a sequência de slides e usa ActionGoToIndex para navegar.
+- MainWindow atualiza o índice com os timestamps do player YouTube e do áudio local, sem substituir a projeção de frase enquanto a sequência estiver ativa.
+- A permissão ActionGoToIndex é opcional; Holyrics API Server Local v2.23+ é necessário para o formato de slides. Ausência de permissão, versão incompatível ou falha de navegação faz fallback para projeção por frase.
+- A sequência só é montada a partir de WordCue já Validated; não cria timestamps. Playback end fecha a Quick Presentation; projeção manual pode sobrescrever a sequência.
+
+Testes cobrem slide por palavra, mapeamento de índices, StyledText, escape de texto e rejeição de cues fora de ordem. CI #1846 (47688160561) concluiu completed/success com Restore, Build, Test cue timeline, ZIP portátil, instalador e uploads. CI #1838 e #1835 também concluíram success.
+
+A categoria Playback clock, seek/pause, projection and Holyrics integration passa a 4/4. Total ponderado: **90/100**. Restam 10 pontos: 8 para alinhamento forçado musical com modelo e gravação pt-BR real; 2 para testes físicos no PC/Holyrics/projeção.
+
+
+## Atualização de ponderação — infraestrutura WhisperX validada por CI
+
+Com o run #1809 completo e verde, a checklist credita 2 pontos de infraestrutura: worker/protocolo local offline com timeout/cancelamento e integração/fallback/validação fail-closed. A categoria Sung-word alignment passa de 11/19 para 13/19. A precisão musical real permanece sem crédito até execução com modelo e gravação de canto pt-BR. Total ponderado: **92/100**; restam **8 pontos** (6 alinhamento musical real + 2 aceite físico).
+
+
+Comando de retomada pronto para a próxima conversa: arquivo raiz `COMANDO_RETOMADA_LYRAVOXEN_IA.md`. Ele preserva branch, regras, documentos obrigatórios, estado 92/100, CI #1846 e as próximas validações pendentes.
+
+
+## Lote 31 — protocolo reproduzível para validação musical (2026-12-06)
+
+- Preparado `docs/WHISPERX_MUSICAL_VALIDATION_PROTOCOL.md` com protocolo de pelo menos três gravações autorizadas, anotação manual independente, classificação de refrões por ocorrência, camadas de backing vocals, ad-libs, pausas instrumentais, pronúncia e andamento.
+- Preparado `tools/whisperx-aligner/evaluate_alignment.py` para comparar referência e resultado por sequência, calcular cobertura, omissões, extras, erro de início/fim/ponto médio, mediana e P95, tolerância descritiva e métricas de recurso informadas pelo operador.
+- Preparado `tests/fixtures/whisperx-evaluation/README.md` com esquema de entrada e orientação para não versionar áudio, letra protegida ou dados pessoais.
+- Teste local sintético da lógica de pareamento: PASS (2 correspondências, 1 omissão, 0 extras; mediana de erro de ponto médio 70 ms). É teste de cálculo sintético, não validação acústica/musical.
+- Observação: o avaliador por LCS sequencial não desambigua ocorrências idênticas de refrão; o protocolo exige section_id/occurrence_id em registro auxiliar e revisão manual. Resultado sem evidência recebe NÃO TESTADO.
+- Nenhuma gravação real ou modelo foi executado nesta sessão. Não há CPU/RAM/duração ou erro musical real medidos. A pontuação continua 92/100; os 6 pontos de avaliação musical e 2 pontos de aceite físico permanecem pendentes.
+
+
+## Lote 32 — endurecimento do avaliador (2026-12-06)
+
+- `evaluate_alignment.py` agora valida itens de palavra como objetos, timestamps numéricos, `resources` como objeto e tolerância finita/não negativa.
+- Nenhuma mudança na checklist ponderada; o lote é qualidade da ferramenta e não acrescenta pontos funcionais.
+- O smoke test de cálculo permanece sintético. A execução real do script e CI após este commit ainda precisam de confirmação.
+
+
+## Lote 33 — avaliação executável integrada à suíte de CI (2026-12-06)
+
+- A suíte `Lyravoxen.TimelineTests` copia `tools/whisperx-aligner/evaluate_alignment.py` para sua pasta de saída e executa o CLI com fixture sintética.
+- O teste verifica as contagens (2 pareadas, 1 omitida, 0 extras), mediana sintética 70 ms e rejeição das tolerâncias inválidas -1, NaN e Infinity.
+- A fixture é artificial; valida o avaliador e sua integração, não qualidade do modelo, não precisão musical.
+- Run Windows #1880, Run ID `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`: no último acompanhamento estava in_progress, aguardando setup/restore/build/testes/empacotamento. Confirmar resultado terminal antes de declarar CI verde.
+- O push documental posterior avançou HEAD para `024a3cf420fe2c6bb11cf5b77a3a0b50f15ba67d`; esse commit não tem run associado no instante do registro. Se #1880 passar, ele valida a árvore de código-testes; docs posteriores não alteram binários.
+- Checklist permanece 92/100: 6 pontos dependem de áudio autorizado real, referência independente e medição; 2 pontos dependem do teste físico do usuário.
+
+
+## Correção CI #1880 e lote 33 — 2026-12-06
+
+- CI #1880 (Run `47689793580`, commit `c94da7310136efde64d1d2127f90d1db2eb2b3b7`) compilou o app Windows com sucesso, mas falhou em `Test cue timeline`: os novos testes CLI usavam `ProcessStartInfo`/ `Process` sem `using System.Diagnostics;`.
+- Corrigido o import em `tests/Lyravoxen.TimelineTests/Program.cs`.
+- Corrigido `tools/whisperx-aligner/evaluate_alignment.py` para checar tipo de item antes de acessá-lo e exigir raiz JSON objeto; evita AttributeError com fixture malformada.
+- Acrescentados casos CI para raiz array, item null e timestamp textual não numérico; devem retornar exit code 2.
+- Execução local independente do script Python com fixture sintética e três tolerâncias inválidas + três payloads malformados: PASS. Fixture artificial: 2 pareamentos, 1 omissão, 0 extras, mediana do erro de ponto médio 70 ms, P95 74,5 ms. Esses valores são sintéticos e não medem WhisperX nem canto.
+- Aguardar o novo CI para confirmar build/testes Windows. Checklist funcional permanece 92/100; sem áudio autorizado/ref manual, os 6 pontos musicais continuam pendentes; sem máquina/Holyrics físico, 2 pontos finais pendentes.
+
+
+## CI #1889 — integração do avaliador concluída em teste Windows (2026-12-06)
+
+- Run `47689995404`, commit testado `a89fbc9c76cb834e396da8f424d08f8bf42c2bb9`.
+- Restore, Build do aplicativo, Test cue timeline (inclui CLI de avaliação com fixture sintética e rejeição de payloads/tolerâncias inválidos), ZIP portátil, upload do build e ZIP, Inno Setup, Build Windows installer e upload do instalador foram observados concluídos com success.
+- Corrigida a falha do run #1880: import `System.Diagnostics` ausente nos testes. O avaliador também rejeita JSON malformado antes de acessar campos.
+- Este CI valida compilação/testes/empacotamento e a ferramenta de análise com entradas sintéticas. Não executa WhisperX nem mede áudio cantado.
+- A checklist permanece em **92/100**; os 6 pontos musicais dependem de gravações autorizadas e referência independente; os 2 pontos finais dependem de aceite físico Windows/Holyrics/projeção.
+
+
+## Correção CI #1891 e verificação pendente #1905 (2026-12-06)
+
+- CI #1891 / Run `47690075697` falhou em `Test cue timeline` porque o bloco para JSON malformado referenciava variável fora de escopo `evaluatorScript` em vez de `pythonScript`.
+- Corrigido em `90a927826a9df790265a814a376bd3c95395657b`. Casos continuam verificando item nulo, raiz array e tempo textual não numérico com exit code 2.
+- CI #1905 / Run `47690228901` foi iniciado para o commit corrigido; no momento do registro estava em checkout. Não afirmar sucesso até terminar Restore, Build, Test cue timeline, ZIP e instalador.
+- CI #1889 / Run `47689995404` é evidência verde completa para o commit anterior `a89fbc9...`, com todos os passos inclusive installer upload e três artifacts disponíveis.
+- Peso permanece 92/100. Não houve áudio real de canto pt-BR nem aceite físico nesta sessão.
+
+## Verificação local do avaliador e preparação de modelo pt (2026-12-06)
+
+- `tools/whisperx-aligner/evaluate_alignment.py` foi executado localmente com fixture sintética: PASS; 2 pareadas, 1 omitida, 0 extras, mediana 70 ms e P95 74,5 ms. Esses valores são artificiais e não medem música nem WhisperX.
+- Foram rejeitadas seis entradas inválidas com exit code 2: tolerâncias -1/NaN/Infinity, raiz JSON array, elemento null e timestamp não numérico.
+- O guia `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` detalha Python 3.11, PyTorch CPU, WhisperX, FFmpeg, cache explícito do modelo `pt` e execução offline. O hook WhisperX é para áudio local; streams YouTube sem arquivo local continuam no caminho ASR/marcação.
+- CI #1905 / Run `47690228901` passou Build e estava em Test cue timeline na última consulta; confirmar resultado terminal.
+- A checklist continua em 92/100: 6 pontos musicais dependem de gravações autorizadas e referência manual independente; 2 pontos dependem de aceite físico.
+
+## HEAD corrigido e CI #1919 (2026-12-06)
+
+- O log #1905 referia-se a commit `90a9278...` anterior ao import de Diagnostics; foi verificado que a árvore posterior continha código com ordem de commits incorreta.
+- Corrigido diretamente no HEAD atual `5385db378c033bd4ca79472ead1b321d9576ed20`: `using System.Diagnostics;` no topo e uso de `pythonScript` em todos os casos malformados.
+- CI #1919 / Run `47690435999` foi iniciado especificamente no SHA `5385db3...`; confirmar estado final e logs dessa execução.
+- CI #1889 / Run `47689995404` permanece concluído com sucesso e artefatos; valida o código/teste anterior à extensão dos casos malformados.
+- Percentual ponderado permanece 92/100. Testes sintéticos não contam como validação musical e não concedem pontos.
+
+
+## Run Windows #1919 — validação do HEAD de código corrigido (2026-12-06)
+
+- Run ID: `47690435999`
+- SHA de código testado: `5385db378c033bd4ca79472ead1b321d9576ed20`
+- Build Windows: success.
+- Test cue timeline: success, incluindo execução do avaliador Python com fixture sintética e validação de tolerâncias inválidas e estruturas JSON malformadas.
+- ZIP portátil: success.
+- Upload Windows x64: success; artifact ID `16005410631`.
+- Upload ZIP portátil: success; artifact ID `16004816769`.
+- Inno Setup: success; build do instalador estava em execução na última consulta. Confirmar upload/resultado final para declarar o workflow inteiro success.
+- O CI #1919 valida a árvore de código-testes, não executa WhisperX nem avalia canto. Checklist permanece 92/100.
+
+## CI #1919 — concluído com sucesso e artefatos completos (2026-12-06)
+
+- Run ID `47690435999`, run #1919, SHA de código `5385db378c033bd4ca79472ead1b321d9576ed20`.
+- Todas as etapas concluídas com success: Restore, Build, Test cue timeline, ZIP portátil, upload Windows x64, upload ZIP, instalação Inno Setup, Build Windows installer e upload do instalador.
+- Artefato app x64: ID `16005410631`, 75,76 MB, SHA256 `5c37fb9e2e7b07f3adfdeb73a3e6e969b7b6274412d761d818c9eb6d0989b174`.
+- Artefato ZIP portátil: ID `16004816769`, 75,80 MB, SHA256 `75b7f6ca7e70cfb739b75ae16c369ca5af351805f8b3bdcf59710d3671c8b9f5`.
+- Artefato instalador: ID `16004882335`, 53,28 MB, SHA256 `30f0d82de48987e7164547a41428797a5e6287d9e3e7f13fb62a94e17d0cc5b5`.
+- Esse CI valida a árvore de código/testes e pacote Windows. O teste do avaliador usa dados sintéticos e não executa WhisperX nem mede alinhamento acústico real.
+- Checklist ponderada permanece 92/100. Próximos 6 pontos precisam de pelo menos três gravações autorizadas pt-BR com anotação independente; 2 pontos finais dependem de teste físico Windows/Holyrics/projeção.
+
+
+## Lote 35 — correção do registro CI #1919 (2026-12-06)
+
+Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033bd4ca79472ead1b321d9576ed20`: `completed / success`. Todas as etapas passaram, inclusive installer build/upload. IDs: app x64 `16005410631`; ZIP portátil `16004816769`; instalador `16004882335`. Corrige a nota intermediária que dizia para ainda confirmar o installer. O CI testa build e fixtures sintéticas, não execução WhisperX real nem áudio cantado.
+
+## Lotes 36–40 — expansão da validação e preparação WhisperX (2026-12-06)
+
+- Avaliador `tools/whisperx-aligner/evaluate_alignment.py` ampliado para parear por `section_id + occurrence_id + layer`, isolando refrões repetidos e camadas vocais; grupos que só aparecem na previsão também são reportados como extras.
+- Métricas separadas para erro absoluto de início, fim e ponto médio, com mediana e P95; validação de recursos CPU/RAM/duração e identidades.
+- Adicionado `tools/whisperx-aligner/verify_model.py` para preparar/carregar alinhador `pt` em CPU e verificar modo offline.
+- Adicionado `tools/whisperx-aligner/prepare_whisperx_pt.ps1` com instalação opt-in de venv, PyTorch CPU e WhisperX, preparação explícita do modelo e verificação offline. O script não habilita o backend do app.
+- README de fixtures e protocolo atualizados com IDs de seção/ocorrência/camada.
+- Testes C# adicionados para refrão repetido e separação lead/backing, além de verificar cópia/CLI do helper de modelo.
+- CI #1950–#1957 falharam em commits intermediários por assertion antiga que esperava o campo `median_absolute_midpoint_error_ms`; schema novo usa `metrics.midpoint.median_absolute_error_ms`. Corrigido no commit `c775c675306ec2b6608397dc27c2e7b5a62f7ccc`.
+- CI #1961 / Run `47691882283` está validando o commit com assertion atualizada. Consultar resultado terminal antes de declarar camada verde.
+- Nenhum áudio real foi processado; não houve mudança de pontuação ponderada. Checklist permanece 92/100 até evidência com três gravações autorizadas e aceite físico.
+
+
+## Lotes 41–43 — telemetria de execução e contrato C# (2026-12-06)
+
+- Worker WhisperX agora mede duração de parede e calcula CPU média do processo e RSS RAM após alinhamento via `psutil`; se indisponível, CPU/RAM ficam null. RAM não é pico.
+- Script de setup instala `psutil` junto com WhisperX.
+- Contrato C# adiciona `WhisperXAlignmentResources` e preserva CPU/RAM/elapsed em `WhisperXAlignmentResult.Resources`; parser rejeita estrutura errada, números negativos ou não finitos.
+- Testes C# cobrem valores de telemetria e rejeição de CPU negativa.
+- O CI ainda está executando as revisões mais recentes; acompanhar run #1973 / `47692071078` e #1969 / `47691986429` (o segundo cobre o avaliador occurrence-aware, sem telemetria).
+- Não foram processadas gravações reais; 92/100 permanece inalterado.
+
+## Lotes 44–45 — telemetria ligada ao perfil persistente (2026-12-06)
+
+- Confirmada a chamada real do WhisperX em `MainWindow.xaml.cs`; o resultado estava sendo usado para palavras, mas os recursos retornados não eram persistidos.
+- Adicionados campos opcionais `AlignmentCpuPercent`, `AlignmentRamMb`, `AlignmentElapsedSeconds` ao `SyncProfile`, sem invalidar perfis antigos (campos opcionais/aditivos).
+- MainWindow transfere os recursos do resultado WhisperX para o perfil `NeedsReview` e escreve resumo no log local.
+- Teste de persistência salva e recarrega perfil com CPU/RSS/duração e compara valores.
+- CI #1988 / Run `47692337700` valida esse teste; aguardar conclusão. Outros runs anteriores validaram camadas parciais: #1969 passou avaliador occurrence-aware; #1973/#1974 passaram Build/Test com telemetria C# antes do teste final de persistência.
+- Sem gravações reais, a checklist permanece 92/100.
+
+## CI #1988 — validação completa da telemetria persistente (2026-12-06)
+
+- Run `47692337700`, SHA testado `b4a9c0b76541ea69c5b9ed107c5a52d8cc561c4b`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP e installer upload.
+- Testes passaram para parser de recursos, persistência round-trip de CPU/RSS/duração em SyncProfile, e toda a suíte de regressão.
+- Artefatos: app x64 ID `16004858215` (75.761.780 bytes, SHA256 `5c44b0eba3fa54d620674e186fa24db7bdbc7b6b816c6460b79a6e898d13333e`); ZIP ID `16004703680` (75.796.841 bytes, SHA256 `bb4f36ce9a1cfa4b0d6e9cb68f85056ea9e64ff730f0a66c8b1d47c3958792e5`); instalador ID `16005222717` (53.287.705 bytes, SHA256 `609ae72b2999d427e2ff409f709a95f8bd143abe232171a399c101b9b9ea8402`).
+- O run #1988 valida o commit de telemetria persistente; alterações subsequentes de docs e conversor CSV continuam a exigir CI próprio.
+- Sem gravações musicais reais; checklist permanece 92/100.
+
+## CI #2000 — regressão de recursos e build Windows completo
+
+- Run `47692490019`, SHA `b5f7ddf9dfabc07473658b50370b2707057718e4`: completed/success, incluindo build, Test cue timeline, ZIP e instalador.
+- Testes incluem rejeição de métricas de recursos inválidas no avaliador (RAM negativa), além de persistência de recursos no perfil.
+- Artefatos: app x64 ID `16005364522`, ZIP ID `16005617799`, installer ID `16005961159`. Hashes SHA256: app `94d86e1f6ce1c7c52293809d720345ad2ed834ea4dc1286f1c69178b656a75e7`; ZIP `79296e8886b30c593d38028e9a8ee621d0ab26bbc1d8f679654ae36b178b0672`; installer `f0fc2fb7b7daca56e9542ac7826c6cfcb29887b9b7bdb54bdf645ef65293e60d`.
+- CI #2004 / Run `47692604985`, SHA `1a1d6cfd66d1090a27eef53f493ce8caecc1a415`: Build e Test cue timeline passaram, incluindo conversão CSV -> JSON -> avaliador com refrão repetido e camada backing. ZIP e uploads passaram; Inno Setup estava em execução na última leitura.
+- CI #2012 / Run `47692711113` valida ajuste do script PowerShell que limpa flags offline herdadas somente durante preparação explícita do modelo pt; aguardar resultado.
+- Nenhum áudio real processado. Checklist permanece 92/100.
+
+## Lotes 46–50 — preparação reproduzível e execução em lote (2026-12-06)
+
+- Modelo de alinhamento pt fixado explicitamente em worker e verificador: `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`; não depende mais apenas do mapeamento padrão do WhisperX.
+- `verify_model.py` agora grava manifesto de ambiente com data UTC, Python, PyTorch, WhisperX, modelo, caminho e idioma; opção `--hash-model-files` calcula SHA-256 consolidado da pasta, quantidade de arquivos e bytes.
+- PowerShell `prepare_whisperx_pt.ps1` grava o manifesto durante `-OfflineVerify` e aceita `-HashModelFiles`; `-PreparePortugueseModel` remove temporariamente flags offline herdadas para permitir o download explícito e restaura as flags ao terminar.
+- Novo `run_validation_batch.py`: exige pelo menos três gravações autorizadas, roda cada faixa de 1 a 5 vezes, usa worker offline, salva resposta bruta/CSV e summary; registra SHA-256 de áudio e letra, duração, recursos e detecta alteração de arquivos entre repetições.
+- CSV de previsão fica com layer=lead inicial; anotador humano deve preencher section_id/occurrence_id e separar backing/ad-libs. Nenhuma classificação automática é inferida.
+- Testes C# usam worker Python simulado para executar o batch runner com três casos e duas repetições, sem alegar validação acústica.
+- CI #2030 / Run `47693066041` completed/success: build, Test cue timeline (inclui batch runner com worker fake), ZIP e installer upload.
+- CI #2037 / Run `47693291416`: Build/Test cue timeline passaram com regra de três gravações; instalador/upload estava em andamento na última consulta.
+- CI #2038 / `47693326691`, #2039 / `47693331343` e #2041 / `47693349412`: Build/Test cue timeline passaram com modelo pt fixado; empacotamento/installer em andamento.
+- CI #2050 / `47693476928` valida a última atualização de CLI do manifesto do modelo; confirmar conclusão.
+- O avaliador sintético, o worker fake e o CI não substituem gravações autorizadas. Pontuação ponderada permanece 92/100.
+
+## Lote 51 — identidade do modelo preservada por perfil (2026-12-06)
+
+- Worker inclui `alignment_model` no protocolo com o ID exato `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`.
+- Cliente C# lê o ID e rejeita um modelo não aprovado; respostas antigas sem o campo continuam compatíveis com string vazia, mas não são consideradas evidência de modelo fixado.
+- `SyncProfile.AlignmentModel` persiste o identificador exato junto de CPU/RSS/duração e palavras; MainWindow preenche ao salvar NeedsReview e registra no log.
+- Testes verificam parse do ID, rejeição de modelo inesperado e persistência round-trip no perfil.
+- CI #2069 / Run `47693779897` foi iniciado para o commit de validação do modelo; aguardar Build/Test cue timeline e installer.
+- Sem execução de áudio cantado real; checklist continua 92/100.
+
+## Lote 52 — vínculo entre batch e manifesto offline (2026-12-06)
+
+- `run_validation_batch.py` agora exige manifesto de ambiente gerado por `verify_model.py -offline`; valida `status=verified_offline`, `offline=true`, idioma pt, CPU, ID exato do modelo e correspondência do caminho do modelo com o diretório efetivamente usado.
+- Summary inclui o manifesto do ambiente; lote não inicia se o cache usado não for o mesmo cache que foi verificado offline.
+- O teste com worker simulado foi atualizado para criar manifesto e diretório de modelo de fixture. CI #2080 / Run `47693946232` passou Build e Test cue timeline; #2083 / `47694000932` está validando a versão com vínculo de diretório e ainda está em Build.
+- O perfil NeedsReview agora também persiste `AlignmentModel`; o cliente rejeita IDs não aprovados e o teste cobre parse/persistência e rejeição.
+- Sem áudio real; pontuação continua 92/100.
+
+## Correção de fixtures do gate de manifesto — CI #2080–#2084
+
+- #2080 / `47693946232` falhou porque o fake runner não passava `--environment-manifest`, que passou a ser obrigatório.
+- #2083 / `47694000932` falhou porque o manifesto sintético não incluía `device=cpu` nem `model_directory`, campos agora exigidos para garantir que o diretório realmente usado seja o mesmo verificado offline.
+- Atualizados o fixture C# e o manifesto sintético com o caminho real do diretório temporário e CPU. Não foi falha do worker nem do motor; foram testes de contrato que revelaram fixtures desatualizadas.
+- #2084 / `47694024147`: Build e Test cue timeline passaram; ZIP e uploads app/ZIP concluídos; instalador estava em compilação na última consulta.
+- O runner agora valida status verified_offline, offline=true, idioma pt, device cpu, ID do modelo e caminho exato do cache.
+- Sem áudio cantado real; 92/100 permanece.
+
+## CI #2084 — SUCCESS completo com gate de manifesto offline
+
+- Run `47694024147`, SHA testado `864de56c3bb6ac0035b800aa163a7f93612d3cdc`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP, app upload, Inno Setup, installer build e installer upload.
+- A suíte passou com manifesto fake contendo `verified_offline`, `offline=true`, idioma pt, device cpu, modelo fixado e caminho do model directory correspondente.
+- Artefatos: app x64 ID `16005853467` (75.762.200 bytes, SHA256 `40f0f4e95a8ab7d964a0fe5997f69808776ffdb488490926deaa5293f98473ee`); ZIP portátil ID `16005874832` (75.797.372 bytes, SHA256 `d3b5257f14402a0dbd458e1319fa25a831910373460acd571e9720fb276da051`); instalador ID `16006615593` (53.286.682 bytes, SHA256 `53a019d146eb96688714e913799b78bd1a3e7346f38dad436de1f7d6cc117608`).
+- Este CI valida software, runner e fixtures. Não baixa modelo real nem executa canto pt-BR. Checklist permanece 92/100.
+
+## Lotes 53–54 — repetibilidade e tendência de drift
+
+- `run_validation_batch.py` compara cada repetição com a primeira: estabilidade da sequência, omissões/extras e jitter absoluto de início/fim/ponto médio (mediana, P95 e máximo).
+- `evaluate_alignment.py` calcula drift linear assinado do erro de ponto médio em ms/min, global e por seção/ocorrência/camada; null quando não há duas palavras pareadas.
+- Teste com worker fake executa três casos e duas repetições idênticas, verifica sequência estável e jitter 0.
+- CI #2107 / Run `47694372578`: Build e Test cue timeline passaram; ZIP estava sendo gerado na última leitura.
+- A métrica de drift foi adicionada depois do run #2107 e aguarda a execução CI subsequente; consultar a lista atual de Actions para o ID e resultado exatos.
+- Repetibilidade não é precisão. Sem gravações autorizadas/referência independente, os 6 pontos musicais continuam pendentes; total 92/100.
+
+## Correção de grupos sem pareamentos no drift — CI #2110–#2128
+
+- CI #2110–#2115 falharam após adicionar drift por grupo: um grupo presente somente na previsão (backing vocal extra) não tinha as chaves `reference_midpoints` e `signed_midpoint` no dicionário padrão, gerando KeyError.
+- Corrigido em `801853ab059d848566e6ed19fc91817964143f27`: grupos sem palavras pareadas agora recebem arrays vazios e métricas null, mantendo extras visíveis sem interromper o relatório.
+- O cenário de regressão é o teste do refrão repetido com backing-only group; CI #2128 / Run `47694615848` valida a correção, ainda em preparação/checkout na última leitura.
+- Nenhuma gravação real processada; 92/100.
+
+## CI #2128 — drift por grupo corrigido e validado
+
+- Run `47694615848`, SHA `801853ab059d848566e6ed19fc91817964143f27`: Build e Test cue timeline passaram, incluindo grupo backing-only sem correspondência e cálculo de drift null para grupos vazios.
+- ZIP portátil e uploads app/ZIP concluídos; Inno Setup estava sendo instalado na última consulta.
+- Artefatos parciais: app x64 ID `16006233132`, ZIP portátil ID `16006447318`; installer ainda não havia sido gerado nessa leitura.
+- CI #2135 / Run `47694689019` está validando a atualização de fingerprint exato dos bytes da letra e alterações documentais subsequentes.
+- Nenhuma gravação real foi processada; checklist permanece 92/100.
+
+## CI #2135 — batch runner com fingerprint exato e repetibilidade
+
+- Run `47694689019`, SHA testado `dea3099dcb647e3dcd579c1709fc42747c8b048b`: Build e Test cue timeline passaram, incluindo runner em lote com três casos, duas execuções, manifesto offline, worker fake, SHA-256 do áudio e dos bytes exatos da letra, e comparação de sequência/jitter.
+- ZIP portátil e uploads app/ZIP concluídos; Inno Setup passou; instalador estava em compilação na última consulta.
+- Artefatos parciais: app ID `16006786222`, ZIP ID `16007190349`.
+- O run também inclui correção do avaliador para drift por grupo vazio.
+- Sem áudio WhisperX real; 92/100.
+
+## CI #2135 — SUCCESS completo e artefatos finais
+
+- Run `47694689019`, SHA testado `dea3099dcb647e3dcd579c1709fc42747c8b048b`: completed/success em todas as etapas, incluindo Build, Test cue timeline, ZIP, app, Inno Setup, instalador e uploads.
+- App x64: ID `16006786222`, 75.762.176 bytes, SHA256 `2c2ef7f3f541d13a336f58d12491b3052ada008e09540d8ca7b9a1c278dfc4ef`.
+- ZIP portátil: ID `16007190349`, 75.797.385 bytes, SHA256 `412c8efa8498fd330e8f15888f399706ba8e6b4ac476a1e03018ca1d40b706f3`.
+- Instalador: ID `16007245199`, 53.280.258 bytes, SHA256 `8fba6dd522c24bc0554c97ceb0042998b805ff3faf258993b83915971bbc0e47`.
+- O CI valida repetibilidade com worker fake, hashes de entrada e métricas de drift com fixtures; não executa o modelo WhisperX real nem gravações cantadas. Checklist permanece 92/100.
+
+## Bloqueio externo para os 6 pontos musicais — confirmado
+
+A busca da Library e dos anexos desta conversa não encontrou gravações de áudio pt-BR disponíveis. O código, avaliador, conversor CSV, batch runner, modelo fixado, manifesto offline e testes sintéticos estão preparados, mas não se pode executar/validar alinhamento musical real sem pelo menos três gravações autorizadas e respectivas letras/referências. Não gerar áudio sintético para substituir canto real. O usuário deverá executar o batch runner no Windows com os arquivos locais e compartilhar os relatórios/CSVs para análise. Os 2 pontos físicos finais exigem teste no PC/Holyrics/projeção reais.
+## 2026-12-06 — Windows package setup automation (Batch 44)
+
+- Added in-app WhisperX setup service and UI action. The operator no longer needs to open PowerShell or paste commands.
+- The setup script now attempts user-scoped Python 3.11 and FFmpeg installation through WinGet, then installs the CPU Python environment, WhisperX and psutil, prepares the Portuguese alignment model, and verifies offline loading.
+- App output now bundles the worker, setup script and model verifier. Installer inherits these files through its existing output wildcard.
+- Portable ZIP receives a marker to isolate runtime/config under data/ai-runtime; normal installer uses per-user application data.
+- CI includes PowerShell parser validation and packaged asset checks.
+- First-time setup remains opt-in and requires network, several GB free, and a functioning WinGet/App Installer for missing prerequisites. No model weights are redistributed in the packages.
+- This is setup UX/packaging work only. It does not validate singing accuracy or physical Holyrics projection; weighted completion remains 92/100 pending external evidence.
+## CI status — Batch 44 correction
+
+Windows CI #2180 / Run 47695991895: PowerShell syntax validation and NuGet Restore passed; Build failed due to WPF/WinForms ambiguous MessageBox and ProgressBar references in the new setup UI. Fixed in commit 35bcd4ee391c13d6d217a6b673e673911b26459e. Later FFmpeg path persistence changes are newer than the failed run. No successful build/test/package run for current HEAD is verified yet; do not mark packaging complete.
+
+
+## Retomada acelerada — CI #2208/#2209 e estado do setup (2026-12-06)
+
+- HEAD verificado da branch `feature/ai-lyrics-sync-engine`: `0d0b04c119f55c832ae2154c26d384d086a433e0`; branch está em 0 commits à frente do SHA de entrada anterior, mas é HEAD real, `main` não foi alterada nesta operação.
+- CI #2208 / Run `47696351411` / SHA `7936c4cb316cf2d56ef811f74be810766d0b81a4`: completed/success. Job `build` e suas 15 etapas passaram: parser do setup, Restore, Build, verificação dos três assets WhisperX, Test cue timeline, portable ZIP, app upload, portable upload, Inno Setup, installer build e upload. Artefatos: app `16006854592`, ZIP `16007551270`, instalador `16006752917`.
+- CI #2209 / Run `47696371174` / SHA `0d0b04c119f55c832ae2154c26d384d086a433e0`: completed/success. Job `build` e as mesmas 15 etapas passaram. Artefatos: app `16007506487`, ZIP `16007073814`, instalador `16006599630`.
+- #2208 registrou WinGet `Gyan.FFmpeg` sem `--scope` explícito, e #2209 esclareceu na UI a distinção entre Whisper de transcrição e WhisperX de alinhamento musical. A comparação entre os commits mostra que #2209 alterou somente `src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs` (2 adições/2 remoções); #2208 foi uma alteração documental em `COMANDO_RETOMADA_LYRAVOXEN_IA.md`.
+- A build confirma compilação/testes automatizados/empacotamento dos artefatos, não execução real de instalação WinGet, preparação de modelo em hardware do usuário, precisão de canto pt-BR nem aceite físico.
+- Checklist oficial continua 92/100: 6 pontos dependem de três gravações pt-BR autorizadas com anotações independentes; 2 pontos dependem do teste real em PC Windows/Holyrics/projeção. Não alterar esses pontos por CI sintético.
+- Implementação de bootstrap foi inspecionada: `WhisperXSetupService.cs` inicia o PowerShell, encaminha logs, permite cancelamento com kill da árvore de processos, valida Python/modelo/manifesto/FFmpeg e grava configurações via arquivo temporário/rename. `prepare_whisperx_pt.ps1` provisiona Python 3.11/FFmpeg pelo WinGet, instala PyTorch CPU/WhisperX/psutil sem pins de versão, prepara modelo pt e verifica offline. O CI valida sintaxe PowerShell e presença dos três assets, mas não executa bootstrap em Windows limpo.
+- Observação de robustez para próximo lote: o script atualmente usa ambiente virtual persistente e instala dependências sem lock/pins; uma falha pode deixar o venv parcialmente atualizado. Avaliar reexecução/idempotência/recuperação, registro de versões e propagação de progresso. Não quebrar compatibilidade com o contrato de manifesto exigido por `run_validation_batch.py`.
+- Próxima execução: adicionar testes automatizados do bootstrap com mocks/fixtures, testar reexecução e falhas de dependência/modelo, verificar SettingsPath/portable fallback, revisar preservação de variáveis de ambiente nulas e evitar declarar Setup Ready somente por existência dos arquivos: validar JSON do manifesto, ID do modelo, offline=true, language=pt, device=cpu, model_directory correspondente e existência/execução de ffmpeg.exe.
+- Estado de bloqueio: nenhum áudio cantado foi fornecido nesta conversa; sem dados reais não medir nem conceder os 6 pontos acústicos. Os 2 pontos físicos permanecem dependentes do PC real do usuário.
+
+
+## Continuidade acelerada — lote 56/57 (2026-12-06)
+
+- Branch: `feature/ai-lyrics-sync-engine`; manter `main` somente leitura. Escopo Windows Desktop; não misturar Android.
+- CI do lote 55: Windows build #2216, run `47698518892`, commit `d7df949d269a13ec6cdb4550b05e139adc3870a7`, completed/success. Todas as etapas passaram: validação PowerShell, Restore, Build, assets, Test cue timeline, portable ZIP, installer e uploads.
+- Lote 56: extraída a validação do manifesto para `WhisperXSetupService.IsValidOfflineManifest`, agora testável isoladamente. `IsPrepared` usa essa validação e falha fechado para JSON ausente/malformado, status incorreto, offline=false, idioma/device/modelo diferentes ou diretório de cache divergente.
+- Lote 56: `PrepareAsync` revalida `IsPrepared` antes de escrever `enabled=true`, evitando ativar backend por mero exit code zero/arquivos presentes.
+- Lote 56: adicionada matriz automatizada para manifesto válido e inválidos (offline false, idioma errado, device errado, modelo errado, diretório diferente, JSON malformado e arquivo ausente).
+- Lote 57: `prepare_whisperx_pt.ps1` agora executa `pip check` e smoke import de torch/whisperx/psutil, exigindo PyTorch CPU (`torch.version.cuda is None`) antes de continuar para preparar/verificar o modelo. O script mantém reexecução de pip como recuperação de venv parcial.
+- Lote 57: teste de contrato confirma que o bootstrap contém `pip check`, import smoke e validação de PyTorch CPU.
+- Commits recentes: `9846c19c793c839602e1dac4a9399ab4043d771c` (gate activation), `77a6a7662e5c74df63c77087e91fa09d85dc1cc3` (manifest validator), `ebaf7a79e01a89c947d289af708a5e15d41cfa08` (matrix tests), `14b863a5798e5108befee519f9b7377b41cafdcc` (bootstrap smoke), `7d5c470238a5dd6a8910302b80bd4048fc0be097` (bootstrap test). Confirmar HEAD e CI mais recente antes de novas alterações.
+- Nota histórica substituída: CI #2222 `47699284267` no SHA `7d5c470...` concluiu completed/success integral, inclusive instalador e upload.
+- Percentual ponderado oficial continua 92/100. Não atribuir pontos por testes sintéticos de contrato. Restam 6 pontos de alinhamento musical que exigem ao menos três gravações pt-BR autorizadas e referências manuais independentes; 2 pontos exigem teste real em PC Windows com áudio/projeção/Holyrics.
+- Bloqueio para 100% de aceitação: nesta sessão não há gravações cantadas reais nem acesso ao PC/Holyrics do usuário. CI verde não mede precisão acústica nem substitui teste físico.
+- Próxima ação: consultar run #2220 e o run associado ao último SHA; corrigir qualquer falha; depois preparar uma execução guiada local de avaliação com 3 arquivos autorizados do usuário, usando `run_validation_batch.py`, `annotations_to_json.py` e `evaluate_alignment.py`. Após isso realizar smoke test real no PC/projeção.
+
+
+## Atualização de evidências — lote 56/57 e CI #2222 (2026-12-06)
+
+- Run #2216 `47698518892`, SHA `d7df949d269a13ec6cdb4550b05e139adc3870a7`: completed/success integral. Validou lote 55.
+- Lotes seguintes: `WhisperXSetupService.IsValidOfflineManifest` tornou-se função isolada e testável; a matriz testa manifesto correto e seis classes de falha. `PrepareAsync` só grava `enabled=true` após `IsPrepared` validar manifesto offline/modelo/cache/FFmpeg.
+- O setup PowerShell agora verifica `pip check` e faz smoke import de `torch`, `whisperx` e `psutil`, exigindo `torch.version.cuda is None` antes de prosseguir.
+- O CI #2222 `47699284267`, SHA `7d5c470238a5dd6a8910302b80bd4048fc0be097`, concluiu completed/success integral: Restore, Build, assets, Test cue timeline, portable, app, Inno Setup, instalador e uploads.
+- Artefatos #2222: app `16009075064`; portable `16007913787`; instalador `16008712324`.
+- Criado `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`, roteiro operacional para 3 gravações pt-BR autorizadas, repetição duas vezes, anotação independente por seção/ocorrência/camada, avaliação mediana/P95/drift e aceite físico Windows/Holyrics. Roteiro não é evidência de execução.
+- Atualizado `docs/WHISPERX_FORCED_ALIGNMENT_SETUP.md` para deixar o fluxo integrado no app como procedimento recomendado; os comandos manuais históricos ficam apenas como referência.
+- Progresso ponderado oficial permanece 92/100. Nenhum ponto novo atribuído: 6 dependem de gravações reais pt-BR com referência independente; 2 dependem de PC físico/projeção/Holyrics. Não confundir CI/fixtures com precisão acústica.
+- HEAD após commits documentais/runbook deve ser consultado antes de prosseguir; `main` permanece intocada.
+
+
+## CI #2222 — conclusão integral (2026-12-06)
+
+- Run `47699284267`, SHA testado `7d5c470238a5dd6a8910302b80bd4048fc0be097`, branch `feature/ai-lyrics-sync-engine`: completed/success.
+- Passaram: PowerShell parser, Restore, Windows Build, verificação dos assets, Test cue timeline (incluindo a matriz de manifesto e smoke-check do setup), portable ZIP, upload do app, upload do portable, Inno Setup, geração e upload do instalador.
+- Artefatos: Windows x64 `16009075064` (75,772,104 bytes); portable ZIP `16007913787` (75,806,707 bytes); instalador `16008712324` (53,298,777 bytes).
+- Run #2216 `47698518892` também permanece completed/success, validando o primeiro lote de readiness fail-closed.
+- CI #2222 não executou o modelo WhisperX real com canto pt-BR; os testes de áudio usam fixtures/worker fake para validar protocolo, fluxo e métricas determinísticas. Não equivale a precisão acústica.
+- Checklist ponderado permanece 92/100. Não aumentar a pontuação por estabilidade de build ou testes sintéticos. Restam os 6 pontos de validação com 3 gravações reais e referência independente, e 2 pontos de aceite físico no PC/Holyrics/projeção.
+- Próxima ação para fechar os 8 pontos: usuário executar o roteiro `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md` com três gravações autorizadas e fornecer relatórios anonimizados; depois realizar teste físico no PC/projeção. Se algum critério falhar, corrigir motor e repetir lote antes de aprovar.
+
+
+## Verificação final de continuidade — HEAD documental (2026-12-06)
+
+- HEAD da branch `feature/ai-lyrics-sync-engine`: `78fe21bd6a272dd868509ee4306500176c0e4057`.
+- HEAD de `main` observado: `af1707305fc6851628fcf070f5a19b26b2471134`; não foi alterado por esta sessão.
+- CI #2222 `47699284267` completed/success no SHA `7d5c470238a5dd6a8910302b80bd4048fc0be097`; app, portable e instalador publicados.
+- Checklist ponderado permanece 92/100. A conclusão dos 8 pontos exige evidência externa: 3 gravações reais autorizadas com referência independente (6 pontos) e teste físico Windows/Holyrics/projeção (2 pontos). Não há como substituir essas evidências por commits, testes fake ou CI.
+- Roteiro: `docs/WHISPERX_PTBR_ACCEPTANCE_RUNBOOK.md`.
+
+
+## Lote 58 — identidade obrigatória no aceite final (2026-12-06)
+
+- Reauditoria do avaliador encontrou que section_id, occurrence_id e layer eram aceitos como opcionais por compatibilidade histórica.
+- Isso permitia executar avaliação final sem separar explicitamente refrões repetidos e camadas vocais.
+- Adicionado modo fail-closed --require-identities: exige os três campos em toda palavra da referência e da previsão e rejeita previsão vazia.
+- Teste Windows integrado: pipeline CSV→JSON→avaliador usa modo estrito; fixture incompleta precisa terminar com exit code 2.
+- Runbook e protocolo atualizados para exigir o modo estrito na aceitação musical.
+- Não altera pesos nem percentual: permanece 92/100. É hardening do aceite, não evidência de precisão acústica.
+- Próxima ação: validar o commit no Windows CI; depois executar as três gravações autorizadas e o aceite físico.
+
+
+## Estado de execução do lote 58 — correção e CI (2026-12-06)
+
+- Primeiro CI do lote 58: Windows build #2250, run 47699987263, falhou em Test cue timeline por erro de sintaxe Python no novo modo --require-identities (f-string incompleta). Build do aplicativo havia passado; empacotamento foi pulado após falha nos testes.
+- Correção aplicada em evaluate_alignment.py no commit ffb9a034ddb640c38d9f3e543e482a8962048f32; a mensagem de erro agora é montada por concatenação segura.
+- Teste integrado ajustado no commit c5e12be21c51ac87e1851312fa6f70506b159f73 para confirmar exit code 2, saída padrão vazia e diagnóstico occurrence_id na saída de erro.
+- CI #2258 / run 47700130813 valida o commit da correção; CI #2259 / run 47700139313 valida a correção mais o teste final. Ambos estavam in_progress na última consulta; não declarar o lote verde até resultado terminal.
+- HEAD de código conhecido: c5e12be21c51ac87e1851312fa6f70506b159f73. HEAD documental anterior ao registro desta atualização: cbc54994e7922ab97825265787a1bbe88d2285a9.
+- main observada: af1707305fc6851628fcf070f5a19b26b2471134; não alterada.
+- Progresso ponderado permanece 92/100. O hardening não atribui pontos de precisão musical nem aceite físico.
+
+
+## Fechamento do lote 58 — CI #2259 aprovado (2026-12-06)
+
+- Correção do avaliador e teste final integrados no commit de código c5e12be21c51ac87e1851312fa6f70506b159f73.
+- CI Windows #2259, run 47700139313: completed/success. Passaram PowerShell setup validation, Restore, Build, verificação de assets WhisperX, Test cue timeline, portable ZIP, upload Windows x64, upload portable, Inno Setup, geração e upload do instalador.
+- Artefatos #2259: Windows x64 16008399864 (75,772,104 bytes; SHA-256 46a63c7dfdba217a1eee4955d47b6c412eb7bf3a441d4145fcfac7aeb9fdd44d); portable ZIP 16008523189 (75,806,641 bytes; SHA-256 f80ff0b604f15c2577b7bc75d1e4997138f5a0da1722b047b210a0296000d89d); instalador 16009275522 (53,293,101 bytes; SHA-256 d5fffc401c051d445fd281b086de3b8846fc533dd0c2c677097b2cc1bdceb5e4).
+- CI #2258, run 47700130813, também completed/success no commit de correção ffb9a034ddb640c38d9f3e543e482a8962048f32.
+- CI #2250, run 47699987263, permanece registrado como falha inicial corrigida: erro de sintaxe Python no primeiro rascunho do modo estrito. Não contar como CI aprovado.
+- O teste final verifica caminho CSV→JSON→avaliador com --require-identities e rejeita identidade incompleta (exit code 2, stdout vazio e diagnóstico em stderr).
+- Progresso ponderado oficial permanece 92/100. Não atribuir pontos adicionais por hardening/CI: faltam 6 pontos de avaliação acústica em três gravações cantadas pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção.
+- Artefatos não executam o modelo WhisperX em gravações reais; a suíte usa fixtures/worker fake. A validação acústica e o aceite físico continuam NÃO TESTADOS.
+- main observada: af1707305fc6851628fcf070f5a19b26b2471134; não alterada.
+
+
+## Lote 59 — hardening do runner de validação (2026-12-06)
+
+- run_validation_batch.py agora rejeita caminhos absolutos e path traversal para áudio/letra, incluindo symlinks que escapem da pasta do manifesto.
+- Exige três gravações com SHA-256 distintos; não permite cumprir o mínimo de três casos com cópias byte a byte da mesma gravação.
+- Valida contrato do worker: JSON object, protocolo v1, engine whisperx, language pt, modelo português fixado, duração positiva/finita, pelo menos duas palavras, tempos finitos/positivos/ordenados/dentro da duração, score opcional em [0,1] e métricas CPU/RAM/elapsed finitas e não negativas.
+- lcs_pairs não associa tokens cuja normalização fica vazia (ex.: pontuação isolada), evitando estabilidade artificial.
+- Teste de contrato adicionado à suíte Windows para paths fora da pasta, duplicação de hash, duração inválida, intervalos fora do áudio, modelo inesperado, score inválido e tokens vazios. Worker fake foi atualizado para declarar engine/language/model corretamente.
+- Commits: runner f2759ea6f57862036c4b6000e2e1eb06e9484c0d; testes 6548700e582782b32f5163c5ed9b66191dd30125; correção de indentação do script Python embutido 9dce8e62acd41b4e21631c647c452938ac5fd71f.
+- O CI #2259 (run 47700139313) é anterior ao lote 59; aguardar novo CI do commit atual.
+- Pontuação continua 92/100. Não atribuir pontos: são guardas de validade do conjunto e protocolo, não evidência de acurácia musical.
+
+
+## Fechamento do lote 59 — CI #2280 aprovado (2026-12-06)
+
+- Commit validado: a809c82407d5593856d1a27cd67c5aac7c9ccccd.
+- CI Windows #2280 / Run 47701274348: completed/success. Restore, Build, verificação dos assets WhisperX, Test cue timeline, ZIP portable, uploads, Inno Setup, geração e upload do instalador passaram.
+- Artefatos: Windows x64 16008763986 (75,772,105 bytes; SHA-256 59b4bbd3af7c0a8569cfe0eb2431d62e9e403fc159f1f91e709b1f65f25b8e96); portable ZIP 16009447275 (75,806,478 bytes; SHA-256 a49fb64b20fcdb054594c9ddcd047608a8fbc905d84c822f120b5ff4b7f16463); instalador 16009183775 (53,295,580 bytes; SHA-256 da1c2658c3bfb6ee7e6cf5f212bcfba4074a59a624b5e5244689d7c689610c17).
+- CI #2272 / Run 47701128694 falhou em Test cue timeline por indentação do script Python embutido; correção do delimitador raw string no commit a809c824...; CI #2280 confirmou a correção e todos os passos finais.
+- O CI #2280 comprova build, contrato e testes automatizados; não executou WhisperX com canto real pt-BR. As 6 pontuações de precisão musical e 2 de aceite físico continuam pendentes.
+- O teste de hashes impede arquivos byte-a-byte idênticos; hashes diferentes não garantem por si só gravações musicalmente distintas (ex.: mesma faixa reencodificada). A distinção musical/independência dos casos continua sujeita a confirmação humana.
+- Progresso ponderado permanece 92/100. Não atribuir pontos por hardening/CI.
+- main observada e não alterada: af1707305fc6851628fcf070f5a19b26b2471134.
+
+
+Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
+
+- Auditoria em HEAD inicial `50e9ab7fa2e1da7d737686e18999aafa4fb8d17a`; branch exclusiva `feature/ai-lyrics-sync-engine`.
+- O pipeline existente já contém `run_validation_batch.py`, `annotations_to_json.py`, `evaluate_alignment.py --require-identities`, worker WhisperX, modelo pt fixado e roteiro de aceite. Não foi criado segundo motor nem repetido o Lote 59.
+- Batch runner exige pelo menos três casos, manifesto offline verificado, modelo pt fixado, execução CPU, caminhos contidos, hashes distintos e contrato do worker; duas execuções por caso no padrão documentado.
+- Batch runner produz CSV previsto com section_id/occurrence_id vazios intencionalmente; a anotação humana deve atribuir seção, ocorrência e camada antes da avaliação estrita. Não preencher identidades automaticamente.
+- O conversor `annotations_to_json.py` exige colunas word/start/end, valida intervalos e aceita identidades; avaliador estrito exige identidades completas.
+- Runbook exige três gravações cantadas pt-BR, autorizadas, letras exatas, duas anotações independentes e adjudicação, relatório de cobertura/omissões/extras/mediana/P95/drift/CPU/RAM/tempo e aceite Windows/Holyrics.
+- Não há áudio autorizado, letras/referências independentes nem PC/Holyrics físico fornecidos nesta sessão. Nenhuma inferência WhisperX real foi executada. Não conceder os 8 pontos.
+- CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
+- Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
+- Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+
+## Lote 61 — tentativa de qualificar telemetria de recursos (2026-12-06)
+
+- Auditoria encontrou divergência: o worker `align.py` declara RSS ao final, mas o protocolo exige CPU/RAM pico.
+- Iniciada extensão do `run_validation_batch.py` para separar `worker_reported` de `runner_observed` e medir recursos externamente sem alterar protocolo worker v1.
+- Estado em revisão: o runner atualmente contém tentativa de amostragem em processo filho; a amostragem e a drenagem de stdout/stderr ainda precisam de testes reais no Windows e validação CI. Não declarar RAM de pico comprovada.
+- Não alterar progresso ponderado: 92/100. Esta telemetria é melhoria metodológica, não substitui a validação acústica com três gravações nem aceite físico.
+- Próxima ação: corrigir e testar robustez de subprocesso, amostragem de árvore de processos, timeout e fallback sem psutil; atualizar docs somente após CI verde.
+
+## Lote 61 — instrumentação da amostragem externa (2026-12-06)
+
+- HEAD acompanhado: `6cd507e41a2ad6d541b8566726690d4d15053130`; branch exclusiva `feature/ai-lyrics-sync-engine`.
+- O commit atual contém ajuste/teste de amostragem periódica de árvore de processos com processo filho de longa duração. O runner separa recursos reportados pelo worker (CPU/RSS no término) dos recursos observados pelo runner (CPU amostrada, RAM máxima observada e duração).
+- O teste embarcado verifica uma execução de processo prolongada, retorno JSON, método de amostragem, valor de RAM observado e duração mínima. A suíte também mantém os testes de path traversal, hash duplicado, contrato do worker e saída inválida do Lote 59.
+- Limitação explícita: `peak_ram_mb` é o máximo entre amostras de processo/descendentes; picos transitórios entre amostras podem ser perdidos. Isso não é pico absoluto garantido. Ausência de psutil ou falha de amostragem deve ser tratada como NÃO MEDIDO.
+- CI Windows #2307 / Run `47724978896`, SHA `6cd507e41a2ad6d541b8566726690d4d15053130`: última consulta em `2026-12-07T00:49:50Z`, estado `in_progress`; setup PowerShell e Restore concluídos, Build em execução; teste cue timeline e empacotamento ainda pendentes. Não declarar CI verde.
+- Não houve execução WhisperX em gravação real, nem validação manual independente, nem aceite físico Windows/Holyrics. Pontuação não muda: **92/100**; lote 59 não repetido.
+- Próxima ação: confirmar conclusão do CI #2307; se verde, avançar para preparação no PC Windows com três gravações autorizadas, letras exatas e anotação independente; os dois pontos físicos permanecem pendentes até o aceite real.
+- Restrições preservadas: sem alterações em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox, `NeedsReview` e aprovação humana mantidos.
+
+
+## Lote 61 — simplificação do teste Python embutido (2026-12-06)
+
+- A sequência de tentativas CI #2307–#2317 identificou regressões no teste integrado em `tests/Lyravoxen.TimelineTests/Program.cs`: primeiro delimitadores raw C# aninhados e, após a correção estrutural, um `NameError: json is not defined` no código Python inline.
+- O teste foi simplificado para montar o script Python por `string.Join(Environment.NewLine, new[] { ... })`, removendo raw strings C# aninhadas. O bloco importa `json` explicitamente e preserva checks de path traversal, duplicata hash, contrato inválido e amostragem com processo filho de longa duração.
+- Commit atual deste ajuste: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`. HEAD da branch deve ser consultado novamente; não assumir SHA fixo se commits subsequentes forem aplicados.
+- CI #2318 / Run `47725991915` para o commit acima: última consulta mostrou Restore em execução; Build, teste cue timeline e empacotamentos ainda sem resultado. Logs do job não disponíveis no endpoint no momento da atualização. Não declarar CI aprovado.
+- Tentativas #2307–#2317 anteriores falharam em diferentes estados do teste integrado e não são evidência verde do lote. Preservar seus resultados no histórico.
+- Progresso ponderado permanece **92/100**. Esta é instrumentação e hardening do pipeline; não soma os seis pontos acústicos nem os dois pontos físicos.
+- Próximos passos: aguardar resultado terminal #2318; corrigir apenas o erro concreto remanescente. Depois adicionar cenários específicos de timeout e ausência/falha de psutil, sempre com saída explícita `not_measured`. Executar três gravações autorizadas pt-BR com letras exatas e anotações humanas independentes; finalmente concluir aceite físico no PC Windows/Holyrics/projeção.
+- main observada: `af1707305fc6851628fcf070f5a19b26b2471134`; não alterada. Sem merge; sem Android/APK/DeX/PhoneBox; NeedsReview/aprovação humana preservados.
+
+## Fechamento do Lote 61 — telemetria e execução Windows (2026-12-06)
+
+- Código de teste/runner validado: `1eb6b099ffc55e1504561d90039ba2e8123fcc2a`.
+- CI #2318 / Run `47725991915`: **completed / success**. CI #2319 / Run `47726072160`: **completed / success** no HEAD documental posterior. Ambas as execuções passaram Restore, Build, assets WhisperX, Test cue timeline, ZIP portable, Windows x64, Inno Setup e installer upload.
+- Artefatos #2318: Windows x64 `16020075442`, 75,772,102 bytes, SHA-256 `85199977e762eb59bcc920c74e2bde1c1ab615289e5d3e49b038be42013f7f6e`; portable `16020055232`, 75,806,558 bytes, SHA-256 `69a444cb96254eee95d3d4e552bd1c1001944b65d4b806c177dd66c645b7f0b2`; installer `16020205094`, 53,296,612 bytes, SHA-256 `d5ec93e39007620201c32266d34e0388aaef7a2bfa414e89f9c841eddf4877c3`.
+- Artefatos #2319: Windows x64 `16019424476`, 75,772,103 bytes, SHA-256 `d55461fce4b0822978504c13e7e842aa645e0cb938522fb03722effafd23fd6d`; portable `16020165251`, 75,806,684 bytes, SHA-256 `7efb941ed08e9cc9e396bf6f2c1e71b7c72de74cb0841f8740c95d6131fb7717`; installer `16019970849`, 53,293,067 bytes, SHA-256 `d9f1e42b52fbe09c52df193a490991f5d5ac89ff3a25785d2c1605757162e387`.
+- Telemetria do runner: RAM máxima por amostragem da árvore; pode perder pico curto entre amostras. Reportar intervalo e limitação. Ausência/falha de sampler = `not_measured`.
+- Testes automatizados e empacotamento passaram, mas não houve inferência WhisperX em áudio cantado pt-BR real nem aceite físico nesta sessão.
+- Progresso ponderado continua **92/100**; 6 pts exigem as 3 gravações autorizadas e anotação independente/adjudicação; 2 pts exigem teste PC Windows/Holyrics/projeção com evidências.
+- Lote 59 não repetido. `NeedsReview` mantido.
+
+## Lote 62 — robustez de telemetria parcial / fallback (2026-12-06)
+
+- O runner passou a validar cada leitura de processo antes de agregar RSS/CPU. Processos filhos que desaparecem ou ficam inacessíveis são ignorados na amostra parcial, com erro registrado; a execução do worker continua.
+- Campos explícitos: `cpu_metrics_status`, `peak_metrics_status`, `sampling_error_count`; quando psutil está ausente, CPU/RAM ficam `not_measured` e `null`, nunca zero artificial.
+- Testes integrados adicionados: ausência de psutil (fallback); processo filho que desaparece entre enumeração e leitura; amostra parcial ainda mensurável com processo raiz; worker continua normalmente.
+- Código runner: `c0129960d87626353658a27923e2476cc76e957d`. Teste fallback: `d279beb246d5b0c74909cb08198543940bc6c7bd`. Ajuste do mock para compartilhar a classe de erro do psutil: `d71989a4d98f0da8eb004a1a419b69b0eccf45df`.
+- CI #2321 / Run `47726542853` (runner), #2322 / Run `47726566191` (fallback/filho inacessível), e #2324 / Run `47726911885` (mock combinado corrigido): todos **completed / success**. O CI #2323 falhou por mock de teste com hierarquia de exceção divergente; corrigido em `d71989a4...` e confirmado por #2324.
+- CI #2324 artefatos: Windows x64 `16019722501` (75,772,094 bytes; SHA-256 `dcd3122a7d53d5bb41d2cfd1fa2739830961eb532ddb447a938efebd399f33d9`); portable ZIP `16018779453` (75,806,562 bytes; SHA-256 `128c544bfc83a61c2e1480a50e7a2f16f8cf88d6c58a35d39e3398153ff77308`); instalador `16019712405` (53,294,335 bytes; SHA-256 `5e1b6fc4fb16e092d9c0867eb334833116d4801a48ccc8f5af9dd5159a89e037`).
+- Limite metodológico: a RAM máxima é o máximo observado entre amostras; picos entre amostras podem escapar. Filhos inacessíveis são excluídos da soma e contados em `sampling_error_count`, não estimados por suposição.
+- Progresso ponderado segue **92/100**. Lote 62 é robustez de telemetria e testes automatizados; não concede os 6 pontos de validação acústica real nem os 2 pontos de aceite físico Windows/Holyrics.
+- Próximo lote recomendado: endurecer timeout/cancelamento e garantir encerramento/recolha de worker e descendentes, drenagem stdout/stderr sem deadlock e tratamento de BrokenPipe/worker que fecha stdin; depois executar três gravações reais autorizadas pt-BR e aceite físico.
+- Sem alteração em `main`, sem merge, sem escopo Android/APK/DeX/PhoneBox. `NeedsReview` e aprovação humana preservados.
+
+## Lote 63 — encerramento de worker e descendentes (2026-12-06)
+
+- Código: `df9f96f311119ee7d0daed8c64dc507254dee0c2` adicionou `terminate_worker_tree` e drenagem de stdout/stderr com tempo limite; `ccb174a826711e90495e83c6f30af7a7fec67372` registra stdin fechado; `d2d8452a78e4d8bf0794f448048ddab4c87e29dc` tenta terminar descendentes mesmo se o pai já saiu.
+- Testes: timeout com filho herdando pipes e worker que fecha stdin com descendente vivo em `08b14e993ab384e5abbb956102f6f8bb224a6018`; scripts filhos simplificados em `6e9673eccc78db29d7f3bd2b84439dcadf270aca`; teste PID sentinel após saída normal do pai em `0a33b0218f3e26391e6d9f3a22ff84543575fef3`.
+- CI #2330 / Run `47727419637` em `6e9673e...`: completed/success. Restore, Build, Test cue timeline, portable, Windows x64 e installer passaram. Artefatos: Windows `16020051844` SHA-256 `297681894a2b78a5a0380a9705b12c4565cba8bea2725a3e06b3d4835cef7f14`; portable `16019249586` SHA-256 `9603e3e83bdcf42838080877f6bff5159e238c80962d6f296b71853877bc710d`; installer `16019939029` SHA-256 `710bf60675ebdcf74fa96181eb861833ef66d0a4f2818c9e08d1b0be6e2afd50`.
+- CI #2331 / Run `47728527771` testa o PID sentinel após saída normal do pai; status na última consulta: in_progress, Restore/Build concluídos e Test cue timeline em execução. Confirmar estado terminal antes de encerrar o lote.
+- Lote 63 (timeout com pipes herdados) passou Test cue timeline em #2330. O teste PID sentinel está no #2331 e é o check adicional do cenário de pai saindo antes do filho.
+- Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
+- Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
+- Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+## Estado atualizado — pronto para validação no PC (2026-12-06)
+
+- Percentual ponderado oficial: **92/100**; não alterado por CI/documentação.
+- Código `0a33b0218f3e26391e6d9f3a22ff84543575fef3`; HEAD documental `19a013c81506198d1687f32cd39d50c1de2b7540`.
+- Run #2331 `47728527771`: success. Run #2332 `47728745464`: success, incluindo Restore, Build, Test cue timeline, validação setup PowerShell, assets do worker, portable, installer e uploads.
+- Build disponível: installer `16021320963`; Windows x64 `16020557142`; portable `16020267588`.
+- Estado: pacote de software pronto; teste acústico real e aceite físico permanecem aguardando áudio autorizado, referência humana e PC/Holyrics. Não contabilizar esses itens antes de prova.

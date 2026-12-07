@@ -3082,3 +3082,16 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Correção de CSS aplicada somente à branch Equipe em `4c5a40406a33cf28e3b00396cb00ad511d0c9086`, com commits documentais posteriores `fcaacc3bdcb11e73aa96298988fed519f63baf2b` e `4b858476bbc4fe6369b35abc83768c277ab364ef`. A CI desses commits está em execução; aguardar resultado antes de declarar correção validada.
 - Integração IA: painel `MainWindow.AiQuickPanel.cs`, coordenador `AiPreparationCoordinator`, `WhisperXSetupService` e `LiveAudioTranscriptionService` existem nas duas branches. A aba remota `aiopen` apenas abre o assistente no PC; não executa o pipeline completo de preparação/alinhamento/revisão/aplicação no navegador. Não declarar esse fluxo remoto completo.
 - Próxima ação: validar CI do commit atual da Equipe; então fechar a integração funcional desktop com os serviços/perfis e confirmar o acesso remoto limitado com mensagem clara. Preservar os dois XAMLs e sincronizações existentes. Não alterar `main`, não fazer merge e não declarar 100% sem testes acústicos reais.
+
+
+## 2026-12-07 — Paridade IA e correção de encerramento do reconhecimento
+
+- Branch de trabalho: `feature/ai-sync-original-left`. Branch complementar: `feature/ai-sync-equipe-right`.
+- CI final aprovado: Principal run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`; Equipe run `47753633993` / SHA `d0691083cc323e2a8e0ad0e8350c9f685b899552`. Ambos passaram nos jobs de testes e build Windows e publicaram executável, portable e instalador.
+- Auditoria: os 22 arquivos relevantes de serviço/modelo do motor antigo estão presentes nas duas branches novas. A integração compartilhada e a revisão de perfis foram alinhadas entre Principal e Equipe; os XAMLs atuais foram preservados.
+- Correção crítica: o encerramento anterior podia cancelar o worker antes de drenar os segmentos e remover o handler de transcrição antes da entrega dos eventos finais. Criada `LiveAudioSegmentQueue`; o serviço agora conclui a captura, faz flush do bloco parcial, drena a fila e aguarda o worker. A janela mantém handler/estado ativos e entrega cada callback ao Dispatcher antes de salvar o perfil NeedsReview.
+- Testes: fila drenável, ordem dos segmentos, bloco final e fila vazia; testes de paridade verificam a ordem segura de encerramento. C# static checks, paridade IA e Test cue timeline passaram nos dois CIs.
+- Progresso oficial do motor permanece 92/100. Restam 6 pontos de avaliação acústica em três gravações reais pt-BR autorizadas com referência independente e 2 pontos de aceite físico Windows/Holyrics/projeção. Não creditar esses pontos por CI sintético.
+- Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
+- A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
+- Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
