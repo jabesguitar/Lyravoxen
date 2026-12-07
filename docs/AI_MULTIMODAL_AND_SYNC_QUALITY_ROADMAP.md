@@ -1,5 +1,14 @@
 
 
+## Correção de verificação do runtime ComfyUI (2026-12-07)
+- Correção metodológica: a API de GitHub Releases consultada para `Comfy-Org/ComfyUI_windows_portable` não existe/retorna 404; portanto não manter uma afirmação de que esse repositório publicou uma release/tag/IDs próprios.
+- A documentação oficial vigente está em `Comfy-Org/ComfyUI/docs/installation.md` e fornece links de download direto via `https://github.com/Comfy-Org/ComfyUI/releases/latest/download/...` para NVIDIA, AMD, Intel e NVIDIA legacy cu126. A mesma documentação alerta que Portable não é recomendado para usuários comuns e recomenda Comfy Desktop; também descreve Python 3.13/CUDA 13 para o pacote NVIDIA atual e a variante cu126/Python 3.12 para NVIDIA GTX 10 ou mais antiga.
+- A documentação diz que o pacote NVIDIA contém `advanced\\run_cpu.bat`; AMD/Intel não têm launcher CPU. O Lyravoxen deve invocar o runtime como processo filho sem abrir console visível, após validar o pacote e o comando correspondente. CPU-only será perfil experimental, não promessa de desempenho.
+- Não foi possível confirmar hash SHA-256 e tamanho estáveis a partir da documentação; não afirmar que estão publicados em todos os pacotes. O provisionador deve buscar metadados de release no momento do download, validar SHA-256 se houver digest oficial e, se não houver, usar HTTPS + tamanho máximo + verificação de estrutura + aviso de que a origem não forneceu digest. Nunca usar URL `latest` sem registrar a tag/asset efetivamente resolvidos.
+- Link de referência oficial: https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md#-windows-portable
+- A decisão de não empacotar runtime/modelos no instalador-base permanece correta.
+
+
 ## Pesquisa complementar de modelos visuais — 2026-12-07
 
 ### Imagem
