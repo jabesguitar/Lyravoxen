@@ -582,3 +582,14 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
 - A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
 - Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
+
+
+## 2026-12-07 — Estado após auditoria dos lotes
+
+- HEAD Equipe: `bf25f77a3c15605b5ede2d5cff032595a017d8af`; CI #2512 / run `47754466323`: success nos dois jobs e três artefatos Equipe publicados (Windows, portable, installer).
+- CI Principal correspondente: run `47753620010` / SHA `9910de3a5043d58224125aae61da57f3d134ca38`: success nos dois jobs e três artefatos Principal publicados.
+- Commit `bf25f77` é documental em relação ao pai `d0691083cc323e2a8e0ad0e8350c9f685b899552`; sem alteração de código/XAML nesse commit.
+- Achado aberto: botão IA no layout novo abre janela WPF separada criada em `MainWindow.AiQuickPanel.cs`, com tema azul-escuro. O teste de paridade atual só verifica presença estrutural e não assegura integração visual ao layout novo verde. Não marcar paridade visual completa antes da correção/decisão.
+- Engine permanece 92/100; 6 pontos exigem três gravações pt-BR autorizadas com anotação independente; 2 pontos exigem teste físico Windows/áudio/projeção/Holyrics. Não simular resultados.
+- Nenhuma alteração de código ou novo teste local foi feito nesta auditoria. Próximo passo: definir a apresentação visual correta do Assistente IA e adaptar a menor área possível nas duas variantes; em seguida executar CI das duas e prosseguir com os testes externos.
+- Restrições: main intocada, sem merge automático, sem escopo Android/APK, ArteMica ou quizzes.

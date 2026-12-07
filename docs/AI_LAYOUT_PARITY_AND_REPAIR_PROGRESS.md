@@ -119,3 +119,22 @@ Pendente:
 ## Regra de continuidade
 
 Trabalhar somente nas branches Principal e Equipe. Ler este arquivo, `AI_LYRICS_SYNC_ENGINE_COMPLETION_CHECKLIST.md`, `AI_LYRICS_SYNC_ENGINE_PROGRESS.md`, `RETOMADA_ATUAL.md` e `MEMORIA_CONTINUA.md` antes de alterar o projeto. Não alterar `main`, não fazer merge automático e não declarar 100% sem as duas validações externas restantes.
+
+
+## Auditoria de interface e lotes — 2026-12-07 (HEAD Equipe bf25f77)
+
+### Evidência automatizada mais recente
+- Equipe: run #2512 / `47754466323`, SHA `bf25f77a3c15605b5ede2d5cff032595a017d8af`, completed/success. Jobs cloud-worker-tests e build passaram; foram publicados Windows x64 (artifact `16031731953`), portable (artifact `16031613939`) e installer (artifact `16031498131`).
+- Principal: run #2507 / `47753620010`, SHA `9910de3a5043d58224125aae61da57f3d134ca38`, completed/success; três artefatos Principal publicados.
+- A etapa `Validate AI technology parity in current layout` passou, assim como C# static checks, Test cue timeline, Worker, formulário e Playwright mobile. Isso comprova os checks estruturais e automatizados definidos no workflow, não a inspeção visual humana.
+
+### Achado que impede declarar layout IA visualmente concluído
+- `MainWindow.xaml` apresenta o botão `✨ IA` no layout Equipe e liga-o a `OpenAiQuickPanel_Click`.
+- `MainWindow.AiQuickPanel.cs` cria uma janela auxiliar independente (820x640) com tema azul-escuro e controles dinâmicos. O teste `tests/ai_layout_parity.py` confirma o botão e os serviços, mas não verifica que a experiência do painel esteja incorporada à linguagem visual verde do layout novo.
+- Portanto, a integração funcional de entrada existe, mas a paridade visual final permanece **não comprovada**. Não substituir XAML aprovado nem copiar layout antigo. Definir a menor adaptação visual autorizada e aplicá-la em Principal e Equipe, preservando as respectivas geometrias.
+
+### Limites dos lotes
+- O commit `bf25f77` é documental em relação ao pai `d0691083cc323e2a8e0ad0e8350c9f685b899552`; não mudou código/XAML.
+- Nenhum teste local novo, gravação WhisperX real ou teste físico foi executado nesta auditoria.
+- Pontuação do motor: **92/100**. Permanecem 6 pontos acústicos e 2 pontos de aceite físico; não atribuir pontos por CI/fixtures.
+- Próxima ação: resolver a apresentação visual do painel IA sem redesenhar os layouts; registrar decisão e executar CI nas duas variantes. Em paralelo, preparar o conjunto autorizado de três gravações para avaliação musical e o aceite físico.

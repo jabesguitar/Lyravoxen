@@ -3573,3 +3573,16 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Artefatos Principal: IDs `16031760579`, `16031037674`, `16030628182`. Artefatos Equipe: IDs `16031188501`, `16031671190`, `16030784867`.
 - A branch histórica `feature/ai-lyrics-sync-engine` ainda existe; está sem proteção e sem PR aberto. A exclusão não foi executada porque a conexão GitHub disponível não oferece ação de apagar branch. Não declarar exclusão.
 - Próxima ação: teste acústico real no PC e aceite físico de projeção/Holyrics. Não alterar `main`, não fazer merge automático.
+
+
+## 2026-12-07 — Auditoria adicional dos lotes de teste e da interface IA
+
+- Pedido do usuário: executar em sequência os lotes de validação restantes e buscar conclusão sem reiniciar o motor.
+- Auditoria da branch `feature/ai-sync-equipe-right`, HEAD `bf25f77a3c15605b5ede2d5cff032595a017d8af`.
+- Run #2512 / `47754466323`: completed/success; jobs `cloud-worker-tests` e `build` passaram. Etapas observadas incluem C# static checks, Validate AI technology parity in current layout, Worker, formulário, Playwright mobile, WPF build, Test cue timeline, portable ZIP e installer. Artefatos Equipe publicados: Windows ID `16031731953`, portable ID `16031613939`, installer ID `16031498131`.
+- A comparação entre o pai `d0691083cc323e2a8e0ad0e8350c9f685b899552` e `bf25f77` mostra alteração documental apenas: MEMORIA_CONTINUA, RETOMADA_ATUAL e documentos de progresso/guia/checklist; nenhum arquivo de código/XAML foi alterado no commit mais recente.
+- Achado de interface que precisa ser resolvido antes de declarar paridade visual completa: o botão `✨ IA` no `MainWindow.xaml` chama `OpenAiQuickPanel_Click`; `MainWindow.AiQuickPanel.cs` cria uma janela WPF separada 820x640 com fundo azul-escuro e controles próprios. O teste `tests/ai_layout_parity.py` verifica a existência do botão e serviços, mas não verifica que o painel esteja integrado visualmente ao layout novo verde. Não concluir que a experiência visual IA já foi adaptada integralmente.
+- Nenhum código foi alterado nesta auditoria. Não foram executados novos testes locais; os resultados acima são os do CI #2512. Não foram processadas gravações reais WhisperX e não houve aceite físico Windows/Holyrics nesta sessão.
+- Progresso ponderado do motor permanece 92/100. Os 6 pontos acústicos e 2 físicos continuam bloqueados por evidências externas; a integração visual deve ser corrigida/auditada sem creditar pontos por suposição.
+- Restrições: não alterar `main`, não fazer merge automático, preservar Principal/Equipe e as geometrias aprovadas, não misturar Android/APK, ArteMica ou quizzes.
+- Próxima ação: confirmar o escopo visual pretendido para o painel IA separado (integrá-lo ao espaço do layout novo ou mantê-lo como janela auxiliar redesenhada conforme identidade aprovada); depois registrar a decisão, implementar na menor superfície e portar/validar nas duas variantes.
