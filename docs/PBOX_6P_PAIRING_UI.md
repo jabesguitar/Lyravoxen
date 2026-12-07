@@ -16,3 +16,9 @@
 - QR camera flow, discovery, automatic pairing and peer trust-on-first-use are not included.
 - No broad storage permission, no root/Shizuku, no main/Windows changes.
 - Draft until exact-head CI and UI instrumentation pass.
+
+
+## UI instrumentation follow-up
+- Compose instrumentation verifies a peer bundle is not persisted until the fingerprint confirmation dialog is accepted.
+- It verifies a paired peer remains stored until the explicit removal confirmation is accepted.
+- Test-only AndroidKeyStore alias and peer entry are cleaned after the test.

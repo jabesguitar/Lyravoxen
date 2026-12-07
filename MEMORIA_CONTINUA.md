@@ -4468,3 +4468,41 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - Esses seis gates são verdes e incluem compilação, instrumentação secundária, geração e upload de APK e relatórios.
 - Isso valida software em emulador/CI, não HDMI/USB-C/DisplayLink, compatibilidade OEM, mouse/teclado físicos ou mTLS em rede física.
 - Global Android permanece 62,25% até aprovação explícita de nova matriz ponderada. Métrica DeX segue sem classificação formal; não atribuir 90% com base no número de PRs ou testes.
+
+---
+
+## CHECKPOINT DE RETOMADA — 07/12/2026 — PhoneBox PBOX-6P/N/M e PBOX-6R
+
+### Estado confirmado diretamente no GitHub
+- Repositório: https://github.com/jabesguitar/Lyravoxen
+- PR #136 — PBOX-6P/N/M, branch `feature/android-phonebox-pboxp-full-internal-transfer`, HEAD `a10fe42e9d0d46878675e9b2d1887796290a79c6`, run #901 / `47662747466`: SUCCESS. Compilação principal, instrumentação em emulador secundário, geração e upload do APK e relatórios concluídos.
+- Artefato APK de #901: artifact `15993806236`, nome `Lyravoxen-Android-APK-debug`, tamanho do ZIP de artefato 17.196.396 bytes, digest SHA-256 do ZIP `4a15d53624cbebb5903c5f71b50bf519548e01f9346f1fedd1d20c84dba38435`. Este digest é do ZIP do artifact, não deve ser apresentado como SHA-256 do APK isolado.
+- PR #138 — PBOX-6R, branch `feature/android-phonebox-pboxr-transfer-ui-integrated`, HEAD inicial do lote `3ecc891253b9833882b152282b2622f55d861bf7`, run #902 / `47662855014`: FAILURE. A compilação principal passou; a compilação dos testes instrumentados falhou porque `assertDoesNotExist` não está disponível na versão de Compose UI Test usada. APK foi skipped. Não foi falha mTLS nem falha de compilação principal.
+- Correção aplicada sem remover assertions: commit `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`. O teste agora usa `onAllNodesWithText(...).assertCountEquals(0)` para verificar a ausência do diálogo e da mensagem de listener ativo.
+- Run #903 / `47845631376`, exatamente no SHA `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`: IN_PROGRESS na última consulta. Link: https://github.com/jabesguitar/Lyravoxen/actions/runs/47845631376. Aguardar término; não enviar outro commit de código enquanto estiver ativo.
+
+### Decisões e proteções PhoneBox
+- #901 valida no emulador o fluxo pareado PBOX1 → store de identidade confirmada → factory TLS pareada → SAF staging limitado → AndroidKeyStore mTLS → recebimento em armazenamento interno → verificação tamanho/SHA-256 → promoção do arquivo final → recibo positivo → catálogo interno.
+- A entrega só pode ser marcada como Delivered após recibo positivo correspondente. Arquivo SAF original permanece intacto. Arquivos parciais não podem aparecer no catálogo.
+- Permanecem obrigatórios TLS 1.2/1.3, autenticação mútua, pin SHA-256, AndroidKeyStore, peer previamente confirmado, fail-closed, consentimento explícito, listener one-shot em IPv4 privado, limites de tamanho/cache e ausência de cleartext, downgrade, TOFU, trust-all, root/Shizuku ou permissões amplas.
+- #902 falhou somente ao compilar uma API de asserção incompatível; preservar a validação de que cancelar o diálogo não inicia listener.
+
+### Regra permanente de paridade Windows → DeX (solicitação explícita do usuário em 07/12/2026)
+- Toda funcionalidade, recurso, fluxo, comportamento e atualização funcional que for adicionada ou alterada posteriormente na versão Windows do Lyravoxen deve ser avaliada e portada para a versão Android DeX. A regra vale para mudanças anteriores ou posteriores à criação do DeX, inclusive o recurso citado pelo usuário como “MyA”.
+- Tratar cada atualização Windows como item obrigatório de paridade DeX: identificar o comportamento/contrato, dados, estados, permissões e dependências; implementar equivalente Android/DeX; adicionar testes e registrar a origem Windows e o resultado da portabilidade. Não presumir que copiar código Windows seja possível ou correto.
+- A paridade é funcional e de fluxo, não exige copiar literalmente a interface Windows para Android. Preservar o layout desktop DeX já desenvolvido quando ele oferecer melhor experiência no monitor/touch/teclado/mouse.
+- Se algum componente visual Windows precisar ser reutilizado no DeX, usar exclusivamente o layout Windows novo/atual. O layout Windows antigo está obsoleto e não deve ser reintroduzido, copiado ou usado como base.
+- Esta regra não autoriza modificar agora a versão Windows, `main` ou fazer merge. A implementação equivalente ocorre nas branches Android/DeX, mantendo isolamento de plataforma e PRs draft sem merge automático.
+- Na retomada, comparar a versão Windows atual com o inventário DeX e abrir/atualizar uma matriz de paridade para que nenhuma atualização funcional se perca.
+
+### Métrica e critério de crédito
+- Último percentual global informado pelo usuário e registrado como válido: 62,25%. Manter sem alteração até reconciliar os pesos oficiais do roadmap e os gates completos. Não creditar #901 automaticamente nem contar #903 antes de terminar; o sucesso de um CI é evidência de um lote, mas o crédito depende do item ponderado correspondente.
+- Testes de emulador não substituem homologação física em aparelhos, Wi-Fi/Ethernet, OEM AndroidKeyStore, SAF e acessórios.
+
+### Próximas ações exatas
+1. Acompanhar run #903 no SHA `46cdaaa...`; confirmar compilação AndroidTest, instrumentação, XMLs, APK, artifact e SHA-256 do APK isolado quando disponível.
+2. Se #903 falhar, ler logs e corrigir a causa específica sem relaxar assertions ou proteções.
+3. Após #903, continuar integração PBOX-6R e validação física de transferência.
+4. Retomar lotes DeX de entrada, multi-display e integração conforme roadmap, sem repetir gates já aprovados.
+5. Reconciliar roadmap/pesos e só então atualizar percentual.
+6. Aplicar a regra Windows → DeX em todos os próximos lotes e na documentação de retomada.

@@ -2706,6 +2706,7 @@ private fun HelpScreen(fg: Color, surface: Color, title: String, artist: String,
         PhoneBoxStoragePanel(fg = fg, surface = surface)
         PhoneBoxInternalFilesPanel(fg = fg, surface = surface)
         PhoneBoxPeerPairingPanel(fg = fg, surface = surface)
+        PhoneBoxTransferPanel(fg = fg, surface = surface)
         PhoneBoxExternalLocationPanel(fg = fg, surface = surface)
         PhoneInputControllerPanel(fg = fg, surface = surface, physicalDevices = connectedInputDevices)
         DesktopAppFavoritesPanel(fg = fg, surface = surface)
@@ -3251,7 +3252,7 @@ private fun PhoneBoxInternalFilesPanel(fg: Color, surface: Color) {
 
 
 @Composable
-private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
+internal fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { com.lyravoxen.android.data.PhoneBoxPeerIdentityStore(context) }
@@ -3263,12 +3264,6 @@ private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
     var pendingRemoval by remember { mutableStateOf<com.lyravoxen.android.data.PhoneBoxPeerIdentityBundle?>(null) }
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-
-    fun refreshPeers() {
-        scope.launch {
-            peers = withContext(Dispatchers.IO) { store.list() }
-        }
-    }
 
     LaunchedEffect(store) {
         loading = true
@@ -3355,7 +3350,7 @@ private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
                         Text(peer.subject, color = fg, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(peer.fingerprint.chunked(4).joinToString(":"), color = Muted, fontSize = 9.sp)
                     }
-                    TextButton(onClick = { pendingRemoval = peer }) { Text("Remover") }
+                    TextButton(onClick = { pendingRemoval = peer }, modifier = Modifier.testTag("phonebox-request-remove-peer")) { Text("Remover") }
                 }
             }
         }
@@ -3397,7 +3392,7 @@ private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
                             loading = false
                         }
                     }
-                }) { Text("Confirmar fingerprint") }
+                }, modifier = Modifier.testTag("phonebox-confirm-peer")) { Text("Confirmar fingerprint") }
             },
             dismissButton = { TextButton(onClick = { pendingPeer = null }) { Text("Cancelar") } }
         )
@@ -3421,7 +3416,7 @@ private fun PhoneBoxPeerPairingPanel(fg: Color, surface: Color) {
                             status = "Não foi possível remover o dispositivo: " + (failure.message ?: "erro desconhecido")
                         }
                     }
-                }) { Text("Remover") }
+                }, modifier = Modifier.testTag("phonebox-confirm-remove-peer")) { Text("Remover") }
             },
             dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancelar") } }
         )

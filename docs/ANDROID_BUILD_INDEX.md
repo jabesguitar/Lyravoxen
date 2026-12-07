@@ -2500,3 +2500,12 @@ APK #450 SHA-256 `99039eaf74e52fbdcafe994af264fbab437047517b5cab042d3822294398ce
 | #47537861565 | 678d19c24d5fc116b0c1b2ca3442df60426c5c6e | SUCCESS | 194/194 | 83/83 | artifact 15939549853 |
 
 APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a97e685668f09b3b6`; ABIs arm64-v8a, armeabi-v7a, x86, x86_64. Reports artifact 15940047651. Run #47540358905 falhou em AndroidTest compile por import waitUntil inválido; fix sem retirar teste em 051aa896bc7acd16f332e073b5c31c4a8507c3fc, CI #47542067340.
+
+
+## CI #901/#902/#903 — PhoneBox PBOX-6P/N/M e PBOX-6R — 07/12/2026
+
+- #901 run 47662747466, PR #136, SHA `a10fe42e9d0d46878675e9b2d1887796290a79c6`: SUCCESS; compile, instrumentation, APK generation and upload passed. APK artifact ID 15993806236, 17,196,396 bytes (artifact ZIP size), ZIP digest sha256:4a15d53624cbebb5903c5f71b50bf519548e01f9346f1fedd1d20c84dba38435. Digest belongs to ZIP artifact, not standalone APK.
+- #902 run 47662855014, PR #138, SHA `3ecc891253b9833882b152282b2622f55d861bf7`: FAILURE in `:app:compileDebugAndroidTestKotlin`; unresolved `assertDoesNotExist` in PhoneBoxTransferPanelInstrumentedTest.kt. Main app compile passed; instrumentation compile stopped; APK skipped.
+- Fix commit `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`: uses `onAllNodesWithText(...).assertCountEquals(0)` for both absence assertions; no assertions removed.
+- #903 run 47845631376, PR #138, exact SHA `46cdaaa386c798c28e5f135b0556e91c7c5bf97a`: IN_PROGRESS at checkpoint. Follow https://github.com/jabesguitar/Lyravoxen/actions/runs/47845631376. Record final step outcomes, test counts, XML reports, APK artifact and standalone APK SHA-256 only after run completes.
+- Never treat #901 artifact ZIP digest as APK digest. No progress credit before reconciling official roadmap weights.
