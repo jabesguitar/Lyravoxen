@@ -1601,3 +1601,10 @@ Build Windows, asset verification, Test cue timeline, portable e installer concl
 - Arquivos previstos: WhisperXForcedAlignmentClient.cs, OfflineTests/Program.cs, OfflineTests/WhisperXContractTestShims.cs ou novo helper de fixture, além de documentação. Não alterar layout ou política NeedsReview.
 - Gate: não enviar código para uma branch enquanto a CI C6b dessa branch estiver pendente/em execução, por cancel-in-progress=true. Só iniciar após confirmação terminal C6b e executar uma branch por vez.
 - Este sublote é uma proposta do agente dentro do pedido amplo do usuário. Não atribuir escopo histórico a C7 sem confirmação documental.
+
+
+### Atualização de execução C6b — Principal #2703
+- Run `47907746726`, SHA `a7dac1943ad227460d0b803b7b3f183e13b1c70c`: job cloud-worker-tests concluído com success. Confirmados: teste OfflineTests (inclui parser C6b), Help coverage, C# static checks, paridade de layout, integridade de assets, avaliador WhisperX, Cloudflare Worker; Playwright formulário `25 ok, 0 falhas` e página móvel `160 ok, 0 falhas`.
+- Job build Windows estava ativo em Build native adblock engine na última consulta; ainda não há artefatos para C6b.
+- Equipe #2704 / run `47907788199` estava pending, sem jobs atribuídos; não alterar a branch até o run iniciar/terminar.
+- Esta atualização é documental; não cria novo workflow por paths-ignore de Markdown.
