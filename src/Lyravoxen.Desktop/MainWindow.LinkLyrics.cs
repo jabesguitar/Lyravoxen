@@ -420,8 +420,7 @@ public partial class MainWindow
                         Availability = LyricsAvailability.PlainOnly,
                         FoundTrack = vagalume.Track,
                         FoundArtist = vagalume.Artist,
-                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('
-')),
+                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('\n')),
                         PlainText = vagalume.Text
                     };
             }
@@ -443,9 +442,7 @@ public partial class MainWindow
             }
 
             var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
-            var lines = preview.Preview.Length > 0 ? "
-" + string.Join(" / ", preview.Preview.Split('
-').Take(3)) : "";
+            var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
                 : preview.Headline + lines;
