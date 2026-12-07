@@ -48,6 +48,7 @@ public partial class MainWindow
                 {
                     using var whisper = WhisperDiagnostics.CreateFactory(model);
                     text.AppendLine("Motor Whisper nativo: OK (biblioteca carregada)");
+                    text.AppendLine(WhisperDiagnostics.DescribeRuntime());
                 }
                 catch (Exception ex)
                 {
