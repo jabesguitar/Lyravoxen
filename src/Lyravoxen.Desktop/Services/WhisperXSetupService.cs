@@ -157,8 +157,11 @@ public static class WhisperXSetupService
         }
         catch (OperationCanceledException)
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            var terminated = await WorkerProcessLifecycle.TerminateTreeAsync(process).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stdoutTask).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stderrTask).ConfigureAwait(false);
+            if (!terminated)
+                throw new TimeoutException("Não foi possível confirmar o encerramento do assistente WhisperX após o cancelamento.");
             throw;
         }
 

@@ -124,23 +124,27 @@ public static class WhisperXForcedAlignmentClient
         var stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
         var stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
 
+        string stdout;
+        string stderr;
         try
         {
             await process.StandardInput.WriteAsync(request.AsMemory(), timeout.Token).ConfigureAwait(false);
             await process.StandardInput.FlushAsync(timeout.Token).ConfigureAwait(false);
             process.StandardInput.Close();
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            stdout = await stdoutTask.ConfigureAwait(false);
+            stderr = await stderrTask.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            var terminated = await WorkerProcessLifecycle.TerminateTreeAsync(process).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stdoutTask).ConfigureAwait(false);
+            await WorkerProcessLifecycle.ObserveAsync(stderrTask).ConfigureAwait(false);
+            if (!terminated)
+                throw new TimeoutException("Não foi possível confirmar o encerramento do worker WhisperX após o cancelamento.");
             if (cancellationToken.IsCancellationRequested) throw;
             throw new TimeoutException("O alinhamento WhisperX excedeu o limite configurado e foi interrompido.");
         }
-
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
         if (process.ExitCode != 0)
             throw new InvalidOperationException("Worker WhisperX falhou: " + Limit(stderr + Environment.NewLine + stdout, 4000));
         return ParseWorkerOutput(stdout, referenceLyrics);
