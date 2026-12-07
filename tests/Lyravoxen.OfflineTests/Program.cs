@@ -314,6 +314,34 @@ var expectedPayloadHash = Convert.ToHexString(System.Security.Cryptography.SHA25
 Assert(TechnologyEngineRegistry.VerifyPayloadHash(hashPayload, expectedPayloadHash),
     "V1 verifies payload SHA-256 independently of engine installation");
 
+var benchmarkReference = new[]
+{
+    new WordCue { StartSeconds = 0.0, EndSeconds = 0.2, Text = "Graça" },
+    new WordCue { StartSeconds = 0.3, EndSeconds = 0.5, Text = "e" },
+    new WordCue { StartSeconds = 0.6, EndSeconds = 0.8, Text = "paz" }
+};
+var benchmarkAnnotations = new[]
+{
+    new BenchmarkHumanAnnotation("recording-01", "annotator-a", benchmarkReference, false),
+    new BenchmarkHumanAnnotation("recording-01", "annotator-b", benchmarkReference, false),
+    new BenchmarkHumanAnnotation("recording-01", "adjudicator", benchmarkReference, true)
+};
+var benchmarkRuns = new[]
+{
+    new BenchmarkEngineExecution("recording-01", "run-1", "whisperx", "3.1.0", 100, benchmarkReference),
+    new BenchmarkEngineExecution("recording-01", "run-2", "whisperx", "3.1.0", 200, benchmarkReference)
+};
+var benchmarkResult = LyricSyncBenchmarkService.AnalyzeRecording("recording-01", benchmarkAnnotations, benchmarkRuns);
+Assert(benchmarkResult.Eligible && benchmarkResult.ExecutionCount == 2 &&
+    benchmarkResult.MedianLatencyMilliseconds == 150 &&
+    benchmarkResult.MaximumLatencyMilliseconds == 200 &&
+    benchmarkResult.LexicalPrecision == 1 && benchmarkResult.LexicalCoverage == 1,
+    "S1 calculates latency and lexical metrics only with independent annotations, adjudication and repeated runs");
+var benchmarkIneligible = LyricSyncBenchmarkService.AnalyzeRecording("recording-01",
+    new[] { benchmarkAnnotations[0] }, new[] { benchmarkRuns[0] });
+Assert(!benchmarkIneligible.Eligible && !benchmarkIneligible.MedianLatencyMilliseconds.HasValue,
+    "S1 refuses to publish benchmark metrics without human and repeated-run gates");
+
 var shadowOriginal = new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
