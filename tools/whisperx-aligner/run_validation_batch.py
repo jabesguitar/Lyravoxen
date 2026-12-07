@@ -89,6 +89,39 @@ def validate_timings(timings, prefix="worker"):
     return validated
 
 
+def summarize_timing_values(values):
+    """Summarize measured phase durations; unmeasured values remain explicit."""
+    measured = [float(value) for value in values if value is not None]
+    return {
+        "available_count": len(measured),
+        "missing_count": len(values) - len(measured),
+        "min_seconds": round(min(measured), 3) if measured else None,
+        "median_seconds": round(statistics.median(measured), 3) if measured else None,
+        "p95_seconds": round(percentile(measured, 0.95), 3) if measured else None,
+        "max_seconds": round(max(measured), 3) if measured else None
+    }
+
+
+def summarize_batch_timings(results):
+    """Aggregate phase timings globally and per recording, without inventing zeros."""
+    overall = {}
+    for field in TIMING_FIELDS:
+        overall[field] = summarize_timing_values([
+            (item.get("timings") or {}).get(field) for item in results
+        ])
+    case_ids = sorted({item["case_id"] for item in results})
+    by_case = {}
+    for case_id in case_ids:
+        case_results = [item for item in results if item["case_id"] == case_id]
+        by_case[case_id] = {
+            field: summarize_timing_values([
+                (item.get("timings") or {}).get(field) for item in case_results
+            ])
+            for field in TIMING_FIELDS
+        }
+    return {"overall": overall, "by_case": by_case}
+
+
 def validate_worker_response(response, case_id, run_index):
     prefix = f"{case_id} run {run_index}"
     if not isinstance(response, dict):
@@ -594,7 +627,8 @@ def main():
             "environment": environment,
             "results": results,
             "repeatability": repeatability,
-            "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Phase timings separate imports, audio loading, model loading, alignment and post-processing; worker_total_seconds includes worker startup. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
+            "timing_summary": summarize_batch_timings(results),
+            "note": "Predicted CSV files require manual section_id/occurrence_id annotation before comparison. Phase timings separate imports, audio loading, model loading, alignment and post-processing; worker_total_seconds includes worker startup. timing_summary reports min/median/P95/max and missing measurements globally and per case; it is descriptive for this run's hardware/environment, not a cross-machine benchmark. Outputs may contain protected lyrics/audio-derived content; keep them outside Git."
         }
         (args.output_dir / "batch_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
