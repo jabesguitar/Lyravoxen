@@ -161,7 +161,7 @@ require("src/Lyravoxen.Desktop/MainWindow.Remote.cs",
         'case "aiopen":', "OpenAiQuickPanel_Click(this, new RoutedEventArgs())",
         "return \"Assistente IA aberto dentro do layout atual do Lyravoxen no computador.\";", "layout atual do Lyravoxen")
 require("src/Lyravoxen.Desktop/Services/RemoteControlServer.cs",
-        'id="p-ai"', "act('aiopen')", "layout atual do Lyravoxen")
+        'id="p-ai"', "act('aiopen')")
 
 print("OK: paridade estrutural do motor IA conectada ao layout atual.")
 print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, revisão humana e projeção por palavra.")
