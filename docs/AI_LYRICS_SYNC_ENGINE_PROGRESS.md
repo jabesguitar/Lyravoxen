@@ -1191,3 +1191,12 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
 - Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
 - Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+
+## Lote 61 — tentativa de qualificar telemetria de recursos (2026-12-06)
+
+- Auditoria encontrou divergência: o worker `align.py` declara RSS ao final, mas o protocolo exige CPU/RAM pico.
+- Iniciada extensão do `run_validation_batch.py` para separar `worker_reported` de `runner_observed` e medir recursos externamente sem alterar protocolo worker v1.
+- Estado em revisão: o runner atualmente contém tentativa de amostragem em processo filho; a amostragem e a drenagem de stdout/stderr ainda precisam de testes reais no Windows e validação CI. Não declarar RAM de pico comprovada.
+- Não alterar progresso ponderado: 92/100. Esta telemetria é melhoria metodológica, não substitui a validação acústica com três gravações nem aceite físico.
+- Próxima ação: corrigir e testar robustez de subprocesso, amostragem de árvore de processos, timeout e fallback sem psutil; atualizar docs somente após CI verde.
