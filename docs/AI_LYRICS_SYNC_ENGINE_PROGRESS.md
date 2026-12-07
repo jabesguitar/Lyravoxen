@@ -1749,3 +1749,16 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - D1 ainda não está liberado: confirmar o estado terminal do #2678 e executar build na Principal em commit posterior ao ajuste do guard.
 - Próxima etapa técnica multimídia: inventariar dependências/instalação, formatos de workflow, runtime Windows e licença; desenhar as telas internas sem alterar layout externo; implementar primeiro health-check/runtime discovery + import/export JSON + uma geração de imagem end-to-end, depois vídeo por perfil de hardware.
 - Progresso funcional ponderado do **motor musical** permanece **92/100**. Pesquisa e planejamento multimídia não dão pontos acústicos nem físicos. Permanecem 6 pontos de precisão acústica nas três gravações reais com anotação humana independente e 2 pontos de aceite físico Windows/Holyrics/projeção.
+
+## Retomada auditada — 2026-12-07 16:31 BRT
+- Fonte principal consultada: `docs/COMANDO_RETOMADA_IA_MULTIMODAL_E_SYNC.md`.
+- Últimos commits de código/teste registrados: Principal `b711480172a0fcd4dbff121e9835500e42ce6e08`; Equipe `5e23bfc1c5488ec9207cbc782434519a37cfbb7c`.
+- HEAD documental conferido: Principal `8f7a505fbd11ed998b3ef2fbdfb86150f9973880`; Equipe `2c284859c39b9b90137f3e3dd4d50b159106eaf8`.
+- CI Principal #2691/run `47899693284`: queued no SHA antigo `f30298bdff63a1b25829f4005020550b86d2677d`.
+- CI Equipe #2692/run `47899698240`: queued no SHA antigo `5cbc214b170640bef1df32d800c3d9236a00d925`.
+- CI Equipe #2693/run `47900524136`: startup_failure no SHA `b3a747aef1369b744748407dd73201c33f85e550`, sem jobs.
+- Nenhuma das três CIs valida os commits finais de código/teste. Artefatos #2688/#2689 pertencem a versões anteriores; não distribuir como correção mais recente.
+- Motor musical permanece 92/100: 6 pontos aguardam evidência acústica humana em três gravações autorizadas PT-BR; 2 pontos aguardam aceite físico Windows/Holyrics/projeção.
+- Assistente IA: WebView2 e Biblioteca offline existem. Geração visual e runtime local gerenciado ainda não demonstrados como implementados; scorecard 10 dimensões sem nota até evidências.
+- Próximo lote: investigar filas/runners; validar CI terminal exatamente nos HEADs de código/teste; depois testar Ao Vivo/Próxima Música/Pedidos/projeção e fluxo in-app B2; só então publicar novos Installer/Portable.
+- Restrições preservadas: não alterar `main`, não mesclar, não fechar PR, não misturar variantes, não tocar Android/DeX/PhoneBox, ArteMica ou quizzes; não alterar layouts XAML.
