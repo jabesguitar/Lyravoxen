@@ -1,3 +1,13 @@
+## PENDÊNCIA CI PRINCIPAL — teste remoto #2609 (2026-12-07)
+
+- Run `47871135864`: cloud-worker-tests failure; build skipped. A falha é `tests/js/phone.test.mjs:454`, `page.click('#t-live')` excedeu 30s aguardando visibilidade após o fluxo de abrir IA. Log: locator encontrou botão mas o elemento ficou invisível.
+- Equipe run `47871157403`: cloud-worker-tests success; build Windows em andamento.
+- Lote de estabilização planejado: antes do cenário de troca de PIN após abrir IA, reafirmar o PIN válido do mock (1234), localStorage e estado visual com `show()`; depois trocar o PIN do servidor para 7777 e confirmar o retorno ao PIN box. Somente alterar harness `tests/js/phone.test.mjs`, sem código de produto.
+- Etapa atual: pré-registro documental. Próxima ação: aplicar a guarda determinística no teste Principal e executar novo CI; não repetir o build Equipe se já concluir com sucesso.
+- Progresso funcional ponderado: 92/100, inalterado.
+
+---
+
 ## EM ANDAMENTO — correção mínima dos CIs Windows #2604/#2607 (2026-12-07)
 
 - Branches protegidas: Principal `feature/ai-sync-original-left`; Equipe `feature/ai-sync-equipe-right`.
