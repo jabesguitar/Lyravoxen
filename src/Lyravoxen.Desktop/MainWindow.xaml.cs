@@ -2176,6 +2176,9 @@ public partial class MainWindow : Window
             ManualSyncProgressText.Text = $"Reconhecimento concluído/parcial: {_manualDraftCues.Count} frases preparadas. Clique em Salvar cadastro para gravar.";
         }
 
+        if (savePartial && _manualDraftWordCues.Count > 0)
+            await SaveAiSyncDraftProfileAsync();
+
         if (AutoRecognitionButton is not null)
         {
             AutoRecognitionButton.Content = "Reconhecer automaticamente (gratuito e offline)";
