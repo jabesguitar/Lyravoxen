@@ -228,6 +228,12 @@ if 'ApplySavedRequestLyricsPreviewForRemote(request, videoId);' not in next_lyri
     problems.append('Controle remoto: pedido preparado diretamente deve receber a sincronização salva inequívoca')
 if 'autoSync = exactSourceTimeline' not in next_lyrics_text or 'HasExactSourceIdentityForVideo(preview, nextId)' not in next_lyrics_text or 'nx.autoSync' not in remote_server_text:
     problems.append('Controle remoto: autoSync só pode ser verdadeiro quando a origem declara exatamente o VideoId de destino')
+if '!exactSourceTimeline' not in next_lyrics_text or 'canConfirm =' not in next_lyrics_text:
+    problems.append('Controle remoto: não pedir confirmação novamente quando a identidade da timeline já é exata')
+if 'SyncReviewMessage' not in editor_text:
+    problems.append('Ao Vivo: exibir a mensagem NeedsReview no status do editor')
+if 'VideoId de origem coincide exatamente' not in help_source or 'NeedsReview' not in help_source:
+    problems.append('Ajuda: explicar identidade exata e revisão de gravações diferentes')
 if 'r.synchronized?' not in remote_server_text:
     problems.append('Controle remoto: pedidos com sincronização salva devem ser identificados antes de preparar')
 if 'LyricsPreviewService.LibraryMatch(id, _library)' not in next_lyrics_text or '_permanentLyrics?.Find(id, item.Url)' not in next_lyrics_text:

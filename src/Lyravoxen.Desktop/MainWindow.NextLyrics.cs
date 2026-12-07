@@ -603,7 +603,8 @@ public partial class MainWindow
                 track = typedTrack.Length > 0 ? typedTrack : FirstFilled(preview?.FoundTrack, preview?.GuessTrack),
                 artist = typedTrack.Length > 0 ? typedArtist : FirstFilled(preview?.FoundArtist, preview?.GuessArtist),
                 autoSync = exactSourceTimeline,
-                canConfirm = preview is not null && !needsReview && IsLyricsCandidate(preview) &&
+                canConfirm = preview is not null && !needsReview && !exactSourceTimeline &&
+                    IsLyricsCandidate(preview) &&
                     !(preview.Availability == LyricsAvailability.Library && preview.CueCount > 0) &&
                     _nextRejectedVideoId != nextId,
                 rejected = _nextRejectedVideoId == nextId,
