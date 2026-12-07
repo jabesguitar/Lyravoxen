@@ -79,20 +79,12 @@ public partial class MainWindow
             var automaticCatalogSync = preview is
                 { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
             NextLyricsText.Text = preview.Headline +
-                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "
-Vídeo: " + preview.VideoTitle) +
-                (preview.Preview.Length > 0 ? "
-
-Prévia da letra:
-" + preview.Preview : "") +
+                (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
+                (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                 (automaticCatalogSync
-                    ? "
-
-✅ IA: letra sincronizada preparada automaticamente."
+                    ? "\n\nSincronização reconhecida: será carregada automaticamente ao tocar. Sincronização de catálogo confirmada será aplicada sem Confirmar letra."
                     : IsLyricsCandidate(preview)
-                        ? "
-
-Confira a versão e clique em Confirmar letra para salvar."
+                        ? "\n\nConfira a versão e clique em Confirmar letra para salvar."
                         : "");
             return preview;
         }
