@@ -1,3 +1,11 @@
+
+
+## Continuação — estado atual do CI #2685/#2686 (2026-12-07)
+- A verificação de WPF ComboBox foi movida para antes do encerramento de `tests/csharp_lint.py`; usa `ROOT_DIR` existente e não depende de novo import. Commits atuais: Principal `e241aee180746c1696f760a0336a1958a195fc7d`; Equipe `8d27ab4f4c2c3e50b16ea241593f758c68cdaebf`.
+- Runs #2685/#2686 são a primeira validação dessa versão final do teste; confirmar cloud-worker-tests, Build, timeline, Portable, Windows x64 e Installer, com IDs reais dos artefatos.
+- Run #2678 foi cancelado por push concorrente após Build/asset verification terem sucesso; não tratar como terminal SUCCESS.
+- Não avançar para artefatos de teste físico antes de ambas variantes terminarem SUCCESS e publicarem instalador/portable.
+- Progresso do motor musical continua 92/100.
 ### A1 — regra adicional de segurança
 
 - Resultados LRCLIB `Synced` não têm `SourceVideoId`, mas o caminho atual os autoaplica com base em título/intérprete. O lote A1 vai torná-los candidatos NeedsReview até que a origem declare o mesmo VideoId de destino; a ação manual continuará disponível sem sobrescrever a ficha de origem.
