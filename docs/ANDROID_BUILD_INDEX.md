@@ -2547,3 +2547,14 @@ APK: 17.748.435 bytes; SHA-256 `87a887e14cf665c30c7a88eca0eb5943710fa16d694f320a
 - PR #143 / PBOX-6V: branch feature/android-phonebox-pbox6v-startup-cleanup-instrumentation, HEAD eed6ff3cb91b675d8c1b5f54adc7c025e0d9c508; CI #911 run 47854729249 QUEUED. Teste instrumentado do startup/refresh sweep: remove só .partial PhoneBox e preserva final/hidden não relacionados.
 - PR #142 documentação segue draft, atualizada com este checkpoint. Todos os PRs #139–#143 permanecem draft/sem merge.
 - Progresso global 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antecipado.
+
+ 
+## Resultado PBOX-6T — CI #909 — 07/12/2026
+
+- PR #140 / PBOX-6T / run 47853146906: SUCCESS no HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a.
+- Auditoria independente: 366 unitários em 62 XMLs +125 instrumentados em 39 suites =491/491 PASS, zero failures/errors/skips.
+- APK artifact 16075089684; app-debug.apk 18.027.911 bytes; SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1. ZIP SHA-256 6004b0ee16966b34bbe60e95fd053270751ea576f0595cb828238d889abfc7f5.
+- Reports artifact 16074244176; ZIP SHA-256 87ec27acc0ec1b03b3037a89f09065e7b556913f9dc994cb4c7b524349d470c9.
+- PBOX-6U / PR #141 / CI #910 attempt 2: compile/unit success; instrumentação secondary-display em andamento.
+- PBOX-6V / PR #143 / CI #911: compile/unit success; instrumentação secondary-display em andamento.
+- PBOX-6S #908 também validado com 484/484; nenhum percentual funcional foi creditado sem peso oficial.
