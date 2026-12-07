@@ -212,6 +212,92 @@ static byte[] MakeWav()
 }
 
 
+var shadowOriginal = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "e" },
+    new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+};
+var shadowSnapshot = shadowOriginal.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore)).ToArray();
+var shadowAgreement = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-a", "1.2.0", new[]
+        {
+            new WordCue { StartSeconds = 0.11, EndSeconds = 0.31, Text = "Graca" },
+            new WordCue { StartSeconds = 0.41, EndSeconds = 0.56, Text = "e" },
+            new WordCue { StartSeconds = 0.71, EndSeconds = 1.01, Text = "paz" }
+        })
+    });
+Assert(shadowAgreement.NeedsReview && shadowAgreement.Observations.Count == 1 && shadowAgreement.Observations[0].IsUsable,
+    "E1 shadow router requires review even when engines agree");
+Assert(shadowAgreement.EffectiveCues.Select(cue => (cue.StartSeconds, cue.EndSeconds, cue.Text, cue.Confidence, cue.AlignmentScore))
+    .SequenceEqual(shadowSnapshot), "E1 shadow router preserves original timeline as effective result");
+shadowAgreement.EffectiveCues[0].Text = "mutated";
+Assert(shadowOriginal[0].Text == "Graça", "E1 shadow router returns a detached copy of original cues");
+
+var shadowDivergence = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("candidate-b", "2.0.0", new[]
+        {
+            new WordCue { StartSeconds = 0.10, EndSeconds = 0.30, Text = "Graça" },
+            new WordCue { StartSeconds = 0.40, EndSeconds = 0.55, Text = "não" },
+            new WordCue { StartSeconds = 0.70, EndSeconds = 1.00, Text = "paz" }
+        })
+    });
+Assert(shadowDivergence.NeedsReview && shadowDivergence.Observations.Single().HasLexicalDivergence,
+    "E1 shadow router reports lexical divergence without promoting candidate");
+
+var shadowFailures = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    new[]
+    {
+        new LyricEngineCandidateResult("failed", "0.1", Array.Empty<WordCue>(), "runtime unavailable"),
+        new LyricEngineCandidateResult("timeout", "0.1", Array.Empty<WordCue>(), TimedOut: true)
+    });
+Assert(shadowFailures.NeedsReview && shadowFailures.Observations.Count == 2 &&
+    shadowFailures.Observations.All(item => !item.IsUsable),
+    "E1 shadow router retains independent engine failure and timeout diagnostics");
+
+var shadowEmpty = LyricEngineShadowRouter.Evaluate("whisperx", "baseline-1", shadowOriginal,
+    Array.Empty<LyricEngineCandidateResult>());
+Assert(shadowEmpty.NeedsReview && shadowEmpty.Observations.Count == 0,
+    "E1 shadow router safely handles no alternate engines");
+
+
+var occurrencesRepeated = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\n\nSanto");
+Assert(occurrencesRepeated.Count == 4 &&
+    occurrencesRepeated.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }) &&
+    occurrencesRepeated.Select(item => item.WordIndex).SequenceEqual(new[] { 0, 1, 2, 3 }),
+    "D2-A assigns ordered occurrence identities across lines and stanzas");
+Assert(occurrencesRepeated.All(item => item.Text == "Santo") &&
+    occurrencesRepeated[2].CharacterStart > occurrencesRepeated[1].CharacterStart,
+    "D2-A preserves original spelling and exact character offsets for repeated words");
+
+var occurrencesAccent = LyricOccurrenceIndexer.Index("Graça graca GRAÇA");
+Assert(occurrencesAccent.Select(item => item.NormalizedText).Distinct().Count() == 1 &&
+    occurrencesAccent.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3 }) &&
+    occurrencesAccent.Select(item => item.Text).SequenceEqual(new[] { "Graça", "graca", "GRAÇA" }),
+    "D2-A normalizes PT-BR accents/case for matching while preserving original lyric spelling");
+
+var occurrencePositions = LyricOccurrenceIndexer.Index("Santo, santo!\n\nSanto\nSanto");
+Assert(occurrencePositions.Count == 4 &&
+    occurrencePositions.Select(item => item.OccurrenceNumber).SequenceEqual(new[] { 1, 2, 3, 4 }),
+    "D2-B preserves sequential identity for repeated words across stanzas");
+Assert(occurrencePositions[0].LineIndex == 0 &&
+    occurrencePositions[1].LineIndex == 0 &&
+    occurrencePositions[2].LineIndex == 2 &&
+    occurrencePositions[3].LineIndex == 3 &&
+    occurrencePositions[2].StanzaIndex == 1,
+    "D2-B records line and stanza positions for repeated refrain occurrences");
+Assert(occurrencePositions.All(item => item.Text == "Santo" && item.CharacterLength == 5) &&
+    occurrencePositions.Select(item => item.CharacterStart).SequenceEqual(new[] { 0, 7, 16, 22 }),
+    "D2-B keeps original spelling and exact character offsets");
+
+var crlfOccurrences = LyricOccurrenceIndexer.Index("Santo\r\n\r\nSanto");
+Assert(crlfOccurrences.Count == 2 && crlfOccurrences[1].LineIndex == 2,
+    "D2-B handles CRLF line boundaries without losing occurrence order");
+
 var accentAlignment = WordCueAligner.AlignLine("Graça e paz", new[]
 {
     new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graca" },
