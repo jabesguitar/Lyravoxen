@@ -1258,3 +1258,12 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+## Estado atualizado — pronto para validação no PC (2026-12-06)
+
+- Percentual ponderado oficial: **92/100**; não alterado por CI/documentação.
+- Código `0a33b0218f3e26391e6d9f3a22ff84543575fef3`; HEAD documental `19a013c81506198d1687f32cd39d50c1de2b7540`.
+- Run #2331 `47728527771`: success. Run #2332 `47728745464`: success, incluindo Restore, Build, Test cue timeline, validação setup PowerShell, assets do worker, portable, installer e uploads.
+- Build disponível: installer `16021320963`; Windows x64 `16020557142`; portable `16020267588`.
+- Estado: pacote de software pronto; teste acústico real e aceite físico permanecem aguardando áudio autorizado, referência humana e PC/Holyrics. Não contabilizar esses itens antes de prova.
