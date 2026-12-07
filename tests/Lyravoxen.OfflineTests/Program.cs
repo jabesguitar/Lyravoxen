@@ -72,6 +72,22 @@ var invalidCueAlignment = WordCueAligner.AlignLine("Graça", new[]
 Assert(invalidCueAlignment.MatchedWordCount == 0,
     "alinhador ignora tokens com timestamps inválidos");
 
+var punctuationAlignment = WordCueAligner.AlignLine("Graça, e paz!", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" },
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.48, Text = "e" },
+    new WordCue { StartSeconds = 0.55, EndSeconds = 0.82, Text = "paz" }
+});
+Assert(punctuationAlignment.MatchedWordCount == 3,
+    "alinhador ignora pontuação sem perder palavras da letra");
+
+var emptyLyricsAlignment = WordCueAligner.AlignLine("   ", new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.32, Text = "Graça" }
+});
+Assert(emptyLyricsAlignment.MatchedWordCount == 0 && emptyLyricsAlignment.ExpectedWordCount == 0,
+    "alinhador não cria cues para referência vazia");
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
