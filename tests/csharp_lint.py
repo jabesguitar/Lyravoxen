@@ -440,6 +440,8 @@ if ai_sync_profiles.is_file():
         problems.append("Sincronismo IA: persisted lexical compatibility must match the final cue source")
     if "profileLexicalCompatibility = forcedAlignmentUsed && forcedAlignmentResult is not null" not in ai_sync_source:
         problems.append("Sincronismo IA: accepted WhisperX cues must use their own lexical coverage metric")
+    if "similaridade lexical {forcedAlignmentResult.LexicalCoverage:P0}" not in ai_sync_source or "cobertura de palavras" not in ai_sync_source:
+        problems.append("Sincronismo IA: forced-alignment report must distinguish word coverage from lexical similarity")
 else:
     problems.append("Sincronismo IA: MainWindow.AiSyncProfiles.cs is missing")
 
