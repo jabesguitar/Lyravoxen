@@ -3480,3 +3480,14 @@ Acompanhar a CI #1397. Se passar, baixar o Portable recém-gerado e testar: (1) 
 - Próximas ações: mapear dependências e pontos de integração do painel/engine; portar seletivamente nas duas variantes; integrar IA no controle remoto atual sem alterar suas áreas; habilitar CI nas branches de integração; executar build e gerar os quatro artefatos.
 - Restrições: não alterar `main`, não fazer merge, não declarar 100% de IA (a validação acústica real e o aceite físico continuam pendentes), não declarar artefatos antes de existirem.
 
+
+
+## 2026-12-07 — Compatibilidade do motor IA com o serviço de letras atual (Equipe)
+
+- Corrigida incompatibilidade encontrada pela CI: `AiPreparationCoordinator` dependia de `LyricsPreviewService.CheckLocal` e `CheckOnlineAsync`, ausentes no serviço mais recente da variante.
+- Portadas somente as duas rotinas necessárias do motor IA para o serviço atual, preservando a implementação recente de `CheckAsync`, resolução de metadados e busca por candidatos. O resultado local sem correspondência usa o estado `NotFound` existente na variante.
+- Commit da correção: `5294c7b75014052f17e4c36b7b22169285579851`.
+- CI disparada para o commit; na última consulta ainda estava em execução, portanto compilação WPF e artefatos não estão confirmados.
+- O painel visual IA do branch do motor depende de controles do XAML antigo que não existem no layout atual. A integração visual deverá ser feita seletivamente no espaço atual, sem substituir o XAML aprovado.
+- O controle remoto atual das duas variantes permanece preservado; a integração de ações IA no controle ainda não foi concluída.
+- Próxima etapa: validar CI, adaptar a UI IA às duas janelas atuais, conectar handlers/serviços e adicionar comandos IA ao controle remoto atualizado; depois gerar os quatro pacotes.
