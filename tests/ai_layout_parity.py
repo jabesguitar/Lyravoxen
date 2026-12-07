@@ -26,6 +26,7 @@ for relative in [
     "Services/LocalAudioFingerprintService.cs",
     "Services/LyricsPreviewService.cs",
     "Services/LiveAudioTranscriptionService.cs",
+    "Services/LiveAudioSegmentQueue.cs",
     "Services/WhisperDiagnostics.cs",
     "Services/WhisperModelManager.cs",
     "Services/WhisperXForcedAlignmentClient.cs",
@@ -44,6 +45,13 @@ for relative in [
     if not (SRC / relative).is_file():
         raise AssertionError(f"serviço/modelo do motor ausente: {relative}")
 
+require("src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs",
+        "await foreach (var segment in _segments.ReadAllAsync())",
+        "_segments.Complete()", "await _worker.ConfigureAwait(false)",
+        "Todos os segmentos capturados foram processados");
+require("tests/Lyravoxen.TimelineTests/Program.cs",
+        "encerramento drena todos os segmentos completos",
+        "fila vazia concluída encerra sem bloquear");
 require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "AiPreparationCoordinator", "AiPreparationModeStore.Load()",
         "AiPreparationModeStore.Save", "AiPreparationPriority.NextTrack",
