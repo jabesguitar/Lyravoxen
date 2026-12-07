@@ -13,6 +13,7 @@
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WorkerProcessLifecycle.cs" Link="WorkerProcessLifecycle.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalStemManifestValidator.cs" Link="VocalStemManifestValidator.cs" />
     <Compile Include="../../src/Lyravoxen.Desktop/Services/WaveAudioMetadataReader.cs" Link="WaveAudioMetadataReader.cs" />
+    <Compile Include="../../src/Lyravoxen.Desktop/Services/VocalAlignmentComparisonService.cs" Link="VocalAlignmentComparisonService.cs" />
     <ProjectReference Include="../../src/Lyravoxen.Offline/Lyravoxen.Offline.csproj" />
   </ItemGroup>
 </Project>

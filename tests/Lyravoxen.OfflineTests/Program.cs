@@ -74,6 +74,67 @@ static void TestVocalStemManifestValidator(string root)
     Assert(!requiredStemResult.IsValid && requiredStemResult.Issues.Any(issue => issue.Code == "required_stems"),
         "D1b requires both vocals and instrumental stems");
 
+    var originalTimeline = new[]
+    {
+        new WordCue { StartSeconds = 1.00, EndSeconds = 1.30, Text = "Graça" },
+        new WordCue { StartSeconds = 2.00, EndSeconds = 2.30, Text = "e" },
+        new WordCue { StartSeconds = 3.00, EndSeconds = 3.30, Text = "paz" }
+    };
+    var vocalTimeline = new[]
+    {
+        new WordCue { StartSeconds = 1.02, EndSeconds = 1.32, Text = "Graca" },
+        new WordCue { StartSeconds = 2.03, EndSeconds = 2.33, Text = "e" },
+        new WordCue { StartSeconds = 3.04, EndSeconds = 3.34, Text = "paz" }
+    };
+    var comparison = VocalAlignmentComparisonService.Compare(originalTimeline, vocalTimeline);
+    Assert(comparison.IsComparable && comparison.MatchedWordCount == 3 &&
+           comparison.MissingFromVocalCount == 0 && comparison.ExtraInVocalCount == 0,
+        "D1c compares original and vocal timelines with accent-insensitive word matching");
+    Assert(Math.Abs(comparison.MedianBoundaryDeltaMilliseconds!.Value - 30) < 0.001 &&
+           Math.Abs(comparison.P95BoundaryDeltaMilliseconds!.Value - 40) < 0.001 &&
+           Math.Abs(comparison.CumulativeDriftMilliseconds!.Value - 20) < 0.001,
+        "D1c reports median, P95 and cumulative drift from boundary deltas");
+    Assert(comparison.RequiresHumanReview,
+        "D1c comparison never approves or applies an alignment automatically");
+
+    var missingExtra = VocalAlignmentComparisonService.Compare(
+        originalTimeline,
+        new[]
+        {
+            new WordCue { StartSeconds = 1.02, EndSeconds = 1.32, Text = "Graça" },
+            new WordCue { StartSeconds = 3.04, EndSeconds = 3.34, Text = "paz" },
+            new WordCue { StartSeconds = 4.00, EndSeconds = 4.20, Text = "amém" }
+        });
+    Assert(missingExtra.IsComparable && missingExtra.MissingFromVocalCount == 1 &&
+           missingExtra.ExtraInVocalCount == 1 && missingExtra.MatchedWordCount == 2,
+        "D1c reports missing and extra words without shifting later matches");
+
+    var repeatedOriginal = new[]
+    {
+        new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "Santo" },
+        new WordCue { StartSeconds = 2.0, EndSeconds = 2.2, Text = "Santo" },
+        new WordCue { StartSeconds = 3.0, EndSeconds = 3.2, Text = "Santo" }
+    };
+    var repeatedVocal = new[]
+    {
+        new WordCue { StartSeconds = 1.1, EndSeconds = 1.3, Text = "Santo" },
+        new WordCue { StartSeconds = 2.1, EndSeconds = 2.3, Text = "Santo" }
+    };
+    var repeatedComparison = VocalAlignmentComparisonService.Compare(repeatedOriginal, repeatedVocal);
+    Assert(repeatedComparison.MatchedWordCount == 2 && repeatedComparison.MissingFromVocalCount == 1,
+        "D1c preserves ordered repeated-chorus occurrences");
+
+    var invalidComparison = VocalAlignmentComparisonService.Compare(
+        new[]
+        {
+            new WordCue { StartSeconds = 2.0, EndSeconds = 2.2, Text = "paz" },
+            new WordCue { StartSeconds = 1.0, EndSeconds = 1.2, Text = "Graça" }
+        },
+        vocalTimeline.Take(2).ToArray());
+    Assert(!invalidComparison.IsComparable && invalidComparison.RequiresHumanReview,
+        "D1c refuses invalid timelines and keeps NeedsReview");
+
+
     var good = VocalStemManifestValidator.Validate(manifest, source, outputDir);
     Assert(good.IsValid && good.Issues.Count == 0,
         "D1 accepts synthetic vocal/instrumental stems with matching hash, format and duration");
