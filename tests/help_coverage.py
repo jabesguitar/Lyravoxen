@@ -15,7 +15,7 @@ for src in sources:
     labels|=set(re.findall(r'(?:RequestButton|Button\s*\{\s*Content\s*=)\(?\s*"([^"]{4,})"',src))
 ignore={'Fechar','Salvar','Importar','Abrir','Cancelar','Testar conexão','Nova senha','Copiar senha'}
 missing=[]
-if 'ReferenceEquals(tab, AiWorkspaceTab) return AiHelp;' not in help_source:
+if 'if (ReferenceEquals(tab, AiWorkspaceTab)) return AiHelp;' not in help_source:
     missing.append('Assistente IA: aba deve abrir sua página de Ajuda específica')
 for required in ('Pesquisa geral', 'Endereço / Ir', 'Voltar', 'Avançar', 'Atualizar', 'NeedsReview / Validated'):
     if norm(required) not in help_text:
