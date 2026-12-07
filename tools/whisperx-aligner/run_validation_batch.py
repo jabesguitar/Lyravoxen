@@ -164,15 +164,17 @@ def sha256_file(path):
 
 
 def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
-    """Run one worker while sampling CPU/RSS for its process tree."""
+    """Run one worker with periodic best-effort process-tree CPU/RSS sampling."""
     try:
         import psutil
     except ImportError:
         psutil = None
 
     started = time.perf_counter()
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, text=True, bufsize=1)
+    process = subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True
+    )
     stdout_chunks, stderr_chunks = [], []
 
     def drain(stream, chunks):
@@ -187,21 +189,21 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
     root_probe = None
     peak_rss = None
     cpu_samples = []
-    sampling_error = None
+    sampling_errors = []
     if psutil is not None:
         try:
             root_probe = psutil.Process(process.pid)
         except (psutil.Error, OSError) as exc:
-            sampling_error = str(exc)
+            sampling_errors.append(str(exc))
 
     def sample_tree():
         nonlocal peak_rss
         if root_probe is None:
             return
-        total_rss = 0
-        total_cpu = 0.0
         try:
             candidates = [root_probe] + root_probe.children(recursive=True)
+            total_rss = 0
+            total_cpu = 0.0
             for candidate in candidates:
                 try:
                     total_rss += candidate.memory_info().rss
@@ -212,31 +214,29 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
             peak_rss = total_rss if peak_rss is None else max(peak_rss, total_rss)
             cpu_samples.append((time.perf_counter(), total_cpu))
         except (psutil.Error, OSError) as exc:
-            nonlocal_sampling_errors.append(str(exc))
+            sampling_errors.append(str(exc))
 
-    nonlocal_sampling_errors = []
     try:
-        if psutil is None or root_probe is None:
-            stdout, stderr = process.communicate(
-                input=json.dumps(request, ensure_ascii=False), timeout=timeout_seconds)
-            stdout_chunks.append(stdout)
-            stderr_chunks.append(stderr)
-        else:
-            process.stdin.write(json.dumps(request, ensure_ascii=False))
+        payload = json.dumps(request, ensure_ascii=False)
+        try:
+            process.stdin.write(payload)
             process.stdin.close()
-            deadline = started + timeout_seconds
+        except BrokenPipeError:
+            pass
+
+        deadline = started + timeout_seconds
+        sample_tree()
+        while process.poll() is None:
             sample_tree()
-            while process.poll() is None:
-                sample_tree()
-                if time.perf_counter() >= deadline:
-                    process.kill()
-                    process.wait()
-                    raise subprocess.TimeoutExpired(command, timeout_seconds)
-                time.sleep(sample_interval_seconds)
-            sample_tree()
-            stdout_thread.join()
-            stderr_thread.join()
-    except (BrokenPipeError, OSError):
+            if time.perf_counter() >= deadline:
+                process.kill()
+                process.wait()
+                raise subprocess.TimeoutExpired(command, timeout_seconds)
+            time.sleep(sample_interval_seconds)
+        sample_tree()
+        stdout_thread.join()
+        stderr_thread.join()
+    except BaseException:
         if process.poll() is None:
             process.kill()
         process.wait()
@@ -252,14 +252,16 @@ def run_worker(command, request, timeout_seconds, sample_interval_seconds=0.1):
         cpu_delta = cpu_samples[-1][1] - cpu_samples[0][1]
         if wall > 0 and math.isfinite(cpu_delta) and cpu_delta >= 0:
             cpu_percent = round(cpu_delta / wall * 100.0, 2)
-    sampling_error = sampling_error or ("; ".join(nonlocal_sampling_errors) if nonlocal_sampling_errors else None)
-    return subprocess.CompletedProcess(command, process.returncode, "".join(stdout_chunks), "".join(stderr_chunks)), {
+
+    return subprocess.CompletedProcess(
+        command, process.returncode, "".join(stdout_chunks), "".join(stderr_chunks)
+    ), {
         "elapsed_seconds": round(elapsed, 3),
         "peak_ram_mb": round(peak_rss / (1024 * 1024), 2) if peak_rss is not None else None,
         "cpu_percent_sampled": cpu_percent,
         "sampling_interval_seconds": sample_interval_seconds,
         "sampling_method": "periodic_process_tree" if root_probe is not None else "unavailable",
-        "sampling_error": sampling_error,
+        "sampling_error": "; ".join(sampling_errors) if sampling_errors else None,
         "peak_metrics_status": "measured" if peak_rss is not None else "not_measured",
         "sampling_note": "Periodic process-tree samples; brief peaks between samples may be missed."
     }
