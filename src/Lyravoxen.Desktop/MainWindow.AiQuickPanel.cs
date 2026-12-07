@@ -106,7 +106,7 @@ public partial class MainWindow
             VerticalContentAlignment = VerticalAlignment.Center,
             ToolTip = "Música, intérprete, trecho da letra ou assunto para pesquisa geral"
         };
-        var searchScopeSelector = new ComboBox
+        var searchScopeSelector = new System.Windows.Controls.ComboBox
         {
             MinHeight = 40,
             Width = 148,
