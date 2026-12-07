@@ -4600,3 +4600,14 @@ Counts re-read from XML: PR45=216 unit +102 instrumented (318); PR48=230+113 (34
 - CI #910 attempt 1 falhou por plugin 9.1.1 não resolvido antes do compile; attempt 2 repetiu apenas o job falho e passou.
 - PBOX-6V / PR #143 / CI #912: compile Kotlin em andamento após correção de import assertFalse no commit 2a20848989044890ad9fc975fc4bf3928199e5a5. CI #911 anterior falhou somente por esse import ausente.
 - Progresso global funcional segue 62,25%; meta 75%; gap 12,75 p.p.; sem crédito antecipado.
+
+ 
+## Lote E — PBOX-6W / PR #144 — 07/12/2026
+
+- Branch feature/android-phonebox-pbox6w-active-staging-leases, HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5; PR #144 aberto/draft, base PBOX-6V.
+- Adicionado PhoneBoxInternalStagingLeaseRegistry process-wide com lock compartilhado; create/register, rename/release, delete/release e cleanup/sweep são serializados para evitar que outro painel apague staging ativo.
+- Catalog sweep ignora URI com lease ativo; após process death, registro em memória reinicia e o sweep pode remover resíduos abandonados. Teste novo verifica que outra instância de catalog não apaga staging ativo.
+- CI #913 run 47857030547 está em setup do pacote Android Emulator; compile/unit/instrumentation pendentes.
+- PR #143 / PBOX-6V / CI #912: compile/unit SUCCESS; instrumentação secondary-display em andamento após correção do import assertFalse (commit 2a20848989044890ad9fc975fc4bf3928199e5a5).
+- #910 PBOX-6U SUCCESS 494/494, APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+- Progresso global permanece 62,25%, meta 75%, gap 12,75 p.p.; sem crédito até gates e pesos oficiais.
