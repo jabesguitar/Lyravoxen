@@ -16,6 +16,14 @@ public sealed class LibraryVideo
     public string TrackName { get; set; } = "";
     public string Artist { get; set; } = "";
     public string Composer { get; set; } = "";
+    /// <summary>Fingerprint local do áudio, cacheado para evitar decodificação repetida.</summary>
+    public string AudioContentHash { get; set; } = "";
+    /// <summary>Assinatura temporal grossa do arranjo; usada apenas para descobrir candidatos.</summary>
+    public string ArrangementHash { get; set; } = "";
+    /// <summary>Sequência cromática detalhada; nunca valida nem aplica sincronização automaticamente.</summary>
+    public string ArrangementFeatures { get; set; } = "";
+    public long AudioContentHashFileLength { get; set; }
+    public long AudioContentHashLastWriteUtcTicks { get; set; }
     /// <summary>Copyright e editora informados pela fonte, especialmente CCLI SongSelect.</summary>
     public string CopyrightNotice { get; set; } = "";
     /// <summary>Número CCLI associado ao texto importado, quando existe.</summary>
