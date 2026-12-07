@@ -4477,3 +4477,16 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md não foi encontrado (404). Não reconstruir nem presumir seu conteúdo; registrar como pendência documental para o responsável do projeto.
 - docs/CONTINUITY_AND_QUALITY_PROTOCOL.md também permanece ausente (404), conforme auditoria anterior. AGENTS.md continua sendo o protocolo normativo disponível.
 - Esta lacuna não bloqueou os lotes de robustez do worker WhisperX, que foram limitados a serviços de sincronismo/testes e não alteraram a UI/layout.
+
+
+## ESTADO ATUAL DE RETOMADA — fechamento da rodada C6a–C7b (07/12/2026)
+- Escopo: somente Lyravoxen Windows nas branches feature/ai-sync-original-left (Principal) e feature/ai-sync-equipe-right (Equipe). main intocada, sem merge, sem alterações nos layouts.
+- Código/testes atuais: Principal C7b `f612b45ec3e076f974de4f778e6d50a1c36b0650`; Equipe C7b `8529bd6a6987675ea3664358c7cad87b5c66759c`.
+- CIs terminais aprovadas: C6a #2695/#2696; C6b #2703/#2704; C7a #2705/#2706; C7b #2709/#2710. Runs #2707 e #2708 não são os finais: #2707 cancelado durante fixture bloqueada; #2708 falhou porque o pipe não fechou; o teste foi corrigido e a versão final passou em #2709/#2710.
+- Os três artefatos (Windows x64, Portable e Installer) existem para cada variante em C7b. IDs e SHA-256 completos constam nas seções C7b acima; expiração 07/03/2027.
+- Verificação de paridade final: WhisperXForcedAlignmentClient.cs, WhisperXSetupService.cs, WorkerProcessLifecycle.cs, OfflineTests/Program.cs e OfflineTests.csproj têm blob SHA idêntico nas duas branches. O shim de teste tem somente diferença de comentário, sem diferença funcional.
+- Melhorias concluídas: C6a valida fronteiras de WordCueTimelineValidator; C6b testa parser/contrato JSON WhisperX com resposta válida, rejeições e sanitização de score; C7a centraliza encerramento bounded da árvore do worker e observa stdout/stderr em cancelamento/timeout; C7b trata IOException/BrokenPipe com cleanup e mensagem de domínio sem expor stderr.
+- Pontuação musical permanece 92/100. Esses lotes aumentam robustez/contrato de processo; não adicionam evidência de precisão acústica. NeedsReview permanece obrigatório.
+- Pendências que impedem TESTAR REAL verde: fluxo B2 com três gravações cantadas PT-BR autorizadas, letras exatas, duas anotações humanas independentes, adjudicação, duas execuções por faixa e métricas de erro/cobertura/omissões/extras/drift/CPU/RAM; aceite físico em Windows 10/11, reprodução local, projeção Holyrics e Quick Presentation.
+- Próxima ação proposta: iniciar D1 (separação vocal / Demucs) por auditoria de licença, hardware, formato e arquitetura de adaptador, depois implementar harness/validador de stems sem baixar modelo nem substituir WhisperX até comparação controlada. D2 (fonemas/refrões/repetições/drift) e E1 (roteador de engines/NeedsReview) seguem na fila. Esta ordem é proposta técnica, não aprovação histórica do usuário.
+- Documentos obrigatórios ausentes identificados: docs/ESCOPO_RECONSTRUCAO_CADASTRO_LETRAS.md (404) e docs/CONTINUITY_AND_QUALITY_PROTOCOL.md (404); não inventar o conteúdo. AGENTS.md é o protocolo disponível.
