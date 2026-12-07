@@ -1611,3 +1611,9 @@ Auditoria GitHub:
 - Testes D1d foram reescritos na Equipe usando o root temporário e MakeWav helper local já existente nessa branch. Commit: a202a23b5ca4a9f55e734a42de13c47ef9b8f3fc.
 - Necessária nova CI. Não atribuir D1d Equipe aprovado e não reutilizar artefatos anteriores. Revisar próxima falha pelo log exato antes de editar.
 - Commits de documentação imediatamente anteriores mantêm o detalhe histórico da primeira falha e correção.
+
+## D1d Equipe — terceira correção de fixture (07/12/2026)
+- CI #2735/run 47937078195 no SHA a202a23b5ca4a9f55e734a42de13c47ef9b8f3fc falhou em cloud-worker-tests/Test offline media service, sem execução de build Windows e sem artefatos.
+- Erro exato: CS0103 MakePcmWav não existe no escopo no ponto onde os testes D1d foram inseridos. A helper existente na Principal é escopada dentro de outro bloco e não pode ser presumida acessível na Equipe.
+- Correção: D1d agora usa um helper local BuildD1dPcmWav, definido no próprio bloco de teste, para construir fixture WAV PCM 16-bit mono; arquivos de fixture ficam no root temporário existente. Commit cf05a63620b5bbc1a65cc93a7412b088f4f73392.
+- A próxima CI deve confirmar compilação e execução das assertions; D1d Equipe continua pendente até SUCCESS e artefatos.
