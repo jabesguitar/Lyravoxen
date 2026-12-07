@@ -260,8 +260,8 @@ if 'ResolveVideoMetadataAsync(videoId, KnownArtists())' not in main_text:
     problems.append('Ao Vivo: carregamento direto precisa identificar o vídeo mesmo sem preparar pela aba Pedidos')
 if 'FindEquivalentSavedVideo' not in archive_text:
     problems.append('Arquivo permanente: falta busca por correspondência inequívoca de sincronização salva')
-if 'FromSavedVideo(equivalents[0], metadata.VideoTitle)' not in main_text:
-    problems.append('Ao Vivo: sincronização equivalente deve virar snapshot somente para a reprodução atual')
+if 'Candidata de sincronização de gravação diferente encontrada' not in main_text or 'FindEquivalentSavedVideo' not in main_text:
+    problems.append('Ao Vivo: correspondência por metadados deve permanecer candidata NeedsReview, sem copiar cues de outro VideoId')
 if 'public string Artist { get; set; }' not in store_text or 'public string SubmittedName { get; set; }' not in store_text:
     problems.append('Pedidos: intérprete e nome original enviado precisam ser campos independentes')
 if 'QueueRequestMetadataResolution(request)' not in next_text or 'MetadataResolved' not in next_text:
