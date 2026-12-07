@@ -3154,3 +3154,11 @@ Próxima ação: concluir a integração seletiva do motor IA no layout novo e n
 - Não existem artefatos do novo HEAD Principal confirmados ainda. Aguardar cloud-worker-tests e build, conferir publicação Windows x64, portable ZIP e instalador, IDs e SHA-256 antes de declarar sucesso.
 - Progresso permanece 92/100; não atribuir pontos por CI ou telemetria sintética. Gates acústico (6) e físico Windows/Holyrics (2) continuam pendentes.
 - Nenhuma alteração em `main`, nenhum merge e nenhum PR automático.
+
+
+## Complemento de acompanhamento — Principal #2571, cloud concluído (2026-12-07)
+- Run 47790590095 / CI #2571: job `cloud-worker-tests` agora está `completed / success`; teste mobile remoto concluiu com sucesso. Todos os testes de nuvem, incluindo telemetria por fase WhisperX, passaram.
+- Job `build` está `in_progress`, ID 146535275540. Restore, setup Rust e cache Cargo concluíram com sucesso; no último acompanhamento, `Build native adblock engine` estava em execução. Ainda não declarar build/artefatos Principal aprovados.
+- Próximos passos: aguardar Build, verificação de assets/worker, cue timeline, portable ZIP, uploads Windows/portable, Inno Setup, installer e upload. Depois registrar os três IDs e SHA-256.
+- Run #2574 Equipe já concluiu success e publicou os três pacotes; não confundir o estado da Equipe com o da Principal.
+- Progresso do motor permanece 92/100; sem áudio pt-BR autorizado, letras exatas, anotações humanas independentes e aceite físico Windows/Holyrics não se atribuem os 8 pontos finais.
