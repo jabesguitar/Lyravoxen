@@ -78,6 +78,34 @@ def test_phase_timing_validation():
             raise AssertionError("timing inválido deve ser rejeitado")
 
 
+def test_phase_timing_distribution_summary():
+    results = [
+        {"case_id": "song_a", "timings": {"alignment_seconds": 1.0, "worker_total_seconds": 2.0}},
+        {"case_id": "song_a", "timings": {"alignment_seconds": 2.0, "worker_total_seconds": 3.0}},
+        {"case_id": "song_a", "timings": {"alignment_seconds": 3.0, "worker_total_seconds": None}},
+        {"case_id": "song_b", "timings": {"alignment_seconds": 4.0, "worker_total_seconds": 5.0}},
+        {"case_id": "song_b", "timings": {"alignment_seconds": 5.0, "worker_total_seconds": 6.0}},
+    ]
+    summary = batch.summarize_batch_timings(results)
+    overall = summary["overall"]["alignment_seconds"]
+    require(overall["available_count"] == 5 and overall["missing_count"] == 0,
+            "contagem global de tempos disponíveis incorreta")
+    require(overall["median_seconds"] == 3.0, "mediana global incorreta")
+    require(overall["p95_seconds"] == 4.8, "P95 global incorreto")
+    require(overall["max_seconds"] == 5.0, "máximo global incorreto")
+    song_a = summary["by_case"]["song_a"]["alignment_seconds"]
+    require(song_a["median_seconds"] == 2.0 and song_a["p95_seconds"] == 2.9,
+            "resumo por gravação incorreto")
+    missing = summary["overall"]["worker_total_seconds"]
+    require(missing["available_count"] == 4 and missing["missing_count"] == 1,
+            "tempos ausentes devem ser contabilizados, não convertidos em zero")
+    require(summary["by_case"]["song_a"]["worker_total_seconds"]["missing_count"] == 1,
+            "ausência por caso deve permanecer explícita")
+    empty = batch.summarize_timing_values([None, None])
+    require(empty["available_count"] == 0 and empty["missing_count"] == 2,
+            "fase nunca medida deve permanecer sem valores")
+
+
 def test_csv_score_roundtrip():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "predicted.csv"
@@ -96,6 +124,7 @@ def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
     test_phase_timing_validation()
+    test_phase_timing_distribution_summary()
     test_csv_score_roundtrip()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
