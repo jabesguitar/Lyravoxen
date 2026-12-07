@@ -511,3 +511,12 @@ Confirmação terminal do Run #1919 / `47690435999`, SHA testado `5385db378c033b
 - Não pontuar esse lote; progresso permanece 92/100. Os 6 pontos acústicos exigem três gravações pt-BR reais autorizadas, letras exatas e anotações humanas independentes. Os 2 pontos restantes exigem PC Windows/Holyrics e projeção real.
 - Pendências para próxima sessão: obter 3 gravações autorizadas distintas musicalmente e letras exatas; rodar duas vezes cada no WhisperX CPU/offline português; coletar referências independentes com seção/ocorrência/camada; avaliar cobertura/omissões/extras/mediana/P95/drift/estabilidade/CPU/RAM/duração; depois aceite físico no Windows com áudio local, pause/resume/seek/troca, projeção palavra a palavra e Holyrics QuickPresentation/permissões/fallback.
 - Restrições: main intocada, sem merge; não misturar Android/APK/DeX/PhoneBox; NeedsReview e aprovação humana mantidos.
+
+
+## Atualização de prontidão — pacote final para testes externos (2026-12-06)
+
+- Run #2331 / `47728527771` completed/success: PID sentinel após saída normal do pai aprovado.
+- Run #2332 / `47728745464` completed/success no HEAD documental `19a013c81506198d1687f32cd39d50c1de2b7540`; Restore, Build, Test cue timeline, validação PowerShell, assets WhisperX, portable ZIP, Inno Setup e uploads passaram.
+- Artefatos: installer `16021320963`; Windows x64 `16020557142`; portable ZIP `16020267588`.
+- A compilação está pronta para teste externo. Não há crédito adicional por essa confirmação; total permanece 92/100.
+- Pendência real: seis pontos de validação acústica e dois de aceite físico, somente após as evidências previstas nesta checklist.
