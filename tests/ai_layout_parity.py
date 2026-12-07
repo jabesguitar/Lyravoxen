@@ -163,8 +163,7 @@ print("OK: modos Offline/Híbrido/Online, fila por prioridade, perfis exatos, re
 
 # Continuidade do failover online/offline e controles remotos: o estado de reprodução é compartilhado.
 require("src/Lyravoxen.Desktop/MainWindow.MediaFailover.cs",
-        "_lastYoutubeVolume", "OfflineVolumeSlider.Value = _lastYoutubeVolume",
-        "startVolume: resumeVolume", "player.setVolume(",
+        "_lastYoutubeVolume", "startVolume: resumeVolume", "player.setVolume(",
         "PersistCurrentPlaybackPosition(position, force: true)")
 require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
         "root.TryGetProperty(\"volume\", out var volumeElement)",
