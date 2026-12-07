@@ -98,6 +98,41 @@ Assert(outOfOrderAlignment.MatchedWordCount == 3 &&
        outOfOrderAlignment.Cues.Select(cue => cue.Text).SequenceEqual(new[] { "Graça", "e", "paz" }),
     "alinhador ordena tokens por tempo antes de associar a letra de referência");
 
+var exactOverlapBoundary = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
+    new WordCue { StartSeconds = 0.32, EndSeconds = 0.60, Text = "e" }
+};
+Assert(WordCueTimelineValidator.IsValid(exactOverlapBoundary),
+    "validador aceita sobreposição exatamente no limite tolerado de 80 ms");
+
+var excessiveOverlap = new[]
+{
+    new WordCue { StartSeconds = 0.10, EndSeconds = 0.40, Text = "Graça" },
+    new WordCue { StartSeconds = 0.319, EndSeconds = 0.60, Text = "e" }
+};
+Assert(!WordCueTimelineValidator.IsValid(excessiveOverlap),
+    "validador rejeita sobreposição acima de 80 ms");
+
+var zeroDurationCue = new[]
+{
+    new WordCue { StartSeconds = 0.40, EndSeconds = 0.40, Text = "paz" }
+};
+Assert(!WordCueTimelineValidator.IsValid(zeroDurationCue),
+    "validador rejeita cue com duração zero");
+
+var negativeStartCue = new[]
+{
+    new WordCue { StartSeconds = -0.01, EndSeconds = 0.20, Text = "paz" }
+};
+Assert(!WordCueTimelineValidator.IsValid(negativeStartCue),
+    "validador rejeita cue iniciada antes de zero");
+
+Assert(!WordCueTimelineValidator.IsValid(exactOverlapBoundary, double.NaN) &&
+       !WordCueTimelineValidator.IsValid(exactOverlapBoundary, double.PositiveInfinity) &&
+       !WordCueTimelineValidator.IsValid(exactOverlapBoundary, 0.5001),
+    "validador rejeita parâmetros de sobreposição não finitos ou acima do teto seguro");
+
 var root = Path.Combine(Path.GetTempPath(), "lyravoxen-offline-tests-" + Guid.NewGuid().ToString("N"));
 var media = Path.Combine(root, "Media");
 Directory.CreateDirectory(root);
