@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "whisperx-aligner"))
 import evaluate_alignment as evaluator  # noqa: E402
 import annotations_to_json as converter  # noqa: E402
+import run_validation_batch as batch  # noqa: E402
 import tempfile
 import csv
 
@@ -53,6 +54,30 @@ def test_occurrence_and_layer_isolation():
     require(len(groups) == 3, "ocorrências e camadas devem permanecer isoladas")
 
 
+def test_phase_timing_validation():
+    timings = batch.validate_timings({
+        "imports_seconds": 1.23456,
+        "audio_load_seconds": 0.25,
+        "model_load_seconds": 4.0,
+        "alignment_seconds": 7.5,
+        "postprocess_seconds": 0.02,
+        "worker_total_seconds": 13.1,
+    }, "fixture")
+    require(timings["imports_seconds"] == 1.235, "timing deve ser arredondado de forma determinística")
+    require(timings["alignment_seconds"] == 7.5, "tempo de alinhamento deve ser preservado")
+    require(batch.validate_timings({}, "fixture") == {
+        "imports_seconds": None, "audio_load_seconds": None, "model_load_seconds": None,
+        "alignment_seconds": None, "postprocess_seconds": None, "worker_total_seconds": None
+    }, "fase não medida deve permanecer null")
+    for invalid in (-0.1, float("nan"), float("inf"), "not-a-number"):
+        try:
+            batch.validate_timings({"alignment_seconds": invalid}, "fixture")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("timing inválido deve ser rejeitado")
+
+
 def test_csv_score_roundtrip():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "predicted.csv"
@@ -70,6 +95,7 @@ def test_csv_score_roundtrip():
 def main():
     test_score_validation_and_distribution()
     test_occurrence_and_layer_isolation()
+    test_phase_timing_validation()
     test_csv_score_roundtrip()
     print("OK: scores CTC validados, ausências preservadas e ocorrências/camadas isoladas.")
 
