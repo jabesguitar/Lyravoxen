@@ -99,3 +99,8 @@ Não há requisito de GPU para o contrato nem para a aplicação-base.
 - `cloud-worker-tests` e `build` concluídos com sucesso. Testes offline D1b, C# static checks, layout parity, assets, WhisperX evaluator, Cloudflare Worker, formulário público e controle remoto móvel passaram. Build Windows Rust, .NET/WPF, asset payload, bundle nativo, uBlock, cue timeline, portable, Windows x64 e installer passaram.
 - Artefatos Principal D1b: `Lyravoxen-Principal-Windows-x64` ID `16109081638` (87.953.364 bytes); `Lyravoxen-Principal-Windows-x64-portable` ID `16108331661` (87.954.500 bytes); `Lyravoxen-Principal-Installer-Windows-x64` ID `16109385322` (62.506.145 bytes). Não expirados.
 - Próxima ação: espelhar apenas o delta D1b na Equipe, sem substituir seus arquivos/estrutura divergentes, e validar a Equipe antes de avançar D1c.
+
+
+## D1c — implementação Principal em validação; portagem Equipe pendente
+- Principal: commit `233fae2c8402974c7c0edfc3c08c69b4a2e00887`; CI #2727 `47930421114` em andamento. Não copiar código para Equipe antes da CI Principal terminar com sucesso.
+- Após aprovação, portar seletivamente `VocalAlignmentComparisonService.cs`, include no OfflineTests csproj e testes D1c para Equipe. Preservar arquivos/layout próprios. Não afirmar D1c concluído nas duas variantes até CI #2728 (ou próximo run real) e artefatos.
