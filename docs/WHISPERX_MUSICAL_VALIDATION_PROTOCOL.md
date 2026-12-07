@@ -111,3 +111,8 @@ Lote 60 — validação estática de prontidão do pipeline (2026-12-06)
 - CI #2280 / run 47701274348 continua sendo a evidência terminal para o último código validado `a809c82407d5593856d1a27cd67c5aac7c9ccccd`; confirma build/testes/artefatos e não precisão acústica.
 - Progresso ponderado oficial permanece 92/100. Necessário: execução externa no PC autorizado com 3 gravações reais e depois teste físico de playback/projeção.
 - Limite metodológico: dois passes independentes feitos pelo mesmo operador não equivalem necessariamente a dois anotadores independentes; registrar identidade de anotadores anonimizadas e adjudicação.
+
+
+## Lote 61 — auditoria de telemetria externa (2026-12-06)
+
+A auditoria identificou que o worker retorna CPU média do processo e RSS observado no fim, enquanto o protocolo de validação pede CPU/RAM de pico. O runner em lote passou a separar recursos reportados pelo worker e campos observados pelo runner; o novo caminho está em validação e ainda não foi aceito como medição de pico até o teste automatizado e CI terminarem. Amostragem periódica pode perder picos transitórios entre amostras; o intervalo e o método devem constar no relatório. Nunca rotular RSS final como RAM de pico.
