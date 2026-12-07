@@ -20,6 +20,7 @@ public sealed class LiveAudioTranscriptionService : IAsyncDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Lyravoxen", "Models");
     internal static readonly string ModelPath = Path.Combine(ModelFolder, "ggml-base.bin");
+    public static bool IsModelInstalled => File.Exists(ModelPath) && new FileInfo(ModelPath).Length > 10_000_000;
 
     private readonly Func<double> _playbackSeconds;
     private readonly ConcurrentQueue<(short[] Samples, double Start)> _segments = new();
