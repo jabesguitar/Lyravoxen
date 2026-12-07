@@ -43,6 +43,37 @@ static void TestVocalStemManifestValidator(string root)
             new AudioStemDescriptor(VocalStemKind.Vocals, "vocals.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav"),
             new AudioStemDescriptor(VocalStemKind.Instrumental, "instrumental.wav", Hash(stemBytes), stemBytes.Length, 0.00025, 8000, 1, "wav")
         });
+    var physicalSource = WaveAudioMetadataReader.Read(source);
+    Assert(physicalSource.SampleRate == 8000 && physicalSource.Channels == 1 &&
+           physicalSource.BitsPerSample == 16 && Math.Abs(physicalSource.DurationSeconds - 0.00025) < 0.000001,
+        "D1b reads physical PCM WAV sample rate, channels, bit depth and duration");
+
+    var truncatedPath = Path.Combine(sourceDir, "truncated.wav");
+    File.WriteAllBytes(truncatedPath, sourceBytes[..^2]);
+    var rejectedTruncated = false;
+    try { WaveAudioMetadataReader.Read(truncatedPath); }
+    catch (InvalidDataException) { rejectedTruncated = true; }
+    Assert(rejectedTruncated, "D1b rejects truncated RIFF/WAVE data");
+
+    var inconsistentPath = Path.Combine(sourceDir, "inconsistent.wav");
+    var inconsistentBytes = sourceBytes.ToArray();
+    BitConverter.GetBytes(32000).CopyTo(inconsistentBytes, 28);
+    File.WriteAllBytes(inconsistentPath, inconsistentBytes);
+    var rejectedInconsistent = false;
+    try { WaveAudioMetadataReader.Read(inconsistentPath); }
+    catch (InvalidDataException) { rejectedInconsistent = true; }
+    Assert(rejectedInconsistent, "D1b rejects WAV byte-rate/block-align inconsistencies");
+
+    var sourceMetadataMismatch = manifest with { SourceSampleRate = 16000 };
+    var sourceMetadataResult = VocalStemManifestValidator.Validate(sourceMetadataMismatch, source, outputDir);
+    Assert(!sourceMetadataResult.IsValid && sourceMetadataResult.Issues.Any(issue => issue.Code == "source_metadata_mismatch"),
+        "D1b rejects manifest metadata that differs from the physical source WAV");
+
+    var missingInstrumental = manifest with { Stems = new[] { manifest.Stems[0] } };
+    var requiredStemResult = VocalStemManifestValidator.Validate(missingInstrumental, source, outputDir);
+    Assert(!requiredStemResult.IsValid && requiredStemResult.Issues.Any(issue => issue.Code == "required_stems"),
+        "D1b requires both vocals and instrumental stems");
+
     var good = VocalStemManifestValidator.Validate(manifest, source, outputDir);
     Assert(good.IsValid && good.Issues.Count == 0,
         "D1 accepts synthetic vocal/instrumental stems with matching hash, format and duration");
