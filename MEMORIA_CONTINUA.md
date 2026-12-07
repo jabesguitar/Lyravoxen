@@ -1,3 +1,10 @@
+## 2026-12-07 — Histórico adicional de recuperação do CI D1
+- Principal #2677 falhou no guard de continuidade antes do build; os marcadores obrigatórios foram restaurados na raiz.
+- Equipe #2678 compilou com sucesso e passou a verificação de assets, mas foi cancelada por um push posterior durante Test cue timeline; não gerou artefatos finais.
+- Principal #2679 e Equipe #2680 falharam no novo teste estático por erro do próprio script (ROOT era string e Path não estava importado). A versão intermediária usou ROOT_DIR existente, mas a execução ainda indicou que a verificação estava posicionada depois do sys.exit; por isso o bloco foi movido antes da saída.
+- Correção atual de teste em ambos: commit Principal `e241aee180746c1696f760a0336a1958a195fc7d`, Equipe `8d27ab4f4c2c3e50b16ea241593f758c68cdaebf`. CIs #2685 e #2686 (runs 47893995107 e 47894005898) precisam ser acompanhadas até o resultado terminal e artefatos.
+- Progresso 92/100; nenhum ponto novo.
+
 # PROTOCOLO obrigatório — continuidade do Lyravoxen
 
 Antes de qualquer alteração, consultar `AGENTS.md`, `MEMORIA_CONTINUA.md`, `RETOMADA_ATUAL.md` e os documentos de escopo citados pela retomada. Registrar pedido, intenção, arquivos planejados e estado antes de implementar. Não apagar o histórico existente; acrescentar registros cronológicos. Não alterar `main`, não fazer merge sem autorização e preservar as duas variantes Principal/Equipe.
