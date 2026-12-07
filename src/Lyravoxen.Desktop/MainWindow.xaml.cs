@@ -1430,6 +1430,8 @@ public partial class MainWindow : Window
                 await StopAutoRecognitionAsync(savePartial: false);
             if (!keepEditorDraftForSameSong)
                 StoreLyricsEditorSessionBeforeMediaTransition();
+            if (!keepEditorDraftForSameSong)
+                ClearHolyricsWordSlides();
             CancelPendingOnlineResume();
             ResetMediaFailoverState();
             _playerSessionId = Guid.NewGuid().ToString("N");
@@ -2829,7 +2831,9 @@ public partial class MainWindow : Window
                     if (firstEnd) MaybeAutoAdvance();
                 });
             }
-            if (state != 1 || _cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive) return;
+            if (state != 1 || _manualProjectionMode || _automaticLyricsActive) return;
+            UpdateHolyricsWordSlide(seconds);
+            if (_cues.Count == 0) return;
             var cueIndex = FindActiveCue(seconds);
             if (cueIndex == _lastAutomaticCue) return;
             _lastAutomaticCue = cueIndex;
@@ -2842,6 +2846,18 @@ public partial class MainWindow : Window
     private void QueueHolyricsUpdate(string text)
     {
         if (!_holyricsEnabled) return;
+        if (_holyricsWordSlidesPreparing) return;
+        if (_holyricsWordSlidesActive)
+        {
+            if (!_manualProjectionMode &&
+                string.Equals(_holyricsWordSlidesVideoId, _currentVideo?.VideoId ?? "", StringComparison.Ordinal))
+                return;
+            _holyricsWordSlidesActive = false;
+            _holyricsWordSlideSequence = null;
+            _holyricsWordSlidesVideoId = "";
+            _holyricsWordSlidesCueKey = "";
+            _lastHolyricsWordSlideIndex = -1;
+        }
         var version = Interlocked.Increment(ref _holyricsUpdateVersion);
         lock (_holyricsQueueSync)
         {
@@ -4412,6 +4428,8 @@ public partial class MainWindow : Window
             UpdateLyricsSaveState();
         else
             StoreLyricsEditorSessionBeforeMediaTransition();
+        if (!keepSameSongDraft)
+            ClearHolyricsWordSlides();
 
         try
         {
@@ -4568,9 +4586,21 @@ public partial class MainWindow : Window
         PersistCurrentPlaybackPosition(seconds);
         if (_cues.Count == 0 || _manualProjectionMode || _automaticLyricsActive || _manualDraftProjectionActive) return;
         var cueIndex = FindActiveCue(seconds);
-        if (cueIndex == _lastAutomaticCue) return;
-        _lastAutomaticCue = cueIndex;
-        PublishCueBlock(cueIndex);
+        if (cueIndex < 0)
+        {
+            if (_lastAutomaticCue != -1)
+            {
+                _lastAutomaticCue = -1;
+                PublishProjectionOnly("");
+            }
+            return;
+        }
+        if (cueIndex != _lastAutomaticCue)
+        {
+            _lastAutomaticCue = cueIndex;
+            PublishCueBlock(cueIndex);
+        }
+        UpdateHolyricsWordSlide(seconds);
     }
 
     private void LocalAudioPlayer_MediaEnded(object sender, RoutedEventArgs e)
