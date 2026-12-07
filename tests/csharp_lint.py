@@ -208,6 +208,19 @@ requests_path=os.path.join(D,'MainWindow.Requests.cs')
 requests_text=open(requests_path,encoding='utf-8').read()
 if 'Width = 860' not in requests_text or 'Height = 680' not in requests_text or 'PreviewMouseWheel += RequestsScrollViewer_PreviewMouseWheel' not in requests_text or 'ScrollToVerticalOffset(scroll.VerticalOffset - e.Delta)' not in requests_text:
     problems.append('Pedidos: janela compacta deve manter rolagem vertical explícita e dimensões legíveis')
+
+if 'await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback)' not in main_text:
+    problems.append('Ao Vivo: reprodução direta deve usar o mesmo resolvedor IA com prioridade CurrentPlayback')
+cloud_body = requests_text.split('private async Task CloudTickAsync', 1)[1].split('private (int Added, string Message) ImportMessageText', 1)[0]
+if 'deferUiRefresh: true' not in cloud_body or 'ScheduleRequestsRefreshAndPrecheck();' not in cloud_body:
+    problems.append('Pedidos: importação simultânea da nuvem deve ser agrupada antes de atualizar a interface')
+import_body = requests_text.split('private (int Added, string Message) ImportMessageText', 1)[1].split('private void UpdateRequestsButton', 1)[0]
+if 'bool deferUiRefresh = false' not in import_body or 'if (total > 0 && !deferUiRefresh)' not in import_body:
+    problems.append('Pedidos: importação precisa permitir pós-processamento diferido por lote')
+if 'ScheduleRequestsRefreshAndPrecheck();' not in requests_text or '_requestsPostProcessingScheduled' not in requests_text:
+    problems.append('Pedidos: atualização e pré-verificação precisam ser coalescidas no Dispatcher')
+if 'ReferenceEquals(_requestsScrollViewer, scroll)' not in requests_text or 'ReferenceEquals(_requestsPanel, panel)' not in requests_text or '_requestsRefreshQueuedAgain = false;' not in requests_text:
+    problems.append('Pedidos: callback de rolagem/foco deve ignorar janela antiga fechada ou reaberta')
 store_path=os.path.join(D,'Services','SongRequestStore.cs')
 store_text=open(store_path,encoding='utf-8').read()
 archive_path=os.path.join(D,'Services','PermanentLyricsArchive.cs')
@@ -222,6 +235,9 @@ if 'SyncReviewMessage' not in main_text or 'Candidata de sincronização de grav
     problems.append('Ao Vivo: identificar explicitamente candidatas de sincronização que exigem NeedsReview')
 next_lyrics_path=os.path.join(D,'MainWindow.NextLyrics.cs')
 next_lyrics_text=open(next_lyrics_path,encoding='utf-8').read()
+
+if '_requestMetadataGate = new(2, 2)' not in next_lyrics_text or 'await _requestMetadataGate.WaitAsync();' not in next_lyrics_text or '_requestMetadataGate.Release();' not in next_lyrics_text:
+    problems.append('Pedidos: metadados devem limitar consultas simultâneas sem bloquear a interface')
 remote_queue_path=os.path.join(D,'MainWindow.RemoteQueue.cs')
 remote_queue_text=open(remote_queue_path,encoding='utf-8').read()
 remote_server_path=os.path.join(D,'Services','RemoteControlServer.cs')
