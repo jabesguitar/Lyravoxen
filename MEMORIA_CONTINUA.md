@@ -1,3 +1,15 @@
+## 2026-12-07 — Pré-registro D1 multimídia e correção do build
+
+- Pedido: retomar AI Music Sync Windows, eliminar dependência operacional de PowerShell para o usuário, incluir opção de exportar/importar workflows JSON de maneira explicada e expandir a aba IA de pesquisa para pesquisa, criação de imagens e geração de vídeos.
+- Runs #2675/#2676 (47891231119/47891242744) falharam ambos em `MainWindow.AiQuickPanel.cs(109,39)`, CS0104: ComboBox ambíguo entre WPF e Windows Forms. `cloud-worker-tests` passou nos dois; build falhou; empacotamento/installer/portable foram ignorados e sem artifacts.
+- Correção mínima portada na branch Equipe: instância qualificada como `System.Windows.Controls.ComboBox`, commit `fc8ff456920ac6db5997c801b6d545c83152b2ea`. Principal: `e6a32cf2803fbf2e45d0fbcdb96d7dc0cf5fdcba`. Não alterados XAMLs/layouts.
+- Pesquisa técnica: ComfyUI tem API HTTP/WebSocket documentada para fila, progresso, histórico e ativos; o servidor é GPL-3.0, exigindo revisão das obrigações de distribuição. FLUX.1 Schnell: pesos Apache-2.0; FLUX.1 Dev tem licença não comercial. Wan2.2 TI2V-5B: Apache-2.0 e texto/imagem para vídeo até 720p/24fps, documentação indica GPU de 24GB para o comando 720p. LTX-2.5: código Apache-2.0; pesos têm licença comunitária separada. Fontes oficiais: https://github.com/Comfy-Org/ComfyUI, https://docs.comfy.org/development/comfyui-server/comms_routes, https://github.com/black-forest-labs/flux, https://github.com/Wan-Video/Wan2.2, https://github.com/Lightricks/LTX-2.
+- Proposta: backend multimídia local desacoplado do WPF; UI de Pesquisa, Imagem, Vídeo e Histórico; ComfyUI como adaptador opcional, import/export JSON com interface humana; provisionamento guiado dentro do app, sem PowerShell. Geração deve detectar GPU/VRAM e oferecer perfil compatível ou informar falta de hardware; opção online fica separada, sem API paga obrigatória.
+- Nenhuma engenharia reversa de serviço privado, bypass de DRM/licenças/autenticação ou redistribuição de pesos sem permissão. Só protocolos e APIs documentados e código/licenças compatíveis.
+- Progresso oficial permanece 92/100; esta etapa não valida acústica real ou aceite físico.
+
+---
+
 ## 30/11/2026 — Registro de conclusão: Central Bíblica Lyravoxen
 - Repositório `jabesguitar/Lyravoxen`, branch `feature/lyrics-structure-fast-sync`, HEAD `7896bb51478ff528ac1688f202da7e0b8005fca5`. Backup pré-código: `backup/pre-bible-workspace-rebuild-2026-11-30-6d7f241`.
 - Central Bíblica reconstruída com leitura lateral, mosaico dos 66 livros, grades de capítulo/versículo, paleta azul por gênero, pesquisa incremental O/OS/Ob, seleção sincronizada, Favoritos/Histórico, Ajuda atualizada e sugestões de livros no Controle móvel.
