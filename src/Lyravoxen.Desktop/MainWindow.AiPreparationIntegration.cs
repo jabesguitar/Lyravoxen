@@ -309,8 +309,18 @@ public partial class MainWindow
         };
         video.VideoId = videoId;
         if (string.IsNullOrWhiteSpace(video.Url)) video.Url = url;
-        video.TrackName = preview.FoundTrack;
-        video.Artist = preview.FoundArtist;
+        if (string.IsNullOrWhiteSpace(video.TrackName))
+        {
+            var trackName = ReferenceEquals(video, _currentVideo) && !string.IsNullOrWhiteSpace(MusicTrackBox.Text)
+                ? MusicTrackBox.Text.Trim() : preview.FoundTrack;
+            if (!string.IsNullOrWhiteSpace(trackName)) video.TrackName = trackName;
+        }
+        if (string.IsNullOrWhiteSpace(video.Artist))
+        {
+            var artistName = ReferenceEquals(video, _currentVideo) && !string.IsNullOrWhiteSpace(MusicArtistBox.Text)
+                ? MusicArtistBox.Text.Trim() : preview.FoundArtist;
+            if (!string.IsNullOrWhiteSpace(artistName)) video.Artist = artistName;
+        }
         video.FullLyrics = preview.PlainText;
         video.Cues = preview.Cues.Select(cue => new LyricCue { Seconds = cue.Seconds, Text = cue.Text }).ToList();
         video.SavedAt = DateTime.Now;

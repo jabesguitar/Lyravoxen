@@ -19,6 +19,7 @@ def require(relative: str, *tokens: str) -> None:
 # Núcleo do motor: as tecnologias permanecem presentes no layout novo.
 for relative in [
     "Services/AiPreparationCoordinator.cs",
+    "Services/AiPreparationMode.cs",
     "Services/AiPreparationModeStore.cs",
     "Services/AiPreparationStatusFeed.cs",
     "Services/PreparationResultCache.cs",
@@ -50,6 +51,8 @@ require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "PrepareLocalAudioAsync", "TryApplyValidatedYouTubeProfileAsync",
         "TryAutoApplyLiveLyrics", "SaveAutomaticLyricsPreview",
         "LyricsPreviewService.IsSafeAutomaticMatch", "SavedProfileNote",
+        "if (string.IsNullOrWhiteSpace(video.TrackName))",
+        "if (string.IsNullOrWhiteSpace(video.Artist))",
         "PreparationStateText", "tempos de frase existentes foram preservados",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCuesForSourceVideo",
         "ValidatedSyncProfileApplicator.TryCreatePhraseCues")
