@@ -1,5 +1,11 @@
 
 
+## CI #2687/#2688 — validações auxiliares observadas
+- Principal e Equipe passaram C# static checks, AI layout parity, source asset integrity, WhisperX evaluator diagnostics, Cloudflare Worker e formulário público. Teste mobile remoto estava in_progress na última consulta.
+- Não declarar os runs terminais nem atribuir artefatos enquanto os jobs estiverem em execução. Build Windows e quatro pacotes ainda pendentes de confirmação.
+- Percentual ponderado continua 92/100.
+
+
 ## Atualização dos testes de CI de recuperação (2026-12-07)
 - A falha inicial #2677 foi no continuity guard: os cabeçalhos obrigatórios da memória tinham sido deslocados no checkout daquele run; o build foi ignorado. Os marcadores de raiz foram restaurados nas duas branches.
 - Equipe #2678: Build e validação de assets terminaram SUCCESS, mas o workflow foi cancelado durante Test cue timeline por push subsequente. Sem artefatos; run não é aprovação terminal.
