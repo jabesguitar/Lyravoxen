@@ -1391,8 +1391,9 @@ public partial class MainWindow : Window
                     ? await GetPreparedLyricsPreviewForPlaybackAsync(videoId)
                     : await LyricsPreviewService.CheckAsync(videoId, _library);
 
-                // Uma sincronização do catálogo com título e intérprete confirmados também alimenta
-                // o Ao Vivo automaticamente; somente versões incertas continuam exigindo conferência.
+                // Uma sincronização do catálogo só pode alimentar o Ao Vivo quando o próprio
+                // resolvedor encontrou cues associados exatamente a este VideoId.
+                // A busca por título/intérprete serve para sugerir uma ficha, nunca para transferir cues.
                 if (preparedLyricsPreview is not { Availability: LyricsAvailability.Library, CueCount: > 0 } &&
                     preparedLyricsPreview is not { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 })
                 {
@@ -1409,14 +1410,15 @@ public partial class MainWindow : Window
                             .Cast<LibraryVideo>()
                             .GroupBy(item => item.VideoId, StringComparer.Ordinal)
                             .Select(group => group.First())
+                            .Where(item => !string.Equals(item.VideoId, videoId, StringComparison.Ordinal))
                             .ToList();
 
-                        // Correspondência ambígua nunca projeta uma letra possivelmente errada.
                         if (equivalents.Count == 1)
                         {
-                            preparedLyricsPreview = LyricsPreviewService.FromSavedVideo(equivalents[0], metadata.VideoTitle);
-                            AppLog.Info("Sincronização salva encontrada sem preparação prévia: vídeo " +
-                                videoId + " reutiliza temporariamente a ficha " + equivalents[0].VideoId + ".");
+                            // Guarda a origem só como contexto para a etapa de revisão. Não transforma
+                            // a ficha em preview Library, pois isso habilitaria o uso dos cues no Ao Vivo.
+                            AppLog.Info("Candidata de sincronização de gravação diferente encontrada: destino " +
+                                videoId + "; origem " + equivalents[0].VideoId + "; exige NeedsReview.");
                         }
                     }
                 }
