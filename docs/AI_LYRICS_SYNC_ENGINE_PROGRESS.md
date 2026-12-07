@@ -1809,3 +1809,10 @@ Continuar Lyravoxen Windows a partir do HEAD atual desta branch — **não recom
 - C7a Principal #2705 / run 47909480518: OfflineTests e C# static checks success; build Windows em execução. C7a Equipe #2706 / run 47909761801: OfflineTests em execução na última consulta.
 - C6b artifacts expiram em 07/03/2027. Não representam aceite físico nem evidência acústica.
 - Score musical permanece 92/100; NeedsReview não foi removido. Ainda faltam três gravações autorizadas PT-BR com anotação independente/adjudicação e o teste físico Windows/Holyrics.
+
+
+### C7a — confirmação de testes offline nas duas variantes
+- Principal #2705 / run 47909480518: job cloud-worker-tests completed/success; OfflineTests, C# static checks, Help, layout parity, assets, evaluator e Cloudflare Worker passaram. O build Windows passou Build, asset verification, cue timeline e pacote Portable; instalador ainda estava sendo gerado.
+- Equipe #2706 / run 47909761801: OfflineTests e C# static checks passaram; Playwright Chromium estava em instalação na última consulta, antes dos testes de formulário/móvel.
+- Os cinco arquivos funcionais/testes do C7a foram comparados por blob SHA e estão idênticos nas duas branches.
+- Nenhum teste de áudio real, WhisperX com canto, Holyrics ou PC físico foi executado.
