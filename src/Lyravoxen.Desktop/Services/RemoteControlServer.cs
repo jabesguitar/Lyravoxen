@@ -416,7 +416,7 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
 <div id="app" style="display:none">
 <div class="tabs"><button id="t-bible" class="main" onclick="tab('bible')">📖 Bíblia</button><button id="t-live" onclick="tab('live')">▶ Ao vivo</button><button id="t-lyrics" onclick="tab('lyrics')">♫ Letras</button><button id="t-ai" onclick="tab('ai')">✨ IA</button><button id="t-help" onclick="tab('help')">❔ Ajuda</button></div>
 
-<div id="p-ai" style="display:none"><div class="card"><h2>✨ Assistente IA</h2><p class="dim">Abra o assistente integrado ao layout atual do Lyravoxen no computador para preparar a música, consultar a biblioteca e revisar a sincronização. A IA não aplica sincronizações sem sua confirmação.</p><button class="main gap" onclick="act('aiopen')">Abrir IA no computador</button></div></div><div id="p-live" style="display:none">
+<div id="p-ai" style="display:none"><div class="card"><h2>✨ Assistente IA</h2><p class="dim">Abra o assistente integrado ao Lyravoxen no computador para preparar músicas, consultar a biblioteca e revisar a sincronização. No desktop, a aba IA também oferece pesquisa geral e navegação web; esses controles são operados na tela do Windows. A IA não aplica sincronizações sem sua confirmação.</p><button class="main gap" onclick="act('aiopen')">Abrir IA no computador</button></div></div><div id="p-live" style="display:none">
  <div class="card live-stage"><h2>🎬 No telão agora</h2>
   <div class="slide big" id="nowline">Nenhuma música tocando</div><div class="dim" id="nowinfo"></div><div class="dim" id="nownext"></div>
   <div class="row"><button onclick="act('cueprev')">◀ Frase</button><button onclick="act('cuenext')">Frase ▶</button></div>
@@ -492,6 +492,14 @@ body.theme-light .theme-toggle{background:#fff;border-color:#9bc9dc;color:#087f9
    <p>Preparar um pedido coloca o vídeo na próxima posição sem interromper a música atual. Se o cartão mostrar <b>Sincronização salva pronta</b>, não é necessário tocar em Verificar nem Confirmar: ao tocar a próxima, a letra acompanha a música automaticamente.</p>
    <p>O Lyravoxen recupera tempos salvos automaticamente somente quando o VideoId de origem coincide exatamente com o vídeo preparado. Resultados de outra gravação ou sem VideoId de origem exato ficam em <b>NeedsReview</b>: a prévia é mantida, mas nenhum cue é aplicado automaticamente. O operador pode revisar e salvar uma ficha independente para o vídeo do pedido; a ficha original e os perfis Validated permanecem intactos. Correspondência ambígua nunca é aplicada automaticamente.</p>
    <p>Se houver mais de uma música possível, apenas texto sem tempos ou uma sugestão externa ainda não salva, não será associada automaticamente. Nesses casos a música toca sem uma letra incerta, e você poderá conferir os nomes/versão antes de usar.</p>
+  </div>
+ </details>
+ <details class="card collapsible">
+  <summary>✨ Assistente IA e navegação geral</summary>
+  <div class="dim">
+   <p>Toque em <b>Assistente IA</b> para abrir a área do assistente no computador. No Windows, escolha <b>Música e letras</b> para pesquisar repertório ou <b>Pesquisa geral</b> para assuntos diversos. O navegador integrado aceita endereços HTTP/HTTPS e oferece Voltar, Avançar e Atualizar.</p>
+   <p>O celular abre o assistente no PC, mas não controla a barra de endereço nem o navegador. A navegação e a pesquisa geral são feitas na tela do Windows.</p>
+   <p>O modo Offline/Híbrido/Online controla a preparação de letras e é independente do escopo da pesquisa web. Whisper é o modelo de transcrição local; WhisperX pt-BR é o alinhador musical preparado separadamente. A primeira preparação exige internet.</p>
   </div>
  </details>
  <details class="card collapsible">
