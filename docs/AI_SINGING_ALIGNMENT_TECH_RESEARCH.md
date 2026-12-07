@@ -57,3 +57,38 @@ Registrar modelo e hashes, versão do worker, origem do stem, licença, hardware
 ## Próxima execução que depende de material real
 
 São necessários três áudios autorizados, distintos musicalmente, com letras revisadas e anotações temporais independentes. Para testar separação vocal, fornecer também stems ou autorizar processamento local de cópias. Sem esses materiais, CI consegue validar o software e os contratos, mas não consegue determinar se a sincronização cantada ficou mais precisa.
+
+## Outros candidatos encontrados nesta rodada
+
+### w2v-bert-2.0-music-lyrics-ctc (MIT)
+Model card: https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc
+
+- Modelo CTC treinado em mix completo de música, sem exigir separação vocal, com vocabulário multiescrita e cabeças auxiliares de atividade vocal (VAD) e F0/voicing.
+- Pode alinhar texto conhecido e fornecer onsets de palavra/sílaba. O próprio model card alerta que os finais das palavras não são confiáveis e que limites muito precisos exigem um modelo de fronteira adicional.
+- Tamanho informado: 0,6B parâmetros em F32. A licença publicada é MIT, mas o custo de memória/CPU e a qualidade em português brasileiro não estão demonstrados.
+- Decisão: candidato opcional para detectar atividade vocal e comparar onsets em shadow mode; não usar como fonte única de início/fim nem como padrão para máquinas de pouca RAM.
+
+### Singhouse / lyricsync — fusão acústica CTC
+Repositório: https://github.com/singhouse/singhouse
+Documento técnico: https://github.com/singhouse/singhouse/blob/main/lyricsync/ALIGNMENT.md
+
+- A arquitetura combina stem vocal, VAD, alinhamento fonético de sequência, estados filler entre palavras e até quatro modelos CTC; usa mediana dos limites e marca palavras quando os votantes divergem.
+- O projeto relata resultados próprios em Jamendo e conjuntos multi-voz, com melhora ao combinar CTC. São métricas publicadas pelo próprio projeto e não podem ser extrapoladas para pt-BR.
+- O repositório é AGPL-3.0 e os modelos/idiomas de cada votante precisam de auditoria individual. Não copiar código nem dependências sem revisão de compatibilidade da licença e dos modelos com o projeto Lyravoxen.
+- Decisão: usar como referência de arquitetura para voto/discordância e estados filler; procurar modelos de voz/canto licenciados para português antes de testar uma fusão equivalente.
+
+### Echora MMS 300M / Echora Kara
+Model cards: https://huggingface.co/hcX02/echora-mms-300m-multilingual-lyrics-forced-aligner e https://huggingface.co/hcxlabs/echora-kara-700m-muq
+
+- O MMS 300M documenta inglês, japonês, coreano, espanhol, indonésio, urdu e hindi; não documenta português. O model card restringe o uso a fins pessoais não comerciais.
+- Echora Kara 700M MuQ é publicado sob CC-BY-NC-4.0 e depende de encoder musical MuQ; não é candidato para incorporação comercial/distribuição ampla.
+- Decisão: não incorporar ao Lyravoxen. A ausência de pt-BR e as restrições de licença eliminam esses pesos da trilha de produção.
+
+## Ordem de prioridade atual
+
+1. turbo-lyrics: primeiro candidato para shadow benchmark pt-BR porque registra alinhador português Apache-2.0 e técnicas específicas para stem vocal.
+2. w2v-bert-2.0-music-lyrics-ctc: teste experimental de VAD/onsets em mix completo, condicionado a medição de RAM e precisão pt-BR; não usar finais de palavras como verdade.
+3. Arquitetura de fusão CTC do Singhouse: estudar estados filler, mediana dos votantes e sinalização de desacordo; não reutilizar código AGPL sem decisão formal de licença.
+4. Echora: não usar no produto enquanto idioma/licença não forem compatíveis.
+
+Todos os candidatos começam em modo sombra. O critério de promoção é melhora reproduzível contra o WhisperX atual nas mesmas gravações pt-BR autorizadas, com erro temporal e consumo medidos em Windows e hardware Intel/Xeon. Nenhum resultado publicado por terceiros substitui essa comparação.
