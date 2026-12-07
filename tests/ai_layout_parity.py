@@ -69,7 +69,7 @@ require("src/Lyravoxen.Desktop/MainWindow.NextLyrics.cs",
         "SaveAutomaticLyricsPreview(videoId")
 require("src/Lyravoxen.Desktop/Services/LyricsPreviewService.cs",
         "SearchLocalByNames(", "AiPreparationMode mode",
-        "IsSafeAutomaticMatch(")
+        "LyricsAvailability.OfflineNotFound", "IsSafeAutomaticMatch(")
 require("src/Lyravoxen.Desktop/MainWindow.RemoteQueue.cs",
         "PreparationStateText(item.VideoId)")
 require("src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs",

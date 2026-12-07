@@ -7,6 +7,9 @@ concurrency:
 on:
   push:
     branches: [main, redesign/brand-visual-layer, feature/offline-library-on-redesign, feature/lyrics-structure-fast-sync, feature/ai-sync-original-left, feature/ai-sync-equipe-right]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -80,12 +83,29 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
       - name: Restore
         run: dotnet restore src/Lyravoxen.Desktop/Lyravoxen.Desktop.csproj
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+      - name: Cache Cargo registry and native build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            native/adblock/target
+          key: ${{ runner.os }}-cargo-adblock-${{ hashFiles('native/adblock/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-adblock-
       - name: Build native adblock engine
         run: cargo build --manifest-path native/adblock/Cargo.toml --release --target x86_64-pc-windows-msvc
       - name: Build

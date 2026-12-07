@@ -7,7 +7,7 @@ using Lyravoxen.Models;
 
 namespace Lyravoxen.Services;
 
-internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, Error }
+internal enum LyricsAvailability { Library, Synced, PlainOnly, NotFound, OfflineNotFound, Error }
 
 /// <summary>Resultado da verificação "este vídeo já tem letra?" (sem abrir janelas, sem alterar nada).</summary>
 internal sealed record LyricsPreview
@@ -52,6 +52,7 @@ internal sealed record LyricsPreview
             (string.IsNullOrWhiteSpace(FoundArtist) ? "" : " — " + FoundArtist) +
             ". Dá para usar com a marcação por toque.",
         LyricsAvailability.NotFound => "❌ Letra não encontrada no catálogo" + (CatalogResults > 0 ? " (" + CatalogResults + " resultados, nenhum com esse nome)" : "") + ". Será preciso cadastrar.",
+        LyricsAvailability.OfflineNotFound => "📴 Nenhuma letra encontrada na biblioteca local (modo offline).",
         _ => "⚠ Não foi possível verificar agora (sem internet?)."
     };
 }
@@ -73,13 +74,14 @@ internal static class LyricsPreviewService
         return client;
     }
 
-    /// <summary>Resultado já conhecido (resultados de erro valem só 2 minutos, para tentar de novo depois).</summary>
+    /// <summary>Resultados de erro valem 2 minutos e ausências locais 15 segundos, para permitir troca de modo.</summary>
     public static LyricsPreview? Cached(string videoId)
     {
         lock (Cache)
         {
             if (!Cache.TryGetValue(videoId, out var hit)) return null;
             if (hit.Availability == LyricsAvailability.Error && DateTime.Now - hit.CreatedAt > TimeSpan.FromMinutes(2)) return null;
+            if (hit.Availability == LyricsAvailability.OfflineNotFound && DateTime.Now - hit.CreatedAt > TimeSpan.FromSeconds(15)) return null;
             return hit;
         }
     }
@@ -143,7 +145,7 @@ internal static class LyricsPreviewService
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static LyricsPreview CheckLocal(string videoId, IEnumerable<LibraryFolder> library)
     {
-        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound } cached)
+        if (Cached(videoId) is { Availability: LyricsAvailability.Library or LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.NotFound or LyricsAvailability.OfflineNotFound } cached)
             return cached;
 
         var videos = library.SelectMany(folder => folder.Videos ?? new List<LibraryVideo>())
@@ -152,7 +154,7 @@ internal static class LyricsPreviewService
         var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
         if (byId is not null) return Store(videoId, FromLibrary(byId, byId.Title));
 
-        return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.NotFound });
+        return Store(videoId, new LyricsPreview { Availability = LyricsAvailability.OfflineNotFound });
     }
 
     /// <summary>Online-only catalog lookup. It intentionally bypasses local lyric matches and cache.</summary>
@@ -209,7 +211,7 @@ internal static class LyricsPreviewService
     /// <summary>Chamar da thread da tela: a biblioteca é lida antes do primeiro await.</summary>
     public static async Task<LyricsPreview> CheckAsync(string videoId, IEnumerable<LibraryFolder> library, bool force = false)
     {
-        if (!force && Cached(videoId) is { } hit) return hit;
+        if (!force && Cached(videoId) is { } hit && hit.Availability != LyricsAvailability.OfflineNotFound) return hit;
 
         var videos = library.SelectMany(folder => folder.Videos).Where(video => !video.IsOffline).ToList();
         var byId = videos.FirstOrDefault(video => video.VideoId == videoId && HasLyrics(video));
