@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     private int _bibleLoadVersion;
     private int _bibleSelectionProjectionRequest;
     private bool _automaticLyricsActive;
+    private bool _automaticLyricsStopping;
     // Letra salva antes de a música tocar: a sincronização começa sozinha no primeiro play.
     private bool _autoSyncPending;
     // Resultados seguidos sem casar com a letra; alarga a busca para o reconhecimento não travar.
@@ -2012,7 +2013,7 @@ public partial class MainWindow : Window
 
     private void LiveRecognition_TranscriptReceived(object? sender, LiveTranscriptEventArgs e)
     {
-        Dispatcher.BeginInvoke(new Action(() =>
+        Dispatcher.Invoke(new Action(() =>
         {
             if (!_automaticLyricsActive) return;
             if (_manualDraftIndex < 0 || _manualDraftIndex >= _manualDraftLines.Count)
@@ -2163,32 +2164,57 @@ public partial class MainWindow : Window
 
     private async Task StopAutoRecognitionAsync(bool savePartial)
     {
-        _automaticLyricsActive = false;
+        if (_automaticLyricsStopping) return;
+        _automaticLyricsStopping = true;
         var service = _liveRecognition;
-        _liveRecognition = null;
-        if (service is not null)
+        try
         {
-            service.TranscriptReceived -= LiveRecognition_TranscriptReceived;
-            service.StatusChanged -= LiveRecognition_StatusChanged;
-            await service.DisposeAsync();
+            if (service is not null)
+            {
+                try
+                {
+                    // Keep the event handlers and active flag alive while StopAsync drains
+                    // every captured segment and synchronously delivers its final transcript.
+                    await service.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("Falha ao encerrar o reconhecimento automático.", ex);
+                    StatusText.Text = "O reconhecimento encerrou com aviso: " + ex.Message;
+                }
+                finally
+                {
+                    service.TranscriptReceived -= LiveRecognition_TranscriptReceived;
+                    service.StatusChanged -= LiveRecognition_StatusChanged;
+                    if (ReferenceEquals(_liveRecognition, service))
+                        _liveRecognition = null;
+                }
+            }
+
+            _automaticLyricsActive = false;
+            if (savePartial && _manualDraftCues.Count > 0)
+            {
+                _lastAutomaticCue = -1;
+                if (_automaticCardSequence.Count == 0 || _lyricsEditorCards.Count == 0)
+                    _manualDraftCuesPendingSave = true;
+                SetLyricsEditorDirty($"Reconhecimento encerrado com {_manualDraftCues.Count} frase(s) no rascunho.");
+                ManualSyncProgressText.Text = $"Reconhecimento concluído/parcial: {_manualDraftCues.Count} frases preparadas. Clique em Salvar cadastro para gravar.";
+            }
+
+            // Save only after the worker has drained and all queued transcript callbacks reached the UI.
+            if (savePartial && _manualDraftWordCues.Count > 0)
+                await SaveAiSyncDraftProfileAsync();
+
+            if (AutoRecognitionButton is not null)
+            {
+                AutoRecognitionButton.Content = "Reconhecer automaticamente (gratuito e offline)";
+                AutoRecognitionButton.IsEnabled = true;
+            }
         }
-
-        if (savePartial && _manualDraftCues.Count > 0)
+        finally
         {
-            _lastAutomaticCue = -1;
-            if (_automaticCardSequence.Count == 0 || _lyricsEditorCards.Count == 0)
-                _manualDraftCuesPendingSave = true;
-            SetLyricsEditorDirty($"Reconhecimento encerrado com {_manualDraftCues.Count} frase(s) no rascunho.");
-            ManualSyncProgressText.Text = $"Reconhecimento concluído/parcial: {_manualDraftCues.Count} frases preparadas. Clique em Salvar cadastro para gravar.";
-        }
-
-        if (savePartial && _manualDraftWordCues.Count > 0)
-            await SaveAiSyncDraftProfileAsync();
-
-        if (AutoRecognitionButton is not null)
-        {
-            AutoRecognitionButton.Content = "Reconhecer automaticamente (gratuito e offline)";
-            AutoRecognitionButton.IsEnabled = true;
+            _automaticLyricsActive = false;
+            _automaticLyricsStopping = false;
         }
     }
 
