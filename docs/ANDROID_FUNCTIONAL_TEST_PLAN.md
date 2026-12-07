@@ -1396,3 +1396,9 @@ PR #143 / CI #912 está em compile após correção de import assertFalse no com
 PR #144 / branch feature/android-phonebox-pbox6w-active-staging-leases, HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5. CI #913 run 47857030547 está no setup do emulador Android; compile e testes pendentes.
 Foi identificado e tratado risco de corrida entre refresh de uma segunda instância do painel e sessão de recebimento ainda ativa. Novo PhoneBoxInternalStagingLeaseRegistry serializa create/register, promotion/release, delete/release e sweep; o catálogo não apaga staging com lease ativo. Teste unitário cobre duas instâncias de catálogo.
 PBOX-6V PR #143 / CI #912: compile/unit SUCCESS, instrumentação secundária em andamento. #910 PBOX-6U SUCCESS 494/494.
+
+ 
+## PBOX-6V validado / PBOX-6W pendente — 07/12/2026
+
+PR #143 / CI #912 SUCCESS: 369 unit +126 instrumented =495/495, zero failures/errors/skips. APK artifact 16077466350, 18.027.909 bytes, SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783.
+PR #144 / CI #913 compile/unit SUCCESS; instrumentação secondary-display em andamento. PBOX-6W inclui PhoneBoxInternalStagingLeaseRegistry, lock compartilhado para criação/registro/promoção/exclusão/sweep e teste de proteção contra limpeza por outra instância.

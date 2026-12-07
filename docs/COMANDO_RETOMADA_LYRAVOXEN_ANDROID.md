@@ -2170,3 +2170,13 @@ Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 
 #143 PBOX-6V CI #912 compile/unit SUCCESS, instrumentação secundária em andamento; HEAD 2a20848989044890ad9fc975fc4bf3928199e5a5.
 #144 PBOX-6W CI #913 run 47857030547 em setup de emulator; HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
 Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 7c0246d47493375f8234eddbc761d8d797a8dea1.
+
+ 
+## Último estado para retomada — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 SUCCESS 494/494; APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+#143 PBOX-6V CI #912 SUCCESS 495/495; APK SHA-256 9f7ee88b6c6e8750227d86cc9384a1f8a073708f310e86707fffb860076db783.
+#144 PBOX-6W CI #913 compile/unit SUCCESS, instrumentação secundária em andamento; HEAD 6eb02fb7ed3b546a1f0800ecbd3eab3221f895f5.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental 6b37855b2208460657af9769150e064ed2cf6566.
