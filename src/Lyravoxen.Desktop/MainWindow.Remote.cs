@@ -165,6 +165,9 @@ public partial class MainWindow
                     case "chprev": await ChangeBibleChapterForRemoteAsync(-1); break;
                     case "project": await ProjectBibleSelectionAsync(); break;
                     case "clear": ClearBibleProjection_Click(this, new RoutedEventArgs()); break;
+                    case "aiopen":
+                        OpenAiQuickPanel_Click(this, new RoutedEventArgs());
+                        return "Assistente IA aberto no computador. Continue a configuração e revisão na tela do Lyravoxen.";
                     case "state": break;
                     default: return "Comando desconhecido.";
                 }
