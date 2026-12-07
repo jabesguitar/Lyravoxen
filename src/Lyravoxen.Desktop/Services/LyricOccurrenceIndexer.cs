@@ -75,7 +75,7 @@ public static class LyricOccurrenceIndexer
         var starts = new List<int> { 0 };
         for (var index = 0; index < lyrics.Length; index++)
         {
-            if (lyrics[index] == '\\n')
+            if (lyrics[index] == '\n')
                 starts.Add(index + 1);
         }
         return starts;
