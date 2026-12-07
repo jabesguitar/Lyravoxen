@@ -421,7 +421,7 @@ print('csharp_lint: verificações estáticas, continuidade e regressões atuais
 
 # Assistente IA: the scope selector is a WPF control even though this project
 # also references Windows Forms. Keep the type explicit to avoid CS0104.
-ai_panel = ROOT / "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs"
+ai_panel = Path(ROOT) / "src/Lyravoxen.Desktop/MainWindow.AiQuickPanel.cs"
 if ai_panel.is_file():
     ai_source = ai_panel.read_text(encoding="utf-8")
     if "var searchScopeSelector = new System.Windows.Controls.ComboBox" not in ai_source:
