@@ -2151,3 +2151,12 @@ PR #142 documentação draft; branch feature/android-continuity-pbox6s-20261207.
 #141 PBOX-6U CI #910 attempt 2 compile/unit SUCCESS; instrumentação secondary-display em andamento.
 #143 PBOX-6V CI #911 compile/unit SUCCESS; instrumentação secondary-display em andamento.
 Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental anterior 66cff4fa8c55425bd7eef96e93237a9563ee7036.
+
+ 
+## Estado mais recente — 07/12/2026
+
+#139 PBOX-6S CI #908 SUCCESS 484/484; APK SHA-256 35c45101c609ff875a5cea11dbff78c63811119cd96f9c2349aa42f322618a59.
+#140 PBOX-6T CI #909 SUCCESS 491/491; APK SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
+#141 PBOX-6U CI #910 attempt 2 SUCCESS 494/494; APK SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464.
+#143 PBOX-6V CI #912 run 47855907737; compile Kotlin em andamento após correção do import assertFalse commit 2a20848989044890ad9fc975fc4bf3928199e5a5.
+Docs PR #142 branch feature/android-continuity-pbox6s-20261207, HEAD documental dc8817be87451e655c9bd4f302f386389c3f4839.

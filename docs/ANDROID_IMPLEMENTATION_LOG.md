@@ -1587,3 +1587,9 @@ Todos os PRs continuam draft/sem merge. Progresso global segue 62,25%; meta 75%;
 PR #140 PBOX-6T / HEAD ea97fe66f899cc0f5f0e5c5275b5463a50543a3a: SUCCESS. Auditoria independente 366 unit +125 instrumented =491/491, zero failures/errors/skips. APK artifact 16075089684, 18.027.911 bytes, SHA-256 e6724dc2c3be25cede329cfee56d7315303e53f3154ae199cbfaff0651e8bba1.
 PR #141 PBOX-6U / CI #910 attempt 2: compile/unit SUCCESS, instrumentação secondary-display IN_PROGRESS.
 PR #143 PBOX-6V / CI #911: compile/unit SUCCESS, instrumentação secondary-display IN_PROGRESS.
+
+ 
+## PBOX-6U — validação final — 07/12/2026
+
+PR #141 / CI #910 attempt 2 SUCCESS. Auditoria independente: 369 unitários +125 instrumentados =494/494 PASS. APK artifact 16076260990, 18.027.910 bytes, SHA-256 32e7c34736943d61dc7626c71b4d4cde7718120046e17621b3c68bacb3c9a464. Reports artifact 16076600455.
+PR #143 / CI #912 está em compile após correção de import assertFalse no commit 2a20848989044890ad9fc975fc4bf3928199e5a5. #911 anterior falhou no compile dos testes Android por import ausente; não foi falha de lógica.
