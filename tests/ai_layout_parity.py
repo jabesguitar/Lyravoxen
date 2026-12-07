@@ -16,6 +16,15 @@ def require(relative: str, *tokens: str) -> None:
     if missing:
         raise AssertionError(f"{relative}: faltam integrações: {', '.join(missing)}")
 
+def require_order(relative: str, *tokens: str) -> None:
+    content = read(relative)
+    cursor = 0
+    for token in tokens:
+        position = content.find(token, cursor)
+        if position < 0:
+            raise AssertionError(f"{relative}: ordem incorreta ou trecho ausente: {token}")
+        cursor = position + len(token)
+
 # Núcleo do motor: as tecnologias permanecem presentes no layout novo.
 for relative in [
     "Services/AiPreparationCoordinator.cs",
@@ -52,6 +61,15 @@ require("src/Lyravoxen.Desktop/Services/LiveAudioTranscriptionService.cs",
 require("tests/Lyravoxen.TimelineTests/Program.cs",
         "encerramento drena todos os segmentos completos",
         "fila vazia concluída encerra sem bloquear");
+require("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "private bool _automaticLyricsStopping;",
+        "Dispatcher.Invoke(new Action(() =>",
+        "Todos os segmentos capturados foram processados");
+require_order("src/Lyravoxen.Desktop/MainWindow.xaml.cs",
+        "private async Task StopAutoRecognitionAsync(bool savePartial)",
+        "await service.DisposeAsync();",
+        "service.TranscriptReceived -= LiveRecognition_TranscriptReceived;",
+        "_automaticLyricsActive = false;");
 require("src/Lyravoxen.Desktop/MainWindow.AiPreparationIntegration.cs",
         "AiPreparationCoordinator", "AiPreparationModeStore.Load()",
         "AiPreparationModeStore.Save", "AiPreparationPriority.NextTrack",
