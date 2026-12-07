@@ -79,9 +79,23 @@ public partial class MainWindow
             if (token != _nextLyricsToken) return null;
             _nextLyrics = preview;
             _nextLyricsVideoId = videoId;
+            if (_nextTyped is null && LyricsPreviewService.IsSafeAutomaticMatch(preview))
+            {
+                var automaticallySaved = SaveAutomaticLyricsPreview(videoId, _nextVideoUrl ?? "", preview);
+                if (automaticallySaved is not null)
+                {
+                    _nextLyrics = LyricsPreviewService.FromSavedVideo(automaticallySaved);
+                    NextLyricsText.Text = "🤖 Letra sincronizada selecionada e salva automaticamente.\n" +
+                        automaticallySaved.TrackName + " — " + automaticallySaved.Artist +
+                        "\n" + automaticallySaved.Cues.Count + " frases sincronizadas.";
+                    PublishAiPreparationMessage("Próxima música: correspondência segura salva automaticamente na biblioteca.");
+                    AppLog.Info("[IA preparação] Próxima música salva automaticamente: " + videoId);
+                    return _nextLyrics;
+                }
+            }
             var automaticCatalogSync = preview is
                 { Availability: LyricsAvailability.Synced, ArtistMatches: true, Cues.Count: >= 2 };
-            NextLyricsText.Text = preview.Headline +
+            NextLyricsText.Text = preview.Headline + SavedProfileNote(preview) +
                 (string.IsNullOrWhiteSpace(preview.VideoTitle) ? "" : "\nVídeo: " + preview.VideoTitle) +
                 (preview.Preview.Length > 0 ? "\n\nPrévia da letra:\n" + preview.Preview : "") +
                 (automaticCatalogSync
