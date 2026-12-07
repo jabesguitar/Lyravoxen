@@ -230,8 +230,8 @@ public partial class MainWindow
             if (videoId is null) { UrlLyricsHintText.Text = ""; _urlHintFor = ""; return; }
             if (videoId == _urlHintFor) return;
             _urlHintFor = videoId;
-            UrlLyricsHintText.Text = "🔎 Verificando se este vídeo já tem letra…";
-            var preview = await LyricsPreviewService.CheckAsync(videoId, _library);
+            UrlLyricsHintText.Text = "🔎 IA: verificando biblioteca, cache e catálogo…";
+            var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.Background);
             if (YouTubeLink.TryGetVideoId(YoutubeUrlBox.Text) != videoId) return;
             UrlLyricsHintText.Text = preview.Headline;
         }
@@ -383,36 +383,36 @@ public partial class MainWindow
             _urlHintFor = videoId;
             UpdateSavedLyricsToggleForCurrentVideo();
 
-            string headline;
             if (_cues.Count > 0)
             {
-                headline = "✅ Letra sincronizada já cadastrada (" + _cues.Count + " frases). Pronta para projetar.";
+                var headline = "✅ Letra sincronizada já cadastrada (" + _cues.Count + " frases). Pronta para projetar.";
                 LinkLyricsStatusText.Text = headline;
                 UrlLyricsHintText.Text = headline;
                 return;
             }
+            if (!string.IsNullOrWhiteSpace(_currentVideo.FullLyrics) &&
+                await TryApplyValidatedYouTubeProfileAsync(videoId, _currentVideo.FullLyrics, token))
+                return;
             if (!SavedLyricsOptOutActiveForCurrentVideo && !string.IsNullOrWhiteSpace(_currentVideo.FullLyrics))
             {
-                headline = "🟡 Esta música tem a letra em texto, sem tempos. Use ⚡ Cadastro rápido (aba Cadastrar letra) para marcar por toque.";
+                var headline = "🟡 Esta música tem a letra em texto, sem tempos. Use ⚡ Cadastro rápido (aba Cadastrar letra) para marcar por toque.";
                 LinkLyricsStatusText.Text = headline;
                 UrlLyricsHintText.Text = headline;
                 return;
             }
 
-            LinkLyricsStatusText.Text = "🔎 Procurando a letra no catálogo…";
+            LinkLyricsStatusText.Text = "🔎 IA: procurando letra e perfil exato…";
             UrlLyricsHintText.Text = LinkLyricsStatusText.Text;
-            var track = MusicTrackBox.Text.Trim();
-            var artist = MusicArtistBox.Text.Trim();
-            var preview = track.Length > 0
-                ? await LyricsPreviewService.SearchByNamesAsync(track, artist)
-                : await LyricsPreviewService.CheckAsync(videoId, _library);
+            var preview = await PrepareAiLyricsAsync(videoId, AiPreparationPriority.CurrentPlayback);
             if (token != _linkCheckToken || _currentVideo?.VideoId != videoId) return;
 
-            // Catálogo sem a música: tenta o texto no Vagalume (se houver chave), para pelo menos ter a letra em texto.
-            if (preview.Availability is LyricsAvailability.NotFound && _lyricSources.VagalumeKey.Length > 0 && track.Length > 0 && artist.Length > 0)
+            if (preview.Availability == LyricsAvailability.NotFound &&
+                _aiPreparationMode != AiPreparationMode.Offline &&
+                _lyricSources.VagalumeKey.Length > 0 &&
+                MusicTrackBox.Text.Trim().Length > 0 && MusicArtistBox.Text.Trim().Length > 0)
             {
                 LinkLyricsStatusText.Text = "🔎 Procurando o texto no Vagalume…";
-                var vagalume = await FetchVagalumeTextAsync(track, artist);
+                var vagalume = await FetchVagalumeTextAsync(MusicTrackBox.Text.Trim(), MusicArtistBox.Text.Trim());
                 if (token != _linkCheckToken || _currentVideo?.VideoId != videoId) return;
                 if (vagalume.Found)
                     preview = new LyricsPreview
@@ -420,10 +420,16 @@ public partial class MainWindow
                         Availability = LyricsAvailability.PlainOnly,
                         FoundTrack = vagalume.Track,
                         FoundArtist = vagalume.Artist,
-                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('\n')),
+                        Preview = LyricsPreviewService.FirstLines(vagalume.Text.Split('
+')),
                         PlainText = vagalume.Text
                     };
             }
+
+            if ((preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library) &&
+                !string.IsNullOrWhiteSpace(preview.PlainText) &&
+                await TryApplyValidatedYouTubeProfileAsync(videoId, preview.PlainText, token))
+                return;
 
             if (preview.Availability == LyricsAvailability.Synced &&
                 TryApplyCatalogSynchronizedLyrics(videoId, preview))
@@ -436,8 +442,10 @@ public partial class MainWindow
                 return;
             }
 
-            var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly;
-            var lines = preview.Preview.Length > 0 ? "\n" + string.Join(" / ", preview.Preview.Split('\n').Take(3)) : "";
+            var found = preview.Availability is LyricsAvailability.Synced or LyricsAvailability.PlainOnly or LyricsAvailability.Library;
+            var lines = preview.Preview.Length > 0 ? "
+" + string.Join(" / ", preview.Preview.Split('
+').Take(3)) : "";
             LinkLyricsStatusText.Text = preview.Availability == LyricsAvailability.NotFound
                 ? "❌ Não achei a letra no catálogo. Use ⚡ Cadastro rápido na aba Cadastrar letra."
                 : preview.Headline + lines;
@@ -445,16 +453,20 @@ public partial class MainWindow
             if (found && !SavedLyricsOptOutActiveForCurrentVideo &&
                 string.IsNullOrWhiteSpace(MusicArtistBox.Text) && !string.IsNullOrWhiteSpace(preview.FoundArtist))
             {
-                // Intérprete que o título do vídeo não trazia: usa o do catálogo.
                 MusicArtistBox.Text = preview.FoundArtist;
-                SetLyricsEditorDirty("Intérprete sugerido pela pesquisa. Confira e salve no Cadastro de Letras.");
+                _currentVideo.Artist = preview.FoundArtist;
+                UpdateCurrentHistoryMetadata();
+                SaveCurrentVideoMetadata();
             }
             if (found)
             {
                 _currentCatalogLyrics = preview;
-                UseCatalogLyricsButton.Content = preview.Availability == LyricsAvailability.Synced
-                    ? "✅ Usar esta letra sincronizada"
-                    : "📝 Usar o texto e marcar por toque";
+                UseCatalogLyricsButton.Content = preview.Availability switch
+                {
+                    LyricsAvailability.Synced => "✅ Usar esta letra sincronizada",
+                    LyricsAvailability.Library => "📚 Usar letra salva na biblioteca",
+                    _ => "📝 Usar o texto e marcar por toque"
+                };
                 UseCatalogLyricsButton.Visibility = Visibility.Visible;
             }
         }
