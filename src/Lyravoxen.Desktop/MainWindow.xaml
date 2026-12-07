@@ -255,6 +255,12 @@
        <TextBlock Text="Biblioteca&#10;Offline" FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/>
       </StackPanel>
      </Button>
+     <Button x:Name="NavAiButton" Click="NavigateAi_Click" MinHeight="49" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch" ToolTip="Abrir o assistente de IA musical">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="29" Height="29" CornerRadius="15" Background="{DynamicResource Brush_087F9E}" BorderBrush="#D9FBFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="✨" FontSize="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="IA Musical" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
      <Button x:Name="NavHelpButton" Click="NavigateHelp_Click" MinHeight="49" FontSize="13" Padding="7,5" Margin="0,3" HorizontalContentAlignment="Stretch">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
        <Border Width="29" Height="29" CornerRadius="15" Background="#8B4DE8" BorderBrush="#FFFFFF" BorderThickness="1.2" Margin="0,0,8,0"><TextBlock Text="?" FontSize="17" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
@@ -997,6 +1003,9 @@
       </TabItem>
   </TabControl>
  </Grid>
+ </TabItem>
+ <TabItem x:Name="AiWorkspaceTab" Header="✨ Assistente IA">
+  <Grid x:Name="AiWorkspaceHost" Margin="8"/>
  </TabItem>
 </TabControl>
   
