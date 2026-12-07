@@ -76,8 +76,10 @@ public static class TechnologyEngineRegistry
         if (hashChanged) differences.Add("Engine payload hash changed.");
         var licenseChanged = !string.Equals(current.LicenseId, candidate.LicenseId, StringComparison.Ordinal);
         if (licenseChanged) differences.Add("License identifier changed.");
-        var runtimeChanged = !current.SupportedRuntimes.OrderBy(x => x, StringComparer.Ordinal)
-            .SequenceEqual(candidate.SupportedRuntimes.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
+        var currentRuntimes = current.SupportedRuntimes ?? Array.Empty<string>();
+        var candidateRuntimes = candidate.SupportedRuntimes ?? Array.Empty<string>();
+        var runtimeChanged = !currentRuntimes.OrderBy(x => x, StringComparer.Ordinal)
+            .SequenceEqual(candidateRuntimes.OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
         if (runtimeChanged) differences.Add("Supported runtime set changed.");
 
         // Even a valid, newer candidate is only assessed; no mutation or automatic promotion exists.
